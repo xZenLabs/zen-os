@@ -111,6 +111,7 @@ common/ui/zen_slider_dialog.lua|unit
 common/ui/zen_settings_titlebar.lua|unit
 common/ui/zen_title_style.lua|unit
 common/ui/zen_toggle.lua|unit
+common/source_badge.lua|unit
 common/utils.lua|unit
 common/widget_resources.lua|unit
 common/wifi_state.lua|unit
