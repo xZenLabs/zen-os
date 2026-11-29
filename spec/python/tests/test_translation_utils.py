@@ -44,8 +44,7 @@ class TranslationUtilsTest(unittest.TestCase):
         self.assertEqual("%2, %1", restore("ZENFMT1, ⟪ZENFMT0\ufffd", ["%1", "%2"]))
         self.assertEqual("Hallo", restore("Hallo", []))
         for damaged in ("Hallo", "⟪ZENFMT0⟫ ⟪ZENFMT0⟫", "⟪ZENFMT0⟫ ⟪ZENFMT1⟫", "⟪ZENFMT1⟫"):
-            with self.assertRaises(ValueError):
-                restore(damaged, ["%1"])
+            self.assertIsNone(restore(damaged, ["%1"]))
 
     def test_sync_leaves_only_entries_with_broken_placeholders_untranslated(self):
         def respond(request, timeout=None):
@@ -63,14 +62,37 @@ class TranslationUtilsTest(unittest.TestCase):
             with patch.object(translation_utils, "LOCALES_DIR", str(root)), \
                     patch.dict(os.environ, {"GOOGLE_TRANSLATE_API_KEY": "test-key"}), \
                     patch("urllib.request.urlopen", side_effect=respond) as urlopen, \
-                    patch("sys.stdout", new=io.StringIO()), \
+                    patch("sys.stdout", new=io.StringIO()), patch("sys.stderr", new=io.StringIO()), \
                     self.assertRaisesRegex(RuntimeError, r"2 entries.*by hand.*\[vi\] '%1 day streak'"):
                 translation_utils.sync_catalogs(["en.po", "vi.po", "zh_CN.po"], sources)
-            # One request per locale: no retries, and the later locale still ran.
-            self.assertEqual(2, urlopen.call_count)
+            # Two requests per locale (text, then the html retry), and the later locale still ran.
+            self.assertEqual(4, urlopen.call_count)
             for locale in ("vi", "zh_CN"):
                 self.assertEqual({"%1 day streak": "", "See you in %1": "SEE YOU IN %1"},
                     translation_utils.parse_po(str(root / f"{locale}.po")))
+
+    def test_dropped_placeholder_marker_retries_with_notranslate_spans(self):
+        def respond(*texts):
+            return io.BytesIO(json.dumps({"data": {"translations": [{"translatedText": t} for t in texts]}}).encode())
+
+        span = '<span translate="no">%s</span>'
+        responses = [
+            respond("平均で⟪ZENFMT1⟫", "ボタン"),
+            respond(f"{span % '%1'}、{span % '%2'} &amp;", "失われた"),
+        ]
+        with patch.dict(os.environ, {"GOOGLE_TRANSLATE_API_KEY": "test-key"}), \
+                patch("urllib.request.urlopen", side_effect=responses) as urlopen, \
+                patch("sys.stderr", new_callable=io.StringIO) as stderr:
+            self.assertEqual(
+                {"%1 at %2 &": "%1、%2 &", "Button %1": ""},
+                translation_utils.translate_strings("ja", ["%1 at %2 &", "Button %1"]),
+            )
+
+        retry = json.loads(urlopen.call_args.args[0].data)
+        self.assertEqual("html", retry["format"])
+        self.assertEqual([f"{span % '%1'} at {span % '%2'} &amp;", f"Button {span % '%1'}"], retry["q"])
+        self.assertIn("'Button %1'", stderr.getvalue())
+        self.assertEqual("+⟪ZENFMT0⟫ % in ⟪ZENFMT1⟫", translation_utils._protect_format_tokens("+%1 % in %2")[0])
 
     def test_extraction_ignores_comments_and_supports_gettext_aliases(self):
         with tempfile.TemporaryDirectory() as tmp:

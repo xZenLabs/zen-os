@@ -23,6 +23,7 @@ local defaults = {
         sort_defaults_applied = false,
         statistics_freeze_finished_default_applied = false,
         bim_fbc_migrated = false,
+        comic_info_cache_migrated = false,
         reader_footer_hide_cbz_default_migrated = false,
         context_menu_allow_delete_default_migrated = false,
         library_font_hyperreadable_default_migrated = false,
@@ -53,9 +54,9 @@ local defaults = {
             enabled = { stats_triplet = true, featured = true, rating = false, quotes = true, strip = true },
         },
         middle_stats_triplet = { "book_days", "book_duration", "book_daily_minutes" },
-        quotes = { show_author = false, show_title = true, automatic_font_size = true, max_font_size = 18 },
+        quotes = { show_author = false, show_title = false, automatic_font_size = true, max_font_size = 18 },
         modules = {
-            stats_triplet = { automatic_font_size = true, max_font_size = 20, stat_style = "divider", show_icons = true,
+            stats_triplet = { automatic_font_size = true, max_font_size = 22, label_scale = 0.7, stat_style = "divider", show_icons = true,
                 show_label = false, label = "",
                 text_styles = { label = { font_face = "default", font_size = 14, bold = false } } },
             featured = { show_status_bar = false, show_description = false, navigation_icon_size = 0,
@@ -149,8 +150,9 @@ local defaults = {
     },
     developer = {
         allow_modal_drag = false,
-        double_tap_to_open_books = false,
-        single_tap_to_open_context_menu = false,
+        hide_connection_alerts = false,
+        double_tap = false,
+        single_tap_action = "none", -- "none" | "menu" | "open"; double tap takes the other role
     },
     navbar = {
         show_tabs = {
@@ -275,6 +277,7 @@ local defaults = {
     browser_flat_view = {
         enabled = false,
     },
+    hid_keys = {},  -- button mappings per HID device address
     folder_sort = {},
     folder_display_mode = {},
     folder_cover_paths = {},
@@ -402,6 +405,7 @@ local defaults = {
             toc = true, book_details = false, book_switcher = false },
         show_status_bar = true,
         toc_font_size = 18,
+        toc_show_page_counts = false,
         bookmarks_font_size = 18,
         font_full_page = true,
         contrast_full_page = true,
@@ -422,8 +426,9 @@ local defaults = {
         show_xray           = true,
         show_koassistant    = true,
         show_ai_assistant   = true,
+        show_aidictionary   = true,
     },
-    dict_quick_lookup = { show_labels = false, bottom_sheet = true },
+    dict_quick_lookup = { show_labels = false, bottom_sheet = true, allow_unknown_items = false },
 
     night_mode_schedule = {
         night_on_h  = 20,

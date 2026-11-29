@@ -28,6 +28,8 @@ Swipe up while reading. You get page previews, a scrubber, search, table of cont
 
 - Hold a page preview to bookmark or pin it.
 - Books with a page map show their real page numbers everywhere.
+- Chapters with subchapters fold like KOReader's table of contents: only top-level chapters show, except the one you are reading. Tap the arrow (or press Right/Left) to unfold or fold.
+- Turn on **Show chapter page counts** (Zen Settings > Reader > Table of contents) to show each chapter's length in parentheses after its title (off by default).
 - Turn on the **Book details** tab if you want it (off by default).
 - In **Aa**, open the three-dot menu and enable **Show full page** to see changes at actual size.
 
@@ -46,7 +48,7 @@ Choose what swiping up from the bottom does: Zen page browser, Reader controls, 
 A bottom panel with tabs for Font, Contrast, Page, Document, Book info, Profiles, and Themes, plus buttons for TOC, Bookmarks, Search, and Vocabulary builder. Settings show three rows at a time; swipe or use the arrows to page.
 
 - Sliders snap to KOReader's steps. A notch marks your default.
-- Use the three-dot menu on a setting to **Set as default** or **Reset**.
+- Use the three-dot menu on a setting to **Set as default** or **Reset**. A default applies to every book, replacing the value each book had saved; changing the setting in a book afterwards affects only that book.
 - **Profiles** saves and applies sets of reader settings (uses KOReader's Profiles plugin).
 - **Themes** switches reader themes for light/dark mode.
 - PDF/CBZ get a **Contrast** tab instead of Font.
@@ -81,7 +83,7 @@ Set one theme for light mode and one for dark mode. Make your own with a name, b
 
 Hold a word for **Zen quick lookup**: definition plus action buttons. Hold and drag to highlight for the **Zen highlight menu**: highlight, note, lookup, and more in one place.
 
-Wikipedia, X-Ray, KOAssistant, and AI Assistant show up as buttons when installed. Turn on **Show labels** to see names next to icons. **Show other items** keeps KOReader's remaining lookup options.
+Wikipedia, X-Ray, KOAssistant, and AI Assistant show up as buttons when installed. Turn on **Show labels** to see names next to icons. **Show other items**, set separately under **Highlight** and **Dictionary**, keeps the remaining KOReader and plugin options: in the highlight menu they sit behind the three-dot **More** button.
 
 **Where:** Zen Settings > Reader > Highlight / Lookup
 

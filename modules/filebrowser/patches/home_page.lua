@@ -1,4 +1,5 @@
 local logger = require("common/zen_logger").new("home_page")
+local Scale = require("common/ui/scale")
 local author_sort = require("common/author_sort")
 local title_sort = require("common/title_sort")
 local ConfigManager = require("config/manager")
@@ -12,6 +13,7 @@ local HomePresets = require("modules/filebrowser/patches/home/home_presets")
 local LanguageName = require("common/language_name")
 local MemoryPolicy = require("common/memory_policy")
 local OptionalProvider = require("common/optional_provider")
+local BookSources = require("common/book_sources")
 local ReadingGoals = require("common/reading_goals")
 local PresetStore = require("config/preset_store")
 local Registry = require("modules/filebrowser/patches/home/components/registry")
@@ -441,6 +443,13 @@ local function trim_home_book_cache()
         if not evict then break end
         remove_home_book_cache_entry(evict)
     end
+end
+
+-- Drops every cached book (freeing their covers), e.g. when any book may
+-- have changed.
+local function clear_home_book_cache()
+    for key in pairs(_home_book_cache) do remove_home_book_cache_entry(key) end
+    _home_book_cache_order = {}
 end
 
 local function cache_home_book(key, book)
@@ -1147,9 +1156,10 @@ local function build_data_provider(cfg, dcfg, strip_page_state)
             pcall(ReadHistory.reload, ReadHistory, false)
         end
 
-        local hist = ReadHistory.hist or {}
         local recent = not exclude_rakuyomi
-            and OptionalProvider.call(RAKUYOMI_PROVIDER, "getRecentSeries", hist)
+            and OptionalProvider.call(RAKUYOMI_PROVIDER, "getRecentSeries", ReadHistory.hist or {})
+        -- Books read elsewhere, from book sources (Kindle, a plugin's catalog).
+        local hist = BookSources.mergeHistory(ReadHistory.hist)
         recent = type(recent) == "table" and recent or {}
         dataset.rakuyomi_recent = {}
         for _i, series in ipairs(recent) do dataset.rakuyomi_recent[series.file] = series end
@@ -1176,16 +1186,19 @@ local function build_data_provider(cfg, dcfg, strip_page_state)
             end
             if #dataset.history >= HOME_STRIP_MAX_BOOKS then break end
             local in_library = path ~= nil and LibraryPaths.isInHomeDir(path)
-            local is_kindle = path ~= nil and not in_library
-                and OptionalProvider.call(KINDLE_PROVIDER, "isBookPath", path) == true
-            local is_rakuyomi = path ~= nil and not is_kindle
+            local is_file = path ~= nil and lfs.attributes(path, "mode") == "file"
+            -- Books from a book source (Kindle, a plugin's catalog) may have no
+            -- file, or one outside the library (a converted Kindle book's cache).
+            local is_source = path ~= nil and not (is_file and in_library)
+                and BookSources.owns(path)
+            local is_rakuyomi = path ~= nil and not is_source
                 and (#recent > 0 or exclude_rakuyomi or not in_library)
                 and is_rakuyomi_history_path(path)
             if path ~= nil
                 and path ~= ""
                 and not is_tmpfs_chapter(path)
-                and (is_kindle or lfs.attributes(path, "mode") == "file")
-                and (is_kindle or in_library or is_rakuyomi)
+                and (is_source or is_file)
+                and (is_source or in_library or is_rakuyomi)
                 and not dataset.rakuyomi_recent[path]
                 and not ((#recent > 0 or exclude_rakuyomi) and is_rakuyomi) then
                 table.insert(dataset.history, path)
@@ -2134,7 +2147,22 @@ local function build_data_provider(cfg, dcfg, strip_page_state)
                     return drill.files
                 end
             end
-            drill.files = {}
+            -- No group (e.g. a source report left one book, or only this
+            -- series): match the remaining books by their series metadata.
+            local files = {}
+            local ok_db, db = pcall(require, "common/db_bookinfo")
+            local metadata = ok_db and db and type(db.getLightMetadata) == "function"
+                and db.getLightMetadata() or {}
+            for _i, file in ipairs(paths) do
+                local info = metadata[file]
+                if info and info.series == drill.label then files[#files + 1] = file end
+            end
+            table.sort(files, function(a, b)
+                local a_index = tonumber(metadata[a].series_index) or 0
+                local b_index = tonumber(metadata[b].series_index) or 0
+                return a_index == b_index and a < b or a_index < b_index
+            end)
+            drill.files = files
             return drill.files
         end
         for _i, group in ipairs(source_groups(request.kind)) do
@@ -3202,9 +3230,9 @@ local function build_home_content(menu, zen_config, dcfg, rows, data_provider)
     menu._zen_home_row_gap = row_gap
     menu._zen_home_capacity_units = capacity
 
-    local face_title = Font:getFace("smallinfofont", Screen:scaleBySize(24))
-    local face_value = Font:getFace("smallinfofont", Screen:scaleBySize(20))
-    local face_label = Font:getFace("smallinfofont", Screen:scaleBySize(16))
+    local face_title = Font:getFace("smallinfofont", Scale.font(24))
+    local face_value = Font:getFace("smallinfofont", Scale.font(20))
+    local face_label = Font:getFace("smallinfofont", Scale.font(16))
     local FileManager = require("apps/filemanager/filemanager")
     local filemanagerutil = require("apps/filemanager/filemanagerutil")
 
@@ -3213,6 +3241,7 @@ local function build_home_content(menu, zen_config, dcfg, rows, data_provider)
         _G.__ZEN_UI_LIBRARY_SOURCE_TAB = "home"
         if OptionalProvider.call(RAKUYOMI_PROVIDER, "resumeRecentSeries", path) then return end
         local fm = FileManager.instance
+        if BookSources.open(path, fm) then return end
         if filemanagerutil.openFile then
             filemanagerutil.openFile(fm, path)
         elseif fm and type(fm.openFile) == "function" then
@@ -3222,9 +3251,13 @@ local function build_home_content(menu, zen_config, dcfg, rows, data_provider)
 
     local function show_book_context_menu(path, source, component_id)
         if type(path) ~= "string" or path == "" then return false end
-        if source == "kindle" then
-            return OptionalProvider.call(KINDLE_PROVIDER,
-                "showBookContextMenu", nil, { file = path, path = path }, M.rebuildActive) or false
+        local is_history = source == "recently_read"
+        if BookSources.showContextMenu(nil, {
+            file = path, path = path,
+            _zen_is_history = is_history,
+            _zen_history_path = is_history and path or nil,
+        }, M.rebuildActive) then
+            return true
         end
         local fm = FileManager.instance
         local fc = fm and fm.file_chooser
@@ -3243,7 +3276,7 @@ local function build_home_content(menu, zen_config, dcfg, rows, data_provider)
             _zen_disable_select = true,
             _zen_rakuyomi_book = is_rakuyomi,
             _zen_hide_edit = is_rakuyomi,
-            _zen_is_history = source == "recently_read" and not is_rakuyomi,
+            _zen_is_history = is_history and not is_rakuyomi,
             _zen_collection_name = explicit_collection,
             _zen_widget_settings = dcfg.edit_mode == true and function()
                 return require("modules/settings/sections/library_settings/home_settings")
@@ -4237,6 +4270,58 @@ function M.invalidateLibraryCache()
     invalidate_home_library_dataset()
 end
 
+-- A book source reported a change (BookSources.changed, statusChanged or
+-- historyChanged). Cached details of paths are dropped now; Home is
+-- refreshed on the next tick (one refresh for any number of reports), or
+-- when it's next shown. Refreshing only rebuilds what changed: nothing
+-- when a caller already rebuilt Home itself. The history is always read
+-- again: it lists the sources' books, and only those a source still owns.
+-- Without paths, any book may have changed.
+local sources_refresh_scheduled = false
+function M.sourcesChanged(paths)
+    local any_path = false
+    for _i, path in ipairs(type(paths) == "table" and paths or {}) do
+        if type(path) == "string" and path ~= "" then
+            any_path = true
+            M.invalidateBookCache(path, true)
+        end
+    end
+    if not any_path then
+        clear_home_book_cache()
+        local dataset = _home_dataset_cache
+        if dataset then
+            dataset.generation = dataset.generation + 1
+            dataset.history = nil
+            -- Any book's status may have changed (e.g. statusChanged()).
+            dataset.effective_status = {}
+            dataset.status_data = {}
+            clear_home_dataset_derived(dataset)
+        end
+        mark_home_rebuild_needed()
+    end
+    if not _home_menu or _home_menu._zen_home_closing then return end
+    -- A drilled-into group's books are looked up again on the next build.
+    local runtime = _home_menu._zen_home_strip_runtime
+    local source = type(runtime) == "table" and runtime.source
+    local drill = type(source) == "table" and source.drill
+    if type(drill) == "table" then drill.files = nil end
+    if not M.isActiveOnTop() then
+        -- Resumed (and rebuilt as needed) when shown again.
+        request_home_repaint(_home_menu, "ui")
+        return
+    end
+    if sources_refresh_scheduled then return end
+    sources_refresh_scheduled = true
+    UIManager:nextTick(function()
+        sources_refresh_scheduled = false
+        if not M.isActiveOnTop() then
+            if _home_menu then request_home_repaint(_home_menu, "ui") end
+            return
+        end
+        if not M.resumeActive() then M.rebuildActive() end
+    end)
+end
+
 function M.invalidateTBRCache()
     local dataset = _home_dataset_cache
     if dataset then
@@ -4351,6 +4436,10 @@ function M.closeAll(force)
 end
 
 Registry.setRefreshCallback(M.rebuildActive)
+if type(BookSources.setHome) == "function" then BookSources.setHome(M) end
+if type(BookSources.onChanged) == "function" then
+    BookSources.onChanged(function(paths) M.sourcesChanged(paths) end)
+end
 MemoryPolicy.registerHomeCache(M)
 
 local function register_home_api(zen_plugin)

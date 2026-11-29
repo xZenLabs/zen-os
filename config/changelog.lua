@@ -436,5 +436,40 @@ return {
         "Add Reading Wrapped: a yearly reading recap (Settings > About)",
         "Bug fixes & performance improvements"
     },
-
+    ["4.3.1"] = {
+        "Allow inverting highlight color",
+        "Fix edge case crash in pagebrowser tap",
+        "Use all reader font settings in footnote",
+        "Add option for other items in highlight menu"
+    },
+    ["4.3.2"] = {
+        "Add reflow option to PDF layout settings in reader controls",
+        "Set left and right margins independently (Sync in the Left/Right margin menu)",
+        "Tap a theme preview in reader controls to select it",
+        "Add note button to new selection highlight menu",
+        "Choose what single and double tap do on a book, e.g. tap to open and double tap for the context menu",
+        "Table of contents folds subchapters under their chapter like KOReader's; the chapter being read starts unfolded",
+        "Option to show chapter page counts in the table of contents (Reader > Table of contents)",
+        "Fix: swiping in page browser chapters and bookmarks skipped every other page",
+        "Fix: accent color inverted on round buttons and corners in night mode on Android",
+        "Fix: highlight menu More button did nothing with plugins that wrap the highlight menu, e.g. X-Ray",
+        "Fix: entire page/chapter being highlighted when navigating with internal book links",
+        "Fix: blurred menu background left a blank strip at the bottom",
+    },
+    ["4.4.0"] = {
+        "Add updated Battery page",
+        "Add updated Stats page",
+        "Add bluetooth mapping",
+        "Add option to hide wifi/bluetooth connection alerts (General > Advanced)",
+        "Add text size for cover badges and the opening banner (Library > Appearance > Covers > Badges)",
+        "Add back invert image option to Reader Controls",
+        "Make books settings 'set as default' apply globally (previously opened books)",
+        "Library opens faster: the listing is kept when switching tabs",
+        "Plugins can add books to the Authors, Series, Languages, and Tags views",
+        "CBZ books show title, author, series, tags, and description from their ComicInfo.xml",
+        "AI Dictionary plugin actions show in the highlight menu (Reader > Highlight / Lookup > Show AI Dictionary)",
+        "Fix: crash on Android when opening a footnote popup",
+        "Fix: long press did nothing on plugin buttons (Launcher, Controls) and in the plugin and KOReader menus they open",
+        "Fix: icon badges not centered if using a different font than default"
+    },
 }

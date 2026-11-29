@@ -2,6 +2,10 @@ describe("Zen logger branding", function()
     local backend
     local original_backend
     local captured
+    -- Logs through the global logger as KOReader's own code would.
+    local upstream_log = assert(loadstring([[return function(level, ...)
+        require("logger")[level](...)
+    end]], "@/koreader/frontend/device/input.lua"))()
 
     before_each(function()
         package.loaded["common/zen_logger"] = nil
@@ -63,9 +67,6 @@ describe("Zen logger branding", function()
     it("omits KOReader network identifiers at every enabled level", function()
         local logger = require("common/zen_logger").new("test")
         backend:setLevel(backend.levels.dbg)
-        local upstream_log = assert(loadstring([[return function(level, ...)
-            require("logger")[level](...)
-        end]], "@/koreader/frontend/ui/network/manager.lua"))()
         local messages = {
             { "NetworkMgr: interface", "wlan0", "is up @", "10.0.0.86" },
             { "NetworkMgr: interface", "wlan0", "is up @", "fe80::1234%wlan0" },
@@ -93,6 +94,22 @@ describe("Zen logger branding", function()
         assert.are.same({ "NetworkMgr: socket.udp.setpeername:", "Network is unreachable" }, captured)
         logger.dbg("connection verified", "ip_assigned=", true)
         assert.is_true(captured[3])
+    end)
+
+    it("drops KOReader raw input event dumps but keeps key events", function()
+        require("common/zen_logger").install()
+        backend:setLevel(backend.levels.dbg)
+        local key_event = "key event => code: 330 (BTN_TOUCH), value: 1, time: 1795961103.742049"
+
+        upstream_log("dbg", "input event => type: 3 (EV_ABS), code: 53 (ABS_MT_POSITION_X), value: 308, time: 1795961103.742049")
+        assert.is_nil(captured)
+        upstream_log("dbg", "input event => type: 0 (EV_SYN), code: 0 (SYN_REPORT), value: 0, time: 1795961103.742049")
+        assert.is_nil(captured)
+
+        upstream_log("dbg", key_event)
+        assert.are.same({ key_event }, captured)
+        upstream_log("dbg", "slot", 0, "in tap state...")
+        assert.are.same({ "slot", 0, "in tap state..." }, captured)
     end)
 
     it("skips stack inspection for disabled debug logging", function()

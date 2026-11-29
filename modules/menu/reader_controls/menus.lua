@@ -1,6 +1,7 @@
 local Settings = require("modules/menu/reader_controls/settings")
 local Profiles = require("modules/menu/reader_controls/profiles")
 local Themes = require("common/reader_themes")
+local DefaultSync = require("common/reader_default_sync")
 local UIManager = require("ui/uimanager")
 local ConfirmBox = require("ui/widget/confirmbox")
 local util = require("util")
@@ -77,16 +78,25 @@ function M.defaults(reader, names)
     end
     local group = Settings.group(reader) == "copt" and _("Reflowable documents") or _("Fixed-layout documents")
     local function save(all, menu)
-        local descriptions = {}
+        local every_book, new_books = {}, {}
         for _i, row in ipairs(rows) do
             if all or selected[row.key] then
-                descriptions[#descriptions + 1] = row.label .. ": " .. row.display
+                local list = DefaultSync.tracks(row.key) and every_book or new_books
+                list[#list + 1] = row.label .. ": " .. row.display
             end
         end
-        if #descriptions == 0 then return end
+        local text = group
+        if #every_book > 0 then
+            text = text .. "\n\n" .. _("Applied to every book, replacing its saved settings:")
+                .. "\n" .. table.concat(every_book, "\n")
+        end
+        if #new_books > 0 then
+            text = text .. "\n\n" .. _("Only for books without their own setting:")
+                .. "\n" .. table.concat(new_books, "\n")
+        end
+        if text == group then return end
         UIManager:show(ConfirmBox:new{
-            text = group .. "\n\n" .. table.concat(descriptions, "\n") .. "\n\n"
-                .. _("Existing book settings take precedence over these defaults."),
+            text = text,
             ok_text = _("Save defaults"),
             ok_callback = function()
                 Settings.saveDefaults(reader, all or selected)

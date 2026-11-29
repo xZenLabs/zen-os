@@ -16,6 +16,7 @@ local PATCH_MODULES = {
     kindle_network_profile_guard = "modules/global/patches/kindle_network_profile_guard",
     kindle_wakeup_recovery = "modules/global/patches/kindle_wakeup_recovery",
     kobo_bluetooth_fix     = "modules/global/patches/kobo_bluetooth_fix",
+    connection_alerts      = "modules/global/patches/connection_alerts",
     nonblocking_wifi       = "modules/global/patches/nonblocking_wifi",
     lockdown_mode          = "modules/global/patches/lockdown_mode",
     incognito_mode         = "modules/global/patches/incognito_mode",
@@ -23,6 +24,7 @@ local PATCH_MODULES = {
     unified_title_style    = "modules/global/patches/unified_title_style",
     button_feedback        = "modules/global/patches/button_feedback",
     rounded_scrollbars     = "modules/global/patches/rounded_scrollbars",
+    raw_rounded_fill       = "modules/global/patches/raw_rounded_fill",
     responsive_keyboard    = "modules/global/patches/responsive_keyboard",
 }
 
@@ -173,6 +175,11 @@ function M.init(logger, plugin)
         run_patch(logger, plugin, "rounded_scrollbars", rounded_scrollbars_fn)
     end
 
+    local raw_rounded_fill_fn = load_patch("raw_rounded_fill")
+    if raw_rounded_fill_fn then
+        run_patch(logger, plugin, "raw_rounded_fill", raw_rounded_fill_fn)
+    end
+
     -- Hook the global Resume broadcast so schedules are independent of the
     -- active widget. This also covers Android, which broadcasts Resume without
     -- going through Device:_afterResume.
@@ -187,6 +194,10 @@ function M.init(logger, plugin)
                 run_patch(logger, plugin, "kobo_bluetooth_fix", kobo_bluetooth_fix_fn)
             end
         end
+    end
+    local connection_alerts_fn = load_patch("connection_alerts")
+    if connection_alerts_fn then
+        run_patch(logger, plugin, "connection_alerts", connection_alerts_fn)
     end
     local nonblocking_wifi_fn = load_patch("nonblocking_wifi")
     if nonblocking_wifi_fn then

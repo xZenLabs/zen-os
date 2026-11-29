@@ -107,12 +107,19 @@ describe("reader settings", function()
 
     it("groups appearance settings under the reader root", function()
         local config = { features = {}, reader_themes = {} }
-        local items = ReaderSettings.build({ config = config, plugin = {}, save_and_apply = function() end })
+        local items = ReaderSettings.build({ config = config, plugin = { saveConfig = function() end },
+            save_and_apply = function() end })
         local labels = {}
         for _i, item in ipairs(items) do labels[#labels + 1] = item.text end
         assert.are.same({ "Appearance", "Highlight / Lookup", "Bottom swipe gesture", "Page Browser",
-            "Footnotes and pinned pages", "Annotation viewer", "Restore library location on exit", "Reader controls",
-            "End of book" }, labels)
+            "Table of contents", "Footnotes and pinned pages", "Annotation viewer", "Restore library location on exit",
+            "Reader controls", "End of book" }, labels)
+        assert.are.equal("toc", items[5].icon_name)
+        assert.are.equal("Show chapter page counts", items[5].sub_item_table[1].text)
+        assert.is_false(items[5].sub_item_table[1].checked_func())
+        items[5].sub_item_table[1].callback()
+        assert.is_true(config.page_browser.toc_show_page_counts)
+        assert.is_true(items[5].sub_item_table[1].checked_func())
         labels = {}
         for _i, item in ipairs(items[1].sub_item_table) do labels[#labels + 1] = item.text end
         assert.are.same({ "Top status bar", "Bottom status bar", "Align status bars with book margins",
@@ -385,12 +392,37 @@ describe("reader settings", function()
         end
         local highlights = lookup.sub_item_table[3].sub_item_table_func()
         assert.is_true(highlights[1]._zen_settings_submenu)
-        assert.are.equal(3, #highlights)
+        assert.are.equal(5, #highlights)
         assert.are.equal("Menu items", highlights[1].text)
         assert.are.equal("Show labels", highlights[2].text)
         assert.is_false(highlights[2].checked_func())
-        assert.are.equal("Colors", highlights[3].text)
-        local colors = highlights[3].sub_item_table
+        local other, lookup_other = highlights[3], lookup.sub_item_table[4].sub_item_table[3]
+        assert.are.equal("Show other items", other.text)
+        assert.are.equal("Show other items", lookup_other.text)
+        assert.is_false(other.checked_func())
+        other.callback()
+        assert.is_true(config.highlight_lookup.allow_unknown_items)
+        assert.is_false(lookup_other.checked_func())
+        lookup_other.callback()
+        assert.is_true(config.dict_quick_lookup.allow_unknown_items)
+        other.callback()
+        assert.is_false(other.checked_func())
+        assert.is_true(lookup_other.checked_func())
+        local invert = highlights[4]
+        assert.are.equal("Invert colors in night mode", invert.text)
+        local invert_key = "highlight_selection_invert_highlight_color"
+        local prev_invert = G_reader_settings:readSetting(invert_key)
+        G_reader_settings:delSetting(invert_key)
+        assert.is_false(invert.checked_func())
+        invert.callback()
+        assert.is_true(G_reader_settings:isTrue(invert_key))
+        assert.is_true(invert.checked_func())
+        invert.callback()
+        assert.is_false(G_reader_settings:isTrue(invert_key))
+        G_reader_settings:saveSetting(invert_key, prev_invert)
+        saved = 0
+        assert.are.equal("Colors", highlights[5].text)
+        local colors = highlights[5].sub_item_table
         assert.are.equal(10, #colors)
         local reset, red = colors[#colors], colors[1]
         assert.are.equal("Reset colors and names", reset.text)
@@ -775,6 +807,14 @@ describe("reader settings", function()
         assert.is_false(by_text["Show AI assistant"].show_func())
         assert.is_true(by_text["Show X-Ray"].checked_func())
 
+        -- AI Dictionary loads under its folder name or, on older KOReader, its own name.
+        local loaded = package.loaded["pluginloader"].loaded_plugins
+        assert.is_false(by_text["Show AI Dictionary"].show_func())
+        loaded.benedict = {}
+        assert.is_true(by_text["Show AI Dictionary"].show_func())
+        loaded.benedict, loaded.AI_Dictionary = nil, {}
+        assert.is_true(by_text["Show AI Dictionary"].show_func())
+
         by_text["Show X-Ray"].callback()
         assert.is_false(by_text["Show X-Ray"].checked_func())
         assert.are.equal(1, saved)
@@ -1029,6 +1069,7 @@ describe("reader settings", function()
         local tabs = find_item(items, "Page Browser").sub_item_table[2]
         assert.are.equal("Tabs", tabs.text)
         assert.is_true(tabs._zen_settings_submenu)
+        assert.is_true(tabs.keep_menu_open)
         tabs.callback()
         assert.same({ config, plugin, ui }, received)
         assert.is_nil(find_item(find_item(items, "Annotation viewer").sub_item_table, "Tabs"))

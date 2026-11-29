@@ -216,6 +216,20 @@ local function normalize_renamed_keys(cfg)
         changed = true
     end
 
+    local developer = cfg.developer
+    if type(developer) == "table" and developer.double_tap_to_open_books ~= nil then
+        developer.double_tap = developer.double_tap_to_open_books == true
+        developer.double_tap_to_open_books = nil
+        changed = true
+    end
+    if type(developer) == "table" and developer.single_tap_to_open_context_menu ~= nil then
+        if developer.single_tap_to_open_context_menu == true then
+            developer.single_tap_action = "menu"
+        end
+        developer.single_tap_to_open_context_menu = nil
+        changed = true
+    end
+
     return cfg, changed
 end
 
@@ -1173,6 +1187,16 @@ local function migrate_changed_defaults(cfg)
         changed = true
     end
 
+    if cfg._meta.dict_other_items_migrated ~= true then
+        -- Dictionary used to share the highlight menu's toggle.
+        if type(cfg.highlight_lookup) == "table" and cfg.highlight_lookup.allow_unknown_items == true then
+            if type(cfg.dict_quick_lookup) ~= "table" then cfg.dict_quick_lookup = {} end
+            cfg.dict_quick_lookup.allow_unknown_items = true
+        end
+        cfg._meta.dict_other_items_migrated = true
+        changed = true
+    end
+
     local end_book = type(cfg.end_book) == "table" and cfg.end_book or nil
     local end_modules = end_book and type(end_book.modules) == "table" and end_book.modules
     if cfg._meta.end_book_appearance_default_migrated ~= true and end_modules then
@@ -1184,8 +1208,22 @@ local function migrate_changed_defaults(cfg)
 
     if cfg._meta.end_book_stats_font_migrated ~= true and end_modules then
         local stats = end_modules.stats_triplet
-        if type(stats) == "table" and stats.max_font_size == 24 then stats.max_font_size = 20 end
+        if type(stats) == "table" and stats.max_font_size == 24 then stats.max_font_size = 22 end
         cfg._meta.end_book_stats_font_migrated = true
+        changed = true
+    end
+
+    if cfg._meta.end_book_defaults_v2_migrated ~= true and end_book then
+        -- Apply new 4.3.0 defaults where untouched; keep custom values.
+        local featured_styles = end_modules and type(end_modules.featured) == "table" and end_modules.featured.text_styles
+        if type(featured_styles) == "table" then
+            for key, sizes in pairs({ title = { 14, 15 }, author = { 12, 13 }, progress = { 9, 11 }, status = { 9, 11 } }) do
+                local style = featured_styles[key]
+                if type(style) == "table" and style.font_size == sizes[1] then style.font_size = sizes[2] end
+            end
+        end
+        if type(end_book.quotes) == "table" and end_book.quotes.show_title == true then end_book.quotes.show_title = false end
+        cfg._meta.end_book_defaults_v2_migrated = true
         changed = true
     end
 

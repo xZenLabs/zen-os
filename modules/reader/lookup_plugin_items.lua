@@ -30,6 +30,7 @@ function M.settingForHighlightKey(key)
     local name = key:match("^%d+_(.*)$") or key
     if name == "xray_lookup" then return "show_xray" end
     if name:find("koassistant", 1, true) then return "show_koassistant" end
+    if name:sub(1, 13) == "aidictionary_" then return "show_aidictionary" end
     if name == "ai_assistant" or name:sub(1, 10) == "assistant_" then
         return "show_ai_assistant"
     end
@@ -55,11 +56,12 @@ function M.settingForDictButton(button)
     end
 end
 
-function M.shouldShow(config, setting)
-    local lookup = type(config) == "table" and config.highlight_lookup
-    if type(lookup) ~= "table" then return false end
-    if setting then return lookup[setting] ~= false end
-    return lookup.allow_unknown_items == true
+-- Recognized plugins share highlight_lookup toggles; other items follow the menu's own section.
+function M.shouldShow(config, setting, section)
+    local settings = type(config) == "table" and config[setting and "highlight_lookup" or section]
+    if type(settings) ~= "table" then return false end
+    if setting then return settings[setting] ~= false end
+    return settings.allow_unknown_items == true
 end
 
 return M

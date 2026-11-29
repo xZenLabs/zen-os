@@ -250,11 +250,12 @@ local function install_icon_hook()
     function IconWidget:init(...)
         if not self.image and not self.file and type(self.icon) == "string" then
             local path = resolved_icons[self.icon]
-            -- TouchMenu also passes absolute plugin paths as icon names.
-            if not path and self.icon:sub(1, 1) == "/" then
-                local name = self.icon:match("/([^/]+)%.svg$") or self.icon:match("/([^/]+)%.png$")
+            -- Plugin tabs name icons by path: absolute, or "../"-climbing without an extension.
+            if not path and self.icon:find("/", 1, true) then
+                local name = self.icon:match("([^/]+)%.svg$") or self.icon:match("([^/]+)%.png$")
+                    or self.icon:match("([^/]+)$")
                 path = name and resolved_icons[name]
-                if not path then
+                if not path and self.icon:sub(1, 1) == "/" then
                     -- Only hits are memoized: a missing file may appear later.
                     local key = "\0" .. self.icon
                     path = lookup_cache[key]
@@ -645,6 +646,10 @@ function M.getPickerDirectories(plugin_root_path)
     dirs[#dirs + 1] = icons_root()
     dirs[#dirs + 1] = lfs.currentdir() .. "/resources/icons/mdlight"
     return dirs
+end
+
+function M.isPackIcon(path)
+    return custom_icon_paths[path] == true
 end
 
 function M.getActivePackDirectory()

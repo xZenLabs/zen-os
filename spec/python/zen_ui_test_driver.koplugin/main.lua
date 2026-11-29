@@ -1557,7 +1557,7 @@ local function show_metadata_editor_fixture(options)
     end
     metadata_showcase_editor = require("modules/filebrowser/metadata_editor").show{
         file = file,
-        is_epub = true,
+        edits_embedded = true,
         can_restore = options.file == nil,
         current_cover = current_cover,
         metadata = metadata,
@@ -2241,7 +2241,7 @@ function Driver:handleCommand(command)
             end)
             state.featured_status_size = status_text and status_text.face.orig_size
             local progress = find_descendant(page.body_widget[1][3], function(widget)
-                return type(widget.text) == "string" and widget.text:match("%d+%% read$") ~= nil
+                return type(widget.text) == "string" and widget.text:match("^%d+.*pages$") ~= nil
             end)
             state.featured_progress_text = progress and progress.text
             state.featured_progress_size = progress and progress.face.orig_size
@@ -2301,7 +2301,7 @@ function Driver:handleCommand(command)
                     width = size.w, module_cfg = strip_config,
                 }
                 state.strip_labels = {}
-                state.strip_min_text_size = require("device").screen:scaleBySize(7)
+                state.strip_min_text_size = require("common/ui/scale").font(7)
                 for _i, id in ipairs(strip_config.controls.order) do
                     local ButtonModel = require("common/nav_button_model")
                     local source_label = ButtonModel.label(strip_config.controls,

@@ -43,8 +43,14 @@ function M.build(ctx)
         return utils.make_enable_feature_item(feature, text, config, save_and_apply)
     end
 
-    -- Returns true if a plugin is loaded in the active UI or PluginLoader.
+    -- Returns true if a plugin is loaded in the active UI or PluginLoader; a list matches any slot.
     local function hasPlugin(slot)
+        if type(slot) == "table" then
+            for _i, name in ipairs(slot) do
+                if hasPlugin(name) then return true end
+            end
+            return false
+        end
         local ok_f, FM = pcall(require, "apps/filemanager/filemanager")
         local ok_r, RU = pcall(require, "apps/reader/readerui")
         local ui = (ok_f and FM.instance) or (ok_r and RU.instance)
@@ -69,6 +75,21 @@ function M.build(ctx)
                 end
                 config.highlight_lookup[setting] =
                     config.highlight_lookup[setting] == false
+                plugin:saveConfig()
+            end,
+        }
+    end
+
+    local function make_other_items_item(section, help_text)
+        return {
+            text = _("Show other items"),
+            help_text = help_text,
+            checked_func = function()
+                return type(config[section]) == "table" and config[section].allow_unknown_items == true
+            end,
+            callback = function()
+                if type(config[section]) ~= "table" then config[section] = {} end
+                config[section].allow_unknown_items = config[section].allow_unknown_items ~= true
                 plugin:saveConfig()
             end,
         }
@@ -166,6 +187,19 @@ function M.build(ctx)
                     local settings = highlight_settings()
                     settings.show_labels = settings.show_labels ~= true
                     plugin:saveConfig()
+                end,
+            },
+            make_other_items_item("highlight_lookup",
+                _("Show other KOReader and plugin highlight menu options behind the More button.")),
+            {
+                text = _("Invert colors in night mode"),
+                checked_func = function()
+                    return G_reader_settings:isTrue("highlight_selection_invert_highlight_color")
+                end,
+                callback = function()
+                    local key = "highlight_selection_invert_highlight_color"
+                    G_reader_settings:saveSetting(key, not G_reader_settings:isTrue(key))
+                    save_highlights()
                 end,
             },
             {
@@ -1442,7 +1476,8 @@ function M.build(ctx)
                         config.dict_quick_lookup.bottom_sheet = config.dict_quick_lookup.bottom_sheet == false
                         plugin:saveConfig()
                     end,
-                }},
+                }, make_other_items_item("dict_quick_lookup",
+                    _("Show other KOReader quick lookup options alongside Zen buttons."))},
             },
             {
                 text = _("Show Wikipedia"),
@@ -1461,28 +1496,14 @@ function M.build(ctx)
             },
             make_lookup_plugin_item("xray", "show_xray", _("Show X-Ray")),
             make_lookup_plugin_item("koassistant", "show_koassistant", _("Show KOAssistant")),
+            -- Slot is the folder name on newer KOReader, the plugin's own name on older.
+            make_lookup_plugin_item({ "AI_Dictionary", "benedict" }, "show_aidictionary", _("Show AI Dictionary")),
             make_lookup_plugin_item(
                 "assistant",
                 "show_ai_assistant",
                 _("Show AI assistant"),
                 _("Show a button for the Assistant plugin, if installed.")
             ),
-            {
-                text = _("Show other items"),
-                help_text = _("Show other KOReader quick lookup options alongside Zen buttons."),
-                checked_func = function()
-                    return type(config.highlight_lookup) == "table"
-                        and config.highlight_lookup.allow_unknown_items == true
-                end,
-                callback = function()
-                    if type(config.highlight_lookup) ~= "table" then
-                        config.highlight_lookup = {}
-                    end
-                    config.highlight_lookup.allow_unknown_items =
-                        config.highlight_lookup.allow_unknown_items ~= true
-                    plugin:saveConfig()
-                end,
-            },
         },
     })
 
@@ -1598,12 +1619,29 @@ function M.build(ctx)
         }, {
             text = _("Tabs"),
             _zen_settings_submenu = true,
+            keep_menu_open = true,
             callback = function()
                 require("modules/reader/page_browser_tabs").show(config, plugin,
                     require("apps/reader/readerui").instance)
             end,
         }},
     }, icons.page_browser))
+
+    table.insert(items, {
+        text = _("Table of contents"),
+        icon_name = "toc", -- Same icon as the page browser tab.
+        sub_item_table = {{
+            text = _("Show chapter page counts"),
+            checked_func = function()
+                return config.page_browser ~= nil and config.page_browser.toc_show_page_counts == true
+            end,
+            callback = function()
+                config.page_browser = config.page_browser or {}
+                config.page_browser.toc_show_page_counts = not config.page_browser.toc_show_page_counts
+                plugin:saveConfig()
+            end,
+        }},
+    })
 
     local function reference_settings_reader()
         local reader = require("apps/reader/readerui").instance

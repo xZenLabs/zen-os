@@ -10,6 +10,7 @@ local function apply_quick_settings()
     local Device = require("device")
     local Event = require("ui/event")
     local Font = require("ui/font")
+    local Scale = require("common/ui/scale")
     local FrameContainer = require("ui/widget/container/framecontainer")
     local Geom = require("ui/geometry")
     local HorizontalGroup = require("ui/widget/horizontalgroup")
@@ -952,7 +953,7 @@ local function apply_quick_settings()
             end,
         },
         zenfm = {
-            icon = utils.resolveLocalIcon(_icons_dir, "zenfm"),
+            icon = "zenfm",
             label = _("ZenFM"),
             visible_func = function() return getCandidatePlugin(zenfm_plugin) ~= nil end,
             active_func = isZenFMRunning,
@@ -970,7 +971,7 @@ local function apply_quick_settings()
             end,
         },
         zenpm = {
-            icon = utils.resolveLocalIcon(_icons_dir, "zenpm"),
+            icon = "zenpm",
             label = _("ZenPM"),
             visible_func = function() return hasPlugin("zenpm") end,
             callback = function(touch_menu)
@@ -1259,6 +1260,7 @@ local function apply_quick_settings()
                             pcall(launch)
                         end)
                     end,
+                    hold_callback = function(tm) return PluginScan.hold(plugin, tm) end,
                 }
             elseif cb.type == "folder" or cb.type == "tag" then
                 button_defs[cb.id] = {
@@ -1523,7 +1525,7 @@ local function apply_quick_settings()
             local icon_path = type(icon_name) == "string" and icon_name:sub(1, 1) == "/"
                 and icon_name or (_icons_dir and utils.resolveIcon(_icons_dir, icon_name))
             local rendered_icon_size = math.floor(
-                icon_size * utils.iconOpticalScale(icon_name) + 0.5)
+                icon_size * utils.iconOpticalScale(icon_name, icon_path) + 0.5)
             local icon = IconWidget:new{
                 file   = icon_path or nil,
                 icon   = icon_path and nil or icon_name,
@@ -1623,7 +1625,7 @@ local function apply_quick_settings()
 
         local medium_size     = Font.sizemap and Font.sizemap["ffont"] or 24
         local medium_font     = library_font.getFace(medium_size)
-        local small_btn_size  = Screen:scaleBySize(14)
+        local small_btn_size  = Scale.font(14)
         local small_btn_width = Screen:scaleBySize(56)
         local slider_gap      = Screen:scaleBySize(4)
         local slider_width    = inner_width - 2 * small_btn_width - 2 * slider_gap

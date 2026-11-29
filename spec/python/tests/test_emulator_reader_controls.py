@@ -468,6 +468,23 @@ def test_reader_controls_native_settings_defaults_profiles_and_direct_actions():
             assert state["labels"]["h_page_margins"].startswith("Left/Right:")
             assert "sync_t_b_page_margins" not in state["controls"]
             assert state["config"]["sync_t_b_page_margins"] == 1
+            driver.command("reader_controls", action="choose", id="h_page_margins_more")
+            driver.command("reader_controls", action="setting_menu", button="Sync")
+            assert not driver.command("reader_controls", action="setting_menu")["ok"]
+            state = driver.command("reader_controls")
+            assert "h_page_margins" not in state["controls"]
+            assert state["labels"]["h_page_margins_left"].startswith("Left:")
+            assert state["labels"]["h_page_margins_right"].startswith("Right:")
+            margins = state["config"]["h_page_margins"]
+            state = driver.command("reader_controls", action="choose", id="h_page_margins_right_increase")
+            assert state["config"]["h_page_margins"] == [margins[0], margins[1] + 1]
+            driver.command("reader_controls", action="choose", id="h_page_margins_left_more")
+            popup = driver.command("reader_controls", action="setting_menu")
+            assert popup["paired"] and not popup["positions"]["Sync"]["checked"]
+            driver.command("reader_controls", action="setting_menu", button="Sync")
+            state = driver.command("reader_controls")
+            assert state["config"]["h_page_margins"][0] == state["config"]["h_page_margins"][1]
+            assert state["labels"]["h_page_margins"].startswith("Left/Right:")
             for synced in (0, 1):
                 driver.command("reader_controls", action="choose", id="t_page_margin_more")
                 driver.command("reader_controls", action="setting_menu", button="Sync")
@@ -549,6 +566,13 @@ def test_reader_controls_native_settings_defaults_profiles_and_direct_actions():
             driver.command("reader_controls", action="open")
             driver.command("reader_controls", action="choose", id="themes")
             assert driver.command("reader_controls")["hatched_background"] is False
+            # Tapping the swatch beside a theme radio selects that theme too.
+            state = driver.command("reader_controls", action="paint")
+            bounds = state["bounds"]["Default"]
+            assert driver.command("reader_controls", action="real_tap", id="Default", dx=bounds["w"] + 48)["ok"]
+            state = driver.command("reader_controls")
+            assert state["global_themes"]["light_mode"] == "default"
+            assert state["radios"]["Default"]
             driver.command("reader_controls", action="close")
 
             driver.command("reader_controls", action="open")
@@ -580,22 +604,27 @@ def test_reader_margin_pickers_native_pairs_and_defaults():
             driver.command("reader_controls", action="open")
             state = driver.command("reader_controls", action="choose", id="page")
             original_size = state.get("default_size")
+
+            def more_id(name):
+                # Unequal L/R margins render as Left/Right rows once the panel rebuilds.
+                controls = driver.command("reader_controls")["controls"]
+                return (name + "_left" if name + "_left" in controls else name) + "_more"
+
             for name in ["h_page_margins", "t_page_margin", "b_page_margin"]:
                 current = state["config"]
                 values = current[name] if name == "h_page_margins" else [
                     current["t_page_margin"], current["b_page_margin"]]
                 saved = [values[0] + 1, values[1] + 2]
                 driver.command("reader_controls", action="setting", name=name, value=saved)
-                driver.command("reader_controls", action="choose", id=name + "_more")
+                driver.command("reader_controls", action="choose", id=more_id(name))
                 popup = driver.command("reader_controls", action="setting_menu")
-                assert popup["buttons"] == (["Sync"] if name != "h_page_margins" else []) + [
-                    "Set as default", "Reset"]
+                assert popup["buttons"] == ["Sync", "Set as default", "Reset"]
                 assert not popup["scrollable"]
                 assert [popup["left_value"], popup["right_value"]] == saved
                 driver.command("reader_controls", action="setting_menu", button="Set as default")
                 assert driver.command("native_settings_confirm", accept=False)["ok"]
                 assert not driver.command("reader_controls", action="setting_menu")["ok"]
-                driver.command("reader_controls", action="choose", id=name + "_more")
+                driver.command("reader_controls", action="choose", id=more_id(name))
                 driver.command("reader_controls", action="setting_menu", button="Set as default")
                 assert driver.command("native_settings_confirm", accept=True)["ok"]
                 assert not driver.command("reader_controls", action="setting_menu")["ok"]
@@ -607,7 +636,7 @@ def test_reader_margin_pickers_native_pairs_and_defaults():
                     assert [state["default_top"], state["default_bottom"]] == saved
                 driver.command("reader_controls", action="setting", name=name,
                                value=[saved[0] + 1, saved[1] + 1])
-                driver.command("reader_controls", action="choose", id=name + "_more")
+                driver.command("reader_controls", action="choose", id=more_id(name))
                 driver.command("reader_controls", action="setting_menu", button="Reset")
                 assert not driver.command("reader_controls", action="setting_menu")["ok"]
                 state = driver.command("reader_controls")
@@ -641,6 +670,46 @@ def test_reader_margin_pickers_native_pairs_and_defaults():
             assert popup["paired"] and not popup["positions"]["Sync"]["checked"]
             driver.command("reader_controls", action="setting_menu", close=True)
             assert driver.command("reader_controls")["config"]["sync_t_b_page_margins"] == 0
+        finally:
+            stop(process)
+
+
+def test_default_set_in_a_book_replaces_saved_settings_of_other_books():
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zrc-", dir="/tmp") as temporary:
+        root = Path(temporary)
+        home, library = root / "home", root / "library"
+        home.mkdir()
+        library.mkdir()
+        first, second = library / "first.epub", library / "second.epub"
+        for book in (first, second):
+            _write_reader_epub(book)
+            sidecar = book.with_suffix(".sdr")
+            sidecar.mkdir()
+            (sidecar / "metadata.epub.lua").write_text(
+                'return {font_face="Noto Sans",copt_font_size=25,copt_line_spacing=120}\n')
+        socket_path = root / "driver.sock"
+        process = launch(runtime, home, socket_path, library)
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+
+            def reader_values(book):
+                assert driver.open_book(book)["ok"]
+                _wait_command(driver, "reader_state", lambda result: result.get("reader", {}).get("file") == str(book.resolve()))
+                values = driver.command("native_settings_state", keys=["font_size", "line_spacing"])["values"]
+                return driver.command("reader_controls")["font_face"], values["font_size"], values["line_spacing"]
+
+            assert reader_values(first) == ("Noto Sans", 25, 120)
+            driver.command("reader_controls", action="setting", name="font_face", value="FreeSerif")
+            driver.command("reader_controls", action="setting", name="font_size", value=27)
+            driver.command("reader_controls", action="defaults", selected={"cre_font": True, "copt_font_size": True})
+            # Changed after the default was set: stays this book's own.
+            driver.command("reader_controls", action="setting", name="font_size", value=29)
+            assert driver.command("reference_action", action="close_book")["ok"]
+            assert reader_values(second) == ("FreeSerif", 27, 120)
+            assert driver.command("reference_action", action="close_book")["ok"]
+            assert reader_values(first) == ("FreeSerif", 29, 120)
         finally:
             stop(process)
 
@@ -732,11 +801,14 @@ def _write_pdf(path, pages=1):
     path.write_bytes(data)
 
 
-@pytest.mark.parametrize("extension", ["pdf", "cbz"])
+@pytest.mark.parametrize("extension", ["pdf", "cbz", "epub"])
 @pytest.mark.parametrize("night_mode", [False, True])
-def test_contrast_paginated_document_inversion(extension, night_mode):
+def test_night_mode_inversion_option(extension, night_mode):
     from fixtures import build_library
 
+    # Paged documents invert the whole page (off by default), EPUB only its images (on by default).
+    section, name, steps = ("page", "nightmode_images", [(1, 0), (2, 1)]) if extension == "epub" \
+        else ("contrast", "nightmode_document", [(2, 1), (1, 0)])
     runtime = Path(os.environ["KOREADER_DIR"])
     with tempfile.TemporaryDirectory(prefix="zrc-", dir="/tmp") as temporary:
         root = Path(temporary)
@@ -745,6 +817,9 @@ def test_contrast_paginated_document_inversion(extension, night_mode):
         library.mkdir()
         if extension == "cbz":
             book = Path(build_library(library)["cbz"])
+        elif extension == "epub":
+            book = library / "controls.epub"
+            _write_reader_epub(book)
         else:
             book = library / "controls.pdf"
             _write_pdf(book)
@@ -766,20 +841,20 @@ def test_contrast_paginated_document_inversion(extension, night_mode):
             _wait_command(driver, "reader_state", lambda result: result.get("reader", {}).get("open"))
             state = driver.command("reader_controls", action="open")
             assert state["section"] == "book_info"
-            state = driver.command("reader_controls", action="choose", id="contrast")
-            assert state["section"] == "contrast"
-            assert "nightmode_document_1" not in state["controls"]
-            state = driver.command("reader_controls", action="choose", id="nightmode_document_1")
-            assert ("nightmode_document_1" in state["controls"]) is night_mode
-            assert ("nightmode_document_2" in state["controls"]) is night_mode
+            state = driver.command("reader_controls", action="choose", id=section)
+            assert state["section"] == section
+            assert f"{name}_1" not in state["controls"]
+            state = driver.command("reader_controls", action="choose", id=f"{name}_1")
+            assert (f"{name}_1" in state["controls"]) is night_mode
+            assert (f"{name}_2" in state["controls"]) is night_mode
             if night_mode:
-                for index, value in [(2, 1), (1, 0)]:
-                    driver.command("reader_controls", action="choose", id=f"nightmode_document_{index}")
+                for index, value in steps:
+                    driver.command("reader_controls", action="choose", id=f"{name}_{index}")
                     state = driver.command("reader_controls", action="paint")
-                    assert state["config"]["nightmode_document"] == value
-                    assert state["selections"][f"nightmode_document_{index}"]
-            driver.command("reader_controls", action="choose", id="contrast")
-            assert "nightmode_document_1" not in driver.command("reader_controls")["controls"]
+                    assert state["config"][name] == value
+                    assert state["selections"][f"{name}_{index}"]
+            driver.command("reader_controls", action="choose", id=section)
+            assert f"{name}_1" not in driver.command("reader_controls")["controls"]
         finally:
             stop(process)
 
@@ -925,7 +1000,7 @@ def test_fixed_layout_reader_controls(extension):
             driver.command("reader_controls", action="choose", id="zoom_mode_type_3")
             assert driver.command("reader_controls")["config"]["zoom_mode_type"] == 0
             state = driver.command("reader_controls", action="paint")
-            assert state["bounds"]["zoom_mode_genus_1"]["h"] == math.ceil(48 * scale)
+            assert state["bounds"]["zoom_mode_genus_1"]["h"] == math.ceil(44 * scale)
             assert state["icons"]["zoom_mode_genus_1_height"] == math.ceil(32 * scale)
             assert "trim_page_1" in state["controls"]
             driver.command("reader_controls", action="choose", id="trim_page_2")
@@ -1165,7 +1240,8 @@ def test_reader_font_pickers_swipes_steps_and_formatting_background():
             driver.command("reader_controls", action="choose_font", hold=True)
             assert driver.command("native_settings_confirm", accept=True)["ok"]
             state = driver.command("reader_controls")
-            assert state["font_face"] == original_face and state["default_font"]
+            # A default applies to every book, the open one included.
+            assert state["default_font"] != original_face and state["font_face"] == state["default_font"]
             driver.command("reader_controls", action="font_menu", close=True)
             state = driver.command("reader_controls", action="swipe", zone="buttons")
             assert state["button_page"] == min(2, state["button_pages"])
@@ -1475,7 +1551,8 @@ def test_reader_shared_selection_and_setting_layout(show_chevrons):
             inset = math.ceil(2 * scale)
             for name in ["font_size_decrease", "font_size_increase"]:
                 style = state["step_styles"][name]
-                assert style["size"] == math.ceil(14 * scale) and style["bold"] is False
+                # Scale.font(14): a getFace size, the same on every screen.
+                assert style["size"] == math.ceil(14 * 1264 / 600) and style["bold"] is False
                 assert style["border"] == 0 and style["flash"] is False
                 assert state["bounds"][name]["w"] == math.ceil(56 * scale)
             assert state["bounds"]["font_size_more"]["x"] == (
