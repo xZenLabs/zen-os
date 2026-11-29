@@ -462,6 +462,7 @@ return {
         "Add option to hide wifi/bluetooth connection alerts (General > Advanced)",
         "Add text size for cover badges and the opening banner (Library > Appearance > Covers > Badges)",
         "Add back invert image option to Reader Controls",
+        "Make books settings 'set as default' apply globally (previously opened books)",
         "Library opens faster: the listing is kept when switching tabs",
         "Plugins can add books to the Authors, Series, Languages, and Tags views",
         "CBZ books show title, author, series, tags, and description from their ComicInfo.xml",
