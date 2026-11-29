@@ -250,7 +250,7 @@ msgstr "%1 目前为止"
 #. Context: local hours = data.duration / 3600 add(with_covers({ icon = icon("timer"), stat = T(_("%1 spent reading"), fmt_time(data.duration)), description = T(pick(TIME_QUIPS, hours), math.floor(hours), math.floor(hours / 24),
 #: reading_wrapped.lua:345
 msgid "%1 spent reading"
-msgstr "%1 花费时间阅读"
+msgstr "阅读了 %1"
 
 #. Type: message
 #. Context: { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1...
@@ -292,7 +292,7 @@ msgstr "%2%3日，%1"
 #. Context: if data.longest_streak >= 2 then add(with_covers({ icon = icon("flame"), stat = T(_("%1-day streak"), data.longest_streak), description = T(pick(STREAK_QUIPS, data.longest_streak), data.longest_streak) }, function()
 #: reading_wrapped.lua:399
 msgid "%1-day streak"
-msgstr "%1-天连续"
+msgstr "连续 %1 天"
 
 #. Type: unit
 #. Context: 阅读状态栏的阅读时间显示区域中使用的计量或时间单位。
@@ -5500,7 +5500,7 @@ msgstr "每行一个"
 #. Context: if #new_books > 0 then text = text .. "\n\n" .. _("Only for books without their own setting:") .. "\n" .. table.concat(new_books, "\n")
 #: menus.lua:94
 msgid "Only for books without their own setting:"
-msgstr "仅适用于没有自身背景的书籍："
+msgstr "仅适用于没有自身设置的书籍："
 
 #. Type: setting
 #. Context: 书库的显示和操作设置中的设置项名称。
@@ -8590,7 +8590,7 @@ msgstr "上/下"
 #. Context: stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil, description = T(pick(PAGE_QUIPS, data.pages),...
 #: reading_wrapped.lua:355
 msgid "Top: %1"
-msgstr "顶部：%1"
+msgstr "榜首：%1"
 
 #. Type: setting
 #. Context: 在设备统计中，表示总存储容量或已安装的 RAM 容量。在每日阅读统计中，表示当天阅读时长和已读页数的合计。在阅读界面设置中，用于选择总页数按整本书还是当前章节计算。

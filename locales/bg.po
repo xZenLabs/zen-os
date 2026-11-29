@@ -5509,7 +5509,7 @@ msgstr "По един на ред"
 #. Context: if #new_books > 0 then text = text .. "\n\n" .. _("Only for books without their own setting:") .. "\n" .. table.concat(new_books, "\n")
 #: menus.lua:94
 msgid "Only for books without their own setting:"
-msgstr "Само за книги без собствено обкръжение:"
+msgstr "Само за книги без собствени настройки:"
 
 #. Type: setting
 #. Context: Име на настройка в настройките за външния вид и поведението на библиотеката.
@@ -8599,7 +8599,7 @@ msgstr "Горе/долу"
 #. Context: stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil, description = T(pick(PAGE_QUIPS, data.pages),...
 #: reading_wrapped.lua:355
 msgid "Top: %1"
-msgstr "Най-горе: %1"
+msgstr "Топ: %1"
 
 #. Type: setting
 #. Context: В статистиката на устройството означава общия капацитет на хранилището или инсталираната оперативна памет. В статистиката за четене означава общото време и броя прочетени страници за избрания ден. В настройките на четеца е името на избора дали общият брой страници в индикатора за напредък е за книгата или за главата.

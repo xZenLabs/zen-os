@@ -250,7 +250,7 @@ msgstr "%1 do tej pory"
 #. Context: local hours = data.duration / 3600 add(with_covers({ icon = icon("timer"), stat = T(_("%1 spent reading"), fmt_time(data.duration)), description = T(pick(TIME_QUIPS, hours), math.floor(hours), math.floor(hours / 24),
 #: reading_wrapped.lua:345
 msgid "%1 spent reading"
-msgstr "%1 spędził na czytaniu"
+msgstr "%1 czytania"
 
 #. Type: message
 #. Context: { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1...
@@ -5500,7 +5500,7 @@ msgstr "Jedna w wierszu"
 #. Context: if #new_books > 0 then text = text .. "\n\n" .. _("Only for books without their own setting:") .. "\n" .. table.concat(new_books, "\n")
 #: menus.lua:94
 msgid "Only for books without their own setting:"
-msgstr "Tylko dla książek bez własnego otoczenia:"
+msgstr "Tylko dla książek bez własnego ustawienia:"
 
 #. Type: setting
 #. Context: Settings label in the Library appearance and behavior settings.
@@ -8590,7 +8590,7 @@ msgstr "Góra/Dół"
 #. Context: stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil, description = T(pick(PAGE_QUIPS, data.pages),...
 #: reading_wrapped.lua:355
 msgid "Top: %1"
-msgstr "Góra: %1"
+msgstr "Top: %1"
 
 #. Type: setting
 #. Context: Device statistics label for total storage capacity or installed RAM. Reading statistics label for daily totals of reading time and pages. Reader status bar setting choosing whether the total page count covers the book or the current chapter.

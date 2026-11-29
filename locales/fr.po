@@ -5500,7 +5500,7 @@ msgstr "Une par ligne"
 #. Context: if #new_books > 0 then text = text .. "\n\n" .. _("Only for books without their own setting:") .. "\n" .. table.concat(new_books, "\n")
 #: menus.lua:94
 msgid "Only for books without their own setting:"
-msgstr "Uniquement pour les livres sans cadre propre :"
+msgstr "Uniquement pour les livres sans paramètre propre :"
 
 #. Type: setting
 #. Context: Nom d’un réglage dans les réglages d’apparence et de fonctionnement de la bibliothèque.
@@ -8590,7 +8590,7 @@ msgstr "Haut/bas"
 #. Context: stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil, description = T(pick(PAGE_QUIPS, data.pages),...
 #: reading_wrapped.lua:355
 msgid "Top: %1"
-msgstr "En haut : %1"
+msgstr "Le plus lu : %1"
 
 #. Type: setting
 #. Context: Dans les informations de l’appareil : capacité totale de stockage ou mémoire vive installée. Dans la vue quotidienne des statistiques de lecture : somme du temps de lecture et des pages lues ce jour-là. Dans les réglages de la barre d’état supérieure de lecture : choix entre le livre entier et le chapitre courant pour le nombre total de pages.

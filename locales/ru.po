@@ -5501,7 +5501,7 @@ msgstr "По одному в строке"
 #. Context: if #new_books > 0 then text = text .. "\n\n" .. _("Only for books without their own setting:") .. "\n" .. table.concat(new_books, "\n")
 #: menus.lua:94
 msgid "Only for books without their own setting:"
-msgstr "Только для книг, в которых нет собственного места действия:"
+msgstr "Только для книг без собственной настройки:"
 
 #. Type: setting
 #. Context: Название настройки в настройках внешнего вида и поведения библиотеки.
@@ -8591,7 +8591,7 @@ msgstr "Сверху/снизу"
 #. Context: stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil, description = T(pick(PAGE_QUIPS, data.pages),...
 #: reading_wrapped.lua:355
 msgid "Top: %1"
-msgstr "Вверху: %1"
+msgstr "Лидер: %1"
 
 #. Type: setting
 #. Context: В статистике устройства обозначает общую ёмкость хранилища или установленную оперативную память. В статистике чтения обозначает суммарное время чтения и количество прочитанных страниц за выбранный день. В настройках читалки это название выбора, относится ли общее число страниц в индикаторе прогресса к книге или к главе.
@@ -8777,7 +8777,7 @@ msgstr "Единый вид обложек"
 #. Context: Button that uninstalls Kindle HID Passthrough and restarts the Kindle.
 #: kindle.lua:111
 msgid "Uninstall and restart"
-msgstr "Удалите программу и перезапустите компьютер."
+msgstr "Удалить и перезапустить"
 
 #. Type: dialog
 #. Context: Notice shown while Kindle HID Passthrough is being uninstalled.

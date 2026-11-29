@@ -5500,7 +5500,7 @@ msgstr "1 行に 1 つ"
 #. Context: if #new_books > 0 then text = text .. "\n\n" .. _("Only for books without their own setting:") .. "\n" .. table.concat(new_books, "\n")
 #: menus.lua:94
 msgid "Only for books without their own setting:"
-msgstr "舞台設定のない書籍のみ対象："
+msgstr "独自の設定がない書籍のみ対象："
 
 #. Type: setting
 #. Context: ライブラリの表示と操作の設定で使われる設定項目名。

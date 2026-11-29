@@ -255,7 +255,7 @@ msgstr "%1 bisher"
 #. Context: local hours = data.duration / 3600 add(with_covers({ icon = icon("timer"), stat = T(_("%1 spent reading"), fmt_time(data.duration)), description = T(pick(TIME_QUIPS, hours), math.floor(hours), math.floor(hours / 24),
 #: reading_wrapped.lua:345
 msgid "%1 spent reading"
-msgstr "%1 verbrachte die Lesezeit"
+msgstr "%1 gelesen"
 
 #. Type: message
 #. Context: { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1...
@@ -495,7 +495,7 @@ msgstr "1 Monat"
 #. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
 #: reading_wrapped.lua:354
 msgid "1 page turned"
-msgstr "Seite 1 umgeblättert"
+msgstr "1 Seite umgeblättert"
 
 #. Type: subtitle
 #. Context: Untertitel in den Bibliotheksgruppen nach Autoren, Reihen und Schlagwörtern.
@@ -5505,7 +5505,7 @@ msgstr "Eins pro Zeile"
 #. Context: if #new_books > 0 then text = text .. "\n\n" .. _("Only for books without their own setting:") .. "\n" .. table.concat(new_books, "\n")
 #: menus.lua:94
 msgid "Only for books without their own setting:"
-msgstr "Nur für Bücher ohne eigenen Schauplatz:"
+msgstr "Nur für Bücher ohne eigene Einstellung:"
 
 #. Type: setting
 #. Context: Bezeichnung einer Einstellung in den Einstellungen zu Darstellung und Verhalten der Bibliothek.

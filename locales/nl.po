@@ -250,7 +250,7 @@ msgstr "%1 tot nu toe"
 #. Context: local hours = data.duration / 3600 add(with_covers({ icon = icon("timer"), stat = T(_("%1 spent reading"), fmt_time(data.duration)), description = T(pick(TIME_QUIPS, hours), math.floor(hours), math.floor(hours / 24),
 #: reading_wrapped.lua:345
 msgid "%1 spent reading"
-msgstr "%1 besteedde tijd aan lezen"
+msgstr "%1 gelezen"
 
 #. Type: message
 #. Context: { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1...
@@ -5500,7 +5500,7 @@ msgstr "Eén per regel"
 #. Context: if #new_books > 0 then text = text .. "\n\n" .. _("Only for books without their own setting:") .. "\n" .. table.concat(new_books, "\n")
 #: menus.lua:94
 msgid "Only for books without their own setting:"
-msgstr "Alleen voor boeken zonder eigen setting:"
+msgstr "Alleen voor boeken zonder eigen instelling:"
 
 #. Type: setting
 #. Context: Naam van een instelling in de instellingen voor het uiterlijk en gedrag van de bibliotheek.
@@ -8590,7 +8590,7 @@ msgstr "Boven/onder"
 #. Context: stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil, description = T(pick(PAGE_QUIPS, data.pages),...
 #: reading_wrapped.lua:355
 msgid "Top: %1"
-msgstr "Boven: %1"
+msgstr "Top: %1"
 
 #. Type: setting
 #. Context: In de apparaatgegevens: totale opslagcapaciteit of geïnstalleerd werkgeheugen. In de dagweergave van de leesstatistieken: de totale leestijd en het aantal gelezen pagina’s van die dag. In de instellingen voor de bovenste statusbalk van het leesscherm: keuze of het totale aantal pagina’s geldt voor het hele boek of het huidige hoofdstuk.
@@ -8776,7 +8776,7 @@ msgstr "Uniforme omslagen"
 #. Context: Button that uninstalls Kindle HID Passthrough and restarts the Kindle.
 #: kindle.lua:111
 msgid "Uninstall and restart"
-msgstr "Verwijder en herstart het systeem."
+msgstr "Verwijderen en herstarten"
 
 #. Type: dialog
 #. Context: Notice shown while Kindle HID Passthrough is being uninstalled.

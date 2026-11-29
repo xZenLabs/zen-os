@@ -292,7 +292,7 @@ msgstr "%1, %3 %2"
 #. Context: if data.longest_streak >= 2 then add(with_covers({ icon = icon("flame"), stat = T(_("%1-day streak"), data.longest_streak), description = T(pick(STREAK_QUIPS, data.longest_streak), data.longest_streak) }, function()
 #: reading_wrapped.lua:399
 msgid "%1-day streak"
-msgstr "%1 serie de zile"
+msgstr "Serie de zile: %1"
 
 #. Type: unit
 #. Context: Unitate de măsură sau de timp la afișarea timpului de lectură în bara de stare a cititorului.
@@ -5500,7 +5500,7 @@ msgstr "Câte unul pe rând"
 #. Context: if #new_books > 0 then text = text .. "\n\n" .. _("Only for books without their own setting:") .. "\n" .. table.concat(new_books, "\n")
 #: menus.lua:94
 msgid "Only for books without their own setting:"
-msgstr "Numai pentru cărți fără decor propriu:"
+msgstr "Numai pentru cărți fără setare proprie:"
 
 #. Type: setting
 #. Context: Denumirea unei setări în setările pentru aspectul și comportamentul bibliotecii.
@@ -8590,7 +8590,7 @@ msgstr "Sus/jos"
 #. Context: stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil, description = T(pick(PAGE_QUIPS, data.pages),...
 #: reading_wrapped.lua:355
 msgid "Top: %1"
-msgstr "Sus: %1"
+msgstr "Top: %1"
 
 #. Type: setting
 #. Context: În statisticile dispozitivului desemnează capacitatea totală de stocare sau memoria RAM instalată. În statisticile de lectură indică timpul total de lectură și numărul de pagini citite în ziua selectată. În setările cititorului este denumirea opțiunii care stabilește dacă numărul total de pagini din indicatorul de progres se referă la carte sau la capitol.

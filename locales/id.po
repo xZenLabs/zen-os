@@ -250,7 +250,7 @@ msgstr "%1 sejauh ini"
 #. Context: local hours = data.duration / 3600 add(with_covers({ icon = icon("timer"), stat = T(_("%1 spent reading"), fmt_time(data.duration)), description = T(pick(TIME_QUIPS, hours), math.floor(hours), math.floor(hours / 24),
 #: reading_wrapped.lua:345
 msgid "%1 spent reading"
-msgstr "%1 menghabiskan waktu membaca"
+msgstr "%1 dihabiskan untuk membaca"
 
 #. Type: message
 #. Context: { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1...
@@ -292,7 +292,7 @@ msgstr "%1, %2 %3"
 #. Context: if data.longest_streak >= 2 then add(with_covers({ icon = icon("flame"), stat = T(_("%1-day streak"), data.longest_streak), description = T(pick(STREAK_QUIPS, data.longest_streak), data.longest_streak) }, function()
 #: reading_wrapped.lua:399
 msgid "%1-day streak"
-msgstr "Rentetan hari %1"
+msgstr "Rentetan %1 hari"
 
 #. Type: unit
 #. Context: Satuan ukuran atau waktu yang ditampilkan pada tampilan waktu membaca pada bilah status layar baca.
@@ -5500,7 +5500,7 @@ msgstr "Satu per baris"
 #. Context: if #new_books > 0 then text = text .. "\n\n" .. _("Only for books without their own setting:") .. "\n" .. table.concat(new_books, "\n")
 #: menus.lua:94
 msgid "Only for books without their own setting:"
-msgstr "Hanya untuk buku yang tidak memiliki latar tempat sendiri:"
+msgstr "Hanya untuk buku yang tidak memiliki pengaturan sendiri:"
 
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan tampilan dan perilaku pustaka.
@@ -8590,7 +8590,7 @@ msgstr "Atas/bawah"
 #. Context: stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil, description = T(pick(PAGE_QUIPS, data.pages),...
 #: reading_wrapped.lua:355
 msgid "Top: %1"
-msgstr "Atas: %1"
+msgstr "Teratas: %1"
 
 #. Type: setting
 #. Context: Pada statistik perangkat, menunjukkan kapasitas penyimpanan total atau RAM yang terpasang. Pada statistik membaca harian, menunjukkan jumlah waktu membaca dan halaman yang dibaca hari itu. Pada pengaturan layar baca, memilih apakah jumlah halaman mencakup seluruh buku atau hanya bab saat ini.

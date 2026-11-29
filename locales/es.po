@@ -256,7 +256,7 @@ msgstr "%1 hasta hoy"
 #. Context: local hours = data.duration / 3600 add(with_covers({ icon = icon("timer"), stat = T(_("%1 spent reading"), fmt_time(data.duration)), description = T(pick(TIME_QUIPS, hours), math.floor(hours), math.floor(hours / 24),
 #: reading_wrapped.lua:345
 msgid "%1 spent reading"
-msgstr "%1 pasó leyendo"
+msgstr "%1 leyendo"
 
 #. Type: message
 #. Context: { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1...
@@ -5506,7 +5506,7 @@ msgstr "Uno por línea"
 #. Context: if #new_books > 0 then text = text .. "\n\n" .. _("Only for books without their own setting:") .. "\n" .. table.concat(new_books, "\n")
 #: menus.lua:94
 msgid "Only for books without their own setting:"
-msgstr "Solo para libros sin ambientación propia:"
+msgstr "Solo para libros sin configuración propia:"
 
 #. Type: setting
 #. Context: Nombre de un ajuste en los ajustes de apariencia y funcionamiento de la biblioteca.
@@ -8596,7 +8596,7 @@ msgstr "Superior/inferior"
 #. Context: stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil, description = T(pick(PAGE_QUIPS, data.pages),...
 #: reading_wrapped.lua:355
 msgid "Top: %1"
-msgstr "Arriba: %1"
+msgstr "Más leído: %1"
 
 #. Type: setting
 #. Context: En la información del dispositivo: capacidad total de almacenamiento o memoria RAM instalada. En la vista diaria de las estadísticas de lectura: suma del tiempo de lectura y de las páginas leídas ese día. En los ajustes de la barra de estado superior de lectura: selección de si el total de páginas corresponde al libro completo o al capítulo actual.

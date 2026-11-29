@@ -215,7 +215,7 @@ msgstr "Σελίδες %1"
 #. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
 #: reading_wrapped.lua:354
 msgid "%1 pages turned"
-msgstr "Γύρισαν οι σελίδες %1"
+msgstr "Γύρισες %1 σελίδες"
 
 #. Type: format
 #. Context: add(with_covers({ title = _("Best month"), icon = icon("calendar"), stat = name, stat_label = T(_("%1 pages, %2"), month.pages, fmt_time(month.duration)), description = T(any(MONTH_QUIPS), name) }, function()
@@ -251,7 +251,7 @@ msgstr "%1 μέχρι στιγμής"
 #. Context: local hours = data.duration / 3600 add(with_covers({ icon = icon("timer"), stat = T(_("%1 spent reading"), fmt_time(data.duration)), description = T(pick(TIME_QUIPS, hours), math.floor(hours), math.floor(hours / 24),
 #: reading_wrapped.lua:345
 msgid "%1 spent reading"
-msgstr "%1 αφιέρωσα χρόνο στην ανάγνωση"
+msgstr "%1 ανάγνωσης"
 
 #. Type: message
 #. Context: { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1...
@@ -491,7 +491,7 @@ msgstr "1 μήνα"
 #. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
 #: reading_wrapped.lua:354
 msgid "1 page turned"
-msgstr "1 σελίδα γύρισα"
+msgstr "Γύρισες 1 σελίδα"
 
 #. Type: subtitle
 #. Context: Δευτερεύων τίτλος στις ομάδες της βιβλιοθήκης ανά συγγραφέα, σειρά και ετικέτα.
@@ -8591,7 +8591,7 @@ msgstr "Πάνω/κάτω"
 #. Context: stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil, description = T(pick(PAGE_QUIPS, data.pages),...
 #: reading_wrapped.lua:355
 msgid "Top: %1"
-msgstr "Κορυφή: %1"
+msgstr "Κορυφαίο: %1"
 
 #. Type: setting
 #. Context: Στα στατιστικά της συσκευής δηλώνει τη συνολική χωρητικότητα αποθήκευσης ή την εγκατεστημένη μνήμη RAM. Στα στατιστικά ανάγνωσης δηλώνει τον συνολικό χρόνο ανάγνωσης και τις σελίδες που διαβάστηκαν την επιλεγμένη ημέρα. Στις ρυθμίσεις του αναγνώστη είναι η ονομασία της επιλογής που καθορίζει αν το συνολικό πλήθος σελίδων στην ένδειξη προόδου αφορά το βιβλίο ή το κεφάλαιο.

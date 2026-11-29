@@ -298,7 +298,7 @@ msgstr "%1, %2 %3"
 #. Context: if data.longest_streak >= 2 then add(with_covers({ icon = icon("flame"), stat = T(_("%1-day streak"), data.longest_streak), description = T(pick(STREAK_QUIPS, data.longest_streak), data.longest_streak) }, function()
 #: reading_wrapped.lua:399
 msgid "%1-day streak"
-msgstr "%1 ratxa de dies"
+msgstr "Ratxa de %1 dies"
 
 #. Type: unit
 #. Context: Measurement or duration unit in the reading-time display in the reader status bar.
@@ -5506,7 +5506,7 @@ msgstr "Un per línia"
 #. Context: if #new_books > 0 then text = text .. "\n\n" .. _("Only for books without their own setting:") .. "\n" .. table.concat(new_books, "\n")
 #: menus.lua:94
 msgid "Only for books without their own setting:"
-msgstr "Només per a llibres sense ambientació pròpia:"
+msgstr "Només per a llibres sense configuració pròpia:"
 
 #. Type: setting
 #. Context: Settings label in the Library appearance and behavior settings.
@@ -8596,7 +8596,7 @@ msgstr "Superior/inferior"
 #. Context: stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil, description = T(pick(PAGE_QUIPS, data.pages),...
 #: reading_wrapped.lua:355
 msgid "Top: %1"
-msgstr "Superior: %1"
+msgstr "Més llegit: %1"
 
 #. Type: setting
 #. Context: Device statistics label for total storage capacity or installed RAM. Reading statistics
