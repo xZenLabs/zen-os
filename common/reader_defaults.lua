@@ -206,16 +206,19 @@ end
 
 function M.apply(settings, config)
     local use_bundled_fonts = FontLanguage.supportsBundledFonts()
-    if use_bundled_fonts then
-        ensure_reader_font_registered()
-        settings:saveSetting("cre_font", READER_FONT)
-    end
-    for key, value in pairs(CRE_DEFAULTS) do
-        settings:saveSetting(key, copy_value(value))
-    end
-    for key, value in pairs(KOPT_DEFAULTS) do
-        settings:saveSetting(key, value)
-    end
+    -- A preset, not a default the user set: saved book settings keep precedence.
+    require("common/reader_default_sync").quietly(function()
+        if use_bundled_fonts then
+            ensure_reader_font_registered()
+            settings:saveSetting("cre_font", READER_FONT)
+        end
+        for key, value in pairs(CRE_DEFAULTS) do
+            settings:saveSetting(key, copy_value(value))
+        end
+        for key, value in pairs(KOPT_DEFAULTS) do
+            settings:saveSetting(key, value)
+        end
+    end)
     ReaderStatusBar.disableKoreaderAltStatusBar(settings)
 
     local preset = copy_value(require("modules/reader/patches/reader_footer_presets")[1])

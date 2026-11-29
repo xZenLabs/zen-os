@@ -11,6 +11,12 @@ local _now
 local LEVELS = { "dbg", "info", "warn", "err" }
 M.SLOW_THRESHOLD_MS = 500
 
+-- KOReader dumps every raw evdev event (~640 lines/s under a finger or pen);
+-- logging them keeps input busy enough to starve the hold timer.
+local function is_input_dump(message)
+    return type(message) == "string" and message:find("^input event => ") ~= nil
+end
+
 local function has_network_identifiers(...)
     for i = 1, select("#", ...) do
         local message = select(i, ...)
@@ -161,7 +167,7 @@ function M.install()
     local function wrap(level)
         return function(...)
             if not _enabled[level] then return end
-            if has_network_identifiers(...) then return end
+            if is_input_dump(...) or has_network_identifiers(...) then return end
             local source = debug.getinfo(2, "S").source
             local feature = feature_from_source(source)
             if feature then

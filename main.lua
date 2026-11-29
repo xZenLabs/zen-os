@@ -224,6 +224,8 @@ function ZenUI:init()
     -- Migrations already ran at module load; instances share the live config.
     self.config = ConfigManager.get() or ConfigManager.load()
     require("modules/reader/book_note").install()
+    local sync_ok, sync_err = pcall(function() require("common/reader_default_sync").install() end)
+    if not sync_ok then logger.warn("Reader default sync init failed", sync_err) end
     BatteryStats.start()
     local hid_ok, hid_err = pcall(function() require("common/hid_keys").init() end)
     if not hid_ok then logger.warn("HID keys init failed", hid_err) end

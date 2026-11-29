@@ -173,7 +173,8 @@ end
 function M.disableKoreaderAltStatusBar(settings, reader)
     settings = settings or rawget(_G, "G_reader_settings")
     if settings and type(settings.saveSetting) == "function" then
-        settings:saveSetting("copt_status_line", 1)
+        -- Forced off, not a default the user set.
+        require("common/reader_default_sync").quietly(settings.saveSetting, settings, "copt_status_line", 1)
         settings:saveSetting("alt_status_bar", false)
     end
 

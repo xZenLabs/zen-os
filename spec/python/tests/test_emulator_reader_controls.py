@@ -674,6 +674,46 @@ def test_reader_margin_pickers_native_pairs_and_defaults():
             stop(process)
 
 
+def test_default_set_in_a_book_replaces_saved_settings_of_other_books():
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zrc-", dir="/tmp") as temporary:
+        root = Path(temporary)
+        home, library = root / "home", root / "library"
+        home.mkdir()
+        library.mkdir()
+        first, second = library / "first.epub", library / "second.epub"
+        for book in (first, second):
+            _write_reader_epub(book)
+            sidecar = book.with_suffix(".sdr")
+            sidecar.mkdir()
+            (sidecar / "metadata.epub.lua").write_text(
+                'return {font_face="Noto Sans",copt_font_size=25,copt_line_spacing=120}\n')
+        socket_path = root / "driver.sock"
+        process = launch(runtime, home, socket_path, library)
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+
+            def reader_values(book):
+                assert driver.open_book(book)["ok"]
+                _wait_command(driver, "reader_state", lambda result: result.get("reader", {}).get("file") == str(book.resolve()))
+                values = driver.command("native_settings_state", keys=["font_size", "line_spacing"])["values"]
+                return driver.command("reader_controls")["font_face"], values["font_size"], values["line_spacing"]
+
+            assert reader_values(first) == ("Noto Sans", 25, 120)
+            driver.command("reader_controls", action="setting", name="font_face", value="FreeSerif")
+            driver.command("reader_controls", action="setting", name="font_size", value=27)
+            driver.command("reader_controls", action="defaults", selected={"cre_font": True, "copt_font_size": True})
+            # Changed after the default was set: stays this book's own.
+            driver.command("reader_controls", action="setting", name="font_size", value=29)
+            assert driver.command("reference_action", action="close_book")["ok"]
+            assert reader_values(second) == ("FreeSerif", 27, 120)
+            assert driver.command("reference_action", action="close_book")["ok"]
+            assert reader_values(first) == ("FreeSerif", 29, 120)
+        finally:
+            stop(process)
+
+
 @pytest.mark.parametrize("control,label,swipe_mode", [
     ("page_browser", "Page Browser", "none"),
     ("koreader_menu", "KOReader reader menu", "none"),
@@ -1200,7 +1240,8 @@ def test_reader_font_pickers_swipes_steps_and_formatting_background():
             driver.command("reader_controls", action="choose_font", hold=True)
             assert driver.command("native_settings_confirm", accept=True)["ok"]
             state = driver.command("reader_controls")
-            assert state["font_face"] == original_face and state["default_font"]
+            # A default applies to every book, the open one included.
+            assert state["default_font"] != original_face and state["font_face"] == state["default_font"]
             driver.command("reader_controls", action="font_menu", close=True)
             state = driver.command("reader_controls", action="swipe", zone="buttons")
             assert state["button_page"] == min(2, state["button_pages"])

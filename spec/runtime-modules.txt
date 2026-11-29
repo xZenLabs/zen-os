@@ -50,6 +50,7 @@ common/paths.lua|unit
 common/plugin_root.lua|unit
 common/reading_goals.lua|unit
 common/reader_bottom_swipe.lua|unit
+common/reader_default_sync.lua|unit
 common/reader_defaults.lua|unit
 common/reader_font.lua|unit
 common/reader_status_bar.lua|unit

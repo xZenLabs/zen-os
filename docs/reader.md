@@ -48,7 +48,7 @@ Choose what swiping up from the bottom does: Zen page browser, Reader controls, 
 A bottom panel with tabs for Font, Contrast, Page, Document, Book info, Profiles, and Themes, plus buttons for TOC, Bookmarks, Search, and Vocabulary builder. Settings show three rows at a time; swipe or use the arrows to page.
 
 - Sliders snap to KOReader's steps. A notch marks your default.
-- Use the three-dot menu on a setting to **Set as default** or **Reset**.
+- Use the three-dot menu on a setting to **Set as default** or **Reset**. A default applies to every book, replacing the value each book had saved; changing the setting in a book afterwards affects only that book.
 - **Profiles** saves and applies sets of reader settings (uses KOReader's Profiles plugin).
 - **Themes** switches reader themes for light/dark mode.
 - PDF/CBZ get a **Contrast** tab instead of Font.
