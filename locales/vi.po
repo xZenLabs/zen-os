@@ -20,7 +20,7 @@ msgstr "%1 %2 %3"
 
 #. Type: format
 #. Context: add(with_covers({ title = _("Biggest day"), icon = icon("lightning"), stat = fmt_time(best.duration), stat_label = ts and T(_("%1 %2, %3 pages"), month_name(ts), os.date("*t", ts).day, best.pages) or T(_("%1 pages"), best.pages),
-#: reading_wrapped.lua:369
+#: reading_wrapped.lua:410
 msgid "%1 %2, %3 pages"
 msgstr "Trang %1, %2, %3"
 
@@ -32,67 +32,67 @@ msgstr "%1 (%2)"
 
 #. Type: message
 #. Context: { 13, { _("%1 books this year. Textbook consistency."), _("%1 books a year keeps the algorithm away.") } }, { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 b...
-#: reading_wrapped.lua:87
+#: reading_wrapped.lua:96
 msgid "%1 and counting. Your ereader is well used."
 msgstr "%1 và vẫn đang tiếp tục tăng. Máy đọc sách điện tử của bạn đang được sử dụng rất nhiều."
 
 #. Type: message
 #. Context: { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A strong stack.") } }, { 13, { _("%1 books this year. Textbook consistency."), _("%1 books a year keeps the algorithm away.") } }, { 26, { _("...
-#: reading_wrapped.lua:86
+#: reading_wrapped.lua:95
 msgid "%1 books a year keeps the algorithm away."
 msgstr "%1 đặt sách mỗi năm giúp tránh xa thuật toán."
 
 #. Type: message
 #. Context: { 51, { _("%1 books. Who needs weekends?"), _("Your ereader called. It wants a raise.") } }, { 101, { _("%1 books in one year. Do you… sleep?"), _("At this pace, publishers should be scared of you.") } }, { math.huge, { _("%1 books. We c...
-#: reading_wrapped.lua:89
+#: reading_wrapped.lua:98
 msgid "%1 books in one year. Do you… sleep?"
 msgstr "%1 cuốn sách trong một năm. Bạn… có ngủ không?"
 
 #. Type: format
+#. Context: add(with_covers({ icon = icon("bookshelf"), stat = data.books == 1 and _("1 book read") or T(_("%1 books read"), data.books), description = T(pick(BOOK_QUIPS, data.books), data.books) }, data.top_books))
+#: reading_wrapped.lua:328
+msgid "%1 books read"
+msgstr ""
+
+#. Type: format
 #. Context: add(with_covers({ title = _("Most books by one author"), icon = icon("library_shelves"), stat = prolific.name, stat_label = T(_("%1 books this year"), prolific.books), description = T(pick(PROLIFIC_QUIPS, prolific.books), prolific.name,...
-#: reading_wrapped.lua:340
+#: reading_wrapped.lua:378
 msgid "%1 books this year"
 msgstr "%1 sách năm nay"
 
 #. Type: message
 #. Context: { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A strong stack.") } }, { 13, { _("%1 books this year. Textbook consistency."), _("%1 books a year keeps the algorithm away.") } }, { 26, { _("...
-#: reading_wrapped.lua:86
+#: reading_wrapped.lua:95
 msgid "%1 books this year. Textbook consistency."
 msgstr "%1 sách năm nay. Tính nhất quán của sách giáo khoa."
 
 #. Type: message
 #. Context: { 101, { _("%1 books in one year. Do you… sleep?"), _("At this pace, publishers should be scared of you.") } }, { math.huge, { _("%1 books. We checked twice."), _("You are no longer reading books. You are consuming them.") } }, }
-#: reading_wrapped.lua:90
+#: reading_wrapped.lua:99
 msgid "%1 books. We checked twice."
 msgstr "%1 sách. Chúng tôi đã kiểm tra hai lần."
 
 #. Type: message
 #. Context: { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 books. Who needs weekends?"), _("Your ereader called. It wants a raise.") } }, { 101, { _("%1 books in one ye...
-#: reading_wrapped.lua:88
+#: reading_wrapped.lua:97
 msgid "%1 books. Who needs weekends?"
 msgstr "%1 sách. Ai cần cuối tuần chứ?"
 
-#. Type: title
-#. Context: if data.longest_streak >= 2 then add{ title = _("Longest streak"), icon = icon("flame"), stat = T(_("%1 days"), data.longest_streak), description = T(pick(STREAK_QUIPS, data.longest_streak), data.longest_streak) }
-#: reading_wrapped.lua:361
-msgid "%1 days"
-msgstr "%1 ngày"
-
 #. Type: message
 #. Context: local STREAK_QUIPS = { -- days; %1 days { 7, { _("%1 days in a row. Your book started expecting you.") } }, { 21, { _("%1 days straight. Your gym membership is jealous.") } },
-#: reading_wrapped.lua:135
+#: reading_wrapped.lua:144
 msgid "%1 days in a row. Your book started expecting you."
 msgstr "%1 ngày liên tiếp. Cuốn sách của bạn bắt đầu mong chờ bạn."
 
 #. Type: message
 #. Context: { 7, { _("%1 days in a row. Your book started expecting you.") } }, { 21, { _("%1 days straight. Your gym membership is jealous.") } }, { 60, { _("%1 days without a miss. A certain green owl would be proud.") } },
-#: reading_wrapped.lua:136
+#: reading_wrapped.lua:145
 msgid "%1 days straight. Your gym membership is jealous."
 msgstr "%1 ngày liên tiếp. Thẻ thành viên phòng gym của bạn đang ghen tị đấy."
 
 #. Type: message
 #. Context: { 21, { _("%1 days straight. Your gym membership is jealous.") } }, { 60, { _("%1 days without a miss. A certain green owl would be proud.") } }, { math.huge, { _("It's no longer a streak. It's a personality trait."), _("Even your charge...
-#: reading_wrapped.lua:137
+#: reading_wrapped.lua:146
 msgid "%1 days without a miss. A certain green owl would be proud."
 msgstr "%1 ngày liên tiếp không bỏ sót ngày nào. Một chú cú xanh nào đó hẳn sẽ rất tự hào."
 
@@ -110,19 +110,19 @@ msgstr "%1 GHz"
 
 #. Type: format
 #. Context: stat_label = noted.annotations == 1 and _("1 highlight or note") or T(_("%1 highlights and notes"), noted.annotations), description = pick(ANNOTATION_QUIPS, noted.annotations) }, { noted }, 1))
-#: reading_wrapped.lua:356
+#: reading_wrapped.lua:394
 msgid "%1 highlights and notes"
 msgstr "%1 điểm nổi bật và ghi chú"
 
 #. Type: message
 #. Context: { 20, { _("A long weekend's worth of reading. Not bad at all."), _("That's a full binge-watch session, but with better dialogue.") } }, { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead...
-#: reading_wrapped.lua:68
+#: reading_wrapped.lua:77
 msgid "%1 hours lost in other worlds. Worth every one."
 msgstr "%1 giờ lạc vào những thế giới khác. Đáng giá từng giây."
 
 #. Type: message
 #. Context: local AUTHOR_QUIPS = { -- percent of the year's reading time; %1 author, %2 percent { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a...
-#: reading_wrapped.lua:106
+#: reading_wrapped.lua:115
 msgid "%1 made the shortlist. Fancy."
 msgstr "%1 đã lọt vào danh sách đề cử. Thật ấn tượng."
 
@@ -145,32 +145,38 @@ msgid "%1 of %2"
 msgstr "%1 của %2"
 
 #. Type: format
-#. Context: add(with_covers({ title = _("Top book"), icon = icon("settings_star"), stat = clean(top.title), stat_label = T(_("%1 of reading time"), fmt_time(top.duration)), description = T(any(TOP_BOOK_QUIPS), percent(top.duration)) }, { top }, 1))
-#: reading_wrapped.lua:323 reading_wrapped.lua:331 reading_wrapped.lua:347
+#. Context: add(with_covers({ title = _("Top book"), icon = icon("settings_star"), name = clean(top.title), byline = byline(top.authors), stat_label = T(_("%1 of reading time"), fmt_time(top.duration)), description = T(any(TOP_BOOK_QUIPS), percent(t...
+#: reading_wrapped.lua:361 reading_wrapped.lua:369 reading_wrapped.lua:385
 msgid "%1 of reading time"
 msgstr "%1 thời gian đọc"
 
 #. Type: format
 #. Context: Văn bản có chỗ chèn giá trị, hiển thị trong trình chỉnh sửa siêu dữ liệu sách.
-#: reading_wrapped.lua:370 metadata_editor.lua:281
+#: reading_wrapped.lua:411 metadata_editor.lua:281
 msgid "%1 pages"
 msgstr "%1 trang"
 
 #. Type: format
-#. Context: add{ title = _("Best month"), icon = icon("calendar"), stat = name, stat_label = T(_("%1 pages, %2"), month.pages, fmt_time(month.duration)), description = T(any(MONTH_QUIPS), name) }
-#: reading_wrapped.lua:379
+#. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
+#: reading_wrapped.lua:354
+msgid "%1 pages turned"
+msgstr ""
+
+#. Type: format
+#. Context: add(with_covers({ title = _("Best month"), icon = icon("calendar"), stat = name, stat_label = T(_("%1 pages, %2"), month.pages, fmt_time(month.duration)), description = T(any(MONTH_QUIPS), name) }, function()
+#: reading_wrapped.lua:423
 msgid "%1 pages, %2"
 msgstr "%1 trang, %2"
 
 #. Type: message
 #. Context: { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.huge, { _("%1 pages. The paper industry sends its regards."), _("%1 pages. Some people run marathons. You read them."...
-#: reading_wrapped.lua:80
+#: reading_wrapped.lua:89
 msgid "%1 pages. Some people run marathons. You read them."
 msgstr "%1 trang. Một số người chạy marathon. Bạn đọc về họ."
 
 #. Type: message
 #. Context: { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.huge, { _("%1 pages. The paper industry sends its regards."), _("%1 pages. Some people run marathons. You read them."...
-#: reading_wrapped.lua:80
+#: reading_wrapped.lua:89
 msgid "%1 pages. The paper industry sends its regards."
 msgstr "%1 trang. Ngành công nghiệp giấy gửi lời chào trân trọng."
 
@@ -180,15 +186,21 @@ msgstr "%1 trang. Ngành công nghiệp giấy gửi lời chào trân trọng."
 msgid "%1 rejected its API credential. Open metadata settings?"
 msgstr "%1 đã từ chối thông tin xác thực API của nó. Mở cài đặt siêu dữ liệu?"
 
+#. Type: format
+#. Context: local hours = data.duration / 3600 add(with_covers({ icon = icon("timer"), stat = T(_("%1 spent reading"), fmt_time(data.duration)), description = T(pick(TIME_QUIPS, hours), math.floor(hours), math.floor(hours / 24),
+#: reading_wrapped.lua:345
+msgid "%1 spent reading"
+msgstr ""
+
 #. Type: message
 #. Context: { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1...
-#: reading_wrapped.lua:107
+#: reading_wrapped.lua:116
 msgid "%1 took a solid slice of your year."
 msgstr "%1 đã chiếm một phần đáng kể thời gian trong năm của bạn."
 
 #. Type: message
 #. Context: _("Nobody saw you in %1. The books did."), _("%1 understood the assignment."), _("Whatever else happened in %1, you read through it."),
-#: reading_wrapped.lua:149
+#: reading_wrapped.lua:158
 msgid "%1 understood the assignment."
 msgstr "%1 đã hiểu nhiệm vụ được giao."
 
@@ -210,6 +222,12 @@ msgstr "%1 · %2 / %3 vẫn đang tải"
 msgid "%1, %2 %3"
 msgstr "%1, ngày %3 %2"
 
+#. Type: format
+#. Context: if data.longest_streak >= 2 then add(with_covers({ icon = icon("flame"), stat = T(_("%1-day streak"), data.longest_streak), description = T(pick(STREAK_QUIPS, data.longest_streak), data.longest_streak) }, function()
+#: reading_wrapped.lua:399
+msgid "%1-day streak"
+msgstr ""
+
 #. Type: unit
 #. Context: Đơn vị đo lường hoặc thời gian hiển thị trong phần hiển thị thời gian đọc trên thanh trạng thái của màn hình đọc.
 #: reader_footer_time_format.lua:34
@@ -230,49 +248,49 @@ msgstr "%1m"
 
 #. Type: message
 #. Context: { 3, { _("Two by %1. Once is curiosity. Twice is a pattern."), _("Came back for seconds. Fair.") } }, { 5, { _("Starting a collection, are we?"), _("%2 books in. You're committed now.") } }, { 10, { _("You're working through %1's backlis...
-#: reading_wrapped.lua:115
+#: reading_wrapped.lua:124
 msgid "%2 books in. You're committed now."
 msgstr "%2 đã được đặt chỗ. Bạn đã cam kết rồi."
 
 #. Type: message
 #. Context: { 10, { _("You're working through %1's backlist like it's a quest."), _("Their publisher should send you a card.") } }, { math.huge, { _("%2 books. You're not a reader of %1. You're an archive."), _("At this point %1 should name a charac...
-#: reading_wrapped.lua:117
+#: reading_wrapped.lua:126
 msgid "%2 books. You're not a reader of %1. You're an archive."
 msgstr "%2 sách. Bạn không phải là người đọc %1. Bạn là một kho lưu trữ."
 
 #. Type: message
 #. Context: { 500, { _("%2 solid days of reading. Sleep is for people with fewer books."), _("At this point the library owes you a key.") } }, { math.huge, { _("%2 days, non-stop, nose in a book. Legendary."), _("You didn't read this year. You lived...
-#: reading_wrapped.lua:72
+#: reading_wrapped.lua:81
 msgid "%2 days, non-stop, nose in a book. Legendary."
 msgstr "%2 ngày, không ngừng nghỉ, cắm đầu vào sách. Huyền thoại."
 
 #. Type: message
 #. Context: { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead of doom-scrolled.") } }, { 100, { _("%2 full days of your life, spent entirely on purpose."), _("Your screen time report would be jealo...
-#: reading_wrapped.lua:69
+#: reading_wrapped.lua:78
 msgid "%2 full days of your life, spent entirely on purpose."
 msgstr "%2 trọn vẹn những ngày tháng trong cuộc đời bạn, được dành hoàn toàn cho mục đích sống."
 
 #. Type: message
 #. Context: { 250, { _("You could have watched every Lord of the Rings extended cut… %3 times. You chose books."), _("That's a transatlantic flight. %4 of them. Round trip.") } }, { 500, { _("%2 solid days of reading. Sleep is for people with fewer...
-#: reading_wrapped.lua:71
+#: reading_wrapped.lua:80
 msgid "%2 solid days of reading. Sleep is for people with fewer books."
 msgstr "%2 những ngày đọc sách liên tục. Ngủ là dành cho những người có ít sách hơn."
 
 #. Type: message
 #. Context: { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1. Flattering, honestly."), _("You and %1: it's practically a book club of two.") } },...
-#: reading_wrapped.lua:108
+#: reading_wrapped.lua:117
 msgid "%2% of your reading year belonged to %1. Flattering, honestly."
 msgstr "%2% trong năm đọc sách của bạn thuộc về %1. Thật sự là lời khen ngợi đấy."
 
 #. Type: message
 #. Context: { 50, { _("%2% of your reading year belonged to %1. Flattering, honestly."), _("You and %1: it's practically a book club of two.") } }, { 75, { _("%2% of your reading year. Should we tell %1?"), _("At this point you're less a reader, mor...
-#: reading_wrapped.lua:109
+#: reading_wrapped.lua:118
 msgid "%2% of your reading year. Should we tell %1?"
 msgstr "%2% của năm học của bạn. Chúng ta có nên nói %1 không?"
 
 #. Type: message
 #. Context: { 75, { _("%2% of your reading year. Should we tell %1?"), _("At this point you're less a reader, more a devoted fan.") } }, { math.huge, { _("%2% of your year had one author. Their name is %1."), _("You didn't read %1. You moved in.") }...
-#: reading_wrapped.lua:110
+#: reading_wrapped.lua:119
 msgid "%2% of your year had one author. Their name is %1."
 msgstr "%2% của năm bạn chỉ có một tác giả. Tên của họ là %1."
 
@@ -360,6 +378,12 @@ msgstr "1 tác giả"
 msgid "1 book"
 msgstr "1 cuốn sách"
 
+#. Type: label
+#. Context: add(with_covers({ icon = icon("bookshelf"), stat = data.books == 1 and _("1 book read") or T(_("%1 books read"), data.books), description = T(pick(BOOK_QUIPS, data.books), data.books) }, data.top_books))
+#: reading_wrapped.lua:328
+msgid "1 book read"
+msgstr ""
+
 #. Type: title
 #. Context: Tiêu đề trong menu thao tác của sách và thư mục.
 #: context_menu.lua:562
@@ -367,8 +391,8 @@ msgid "1 file"
 msgstr "1 tập tin"
 
 #. Type: label
-#. Context: add(with_covers({ title = _("Most highlighted"), icon = icon("annotations"), stat = clean(noted.title), stat_label = noted.annotations == 1 and _("1 highlight or note") or T(_("%1 highlights and notes"), noted.annotations),
-#: reading_wrapped.lua:355
+#. Context: add(with_covers({ title = _("Most highlighted"), icon = icon("annotations"), name = clean(noted.title), byline = byline(noted.authors), stat_label = noted.annotations == 1 and _("1 highlight or note") or T(_("%1 highlights and notes"), n...
+#: reading_wrapped.lua:393
 msgid "1 highlight or note"
 msgstr "1 phần được đánh dấu hoặc ghi chú"
 
@@ -377,6 +401,12 @@ msgstr "1 phần được đánh dấu hoặc ghi chú"
 #: group_view.lua:1429
 msgid "1 language"
 msgstr "1 ngôn ngữ"
+
+#. Type: label
+#. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
+#: reading_wrapped.lua:354
+msgid "1 page turned"
+msgstr ""
 
 #. Type: subtitle
 #. Context: Tiêu đề phụ trong các nhóm thư viện theo tác giả, bộ sách và thẻ.
@@ -458,13 +488,13 @@ msgstr "Tệp có tên này đã tồn tại."
 
 #. Type: message
 #. Context: { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect."), _("You beat the sunrise to the good part.") } }, { 9, 11, _("Morning reader"), "sun", { _("A fresh mind and a fresh chapter. Nice combo."), _("The day can wait. The...
-#: reading_wrapped.lua:163
+#: reading_wrapped.lua:172
 msgid "A fresh mind and a fresh chapter. Nice combo."
 msgstr "Một tư duy mới mẻ và một chương mới. Sự kết hợp tuyệt vời."
 
 #. Type: message
 #. Context: { 2, { _("One book. Chosen carefully, loved completely."), _("Quality over quantity. Very dignified.") } }, { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A strong stack.") } }, { 13, { _("...
-#: reading_wrapped.lua:85
+#: reading_wrapped.lua:94
 msgid "A handful of good ones. Your to-be-read pile trembles a little."
 msgstr "Một vài cuốn sách hay. Chồng sách chưa đọc của bạn có vẻ hơi run lên vì lo lắng."
 
@@ -476,7 +506,7 @@ msgstr "Nút khởi chạy đã được thêm cho ZenPM."
 
 #. Type: message
 #. Context: { 5, { _("A quiet year. The books are patient."), _("Short and sweet. Every page still counts."), _("Warm-up lap. Next year we sprint.") } }, { 20, { _("A long weekend's worth of reading. Not bad at all."), _("That's a full binge-watch s...
-#: reading_wrapped.lua:67
+#: reading_wrapped.lua:76
 msgid "A long weekend's worth of reading. Not bad at all."
 msgstr "Đủ để đọc trong cả một kỳ nghỉ cuối tuần dài. Không tệ chút nào."
 
@@ -506,7 +536,7 @@ msgstr "Nhà cung cấp siêu dữ liệu đã trả về phản hồi không th
 
 #. Type: message
 #. Context: local TIME_QUIPS = { -- hours; %1 hours, %2 full days, %3 trilogy runs, %4 round trips { 5, { _("A quiet year. The books are patient."), _("Short and sweet. Every page still counts."), _("Warm-up lap. Next year we sprint.") } }, { 20, {...
-#: reading_wrapped.lua:66
+#: reading_wrapped.lua:75
 msgid "A quiet year. The books are patient."
 msgstr "Một năm yên tĩnh. Sách vở thật kiên nhẫn."
 
@@ -518,19 +548,19 @@ msgstr "Tóm tắt ngắn gọn về những gì đã xảy ra sai"
 
 #. Type: message
 #. Context: { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house.") } }, { 5000, { _("Thousands of pages. Your thumb deserves a medal."), _("A small library's worth of page turns.") } }, { 10000, {...
-#: reading_wrapped.lua:78
+#: reading_wrapped.lua:87
 msgid "A small library's worth of page turns."
 msgstr "Số lượng trang sách tương đương với cả một thư viện nhỏ."
 
 #. Type: message
 #. Context: { 2, { _("One book. Chosen carefully, loved completely."), _("Quality over quantity. Very dignified.") } }, { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A strong stack.") } }, { 13, { _("...
-#: reading_wrapped.lua:85
+#: reading_wrapped.lua:94
 msgid "A small stack. A strong stack."
 msgstr "Một chồng nhỏ. Một chồng chắc chắn."
 
 #. Type: message
 #. Context: local PAGE_QUIPS = { -- %1 pages { 500, { _("A solid start. Every page is a small win."), _("Pages add up. So does the habit.") } }, { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house...
-#: reading_wrapped.lua:76
+#: reading_wrapped.lua:85
 msgid "A solid start. Every page is a small win."
 msgstr "Một khởi đầu vững chắc. Mỗi trang sách đều là một chiến thắng nhỏ."
 
@@ -674,7 +704,7 @@ msgstr "Nâng cao"
 
 #. Type: label
 #. Context: { 12, 13, _("Lunch-break reader"), "sun", { _("Sandwich in one hand, plot twist in the other."), _("Lunch is a reading hour wearing a disguise.") } }, { 14, 17, _("Afternoon reader"), "sun", { _("Golden light, golden hours."), _("The aft...
-#: reading_wrapped.lua:165
+#: reading_wrapped.lua:174
 msgid "Afternoon reader"
 msgstr "Người đọc buổi chiều"
 
@@ -746,7 +776,7 @@ msgstr "Tất cả các từ"
 
 #. Type: label
 #. Context: } local ALL_DAY = { label = _("All-day reader"), icon = "timer", range = _("spread across the day"), quips = { _("Any time is reading time. Any place is a library."), _("No schedule. Just books, whenever.") } }
-#: reading_wrapped.lua:169
+#: reading_wrapped.lua:178
 msgid "All-day reader"
 msgstr "Người đọc cả ngày"
 
@@ -800,7 +830,7 @@ msgstr "Chú thích"
 
 #. Type: message
 #. Context: local ALL_DAY = { label = _("All-day reader"), icon = "timer", range = _("spread across the day"), quips = { _("Any time is reading time. Any place is a library."), _("No schedule. Just books, whenever.") } } local ALL_DAY_SHARE = 0.30
-#: reading_wrapped.lua:170
+#: reading_wrapped.lua:179
 msgid "Any time is reading time. Any place is a library."
 msgstr "Bất cứ lúc nào cũng là thời gian đọc sách. Bất cứ nơi đâu cũng có thể là thư viện."
 
@@ -920,31 +950,31 @@ msgstr "Phải hiển thị ít nhất một tab"
 
 #. Type: message
 #. Context: { 51, { _("%1 books. Who needs weekends?"), _("Your ereader called. It wants a raise.") } }, { 101, { _("%1 books in one year. Do you… sleep?"), _("At this pace, publishers should be scared of you.") } }, { math.huge, { _("%1 books. We c...
-#: reading_wrapped.lua:89
+#: reading_wrapped.lua:98
 msgid "At this pace, publishers should be scared of you."
 msgstr "Với tốc độ này, các nhà xuất bản nên lo sợ bạn."
 
 #. Type: message
 #. Context: { 10, { _("You're working through %1's backlist like it's a quest."), _("Their publisher should send you a card.") } }, { math.huge, { _("%2 books. You're not a reader of %1. You're an archive."), _("At this point %1 should name a charac...
-#: reading_wrapped.lua:117
+#: reading_wrapped.lua:126
 msgid "At this point %1 should name a character after you."
 msgstr "Đến bước này, %1 nên đặt tên một nhân vật theo tên bạn."
 
 #. Type: message
 #. Context: { 250, { _("You could have watched every Lord of the Rings extended cut… %3 times. You chose books."), _("That's a transatlantic flight. %4 of them. Round trip.") } }, { 500, { _("%2 solid days of reading. Sleep is for people with fewer...
-#: reading_wrapped.lua:71
+#: reading_wrapped.lua:80
 msgid "At this point the library owes you a key."
 msgstr "Đến thời điểm này, thư viện nợ bạn một chiếc chìa khóa."
 
 #. Type: message
 #. Context: { 100, { _("You didn't read this book. You interviewed it."), _("This book left a mark. You returned the favor.") } }, { math.huge, { _("Quicker to highlight the parts you didn't like."), _("That's not highlighting. That's redecorating."...
-#: reading_wrapped.lua:131
+#: reading_wrapped.lua:140
 msgid "At this point you're a co-author."
 msgstr "Đến thời điểm này, bạn là đồng tác giả."
 
 #. Type: message
 #. Context: { 50, { _("%2% of your reading year belonged to %1. Flattering, honestly."), _("You and %1: it's practically a book club of two.") } }, { 75, { _("%2% of your reading year. Should we tell %1?"), _("At this point you're less a reader, mor...
-#: reading_wrapped.lua:109
+#: reading_wrapped.lua:118
 msgid "At this point you're less a reader, more a devoted fan."
 msgstr "Lúc này, bạn không còn là một độc giả đơn thuần nữa, mà là một người hâm mộ cuồng nhiệt."
 
@@ -1022,7 +1052,7 @@ msgstr "Có sẵn"
 
 #. Type: button
 #. Context: Chữ hiển thị trên nút trong bảng trình khởi chạy.
-#: wrapped_screen.lua:67 app_launcher.lua:217
+#: app_launcher.lua:217
 msgid "Back"
 msgstr "Quay lại"
 
@@ -1100,7 +1130,7 @@ msgstr "Thống kê pin"
 
 #. Type: label
 #. Context: { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings have excellent taste.") } }, { 21, 23, _("Bedtime reader"), "moon_outline", { _("One more chapter turns into midnight. Every time."...
-#: reading_wrapped.lua:167
+#: reading_wrapped.lua:176
 msgid "Bedtime reader"
 msgstr "Người đọc sách trước khi đi ngủ"
 
@@ -1124,7 +1154,7 @@ msgstr "Ngày tốt nhất"
 
 #. Type: title
 #. Context: Tiêu đề trong trang thống kê đọc.
-#: reading_wrapped.lua:378 stats_page.lua:964
+#: reading_wrapped.lua:422 stats_page.lua:964
 msgid "Best month"
 msgstr "Tháng tốt nhất"
 
@@ -1142,7 +1172,7 @@ msgstr "Beta"
 
 #. Type: title
 #. Context: local ts = date_ts(best.date) add(with_covers({ title = _("Biggest day"), icon = icon("lightning"), stat = fmt_time(best.duration), stat_label = ts and T(_("%1 %2, %3 pages"), month_name(ts), os.date("*t", ts).day, best.pages)
-#: reading_wrapped.lua:368
+#: reading_wrapped.lua:409
 msgid "Biggest day"
 msgstr "Ngày trọng đại nhất"
 
@@ -1302,9 +1332,9 @@ msgstr "sách"
 msgid "Books"
 msgstr "Sách"
 
-#. Type: title
+#. Type: label
 #. Context: Nhãn hoặc chú thích hiển thị trong trang thống kê đọc.
-#: reading_wrapped.lua:287 stats_page.lua:951
+#: stats_page.lua:951
 msgid "Books read"
 msgstr "Sách đã đọc"
 
@@ -1412,7 +1442,7 @@ msgstr "Tìm kiếm Calibre"
 
 #. Type: message
 #. Context: local PROLIFIC_QUIPS = { -- books by one author; %1 author, %2 books { 3, { _("Two by %1. Once is curiosity. Twice is a pattern."), _("Came back for seconds. Fair.") } }, { 5, { _("Starting a collection, are we?"), _("%2 books in. You're...
-#: reading_wrapped.lua:114
+#: reading_wrapped.lua:123
 msgid "Came back for seconds. Fair."
 msgstr "Tôi đã gọi thêm phần thứ hai. Cũng được thôi."
 
@@ -1496,7 +1526,7 @@ msgstr "Chương"
 
 #. Type: message
 #. Context: { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect."), _("You beat...
-#: reading_wrapped.lua:162
+#: reading_wrapped.lua:171
 msgid "Chapters before coffee. Respect."
 msgstr "Đọc sách trước khi uống cà phê. Tôn trọng điều đó."
 
@@ -2492,7 +2522,7 @@ msgstr "Giảm độ sáng sách đã hoàn thành"
 
 #. Type: message
 #. Context: { 14, 17, _("Afternoon reader"), "sun", { _("Golden light, golden hours."), _("The afternoon slump never stood a chance.") } }, { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings hav...
-#: reading_wrapped.lua:166
+#: reading_wrapped.lua:175
 msgid "Dinner, then a chapter. Or three."
 msgstr "Ăn tối xong, rồi đọc một chương sách. Hoặc ba chương."
 
@@ -2594,7 +2624,7 @@ msgstr "Tài liệu"
 
 #. Type: button
 #. Context: Chữ hiển thị trên nút trong trình duyệt danh mục sách trực tuyến.
-#: wrapped_screen.lua:68 annotation_viewer.lua:609
+#: wrapped_screen.lua:73 annotation_viewer.lua:609
 msgid "Done"
 msgstr "Hoàn thành"
 
@@ -2654,7 +2684,7 @@ msgstr "Phần đệm động 2"
 
 #. Type: label
 #. Context: { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect."), _("You beat...
-#: reading_wrapped.lua:162
+#: reading_wrapped.lua:171
 msgid "Early bird"
 msgstr "Người dậy sớm"
 
@@ -2768,13 +2798,13 @@ msgstr "Hết sách"
 
 #. Type: message
 #. Context: { 500, { _("A solid start. Every page is a small win."), _("Pages add up. So does the habit.") } }, { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house.") } }, { 5000, { _("Thousands o...
-#: reading_wrapped.lua:77
+#: reading_wrapped.lua:86
 msgid "Enough pages to prop open every door in the house."
 msgstr "Đủ số trang để giữ cho mọi cánh cửa trong nhà luôn mở."
 
 #. Type: message
 #. Context: { 5, { _("Picky. Only the good stuff made the cut."), _("Something in here stopped you cold. Good lines do that.") } }, { 25, { _("You came for the story and left with receipts."), _("Enough quotes to win any argument about this book.")...
-#: reading_wrapped.lua:129
+#: reading_wrapped.lua:138
 msgid "Enough quotes to win any argument about this book."
 msgstr "Có đủ trích dẫn để thắng bất kỳ cuộc tranh luận nào về cuốn sách này."
 
@@ -2840,19 +2870,19 @@ msgstr "Thời gian ước tính để hoàn tất sạc"
 
 #. Type: message
 #. Context: { 60, { _("%1 days without a miss. A certain green owl would be proud.") } }, { math.huge, { _("It's no longer a streak. It's a personality trait."), _("Even your charger took more days off than you.") } }, }
-#: reading_wrapped.lua:138
+#: reading_wrapped.lua:147
 msgid "Even your charger took more days off than you."
 msgstr "Ngay cả bộ sạc của bạn cũng nghỉ nhiều ngày hơn cả bạn."
 
 #. Type: label
 #. Context: { 14, 17, _("Afternoon reader"), "sun", { _("Golden light, golden hours."), _("The afternoon slump never stood a chance.") } }, { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings hav...
-#: reading_wrapped.lua:166
+#: reading_wrapped.lua:175
 msgid "Evening reader"
 msgstr "Người đọc buổi tối"
 
 #. Type: message
 #. Context: _("Stories end, readers don't. Charge up, pick the next one, and we'll see you here next year."), _("Every page you turned this year was time well spent. Same time next year?"), }
-#: reading_wrapped.lua:155
+#: reading_wrapped.lua:164
 msgid "Every page you turned this year was time well spent. Same time next year?"
 msgstr "Mỗi trang sách bạn lật trong năm nay đều là thời gian được sử dụng hiệu quả. Năm sau cũng vậy chứ?"
 
@@ -2978,7 +3008,7 @@ msgstr "Không thể gửi báo cáo: "
 
 #. Type: title
 #. Context: local share = percent(author.duration) add(with_covers({ title = _("Favorite author"), icon = icon("tab_authors"), stat = author.name, stat_label = T(_("%1 of reading time"), fmt_time(author.duration)),
-#: reading_wrapped.lua:330
+#: reading_wrapped.lua:368
 msgid "Favorite author"
 msgstr "Tác giả yêu thích"
 
@@ -3080,7 +3110,7 @@ msgstr "Hoàn thành"
 
 #. Type: message
 #. Context: _("The end. Now what are you supposed to do with your evenings?"), _("Finished. Did you read the acknowledgments, though? Be honest."), }
-#: reading_wrapped.lua:96
+#: reading_wrapped.lua:105
 msgid "Finished. Did you read the acknowledgments, though? Be honest."
 msgstr "Xong rồi. Nhưng bạn đã đọc phần lời cảm ơn chưa? Thành thật nhé."
 
@@ -3104,7 +3134,7 @@ msgstr "Tên"
 
 #. Type: message
 #. Context: { 5000, { _("Thousands of pages. Your thumb deserves a medal."), _("A small library's worth of page turns.") } }, { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.hug...
-#: reading_wrapped.lua:79
+#: reading_wrapped.lua:88
 msgid "Five figures are in sight. Keep turning."
 msgstr "Năm bóng người đã hiện ra. Tiếp tục xoay người."
 
@@ -3272,7 +3302,7 @@ msgstr "Quên mạng Wi-Fi %1?"
 
 #. Type: message
 #. Context: local FINISHED_QUIPS = { _("Fresh off the last page. The book hangover is real."), _("The end. Now what are you supposed to do with your evenings?"),
-#: reading_wrapped.lua:94
+#: reading_wrapped.lua:103
 msgid "Fresh off the last page. The book hangover is real."
 msgstr "Vừa đọc xong trang cuối. Cảm giác \"say sách\" thật sự rất mạnh."
 
@@ -3338,7 +3368,7 @@ msgstr "Đi đến trang"
 
 #. Type: message
 #. Context: { 12, 13, _("Lunch-break reader"), "sun", { _("Sandwich in one hand, plot twist in the other."), _("Lunch is a reading hour wearing a disguise.") } }, { 14, 17, _("Afternoon reader"), "sun", { _("Golden light, golden hours."), _("The aft...
-#: reading_wrapped.lua:165
+#: reading_wrapped.lua:174
 msgid "Golden light, golden hours."
 msgstr "Ánh sáng vàng, những giờ vàng."
 
@@ -3758,13 +3788,13 @@ msgstr "Địa chỉ IP"
 
 #. Type: message
 #. Context: _("The other books know. They've made their peace."), _("It wasn't a phase. It was %1% of your reading year."), _("Somewhere in here is a chapter you stayed up for. You know the one."),
-#: reading_wrapped.lua:101
+#: reading_wrapped.lua:110
 msgid "It wasn't a phase. It was %1% of your reading year."
 msgstr "Đó không phải là một giai đoạn nhất thời. Đó là %1% của năm học của bạn."
 
 #. Type: message
 #. Context: { 60, { _("%1 days without a miss. A certain green owl would be proud.") } }, { math.huge, { _("It's no longer a streak. It's a personality trait."), _("Even your charger took more days off than you.") } }, }
-#: reading_wrapped.lua:138
+#: reading_wrapped.lua:147
 msgid "It's no longer a streak. It's a personality trait."
 msgstr "Đây không còn là một chuỗi sự kiện nữa. Nó đã trở thành một đặc điểm tính cách."
 
@@ -3782,7 +3812,7 @@ msgstr "Số mục trên mỗi hàng"
 
 #. Type: message
 #. Context: local SERIES_QUIPS = { -- books from the series this year; %1 series { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time ha...
-#: reading_wrapped.lua:121
+#: reading_wrapped.lua:130
 msgid "Just the one. That's what everyone says before book five."
 msgstr "Chỉ một thôi. Đó là điều mọi người đều nói trước khi cuốn sách thứ năm ra mắt."
 
@@ -4086,12 +4116,6 @@ msgstr "Dài"
 msgid "Long-press to add to vocabulary builder"
 msgstr "Nhấn giữ để thêm vào bộ từ vựng"
 
-#. Type: title
-#. Context: if data.longest_streak >= 2 then add{ title = _("Longest streak"), icon = icon("flame"), stat = T(_("%1 days"), data.longest_streak), description = T(pick(STREAK_QUIPS, data.longest_streak), data.longest_streak) }
-#: reading_wrapped.lua:361
-msgid "Longest streak"
-msgstr "Chuỗi dài nhất"
-
 #. Type: setting
 #. Context: { text = _("Lookup"), sub_item_table = {{
 #: reader_settings.lua:1424
@@ -4112,13 +4136,13 @@ msgstr "Biểu tượng lỏng lẻo trong /koreader/icons"
 
 #. Type: message
 #. Context: { 9, 11, _("Morning reader"), "sun", { _("A fresh mind and a fresh chapter. Nice combo."), _("The day can wait. The book cannot.") } }, { 12, 13, _("Lunch-break reader"), "sun", { _("Sandwich in one hand, plot twist in the other."), _("L...
-#: reading_wrapped.lua:164
+#: reading_wrapped.lua:173
 msgid "Lunch is a reading hour wearing a disguise."
 msgstr "Giờ ăn trưa thực chất là giờ đọc sách được ngụy trang."
 
 #. Type: label
 #. Context: { 9, 11, _("Morning reader"), "sun", { _("A fresh mind and a fresh chapter. Nice combo."), _("The day can wait. The book cannot.") } }, { 12, 13, _("Lunch-break reader"), "sun", { _("Sandwich in one hand, plot twist in the other."), _("L...
-#: reading_wrapped.lua:164
+#: reading_wrapped.lua:173
 msgid "Lunch-break reader"
 msgstr "Người đọc trong giờ nghỉ trưa"
 
@@ -4346,7 +4370,7 @@ msgstr "Xem thêm tác phẩm khác của tác giả"
 
 #. Type: label
 #. Context: { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect."), _("You beat the sunrise to the good part.") } }, { 9, 11, _("Morning reader"), "sun", { _("A fresh mind and a fresh chapter. Nice combo."), _("The day can wait. The...
-#: reading_wrapped.lua:163
+#: reading_wrapped.lua:172
 msgid "Morning reader"
 msgstr "Độc giả buổi sáng"
 
@@ -4364,21 +4388,15 @@ msgstr "Mosaic - ảnh bìa lớn"
 
 #. Type: title
 #. Context: if prolific and prolific ~= author then add(with_covers({ title = _("Most books by one author"), icon = icon("library_shelves"), stat = prolific.name, stat_label = T(_("%1 books this year"), prolific.books),
-#: reading_wrapped.lua:339
+#: reading_wrapped.lua:377
 msgid "Most books by one author"
 msgstr "Hầu hết các cuốn sách đều do một tác giả viết."
 
 #. Type: title
-#. Context: if noted and clean(noted.title) then add(with_covers({ title = _("Most highlighted"), icon = icon("annotations"), stat = clean(noted.title), stat_label = noted.annotations == 1 and _("1 highlight or note")
-#: reading_wrapped.lua:354
+#. Context: if noted and clean(noted.title) then add(with_covers({ title = _("Most highlighted"), icon = icon("annotations"), name = clean(noted.title), byline = byline(noted.authors), stat_label = noted.annotations == 1 and _("1 highlight or note")
+#: reading_wrapped.lua:392
 msgid "Most highlighted"
 msgstr "Nổi bật nhất"
-
-#. Type: format
-#. Context: stat_label = most_pages and clean(most_pages.title) and T(_("Most in %1 (%2 pages)"), clean(most_pages.title), most_pages.pages) or nil, description = T(pick(PAGE_QUIPS, data.pages), data.pages) }, { most_pages }, 1))
-#: reading_wrapped.lua:317
-msgid "Most in %1 (%2 pages)"
-msgstr "Hầu hết trong %1 (%2 trang)"
 
 #. Type: button
 #. Context: Chữ hiển thị trên nút trong menu thao tác của sách và thư mục. Tên thao tác có thể thực hiện trong phần hướng dẫn thiết lập ban đầu.
@@ -4544,7 +4562,7 @@ msgstr "Không tìm thấy thư mục tin tức: "
 
 #. Type: button
 #. Context: Tên mục cài đặt trong biểu mẫu báo lỗi. Nhãn hoặc chú thích hiển thị trong phần hướng dẫn thiết lập ban đầu và thanh điều hướng của thư viện.
-#: quickstart_screen.lua:515 wrapped_screen.lua:68 navbar.lua:349 zen_bugreporter.lua:268
+#: quickstart_screen.lua:515 wrapped_screen.lua:73 navbar.lua:349 zen_bugreporter.lua:268
 msgid "Next"
 msgstr "Tiếp theo"
 
@@ -4628,7 +4646,7 @@ msgstr "Lịch chế độ ban đêm"
 
 #. Type: label
 #. Context: local BANDS = { { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect....
-#: reading_wrapped.lua:161
+#: reading_wrapped.lua:170
 msgid "Night owl"
 msgstr "Cú đêm"
 
@@ -4790,13 +4808,13 @@ msgstr "Không đọc dữ liệu"
 
 #. Type: description
 #. Context: title = _("Reading Wrapped"), icon = icon("zen_ui"), stat = tostring(data.year), stat_label = _("Your year in books"), description = T(_("No reading data for %1 yet. Come back after a few good books."), data.year), } }, {}
-#: reading_wrapped.lua:397
+#: reading_wrapped.lua:447
 msgid "No reading data for %1 yet. Come back after a few good books."
 msgstr "Chưa có dữ liệu đọc nào cho %1. Hãy quay lại sau khi đọc xong vài cuốn sách hay."
 
 #. Type: message
 #. Context: local ALL_DAY = { label = _("All-day reader"), icon = "timer", range = _("spread across the day"), quips = { _("Any time is reading time. Any place is a library."), _("No schedule. Just books, whenever.") } } local ALL_DAY_SHARE = 0.30
-#: reading_wrapped.lua:170
+#: reading_wrapped.lua:179
 msgid "No schedule. Just books, whenever."
 msgstr "Không có lịch trình. Chỉ có sách, bất cứ khi nào bạn muốn."
 
@@ -4838,7 +4856,7 @@ msgstr "Không có gói ZenPM nào có sẵn cho thiết bị này."
 
 #. Type: message
 #. Context: local MONTH_QUIPS = { _("Nobody saw you in %1. The books did."), _("%1 understood the assignment."),
-#: reading_wrapped.lua:148
+#: reading_wrapped.lua:157
 msgid "Nobody saw you in %1. The books did."
 msgstr "Không ai nhìn thấy bạn trong %1. Chỉ có những cuốn sách mới nhìn thấy bạn."
 
@@ -4964,25 +4982,25 @@ msgstr "Khi làm mới trang chủ"
 
 #. Type: message
 #. Context: local SERIES_QUIPS = { -- books from the series this year; %1 series { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time ha...
-#: reading_wrapped.lua:121
+#: reading_wrapped.lua:130
 msgid "One book in. The rest of the series is already watching you."
 msgstr "Mới chỉ đọc một cuốn. Cả loạt truyện đang chờ bạn đấy."
 
 #. Type: message
 #. Context: local BOOK_QUIPS = { -- %1 books { 2, { _("One book. Chosen carefully, loved completely."), _("Quality over quantity. Very dignified.") } }, { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A...
-#: reading_wrapped.lua:84
+#: reading_wrapped.lua:93
 msgid "One book. Chosen carefully, loved completely."
 msgstr "Chỉ một cuốn sách. Được lựa chọn kỹ lưỡng, được yêu thích trọn vẹn."
 
 #. Type: message
 #. Context: local SERIES_QUIPS = { -- books from the series this year; %1 series { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time ha...
-#: reading_wrapped.lua:121
+#: reading_wrapped.lua:130
 msgid "One down. Your free time has been warned."
 msgstr "Một người đã bị loại. Thời gian rảnh của bạn đã được cảnh báo."
 
 #. Type: message
 #. Context: { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings have excellent taste.") } }, { 21, 23, _("Bedtime reader"), "moon_outline", { _("One more chapter turns into midnight. Every time."...
-#: reading_wrapped.lua:167
+#: reading_wrapped.lua:176
 msgid "One more chapter turns into midnight. Every time."
 msgstr "Mỗi chương tiếp theo lại dẫn đến nửa đêm. Lần nào cũng vậy."
 
@@ -5258,7 +5276,7 @@ msgstr "trang"
 
 #. Type: message
 #. Context: local PAGE_QUIPS = { -- %1 pages { 500, { _("A solid start. Every page is a small win."), _("Pages add up. So does the habit.") } }, { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house...
-#: reading_wrapped.lua:76
+#: reading_wrapped.lua:85
 msgid "Pages add up. So does the habit."
 msgstr "Số trang giấy tích lũy dần. Thói quen cũng vậy."
 
@@ -5279,12 +5297,6 @@ msgstr "Các trang trong tuần này"
 #: stats_page.lua:923 stats_triplet.lua:63 book_info.lua:51 book_info_card.lua:205 home_settings.lua:2243
 msgid "Pages today"
 msgstr "Trang hôm nay"
-
-#. Type: title
-#. Context: end add(with_covers({ title = _("Pages turned"), icon = icon("book_open"), stat = tostring(data.pages), stat_label = most_pages and clean(most_pages.title)
-#: reading_wrapped.lua:315
-msgid "Pages turned"
-msgstr "Những trang sách đã lật"
 
 #. Type: label
 #. Context: Nhãn hoặc chú thích hiển thị trong trang thống kê đọc.
@@ -5366,7 +5378,7 @@ msgstr "Cụm từ"
 
 #. Type: message
 #. Context: local ANNOTATION_QUIPS = { -- highlights and notes in the book { 5, { _("Picky. Only the good stuff made the cut."), _("Something in here stopped you cold. Good lines do that.") } }, { 25, { _("You came for the story and left with receip...
-#: reading_wrapped.lua:128
+#: reading_wrapped.lua:137
 msgid "Picky. Only the good stuff made the cut."
 msgstr "Khá kén chọn. Chỉ những thứ tốt nhất mới được chọn."
 
@@ -5564,7 +5576,7 @@ msgstr "Đốm"
 
 #. Type: message
 #. Context: local BOOK_QUIPS = { -- %1 books { 2, { _("One book. Chosen carefully, loved completely."), _("Quality over quantity. Very dignified.") } }, { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A...
-#: reading_wrapped.lua:84
+#: reading_wrapped.lua:93
 msgid "Quality over quantity. Very dignified."
 msgstr "Chất lượng hơn số lượng. Rất trang trọng."
 
@@ -5582,7 +5594,7 @@ msgstr "Nút cài đặt nhanh không khả dụng"
 
 #. Type: message
 #. Context: { 100, { _("You didn't read this book. You interviewed it."), _("This book left a mark. You returned the favor.") } }, { math.huge, { _("Quicker to highlight the parts you didn't like."), _("That's not highlighting. That's redecorating."...
-#: reading_wrapped.lua:131
+#: reading_wrapped.lua:140
 msgid "Quicker to highlight the parts you didn't like."
 msgstr "Giúp bạn nhanh chóng đánh dấu những phần mình không thích."
 
@@ -5749,8 +5761,8 @@ msgid "Reading goals font size"
 msgstr "Kích thước phông chữ mục tiêu đọc"
 
 #. Type: title
-#. Context: if band then add{ title = _("Reading rhythm"), icon = icon(band.icon), stat = band.label, stat_label = band.range, description = any(band.quips) }
-#: reading_wrapped.lua:385
+#. Context: -- The books read in the winning hours; an all-day reader gets the year's top books. add(with_covers({ title = _("Reading rhythm"), icon = icon(band.icon), stat = band.label, stat_label = band.range, description = any(band.quips) }, band...
+#: reading_wrapped.lua:433
 msgid "Reading rhythm"
 msgstr "Nhịp điệu đọc"
 
@@ -5779,8 +5791,8 @@ msgid "Reading Trend"
 msgstr "Xu hướng đọc"
 
 #. Type: title
-#. Context: add{ title = _("Reading Wrapped"), icon = icon("zen_ui"), stat = year, stat_label = _("Your year in books"), description = _("Swipe to begin.") }
-#: reading_wrapped.lua:284 reading_wrapped.lua:396 about_settings.lua:172
+#. Context: add{ title = _("Reading Wrapped"), icon = icon("zen_ui"), stat = year, stat_label = _("Your year in books") }
+#: reading_wrapped.lua:325 reading_wrapped.lua:446 about_settings.lua:172
 msgid "Reading Wrapped"
 msgstr "Đọc xong"
 
@@ -5797,8 +5809,8 @@ msgid "Recent filters"
 msgstr "Bộ lọc gần đây"
 
 #. Type: title
-#. Context: end add(with_covers({ title = _("Recently finished"), icon = icon("settings_book_check"), stat = latest and loader.title(latest.path), description = any(FINISHED_QUIPS) }, recent, M.MAX_FLOW))
-#: reading_wrapped.lua:302
+#. Context: -- Names the newest one; once loaded, the newest one that has a cover. local page = { title = _("Recently finished"), icon = icon("settings_book_check"), description = any(FINISHED_QUIPS) } if recent[1] then page.name, page.byline = load...
+#: reading_wrapped.lua:339
 msgid "Recently finished"
 msgstr "Mới hoàn thành gần đây"
 
@@ -6158,7 +6170,7 @@ msgstr "Cây xô thơm"
 
 #. Type: message
 #. Context: { 9, 11, _("Morning reader"), "sun", { _("A fresh mind and a fresh chapter. Nice combo."), _("The day can wait. The book cannot.") } }, { 12, 13, _("Lunch-break reader"), "sun", { _("Sandwich in one hand, plot twist in the other."), _("L...
-#: reading_wrapped.lua:164
+#: reading_wrapped.lua:173
 msgid "Sandwich in one hand, plot twist in the other."
 msgstr "Một tay cầm bánh mì, tay kia nắm lấy cơ hội bất ngờ."
 
@@ -6360,9 +6372,9 @@ msgstr "Đang tìm kiếm siêu dữ liệu…"
 msgid "Security"
 msgstr "Bảo vệ"
 
-#. Type: title
-#. Context: add{ title = _("That's a wrap"), icon = icon("zen_ui"), stat_label = T(_("See you in %1"), data.year + 1), description = any(FINALE_QUIPS) }
-#: reading_wrapped.lua:389
+#. Type: description
+#. Context: add{ title = _("That's a wrap"), icon = icon("zen_ui"), stat = year, stat_label = T(_("See you in %1"), data.year + 1), description = any(FINALE_QUIPS) } return pages, loader.owned
+#: reading_wrapped.lua:440
 msgid "See you in %1"
 msgstr "Hẹn gặp lại bạn tại %1"
 
@@ -6560,7 +6572,7 @@ msgstr "Ngắn"
 
 #. Type: message
 #. Context: local TIME_QUIPS = { -- hours; %1 hours, %2 full days, %3 trilogy runs, %4 round trips { 5, { _("A quiet year. The books are patient."), _("Short and sweet. Every page still counts."), _("Warm-up lap. Next year we sprint.") } }, { 20, {...
-#: reading_wrapped.lua:66
+#: reading_wrapped.lua:75
 msgid "Short and sweet. Every page still counts."
 msgstr "Ngắn gọn và súc tích. Mỗi trang đều quan trọng."
 
@@ -6878,7 +6890,7 @@ msgstr "Ngủ"
 
 #. Type: message
 #. Context: local BANDS = { { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect....
-#: reading_wrapped.lua:161
+#: reading_wrapped.lua:170
 msgid "Sleep is a suggestion. Pages are a priority."
 msgstr "Ngủ chỉ là gợi ý. Việc hoàn thành bài tập mới là ưu tiên hàng đầu."
 
@@ -6902,25 +6914,25 @@ msgstr "Chỉ dùng dấu gạch ngang mềm"
 
 #. Type: message
 #. Context: _("Whatever you had planned that day, the book won."), _("Someone texted you that day. They're still waiting."), _("You said \"one more page\" exactly %1 times."),
-#: reading_wrapped.lua:143
+#: reading_wrapped.lua:152
 msgid "Someone texted you that day. They're still waiting."
 msgstr "Hôm đó có người nhắn tin cho bạn. Họ vẫn đang chờ."
 
 #. Type: message
 #. Context: local ANNOTATION_QUIPS = { -- highlights and notes in the book { 5, { _("Picky. Only the good stuff made the cut."), _("Something in here stopped you cold. Good lines do that.") } }, { 25, { _("You came for the story and left with receip...
-#: reading_wrapped.lua:128
+#: reading_wrapped.lua:137
 msgid "Something in here stopped you cold. Good lines do that."
 msgstr "Có điều gì đó ở đây đã khiến bạn sững sờ. Những câu thoại hay thường có tác dụng như vậy."
 
 #. Type: message
 #. Context: _("It wasn't a phase. It was %1% of your reading year."), _("Somewhere in here is a chapter you stayed up for. You know the one."), }
-#: reading_wrapped.lua:102
+#: reading_wrapped.lua:111
 msgid "Somewhere in here is a chapter you stayed up for. You know the one."
 msgstr "Trong cuốn sách này có một chương mà bạn đã thức khuya để đọc. Bạn biết đấy, chương nào rồi đấy."
 
 #. Type: message
 #. Context: { 7, { _("You now have strong opinions about side characters."), _("You know these characters better than some of your relatives."), _("Your other books filed a missing person report.") } }, { math.huge, { _("You don't visit %1. You pay...
-#: reading_wrapped.lua:124
+#: reading_wrapped.lua:133
 msgid "Somewhere, an author is nervously typing faster."
 msgstr "Ở đâu đó, một tác giả đang lo lắng gõ phím nhanh hơn."
 
@@ -7010,7 +7022,7 @@ msgstr "Thẻ cụ thể"
 
 #. Type: label
 #. Context: } local ALL_DAY = { label = _("All-day reader"), icon = "timer", range = _("spread across the day"), quips = { _("Any time is reading time. Any place is a library."), _("No schedule. Just books, whenever.") } }
-#: reading_wrapped.lua:169
+#: reading_wrapped.lua:178
 msgid "spread across the day"
 msgstr "trải đều trong ngày"
 
@@ -7040,7 +7052,7 @@ msgstr "Bắt đầu đọc một cuốn sách để lấp đầy không gian n�
 
 #. Type: message
 #. Context: { 3, { _("Two by %1. Once is curiosity. Twice is a pattern."), _("Came back for seconds. Fair.") } }, { 5, { _("Starting a collection, are we?"), _("%2 books in. You're committed now.") } }, { 10, { _("You're working through %1's backlis...
-#: reading_wrapped.lua:115
+#: reading_wrapped.lua:124
 msgid "Starting a collection, are we?"
 msgstr "Chúng ta đang bắt đầu một bộ sưu tập phải không?"
 
@@ -7130,7 +7142,7 @@ msgstr "Bộ nhớ lưu trữ"
 
 #. Type: message
 #. Context: _("Thank you for reading with ZenOS. Here's to another year of good books."), _("Stories end, readers don't. Charge up, pick the next one, and we'll see you here next year."), _("Every page you turned this year was time well spent. Same...
-#: reading_wrapped.lua:154
+#: reading_wrapped.lua:163
 msgid "Stories end, readers don't. Charge up, pick the next one, and we'll see you here next year."
 msgstr "Câu chuyện có hồi kết, nhưng độc giả thì không. Hãy nạp năng lượng, chọn cuốn sách tiếp theo, và chúng ta sẽ gặp lại nhau vào năm sau."
 
@@ -7199,12 +7211,6 @@ msgstr "Chủ nhật"
 #: quickstart_pages.lua:739
 msgid "Swipe down from the top to reach quick settings like brightness, Wi-Fi, night mode, zen mode and more."
 msgstr "Vuốt xuống từ cạnh trên để mở cài đặt nhanh như độ sáng, Wi-Fi, chế độ ban đêm, chế độ Zen và các mục khác."
-
-#. Type: description
-#. Context: add{ title = _("Reading Wrapped"), icon = icon("zen_ui"), stat = year, stat_label = _("Your year in books"), description = _("Swipe to begin.") }
-#: reading_wrapped.lua:285
-msgid "Swipe to begin."
-msgstr "Vuốt để bắt đầu."
 
 #. Type: description
 #. Context: Lời giải thích hướng dẫn người dùng trong phần hướng dẫn thiết lập ban đầu.
@@ -7310,67 +7316,67 @@ msgstr "Kiểu văn bản"
 
 #. Type: message
 #. Context: local FINALE_QUIPS = { _("Thank you for reading with ZenOS. Here's to another year of good books."), _("Stories end, readers don't. Charge up, pick the next one, and we'll see you here next year."),
-#: reading_wrapped.lua:153
+#: reading_wrapped.lua:162
 msgid "Thank you for reading with ZenOS. Here's to another year of good books."
 msgstr "Cảm ơn bạn đã đọc sách cùng ZenOS. Chúc mừng một năm nữa với nhiều cuốn sách hay."
 
 #. Type: message
 #. Context: { 5000, { _("Thousands of pages. Your thumb deserves a medal."), _("A small library's worth of page turns.") } }, { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.hug...
-#: reading_wrapped.lua:79
+#: reading_wrapped.lua:88
 msgid "That's a bookshelf you read, not just owned."
 msgstr "Đó là giá sách để bạn đọc, chứ không chỉ để sở hữu."
 
 #. Type: message
 #. Context: { 500, { _("A solid start. Every page is a small win."), _("Pages add up. So does the habit.") } }, { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house.") } }, { 5000, { _("Thousands o...
-#: reading_wrapped.lua:77
+#: reading_wrapped.lua:86
 msgid "That's a doorstopper and then some."
 msgstr "Nó đúng là một vật chặn cửa, thậm chí còn hơn thế nữa."
 
 #. Type: message
 #. Context: { 5, { _("A quiet year. The books are patient."), _("Short and sweet. Every page still counts."), _("Warm-up lap. Next year we sprint.") } }, { 20, { _("A long weekend's worth of reading. Not bad at all."), _("That's a full binge-watch s...
-#: reading_wrapped.lua:67
+#: reading_wrapped.lua:76
 msgid "That's a full binge-watch session, but with better dialogue."
 msgstr "Đó là một buổi xem phim liền mạch trọn vẹn, nhưng với lời thoại hay hơn."
 
 #. Type: message
 #. Context: { 20, { _("A long weekend's worth of reading. Not bad at all."), _("That's a full binge-watch session, but with better dialogue.") } }, { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead...
-#: reading_wrapped.lua:68
+#: reading_wrapped.lua:77
 msgid "That's a lot of pages turned instead of doom-scrolled."
 msgstr "Như vậy là chúng ta đã lật rất nhiều trang thay vì chỉ lướt xem những nội dung tiêu cực."
 
 #. Type: message
 #. Context: { 100, { _("%2 full days of your life, spent entirely on purpose."), _("Your screen time report would be jealous.") } }, { 250, { _("You could have watched every Lord of the Rings extended cut… %3 times. You chose books."), _("That's a t...
-#: reading_wrapped.lua:70
+#: reading_wrapped.lua:79
 msgid "That's a transatlantic flight. %4 of them. Round trip."
 msgstr "Đó là một chuyến bay xuyên Đại Tây Dương. %4 chuyến. Khứ hồi."
 
 #. Type: title
-#. Context: add{ title = _("That's a wrap"), icon = icon("zen_ui"), stat_label = T(_("See you in %1"), data.year + 1), description = any(FINALE_QUIPS) }
-#: reading_wrapped.lua:389
+#. Context: add{ title = _("That's a wrap"), icon = icon("zen_ui"), stat = year, stat_label = T(_("See you in %1"), data.year + 1), description = any(FINALE_QUIPS) }
+#: reading_wrapped.lua:439
 msgid "That's a wrap"
 msgstr "Vậy là xong rồi!"
 
 #. Type: message
 #. Context: _("You said \"one more page\" exactly %1 times."), _("That's not a reading session. That's a disappearance."), }
-#: reading_wrapped.lua:145
+#: reading_wrapped.lua:154
 msgid "That's not a reading session. That's a disappearance."
 msgstr "Đó không phải là một buổi đọc sách. Đó là một vụ biến mất."
 
 #. Type: message
 #. Context: { 7, { _("You now have strong opinions about side characters."), _("You know these characters better than some of your relatives."), _("Your other books filed a missing person report.") } }, { math.huge, { _("You don't visit %1. You pay...
-#: reading_wrapped.lua:124
+#: reading_wrapped.lua:133
 msgid "That's not a series anymore. That's a second address."
 msgstr "Đó không còn là một dãy nhà nữa. Đó là địa chỉ thứ hai."
 
 #. Type: message
 #. Context: { 100, { _("You didn't read this book. You interviewed it."), _("This book left a mark. You returned the favor.") } }, { math.huge, { _("Quicker to highlight the parts you didn't like."), _("That's not highlighting. That's redecorating."...
-#: reading_wrapped.lua:131
+#: reading_wrapped.lua:140
 msgid "That's not highlighting. That's redecorating."
 msgstr "Đó không phải là làm nổi bật. Đó là trang trí lại."
 
 #. Type: message
 #. Context: { 12, 13, _("Lunch-break reader"), "sun", { _("Sandwich in one hand, plot twist in the other."), _("Lunch is a reading hour wearing a disguise.") } }, { 14, 17, _("Afternoon reader"), "sun", { _("Golden light, golden hours."), _("The aft...
-#: reading_wrapped.lua:165
+#: reading_wrapped.lua:174
 msgid "The afternoon slump never stood a chance."
 msgstr "Tình trạng uể oải buổi chiều chẳng có cơ hội nào xảy ra cả."
 
@@ -7388,7 +7394,7 @@ msgstr "Không thể lưu ảnh bìa."
 
 #. Type: message
 #. Context: { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect."), _("You beat the sunrise to the good part.") } }, { 9, 11, _("Morning reader"), "sun", { _("A fresh mind and a fresh chapter. Nice combo."), _("The day can wait. The...
-#: reading_wrapped.lua:163
+#: reading_wrapped.lua:172
 msgid "The day can wait. The book cannot."
 msgstr "Ngày hôm đó có thể chờ. Nhưng cuốn sách thì không thể."
 
@@ -7400,7 +7406,7 @@ msgstr "Menu đọc mặc định của KOReader nằm trong biểu tượng Aa.
 
 #. Type: message
 #. Context: _("Fresh off the last page. The book hangover is real."), _("The end. Now what are you supposed to do with your evenings?"), _("Finished. Did you read the acknowledgments, though? Be honest."),
-#: reading_wrapped.lua:95
+#: reading_wrapped.lua:104
 msgid "The end. Now what are you supposed to do with your evenings?"
 msgstr "Hết rồi. Giờ thì bạn định làm gì vào buổi tối đây?"
 
@@ -7442,7 +7448,7 @@ msgstr "Không thể lưu cài đặt ghi đè siêu dữ liệu KOReader."
 
 #. Type: message
 #. Context: _("You two were inseparable. People talked."), _("The other books know. They've made their peace."), _("It wasn't a phase. It was %1% of your reading year."),
-#: reading_wrapped.lua:100
+#: reading_wrapped.lua:109
 msgid "The other books know. They've made their peace."
 msgstr "Những cuốn sách khác đều biết. Chúng đã làm hòa rồi."
 
@@ -7454,13 +7460,13 @@ msgstr "Nơi lưu trữ tất cả sách của bạn %1"
 
 #. Type: message
 #. Context: { 7, { _("You now have strong opinions about side characters."), _("You know these characters better than some of your relatives."), _("Your other books filed a missing person report.") } }, { math.huge, { _("You don't visit %1. You pay...
-#: reading_wrapped.lua:124
+#: reading_wrapped.lua:133
 msgid "The real world called. It went to voicemail."
 msgstr "Cuộc gọi đến từ thế giới thực. Nhưng nó chỉ đổ chuông rồi chuyển sang hộp thư thoại."
 
 #. Type: message
 #. Context: { 5, { _("Starting a collection, are we?"), _("%2 books in. You're committed now.") } }, { 10, { _("You're working through %1's backlist like it's a quest."), _("Their publisher should send you a card.") } }, { math.huge, { _("%2 books....
-#: reading_wrapped.lua:116
+#: reading_wrapped.lua:125
 msgid "Their publisher should send you a card."
 msgstr "Nhà xuất bản của họ nên gửi cho bạn một tấm thiệp."
 
@@ -7520,7 +7526,7 @@ msgstr "Cuốn sách này hiện không còn bán nữa."
 
 #. Type: message
 #. Context: { 25, { _("You came for the story and left with receipts."), _("Enough quotes to win any argument about this book.") } }, { 100, { _("You didn't read this book. You interviewed it."), _("This book left a mark. You returned the favor.") }...
-#: reading_wrapped.lua:130
+#: reading_wrapped.lua:139
 msgid "This book left a mark. You returned the favor."
 msgstr "Cuốn sách này đã để lại dấu ấn. Và bạn đã đáp lại bằng một cách tương tự."
 
@@ -7616,7 +7622,7 @@ msgstr "Năm nay"
 
 #. Type: message
 #. Context: { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house.") } }, { 5000, { _("Thousands of pages. Your thumb deserves a medal."), _("A small library's worth of page turns.") } }, { 10000, {...
-#: reading_wrapped.lua:78
+#: reading_wrapped.lua:87
 msgid "Thousands of pages. Your thumb deserves a medal."
 msgstr "Hàng ngàn trang. Ngón tay cái của bạn xứng đáng được tặng huy chương."
 
@@ -7661,12 +7667,6 @@ msgstr "Thời gian kể từ lần sạc cuối cùng"
 #: battery_stats_menu.lua:42
 msgid "Time since last full charge"
 msgstr "Thời gian kể từ lần sạc đầy gần nhất"
-
-#. Type: title
-#. Context: local hours = data.duration / 3600 add(with_covers({ title = _("Time spent reading"), icon = icon("timer"), stat = fmt_time(data.duration), description = T(pick(TIME_QUIPS, hours), math.floor(hours), math.floor(hours / 24),
-#: reading_wrapped.lua:307
-msgid "Time spent reading"
-msgstr "Thời gian dành để đọc"
 
 #. Type: setting
 #. Context: Tên mục cài đặt trong phần cài đặt bố cục và tiện ích của trang chủ. Nhãn hoặc chú thích hiển thị trong trang chủ và các tiện ích trên đó.
@@ -7795,14 +7795,14 @@ msgid "Top bar font"
 msgstr "Phông chữ thanh trên"
 
 #. Type: title
-#. Context: if top and clean(top.title) then add(with_covers({ title = _("Top book"), icon = icon("settings_star"), stat = clean(top.title), stat_label = T(_("%1 of reading time"), fmt_time(top.duration)),
-#: reading_wrapped.lua:322
+#. Context: if top and clean(top.title) then add(with_covers({ title = _("Top book"), icon = icon("settings_star"), name = clean(top.title), byline = byline(top.authors), stat_label = T(_("%1 of reading time"), fmt_time(top.duration)),
+#: reading_wrapped.lua:360
 msgid "Top book"
 msgstr "Cuốn sách hàng đầu"
 
 #. Type: title
-#. Context: if series then add(with_covers({ title = _("Top series"), icon = icon("tab_series"), stat = series.name, stat_label = T(_("%1 of reading time"), fmt_time(series.duration)),
-#: reading_wrapped.lua:346
+#. Context: if series then add(with_covers({ title = _("Top series"), icon = icon("tab_series"), name = series.name, stat_label = T(_("%1 of reading time"), fmt_time(series.duration)),
+#: reading_wrapped.lua:384
 msgid "Top series"
 msgstr "Dòng sản phẩm hàng đầu"
 
@@ -7817,6 +7817,12 @@ msgstr "Thanh trạng thái trên"
 #: reader_controls.lua:223
 msgid "Top/Bottom"
 msgstr "Trên/dưới"
+
+#. Type: format
+#. Context: stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil, description = T(pick(PAGE_QUIPS, data.pages),...
+#: reading_wrapped.lua:355
+msgid "Top: %1"
+msgstr ""
 
 #. Type: setting
 #. Context: Trong thống kê thiết bị, nhãn này chỉ tổng dung lượng lưu trữ hoặc lượng RAM được lắp trong thiết bị. Trong thống kê đọc theo ngày, nhãn này chỉ tổng thời gian đọc và số trang đã đọc trong ngày đó. Trong cài đặt màn hình đọc, đây là mục chọn tổng số trang của cả sách hay chỉ chương hiện tại.
@@ -7892,7 +7898,7 @@ msgstr "Đang bật Wi-Fi…"
 
 #. Type: message
 #. Context: local PROLIFIC_QUIPS = { -- books by one author; %1 author, %2 books { 3, { _("Two by %1. Once is curiosity. Twice is a pattern."), _("Came back for seconds. Fair.") } }, { 5, { _("Starting a collection, are we?"), _("%2 books in. You're...
-#: reading_wrapped.lua:114
+#: reading_wrapped.lua:123
 msgid "Two by %1. Once is curiosity. Twice is a pattern."
 msgstr "Hai tác phẩm của %1. Một lần là sự tò mò. Hai lần là một khuôn mẫu."
 
@@ -8330,7 +8336,7 @@ msgstr "Hình nền"
 
 #. Type: message
 #. Context: local TIME_QUIPS = { -- hours; %1 hours, %2 full days, %3 trilogy runs, %4 round trips { 5, { _("A quiet year. The books are patient."), _("Short and sweet. Every page still counts."), _("Warm-up lap. Next year we sprint.") } }, { 20, {...
-#: reading_wrapped.lua:66
+#: reading_wrapped.lua:75
 msgid "Warm-up lap. Next year we sprint."
 msgstr "Vòng khởi động. Năm sau chúng ta sẽ chạy nước rút."
 
@@ -8384,13 +8390,13 @@ msgstr "Có gì mới"
 
 #. Type: message
 #. Context: _("%1 understood the assignment."), _("Whatever else happened in %1, you read through it."), }
-#: reading_wrapped.lua:150
+#: reading_wrapped.lua:159
 msgid "Whatever else happened in %1, you read through it."
 msgstr "Dù chuyện gì khác đã xảy ra trong %1, bạn cũng đã đọc hết rồi."
 
 #. Type: message
 #. Context: local BEST_DAY_QUIPS = { -- %1 pages that day _("Whatever you had planned that day, the book won."), _("Someone texted you that day. They're still waiting."),
-#: reading_wrapped.lua:142
+#: reading_wrapped.lua:151
 msgid "Whatever you had planned that day, the book won."
 msgstr "Dù bạn đã lên kế hoạch gì cho ngày hôm đó, cuốn sách vẫn thắng thế."
 
@@ -8510,7 +8516,7 @@ msgstr "Wikipedia"
 
 #. Type: message
 #. Context: { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1...
-#: reading_wrapped.lua:107
+#: reading_wrapped.lua:116
 msgid "Wow, you really must like their writing."
 msgstr "Ồ, chắc hẳn bạn rất thích văn phong của họ nhỉ."
 
@@ -8540,55 +8546,55 @@ msgstr "Đúng"
 
 #. Type: message
 #. Context: { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1. Flattering, honestly."), _("You and %1: it's practically a book club of two.") } },...
-#: reading_wrapped.lua:108
+#: reading_wrapped.lua:117
 msgid "You and %1: it's practically a book club of two."
 msgstr "Bạn và %1: thực chất đó là một câu lạc bộ đọc sách chỉ có hai người."
 
 #. Type: message
 #. Context: { 101, { _("%1 books in one year. Do you… sleep?"), _("At this pace, publishers should be scared of you.") } }, { math.huge, { _("%1 books. We checked twice."), _("You are no longer reading books. You are consuming them.") } }, }
-#: reading_wrapped.lua:90
+#: reading_wrapped.lua:99
 msgid "You are no longer reading books. You are consuming them."
 msgstr "Bạn không còn đọc sách nữa. Bạn đang \"tiêu thụ\" chúng."
 
 #. Type: message
 #. Context: { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect."), _("You beat...
-#: reading_wrapped.lua:162
+#: reading_wrapped.lua:171
 msgid "You beat the sunrise to the good part."
 msgstr "Bạn đã đến được phần tuyệt vời nhất trước khi mặt trời mọc."
 
 #. Type: message
 #. Context: { 5, { _("Picky. Only the good stuff made the cut."), _("Something in here stopped you cold. Good lines do that.") } }, { 25, { _("You came for the story and left with receipts."), _("Enough quotes to win any argument about this book.")...
-#: reading_wrapped.lua:129
+#: reading_wrapped.lua:138
 msgid "You came for the story and left with receipts."
 msgstr "Bạn đến để nghe câu chuyện và ra về với những bằng chứng."
 
 #. Type: message
 #. Context: { 100, { _("%2 full days of your life, spent entirely on purpose."), _("Your screen time report would be jealous.") } }, { 250, { _("You could have watched every Lord of the Rings extended cut… %3 times. You chose books."), _("That's a t...
-#: reading_wrapped.lua:70
+#: reading_wrapped.lua:79
 msgid "You could have watched every Lord of the Rings extended cut… %3 times. You chose books."
 msgstr "Bạn hoàn toàn có thể xem hết tất cả các phiên bản mở rộng của Chúa tể những chiếc nhẫn… %3 lần. Nhưng bạn lại chọn sách."
 
 #. Type: message
 #. Context: { 75, { _("%2% of your reading year. Should we tell %1?"), _("At this point you're less a reader, more a devoted fan.") } }, { math.huge, { _("%2% of your year had one author. Their name is %1."), _("You didn't read %1. You moved in.") }...
-#: reading_wrapped.lua:110
+#: reading_wrapped.lua:119
 msgid "You didn't read %1. You moved in."
 msgstr "Bạn chưa đọc %1. Bạn đã chuyển đến đây rồi."
 
 #. Type: message
 #. Context: { 25, { _("You came for the story and left with receipts."), _("Enough quotes to win any argument about this book.") } }, { 100, { _("You didn't read this book. You interviewed it."), _("This book left a mark. You returned the favor.") }...
-#: reading_wrapped.lua:130
+#: reading_wrapped.lua:139
 msgid "You didn't read this book. You interviewed it."
 msgstr "Bạn không đọc cuốn sách này. Bạn đã phỏng vấn nó."
 
 #. Type: message
 #. Context: { 500, { _("%2 solid days of reading. Sleep is for people with fewer books."), _("At this point the library owes you a key.") } }, { math.huge, { _("%2 days, non-stop, nose in a book. Legendary."), _("You didn't read this year. You lived...
-#: reading_wrapped.lua:72
+#: reading_wrapped.lua:81
 msgid "You didn't read this year. You lived there."
 msgstr "Năm nay bạn không đọc sách. Năm nay bạn sống ở đó."
 
 #. Type: message
 #. Context: { 7, { _("You now have strong opinions about side characters."), _("You know these characters better than some of your relatives."), _("Your other books filed a missing person report.") } }, { math.huge, { _("You don't visit %1. You pay...
-#: reading_wrapped.lua:124
+#: reading_wrapped.lua:133
 msgid "You don't visit %1. You pay rent there."
 msgstr "Bạn không ghé thăm %1. Bạn trả tiền thuê ở đó."
 
@@ -8606,37 +8612,37 @@ msgstr "Bạn có những thay đổi siêu dữ liệu chưa được lưu."
 
 #. Type: message
 #. Context: { 4, { _("You said you'd read something else in between. You did not."), _("Your other books waited politely. You didn't notice.") } }, { 7, { _("You now have strong opinions about side characters."), _("You know these characters better...
-#: reading_wrapped.lua:123
+#: reading_wrapped.lua:132
 msgid "You know these characters better than some of your relatives."
 msgstr "Bạn hiểu rõ những nhân vật này hơn cả một số người thân của mình."
 
 #. Type: message
 #. Context: { 4, { _("You said you'd read something else in between. You did not."), _("Your other books waited politely. You didn't notice.") } }, { 7, { _("You now have strong opinions about side characters."), _("You know these characters better...
-#: reading_wrapped.lua:123
+#: reading_wrapped.lua:132
 msgid "You now have strong opinions about side characters."
 msgstr "Giờ đây bạn đã có những quan điểm mạnh mẽ về các nhân vật phụ."
 
 #. Type: message
 #. Context: _("Someone texted you that day. They're still waiting."), _("You said \"one more page\" exactly %1 times."), _("That's not a reading session. That's a disappearance."),
-#: reading_wrapped.lua:144
+#: reading_wrapped.lua:153
 msgid "You said \"one more page\" exactly %1 times."
 msgstr "Bạn đã nói \"thêm một trang nữa\" chính xác %1 lần."
 
 #. Type: message
 #. Context: { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time has been warned.") } }, { 4, { _("You said you'd read something else in...
-#: reading_wrapped.lua:122
+#: reading_wrapped.lua:131
 msgid "You said you'd read something else in between. You did not."
 msgstr "Bạn nói bạn sẽ đọc thêm thứ khác trong thời gian đó. Nhưng bạn đã không làm vậy."
 
 #. Type: message
 #. Context: local AUTHOR_QUIPS = { -- percent of the year's reading time; %1 author, %2 percent { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a...
-#: reading_wrapped.lua:106
+#: reading_wrapped.lua:115
 msgid "You two had a nice thing going."
 msgstr "Hai người đã có một mối quan hệ tốt đẹp."
 
 #. Type: message
 #. Context: local TOP_BOOK_QUIPS = { -- %1 percent of the year's reading time _("You two were inseparable. People talked."), _("The other books know. They've made their peace."),
-#: reading_wrapped.lua:99
+#: reading_wrapped.lua:108
 msgid "You two were inseparable. People talked."
 msgstr "Hai người không thể tách rời. Mọi người bàn tán xôn xao."
 
@@ -8648,61 +8654,61 @@ msgstr "Bạn đã sẵn sàng"
 
 #. Type: message
 #. Context: { 5, { _("Starting a collection, are we?"), _("%2 books in. You're committed now.") } }, { 10, { _("You're working through %1's backlist like it's a quest."), _("Their publisher should send you a card.") } }, { math.huge, { _("%2 books....
-#: reading_wrapped.lua:116
+#: reading_wrapped.lua:125
 msgid "You're working through %1's backlist like it's a quest."
 msgstr "Bạn đang nghe đi nghe lại toàn bộ các album cũ của %1 như thể đó là một nhiệm vụ vậy."
 
 #. Type: message
 #. Context: local BANDS = { { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect....
-#: reading_wrapped.lua:161
+#: reading_wrapped.lua:170
 msgid "Your best reading happens when the world is off."
 msgstr "Bạn sẽ có những trải nghiệm đọc sách tuyệt vời nhất khi mọi thứ xung quanh tạm ngừng hoạt động."
 
 #. Type: message
 #. Context: { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 books. Who needs weekends?"), _("Your ereader called. It wants a raise.") } }, { 101, { _("%1 books in one ye...
-#: reading_wrapped.lua:88
+#: reading_wrapped.lua:97
 msgid "Your ereader called. It wants a raise."
 msgstr "Máy đọc sách điện tử của bạn gọi điện. Nó muốn tăng lương."
 
 #. Type: message
 #. Context: { 14, 17, _("Afternoon reader"), "sun", { _("Golden light, golden hours."), _("The afternoon slump never stood a chance.") } }, { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings hav...
-#: reading_wrapped.lua:166
+#: reading_wrapped.lua:175
 msgid "Your evenings have excellent taste."
 msgstr "Buổi tối của bạn thật tuyệt vời."
 
 #. Type: message
 #. Context: { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings have excellent taste.") } }, { 21, 23, _("Bedtime reader"), "moon_outline", { _("One more chapter turns into midnight. Every time."...
-#: reading_wrapped.lua:167
+#: reading_wrapped.lua:176
 msgid "Your nightlight has seen things."
 msgstr "Đèn ngủ của bạn đã chứng kiến nhiều điều."
 
 #. Type: message
 #. Context: { 4, { _("You said you'd read something else in between. You did not."), _("Your other books waited politely. You didn't notice.") } }, { 7, { _("You now have strong opinions about side characters."), _("You know these characters better...
-#: reading_wrapped.lua:123
+#: reading_wrapped.lua:132
 msgid "Your other books filed a missing person report."
 msgstr "Những cuốn sách khác của bạn đã trình báo vụ mất tích."
 
 #. Type: message
 #. Context: { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time has been warned.") } }, { 4, { _("You said you'd read something else in...
-#: reading_wrapped.lua:122
+#: reading_wrapped.lua:131
 msgid "Your other books waited politely. You didn't notice."
 msgstr "Những cuốn sách khác của bạn vẫn ngoan ngoãn chờ đợi. Bạn không hề để ý."
 
 #. Type: message
 #. Context: { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead of doom-scrolled.") } }, { 100, { _("%2 full days of your life, spent entirely on purpose."), _("Your screen time report would be jealo...
-#: reading_wrapped.lua:69
+#: reading_wrapped.lua:78
 msgid "Your screen time report would be jealous."
 msgstr "Báo cáo thời gian sử dụng màn hình của bạn chắc sẽ phải ghen tị đấy."
 
 #. Type: message
 #. Context: { 13, { _("%1 books this year. Textbook consistency."), _("%1 books a year keeps the algorithm away.") } }, { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 b...
-#: reading_wrapped.lua:87
+#: reading_wrapped.lua:96
 msgid "Your to-be-read pile has started negotiating."
 msgstr "Chồng sách chưa đọc của bạn đã bắt đầu \"đàm phán\" rồi đấy."
 
 #. Type: title
-#. Context: return { { title = _("Reading Wrapped"), icon = icon("zen_ui"), stat = tostring(data.year), stat_label = _("Your year in books"), description = T(_("No reading data for %1 yet. Come back after a few good books."), data.year),
-#: reading_wrapped.lua:285 reading_wrapped.lua:396
+#. Context: add{ title = _("Reading Wrapped"), icon = icon("zen_ui"), stat = year, stat_label = _("Your year in books") }
+#: reading_wrapped.lua:325 reading_wrapped.lua:446
 msgid "Your year in books"
 msgstr "Một năm của bạn qua sách"
 

@@ -123,6 +123,12 @@ expose("statistics reading day cutoff", function()
         assert.are.same({ { title = "Second book", pages = 1, duration = 60, book_id = 2 } }, books)
     end)
 
+    it("narrows a period's books to sessions started in a span of the day", function()
+        local books = StatsDB.queryBooksForPeriod(timestamp(12, 30, 0), timestamp(1, 2, 0), 23, 23)
+        assert.are.same({ { title = "First book", pages = 2, duration = 50, book_id = 1 } }, books)
+        assert.are.same({}, StatsDB.queryBooksForPeriod(timestamp(12, 30, 0), timestamp(1, 2, 0), 5, 22))
+    end)
+
     it("retains midnight days when the native shift switch is off", function()
         stats_plugin.settings.calendar_use_day_time_shift = false
         local stats = StatsDB.queryStats()

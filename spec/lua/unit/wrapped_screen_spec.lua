@@ -2,6 +2,7 @@ describe("Wrapped screen", function()
     local WrappedScreen
     local saved_modules
     local closed, freed, text_widgets, box_widgets, backdrops, cards, refreshes, corner_buffers
+    local icons, reader, zone_views, original_settings
 
     local module_names = {
         "gettext", "ffi/blitbuffer", "device", "device/input", "ui/font", "ui/geometry", "ui/uimanager",
@@ -9,7 +10,7 @@ describe("Wrapped screen", function()
         "ui/widget/scrolltextwidget", "ui/widget/textboxwidget", "ui/widget/textwidget",
         "common/plugin_root", "common/ui/zen_button", "common/ui/zen_title_style", "common/ui/button_feedback",
         "common/ui/zen_screen", "common/ui/wrapped_backdrops", "common/ui/wrapped_screen", "common/zen_logger",
-        "common/ui/refresh",
+        "common/ui/refresh", "apps/reader/readerui", "apps/reader/modules/readerview",
     }
 
     local InputContainer = {}
@@ -45,6 +46,16 @@ describe("Wrapped screen", function()
         saved_modules = {}
         for _i, name in ipairs(module_names) do saved_modules[name] = package.loaded[name] or false end
         closed, freed, text_widgets, box_widgets, backdrops, cards, refreshes, corner_buffers = 0, 0, {}, {}, {}, {}, {}, 0
+        icons, reader, zone_views = {}, { instance = nil }, {}
+        original_settings = rawget(_G, "G_reader_settings")
+        _G.G_reader_settings = { isTrue = function(_self, key) return key == "inverse_reading_order" end }
+        -- Page-turn zones as the reader hands them over: back on the left quarter, none along the top.
+        ZenSpec.replace("apps/reader/readerui", reader)
+        ZenSpec.replace("apps/reader/modules/readerview", { getTapZones = function(view)
+            zone_views[#zone_views + 1] = view
+            return { ratio_x = 0.25, ratio_y = 0.125, ratio_w = 0.75, ratio_h = 0.875 },
+                { ratio_x = 0, ratio_y = 0.125, ratio_w = 0.25, ratio_h = 0.875 }
+        end })
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.replace("ffi/blitbuffer", {
             COLOR_WHITE = "white", COLOR_BLACK = "black", COLOR_LIGHT_GRAY = "light_gray", COLOR_DARK_GRAY = "dark_gray",
@@ -78,7 +89,10 @@ describe("Wrapped screen", function()
         ZenSpec.replace("common/ui/refresh", function() return "full" end)
         ZenSpec.replace("ui/widget/container/inputcontainer", InputContainer)
         ZenSpec.replace("ui/widget/imagewidget", { new = function(_self, values) return widget(values, 200, 300) end })
-        ZenSpec.replace("ui/widget/iconwidget", { new = function(_self, values) return widget(values, values.width, values.height) end })
+        ZenSpec.replace("ui/widget/iconwidget", { new = function(_self, values)
+            icons[#icons + 1] = values.icon
+            return widget(values, values.width, values.height)
+        end })
         ZenSpec.replace("ui/widget/scrolltextwidget", { new = function(_self, values) return widget(values) end })
         ZenSpec.replace("ui/widget/textboxwidget", { new = function(_self, values)
             box_widgets[#box_widgets + 1] = values
@@ -111,6 +125,7 @@ describe("Wrapped screen", function()
     end)
 
     after_each(function()
+        _G.G_reader_settings = original_settings
         _G.__ZEN_QUICKSTART_JUST_CLOSED = nil
         ZenSpec.unload("common/ui/wrapped_screen")
         ZenSpec.unload("common/ui/zen_screen")
@@ -129,7 +144,7 @@ describe("Wrapped screen", function()
 
     local function heading()
         for _i, w in ipairs(text_widgets) do
-            if w.bold and w.face.size == 36 then return w.text end
+            if w.bold and w.face.size == 28 then return w.text end
         end
     end
 
@@ -142,26 +157,26 @@ describe("Wrapped screen", function()
         end
     end
 
-    it("labels the buttons Next, Back and Done and draws each heading in the content", function()
+    it("shows one Next button, Done on the last slide, and draws each heading in the content", function()
         local s = screen()
         assert.is_nil(s.title)
         assert.are.equal(0, s._L.title_h)
         s.pages[3].title = nil
         assert.are.equal("Next", s.button)
-        assert.is_nil(s.later_button)
         s:paintTo(bb, 0, 0)
         assert.are.equal("Reading Wrapped", heading())
         s:setPage(2)
         text_widgets = {}
         s:paintTo(bb, 0, 0)
         assert.are.equal("Time spent reading", heading())
-        assert.are.equal("Back", s.later_button)
         assert.are.equal("Next", s.button)
         s:setPage(3)
         text_widgets = {}
         s:paintTo(bb, 0, 0)
         assert.is_nil(heading())
         assert.are.equal("Done", s.button)
+        assert.is_nil(s.later_button)
+        assert.is_nil(s._later_btn_rect)
     end)
 
     it("swipes between pages without ever closing", function()
@@ -175,27 +190,71 @@ describe("Wrapped screen", function()
         assert.are.equal(0, closed)
     end)
 
-    it("navigates with the buttons and dots and ignores other taps", function()
+    it("navigates with the button, the chevrons beside the dots and the dots", function()
         local s = screen()
         s:paintTo(bb, 0, 0)
-        s:_onTap({ pos = { x = 300, y = 400 } })
-        assert.are.equal(1, s._page_idx)
+        -- No way back from the first slide, none forward from the last.
+        assert.are.same({ "/icons/zen_ui.svg", "chevron.right" }, icons)
+        assert.is_nil(s._prev_rect)
         local btn = s._btn_rect
         s:_onTap({ pos = { x = btn.x + 1, y = btn.y + 1 } })
         assert.are.equal(2, s._page_idx)
+        icons = {}
         s:paintTo(bb, 0, 0)
-        local dots = s._dot_rect
+        assert.are.same({ "/icons/timer.svg", "chevron.left", "chevron.right" }, icons)
+        local dots, prev, next_ = s._dot_rect, s._prev_rect, s._next_rect
+        assert.is_true(prev.x + prev.w <= dots.x and next_.x >= dots.x + dots.w)
+        s:_onTap({ pos = { x = next_.x + 1, y = next_.y + 1 } })
+        assert.are.equal(3, s._page_idx)
+        icons = {}
+        s:paintTo(bb, 0, 0)
+        assert.are.same({ "/icons/zen_ui.svg", "chevron.left" }, icons)
+        assert.is_nil(s._next_rect)
+        s:_onTap({ pos = { x = s._prev_rect.x + 1, y = s._prev_rect.y + 1 } })
+        assert.are.equal(2, s._page_idx)
+        s:paintTo(bb, 0, 0)
+        s:_onTap({ pos = { x = dots.x + 1, y = dots.y + 1 } })
+        assert.are.equal(1, s._page_idx)
         s:_onTap({ pos = { x = dots.x + dots.w - 1, y = dots.y + 1 } })
         assert.are.equal(3, s._page_idx)
-        s:paintTo(bb, 0, 0)
-        local back = s._later_btn_rect
-        s:_onTap({ pos = { x = back.x + 1, y = back.y + 1 } })
-        assert.are.equal(2, s._page_idx)
-        s:setPage(3)
         s:paintTo(bb, 0, 0)
         assert.are.equal(0, closed)
         s:_onTap({ pos = { x = s._btn_rect.x + 1, y = s._btn_rect.y + 1 } })
         assert.are.equal(1, closed)
+    end)
+
+    it("turns slides on a tap in the reader's page-turn zones and never closes", function()
+        local s = screen()
+        s:paintTo(bb, 0, 0)
+        s:_onTap({ pos = { x = 300, y = 50 } })
+        assert.are.equal(1, s._page_idx)
+        s:_onTap({ pos = { x = 300, y = 400 } })
+        assert.are.equal(2, s._page_idx)
+        s:_onTap({ pos = { x = 590, y = 790 } })
+        assert.are.equal(3, s._page_idx)
+        s:_onTap({ pos = { x = 590, y = 790 } })
+        assert.are.equal(3, s._page_idx)
+        s:_onTap({ pos = { x = 100, y = 400 } })
+        assert.are.equal(2, s._page_idx)
+        assert.are.equal(0, closed)
+        -- Asked once, with the reading order setting when no book is open.
+        assert.are.same({ { inverse_reading_order = true } }, zone_views)
+    end)
+
+    it("takes the tap zones from the open book, and only buttons work without them", function()
+        reader.instance = { view = { open_book = true } }
+        local s = screen()
+        s:_onTap({ pos = { x = 100, y = 400 } })
+        s:_onTap({ pos = { x = 300, y = 400 } })
+        assert.are.equal(2, s._page_idx)
+        assert.are.same({ reader.instance.view }, zone_views)
+        ZenSpec.replace("apps/reader/modules/readerview", {})
+        s = screen()
+        s:paintTo(bb, 0, 0)
+        s:_onTap({ pos = { x = 300, y = 400 } })
+        assert.are.equal(1, s._page_idx)
+        s:_onTap({ pos = { x = s._next_rect.x + 1, y = s._next_rect.y + 1 } })
+        assert.are.equal(2, s._page_idx)
     end)
 
     it("steps back on page-back and closes on Back or Home", function()
@@ -224,8 +283,9 @@ describe("Wrapped screen", function()
         local pages = {
             { covers = { cover_a }, layout = "grid", stat = "Dune", stat_label = "7h", description = "Quip" },
             { covers = { cover_a, cover_b, cover_a, cover_b }, layout = "grid", stat = "4", stat_label = "books" },
-            { covers = { cover_a, cover_b, cover_a }, layout = "flow", stat = "9h", stat_label = "time" },
+            { covers = { cover_a, cover_b, cover_a }, stat = "9h", stat_label = "time" },
             { covers = { cover_b }, stat = "9" },
+            { covers = { cover_a, cover_b }, stat = "2" },
         }
         local s = screen(pages, { covers_owned = { bb_a, bb_b }, rounded_covers = true })
         s:paintTo(bb, 0, 0)
@@ -241,7 +301,7 @@ describe("Wrapped screen", function()
         s:paintTo(bb, 0, 0)
         assert.are.equal(3, #images)
         assert.is_true(images[3].h > images[1].h)
-        -- A slide with less text shows its cover at the same size.
+        -- A slide with less text gives its cover the room.
         s:setPage(1)
         images = {}
         s:paintTo(bb, 0, 0)
@@ -249,7 +309,13 @@ describe("Wrapped screen", function()
         s:setPage(4)
         images = {}
         s:paintTo(bb, 0, 0)
-        assert.are.same(single, images[1])
+        assert.is_true(images[1].h > single.h)
+        -- Two covers sit side by side at one size.
+        s:setPage(5)
+        images = {}
+        s:paintTo(bb, 0, 0)
+        assert.are.equal(2, #images)
+        assert.are.same(images[1], images[2])
         s:onClose()
         assert.are.equal(2, freed)
         assert.is_nil(s.covers_owned)
@@ -259,7 +325,7 @@ describe("Wrapped screen", function()
 
     it("rounds cover corners only when asked to", function()
         local cover = { bb = {}, w = 200, h = 300 }
-        local function flow() return { { covers = { cover, cover, cover }, layout = "flow", stat = "9h" } } end
+        local function flow() return { { covers = { cover, cover, cover }, stat = "9h" } } end
         screen(flow()):paintTo(bb, 0, 0)
         assert.are.equal(0, corner_buffers)
         screen(flow(), { rounded_covers = true }):paintTo(bb, 0, 0)
@@ -276,13 +342,47 @@ describe("Wrapped screen", function()
         assert.are.same({ "full", "full", "ui" }, refreshes)
     end)
 
-    it("keeps one card and one visual band on every slide and the backdrop behind the icon clear", function()
+    it("loads a slide once on its first visit, before deciding how to refresh", function()
+        local loads = 0
+        local pages = { { stat = "1" }, { stat = "2" }, { stat = "3" } }
+        pages[1].load = function() loads = loads + 1 end
+        pages[2].load = function()
+            loads = loads + 1
+            pages[2].covers = { { bb = {}, w = 200, h = 300 } }
+        end
+        pages[3].load = function() error("unreadable book") end
+        local s = screen(pages)
+        assert.are.equal(0, loads)
+        s:paintTo(bb, 0, 0)
+        s:paintTo(bb, 0, 0)
+        assert.are.equal(1, loads)
+        refreshes = {}
+        s:setPage(2)
+        s:setPage(1)
+        s:setPage(2)
+        s:setPage(3)
+        assert.are.equal(2, loads)
+        assert.are.same({ "full", "full", "full", "full" }, refreshes)
+        s:paintTo(bb, 0, 0)
+        assert.is_table(painted("3").painted)
+    end)
+
+    it("hugs the text with one gap between rows, above the dots, and clears the backdrop behind the icon", function()
         local cover = { bb = {}, w = 200, h = 300 }
         local s = screen({
-            { title = "Reading Wrapped", icon = "/icons/zen_ui.svg", stat = "2026", description = "Swipe" },
-            { title = "Top book", covers = { cover }, stat = "Dune", stat_label = "7h", description = string.rep("quip ", 40) },
-            { title = "Bye", icon = "/icons/zen_ui.svg" },
+            { title = "Reading Wrapped", icon = "/icons/zen_ui.svg", stat = "2026", stat_label = "Your year" },
+            { title = "Top book", covers = { cover }, name = "Dune", byline = "Frank Herbert", stat_label = "7h",
+                description = string.rep("quip ", 40) },
+            { icon = "/icons/zen_ui.svg", stat = "4 books read" },
         })
+        local function rows(texts)
+            local out = {}
+            for i, text in ipairs(texts) do
+                local w = painted(text)
+                out[i] = { w.painted.y, w.getSize().h }
+            end
+            return out
+        end
         s:paintTo(bb, 0, 0)
         -- Backdrop spans everything above the dots and buttons.
         local drop = backdrops[1]
@@ -290,22 +390,28 @@ describe("Wrapped screen", function()
         assert.are.equal(800 - 80 - 36, drop.h)
         assert.are.equal(drop.clear.w, drop.clear.h)
         assert.are.equal(300, drop.clear.x + drop.clear.w / 2)
-        local card, title = cards[1], painted("Reading Wrapped")
+        local card = cards[1]
         assert.are.equal(560, card.w)
-        assert.is_true(card.x < title.painted.x and card.y < title.painted.y)
+        assert.are.equal(28 + 48 + 22 + 2 * 10 + 2 * 18, card.h)
         assert.is_true(card.y >= drop.clear.y + drop.clear.h)
-        assert.is_true(card.y + card.h <= drop.h)
-        -- The card is sized for the tallest slide: heading, stat, label and wrapped quip.
-        assert.are.equal(36 + 48 + 22 + 40 + 3 * 10 + 2 * 18, card.h)
+        local bottom = card.y + card.h
+        assert.are.equal(800 - 80 - 36 - 20, bottom)
+        local first = rows({ "Reading Wrapped", "2026", "Your year" })
+        assert.are.equal(card.y + 18, first[1][1])
+        for i = 2, #first do assert.are.equal(first[i - 1][1] + first[i - 1][2] + 10, first[i][1]) end
         s:setPage(2)
         s:paintTo(bb, 0, 0)
-        -- Covers need no clear box.
+        -- Covers need no clear box; more text makes a taller card with the same gaps.
         assert.is_nil(backdrops[2].clear)
-        assert.are.same(card, cards[2])
+        assert.are.equal(28 + 36 + 22 + 22 + 40 + 4 * 10 + 2 * 18, cards[2].h)
+        assert.are.equal(bottom, cards[2].y + cards[2].h)
+        local second = rows({ "Top book", "Dune", "Frank Herbert", "7h", string.rep("quip ", 40) })
+        for i = 2, #second do assert.are.equal(second[i - 1][1] + second[i - 1][2] + 10, second[i][1]) end
         s:setPage(3)
         s:paintTo(bb, 0, 0)
-        assert.are.same(card, cards[3])
-        assert.are.same(drop.clear, backdrops[3].clear)
+        assert.are.equal(48 + 2 * 18, cards[3].h)
+        assert.are.equal(bottom, cards[3].y + cards[3].h)
+        assert.is_true(backdrops[3].clear.h >= drop.clear.h)
     end)
 
     it("draws every stat at one size and ends a long one in an ellipsis after two lines", function()
@@ -317,7 +423,8 @@ describe("Wrapped screen", function()
         end })
         ZenSpec.unload("common/ui/wrapped_screen")
         WrappedScreen = require("common/ui/wrapped_screen")
-        local s = screen({ { stat = long, stat_label = "x", description = string.rep("quip ", 40) }, { stat = "2026" }, { stat = "Dune" } })
+        local s = screen({ { stat = long, stat_label = "x", description = string.rep("quip ", 40) }, { stat = "2026" },
+            { name = long, byline = "Frank Herbert" } })
         s:paintTo(bb, 0, 0)
         local stat, quip = painted(long), painted(string.rep("quip ", 40))
         assert.is_true(stat.bold)
@@ -326,10 +433,16 @@ describe("Wrapped screen", function()
         assert.is_true(stat.height_overflow_show_ellipsis)
         -- Only the stat is cut short.
         assert.is_nil(quip.height)
-        for page, text in pairs({ [2] = "2026", [3] = "Dune" }) do
-            s:setPage(page)
-            s:paintTo(bb, 0, 0)
-            assert.are.equal(48, painted(text).face.size)
-        end
+        s:setPage(2)
+        s:paintTo(bb, 0, 0)
+        assert.are.equal(48, painted("2026").face.size)
+        -- A book or series title is smaller, cut the same way, with its author below.
+        box_widgets = {}
+        s:setPage(3)
+        s:paintTo(bb, 0, 0)
+        local name, author = painted(long), painted("Frank Herbert")
+        assert.are.same({ 36, true, 100 }, { name.face.size, name.bold, name.height })
+        assert.are.same({ 22, nil }, { author.face.size, author.bold })
+        assert.is_true(author.painted.y > name.painted.y)
     end)
 end)

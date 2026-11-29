@@ -1,7 +1,10 @@
 -- common/reading_wrapped.lua
 -- Yearly Reading Wrapped recap: turns StatsDB.queryWrapped() into WrappedScreen slides,
--- one stat, covers where a book is involved, and a quip each. Auto-shows once after the
+-- one stat, covers where a book is involved, and a quip each. A count reads as one line
+-- with what it counts ("9 pages turned") and has no heading; a book is named with its
+-- author. Auto-shows once after the
 -- release that added it and once per December; always available from Zen Settings > About.
+-- Covers load on a slide's first visit, so the deck opens without touching a book file.
 
 local _ = require("gettext")
 local T = require("ffi/util").template
@@ -45,6 +48,12 @@ end
 
 local function series_name(text)
     return clean((tostring(text or ""):gsub("%s+#%S+$", "")))
+end
+
+-- "A, B" from KOReader's newline-separated authors.
+local function byline(authors)
+    local text = clean(authors)
+    return text and (text:gsub("%s*\n%s*", ", "))
 end
 
 local function any(quips)
@@ -182,12 +191,30 @@ function M.rhythm(hours)
     end
     if not best or best_sum / total <= ALL_DAY_SHARE then return ALL_DAY end
     return {
-        label = best[3], icon = best[4], quips = best[5],
+        label = best[3], icon = best[4], quips = best[5], first_hour = best[1], last_hour = best[2],
         range = string.format("%02d:00 – %02d:59", best[1], best[2]),
     }
 end
 
--- Covers come from the CoverBrowser cache; one blitbuffer per path, all freed on close.
+-- Read from the book file and scaled to at most half the screen, for a book the
+-- CoverBrowser cache holds no cover of (never shown in a cover view, or a reset cache).
+local function file_cover(path)
+    local ReaderUI = require("apps/reader/readerui")
+    local bb = require("apps/filemanager/filemanagerbookinfo"):getCoverImage(
+        ReaderUI.instance and ReaderUI.instance.document, path)
+    if not bb then return nil end
+    local Screen = require("device").screen
+    local w, h = bb:getWidth(), bb:getHeight()
+    local scale = math.min(Screen:getWidth() / 2 / w, Screen:getHeight() / 2 / h)
+    if scale < 1 then
+        w, h = math.max(1, math.floor(w * scale)), math.max(1, math.floor(h * scale))
+        bb = require("ui/renderimage"):scaleBlitBuffer(bb, w, h, true)
+    end
+    return { bb = bb, w = w, h = h }
+end
+
+-- Covers come from the CoverBrowser cache, else the book file; one blitbuffer per path,
+-- all freed on close.
 local function cover_loader()
     local cache, owned = {}, {}
     local loader = { owned = owned }
@@ -196,8 +223,11 @@ local function cover_loader()
         if cache[path] == nil then
             local ok, cover = pcall(function()
                 local info = require("bookinfomanager"):getBookInfo(path, true)
-                if info and info.has_cover and info.cover_bb and info.cover_fetched and not info.ignore_cover then
-                    return { bb = info.cover_bb, w = info.cover_w, h = info.cover_h }
+                if info and info.cover_bb then
+                    if not info.ignore_cover then return { bb = info.cover_bb, w = info.cover_w, h = info.cover_h } end
+                    info.cover_bb:free()
+                elseif not (info and (info.cover_fetched or info.ignore_cover)) then
+                    return file_cover(path)
                 end
             end)
             cache[path] = ok and cover or false
@@ -215,19 +245,24 @@ local function cover_loader()
         end
         return loader.from_path(book.path or nil)
     end
-    -- Title from the CoverBrowser cache, else the file name.
-    function loader.title(path)
+    -- Title and authors from the CoverBrowser cache; the file name without a title.
+    function loader.named(path)
         local ok, info = pcall(function() return require("bookinfomanager"):getBookInfo(path, false) end)
-        return ok and info and clean(info.title) or clean(path:match("([^/]+)%.[^./]+$") or path)
+        info = ok and info or {}
+        return clean(info.title) or clean(path:match("([^/]+)%.[^./]+$") or path), byline(info.authors)
     end
+    -- Also returns the book behind the first cover.
     function loader.covers(books, limit)
-        local covers = {}
+        local covers, lead = {}, nil
         for _i, book in ipairs(books) do
             if #covers >= limit then break end
             local cover = loader.for_book(book)
-            if cover then covers[#covers + 1] = cover end
+            if cover then
+                covers[#covers + 1] = cover
+                lead = lead or book
+            end
         end
-        return covers
+        return covers, lead
     end
     return loader
 end
@@ -248,22 +283,26 @@ local function author_books(data, name)
     end)
 end
 
--- Books with sessions on the best day, most time first.
-local function day_books(data, best)
-    local year, month, day = date_parts(best.date)
-    if not year then return {} end
-    local StatsDB = require("common/db_stats")
-    local start = os.time({ year = year, month = month, day = day, hour = 0 }) + StatsDB.dayShift()
+-- Start of a reading day `offset` days from the date; month and day default to 1.
+local function day_start(year, month, day, offset)
+    return os.time({ year = year, month = month or 1, day = (day or 1) + (offset or 0), hour = 0 })
+        + require("common/db_stats").dayShift()
+end
+
+-- This year's books with sessions in [from, to), most time first; first_hour/last_hour
+-- narrow them to a span of the day.
+local function period_books(data, from, to, first_hour, last_hour)
     local by_id = {}
     for _i, book in ipairs(data.top_books) do by_id[book.id] = book end
     local books = {}
-    for _i, row in ipairs(StatsDB.queryBooksForPeriod(start, start + 86400)) do
+    for _i, row in ipairs(require("common/db_stats").queryBooksForPeriod(from, to, first_hour, last_hour)) do
         if by_id[row.book_id] then books[#books + 1] = by_id[row.book_id] end
     end
     return books
 end
 
--- Returns pages and the cover blitbuffers they borrow (owned by the caller).
+-- Returns pages and the cover blitbuffers they borrow (owned by the caller); the list
+-- fills as each page's load() runs.
 function M.buildPages(data, counts)
     local loader = cover_loader()
     local pages = {}
@@ -272,20 +311,22 @@ function M.buildPages(data, counts)
     local function percent(secs)
         return data.duration > 0 and math.floor(secs / data.duration * 100 + 0.5) or 0
     end
-    local function with_covers(page, books, limit)
-        local covers = loader.covers(books, limit)
-        if #covers > 0 then
-            page.covers = covers
-            page.layout = #covers >= M.MAX_FLOW and "flow" or "grid"
+    -- books: a list, or a function returning one for slides that need a query. name_lead
+    -- names the book behind the first cover on the slide.
+    local function with_covers(page, books, limit, name_lead)
+        page.load = function()
+            local covers, lead = loader.covers(type(books) == "function" and books() or books, limit or M.MAX_FLOW)
+            if #covers > 0 then page.covers = covers end
+            if lead and name_lead then page.name, page.byline = loader.named(lead.path) end
         end
         return page
     end
 
-    add{ title = _("Reading Wrapped"), icon = icon("zen_ui"), stat = year,
-        stat_label = _("Your year in books"), description = _("Swipe to begin.") }
+    add{ title = _("Reading Wrapped"), icon = icon("zen_ui"), stat = year, stat_label = _("Your year in books") }
 
-    add(with_covers({ title = _("Books read"), icon = icon("bookshelf"), stat = tostring(data.books),
-        description = T(pick(BOOK_QUIPS, data.books), data.books) }, data.top_books, M.MAX_FLOW))
+    add(with_covers({ icon = icon("bookshelf"),
+        stat = data.books == 1 and _("1 book read") or T(_("%1 books read"), data.books),
+        description = T(pick(BOOK_QUIPS, data.books), data.books) }, data.top_books))
 
     local finished = counts and tonumber(counts.finished_this_year) or 0
     if finished > 0 then
@@ -294,32 +335,29 @@ function M.buildPages(data, counts)
             if #recent >= M.MAX_FLOW then break end
             if tostring(entry.modified):sub(1, 4) == year then recent[#recent + 1] = { path = entry.file } end
         end
-        -- Name the book whose cover leads the layout: the newest one that has a cover.
-        local latest = recent[1]
-        for _i, book in ipairs(recent) do
-            if loader.for_book(book) then latest = book; break end
-        end
-        add(with_covers({ title = _("Recently finished"), icon = icon("settings_book_check"),
-            stat = latest and loader.title(latest.path), description = any(FINISHED_QUIPS) }, recent, M.MAX_FLOW))
+        -- Names the newest one; once loaded, the newest one that has a cover.
+        local page = { title = _("Recently finished"), icon = icon("settings_book_check"), description = any(FINISHED_QUIPS) }
+        if recent[1] then page.name, page.byline = loader.named(recent[1].path) end
+        add(with_covers(page, recent, nil, true))
     end
 
     local hours = data.duration / 3600
-    add(with_covers({ title = _("Time spent reading"), icon = icon("timer"), stat = fmt_time(data.duration),
+    add(with_covers({ icon = icon("timer"), stat = T(_("%1 spent reading"), fmt_time(data.duration)),
         description = T(pick(TIME_QUIPS, hours), math.floor(hours), math.floor(hours / 24),
-            math.floor(hours / LOTR_HOURS), math.floor(hours / FLIGHT_HOURS)) }, data.top_books, M.MAX_FLOW))
+            math.floor(hours / LOTR_HOURS), math.floor(hours / FLIGHT_HOURS)) }, data.top_books))
 
     local most_pages
     for _i, book in ipairs(data.top_books) do
         if book.pages > 0 and (not most_pages or book.pages > most_pages.pages) then most_pages = book end
     end
-    add(with_covers({ title = _("Pages turned"), icon = icon("book_open"), stat = tostring(data.pages),
-        stat_label = most_pages and clean(most_pages.title)
-            and T(_("Most in %1 (%2 pages)"), clean(most_pages.title), most_pages.pages) or nil,
+    add(with_covers({ icon = icon("book_open"),
+        stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages),
+        stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
         description = T(pick(PAGE_QUIPS, data.pages), data.pages) }, { most_pages }, 1))
 
     local top = data.top_books[1]
     if top and clean(top.title) then
-        add(with_covers({ title = _("Top book"), icon = icon("settings_star"), stat = clean(top.title),
+        add(with_covers({ title = _("Top book"), icon = icon("settings_star"), name = clean(top.title), byline = byline(top.authors),
             stat_label = T(_("%1 of reading time"), fmt_time(top.duration)),
             description = T(any(TOP_BOOK_QUIPS), percent(top.duration)) }, { top }, 1))
     end
@@ -329,7 +367,7 @@ function M.buildPages(data, counts)
         local share = percent(author.duration)
         add(with_covers({ title = _("Favorite author"), icon = icon("tab_authors"), stat = author.name,
             stat_label = T(_("%1 of reading time"), fmt_time(author.duration)),
-            description = T(pick(AUTHOR_QUIPS, share), author.name, share) }, author_books(data, author.name), M.MAX_FLOW))
+            description = T(pick(AUTHOR_QUIPS, share), author.name, share) }, author_books(data, author.name)))
     end
     local prolific
     for _i, group in ipairs(data.authors) do
@@ -338,28 +376,31 @@ function M.buildPages(data, counts)
     if prolific and prolific ~= author then
         add(with_covers({ title = _("Most books by one author"), icon = icon("library_shelves"), stat = prolific.name,
             stat_label = T(_("%1 books this year"), prolific.books),
-            description = T(pick(PROLIFIC_QUIPS, prolific.books), prolific.name, prolific.books) }, author_books(data, prolific.name), M.MAX_FLOW))
+            description = T(pick(PROLIFIC_QUIPS, prolific.books), prolific.name, prolific.books) }, author_books(data, prolific.name)))
     end
 
     local series = data.series[1]
     if series then
-        add(with_covers({ title = _("Top series"), icon = icon("tab_series"), stat = series.name,
+        add(with_covers({ title = _("Top series"), icon = icon("tab_series"), name = series.name,
             stat_label = T(_("%1 of reading time"), fmt_time(series.duration)),
             description = T(pick(SERIES_QUIPS, series.books), series.name) },
-            books_by(data, function(book) return series_name(book.series) == series.name end), M.MAX_FLOW))
+            books_by(data, function(book) return series_name(book.series) == series.name end)))
     end
 
     local noted = data.most_annotated
     if noted and clean(noted.title) then
-        add(with_covers({ title = _("Most highlighted"), icon = icon("annotations"), stat = clean(noted.title),
+        add(with_covers({ title = _("Most highlighted"), icon = icon("annotations"), name = clean(noted.title), byline = byline(noted.authors),
             stat_label = noted.annotations == 1 and _("1 highlight or note")
                 or T(_("%1 highlights and notes"), noted.annotations),
             description = pick(ANNOTATION_QUIPS, noted.annotations) }, { noted }, 1))
     end
 
     if data.longest_streak >= 2 then
-        add{ title = _("Longest streak"), icon = icon("flame"), stat = T(_("%1 days"), data.longest_streak),
-            description = T(pick(STREAK_QUIPS, data.longest_streak), data.longest_streak) }
+        add(with_covers({ icon = icon("flame"), stat = T(_("%1-day streak"), data.longest_streak),
+            description = T(pick(STREAK_QUIPS, data.longest_streak), data.longest_streak) }, function()
+                local y, m, d = date_parts(data.streak_end)
+                return y and period_books(data, day_start(y, m, d, 1 - data.longest_streak), day_start(y, m, d, 1)) or {}
+            end))
     end
 
     local best = data.best_day
@@ -368,26 +409,35 @@ function M.buildPages(data, counts)
         add(with_covers({ title = _("Biggest day"), icon = icon("lightning"), stat = fmt_time(best.duration),
             stat_label = ts and T(_("%1 %2, %3 pages"), month_name(ts), os.date("*t", ts).day, best.pages)
                 or T(_("%1 pages"), best.pages),
-            description = T(any(BEST_DAY_QUIPS), best.pages) }, day_books(data, best), M.MAX_FLOW))
+            description = T(any(BEST_DAY_QUIPS), best.pages) }, function()
+                local y, m, d = date_parts(best.date)
+                return y and period_books(data, day_start(y, m, d), day_start(y, m, d, 1)) or {}
+            end))
     end
 
     local month = data.best_month
     if month and month.pages > 0 then
         local ts = date_ts(month.month .. "-15")
         local name = ts and month_name(ts, true) or month.month
-        add{ title = _("Best month"), icon = icon("calendar"), stat = name,
+        add(with_covers({ title = _("Best month"), icon = icon("calendar"), stat = name,
             stat_label = T(_("%1 pages, %2"), month.pages, fmt_time(month.duration)),
-            description = T(any(MONTH_QUIPS), name) }
+            description = T(any(MONTH_QUIPS), name) }, function()
+                local y, m = date_parts(month.month .. "-01")
+                return y and period_books(data, day_start(y, m), day_start(y, m + 1)) or {}
+            end))
     end
 
     local band = M.rhythm(data.hours)
     if band then
-        add{ title = _("Reading rhythm"), icon = icon(band.icon), stat = band.label,
-            stat_label = band.range, description = any(band.quips) }
+        -- The books read in the winning hours; an all-day reader gets the year's top books.
+        add(with_covers({ title = _("Reading rhythm"), icon = icon(band.icon), stat = band.label,
+            stat_label = band.range, description = any(band.quips) }, band.first_hour and function()
+                return period_books(data, day_start(data.year), day_start(data.year + 1), band.first_hour, band.last_hour)
+            end or data.top_books))
     end
 
-    add{ title = _("That's a wrap"), icon = icon("zen_ui"), stat_label = T(_("See you in %1"), data.year + 1),
-        description = any(FINALE_QUIPS) }
+    add{ title = _("That's a wrap"), icon = icon("zen_ui"), stat = year,
+        stat_label = T(_("See you in %1"), data.year + 1), description = any(FINALE_QUIPS) }
     return pages, loader.owned
 end
 

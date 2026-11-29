@@ -1,13 +1,15 @@
 describe("Reading Wrapped", function()
     local Wrapped
     local shown, saves_at_show, queries, month, cover_paths, cached_titles, period_queries
+    local book_infos, file_covers, file_reads, scaled, cached_authors
     local original_date, original_time
     local MONTHS = { "January", "February", "March", "April", "May", "June",
         "July", "August", "September", "October", "November", "December" }
     local names = {
         "gettext", "ffi/util", "datetime", "common/plugin_root", "common/utils", "common/db_stats",
         "common/db_library", "common/db_bookinfo", "common/ui/wrapped_screen", "ui/uimanager",
-        "bookinfomanager", "config/manager", "common/reading_wrapped",
+        "bookinfomanager", "config/manager", "common/reading_wrapped", "apps/reader/readerui",
+        "apps/filemanager/filemanagerbookinfo", "ui/renderimage", "device",
     }
     local saved
     local data, counts
@@ -26,8 +28,8 @@ describe("Reading Wrapped", function()
                 { name = "Jane Austen", duration = 3900, books = 3 },
             },
             series = { { name = "Dune", duration = 7200, books = 2 } },
-            most_annotated = { id = 1, title = "Dune", authors = "Frank Herbert", annotations = 5 },
-            days = {}, longest_streak = 5, reading_days = 30,
+            most_annotated = { id = 1, title = "Dune", authors = "N/A", annotations = 5 },
+            days = {}, longest_streak = 5, streak_end = "2026-03-14", reading_days = 30,
             best_day = { date = "2026-03-14", duration = 7200, pages = 120 },
             best_pages_day = { date = "2026-03-14", duration = 7200, pages = 120 },
             best_month = { month = "2026-03", pages = 1500, duration = 40000 },
@@ -39,6 +41,7 @@ describe("Reading Wrapped", function()
         saved = {}
         for _i, name in ipairs(names) do saved[name] = package.loaded[name] or false end
         shown, saves_at_show, queries, month, period_queries = nil, nil, 0, "11", {}
+        book_infos, file_covers, file_reads, scaled = {}, {}, {}, {}
         data = rich_year()
         counts = { finished_this_year = 2, finished_books = {
             { file = "/books/emma.epub", modified = "2026-10-02 10:00:00" },
@@ -47,6 +50,7 @@ describe("Reading Wrapped", function()
         } }
         cover_paths = { Dune = "/books/dune.epub", Emma = "/books/emma.epub", ["Dune Messiah"] = "/books/messiah.epub" }
         cached_titles = { ["/books/emma.epub"] = "Emma" }
+        cached_authors = { ["/books/emma.epub"] = "Jane Austen\nA. Nother" }
         -- Deterministic clock: os.time encodes month/day, os.date decodes it.
         original_date, original_time = os.date, os.time
         rawset(os, "time", function(t) return t and t.month * 100 + t.day or 0 end)
@@ -72,17 +76,32 @@ describe("Reading Wrapped", function()
         ZenSpec.replace("common/db_stats", {
             queryWrapped = function() queries = queries + 1; return data end,
             dayShift = function() return 0 end,
-            queryBooksForPeriod = function(from, to)
-                period_queries[#period_queries + 1] = { from, to }
+            queryBooksForPeriod = function(from, to, first_hour, last_hour)
+                period_queries[#period_queries + 1] = { from, to, first_hour, last_hour }
                 return { { title = "Dune", book_id = 1 }, { title = "Emma", book_id = 2 }, { title = "Gone", book_id = 99 } }
             end,
         })
         ZenSpec.replace("common/db_library", { getBookCounts = function() return counts end })
         ZenSpec.replace("common/db_bookinfo", { findPathByTitleAuthors = function(title) return cover_paths[title] end })
+        -- Every book has a cached cover unless book_infos overrides its row (false: no row).
         ZenSpec.replace("bookinfomanager", { getBookInfo = function(_self, path)
+            if book_infos[path] ~= nil then return book_infos[path] or nil end
             return { has_cover = true, cover_fetched = true, cover_w = 200, cover_h = 300,
-                title = cached_titles[path], cover_bb = { path = path, free = function() end } }
+                title = cached_titles[path], authors = cached_authors[path],
+                cover_bb = { path = path, free = function() end } }
         end })
+        ZenSpec.replace("apps/reader/readerui", { instance = { document = "open document" } })
+        ZenSpec.replace("apps/filemanager/filemanagerbookinfo", { getCoverImage = function(_self, document, path)
+            file_reads[#file_reads + 1] = { document, path }
+            return file_covers[path]
+        end })
+        ZenSpec.replace("ui/renderimage", { scaleBlitBuffer = function(_self, bb, w, h, free_orig)
+            scaled[#scaled + 1] = { bb.path, w, h, free_orig }
+            return { path = bb.path, scaled = true }
+        end })
+        ZenSpec.replace("device", { screen = {
+            getWidth = function() return 600 end, getHeight = function() return 800 end,
+        } })
         ZenSpec.replace("config/manager", { get = function() return { features = { browser_cover_rounded_corners = true } } end })
         ZenSpec.replace("common/ui/wrapped_screen", { new = function(_self, spec) return spec end })
         ZenSpec.unload("common/reading_wrapped")
@@ -103,9 +122,9 @@ describe("Reading Wrapped", function()
         return p
     end
 
-    local function column(pages, key)
+    local function column(pages, key, other)
         local out = {}
-        for _i, page in ipairs(pages) do out[#out + 1] = page[key] or false end
+        for _i, page in ipairs(pages) do out[#out + 1] = page[key] or other and page[other] or false end
         return out
     end
 
@@ -115,26 +134,46 @@ describe("Reading Wrapped", function()
         return out
     end
 
-    it("builds every slide for a rich year with covers", function()
+    -- Visits every slide, as the screen does one at a time.
+    local function visit(pages)
+        for _i, page in ipairs(pages) do
+            if page.load then page.load() end
+        end
+        return pages
+    end
+
+    local function file_bb(path, w, h)
+        return { path = path, getWidth = function() return w end, getHeight = function() return h end }
+    end
+
+    it("builds every slide for a rich year and loads covers only when a slide is visited", function()
         local pages, owned = Wrapped.buildPages(data, counts)
+        assert.are.equal(0, #owned)
+        assert.are.same({}, period_queries)
+        for _i, page in ipairs(pages) do assert.is_nil(page.covers) end
+        visit(pages)
+        -- A count is its own headline and has no heading.
         assert.are.same({
-            "Reading Wrapped", "Books read", "Recently finished", "Time spent reading", "Pages turned", "Top book",
-            "Favorite author", "Most books by one author", "Top series", "Most highlighted", "Longest streak",
+            "Reading Wrapped", false, "Recently finished", false, false, "Top book",
+            "Favorite author", "Most books by one author", "Top series", "Most highlighted", false,
             "Biggest day", "Best month", "Reading rhythm", "That's a wrap",
         }, column(pages, "title"))
-        -- Recently finished names the newest finished book.
         assert.are.same({
-            "2026", "4", "Emma", "200m", "4200", "Dune", "Frank Herbert", "Jane Austen", "Dune", "Dune",
-            "5 days", "120m", "März", "Bedtime reader", false,
+            "2026", "4 books read", false, "200m spent reading", "4200 pages turned", false, "Frank Herbert",
+            "Jane Austen", false, false, "5-day streak", "120m", "März", "Bedtime reader", "2026",
         }, column(pages, "stat"))
-        -- Coverflows of up to three books (two fall back to a grid), single covers elsewhere.
+        -- Books and series are named, a book with its authors; Recently finished names the
+        -- newest finished book.
+        assert.are.same({ false, false, "Emma", false, false, "Dune", false, false, "Dune", "Dune",
+            false, false, false, false, false }, column(pages, "name"))
+        assert.are.same({ false, false, "Jane Austen, A. Nother", false, false, "Frank Herbert", false, false, false,
+            false, false, false, false, false, false }, column(pages, "byline"))
+        -- Up to three books per slide, single covers where one book is the subject.
         assert.are.same({ "/books/dune.epub", "/books/emma.epub", "/books/messiah.epub" }, cover_paths_of(pages[2]))
-        assert.are.equal("flow", pages[2].layout)
         assert.are.same({ "/books/emma.epub", "/books/dune.epub" }, cover_paths_of(pages[3]))
-        assert.are.equal("grid", pages[3].layout)
-        assert.are.equal("flow", pages[4].layout)
+        assert.are.same(cover_paths_of(pages[2]), cover_paths_of(pages[4]))
         assert.are.same({ "/books/emma.epub" }, cover_paths_of(pages[5]))
-        assert.are.equal("Most in Emma (1200 pages)", pages[5].stat_label)
+        assert.are.equal("Top: Emma", pages[5].stat_label)
         assert.are.same({ "/books/dune.epub" }, cover_paths_of(pages[6]))
         assert.are.same({ "/books/dune.epub", "/books/messiah.epub" }, cover_paths_of(pages[7]))
         assert.are.same({ "/books/emma.epub" }, cover_paths_of(pages[8]))
@@ -144,18 +183,32 @@ describe("Reading Wrapped", function()
         assert.are.same({ "/books/dune.epub" }, cover_paths_of(pages[10]))
         assert.is_nil(pages[11].stat_label)
         assert.are.equal("Mar 14, 120 pages", pages[12].stat_label)
-        assert.are.same({ "/books/dune.epub", "/books/emma.epub" }, cover_paths_of(pages[12]))
-        assert.are.same({ { 314, 314 + 86400 } }, period_queries)
         assert.are.equal("1500 pages, 666m", pages[13].stat_label)
         assert.are.equal("21:00 – 23:59", pages[14].stat_label)
         assert.are.equal("See you in 2027", pages[15].stat_label)
+        -- The streak, day, month and rhythm slides show this year's books read in that
+        -- span: the five days to Mar 14, that day, March, and the year's 21:00-23:59.
+        for index = 11, 14 do
+            assert.are.same({ "/books/dune.epub", "/books/emma.epub" }, cover_paths_of(pages[index]))
+        end
+        assert.are.same({ { 310, 315 }, { 314, 315 }, { 301, 401 }, { 101, 101, 21, 23 } }, period_queries)
+        assert.is_nil(pages[1].covers)
+        assert.is_nil(pages[15].covers)
         -- One blitbuffer per distinct path, shared across slides.
         assert.are.equal(3, #owned)
-        for _i, page in ipairs(pages) do
+        for index, page in ipairs(pages) do
             assert.is_string(page.icon)
-            assert.is_true(#page.description > 0)
-            assert.is_nil(page.description:find("%1", 1, true))
+            assert.is_true(page.stat == nil or page.name == nil)
+            -- Only the opening slide goes without a quip.
+            if index > 1 then
+                assert.is_true(#page.description > 0)
+                assert.is_nil(page.description:find("%1", 1, true))
+            end
         end
+        assert.is_nil(pages[1].description)
+        data.books, data.pages = 1, 1
+        local single = Wrapped.buildPages(data, counts)
+        assert.are.same({ "1 book read", "1 page turned" }, { single[2].stat, single[5].stat })
     end)
 
     it("skips empty slides, merges the author slides and drops icons-only pages gracefully", function()
@@ -164,9 +217,10 @@ describe("Reading Wrapped", function()
         cover_paths = {}
         local pages, owned = Wrapped.buildPages(data, nil)
         assert.are.same({
-            "Reading Wrapped", "Books read", "Time spent reading", "Pages turned", "Top book",
+            "Reading Wrapped", "4 books read", "200m spent reading", "4200 pages turned", "Top book",
             "Favorite author", "Biggest day", "Best month", "That's a wrap",
-        }, column(pages, "title"))
+        }, column(pages, "title", "stat"))
+        visit(pages)
         assert.are.equal(0, #owned)
         for _i, page in ipairs(pages) do assert.is_nil(page.covers) end
     end)
@@ -194,7 +248,41 @@ describe("Reading Wrapped", function()
 
     it("names a finished book after its file when the cover cache has no title", function()
         cached_titles = {}
-        assert.are.equal("emma", Wrapped.buildPages(data, counts)[3].stat)
+        assert.are.equal("emma", Wrapped.buildPages(data, counts)[3].name)
+    end)
+
+    it("reads a cover from the book file when the cache has none, scaled to half the screen", function()
+        book_infos["/books/dune.epub"] = { title = "Dune" }  -- metadata only, cover never fetched
+        book_infos["/books/emma.epub"] = false
+        file_covers["/books/dune.epub"] = file_bb("/books/dune.epub", 1200, 2000)
+        file_covers["/books/emma.epub"] = file_bb("/books/emma.epub", 200, 300)
+        local pages, owned = Wrapped.buildPages(data, counts)
+        visit(pages)
+        assert.are.same({
+            { bb = { path = "/books/dune.epub", scaled = true }, w = 240, h = 400 },
+            { bb = file_covers["/books/emma.epub"], w = 200, h = 300 },
+        }, { pages[2].covers[1], pages[2].covers[2] })
+        assert.are.same({ { "/books/dune.epub", 240, 400, true } }, scaled)
+        -- Once per book, through the reader's open document when there is one.
+        assert.are.same({ { "open document", "/books/dune.epub" }, { "open document", "/books/emma.epub" } }, file_reads)
+        assert.are.equal(3, #owned)
+    end)
+
+    it("leaves a book without a cover alone and names the newest finished book that has one", function()
+        local freed = 0
+        -- Cover fetched but absent, and a cover the reader chose to ignore.
+        book_infos["/books/emma.epub"] = { title = "Emma", authors = "Jane Austen", cover_fetched = true }
+        book_infos["/books/messiah.epub"] = { has_cover = true, cover_fetched = true, ignore_cover = true,
+            cover_bb = { free = function() freed = freed + 1 end } }
+        local pages, owned = Wrapped.buildPages(data, counts)
+        assert.are.same({ "Emma", "Jane Austen" }, { pages[3].name, pages[3].byline })
+        visit(pages)
+        assert.are.same({}, file_reads)
+        assert.are.equal(1, freed)
+        assert.are.same({ "/books/dune.epub" }, cover_paths_of(pages[2]))
+        assert.are.same({ "/books/dune.epub" }, cover_paths_of(pages[3]))
+        assert.are.same({ "dune" }, { pages[3].name, pages[3].byline })
+        assert.are.equal(1, #owned)
     end)
 
     it("names the reading rhythm and falls back to all-day", function()
@@ -226,6 +314,7 @@ describe("Reading Wrapped", function()
         assert.are.equal("2026", p.config._meta.wrapped_shown_for)
         assert.are.equal(1, saves_at_show)
         assert.are.equal(15, #shown.pages)
+        visit(shown.pages)
         assert.are.equal(3, #shown.covers_owned)
         shown = nil
         assert.is_false(Wrapped.maybeAutoShow(p))

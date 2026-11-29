@@ -620,9 +620,13 @@ function StatsDB.queryDailySeries(days)
     return series
 end
 
-function StatsDB.queryBooksForPeriod(period_begin, period_end)
+-- first_hour/last_hour (0-23, optional) keep only sessions started in that span of the day.
+function StatsDB.queryBooksForPeriod(period_begin, period_end, first_hour, last_hour)
     period_begin = tonumber(period_begin) or 0
     period_end = tonumber(period_end) or period_begin
+    local hours = first_hour and last_hour and string.format(
+        "AND CAST(strftime('%%H', page_stat_tbl.start_time, 'unixepoch', 'localtime') AS INTEGER) BETWEEN %d AND %d",
+        first_hour, last_hour) or ""
 
     flush_pending_stats()
 
@@ -642,11 +646,11 @@ function StatsDB.queryBooksForPeriod(period_begin, period_end)
                    book_tbl.id AS book_id
             FROM page_stat AS page_stat_tbl, book AS book_tbl
             WHERE page_stat_tbl.id_book = book_tbl.id
-              AND page_stat_tbl.start_time >= %d AND page_stat_tbl.start_time < %d
+              AND page_stat_tbl.start_time >= %d AND page_stat_tbl.start_time < %d %s
             GROUP BY book_tbl.id
             ORDER BY duration DESC, title;
         ]]
-        local result = conn:exec(string.format(sql, period_begin, period_end))
+        local result = conn:exec(string.format(sql, period_begin, period_end, hours))
         if not (result and result.title) then return end
         for i = 1, #result.title do
             books[#books + 1] = {
@@ -726,7 +730,7 @@ local function wrapped_groups(books)
     return authors, series
 end
 
--- Fills days, best day/month, streak from the daily rows (ascending dates).
+-- Fills days, best day/month, streak and its last date from the daily rows (ascending dates).
 local function wrapped_days(result, data)
     if not (result and result[1]) then return end
     local months, run, prev_ts = {}, 0, nil
@@ -746,7 +750,7 @@ local function wrapped_days(result, data)
         local year, mon, day = date:match("^(%d+)%-(%d+)%-(%d+)$")
         local ts = year and os.time({ year = tonumber(year), month = tonumber(mon), day = tonumber(day), hour = 12 })
         run = (ts and prev_ts and math.floor((ts - prev_ts) / 86400 + 0.5) == 1) and run + 1 or 1
-        if run > data.longest_streak then data.longest_streak = run end
+        if run > data.longest_streak then data.longest_streak, data.streak_end = run, date end
         prev_ts = ts
     end
     data.reading_days = #data.days
