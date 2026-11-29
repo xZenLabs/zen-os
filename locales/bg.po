@@ -73,7 +73,7 @@ msgstr "%1 книги за една година. Спите ли…?"
 #. Context: add(with_covers({ icon = icon("bookshelf"), stat = data.books == 1 and _("1 book read") or T(_("%1 books read"), data.books), description = T(pick(BOOK_QUIPS, data.books), data.books) }, data.top_books))
 #: reading_wrapped.lua:328
 msgid "%1 books read"
-msgstr ""
+msgstr "%1 прочетени книги"
 
 #. Type: format
 #. Context: add(with_covers({ title = _("Most books by one author"), icon = icon("library_shelves"), stat = prolific.name, stat_label = T(_("%1 books this year"), prolific.books), description = T(pick(PROLIFIC_QUIPS, prolific.books), prolific.name,...
@@ -223,7 +223,7 @@ msgstr "%1 страници"
 #. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
 #: reading_wrapped.lua:354
 msgid "%1 pages turned"
-msgstr ""
+msgstr "%1 обърнати страници"
 
 #. Type: format
 #. Context: add(with_covers({ title = _("Best month"), icon = icon("calendar"), stat = name, stat_label = T(_("%1 pages, %2"), month.pages, fmt_time(month.duration)), description = T(any(MONTH_QUIPS), name) }, function()
@@ -259,7 +259,7 @@ msgstr "%1 досега"
 #. Context: local hours = data.duration / 3600 add(with_covers({ icon = icon("timer"), stat = T(_("%1 spent reading"), fmt_time(data.duration)), description = T(pick(TIME_QUIPS, hours), math.floor(hours), math.floor(hours / 24),
 #: reading_wrapped.lua:345
 msgid "%1 spent reading"
-msgstr ""
+msgstr "%1 прекарано в четене"
 
 #. Type: message
 #. Context: { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1...
@@ -301,7 +301,7 @@ msgstr "%1, %3 %2"
 #. Context: if data.longest_streak >= 2 then add(with_covers({ icon = icon("flame"), stat = T(_("%1-day streak"), data.longest_streak), description = T(pick(STREAK_QUIPS, data.longest_streak), data.longest_streak) }, function()
 #: reading_wrapped.lua:399
 msgid "%1-day streak"
-msgstr ""
+msgstr "%1-дневна серия"
 
 #. Type: unit
 #. Context: Мерна единица за количество или време при показването на времето за четене в лентата за състояние на четеца.
@@ -463,7 +463,7 @@ msgstr "1 книга"
 #. Context: add(with_covers({ icon = icon("bookshelf"), stat = data.books == 1 and _("1 book read") or T(_("%1 books read"), data.books), description = T(pick(BOOK_QUIPS, data.books), data.books) }, data.top_books))
 #: reading_wrapped.lua:328
 msgid "1 book read"
-msgstr ""
+msgstr "1 прочетена книга"
 
 #. Type: setting
 #. Context: local RANGES = { { id = "1", label = _("1 day") }, { id = "7", label = _("7 days") },
@@ -499,7 +499,7 @@ msgstr "1 месец"
 #. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
 #: reading_wrapped.lua:354
 msgid "1 page turned"
-msgstr ""
+msgstr "1 обърната страница"
 
 #. Type: subtitle
 #. Context: Подзаглавие в групите по автор, поредица и етикет в библиотеката.
@@ -987,6 +987,12 @@ msgstr "Приложение"
 msgid "Appearance"
 msgstr "Външен вид"
 
+#. Type: label
+#. Context: if #every_book > 0 then text = text .. "\n\n" .. _("Applied to every book, replacing its saved settings:") .. "\n" .. table.concat(every_book, "\n")
+#: menus.lua:90
+msgid "Applied to every book, replacing its saved settings:"
+msgstr "Прилага се към всяка книга, замествайки запазените ѝ настройки:"
+
 #. Type: button
 #. Context: Надпис върху бутон в интерфейса на ZenOS.
 #: color_wheel_widget.lua:44 zen_slider_dialog.lua:158 bluetooth_switcher.lua:152 menus.lua:180 annotation_viewer.lua:640
@@ -1461,16 +1467,16 @@ msgstr "Книгата е преместена в библиотеката."
 msgid "Book note"
 msgstr "Бележка за книгата"
 
-#. Type: title
-#. Context: Заглавие в менюто за състоянието на прочитане на книга.
-#: book_status.lua:159
-msgid "Book Status"
-msgstr "Състояние на книгата"
-
 #. Type: setting
 #. Context: Име на настройка в настройките за подредбата и уиджетите на началната страница.
 #: home_settings.lua:834
 msgid "Book status"
+msgstr "Състояние на книгата"
+
+#. Type: title
+#. Context: Заглавие в менюто за състоянието на прочитане на книга.
+#: book_status.lua:159
+msgid "Book Status"
 msgstr "Състояние на книгата"
 
 #. Type: setting
@@ -1485,16 +1491,16 @@ msgstr "Лента с книги"
 msgid "Book switcher"
 msgstr "Превключвател на книги"
 
-#. Type: label
-#. Context: Надпис в ръководството за първоначална настройка.
-#: quickstart_pages.lua:288
-msgid "Book Title"
-msgstr "Заглавие на книга"
-
 #. Type: setting
 #. Context: Име на настройка в настройките за екрана след завършване на книга. Име на настройка в настройките за външния вид и поведението на четеца.
 #: annotation_settings.lua:24 end_book_settings.lua:139 reader_settings.lua:338
 msgid "Book title"
+msgstr "Заглавие на книга"
+
+#. Type: label
+#. Context: Надпис в ръководството за първоначална настройка.
+#: quickstart_pages.lua:288
+msgid "Book Title"
 msgstr "Заглавие на книга"
 
 #. Type: label
@@ -1738,16 +1744,16 @@ msgid "Chapters before coffee. Respect."
 msgstr "Глави преди кафе. Уважение."
 
 #. Type: setting
-#. Context: key("asleep", _("asleep")) key("band", _("charging")) key("bt", _("Bluetooth"))
-#: battery_page.lua:493
-msgid "charging"
-msgstr "зареждане"
-
-#. Type: setting
 #. Context: Име на настройка в менюто със статистика за батерията.
 #: battery_page.lua:259 battery_page.lua:535 battery_stats_menu.lua:41 battery_stats_menu.lua:88
 msgid "Charging"
 msgstr "Зареждане"
+
+#. Type: setting
+#. Context: key("asleep", _("asleep")) key("band", _("charging")) key("bt", _("Bluetooth"))
+#: battery_page.lua:493
+msgid "charging"
+msgstr "зареждане"
 
 #. Type: dialog
 #. Context: Текст на диалогов прозорец в менюто със статистика за батерията.
@@ -2085,16 +2091,16 @@ msgstr "Връзки"
 msgid "Content: "
 msgstr "Съдържание: "
 
-#. Type: setting
-#. Context: Име на настройка в настройките за външния вид и поведението на библиотеката.
-#: library_settings.lua:1311
-msgid "Context menu"
-msgstr "Контекстно меню"
-
 #. Type: title
 #. Context: Заглавие в ръководството за първоначална настройка.
 #: quickstart_pages.lua:697 quickstart_pages.lua:930
 msgid "Context Menu"
+msgstr "Контекстно меню"
+
+#. Type: setting
+#. Context: Име на настройка в настройките за външния вид и поведението на библиотеката.
+#: library_settings.lua:1311
+msgid "Context menu"
 msgstr "Контекстно меню"
 
 #. Type: button
@@ -2289,6 +2295,12 @@ msgstr "Не можах да включа Wi-Fi."
 msgid "Could not undo all system file changes."
 msgstr "Не можаха да се отменят всички промени в системните файлове."
 
+#. Type: dialog
+#. Context: Message shown when uninstalling Kindle HID Passthrough from the Bluetooth page fails.
+#: kindle.lua:121
+msgid "Could not uninstall Kindle HID Passthrough. Remove it with its own installer, then restart the Kindle."
+msgstr "Не можах да деинсталирам Kindle HID Passthrough. Премахнете го със собствения му инсталатор, след което рестартирайте Kindle."
+
 #. Type: message
 #. Context: Съобщение в менюто за Bluetooth устройства и прозорците за сдвояване.
 #: bluetooth_switcher.lua:100
@@ -2361,16 +2373,16 @@ msgstr "Текущ"
 msgid "Current / total pages"
 msgstr "Текущи / общо страници"
 
-#. Type: title
-#. Context: Заглавие на страницата със статистика за четенето.
-#: stats_page.lua:68 stats_page.lua:279
-msgid "Current Book"
-msgstr "Актуална книга"
-
 #. Type: setting
 #. Context: Име на настройка в настройките за статистиката за четене.
 #: settings.lua:287 stats_settings.lua:34
 msgid "Current book"
+msgstr "Актуална книга"
+
+#. Type: title
+#. Context: Заглавие на страницата със статистика за четенето.
+#: stats_page.lua:68 stats_page.lua:279
+msgid "Current Book"
 msgstr "Актуална книга"
 
 #. Type: setting
@@ -2644,16 +2656,16 @@ msgid "Decrease"
 msgstr "Намаляване"
 
 #. Type: setting
-#. Context: Име на настройка в настройките за външния вид на интерфейса. Надпис в интерфейса на ZenOS. Име на настройка в настройките за външния вид и поведението на библиотеката. Използва се и на други места в ZenOS.
-#: library_font_path.lua:158 interface_settings.lua:213 interface_settings.lua:245 library_settings.lua:136 reader_settings.lua:630 reader_settings.lua:664 reader_settings.lua:1093 reader_settings.lua:1762 home_settings.lua:322
-msgid "default"
-msgstr "по подразбиране"
-
-#. Type: setting
 #. Context: Име на настройка в прозорците за избор на стойност на настройка. Име на настройка в настройките за външния вид и поведението на библиотеката. Име на настройка в настройките за външния вид и поведението на четеца. Използва се и на други места в ZenOS.
 #: reader_themes.lua:82 reader_settings.lua:844 navbar_settings.lua:989
 msgid "Default"
 msgstr "По подразбиране"
+
+#. Type: setting
+#. Context: Име на настройка в настройките за външния вид на интерфейса. Надпис в интерфейса на ZenOS. Име на настройка в настройките за външния вид и поведението на библиотеката. Използва се и на други места в ZenOS.
+#: library_font_path.lua:158 interface_settings.lua:213 interface_settings.lua:245 library_settings.lua:136 reader_settings.lua:630 reader_settings.lua:664 reader_settings.lua:1093 reader_settings.lua:1762 home_settings.lua:322
+msgid "default"
+msgstr "по подразбиране"
 
 #. Type: setting
 #. Context: Име на настройка в настройките за статистиката за четене.
@@ -3230,11 +3242,6 @@ msgstr "Изключване на CBZ/CBR файлове"
 #: extras_settings.lua:128
 msgid "Exclude from Home"
 msgstr "Изключване от началната страница"
-
-#. Type: message
-#. Context: Reader tab controls, defaults, profiles, and themes.
-msgid "Existing book settings take precedence over these defaults."
-msgstr "Съществуващите настройки на книгата имат предимство пред тези настройки по подразбиране."
 
 #. Type: button
 #. Context: Надпис върху бутон в панела за бързи настройки. Надпис в разделите за навигация и бутоните за бързи настройки. Надпис в лентата за навигация на библиотеката. Използва се и на други места в ZenOS.
@@ -3932,16 +3939,16 @@ msgstr "Задръжте за пропускане"
 msgid "Home"
 msgstr "Начало"
 
-#. Type: setting
-#. Context: Име на настройка в настройките за външния вид и поведението на библиотеката. Надпис на екрана за празна библиотека.
-#: empty_library.lua:40 library_settings.lua:1164
-msgid "Home folder"
-msgstr "Начална папка"
-
 #. Type: title
 #. Context: Заглавие в ръководството за първоначална настройка.
 #: quickstart_pages.lua:862 quickstart_pages.lua:934
 msgid "Home Folder"
+msgstr "Начална папка"
+
+#. Type: setting
+#. Context: Име на настройка в настройките за външния вид и поведението на библиотеката. Надпис на екрана за празна библиотека.
+#: empty_library.lua:40 library_settings.lua:1164
+msgid "Home folder"
 msgstr "Начална папка"
 
 #. Type: setting
@@ -4250,6 +4257,12 @@ msgstr "Ключове"
 msgid "Keywords"
 msgstr "Ключови думи"
 
+#. Type: dialog
+#. Context: Prompt shown before the Bluetooth page on a Kindle where Kindle HID Passthrough, another Bluetooth tool, is installed.
+#: kindle.lua:110
+msgid "Kindle HID Passthrough is installed and conflicts with Bluetooth in ZenOS. Uninstall it and restart the Kindle? Remotes and controllers will need pairing again."
+msgstr "Kindle HID Passthrough е инсталиран и е в конфликт с Bluetooth в ZenOS. Деинсталирайте го и рестартирайте Kindle? Дистанционните и контролерите ще се нуждаят от повторно сдвояване."
+
 #. Type: title
 #. Context: Име на настройка в настройките за лентата за навигация. Надпис в разделите за навигация и бутоните за бързи настройки. Надпис в контекстното меню за книги и папки. Използва се и на други места в ZenOS.
 #: nav_button_model.lua:16 context_menu_file_dialog.lua:521 context_menu_file_dialog.lua:948 kindle_virtual_library.lua:429 kindle_virtual_library.lua:476 navbar.lua:259 navbar_settings.lua:170
@@ -4310,17 +4323,17 @@ msgstr "Пейзажен мозаечен режим"
 msgid "Language"
 msgstr "Език"
 
-#. Type: label
-#. Context: Надпис в групите по автор, поредица и етикет в библиотеката.
-#: group_view.lua:1520
-msgid "languages"
-msgstr "езици"
-
 #. Type: title
 #. Context: Заглавие в групите по автор, поредица и етикет в библиотеката. Надпис в разделите за навигация и бутоните за бързи настройки. Надпис в лентата за навигация на библиотеката. Използва се и на други места в ZenOS.
 #: nav_button_model.lua:12 group_view.lua:1502 group_view.lua:1548 navbar.lua:304 home_settings.lua:1071 navbar_settings.lua:179
 msgid "Languages"
 msgstr "Езици"
+
+#. Type: label
+#. Context: Надпис в групите по автор, поредица и етикет в библиотеката.
+#: group_view.lua:1520
+msgid "languages"
+msgstr "езици"
 
 #. Type: setting
 #. Context: Име на настройка в настройките за външния вид и поведението на библиотеката.
@@ -5492,6 +5505,12 @@ msgstr "Още една глава се превръща в полунощ. Вс
 msgid "One per line"
 msgstr "По един на ред"
 
+#. Type: label
+#. Context: if #new_books > 0 then text = text .. "\n\n" .. _("Only for books without their own setting:") .. "\n" .. table.concat(new_books, "\n")
+#: menus.lua:94
+msgid "Only for books without their own setting:"
+msgstr "Само за книги без собствено обкръжение:"
+
 #. Type: setting
 #. Context: Име на настройка в настройките за външния вид и поведението на библиотеката.
 #: library_settings.lua:1207
@@ -5763,16 +5782,16 @@ msgid "Page back"
 msgstr "Страница назад"
 
 #. Type: title
-#. Context: event = "ShowZenUIPageBrowser", title = _("ZenOS") .. ": " .. _("Page browser"), reader = true,
-#: dispatch_action.lua:492 page_browser_tabs.lua:45
-msgid "Page browser"
-msgstr "Браузър на страници"
-
-#. Type: title
 #. Context: Заглавие в ръководството за първоначална настройка.
 #: quickstart_pages.lua:820 quickstart_pages.lua:938 buttons.lua:41 page_browser_widget.lua:715 reader_settings.lua:1604
 msgid "Page Browser"
 msgstr "Преглед на страници"
+
+#. Type: title
+#. Context: event = "ShowZenUIPageBrowser", title = _("ZenOS") .. ": " .. _("Page browser"), reader = true,
+#: dispatch_action.lua:492 page_browser_tabs.lua:45
+msgid "Page browser"
+msgstr "Браузър на страници"
 
 #. Type: label
 #. Context: KEYS = { { "LPgFwd", _("Page forward") }, { "LPgBack", _("Page back") }, { "Up", _("Up") }, { "Down", _("Down") }, { "Left", _("Left") }, { "Right", _("Right") },
@@ -5805,16 +5824,16 @@ msgid "Page x / y"
 msgstr "Страница x / y"
 
 #. Type: unit
-#. Context: Мерна единица за количество или време в настройките за цели за четене и съответния уиджет на началната страница. Мерна единица за количество или време на страницата със статистика за четенето. Мерна единица за количество или време в настройките за бутоните и страниците на стартера. Използва се и на други места в ZenOS.
-#: reading_goals.lua:132 stats_page.lua:77 stats_page.lua:937 stats_page.lua:946 stats_page.lua:954 stats_page.lua:1531 stats_page.lua:1612 view.lua:279 book_info.lua:53 library_settings.lua:51 library_settings.lua:903 stats_settings.lua:75
-msgid "Pages"
-msgstr "Страници"
-
-#. Type: unit
 #. Context: Мерна единица за количество или време в интерфейса на ZenOS. Мерна единица за количество или време в контекстното меню за книги и папки. Мерна единица за количество или време на страницата със статистика за четенето. Използва се и на други места в ZenOS.
 #: utils.lua:399 context_menu_file_dialog.lua:647 stats_page.lua:448 reading_goals.lua:107 reading_goals.lua:286 book_info_card.lua:224
 msgid "pages"
 msgstr "страници"
+
+#. Type: unit
+#. Context: Мерна единица за количество или време в настройките за цели за четене и съответния уиджет на началната страница. Мерна единица за количество или време на страницата със статистика за четенето. Мерна единица за количество или време в настройките за бутоните и страниците на стартера. Използва се и на други места в ZenOS.
+#: reading_goals.lua:132 stats_page.lua:77 stats_page.lua:937 stats_page.lua:946 stats_page.lua:954 stats_page.lua:1531 stats_page.lua:1612 view.lua:279 book_info.lua:53 library_settings.lua:51 library_settings.lua:903 stats_settings.lua:75
+msgid "Pages"
+msgstr "Страници"
 
 #. Type: label
 #. Context: h = BOTTOM - 16 - y self:card(bb, X, y, W, h, _("Pages & time")) by = y + SECTION_H
@@ -8222,6 +8241,12 @@ msgstr "Това действие не е налично."
 msgid "This annotation is no longer available."
 msgstr "Тази анотация вече не е налична."
 
+#. Type: message
+#. Context: text = T(_("Set default %1 to %2?"), title, display) .. "\n\n" .. _("This applies to every book, replacing its saved setting."), ok_text = _("Set as default"), ok_callback = function()
+#: details.lua:47
+msgid "This applies to every book, replacing its saved setting."
+msgstr "Това се отнася за всяка книга, замествайки запазените ѝ настройки."
+
 #. Type: action
 #. Context: local function launch(callback) return function() UIManager:close(filters); callback() end end rows[#rows + 1] = {{ text = session.scope == "all" and _("All books") or _("This book"), enabled = pbw.ui ~= nil, callback = launch(function()
 #: annotation_viewer.lua:659
@@ -8282,16 +8307,16 @@ msgstr "Това са Zen Settings. Настройките/актуализац�
 msgid "This metadata provider needs an API credential. Open settings?"
 msgstr "Този доставчик на метаданни се нуждае от API идентификационни данни. Да се отворят ли настройките?"
 
-#. Type: setting
-#. Context: Име на настройка в настройките за статистиката за четене.
-#: stats_settings.lua:29
-msgid "This month"
-msgstr "Този месец"
-
 #. Type: label
 #. Context: Надпис на страницата със статистика за четенето.
 #: stats_page.lua:63
 msgid "This Month"
+msgstr "Този месец"
+
+#. Type: setting
+#. Context: Име на настройка в настройките за статистиката за четене.
+#: stats_settings.lua:29
+msgid "This month"
 msgstr "Този месец"
 
 #. Type: label
@@ -8318,16 +8343,16 @@ msgstr "Тази закачена страница вече не е наличн
 msgid "This reader profile is not compatible with the current document."
 msgstr "Тозият профил на читател не е съвместим с текущия документ."
 
-#. Type: label
-#. Context: Надпис на страницата със статистика за четенето.
-#: stats_page.lua:62
-msgid "This Week"
-msgstr "Тази седмица"
-
 #. Type: setting
 #. Context: Име на настройка в настройките за статистиката за четене.
 #: stats_settings.lua:28
 msgid "This week"
+msgstr "Тази седмица"
+
+#. Type: label
+#. Context: Надпис на страницата със статистика за четенето.
+#: stats_page.lua:62
+msgid "This Week"
 msgstr "Тази седмица"
 
 #. Type: setting
@@ -8474,17 +8499,17 @@ msgstr "Заглавие (естествено)"
 msgid "To Be Read"
 msgstr "За четене"
 
-#. Type: setting
-#. Context: local n = math.floor((midday(now) - midday(t)) / DAY + 0.5) if n <= 0 then return _("today") end if n == 1 then return _("yesterday") end
-#: battery_page.lua:152
-msgid "today"
-msgstr "днес"
-
 #. Type: title
 #. Context: Заглавие на страницата със статистика за четенето. Име на настройка в настройките за статистиката за четене. Надпис на страницата с подробности за книга в стартера.
 #: stats_page.lua:61 view.lua:266 book_info_card.lua:222 stats_settings.lua:27
 msgid "Today"
 msgstr "Днес"
+
+#. Type: setting
+#. Context: local n = math.floor((midday(now) - midday(t)) / DAY + 0.5) if n <= 0 then return _("today") end if n == 1 then return _("yesterday") end
+#: battery_page.lua:152
+msgid "today"
+msgstr "днес"
 
 #. Type: label
 #. Context: { "zen_ui_show_reader_controls", true }, { "zen_ui_show_page_browser", true }, { "toggle_bookmark", true, _("Toggle bookmark") }, { "zen_ui_show_home", true },
@@ -8574,7 +8599,7 @@ msgstr "Горе/долу"
 #. Context: stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil, description = T(pick(PAGE_QUIPS, data.pages),...
 #: reading_wrapped.lua:355
 msgid "Top: %1"
-msgstr ""
+msgstr "Най-горе: %1"
 
 #. Type: setting
 #. Context: В статистиката на устройството означава общия капацитет на хранилището или инсталираната оперативна памет. В статистиката за четене означава общото време и броя прочетени страници за избрания ден. В настройките на четеца е името на избора дали общият брой страници в индикатора за напредък е за книгата или за главата.
@@ -8756,17 +8781,29 @@ msgstr "Унифициран плъзгач за яркост/топлина"
 msgid "Uniform covers"
 msgstr "Уеднаквяване на кориците"
 
-#. Type: setting
-#. Context: Име на настройка на екраните за обновяване на ZenOS.
-#: zen_updater.lua:240
-msgid "unknown"
-msgstr "неизвестно"
+#. Type: button
+#. Context: Button that uninstalls Kindle HID Passthrough and restarts the Kindle.
+#: kindle.lua:111
+msgid "Uninstall and restart"
+msgstr "Деинсталирайте и рестартирайте"
+
+#. Type: dialog
+#. Context: Notice shown while Kindle HID Passthrough is being uninstalled.
+#: kindle.lua:114
+msgid "Uninstalling…"
+msgstr "Деинсталиране…"
 
 #. Type: title
 #. Context: Заглавие в интерфейса на ZenOS.
 #: cover_utils.lua:239
 msgid "Unknown"
 msgstr "Неизвестно"
+
+#. Type: setting
+#. Context: Име на настройка на екраните за обновяване на ZenOS.
+#: zen_updater.lua:240
+msgid "unknown"
+msgstr "неизвестно"
 
 #. Type: message
 #. Context: Съобщение в интерфейса на ZenOS.
@@ -9572,16 +9609,16 @@ msgstr "Меню за подчертаване Zen"
 msgid "Zen Keyboard"
 msgstr "Дзен клавиатура"
 
-#. Type: setting
-#. Context: Име на настройка в настройките за бутоните на бързите настройки.
-#: interface_settings.lua:500 menu_settings.lua:91
-msgid "Zen mode"
-msgstr "Режим Zen"
-
 #. Type: title
 #. Context: Заглавие в ръководството за първоначална настройка.
 #: quickstart_pages.lua:740 quickstart_pages.lua:932
 msgid "Zen Mode"
+msgstr "Режим Zen"
+
+#. Type: setting
+#. Context: Име на настройка в настройките за бутоните на бързите настройки.
+#: interface_settings.lua:500 menu_settings.lua:91
+msgid "Zen mode"
 msgstr "Режим Zen"
 
 #. Type: message

@@ -64,7 +64,7 @@ msgstr "%1 一年讀這麼多書。你……睡覺嗎？"
 #. Context: add(with_covers({ icon = icon("bookshelf"), stat = data.books == 1 and _("1 book read") or T(_("%1 books read"), data.books), description = T(pick(BOOK_QUIPS, data.books), data.books) }, data.top_books))
 #: reading_wrapped.lua:328
 msgid "%1 books read"
-msgstr ""
+msgstr "%1 閱讀書籍"
 
 #. Type: format
 #. Context: add(with_covers({ title = _("Most books by one author"), icon = icon("library_shelves"), stat = prolific.name, stat_label = T(_("%1 books this year"), prolific.books), description = T(pick(PROLIFIC_QUIPS, prolific.books), prolific.name,...
@@ -214,7 +214,7 @@ msgstr "%1 頁"
 #. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
 #: reading_wrapped.lua:354
 msgid "%1 pages turned"
-msgstr ""
+msgstr "%1 翻頁"
 
 #. Type: format
 #. Context: add(with_covers({ title = _("Best month"), icon = icon("calendar"), stat = name, stat_label = T(_("%1 pages, %2"), month.pages, fmt_time(month.duration)), description = T(any(MONTH_QUIPS), name) }, function()
@@ -250,7 +250,7 @@ msgstr "%1 目前為止"
 #. Context: local hours = data.duration / 3600 add(with_covers({ icon = icon("timer"), stat = T(_("%1 spent reading"), fmt_time(data.duration)), description = T(pick(TIME_QUIPS, hours), math.floor(hours), math.floor(hours / 24),
 #: reading_wrapped.lua:345
 msgid "%1 spent reading"
-msgstr ""
+msgstr "%1 花費時間閱讀"
 
 #. Type: message
 #. Context: { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1...
@@ -292,7 +292,7 @@ msgstr "%2%3日，%1"
 #. Context: if data.longest_streak >= 2 then add(with_covers({ icon = icon("flame"), stat = T(_("%1-day streak"), data.longest_streak), description = T(pick(STREAK_QUIPS, data.longest_streak), data.longest_streak) }, function()
 #: reading_wrapped.lua:399
 msgid "%1-day streak"
-msgstr ""
+msgstr "%1-天連續"
 
 #. Type: unit
 #. Context: 閱讀狀態列的閱讀時間顯示區域中使用的計量或時間單位。
@@ -454,7 +454,7 @@ msgstr "1 本書"
 #. Context: add(with_covers({ icon = icon("bookshelf"), stat = data.books == 1 and _("1 book read") or T(_("%1 books read"), data.books), description = T(pick(BOOK_QUIPS, data.books), data.books) }, data.top_books))
 #: reading_wrapped.lua:328
 msgid "1 book read"
-msgstr ""
+msgstr "讀過1本書"
 
 #. Type: setting
 #. Context: local RANGES = { { id = "1", label = _("1 day") }, { id = "7", label = _("7 days") },
@@ -490,7 +490,7 @@ msgstr "1個月"
 #. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
 #: reading_wrapped.lua:354
 msgid "1 page turned"
-msgstr ""
+msgstr "翻了一頁"
 
 #. Type: subtitle
 #. Context: 依作者、系列與標籤分組的書庫畫面中的副標題。
@@ -978,6 +978,12 @@ msgstr "應用程式"
 msgid "Appearance"
 msgstr "外觀"
 
+#. Type: label
+#. Context: if #every_book > 0 then text = text .. "\n\n" .. _("Applied to every book, replacing its saved settings:") .. "\n" .. table.concat(every_book, "\n")
+#: menus.lua:90
+msgid "Applied to every book, replacing its saved settings:"
+msgstr "應用於每本書，取代其已儲存的設定："
+
 #. Type: button
 #. Context: ZenOS 介面中的按鈕文字。
 #: color_wheel_widget.lua:44 zen_slider_dialog.lua:158 bluetooth_switcher.lua:152 menus.lua:180 annotation_viewer.lua:640
@@ -1452,16 +1458,16 @@ msgstr "書籍已移至圖書館。"
 msgid "Book note"
 msgstr "書籍筆記"
 
-#. Type: title
-#. Context: 書籍閱讀狀態選單中使用的標題。
-#: book_status.lua:159
-msgid "Book Status"
-msgstr "書籍狀態"
-
 #. Type: setting
 #. Context: 首頁版面與小工具設定中的設定項目名稱。
 #: home_settings.lua:834
 msgid "Book status"
+msgstr "書籍狀態"
+
+#. Type: title
+#. Context: 書籍閱讀狀態選單中使用的標題。
+#: book_status.lua:159
+msgid "Book Status"
 msgstr "書籍狀態"
 
 #. Type: setting
@@ -1476,17 +1482,17 @@ msgstr "書籍橫條"
 msgid "Book switcher"
 msgstr "書籍切換器"
 
-#. Type: label
-#. Context: 初始設定導覽中用來標示項目或資訊的文字。
-#: quickstart_pages.lua:288
-msgid "Book Title"
-msgstr "書籍標題"
-
 #. Type: setting
 #. Context: 讀完書籍後的畫面設定以及閱讀畫面的顯示與操作設定中的設定項目名稱。
 #: annotation_settings.lua:24 end_book_settings.lua:139 reader_settings.lua:338
 msgid "Book title"
 msgstr "書名"
+
+#. Type: label
+#. Context: 初始設定導覽中用來標示項目或資訊的文字。
+#: quickstart_pages.lua:288
+msgid "Book Title"
+msgstr "書籍標題"
 
 #. Type: label
 #. Context: Prefix identifying bookmarks in the mixed annotation list.
@@ -1729,16 +1735,16 @@ msgid "Chapters before coffee. Respect."
 msgstr "咖啡前的章節。尊重。"
 
 #. Type: setting
-#. Context: key("asleep", _("asleep")) key("band", _("charging")) key("bt", _("Bluetooth"))
-#: battery_page.lua:493
-msgid "charging"
-msgstr "收費"
-
-#. Type: setting
 #. Context: 電池統計選單中的設定項目名稱。
 #: battery_page.lua:259 battery_page.lua:535 battery_stats_menu.lua:41 battery_stats_menu.lua:88
 msgid "Charging"
 msgstr "充電中"
+
+#. Type: setting
+#. Context: key("asleep", _("asleep")) key("band", _("charging")) key("bt", _("Bluetooth"))
+#: battery_page.lua:493
+msgid "charging"
+msgstr "收費"
 
 #. Type: dialog
 #. Context: 電池統計選單中對話框的內文。
@@ -2076,16 +2082,16 @@ msgstr "連線"
 msgid "Content: "
 msgstr "內容："
 
-#. Type: setting
-#. Context: 書庫的顯示與操作設定中的設定項目名稱。
-#: library_settings.lua:1311
-msgid "Context menu"
-msgstr "內容選單"
-
 #. Type: title
 #. Context: 初始設定導覽中使用的標題。
 #: quickstart_pages.lua:697 quickstart_pages.lua:930
 msgid "Context Menu"
+msgstr "內容選單"
+
+#. Type: setting
+#. Context: 書庫的顯示與操作設定中的設定項目名稱。
+#: library_settings.lua:1311
+msgid "Context menu"
 msgstr "內容選單"
 
 #. Type: button
@@ -2280,6 +2286,12 @@ msgstr "無法開啟Wi-Fi。"
 msgid "Could not undo all system file changes."
 msgstr "無法撤銷所有系統檔案變更。"
 
+#. Type: dialog
+#. Context: Message shown when uninstalling Kindle HID Passthrough from the Bluetooth page fails.
+#: kindle.lua:121
+msgid "Could not uninstall Kindle HID Passthrough. Remove it with its own installer, then restart the Kindle."
+msgstr "無法卸載 Kindle HID Passthrough。請使用其自身的安裝程式將其卸載，然後重新啟動 Kindle。"
+
 #. Type: message
 #. Context: 藍牙裝置選單及配對對話框中向使用者顯示的提示訊息。
 #: bluetooth_switcher.lua:100
@@ -2352,16 +2364,16 @@ msgstr "目前"
 msgid "Current / total pages"
 msgstr "目前 / 總頁數"
 
-#. Type: title
-#. Context: 閱讀統計頁中使用的標題。
-#: stats_page.lua:68 stats_page.lua:279
-msgid "Current Book"
-msgstr "目前書籍"
-
 #. Type: setting
 #. Context: 閱讀統計設定中的設定項目名稱。
 #: settings.lua:287 stats_settings.lua:34
 msgid "Current book"
+msgstr "目前書籍"
+
+#. Type: title
+#. Context: 閱讀統計頁中使用的標題。
+#: stats_page.lua:68 stats_page.lua:279
+msgid "Current Book"
 msgstr "目前書籍"
 
 #. Type: setting
@@ -2635,15 +2647,15 @@ msgid "Decrease"
 msgstr "減小"
 
 #. Type: setting
-#. Context: 介面外觀設定中的設定項目名稱。ZenOS 介面中用來標示項目或資訊的文字。書庫的顯示與操作設定中的設定項目名稱。此文字也用於 ZenOS 的其他位置。
-#: library_font_path.lua:158 interface_settings.lua:213 interface_settings.lua:245 library_settings.lua:136 reader_settings.lua:630 reader_settings.lua:664 reader_settings.lua:1093 reader_settings.lua:1762 home_settings.lua:322
-msgid "default"
-msgstr "預設"
-
-#. Type: setting
 #. Context: 設定值選擇對話框、書庫的顯示與操作設定以及閱讀畫面的顯示與操作設定中的設定項目名稱。此文字也用於 ZenOS 的其他位置。
 #: reader_themes.lua:82 reader_settings.lua:844 navbar_settings.lua:989
 msgid "Default"
+msgstr "預設"
+
+#. Type: setting
+#. Context: 介面外觀設定中的設定項目名稱。ZenOS 介面中用來標示項目或資訊的文字。書庫的顯示與操作設定中的設定項目名稱。此文字也用於 ZenOS 的其他位置。
+#: library_font_path.lua:158 interface_settings.lua:213 interface_settings.lua:245 library_settings.lua:136 reader_settings.lua:630 reader_settings.lua:664 reader_settings.lua:1093 reader_settings.lua:1762 home_settings.lua:322
+msgid "default"
 msgstr "預設"
 
 #. Type: setting
@@ -3221,11 +3233,6 @@ msgstr "排除 CBZ/CBR 檔案"
 #: extras_settings.lua:128
 msgid "Exclude from Home"
 msgstr "從首頁中排除"
-
-#. Type: message
-#. Context: Reader tab controls, defaults, profiles, and themes.
-msgid "Existing book settings take precedence over these defaults."
-msgstr "每本書已儲存的設定優先於這些預設設定。"
 
 #. Type: button
 #. Context: 快速設定面板中的按鈕文字。導覽分頁及快速設定按鈕以及書庫導覽列中用來標示項目或資訊的文字。此文字也用於 ZenOS 的其他位置。
@@ -3923,16 +3930,16 @@ msgstr "長按跳過"
 msgid "Home"
 msgstr "首頁"
 
-#. Type: setting
-#. Context: 書庫的顯示與操作設定中的設定項目名稱。書庫為空時的畫面中用來標示項目或資訊的文字。
-#: empty_library.lua:40 library_settings.lua:1164
-msgid "Home folder"
-msgstr "主資料夾"
-
 #. Type: title
 #. Context: 初始設定導覽中使用的標題。
 #: quickstart_pages.lua:862 quickstart_pages.lua:934
 msgid "Home Folder"
+msgstr "主資料夾"
+
+#. Type: setting
+#. Context: 書庫的顯示與操作設定中的設定項目名稱。書庫為空時的畫面中用來標示項目或資訊的文字。
+#: empty_library.lua:40 library_settings.lua:1164
+msgid "Home folder"
 msgstr "主資料夾"
 
 #. Type: setting
@@ -4241,6 +4248,12 @@ msgstr "鑰匙"
 msgid "Keywords"
 msgstr "關鍵字"
 
+#. Type: dialog
+#. Context: Prompt shown before the Bluetooth page on a Kindle where Kindle HID Passthrough, another Bluetooth tool, is installed.
+#: kindle.lua:110
+msgid "Kindle HID Passthrough is installed and conflicts with Bluetooth in ZenOS. Uninstall it and restart the Kindle? Remotes and controllers will need pairing again."
+msgstr "Kindle HID Passthrough 外掛程式已安裝，但與 ZenOS 系統中的藍牙功能衝突。請卸載該插件並重新啟動 Kindle。遙控器和控制器需要重新配對。"
+
 #. Type: title
 #. Context: 導覽列設定中的設定項目名稱。導覽分頁及快速設定按鈕以及書籍與資料夾的操作選單中用來標示項目或資訊的文字。此文字也用於 ZenOS 的其他位置。
 #: nav_button_model.lua:16 context_menu_file_dialog.lua:521 context_menu_file_dialog.lua:948 kindle_virtual_library.lua:429 kindle_virtual_library.lua:476 navbar.lua:259 navbar_settings.lua:170
@@ -4301,17 +4314,17 @@ msgstr "橫向拼貼模式"
 msgid "Language"
 msgstr "語言"
 
-#. Type: label
-#. Context: 依作者、系列與標籤分組的書庫畫面中用來標示項目或資訊的文字。
-#: group_view.lua:1520
-msgid "languages"
-msgstr "種語言"
-
 #. Type: title
 #. Context: 依作者、系列與標籤分組的書庫畫面中使用的標題。導覽分頁及快速設定按鈕以及書庫導覽列中用來標示項目或資訊的文字。此文字也用於 ZenOS 的其他位置。
 #: nav_button_model.lua:12 group_view.lua:1502 group_view.lua:1548 navbar.lua:304 home_settings.lua:1071 navbar_settings.lua:179
 msgid "Languages"
 msgstr "語言"
+
+#. Type: label
+#. Context: 依作者、系列與標籤分組的書庫畫面中用來標示項目或資訊的文字。
+#: group_view.lua:1520
+msgid "languages"
+msgstr "種語言"
 
 #. Type: setting
 #. Context: 書庫的顯示與操作設定中的設定項目名稱。
@@ -5483,6 +5496,12 @@ msgstr "又讀完一章，就到了午夜。每一次都是如此。"
 msgid "One per line"
 msgstr "每行一個"
 
+#. Type: label
+#. Context: if #new_books > 0 then text = text .. "\n\n" .. _("Only for books without their own setting:") .. "\n" .. table.concat(new_books, "\n")
+#: menus.lua:94
+msgid "Only for books without their own setting:"
+msgstr "僅適用於沒有自身背景的書籍："
+
 #. Type: setting
 #. Context: 書庫的顯示與操作設定中的設定項目名稱。
 #: library_settings.lua:1207
@@ -5754,15 +5773,15 @@ msgid "Page back"
 msgstr "回頁"
 
 #. Type: title
-#. Context: event = "ShowZenUIPageBrowser", title = _("ZenOS") .. ": " .. _("Page browser"), reader = true,
-#: dispatch_action.lua:492 page_browser_tabs.lua:45
-msgid "Page browser"
-msgstr "頁面瀏覽器"
-
-#. Type: title
 #. Context: 初始設定導覽中使用的標題。
 #: quickstart_pages.lua:820 quickstart_pages.lua:938 buttons.lua:41 page_browser_widget.lua:715 reader_settings.lua:1604
 msgid "Page Browser"
+msgstr "頁面瀏覽器"
+
+#. Type: title
+#. Context: event = "ShowZenUIPageBrowser", title = _("ZenOS") .. ": " .. _("Page browser"), reader = true,
+#: dispatch_action.lua:492 page_browser_tabs.lua:45
+msgid "Page browser"
 msgstr "頁面瀏覽器"
 
 #. Type: label
@@ -5796,16 +5815,16 @@ msgid "Page x / y"
 msgstr "第 x / y 頁"
 
 #. Type: unit
-#. Context: 閱讀目標設定及首頁的目標小工具、閱讀統計頁以及啟動器的按鈕與頁面設定中使用的計量或時間單位。此文字也用於 ZenOS 的其他位置。
-#: reading_goals.lua:132 stats_page.lua:77 stats_page.lua:937 stats_page.lua:946 stats_page.lua:954 stats_page.lua:1531 stats_page.lua:1612 view.lua:279 book_info.lua:53 library_settings.lua:51 library_settings.lua:903 stats_settings.lua:75
-msgid "Pages"
-msgstr "頁數"
-
-#. Type: unit
 #. Context: ZenOS 介面、書籍與資料夾的操作選單以及閱讀統計頁中使用的計量或時間單位。此文字也用於 ZenOS 的其他位置。
 #: utils.lua:399 context_menu_file_dialog.lua:647 stats_page.lua:448 reading_goals.lua:107 reading_goals.lua:286 book_info_card.lua:224
 msgid "pages"
 msgstr "頁"
+
+#. Type: unit
+#. Context: 閱讀目標設定及首頁的目標小工具、閱讀統計頁以及啟動器的按鈕與頁面設定中使用的計量或時間單位。此文字也用於 ZenOS 的其他位置。
+#: reading_goals.lua:132 stats_page.lua:77 stats_page.lua:937 stats_page.lua:946 stats_page.lua:954 stats_page.lua:1531 stats_page.lua:1612 view.lua:279 book_info.lua:53 library_settings.lua:51 library_settings.lua:903 stats_settings.lua:75
+msgid "Pages"
+msgstr "頁數"
 
 #. Type: label
 #. Context: h = BOTTOM - 16 - y self:card(bb, X, y, W, h, _("Pages & time")) by = y + SECTION_H
@@ -8213,6 +8232,12 @@ msgstr "此操作無法使用。"
 msgid "This annotation is no longer available."
 msgstr "此註記已無法使用。"
 
+#. Type: message
+#. Context: text = T(_("Set default %1 to %2?"), title, display) .. "\n\n" .. _("This applies to every book, replacing its saved setting."), ok_text = _("Set as default"), ok_callback = function()
+#: details.lua:47
+msgid "This applies to every book, replacing its saved setting."
+msgstr "這將適用於每本書，並取代其已儲存的設定。"
+
 #. Type: action
 #. Context: local function launch(callback) return function() UIManager:close(filters); callback() end end rows[#rows + 1] = {{ text = session.scope == "all" and _("All books") or _("This book"), enabled = pbw.ui ~= nil, callback = launch(function()
 #: annotation_viewer.lua:659
@@ -8273,16 +8298,16 @@ msgstr "這是禪宗設置。 ZenOS 設定/更新和常見 KOReader 設定位於
 msgid "This metadata provider needs an API credential. Open settings?"
 msgstr "此中繼資料提供者需要 API 憑證。要開啟設定嗎？"
 
-#. Type: setting
-#. Context: 閱讀統計設定中的設定項目名稱。
-#: stats_settings.lua:29
-msgid "This month"
-msgstr "本月"
-
 #. Type: label
 #. Context: 閱讀統計頁中用來標示項目或資訊的文字。
 #: stats_page.lua:63
 msgid "This Month"
+msgstr "本月"
+
+#. Type: setting
+#. Context: 閱讀統計設定中的設定項目名稱。
+#: stats_settings.lua:29
+msgid "This month"
 msgstr "本月"
 
 #. Type: label
@@ -8309,16 +8334,16 @@ msgstr "此置頂頁面已無法使用。"
 msgid "This reader profile is not compatible with the current document."
 msgstr "此閱讀設定檔與目前文件不相容。"
 
-#. Type: label
-#. Context: 閱讀統計頁中用來標示項目或資訊的文字。
-#: stats_page.lua:62
-msgid "This Week"
-msgstr "本週"
-
 #. Type: setting
 #. Context: 閱讀統計設定中的設定項目名稱。
 #: stats_settings.lua:28
 msgid "This week"
+msgstr "本週"
+
+#. Type: label
+#. Context: 閱讀統計頁中用來標示項目或資訊的文字。
+#: stats_page.lua:62
+msgid "This Week"
 msgstr "本週"
 
 #. Type: setting
@@ -8465,16 +8490,16 @@ msgstr "書名自然排序"
 msgid "To Be Read"
 msgstr "待讀"
 
-#. Type: setting
-#. Context: local n = math.floor((midday(now) - midday(t)) / DAY + 0.5) if n <= 0 then return _("today") end if n == 1 then return _("yesterday") end
-#: battery_page.lua:152
-msgid "today"
-msgstr "今天"
-
 #. Type: title
 #. Context: 閱讀統計頁中使用的標題。閱讀統計設定中的設定項目名稱。啟動器的書籍詳細資訊頁中用來標示項目或資訊的文字。
 #: stats_page.lua:61 view.lua:266 book_info_card.lua:222 stats_settings.lua:27
 msgid "Today"
+msgstr "今天"
+
+#. Type: setting
+#. Context: local n = math.floor((midday(now) - midday(t)) / DAY + 0.5) if n <= 0 then return _("today") end if n == 1 then return _("yesterday") end
+#: battery_page.lua:152
+msgid "today"
 msgstr "今天"
 
 #. Type: label
@@ -8565,7 +8590,7 @@ msgstr "上/下"
 #. Context: stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil, description = T(pick(PAGE_QUIPS, data.pages),...
 #: reading_wrapped.lua:355
 msgid "Top: %1"
-msgstr ""
+msgstr "上：%1"
 
 #. Type: setting
 #. Context: 在裝置統計中，表示儲存總容量或已安裝的 RAM 容量。在每日閱讀統計中，表示當天閱讀時間與已讀頁數的合計。在閱讀畫面設定中，用於選擇總頁數以整本書或目前章節計算。
@@ -8747,16 +8772,28 @@ msgstr "亮度／色溫整合滑桿"
 msgid "Uniform covers"
 msgstr "統一封面"
 
-#. Type: setting
-#. Context: ZenOS 更新畫面中的設定項目名稱。
-#: zen_updater.lua:240
-msgid "unknown"
-msgstr "未知"
+#. Type: button
+#. Context: Button that uninstalls Kindle HID Passthrough and restarts the Kindle.
+#: kindle.lua:111
+msgid "Uninstall and restart"
+msgstr "卸載並重啟"
+
+#. Type: dialog
+#. Context: Notice shown while Kindle HID Passthrough is being uninstalled.
+#: kindle.lua:114
+msgid "Uninstalling…"
+msgstr "正在卸載…"
 
 #. Type: title
 #. Context: ZenOS 介面中使用的標題。
 #: cover_utils.lua:239
 msgid "Unknown"
+msgstr "未知"
+
+#. Type: setting
+#. Context: ZenOS 更新畫面中的設定項目名稱。
+#: zen_updater.lua:240
+msgid "unknown"
 msgstr "未知"
 
 #. Type: message
@@ -9563,17 +9600,17 @@ msgstr "禪 醒目標示選單"
 msgid "Zen Keyboard"
 msgstr "禪鍵盤"
 
-#. Type: setting
-#. Context: 快速設定的按鈕設定中的設定項目名稱。
-#: interface_settings.lua:500 menu_settings.lua:91
-msgid "Zen mode"
-msgstr "禪 模式"
-
 #. Type: title
 #. Context: 初始設定導覽中使用的標題。
 #: quickstart_pages.lua:740 quickstart_pages.lua:932
 msgid "Zen Mode"
 msgstr "禪模式"
+
+#. Type: setting
+#. Context: 快速設定的按鈕設定中的設定項目名稱。
+#: interface_settings.lua:500 menu_settings.lua:91
+msgid "Zen mode"
+msgstr "禪 模式"
 
 #. Type: message
 #. Context: 選單操作導覽中向使用者顯示的提示訊息。

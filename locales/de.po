@@ -69,7 +69,7 @@ msgstr "%1 Bücher in einem Jahr. Schläfst du überhaupt?"
 #. Context: add(with_covers({ icon = icon("bookshelf"), stat = data.books == 1 and _("1 book read") or T(_("%1 books read"), data.books), description = T(pick(BOOK_QUIPS, data.books), data.books) }, data.top_books))
 #: reading_wrapped.lua:328
 msgid "%1 books read"
-msgstr ""
+msgstr "%1 gelesene Bücher"
 
 #. Type: format
 #. Context: add(with_covers({ title = _("Most books by one author"), icon = icon("library_shelves"), stat = prolific.name, stat_label = T(_("%1 books this year"), prolific.books), description = T(pick(PROLIFIC_QUIPS, prolific.books), prolific.name,...
@@ -219,7 +219,7 @@ msgstr "%1 Seiten"
 #. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
 #: reading_wrapped.lua:354
 msgid "%1 pages turned"
-msgstr ""
+msgstr "%1 umgeblätterte Seiten"
 
 #. Type: format
 #. Context: add(with_covers({ title = _("Best month"), icon = icon("calendar"), stat = name, stat_label = T(_("%1 pages, %2"), month.pages, fmt_time(month.duration)), description = T(any(MONTH_QUIPS), name) }, function()
@@ -255,7 +255,7 @@ msgstr "%1 bisher"
 #. Context: local hours = data.duration / 3600 add(with_covers({ icon = icon("timer"), stat = T(_("%1 spent reading"), fmt_time(data.duration)), description = T(pick(TIME_QUIPS, hours), math.floor(hours), math.floor(hours / 24),
 #: reading_wrapped.lua:345
 msgid "%1 spent reading"
-msgstr ""
+msgstr "%1 verbrachte die Lesezeit"
 
 #. Type: message
 #. Context: { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1...
@@ -297,7 +297,7 @@ msgstr "%1, %3. %2"
 #. Context: if data.longest_streak >= 2 then add(with_covers({ icon = icon("flame"), stat = T(_("%1-day streak"), data.longest_streak), description = T(pick(STREAK_QUIPS, data.longest_streak), data.longest_streak) }, function()
 #: reading_wrapped.lua:399
 msgid "%1-day streak"
-msgstr ""
+msgstr "%1-Tage-Serie"
 
 #. Type: unit
 #. Context: Einheit für Mengen oder Zeitangaben in der Lesezeitanzeige der Lesestatusleiste.
@@ -459,7 +459,7 @@ msgstr "1 Buch"
 #. Context: add(with_covers({ icon = icon("bookshelf"), stat = data.books == 1 and _("1 book read") or T(_("%1 books read"), data.books), description = T(pick(BOOK_QUIPS, data.books), data.books) }, data.top_books))
 #: reading_wrapped.lua:328
 msgid "1 book read"
-msgstr ""
+msgstr "1 Buch gelesen"
 
 #. Type: setting
 #. Context: local RANGES = { { id = "1", label = _("1 day") }, { id = "7", label = _("7 days") },
@@ -495,7 +495,7 @@ msgstr "1 Monat"
 #. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
 #: reading_wrapped.lua:354
 msgid "1 page turned"
-msgstr ""
+msgstr "Seite 1 umgeblättert"
 
 #. Type: subtitle
 #. Context: Untertitel in den Bibliotheksgruppen nach Autoren, Reihen und Schlagwörtern.
@@ -983,6 +983,12 @@ msgstr "App"
 msgid "Appearance"
 msgstr "Aussehen"
 
+#. Type: label
+#. Context: if #every_book > 0 then text = text .. "\n\n" .. _("Applied to every book, replacing its saved settings:") .. "\n" .. table.concat(every_book, "\n")
+#: menus.lua:90
+msgid "Applied to every book, replacing its saved settings:"
+msgstr "Wird auf jedes Buch angewendet und überschreibt dessen gespeicherte Einstellungen:"
+
 #. Type: button
 #. Context: Beschriftung einer Schaltfläche in der ZenOS-Oberfläche.
 #: color_wheel_widget.lua:44 zen_slider_dialog.lua:158 bluetooth_switcher.lua:152 menus.lua:180 annotation_viewer.lua:640
@@ -1457,16 +1463,16 @@ msgstr "Das Buch wurde in die Bibliothek gebracht."
 msgid "Book note"
 msgstr "Buchnotiz"
 
-#. Type: title
-#. Context: Überschrift im Menü für den Lesestatus eines Buches.
-#: book_status.lua:159
-msgid "Book Status"
-msgstr "Buchstatus"
-
 #. Type: setting
 #. Context: Bezeichnung einer Einstellung in den Einstellungen zu Aufbau und Widgets der Startseite.
 #: home_settings.lua:834
 msgid "Book status"
+msgstr "Buchstatus"
+
+#. Type: title
+#. Context: Überschrift im Menü für den Lesestatus eines Buches.
+#: book_status.lua:159
+msgid "Book Status"
 msgstr "Buchstatus"
 
 #. Type: setting
@@ -1481,16 +1487,16 @@ msgstr "Buchleiste"
 msgid "Book switcher"
 msgstr "Buchumschalter"
 
-#. Type: label
-#. Context: Bezeichnung in der Einrichtungsanleitung.
-#: quickstart_pages.lua:288
-msgid "Book Title"
-msgstr "Buchtitel"
-
 #. Type: setting
 #. Context: Bezeichnung einer Einstellung in den Einstellungen zur Ansicht am Buchende. Bezeichnung einer Einstellung in den Einstellungen zu Darstellung und Verhalten der Leseansicht.
 #: annotation_settings.lua:24 end_book_settings.lua:139 reader_settings.lua:338
 msgid "Book title"
+msgstr "Buchtitel"
+
+#. Type: label
+#. Context: Bezeichnung in der Einrichtungsanleitung.
+#: quickstart_pages.lua:288
+msgid "Book Title"
 msgstr "Buchtitel"
 
 #. Type: label
@@ -1734,16 +1740,16 @@ msgid "Chapters before coffee. Respect."
 msgstr "Kapitel vor dem Kaffee. Respekt."
 
 #. Type: setting
-#. Context: key("asleep", _("asleep")) key("band", _("charging")) key("bt", _("Bluetooth"))
-#: battery_page.lua:493
-msgid "charging"
-msgstr "lädt"
-
-#. Type: setting
 #. Context: Bezeichnung einer Einstellung im Menü zur Akkustatistik.
 #: battery_page.lua:259 battery_page.lua:535 battery_stats_menu.lua:41 battery_stats_menu.lua:88
 msgid "Charging"
 msgstr "Laden"
+
+#. Type: setting
+#. Context: key("asleep", _("asleep")) key("band", _("charging")) key("bt", _("Bluetooth"))
+#: battery_page.lua:493
+msgid "charging"
+msgstr "lädt"
 
 #. Type: dialog
 #. Context: Text eines Dialogs im Menü zur Akkustatistik.
@@ -2081,16 +2087,16 @@ msgstr "Verbindungen"
 msgid "Content: "
 msgstr "Inhalt: "
 
-#. Type: setting
-#. Context: Bezeichnung einer Einstellung in den Einstellungen zu Darstellung und Verhalten der Bibliothek.
-#: library_settings.lua:1311
-msgid "Context menu"
-msgstr "Kontextmenü"
-
 #. Type: title
 #. Context: Überschrift in der Einrichtungsanleitung.
 #: quickstart_pages.lua:697 quickstart_pages.lua:930
 msgid "Context Menu"
+msgstr "Kontextmenü"
+
+#. Type: setting
+#. Context: Bezeichnung einer Einstellung in den Einstellungen zu Darstellung und Verhalten der Bibliothek.
+#: library_settings.lua:1311
+msgid "Context menu"
 msgstr "Kontextmenü"
 
 #. Type: button
@@ -2285,6 +2291,12 @@ msgstr "WLAN konnte nicht aktiviert werden."
 msgid "Could not undo all system file changes."
 msgstr "Es konnten nicht alle Systemdateiänderungen rückgängig gemacht werden."
 
+#. Type: dialog
+#. Context: Message shown when uninstalling Kindle HID Passthrough from the Bluetooth page fails.
+#: kindle.lua:121
+msgid "Could not uninstall Kindle HID Passthrough. Remove it with its own installer, then restart the Kindle."
+msgstr "Kindle HID Passthrough konnte nicht deinstalliert werden. Entfernen Sie es mit dem zugehörigen Installationsprogramm und starten Sie den Kindle anschließend neu."
+
 #. Type: message
 #. Context: Hinweis im Bluetooth-Gerätemenü und in den Kopplungsdialogen.
 #: bluetooth_switcher.lua:100
@@ -2357,16 +2369,16 @@ msgstr "Aktuell"
 msgid "Current / total pages"
 msgstr "Aktuelle / Gesamtseiten"
 
-#. Type: title
-#. Context: Überschrift auf der Seite der Lesestatistiken.
-#: stats_page.lua:68 stats_page.lua:279
-msgid "Current Book"
-msgstr "Aktuelles Buch"
-
 #. Type: setting
 #. Context: Bezeichnung einer Einstellung in den Einstellungen zu Lesestatistiken.
 #: settings.lua:287 stats_settings.lua:34
 msgid "Current book"
+msgstr "Aktuelles Buch"
+
+#. Type: title
+#. Context: Überschrift auf der Seite der Lesestatistiken.
+#: stats_page.lua:68 stats_page.lua:279
+msgid "Current Book"
 msgstr "Aktuelles Buch"
 
 #. Type: setting
@@ -2640,15 +2652,15 @@ msgid "Decrease"
 msgstr "Verringern"
 
 #. Type: setting
-#. Context: Bezeichnung einer Einstellung in den Einstellungen zur Darstellung der Oberfläche. Bezeichnung in der ZenOS-Oberfläche. Bezeichnung einer Einstellung in den Einstellungen zu Darstellung und Verhalten der Bibliothek. Wird auch an anderen Stellen in ZenOS verwendet.
-#: library_font_path.lua:158 interface_settings.lua:213 interface_settings.lua:245 library_settings.lua:136 reader_settings.lua:630 reader_settings.lua:664 reader_settings.lua:1093 reader_settings.lua:1762 home_settings.lua:322
-msgid "default"
-msgstr "Standard"
-
-#. Type: setting
 #. Context: Bezeichnung einer Einstellung in den Dialogen zur Auswahl eines Einstellungswerts. Bezeichnung einer Einstellung in den Einstellungen zu Darstellung und Verhalten der Bibliothek. Bezeichnung einer Einstellung in den Einstellungen zu Darstellung und Verhalten der Leseansicht. Wird auch an anderen Stellen in ZenOS verwendet.
 #: reader_themes.lua:82 reader_settings.lua:844 navbar_settings.lua:989
 msgid "Default"
+msgstr "Standard"
+
+#. Type: setting
+#. Context: Bezeichnung einer Einstellung in den Einstellungen zur Darstellung der Oberfläche. Bezeichnung in der ZenOS-Oberfläche. Bezeichnung einer Einstellung in den Einstellungen zu Darstellung und Verhalten der Bibliothek. Wird auch an anderen Stellen in ZenOS verwendet.
+#: library_font_path.lua:158 interface_settings.lua:213 interface_settings.lua:245 library_settings.lua:136 reader_settings.lua:630 reader_settings.lua:664 reader_settings.lua:1093 reader_settings.lua:1762 home_settings.lua:322
+msgid "default"
 msgstr "Standard"
 
 #. Type: setting
@@ -3226,11 +3238,6 @@ msgstr "CBZ/CBR-Dateien ausschließen"
 #: extras_settings.lua:128
 msgid "Exclude from Home"
 msgstr "Von der Startseite ausschließen"
-
-#. Type: message
-#. Context: Reader tab controls, defaults, profiles, and themes.
-msgid "Existing book settings take precedence over these defaults."
-msgstr "Die bestehenden Bucheinstellungen haben Vorrang vor diesen Standardeinstellungen."
 
 #. Type: button
 #. Context: Beschriftung einer Schaltfläche im Bereich der Schnelleinstellungen. Bezeichnung in den Navigationsreitern und auf den Schnelleinstellungs-Schaltflächen. Bezeichnung in der Navigationsleiste der Bibliothek. Wird auch an anderen Stellen in ZenOS verwendet.
@@ -3928,16 +3935,16 @@ msgstr "Gedrückthalten zum Überspringen"
 msgid "Home"
 msgstr "Startseite"
 
-#. Type: setting
-#. Context: Bezeichnung einer Einstellung in den Einstellungen zu Darstellung und Verhalten der Bibliothek. Bezeichnung in der Ansicht für eine leere Bibliothek.
-#: empty_library.lua:40 library_settings.lua:1164
-msgid "Home folder"
-msgstr "Startordner"
-
 #. Type: title
 #. Context: Überschrift in der Einrichtungsanleitung.
 #: quickstart_pages.lua:862 quickstart_pages.lua:934
 msgid "Home Folder"
+msgstr "Startordner"
+
+#. Type: setting
+#. Context: Bezeichnung einer Einstellung in den Einstellungen zu Darstellung und Verhalten der Bibliothek. Bezeichnung in der Ansicht für eine leere Bibliothek.
+#: empty_library.lua:40 library_settings.lua:1164
+msgid "Home folder"
 msgstr "Startordner"
 
 #. Type: setting
@@ -4246,6 +4253,12 @@ msgstr "Schlüssel"
 msgid "Keywords"
 msgstr "Schlüsselwörter"
 
+#. Type: dialog
+#. Context: Prompt shown before the Bluetooth page on a Kindle where Kindle HID Passthrough, another Bluetooth tool, is installed.
+#: kindle.lua:110
+msgid "Kindle HID Passthrough is installed and conflicts with Bluetooth in ZenOS. Uninstall it and restart the Kindle? Remotes and controllers will need pairing again."
+msgstr "Die Kindle HID-Passthrough-Funktion ist installiert und verursacht Konflikte mit Bluetooth unter ZenOS. Deinstallieren Sie sie und starten Sie den Kindle neu. Fernbedienungen und Controller müssen anschließend erneut gekoppelt werden."
+
 #. Type: title
 #. Context: Bezeichnung einer Einstellung in den Einstellungen zur Navigationsleiste. Bezeichnung in den Navigationsreitern und auf den Schnelleinstellungs-Schaltflächen. Bezeichnung im Kontextmenü für Bücher und Ordner. Wird auch an anderen Stellen in ZenOS verwendet.
 #: nav_button_model.lua:16 context_menu_file_dialog.lua:521 context_menu_file_dialog.lua:948 kindle_virtual_library.lua:429 kindle_virtual_library.lua:476 navbar.lua:259 navbar_settings.lua:170
@@ -4306,16 +4319,16 @@ msgstr "Querformat-Mosaikmodus"
 msgid "Language"
 msgstr "Sprache"
 
-#. Type: label
-#. Context: Bezeichnung in den Bibliotheksgruppen nach Autoren, Reihen und Schlagwörtern.
-#: group_view.lua:1520
-msgid "languages"
-msgstr "Sprachen"
-
 #. Type: title
 #. Context: Überschrift in den Bibliotheksgruppen nach Autoren, Reihen und Schlagwörtern. Bezeichnung in den Navigationsreitern und auf den Schnelleinstellungs-Schaltflächen. Bezeichnung in der Navigationsleiste der Bibliothek. Wird auch an anderen Stellen in ZenOS verwendet.
 #: nav_button_model.lua:12 group_view.lua:1502 group_view.lua:1548 navbar.lua:304 home_settings.lua:1071 navbar_settings.lua:179
 msgid "Languages"
+msgstr "Sprachen"
+
+#. Type: label
+#. Context: Bezeichnung in den Bibliotheksgruppen nach Autoren, Reihen und Schlagwörtern.
+#: group_view.lua:1520
+msgid "languages"
 msgstr "Sprachen"
 
 #. Type: setting
@@ -5488,6 +5501,12 @@ msgstr "Ein weiteres Kapitel wird zur Mitternacht. Jedes Mal."
 msgid "One per line"
 msgstr "Eins pro Zeile"
 
+#. Type: label
+#. Context: if #new_books > 0 then text = text .. "\n\n" .. _("Only for books without their own setting:") .. "\n" .. table.concat(new_books, "\n")
+#: menus.lua:94
+msgid "Only for books without their own setting:"
+msgstr "Nur für Bücher ohne eigenen Schauplatz:"
+
 #. Type: setting
 #. Context: Bezeichnung einer Einstellung in den Einstellungen zu Darstellung und Verhalten der Bibliothek.
 #: library_settings.lua:1207
@@ -5759,16 +5778,16 @@ msgid "Page back"
 msgstr "Zurück"
 
 #. Type: title
-#. Context: event = "ShowZenUIPageBrowser", title = _("ZenOS") .. ": " .. _("Page browser"), reader = true,
-#: dispatch_action.lua:492 page_browser_tabs.lua:45
-msgid "Page browser"
-msgstr "Seitenbrowser"
-
-#. Type: title
 #. Context: Überschrift in der Einrichtungsanleitung.
 #: quickstart_pages.lua:820 quickstart_pages.lua:938 buttons.lua:41 page_browser_widget.lua:715 reader_settings.lua:1604
 msgid "Page Browser"
 msgstr "Seiten-Browser"
+
+#. Type: title
+#. Context: event = "ShowZenUIPageBrowser", title = _("ZenOS") .. ": " .. _("Page browser"), reader = true,
+#: dispatch_action.lua:492 page_browser_tabs.lua:45
+msgid "Page browser"
+msgstr "Seitenbrowser"
 
 #. Type: label
 #. Context: KEYS = { { "LPgFwd", _("Page forward") }, { "LPgBack", _("Page back") }, { "Up", _("Up") }, { "Down", _("Down") }, { "Left", _("Left") }, { "Right", _("Right") },
@@ -5801,15 +5820,15 @@ msgid "Page x / y"
 msgstr "Seite x / y"
 
 #. Type: unit
-#. Context: Einheit für Mengen oder Zeitangaben in den Einstellungen zu Lesezielen und im zugehörigen Startseiten-Widget. Einheit für Mengen oder Zeitangaben auf der Seite der Lesestatistiken. Einheit für Mengen oder Zeitangaben in den Einstellungen zu Schaltflächen und Seiten des Schnellzugriffs. Wird auch an anderen Stellen in ZenOS verwendet.
-#: reading_goals.lua:132 stats_page.lua:77 stats_page.lua:937 stats_page.lua:946 stats_page.lua:954 stats_page.lua:1531 stats_page.lua:1612 view.lua:279 book_info.lua:53 library_settings.lua:51 library_settings.lua:903 stats_settings.lua:75
-msgid "Pages"
-msgstr "Seiten"
-
-#. Type: unit
 #. Context: Einheit für Mengen oder Zeitangaben in der ZenOS-Oberfläche. Einheit für Mengen oder Zeitangaben im Kontextmenü für Bücher und Ordner. Einheit für Mengen oder Zeitangaben auf der Seite der Lesestatistiken. Wird auch an anderen Stellen in ZenOS verwendet.
 #: utils.lua:399 context_menu_file_dialog.lua:647 stats_page.lua:448 reading_goals.lua:107 reading_goals.lua:286 book_info_card.lua:224
 msgid "pages"
+msgstr "Seiten"
+
+#. Type: unit
+#. Context: Einheit für Mengen oder Zeitangaben in den Einstellungen zu Lesezielen und im zugehörigen Startseiten-Widget. Einheit für Mengen oder Zeitangaben auf der Seite der Lesestatistiken. Einheit für Mengen oder Zeitangaben in den Einstellungen zu Schaltflächen und Seiten des Schnellzugriffs. Wird auch an anderen Stellen in ZenOS verwendet.
+#: reading_goals.lua:132 stats_page.lua:77 stats_page.lua:937 stats_page.lua:946 stats_page.lua:954 stats_page.lua:1531 stats_page.lua:1612 view.lua:279 book_info.lua:53 library_settings.lua:51 library_settings.lua:903 stats_settings.lua:75
+msgid "Pages"
 msgstr "Seiten"
 
 #. Type: label
@@ -8218,6 +8237,12 @@ msgstr "Diese Aktion ist nicht verfügbar."
 msgid "This annotation is no longer available."
 msgstr "Diese Anmerkung ist nicht mehr verfügbar."
 
+#. Type: message
+#. Context: text = T(_("Set default %1 to %2?"), title, display) .. "\n\n" .. _("This applies to every book, replacing its saved setting."), ok_text = _("Set as default"), ok_callback = function()
+#: details.lua:47
+msgid "This applies to every book, replacing its saved setting."
+msgstr "Dies gilt für jedes Buch und überschreibt dessen gespeicherte Einstellung."
+
 #. Type: action
 #. Context: local function launch(callback) return function() UIManager:close(filters); callback() end end rows[#rows + 1] = {{ text = session.scope == "all" and _("All books") or _("This book"), enabled = pbw.ui ~= nil, callback = launch(function()
 #: annotation_viewer.lua:659
@@ -8278,16 +8303,16 @@ msgstr "Dies sind die Zen-Einstellungen. ZenOS-Einstellungen/Updates und allgeme
 msgid "This metadata provider needs an API credential. Open settings?"
 msgstr "Dieser Metadatenanbieter benötigt API-Zugangsdaten. Einstellungen öffnen?"
 
-#. Type: setting
-#. Context: Bezeichnung einer Einstellung in den Einstellungen zu Lesestatistiken.
-#: stats_settings.lua:29
-msgid "This month"
-msgstr "Diesen Monat"
-
 #. Type: label
 #. Context: Bezeichnung auf der Seite der Lesestatistiken.
 #: stats_page.lua:63
 msgid "This Month"
+msgstr "Diesen Monat"
+
+#. Type: setting
+#. Context: Bezeichnung einer Einstellung in den Einstellungen zu Lesestatistiken.
+#: stats_settings.lua:29
+msgid "This month"
 msgstr "Diesen Monat"
 
 #. Type: label
@@ -8314,16 +8339,16 @@ msgstr "Diese angepinnte Seite ist nicht mehr verfügbar."
 msgid "This reader profile is not compatible with the current document."
 msgstr "Dieses Leserprofil ist mit dem aktuellen Dokument nicht kompatibel."
 
-#. Type: label
-#. Context: Bezeichnung auf der Seite der Lesestatistiken.
-#: stats_page.lua:62
-msgid "This Week"
-msgstr "Diese Woche"
-
 #. Type: setting
 #. Context: Bezeichnung einer Einstellung in den Einstellungen zu Lesestatistiken.
 #: stats_settings.lua:28
 msgid "This week"
+msgstr "Diese Woche"
+
+#. Type: label
+#. Context: Bezeichnung auf der Seite der Lesestatistiken.
+#: stats_page.lua:62
+msgid "This Week"
 msgstr "Diese Woche"
 
 #. Type: setting
@@ -8470,17 +8495,17 @@ msgstr "Titel (natürlich)"
 msgid "To Be Read"
 msgstr "Leseliste"
 
-#. Type: setting
-#. Context: local n = math.floor((midday(now) - midday(t)) / DAY + 0.5) if n <= 0 then return _("today") end if n == 1 then return _("yesterday") end
-#: battery_page.lua:152
-msgid "today"
-msgstr "heute"
-
 #. Type: title
 #. Context: Überschrift auf der Seite der Lesestatistiken. Bezeichnung einer Einstellung in den Einstellungen zu Lesestatistiken. Bezeichnung auf der Buchdetailseite des Schnellzugriffs.
 #: stats_page.lua:61 view.lua:266 book_info_card.lua:222 stats_settings.lua:27
 msgid "Today"
 msgstr "Heute"
+
+#. Type: setting
+#. Context: local n = math.floor((midday(now) - midday(t)) / DAY + 0.5) if n <= 0 then return _("today") end if n == 1 then return _("yesterday") end
+#: battery_page.lua:152
+msgid "today"
+msgstr "heute"
 
 #. Type: label
 #. Context: { "zen_ui_show_reader_controls", true }, { "zen_ui_show_page_browser", true }, { "toggle_bookmark", true, _("Toggle bookmark") }, { "zen_ui_show_home", true },
@@ -8570,7 +8595,7 @@ msgstr "Oben/unten"
 #. Context: stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil, description = T(pick(PAGE_QUIPS, data.pages),...
 #: reading_wrapped.lua:355
 msgid "Top: %1"
-msgstr ""
+msgstr "Top: %1"
 
 #. Type: setting
 #. Context: In den Geräteinformationen: gesamte Speicherkapazität oder eingebauter Arbeitsspeicher. In der Tagesansicht der Lesestatistik: Summe der Lesezeit und gelesenen Seiten für diesen Tag. In den Einstellungen der oberen Lesestatusleiste: Auswahl, ob die Gesamtseitenzahl das ganze Buch oder das aktuelle Kapitel umfasst.
@@ -8752,17 +8777,29 @@ msgstr "Einheitlicher Helligkeits-/Wärmeregler"
 msgid "Uniform covers"
 msgstr "Einheitliche Cover"
 
-#. Type: setting
-#. Context: Bezeichnung einer Einstellung in den Ansichten zur ZenOS-Aktualisierung.
-#: zen_updater.lua:240
-msgid "unknown"
-msgstr "unbekannt"
+#. Type: button
+#. Context: Button that uninstalls Kindle HID Passthrough and restarts the Kindle.
+#: kindle.lua:111
+msgid "Uninstall and restart"
+msgstr "Deinstallieren und neu starten"
+
+#. Type: dialog
+#. Context: Notice shown while Kindle HID Passthrough is being uninstalled.
+#: kindle.lua:114
+msgid "Uninstalling…"
+msgstr "Deinstallation…"
 
 #. Type: title
 #. Context: Überschrift in der ZenOS-Oberfläche.
 #: cover_utils.lua:239
 msgid "Unknown"
 msgstr "Unbekannt"
+
+#. Type: setting
+#. Context: Bezeichnung einer Einstellung in den Ansichten zur ZenOS-Aktualisierung.
+#: zen_updater.lua:240
+msgid "unknown"
+msgstr "unbekannt"
 
 #. Type: message
 #. Context: Hinweis in der ZenOS-Oberfläche.
@@ -9568,16 +9605,16 @@ msgstr "Zen-Auswahlmenü"
 msgid "Zen Keyboard"
 msgstr "Zen-Tastatur"
 
-#. Type: setting
-#. Context: Bezeichnung einer Einstellung in den Einstellungen zu den Schaltflächen der Schnelleinstellungen.
-#: interface_settings.lua:500 menu_settings.lua:91
-msgid "Zen mode"
-msgstr "Zen-Modus"
-
 #. Type: title
 #. Context: Überschrift in der Einrichtungsanleitung.
 #: quickstart_pages.lua:740 quickstart_pages.lua:932
 msgid "Zen Mode"
+msgstr "Zen-Modus"
+
+#. Type: setting
+#. Context: Bezeichnung einer Einstellung in den Einstellungen zu den Schaltflächen der Schnelleinstellungen.
+#: interface_settings.lua:500 menu_settings.lua:91
+msgid "Zen mode"
 msgstr "Zen-Modus"
 
 #. Type: message

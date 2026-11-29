@@ -64,7 +64,7 @@ msgstr "%1 cărți într-un an. Tu… dormi?"
 #. Context: add(with_covers({ icon = icon("bookshelf"), stat = data.books == 1 and _("1 book read") or T(_("%1 books read"), data.books), description = T(pick(BOOK_QUIPS, data.books), data.books) }, data.top_books))
 #: reading_wrapped.lua:328
 msgid "%1 books read"
-msgstr ""
+msgstr "%1 cărți citite"
 
 #. Type: format
 #. Context: add(with_covers({ title = _("Most books by one author"), icon = icon("library_shelves"), stat = prolific.name, stat_label = T(_("%1 books this year"), prolific.books), description = T(pick(PROLIFIC_QUIPS, prolific.books), prolific.name,...
@@ -214,7 +214,7 @@ msgstr "%1 pagini"
 #. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
 #: reading_wrapped.lua:354
 msgid "%1 pages turned"
-msgstr ""
+msgstr "%1 pagini întoarse"
 
 #. Type: format
 #. Context: add(with_covers({ title = _("Best month"), icon = icon("calendar"), stat = name, stat_label = T(_("%1 pages, %2"), month.pages, fmt_time(month.duration)), description = T(any(MONTH_QUIPS), name) }, function()
@@ -250,7 +250,7 @@ msgstr "%1 până acum"
 #. Context: local hours = data.duration / 3600 add(with_covers({ icon = icon("timer"), stat = T(_("%1 spent reading"), fmt_time(data.duration)), description = T(pick(TIME_QUIPS, hours), math.floor(hours), math.floor(hours / 24),
 #: reading_wrapped.lua:345
 msgid "%1 spent reading"
-msgstr ""
+msgstr "%1 petrecut citind"
 
 #. Type: message
 #. Context: { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1...
@@ -292,7 +292,7 @@ msgstr "%1, %3 %2"
 #. Context: if data.longest_streak >= 2 then add(with_covers({ icon = icon("flame"), stat = T(_("%1-day streak"), data.longest_streak), description = T(pick(STREAK_QUIPS, data.longest_streak), data.longest_streak) }, function()
 #: reading_wrapped.lua:399
 msgid "%1-day streak"
-msgstr ""
+msgstr "%1 serie de zile"
 
 #. Type: unit
 #. Context: Unitate de măsură sau de timp la afișarea timpului de lectură în bara de stare a cititorului.
@@ -454,7 +454,7 @@ msgstr "1 carte"
 #. Context: add(with_covers({ icon = icon("bookshelf"), stat = data.books == 1 and _("1 book read") or T(_("%1 books read"), data.books), description = T(pick(BOOK_QUIPS, data.books), data.books) }, data.top_books))
 #: reading_wrapped.lua:328
 msgid "1 book read"
-msgstr ""
+msgstr "1 carte citită"
 
 #. Type: setting
 #. Context: local RANGES = { { id = "1", label = _("1 day") }, { id = "7", label = _("7 days") },
@@ -490,7 +490,7 @@ msgstr "1 lună"
 #. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
 #: reading_wrapped.lua:354
 msgid "1 page turned"
-msgstr ""
+msgstr "1 pagină întoarsă"
 
 #. Type: subtitle
 #. Context: Subtitlu în grupurile bibliotecii după autori, serii și etichete.
@@ -978,6 +978,12 @@ msgstr "Aplicație"
 msgid "Appearance"
 msgstr "Aspect"
 
+#. Type: label
+#. Context: if #every_book > 0 then text = text .. "\n\n" .. _("Applied to every book, replacing its saved settings:") .. "\n" .. table.concat(every_book, "\n")
+#: menus.lua:90
+msgid "Applied to every book, replacing its saved settings:"
+msgstr "Aplicat fiecărei cărți, înlocuind setările salvate:"
+
 #. Type: button
 #. Context: Textul unui buton în interfața ZenOS.
 #: color_wheel_widget.lua:44 zen_slider_dialog.lua:158 bluetooth_switcher.lua:152 menus.lua:180 annotation_viewer.lua:640
@@ -1452,17 +1458,17 @@ msgstr "Cartea a fost mutată la bibliotecă."
 msgid "Book note"
 msgstr "Nota cărții"
 
-#. Type: title
-#. Context: Titlu în meniul stării de lectură a cărții.
-#: book_status.lua:159
-msgid "Book Status"
-msgstr "Stare carte"
-
 #. Type: setting
 #. Context: Denumirea unei setări în setările pentru aranjarea paginii de pornire și widgeturile acesteia.
 #: home_settings.lua:834
 msgid "Book status"
 msgstr "Starea cărții"
+
+#. Type: title
+#. Context: Titlu în meniul stării de lectură a cărții.
+#: book_status.lua:159
+msgid "Book Status"
+msgstr "Stare carte"
 
 #. Type: setting
 #. Context: Denumirea unei setări în setările ecranului afișat la terminarea unei cărți. Etichetă pe pagina de pornire și în widgeturile acesteia.
@@ -1476,16 +1482,16 @@ msgstr "Bandă de cărți"
 msgid "Book switcher"
 msgstr "Selector de cărți"
 
-#. Type: label
-#. Context: Etichetă în ghidul de configurare inițială.
-#: quickstart_pages.lua:288
-msgid "Book Title"
-msgstr "Titlul cărții"
-
 #. Type: setting
 #. Context: Denumirea unei setări în setările ecranului afișat la terminarea unei cărți. Denumirea unei setări în setările pentru aspectul și comportamentul cititorului.
 #: annotation_settings.lua:24 end_book_settings.lua:139 reader_settings.lua:338
 msgid "Book title"
+msgstr "Titlul cărții"
+
+#. Type: label
+#. Context: Etichetă în ghidul de configurare inițială.
+#: quickstart_pages.lua:288
+msgid "Book Title"
 msgstr "Titlul cărții"
 
 #. Type: label
@@ -1729,16 +1735,16 @@ msgid "Chapters before coffee. Respect."
 msgstr "Capitole înainte de cafea. Respect."
 
 #. Type: setting
-#. Context: key("asleep", _("asleep")) key("band", _("charging")) key("bt", _("Bluetooth"))
-#: battery_page.lua:493
-msgid "charging"
-msgstr "încărcare"
-
-#. Type: setting
 #. Context: Denumirea unei setări în meniul cu statisticile bateriei.
 #: battery_page.lua:259 battery_page.lua:535 battery_stats_menu.lua:41 battery_stats_menu.lua:88
 msgid "Charging"
 msgstr "Se încarcă"
+
+#. Type: setting
+#. Context: key("asleep", _("asleep")) key("band", _("charging")) key("bt", _("Bluetooth"))
+#: battery_page.lua:493
+msgid "charging"
+msgstr "încărcare"
 
 #. Type: dialog
 #. Context: Text de dialog în meniul cu statisticile bateriei.
@@ -2076,16 +2082,16 @@ msgstr "Conexiuni"
 msgid "Content: "
 msgstr "Conținut: "
 
-#. Type: setting
-#. Context: Denumirea unei setări în setările pentru aspectul și comportamentul bibliotecii.
-#: library_settings.lua:1311
-msgid "Context menu"
-msgstr "Meniu contextual"
-
 #. Type: title
 #. Context: Titlu în ghidul de configurare inițială.
 #: quickstart_pages.lua:697 quickstart_pages.lua:930
 msgid "Context Menu"
+msgstr "Meniu contextual"
+
+#. Type: setting
+#. Context: Denumirea unei setări în setările pentru aspectul și comportamentul bibliotecii.
+#: library_settings.lua:1311
+msgid "Context menu"
 msgstr "Meniu contextual"
 
 #. Type: button
@@ -2280,6 +2286,12 @@ msgstr "Nu s-a putut activa Wi-Fi-ul."
 msgid "Could not undo all system file changes."
 msgstr "Nu s-au putut anula toate modificările fișierelor de sistem."
 
+#. Type: dialog
+#. Context: Message shown when uninstalling Kindle HID Passthrough from the Bluetooth page fails.
+#: kindle.lua:121
+msgid "Could not uninstall Kindle HID Passthrough. Remove it with its own installer, then restart the Kindle."
+msgstr "Nu s-a putut dezinstala Kindle HID Passthrough. Eliminați-l cu propriul program de instalare, apoi reporniți Kindle-ul."
+
 #. Type: message
 #. Context: Mesaj în meniul dispozitivelor Bluetooth și în dialogurile de asociere.
 #: bluetooth_switcher.lua:100
@@ -2352,16 +2364,16 @@ msgstr "Actuală"
 msgid "Current / total pages"
 msgstr "Pagini curente / totale"
 
-#. Type: title
-#. Context: Titlu pe pagina statisticilor de lectură.
-#: stats_page.lua:68 stats_page.lua:279
-msgid "Current Book"
-msgstr "Cartea curentă"
-
 #. Type: setting
 #. Context: Denumirea unei setări în setările statisticilor de lectură.
 #: settings.lua:287 stats_settings.lua:34
 msgid "Current book"
+msgstr "Cartea curentă"
+
+#. Type: title
+#. Context: Titlu pe pagina statisticilor de lectură.
+#: stats_page.lua:68 stats_page.lua:279
+msgid "Current Book"
 msgstr "Cartea curentă"
 
 #. Type: setting
@@ -2635,16 +2647,16 @@ msgid "Decrease"
 msgstr "Micșorează"
 
 #. Type: setting
-#. Context: Denumirea unei setări în setările pentru aspectul interfeței. Etichetă în interfața ZenOS. Denumirea unei setări în setările pentru aspectul și comportamentul bibliotecii. Se folosește și în alte părți ale ZenOS.
-#: library_font_path.lua:158 interface_settings.lua:213 interface_settings.lua:245 library_settings.lua:136 reader_settings.lua:630 reader_settings.lua:664 reader_settings.lua:1093 reader_settings.lua:1762 home_settings.lua:322
-msgid "default"
-msgstr "implicit"
-
-#. Type: setting
 #. Context: Denumirea unei setări în dialogurile de alegere a valorii unei setări. Denumirea unei setări în setările pentru aspectul și comportamentul bibliotecii. Denumirea unei setări în setările pentru aspectul și comportamentul cititorului. Se folosește și în alte părți ale ZenOS.
 #: reader_themes.lua:82 reader_settings.lua:844 navbar_settings.lua:989
 msgid "Default"
 msgstr "Implicit"
+
+#. Type: setting
+#. Context: Denumirea unei setări în setările pentru aspectul interfeței. Etichetă în interfața ZenOS. Denumirea unei setări în setările pentru aspectul și comportamentul bibliotecii. Se folosește și în alte părți ale ZenOS.
+#: library_font_path.lua:158 interface_settings.lua:213 interface_settings.lua:245 library_settings.lua:136 reader_settings.lua:630 reader_settings.lua:664 reader_settings.lua:1093 reader_settings.lua:1762 home_settings.lua:322
+msgid "default"
+msgstr "implicit"
 
 #. Type: setting
 #. Context: Denumirea unei setări în setările statisticilor de lectură.
@@ -3221,11 +3233,6 @@ msgstr "Exclude fișierele CBZ/CBR"
 #: extras_settings.lua:128
 msgid "Exclude from Home"
 msgstr "Exclude din pagina Acasă"
-
-#. Type: message
-#. Context: Reader tab controls, defaults, profiles, and themes.
-msgid "Existing book settings take precedence over these defaults."
-msgstr "Setările salvate pentru fiecare carte au prioritate față de aceste valori implicite."
 
 #. Type: button
 #. Context: Textul unui buton în panoul de setări rapide. Etichetă în filele de navigare și pe butoanele de setări rapide. Etichetă în bara de navigare a bibliotecii. Se folosește și în alte părți ale ZenOS.
@@ -3923,16 +3930,16 @@ msgstr "Ține apăsat pentru a sări"
 msgid "Home"
 msgstr "Acasă"
 
-#. Type: setting
-#. Context: Denumirea unei setări în setările pentru aspectul și comportamentul bibliotecii. Etichetă pe ecranul bibliotecii goale.
-#: empty_library.lua:40 library_settings.lua:1164
-msgid "Home folder"
-msgstr "Dosar principal"
-
 #. Type: title
 #. Context: Titlu în ghidul de configurare inițială.
 #: quickstart_pages.lua:862 quickstart_pages.lua:934
 msgid "Home Folder"
+msgstr "Dosar principal"
+
+#. Type: setting
+#. Context: Denumirea unei setări în setările pentru aspectul și comportamentul bibliotecii. Etichetă pe ecranul bibliotecii goale.
+#: empty_library.lua:40 library_settings.lua:1164
+msgid "Home folder"
 msgstr "Dosar principal"
 
 #. Type: setting
@@ -4241,6 +4248,12 @@ msgstr "Chei"
 msgid "Keywords"
 msgstr "Cuvinte cheie"
 
+#. Type: dialog
+#. Context: Prompt shown before the Bluetooth page on a Kindle where Kindle HID Passthrough, another Bluetooth tool, is installed.
+#: kindle.lua:110
+msgid "Kindle HID Passthrough is installed and conflicts with Bluetooth in ZenOS. Uninstall it and restart the Kindle? Remotes and controllers will need pairing again."
+msgstr "Este instalat Kindle HID Passthrough și intră în conflict cu Bluetooth în ZenOS. Dezinstalați-l și reporniți Kindle-ul? Telecomenzile și controlerele vor trebui să fie asociate din nou."
+
 #. Type: title
 #. Context: Denumirea unei setări în setările barei de navigare. Etichetă în filele de navigare și pe butoanele de setări rapide. Etichetă în meniul contextual pentru cărți și dosare. Se folosește și în alte părți ale ZenOS.
 #: nav_button_model.lua:16 context_menu_file_dialog.lua:521 context_menu_file_dialog.lua:948 kindle_virtual_library.lua:429 kindle_virtual_library.lua:476 navbar.lua:259 navbar_settings.lua:170
@@ -4301,17 +4314,17 @@ msgstr "Mod mozaic peisaj"
 msgid "Language"
 msgstr "Limbă"
 
-#. Type: label
-#. Context: Etichetă în grupurile bibliotecii după autori, serii și etichete.
-#: group_view.lua:1520
-msgid "languages"
-msgstr "limbi"
-
 #. Type: title
 #. Context: Titlu în grupurile bibliotecii după autori, serii și etichete. Etichetă în filele de navigare și pe butoanele de setări rapide. Etichetă în bara de navigare a bibliotecii. Se folosește și în alte părți ale ZenOS.
 #: nav_button_model.lua:12 group_view.lua:1502 group_view.lua:1548 navbar.lua:304 home_settings.lua:1071 navbar_settings.lua:179
 msgid "Languages"
 msgstr "Limbi"
+
+#. Type: label
+#. Context: Etichetă în grupurile bibliotecii după autori, serii și etichete.
+#: group_view.lua:1520
+msgid "languages"
+msgstr "limbi"
 
 #. Type: setting
 #. Context: Denumirea unei setări în setările pentru aspectul și comportamentul bibliotecii.
@@ -5483,6 +5496,12 @@ msgstr "Încă un capitol se transformă în miezul nopții. De fiecare dată."
 msgid "One per line"
 msgstr "Câte unul pe rând"
 
+#. Type: label
+#. Context: if #new_books > 0 then text = text .. "\n\n" .. _("Only for books without their own setting:") .. "\n" .. table.concat(new_books, "\n")
+#: menus.lua:94
+msgid "Only for books without their own setting:"
+msgstr "Numai pentru cărți fără decor propriu:"
+
 #. Type: setting
 #. Context: Denumirea unei setări în setările pentru aspectul și comportamentul bibliotecii.
 #: library_settings.lua:1207
@@ -5754,16 +5773,16 @@ msgid "Page back"
 msgstr "Pagina următoare"
 
 #. Type: title
-#. Context: event = "ShowZenUIPageBrowser", title = _("ZenOS") .. ": " .. _("Page browser"), reader = true,
-#: dispatch_action.lua:492 page_browser_tabs.lua:45
-msgid "Page browser"
-msgstr "Navigator de pagini"
-
-#. Type: title
 #. Context: Titlu în ghidul de configurare inițială.
 #: quickstart_pages.lua:820 quickstart_pages.lua:938 buttons.lua:41 page_browser_widget.lua:715 reader_settings.lua:1604
 msgid "Page Browser"
 msgstr "Browser pagini"
+
+#. Type: title
+#. Context: event = "ShowZenUIPageBrowser", title = _("ZenOS") .. ": " .. _("Page browser"), reader = true,
+#: dispatch_action.lua:492 page_browser_tabs.lua:45
+msgid "Page browser"
+msgstr "Navigator de pagini"
 
 #. Type: label
 #. Context: KEYS = { { "LPgFwd", _("Page forward") }, { "LPgBack", _("Page back") }, { "Up", _("Up") }, { "Down", _("Down") }, { "Left", _("Left") }, { "Right", _("Right") },
@@ -5796,16 +5815,16 @@ msgid "Page x / y"
 msgstr "Pagina x / y"
 
 #. Type: unit
-#. Context: Unitate de măsură sau de timp în setările obiectivelor de lectură și în widgetul corespunzător de pe pagina de pornire. Unitate de măsură sau de timp pe pagina statisticilor de lectură. Unitate de măsură sau de timp în setările pentru butoanele și paginile lansatorului. Se folosește și în alte părți ale ZenOS.
-#: reading_goals.lua:132 stats_page.lua:77 stats_page.lua:937 stats_page.lua:946 stats_page.lua:954 stats_page.lua:1531 stats_page.lua:1612 view.lua:279 book_info.lua:53 library_settings.lua:51 library_settings.lua:903 stats_settings.lua:75
-msgid "Pages"
-msgstr "Pagini"
-
-#. Type: unit
 #. Context: Unitate de măsură sau de timp în interfața ZenOS. Unitate de măsură sau de timp în meniul contextual pentru cărți și dosare. Unitate de măsură sau de timp pe pagina statisticilor de lectură. Se folosește și în alte părți ale ZenOS.
 #: utils.lua:399 context_menu_file_dialog.lua:647 stats_page.lua:448 reading_goals.lua:107 reading_goals.lua:286 book_info_card.lua:224
 msgid "pages"
 msgstr "pag."
+
+#. Type: unit
+#. Context: Unitate de măsură sau de timp în setările obiectivelor de lectură și în widgetul corespunzător de pe pagina de pornire. Unitate de măsură sau de timp pe pagina statisticilor de lectură. Unitate de măsură sau de timp în setările pentru butoanele și paginile lansatorului. Se folosește și în alte părți ale ZenOS.
+#: reading_goals.lua:132 stats_page.lua:77 stats_page.lua:937 stats_page.lua:946 stats_page.lua:954 stats_page.lua:1531 stats_page.lua:1612 view.lua:279 book_info.lua:53 library_settings.lua:51 library_settings.lua:903 stats_settings.lua:75
+msgid "Pages"
+msgstr "Pagini"
 
 #. Type: label
 #. Context: h = BOTTOM - 16 - y self:card(bb, X, y, W, h, _("Pages & time")) by = y + SECTION_H
@@ -8213,6 +8232,12 @@ msgstr "Această acțiune nu este disponibilă."
 msgid "This annotation is no longer available."
 msgstr "Această adnotare nu mai este disponibilă."
 
+#. Type: message
+#. Context: text = T(_("Set default %1 to %2?"), title, display) .. "\n\n" .. _("This applies to every book, replacing its saved setting."), ok_text = _("Set as default"), ok_callback = function()
+#: details.lua:47
+msgid "This applies to every book, replacing its saved setting."
+msgstr "Acest lucru se aplică fiecărei cărți, înlocuind setarea salvată."
+
 #. Type: action
 #. Context: local function launch(callback) return function() UIManager:close(filters); callback() end end rows[#rows + 1] = {{ text = session.scope == "all" and _("All books") or _("This book"), enabled = pbw.ui ~= nil, callback = launch(function()
 #: annotation_viewer.lua:659
@@ -8273,16 +8298,16 @@ msgstr "Aceasta este Setările Zen. Setările/actualizările ZenOS și setările
 msgid "This metadata provider needs an API credential. Open settings?"
 msgstr "Acest furnizor de metadate necesită date de autentificare API. Deschide setările?"
 
-#. Type: setting
-#. Context: Denumirea unei setări în setările statisticilor de lectură.
-#: stats_settings.lua:29
-msgid "This month"
-msgstr "Luna aceasta"
-
 #. Type: label
 #. Context: Etichetă pe pagina statisticilor de lectură.
 #: stats_page.lua:63
 msgid "This Month"
+msgstr "Luna aceasta"
+
+#. Type: setting
+#. Context: Denumirea unei setări în setările statisticilor de lectură.
+#: stats_settings.lua:29
+msgid "This month"
 msgstr "Luna aceasta"
 
 #. Type: label
@@ -8309,17 +8334,17 @@ msgstr "Această pagină fixată nu mai este disponibilă."
 msgid "This reader profile is not compatible with the current document."
 msgstr "Acest profil de citire nu este compatibil cu documentul curent."
 
-#. Type: label
-#. Context: Etichetă pe pagina statisticilor de lectură.
-#: stats_page.lua:62
-msgid "This Week"
-msgstr "Săptămâna aceasta"
-
 #. Type: setting
 #. Context: Denumirea unei setări în setările statisticilor de lectură.
 #: stats_settings.lua:28
 msgid "This week"
 msgstr "În această săptămână"
+
+#. Type: label
+#. Context: Etichetă pe pagina statisticilor de lectură.
+#: stats_page.lua:62
+msgid "This Week"
+msgstr "Săptămâna aceasta"
 
 #. Type: setting
 #. Context: Denumirea unei setări în setările statisticilor de lectură.
@@ -8465,17 +8490,17 @@ msgstr "Titlu natural"
 msgid "To Be Read"
 msgstr "De citit"
 
-#. Type: setting
-#. Context: local n = math.floor((midday(now) - midday(t)) / DAY + 0.5) if n <= 0 then return _("today") end if n == 1 then return _("yesterday") end
-#: battery_page.lua:152
-msgid "today"
-msgstr "astăzi"
-
 #. Type: title
 #. Context: Titlu pe pagina statisticilor de lectură. Denumirea unei setări în setările statisticilor de lectură. Etichetă pe pagina cu detaliile cărții din lansator.
 #: stats_page.lua:61 view.lua:266 book_info_card.lua:222 stats_settings.lua:27
 msgid "Today"
 msgstr "Azi"
+
+#. Type: setting
+#. Context: local n = math.floor((midday(now) - midday(t)) / DAY + 0.5) if n <= 0 then return _("today") end if n == 1 then return _("yesterday") end
+#: battery_page.lua:152
+msgid "today"
+msgstr "astăzi"
 
 #. Type: label
 #. Context: { "zen_ui_show_reader_controls", true }, { "zen_ui_show_page_browser", true }, { "toggle_bookmark", true, _("Toggle bookmark") }, { "zen_ui_show_home", true },
@@ -8565,7 +8590,7 @@ msgstr "Sus/jos"
 #. Context: stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil, description = T(pick(PAGE_QUIPS, data.pages),...
 #: reading_wrapped.lua:355
 msgid "Top: %1"
-msgstr ""
+msgstr "Sus: %1"
 
 #. Type: setting
 #. Context: În statisticile dispozitivului desemnează capacitatea totală de stocare sau memoria RAM instalată. În statisticile de lectură indică timpul total de lectură și numărul de pagini citite în ziua selectată. În setările cititorului este denumirea opțiunii care stabilește dacă numărul total de pagini din indicatorul de progres se referă la carte sau la capitol.
@@ -8747,17 +8772,29 @@ msgstr "Cursor unificat pentru luminozitate/căldură"
 msgid "Uniform covers"
 msgstr "Coperte uniforme"
 
-#. Type: setting
-#. Context: Denumirea unei setări pe ecranele de actualizare ZenOS.
-#: zen_updater.lua:240
-msgid "unknown"
-msgstr "necunoscut"
+#. Type: button
+#. Context: Button that uninstalls Kindle HID Passthrough and restarts the Kindle.
+#: kindle.lua:111
+msgid "Uninstall and restart"
+msgstr "Dezinstalați și reporniți"
+
+#. Type: dialog
+#. Context: Notice shown while Kindle HID Passthrough is being uninstalled.
+#: kindle.lua:114
+msgid "Uninstalling…"
+msgstr "Se dezinstalează…"
 
 #. Type: title
 #. Context: Titlu în interfața ZenOS.
 #: cover_utils.lua:239
 msgid "Unknown"
 msgstr "Necunoscut"
+
+#. Type: setting
+#. Context: Denumirea unei setări pe ecranele de actualizare ZenOS.
+#: zen_updater.lua:240
+msgid "unknown"
+msgstr "necunoscut"
 
 #. Type: message
 #. Context: Mesaj în interfața ZenOS.
@@ -9563,16 +9600,16 @@ msgstr "Meniu de evidențiere Zen"
 msgid "Zen Keyboard"
 msgstr "Tastatură Zen"
 
-#. Type: setting
-#. Context: Denumirea unei setări în setările pentru butoanele de setări rapide.
-#: interface_settings.lua:500 menu_settings.lua:91
-msgid "Zen mode"
-msgstr "Mod Zen"
-
 #. Type: title
 #. Context: Titlu în ghidul de configurare inițială.
 #: quickstart_pages.lua:740 quickstart_pages.lua:932
 msgid "Zen Mode"
+msgstr "Mod Zen"
+
+#. Type: setting
+#. Context: Denumirea unei setări în setările pentru butoanele de setări rapide.
+#: interface_settings.lua:500 menu_settings.lua:91
+msgid "Zen mode"
 msgstr "Mod Zen"
 
 #. Type: message
