@@ -26,9 +26,6 @@ local HomePresets = require("modules/filebrowser/patches/home/home_presets")
 local library_font = require("modules/filebrowser/patches/library_font")
 local _ = require("gettext")
 
--- Capture plugin reference while __ZEN_UI_PLUGIN is still set by run_feature.
-local _plugin_ref = rawget(_G, "__ZEN_UI_PLUGIN")
-
 local M = {}
 M.SIZE = { units = 3.5 }
 
@@ -267,8 +264,9 @@ function M.build(ctx, source_key)
         }
     end
 
-    local plugin = _plugin_ref or rawget(_G, "__ZEN_UI_PLUGIN")
-    local badge_config = plugin and type(plugin.config) == "table" and plugin.config or nil
+    -- ZenOS's config from the caller (Home's register_home_api plugin, or
+    -- the end screen's), so the badge uses its colours and size.
+    local badge_config = type(ctx.zen_config) == "table" and ctx.zen_config or nil
     cover_widget, cover_w, cover_actual_h = cover_common.make_cover_widget(
         book, cover_max_w, col_h,
         { border = cover_common.BORDER_SIZE, background = Blitbuffer.COLOR_LIGHT_GRAY,
