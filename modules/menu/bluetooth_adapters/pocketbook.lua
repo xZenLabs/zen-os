@@ -82,9 +82,8 @@ local function bluetoothctl_devices()
             }, info:find("(00001124-", 1, true) ~= nil or info:find("(00001812-", 1, true) ~= nil)
             devices[#devices + 1] = {
                 id = address, address = address,
-                name = info:match("[\r\n]Alias: ([^\r\n]+)")
-                    or info:match("[\r\n]Name: ([^\r\n]+)")
-                    or (name ~= "" and name or address),
+                name = Bluez.name(address, info:match("[\r\n]Alias: ([^\r\n]+)"),
+                    info:match("[\r\n]Name: ([^\r\n]+)"), name),
                 paired = info:find("Paired: yes", 1, true) ~= nil,
                 connected = info:find("Connected: yes", 1, true) ~= nil,
                 rssi = tonumber(info:match("RSSI: (%-?%d+)")),

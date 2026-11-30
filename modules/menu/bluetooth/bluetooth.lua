@@ -60,6 +60,7 @@ end
 function M.setEnabled(enabled, complete)
     request_serial = request_serial + 1
     local request_id = request_serial
+    logger.info("power request:", "request=", request_id, "requested=", tostring(enabled))
     local UIManager = require("ui/uimanager")
     local Event = require("ui/event")
     changing = true
@@ -126,6 +127,7 @@ function M.toggle(complete)
             b.resolveConflict()
             return false
         end
+        logger.warn("toggle refused: power state unavailable")
         if complete then complete(false, "Bluetooth is unavailable.") end
         return false
     end

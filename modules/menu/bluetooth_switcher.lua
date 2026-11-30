@@ -26,6 +26,7 @@ local function open(on_changed, settings_subpage, plugin)
     local T = require("ffi/util").template
     local _ = require("gettext")
     local plugin_root = require("common/plugin_root")
+    local logger = require("common/zen_logger").new("bluetooth_switcher")
     local more_icon = utils.resolveIcon(plugin_root and plugin_root .. "/icons/",
         "app_menu")
     local backend = Kindle.isSupported(Device) and Kindle
@@ -40,7 +41,7 @@ local function open(on_changed, settings_subpage, plugin)
     local scan_sequence = 0
     local scan_warning
     local operation_error
-    local devices = {}
+    local devices, unnamed = {}, {} -- unnamed: left out of the list
     local menu, render, show_actions, start, offer_mapping, offer_unmapping
     IconItem.installMenuPatch()
 
@@ -69,7 +70,13 @@ local function open(on_changed, settings_subpage, plugin)
             end
             return false
         end
-        devices = list
+        devices, unnamed = {}, {}
+        for _i, device in ipairs(list) do
+            -- Never announced a name and not an input device: a stranger's phone, watch or beacon.
+            local known = device.paired or device.connected or device.hid or device.name ~= device.address
+            local target = known and devices or unnamed
+            target[#target + 1] = device
+        end
         table.sort(devices, function(left, right)
             local left_rank = left.connected and 2 or left.paired and 1 or 0
             local right_rank = right.connected and 2 or right.paired and 1 or 0
@@ -392,6 +399,17 @@ local function open(on_changed, settings_subpage, plugin)
         return true
     end
 
+    -- What a scan found, and all the adapter knows about the devices left out for want of a name.
+    local function log_scan()
+        logger.info("scan result listed=", #devices, "unnamed hidden=", #unnamed)
+        for index = 1, math.min(#unnamed, 10) do
+            local device, props = unnamed[index], {}
+            for key, value in pairs(device.props or {}) do props[#props + 1] = key .. "=" .. tostring(value) end
+            table.sort(props)
+            logger.info("unnamed device address=", device.address, "type=", kind(device) or "?",
+                "rssi=", tostring(device.rssi), "properties=", table.concat(props, " "))
+        end
+    end
     local function scan()
         if closed then return end
         scan_sequence = scan_sequence + 1
@@ -408,7 +426,7 @@ local function open(on_changed, settings_subpage, plugin)
             if closed or sequence ~= scan_sequence then return end
             scanning = false
             if ok then
-                load_devices()
+                if load_devices() then log_scan() end
             else
                 scan_warning = err or _("Bluetooth scan failed.")
                 render()

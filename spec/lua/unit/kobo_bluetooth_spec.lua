@@ -28,6 +28,7 @@ describe("Kobo Bluetooth control", function()
         ZenSpec.replace("device", device)
         ZenSpec.replace("common/zen_logger", {
             new = function() return { info = function() end, warn = function() end } end,
+            now = os.clock,
         })
         ZenSpec.replace("ui/uimanager", {
             scheduleIn = function(_self, delay, callback)
@@ -207,6 +208,45 @@ describe("Kobo Bluetooth control", function()
         assert.are.equal(1, allowed)
         assert.is_false(events[2].data.state)
         assert.is_true(table.concat(commands, "\n"):find("Adapter1.StopDiscovery", 1, true) ~= nil)
+    end)
+
+    it("logs why the power state is unreadable, each command's duration and a failed confirmation", function()
+        local lines = {}
+        local function capture(...)
+            local parts = { ... }
+            for index, part in ipairs(parts) do parts[index] = tostring(part) end
+            lines[#lines + 1] = table.concat(parts, " ")
+        end
+        ZenSpec.replace("common/zen_logger", {
+            new = function() return { info = capture, warn = capture } end, now = os.clock,
+        })
+        local function reload() -- a fresh module: the state is cached for two seconds
+            ZenSpec.unload("modules/menu/bluetooth/kobo_bluetooth")
+            bluetooth = require("modules/menu/bluetooth/kobo_bluetooth")
+        end
+        local function logged(text) return table.concat(lines, "\n"):find(text, 1, true) ~= nil end
+
+        reload()
+        owner, powered = true, "Error org.freedesktop.DBus.Error.UnknownObject"
+        assert.is_nil(bluetooth.getState())
+        assert.is_true(logged("state unreadable reply= boolean Error org.freedesktop.DBus.Error.UnknownObject"))
+
+        reload()
+        owner, powered = false, false
+        local results = {}
+        -- The service takes the command and stays off.
+        execute_stub:revert()
+        execute_stub = stub(os, "execute", function(command)
+            commands[#commands + 1] = command
+            return 0
+        end)
+        package.loaded["ui/uimanager"].scheduleIn = function(_self, _delay, callback) callback() end
+        bluetooth.setEnabled(true, function(ok) results[#results + 1] = ok end)
+        assert.are.same({ false }, results)
+        assert.is_true(logged("starting Bluetooth power sequence wifi_on= false"))
+        assert.is_true(logged("command result operation= mtk-manager-on success= true"))
+        assert.is_true(logged("elapsed_ms= 0"))
+        assert.is_true(logged("power confirmation failed requested= true observed= false"))
     end)
 
     it("remembers an initialized MTK Bluetooth service even when its radio is off", function()

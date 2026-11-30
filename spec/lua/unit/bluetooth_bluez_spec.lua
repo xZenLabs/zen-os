@@ -68,6 +68,23 @@ describe("BlueZ D-Bus helpers", function()
         assert.are.same({ true, true }, { pad.hid, pad.le })
     end)
 
+    it("names a device from what it announced, else its alias, never its own address", function()
+        local address = "C0:11:22:33:44:05"
+        assert.are.equal("Remote", Bluez.name(address, nil, "Remote"))
+        assert.are.equal("Remote", Bluez.name(address, " ", "c0-11-22-33-44-05", "Remote"))
+        assert.are.equal(address, Bluez.name(address, "", "C0-11-22-33-44-05", address))
+        local devices = Bluez.parseDevices(reply(
+            object("/org/bluez/hci0/dev_C0_11_22_33_44_05", {{ "org.bluez.Device1",
+                entry("Address", 'string "C0:11:22:33:44:05"') .. entry("Name", 'string ""')
+                .. entry("Alias", 'string "Reader remote"') .. entry("RSSI", "int16 -70") }}),
+            object("/org/bluez/hci0/dev_C0_11_22_33_44_06", {{ "org.bluez.Device1",
+                entry("Address", 'string "C0:11:22:33:44:06"') .. entry("AddressType", 'string "random"')
+                .. entry("Alias", 'string "C0-11-22-33-44-06"') }})
+        ))
+        assert.are.same({ "Reader remote", "C0:11:22:33:44:06" }, { devices[1].name, devices[2].name })
+        assert.are.equal("random", devices[2].props.AddressType) -- what a scan log has to go on
+    end)
+
     it("builds device actions only for device paths", function()
         local path = Bluez.devicePath("aa:bb:cc:dd:ee:ff")
         assert.are.equal("/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF", path)

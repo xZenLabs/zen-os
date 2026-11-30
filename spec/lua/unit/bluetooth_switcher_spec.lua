@@ -14,6 +14,7 @@ describe("Bluetooth switcher", function()
             "common/ui/zen_settings_titlebar", "common/inline_icon_map", "common/utils",
             "common/plugin_root", "ffi/util", "gettext", "modules/menu/bluetooth_switcher",
             "common/hid_keys", "modules/menu/bluetooth_keys", "modules/settings/zen_settings_page",
+            "common/zen_logger",
         }) do originals[name] = package.loaded[name] or false end
         shown, scheduled, events, changed = {}, {}, {}, 0
         menu, conflict, decline = nil, false, nil
@@ -146,6 +147,37 @@ describe("Bluetooth switcher", function()
         assert.is_true(adapter.closed)
         adapter.scan_done(true)
         assert.are.equal(3, changed)
+    end)
+
+    it("leaves out unpaired devices that never announced a name, and logs what is known of them", function()
+        local lines = {}
+        ZenSpec.replace("common/zen_logger", { new = function()
+            return { info = function(...)
+                local parts = { ... }
+                for index, part in ipairs(parts) do parts[index] = tostring(part) end
+                lines[#lines + 1] = table.concat(parts, " ")
+            end }
+        end })
+        local stranger, remote, bonded = "C0:00:00:00:00:01", "C0:00:00:00:00:02", "C0:00:00:00:00:03"
+        adapter.getDeviceList = function()
+            return {
+                { address = stranger, name = stranger, le = true, rssi = -70,
+                    props = { RSSI = -70, AddressType = "random" } },
+                { address = remote, name = remote, hid = true }, -- an input device is worth pairing unnamed
+                { address = bonded, name = bonded, paired = true },
+                { address = available, name = "Headphones" },
+            }
+        end
+        require("modules/menu/bluetooth_switcher").open()
+        assert.are.same({}, lines) -- only a finished scan is logged
+        adapter.scan_done(true)
+        local listed = {}
+        for _i, row in ipairs(menu.item_table) do listed[#listed + 1] = row.text end
+        assert.are.same({ bonded, remote, "Headphones" }, listed)
+        assert.are.same({
+            "scan result listed= 3 unnamed hidden= 1",
+            "unnamed device address= " .. stranger .. " type= BTLE rssi= -70 properties= AddressType=random RSSI=-70",
+        }, lines)
     end)
 
     it("taps disconnected devices and holds for their actions", function()

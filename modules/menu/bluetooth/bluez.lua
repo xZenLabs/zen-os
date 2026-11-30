@@ -27,6 +27,18 @@ function M.actionCommand(destination, action, path)
     return nil, "Unsupported Bluetooth action."
 end
 
+-- The first candidate that is a name: not blank, and not the address itself, which is BlueZ's alias
+-- for a device that never announced one. The address when there is none.
+function M.name(address, ...)
+    for index = 1, select("#", ...) do
+        local name = select(index, ...)
+        if type(name) == "string" and name:find("%S") and name:gsub("%-", ":"):upper() ~= address:upper() then
+            return name
+        end
+    end
+    return address
+end
+
 -- hid: HID service, input icon, peripheral class (major 5) or HID appearance (category 15).
 -- le: only LE devices have a random address or lack a class; nil when neither property is there.
 function M.classify(props, hid_uuid)
@@ -52,9 +64,9 @@ function M.parseDevices(output)
         local address = (props.Address or path:match("/dev_(.+)$"):gsub("_", ":")):upper()
         local hid, le = M.classify(props, hid_uuid)
         devices[#devices + 1] = {
-            id = path, path = path, address = address, name = props.Name or address,
+            id = path, path = path, address = address, name = M.name(address, props.Name, props.Alias),
             paired = props.Paired, connected = props.Connected, trusted = props.Trusted,
-            rssi = props.RSSI, hid = hid, le = le,
+            rssi = props.RSSI, hid = hid, le = le, props = props, -- props: for the scan log
         }
         path = nil
     end
