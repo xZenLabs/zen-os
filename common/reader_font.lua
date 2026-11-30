@@ -25,15 +25,8 @@ local function get_font_size(ui, fallback_size)
     return size
 end
 
-function M.getInfo(ui, fallback_size)
-    local settings_reader_font
-    if ui and ui.doc_settings and type(ui.doc_settings.readSetting) == "function" then
-        settings_reader_font = ui.doc_settings:readSetting("font_face")
-    end
-    local reader_font = ui and ui.font and ui.font.font_face
-        or settings_reader_font
-        or (ui and ui.document and ui.document.default_font)
-    local reader_font_size = get_font_size(ui, fallback_size)
+--- Font file and collection index behind a CRE family name.
+function M.resolve(reader_font, size)
     local reader_font_file, reader_font_index
 
     if reader_font then
@@ -55,8 +48,19 @@ function M.getInfo(ui, fallback_size)
         source = reader_font_file or reader_font or "cfont",
         index = reader_font_index,
         name = reader_font,
-        size = reader_font_size,
+        size = size,
     }
+end
+
+function M.getInfo(ui, fallback_size)
+    local settings_reader_font
+    if ui and ui.doc_settings and type(ui.doc_settings.readSetting) == "function" then
+        settings_reader_font = ui.doc_settings:readSetting("font_face")
+    end
+    local reader_font = ui and ui.font and ui.font.font_face
+        or settings_reader_font
+        or (ui and ui.document and ui.document.default_font)
+    return M.resolve(reader_font, get_font_size(ui, fallback_size))
 end
 
 function M.getFace(info, size)

@@ -124,6 +124,54 @@ describe("Quickstart embedded color picker", function()
         assert.are.equal(1, closed)
     end)
 
+    it("embeds a page-built widget and steps it with the arrow keys", function()
+        local steps, built = {}, nil
+        local widget = Screen:new{ pages = { {
+            title = "Reading Font", description = "Pick a size",
+            embed = function(opts)
+                built = opts
+                return { paintTo = function() end, free = function() freed = freed + 1 end,
+                    onApply = function() applied = applied + 1 end,
+                    step = function(_self, delta) steps[#steps + 1] = delta end }
+            end,
+        }, { title = "You're All Set", finale = true } } }
+        paint(widget)
+        paint(widget)
+
+        assert.are.equal(widget, built.show_parent)
+        assert.are.equal(widget._L.pad, built.pad)
+        assert.are.equal(600, built.dimen.w)
+        assert.is_true(built.dimen.h < widget._L.dot_y - widget._L.img_y)
+        widget:onQsFocusRight()
+        widget:onQsFocusLeft()
+        assert.are.same({ 1, -1 }, steps)
+        assert.are.equal(1, widget._page_idx)
+
+        widget:onQsNextPage()
+        assert.are.equal(2, widget._page_idx)
+        assert.are.equal(1, applied)
+        assert.are.equal(1, freed)
+        widget:onQsFocusLeft()
+        assert.are.equal(1, widget._page_idx)
+    end)
+
+    it("opens an embedded font family menu with the select key", function()
+        local opened = 0
+        local widget = Screen:new{ pages = { {
+            title = "Reading Font", description = "Pick a font",
+            embed = function()
+                return { paintTo = function() end, free = function() end, onApply = function() end,
+                    family_button = { callback = function() opened = opened + 1 end } }
+            end,
+        }, { title = "You're All Set", finale = true } } }
+        paint(widget)
+
+        widget:onQsConfirm()
+
+        assert.are.equal(1, opened)
+        assert.are.equal(1, widget._page_idx)
+    end)
+
     it("keeps the finale Get Started button closing the quickstart", function()
         local widget = screen()
         widget:onQsNextPage()

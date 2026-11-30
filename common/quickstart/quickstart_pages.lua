@@ -12,6 +12,7 @@ local T = require("ffi/util").template
 local icons = require("common/inline_icon_map")
 local ConfigManager = require("config/manager")
 local CoverUtils = require("common/cover_utils")
+local LibraryFontPath = require("common/library_font_path")
 local paths = require("common/paths")
 local PresetStore = require("config/preset_store")
 local ReaderDefaults = require("common/reader_defaults")
@@ -26,7 +27,8 @@ end
 
 -- Load up to `n` book covers. ReadHistory first, then home-dir scan to fill.
 -- Returns array of { bb, w, h, progress, status } -- caller owns the blitbuffer copies.
-local function loadQuickstartCovers(n)
+-- books (optional) collects { title, authors } of up to `n` indexed books, cover or not.
+local function loadQuickstartCovers(n, books)
     local ok, BIM = pcall(require, "bookinfomanager")
     if not ok or type(BIM) ~= "table" or type(BIM.getBookInfo) ~= "function" then
         return {}
@@ -41,6 +43,9 @@ local function loadQuickstartCovers(n)
         seen[path] = true
         if lfs.attributes(path, "mode") ~= "file" then return end
         local info = BIM:getBookInfo(path, true)
+        if books and #books < n and info and info.title then
+            books[#books + 1] = { title = info.title, authors = (info.authors or ""):gsub("\n", ", ") }
+        end
         if info and info.has_cover and info.cover_bb
                 and info.cover_fetched and not info.ignore_cover then
             local progress, status = nil, nil
@@ -574,6 +579,117 @@ function M.build_accent_page(ctx)
     }
 end
 
+-- books: { title, authors } rows for the preview; filled when the covers are loaded.
+function M.build_ui_font_page(ctx, books)
+    local config = ctx.config
+    return {
+        title = _("Interface Font Size"),
+        description = _("Text size for your library, menus and book details."),
+        embed = function(opts)
+            local cfg = LibraryFontPath.ensureConfig(config)
+            local LibraryFont = require("modules/filebrowser/patches/library_font")
+            local TextWidget = require("ui/widget/textwidget")
+            local VerticalGroup = require("ui/widget/verticalgroup")
+            local gap = require("device").screen:scaleBySize(12)
+            opts.size = { value = cfg.font_size, default = require("config/defaults").library_font.font_size,
+                min = 10, max = 40, step = 1 }
+            opts.preview = function(size, _family, width, height)
+                local rows, used = VerticalGroup:new{ align = "left" }, 0
+                for _i, book in ipairs(#books > 0 and books or {{ title = _("Book Title"), authors = _("Author") }}) do
+                    -- Library list proportions: title 16 and author 13 at the default size of 18.
+                    local row = VerticalGroup:new{ align = "left",
+                        TextWidget:new{ text = book.title, bold = true, max_width = width,
+                            face = LibraryFont.getFace(size * 16 / 18 + 0.5) },
+                        TextWidget:new{ text = book.authors, max_width = width,
+                            face = LibraryFont.getFace(size * 13 / 18 + 0.5) },
+                        require("ui/widget/verticalspan"):new{ width = gap } }
+                    local row_h = row:getSize().h
+                    if used > 0 and used + row_h > height then
+                        row:free()
+                        break
+                    end
+                    rows[#rows + 1] = row
+                    used = used + row_h
+                end
+                return rows
+            end
+            opts.on_apply = function(size)
+                cfg.font_size = size
+                require("modules/settings/sections/interface_settings").saveLibraryFont(config, ctx.plugin)
+            end
+            return require("common/quickstart/font_page"):new(opts)
+        end,
+    }
+end
+
+function M.build_reader_font_page()
+    local ok_cre, CreDocument = pcall(require, "document/credocument")
+    if not ok_cre then return nil end
+    return {
+        title = _("Reading Font"),
+        description = _("Applies to every book, replacing the font each book had saved."),
+        embed = function(opts)
+            local ReaderFont = require("common/reader_font")
+            local zen_family, zen_size = ReaderDefaults.font() -- registers the bundled font before faces are listed
+            local ok_engine, cre = pcall(CreDocument.engineInit, CreDocument)
+            local faces = ok_engine and type(cre) == "table" and cre.getFontFaces and cre.getFontFaces() or {}
+            local sample = require("common/quickstart/book_sample").get()
+            local family = G_reader_settings:readSetting("cre_font") or CreDocument.default_font
+            local size = G_reader_settings:readSetting("copt_font_size")
+                or G_defaults:readSetting("DCREREADER_CONFIG_DEFAULT_FONT_SIZE")
+            local function face(name, face_size)
+                return ReaderFont.getFace(ReaderFont.resolve(name), face_size)
+                    or require("ui/font"):getFace("cfont", face_size)
+            end
+            -- KOReader's preset range on the slider, its fine-tune range for exact values.
+            opts.size = { value = size, default = zen_size, min = 12, max = 44, limit = 255, step = 0.5 }
+            opts.family = #faces > 0 and { value = family, default = zen_family or family, choose = function(anchor, current, set)
+                local items = {}
+                for _i, name in ipairs(faces) do
+                    items[#items + 1] = { text = name, checked = name == current, face = face(name, 24),
+                        callback = function() set(name) end }
+                end
+                require("modules/menu/reader_controls/menus").fontMenu(items, anchor)
+            end } or nil
+            opts.preview = function(font_size, font_family, width, height)
+                return require("ui/widget/textboxwidget"):new{
+                    text = sample, face = face(font_family or family, font_size), width = width, height = height,
+                    justified = true, height_adjust = true, height_overflow_show_ellipsis = true,
+                }
+            end
+            opts.on_apply = function(font_size, font_family)
+                -- Saved as defaults: reader_default_sync makes every book follow them.
+                if font_size ~= size then G_reader_settings:saveSetting("copt_font_size", font_size) end
+                if font_family and font_family ~= family then
+                    G_reader_settings:saveSetting("cre_font", font_family)
+                end
+                size, family = font_size, font_family or family
+            end
+            return require("common/quickstart/font_page"):new(opts)
+        end,
+    }
+end
+
+function M.build_scaling_page(ctx)
+    local config = ctx.config
+    local completed = type(config._meta) == "table" and config._meta.quickstart_completed == true
+    return {
+        title       = _("Scaling"),
+        description = _("Font sizes set by hand can end up too small or too large, most of all on low-DPI screens.") .. "\n\n"
+            .. _("Automatic scaling lets ZenOS size text for your screen. It resets the custom font sizes of Home, book strip controls, widgets and bars. You can still adjust each one afterwards."),
+        choice_type = "radio",
+        choices     = {
+            { id = "auto", text = _("Use automatic scaling and font sizes"), checked = not completed },
+            { id = "keep", text = _("Keep my font sizes"),                   checked = completed },
+        },
+        on_apply = function(sel)
+            if not sel["auto"] or not require("common/auto_font_sizes").apply(config) then return end
+            require("modules/settings/sections/interface_settings").saveLibraryFont(config, ctx.plugin)
+            require("modules/settings/zen_settings_apply").refresh_navbar_on_menu_close()
+        end,
+    }
+end
+
 function M.build_install_pages(ctx)
     local config = ctx.config
     local plugin = ctx.plugin
@@ -839,8 +955,19 @@ function M.build_install_pages(ctx)
         },
     }
 
+    -- Scaling resets the interface size, so its page comes first.
+    local sample_books = {}
+    table.insert(pages, 3, M.build_scaling_page(ctx))
+    table.insert(pages, 4, M.build_ui_font_page(ctx, sample_books))
     local accent_page = M.build_accent_page(ctx)
     if accent_page then table.insert(pages, 3, accent_page) end
+    local reader_font_page = M.build_reader_font_page()
+    for i, page in ipairs(pages) do
+        if reader_font_page and page.title == _("Reader") then
+            table.insert(pages, i + 1, reader_font_page)
+            break
+        end
+    end
 
     -- Insert home folder page before finale if home_dir has not been customized.
     do
@@ -908,7 +1035,7 @@ function M.build_install_pages(ctx)
 
     -- Inject real cover art and rendered icons into preview pages.
     local ok_inject, err_inject = pcall(function()
-        local covers  = loadQuickstartCovers(3)
+        local covers  = loadQuickstartCovers(3, sample_books)
         local Device  = require("device")
         local scr_w   = Device.screen:getWidth()
         local scr_h   = Device.screen:getHeight()

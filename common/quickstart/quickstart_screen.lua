@@ -11,6 +11,8 @@
 -- Interactive pages support a `choices` array for user selection:
 --   { title, description, choice_type = "radio"|"checkbox",
 --     choices = {{ id, text, checked }...}, on_apply = function(sel_set) end }
+-- or build their own widget below the description:
+--   { title, description, embed = function{ show_parent, dimen, pad } -> widget with onApply() }
 
 local InputContainer = require("ui/widget/container/inputcontainer")
 local Blitbuffer     = require("ffi/blitbuffer")
@@ -378,7 +380,7 @@ function QuickstartScreen:paintTo(bb, x, y)
     -- -------------------------------------------------------------------------
     -- Interactive page without image: use full image+desc band for content
     -- -------------------------------------------------------------------------
-    if page.color_picker then
+    if page.color_picker or page.embed then
         local prompt = TextBoxWidget:new{
             text = page.description,
             face = Font:getFace("cfont", 20),
@@ -390,16 +392,18 @@ function QuickstartScreen:paintTo(bb, x, y)
         local picker_y = prompt_y + prompt:getSize().h + L.pad
         prompt:free()
         if not self[1] then
-            self[1] = require("common/ui/color_wheel_widget"):new{
-                embedded = true,
-                show_parent = self,
-                title_text = page.title,
-                hex = page.color_picker.hex,
-                opacity = page.color_picker.opacity,
-                callback = page.color_picker.callback,
-                width = math.min(L.sw - L.pad * 4, Screen:scaleBySize(360)),
-                dimen = Geom:new{ w = L.sw, h = L.dot_y - picker_y - L.pad },
-            }
+            local dimen = Geom:new{ w = L.sw, h = L.dot_y - picker_y - L.pad }
+            self[1] = page.embed and page.embed{ show_parent = self, dimen = dimen, pad = L.pad }
+                or require("common/ui/color_wheel_widget"):new{
+                    embedded = true,
+                    show_parent = self,
+                    title_text = page.title,
+                    hex = page.color_picker.hex,
+                    opacity = page.color_picker.opacity,
+                    callback = page.color_picker.callback,
+                    width = math.min(L.sw - L.pad * 4, Screen:scaleBySize(360)),
+                    dimen = dimen,
+                }
         end
         self[1]:paintTo(bb, x, y + picker_y)
         self._choice_area = nil
@@ -613,19 +617,23 @@ function QuickstartScreen:onQsPrevPage()
     return true
 end
 
--- Right arrow: advance page (same as PgFwd for non-choice pages)
+-- Right arrow: step an embedded slider, else advance page (same as PgFwd for non-choice pages)
 function QuickstartScreen:onQsFocusRight()
     local page = self.pages[self._page_idx] or {}
-    if not page.choices then
+    if self[1] and self[1].step then
+        self[1]:step(1)
+    elseif not page.choices then
         self:_nextPage()
     end
     return true
 end
 
--- Left arrow: go back a page (same as PgBack for non-choice pages)
+-- Left arrow: step an embedded slider, else go back a page (same as PgBack for non-choice pages)
 function QuickstartScreen:onQsFocusLeft()
     local page = self.pages[self._page_idx] or {}
-    if not page.choices then
+    if self[1] and self[1].step then
+        self[1]:step(-1)
+    elseif not page.choices then
         self:_prevPage()
     end
     return true
@@ -653,11 +661,14 @@ function QuickstartScreen:onQsFocusDown()
     return true
 end
 
--- Enter/Press: confirm focused choice, or advance page / activate finale button
+-- Enter/Press: open an embedded font family menu, confirm focused choice, or advance page / activate finale button
 function QuickstartScreen:onQsConfirm()
     local page = self.pages[self._page_idx] or {}
     local fc   = self._focused_choice
-    if page.choices and #page.choices > 0 and fc then
+    local family_button = self[1] and self[1].family_button
+    if family_button then
+        family_button.callback()
+    elseif page.choices and #page.choices > 0 and fc then
         local choice = page.choices[fc]
         if choice then
             local sel = self._selections[self._page_idx] or {}

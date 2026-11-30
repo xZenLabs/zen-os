@@ -215,6 +215,11 @@ function M.build(opts)
                 dimen = Geom:new{ w = cell_width, h = inner_height },
                 glyph,
             }
+            if glyph.text then -- line-box centring leaves glyph icons high
+                content.paintTo = function(_self, bb, x, y)
+                    utils.paintBadgeText(bb, glyph, x + cell_width / 2, y + inner_height / 2)
+                end
+            end
         else
             local label = entry.id == opts.active_id and opts.active_group
                 or labels[label_index]

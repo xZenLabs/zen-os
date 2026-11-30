@@ -1056,6 +1056,38 @@ describe("home strip widget", function()
         assert.same({ 14, 14 }, { search_icon.width, search_icon.height })
     end)
 
+    it("centres the page chevrons on their ink and leaves the search icon to its cell", function()
+        local painted = {}
+        package.loaded["common/utils"].paintBadgeText = function(bb, widget, cx, cy)
+            painted[#painted + 1] = { bb, widget.text, cx, cy }
+        end
+        require("modules/filebrowser/patches/home/widgets/strip_controls").build{
+            width = 600, height = 30,
+            controls = {
+                order = { "page_left", "recent", "search", "page_right" },
+                show_buttons = { page_left = true, recent = true, search = true, page_right = true },
+                labels = {}, custom_buttons = {},
+            },
+        }
+        local icons = require("common/inline_icon_map")
+        local cells = {}
+        for _i, widget in ipairs(created) do
+            local child = widget.kind == "ui/widget/container/centercontainer" and widget[1]
+            if child and (child.kind == "ui/widget/iconwidget" or child.text == icons.arrow_left
+                    or child.text == icons.arrow_right) then
+                cells[#cells + 1] = widget
+                widget:paintTo("bb", 100, 40)
+            end
+        end
+
+        assert.equals(3, #cells)
+        local left, right = cells[1].dimen, cells[3].dimen
+        assert.same({
+            { "bb", icons.arrow_left, 100 + left.w / 2, 40 + left.h / 2 },
+            { "bb", icons.arrow_right, 100 + right.w / 2, 40 + right.h / 2 },
+        }, painted)
+    end)
+
     it("sizes dynamic tabs evenly between compact page controls", function()
         rawset(_G, "__ZEN_UI_PLUGIN", {
             config = { features = { browser_cover_rounded_corners = true } },

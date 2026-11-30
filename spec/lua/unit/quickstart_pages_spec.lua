@@ -3,11 +3,24 @@ describe("Quickstart pages", function()
     local original_settings
     local reader_apply_result
     local color_screen, saved_configs, navbar_refreshes, home_rebuilds
+    local auto_result, auto_configs, font_saves, original_defaults, zen_font
 
     local module_names = {
         "bookinfomanager",
+        "common/auto_font_sizes",
         "common/cover_utils",
         "common/paths",
+        "common/quickstart/book_sample",
+        "common/quickstart/font_page",
+        "common/reader_font",
+        "document/credocument",
+        "modules/filebrowser/patches/library_font",
+        "modules/menu/reader_controls/menus",
+        "modules/settings/sections/interface_settings",
+        "ui/widget/textboxwidget",
+        "ui/widget/textwidget",
+        "ui/widget/verticalgroup",
+        "ui/widget/verticalspan",
         "common/plugin_root",
         "common/quickstart/quickstart_pages",
         "common/reader_defaults",
@@ -42,8 +55,10 @@ describe("Quickstart pages", function()
         })
         ZenSpec.replace("common/plugin_root", "/plugins/zenos.koplugin")
         reader_apply_result = nil
+        zen_font = "Readerly R"
         ZenSpec.replace("common/reader_defaults", {
             apply = function() return reader_apply_result end,
+            font = function() return zen_font, 23 end,
         })
         ZenSpec.replace("common/zen_logger", {
             new = function() return { warn = function() end } end,
@@ -73,8 +88,30 @@ describe("Quickstart pages", function()
             refresh_navbar_on_menu_close = function() navbar_refreshes = navbar_refreshes + 1 end,
             defer_until_settings_close = function(_key, callback) callback() end,
         })
+        auto_result, auto_configs, font_saves = true, {}, {}
+        ZenSpec.replace("common/auto_font_sizes", {
+            apply = function(config)
+                auto_configs[#auto_configs + 1] = config
+                return auto_result
+            end,
+        })
+        ZenSpec.replace("modules/settings/sections/interface_settings", {
+            saveLibraryFont = function(config, plugin) font_saves[#font_saves + 1] = { config, plugin } end,
+        })
+        ZenSpec.replace("common/quickstart/font_page", { new = function(_self, opts) return opts end })
+        ZenSpec.replace("common/quickstart/book_sample", { get = function() return "Sample prose" end })
+        ZenSpec.replace("common/reader_font", {
+            resolve = function(name) return { name = name } end,
+            getFace = function(info, size) return { orig_font = info.name, size = size } end,
+        })
+        ZenSpec.replace("document/credocument", {
+            default_font = "Noto Serif",
+            engineInit = function() return { getFontFaces = function() return { "Bitter", "Noto Serif" } end } end,
+        })
         ZenSpec.unload("common/quickstart/quickstart_pages")
         _G.G_reader_settings = ZenSpec.memorySettings()
+        original_defaults = rawget(_G, "G_defaults")
+        _G.G_defaults = { readSetting = function() return 22 end }
     end)
 
     after_each(function()
@@ -82,6 +119,7 @@ describe("Quickstart pages", function()
             package.loaded[name] = original_modules[name]
         end
         _G.G_reader_settings = original_settings
+        _G.G_defaults = original_defaults
     end)
 
     local function install_page(title, completed, pending)
@@ -191,6 +229,140 @@ describe("Quickstart pages", function()
         local pages = install_pages()
         assert.are.equal("Library View", pages[2].title)
         assert.are.equal("Accent color", pages[3].title)
+    end)
+
+    it("asks about scaling before the interface font size and the reading font after Reader", function()
+        local titles = {}
+        for i, page in ipairs(install_pages()) do titles[page.title] = i end
+
+        assert.are.equal(3, titles["Scaling"])
+        assert.are.equal(4, titles["Interface Font Size"])
+        assert.are.equal(titles["Reader"] + 1, titles["Reading Font"])
+    end)
+
+    it("skips the reading font page without the book engine", function()
+        package.loaded["document/credocument"] = nil
+        package.preload["document/credocument"] = function() error("no engine") end
+        local page = install_page("Reading Font", false)
+        package.preload["document/credocument"] = nil
+
+        assert.is_nil(page)
+    end)
+
+    it("offers automatic scaling first and keeps font sizes when setup is rerun", function()
+        local choices = install_page("Scaling", false).choices
+        assert.are.same({ "auto", true }, { choices[1].id, choices[1].checked })
+        assert.is_false(choices[2].checked)
+
+        choices = install_page("Scaling", true).choices
+        assert.is_false(choices[1].checked)
+        assert.are.same({ "keep", true }, { choices[2].id, choices[2].checked })
+    end)
+
+    it("resets font sizes and refreshes the interface only when automatic scaling changes them", function()
+        local page, config = install_page("Scaling", true)
+        page.on_apply({ keep = true })
+        assert.are.equal(0, #auto_configs)
+
+        auto_result = false
+        page.on_apply({ auto = true })
+        assert.are.same({ config }, auto_configs)
+        assert.are.equal(0, #font_saves)
+        assert.are.equal(0, navbar_refreshes)
+
+        auto_result = true
+        page.on_apply({ auto = true })
+        assert.are.equal(config, font_saves[1][1])
+        assert.are.equal(1, navbar_refreshes)
+    end)
+
+    it("previews and saves the interface font size", function()
+        local faces = {}
+        package.loaded["device"].screen.scaleBySize = function(_self, value) return value end
+        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+            getFace = function(size) faces[#faces + 1] = size; return size end,
+        })
+        local Widget = { new = function(_self, values) return values end }
+        local Group = { new = function(_self, values)
+            values.getSize = function() return { h = 60 } end
+            values.free = function() end
+            return values
+        end }
+        ZenSpec.replace("ui/widget/textwidget", Widget)
+        ZenSpec.replace("ui/widget/verticalspan", Widget)
+        ZenSpec.replace("ui/widget/verticalgroup", Group)
+        local page, config = install_page("Interface Font Size", false)
+        config.library_font = { font_face = "default", font_size = 21 }
+
+        local opts = page.embed({ pad = 10 })
+        assert.are.same({ value = 21, default = 18, min = 10, max = 40, step = 1 }, opts.size)
+        assert.is_nil(opts.family)
+        local rows = opts.preview(18, nil, 300, 200)
+        assert.are.equal(1, #rows)
+        assert.are.equal("Book Title", rows[1][1].text)
+        assert.are.equal(300, rows[1][1].max_width)
+        assert.are.same({ 16.5, 13.5 }, faces)
+
+        opts.on_apply(26)
+        assert.are.equal(26, config.library_font.font_size)
+        assert.are.equal(config, font_saves[1][1])
+    end)
+
+    it("saves a changed reading font as the default for every book", function()
+        local saved, menu = {}, nil
+        local save = G_reader_settings.saveSetting
+        G_reader_settings.saveSetting = function(self, key, value)
+            saved[#saved + 1] = key
+            return save(self, key, value)
+        end
+        ZenSpec.replace("modules/menu/reader_controls/menus", {
+            fontMenu = function(items, anchor) menu = { items = items, anchor = anchor } end,
+        })
+        ZenSpec.replace("ui/widget/textboxwidget", { new = function(_self, values) return values end })
+        local opts = install_page("Reading Font", false).embed({ pad = 10 })
+
+        -- Reset goes to Zen's reading font, whatever the saved one is.
+        assert.are.same({ value = 22, default = 23, min = 12, max = 44, limit = 255, step = 0.5 }, opts.size)
+        assert.are.same({ "Noto Serif", "Readerly R" }, { opts.family.value, opts.family.default })
+        local preview = opts.preview(30, "Bitter", 400, 300)
+        assert.are.equal("Sample prose", preview.text)
+        assert.are.same({ orig_font = "Bitter", size = 30 }, preview.face)
+        assert.are.same({ 400, 300 }, { preview.width, preview.height })
+
+        local picked
+        opts.family.choose("anchor", "Noto Serif", function(name) picked = name end)
+        assert.are.equal("anchor", menu.anchor)
+        assert.are.same({ "Bitter", "Noto Serif" }, { menu.items[1].text, menu.items[2].text })
+        assert.is_false(menu.items[1].checked)
+        assert.is_true(menu.items[2].checked)
+        assert.are.same({ orig_font = "Bitter", size = 24 }, menu.items[1].face)
+        menu.items[1].callback()
+        assert.are.equal("Bitter", picked)
+
+        opts.on_apply(22, "Bitter")
+        assert.are.same({ "cre_font" }, saved)
+        opts.on_apply(25.5, "Bitter")
+        assert.are.same({ "cre_font", "copt_font_size" }, saved)
+        assert.are.equal(25.5, G_reader_settings:readSetting("copt_font_size"))
+        assert.are.equal("Bitter", G_reader_settings:readSetting("cre_font"))
+    end)
+
+    it("resets to the saved family where Zen's reading font does not cover the language", function()
+        zen_font = nil
+        G_reader_settings:saveSetting("cre_font", "Bitter")
+        local opts = install_page("Reading Font", false).embed({ pad = 10 })
+
+        assert.are.same({ "Bitter", "Bitter" }, { opts.family.value, opts.family.default })
+        assert.are.equal(23, opts.size.default)
+    end)
+
+    it("starts the reading font page from the saved defaults", function()
+        G_reader_settings:saveSetting("copt_font_size", 23)
+        G_reader_settings:saveSetting("cre_font", "Readerly R")
+        local opts = install_page("Reading Font", false).embed({ pad = 10 })
+
+        assert.are.equal(23, opts.size.value)
+        assert.are.equal("Readerly R", opts.family.value)
     end)
 
     it("does not add accent setup after updates on monochrome or color screens", function()

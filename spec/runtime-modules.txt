@@ -1,4 +1,5 @@
 common/arrange_state.lua|unit
+common/auto_font_sizes.lua|unit
 common/archive_actions.lua|unit
 common/battery_stats.lua|unit
 common/author_sort.lua|unit
@@ -56,6 +57,8 @@ common/reader_font.lua|unit
 common/reader_status_bar.lua|unit
 common/reader_themes.lua|unit
 common/restart.lua|unit
+common/quickstart/book_sample.lua|unit
+common/quickstart/font_page.lua|unit
 common/quickstart/quickstart_pages.lua|unit
 common/quickstart/quickstart_screen.lua|unit
 common/quickstart/menu_coachmark.lua|unit

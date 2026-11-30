@@ -288,6 +288,36 @@ describe("Reader defaults", function()
         assert.is_nil(active_preset)
     end)
 
+    it("names Zen's reading font only for languages its bundled fonts cover", function()
+        _G.G_reader_settings = ZenSpec.memorySettings()
+        assert.are.same({ "Readerly R", 23 }, { require("common/reader_defaults").font() })
+
+        _G.G_reader_settings = ZenSpec.memorySettings({ language = "ru_RU" })
+        assert.are.same({ nil, 23 }, { require("common/reader_defaults").font() })
+    end)
+
+    it("opens the deferred book in the font saved after the preset", function()
+        _G.G_reader_settings = ZenSpec.memorySettings({ cre_font = "Bitter", copt_font_size = 27.5 })
+        local calls = {}
+        local reader = {
+            document = {
+                configurable = {},
+                setFontFace = function(_self, face) calls.face = face end,
+                setFontSize = function(_self, size) calls.size = size end,
+            },
+            font = {},
+            rolling = {},
+        }
+
+        assert.is_true(require("common/reader_defaults").applyDeferredToReader(reader))
+
+        assert.are.equal("Bitter", reader.font.font_face)
+        assert.are.equal("Bitter", calls.face)
+        assert.are.equal(27.5, reader.document.configurable.font_size)
+        assert.are.equal(27.5, calls.size)
+        assert.are.equal(110, reader.document.configurable.line_spacing)
+    end)
+
     it("updates the active reflowable book and loads the Chapter Time preset", function()
         local document_calls = {}
         local loaded_preset
