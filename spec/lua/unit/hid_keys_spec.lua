@@ -53,10 +53,11 @@ describe("HID button mappings", function()
         for name, module in pairs(originals) do package.loaded[name] = module or nil end
     end)
 
-    it("captures one press, swallows its release, and ignores synthetic and touch codes", function()
+    it("captures one press, swallows its release, and ignores synthetic, battery and touch codes", function()
         local captured = {}
         Keys.capture(function(code) captured[#captured + 1] = code end)
         assert.are.equal(10040, press(10040))
+        assert.are.equal(236, press(236)) -- the device's own KEY_BATTERY
         assert.are.equal(330, press(330))
         assert.are.equal(0, press(304))
         assert.are.equal(0, press(304, 0))
@@ -193,6 +194,45 @@ describe("HID button mappings", function()
         end })
         for _i, node in ipairs({ "event1", "event2", "event3", "event4" }) do Keys.onInsert("/dev/input/" .. node) end
         assert.are.same({ "/dev/input/event2", "/dev/input/event3" }, opens)
+    end)
+
+    it("limits a node to its keys, and skips one whose axes cannot be masked", function()
+        local input, masked, closed, caps = require("device").input, {}, {}, "30027" -- a gamepad's sticks
+        input.opened_devices = {}
+        input.open = function(_self, path) input.opened_devices[path] = 13 end
+        input.close = function(_self, path)
+            closed[#closed + 1] = path
+            input.opened_devices[path] = nil
+        end
+        ZenSpec.replace("ffi/util", { realpath = function(path)
+            return "/sys/devices/virtual/misc/uhid/0005:057E:2009.0007/input/input8/" .. path:match("event%d+$")
+        end })
+        local real_open = io.open
+        local open_stub = stub(io, "open", function(path, ...)
+            local value = path:find("/capabilities/abs$") and caps
+                or path:find("/device/uniq$") and "aa:bb:cc:dd:ee:ff"
+            if value then return { read = function() return value end, close = function() end } end
+            return real_open(path, ...)
+        end)
+        finally(function() open_stub:revert() end)
+        assert.is_false(Keys._keysOnly(-1)) -- the real call: a refused ioctl is no mask
+
+        Keys._keysOnly = function(fd)
+            masked[#masked + 1] = fd
+            return true
+        end
+        Keys.onInsert("/dev/input/event2")
+        assert.are.same({ 13 }, masked)
+        assert.is_true(Keys.connected("AA:BB:CC:DD:EE:FF"))
+
+        Keys._keysOnly = function() return false end -- a kernel without event masks
+        Keys.onInsert("/dev/input/event2")
+        assert.are.same({ "/dev/input/event2", "/dev/input/event2" }, closed) -- the stale fd, then the new one
+        assert.is_false(Keys.connected("AA:BB:CC:DD:EE:FF"))
+
+        caps = "3001c" -- no X/Y axis: nothing KOReader would take for a touch
+        Keys.onInsert("/dev/input/event2")
+        assert.is_true(Keys.connected("AA:BB:CC:DD:EE:FF"))
     end)
 
     it("applies every mapping where input arrives without a device", function()

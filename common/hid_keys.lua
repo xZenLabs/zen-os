@@ -37,11 +37,13 @@ for _k, presets in pairs(M.COMMON) do
     presets[#presets + 1] = { "full_refresh", true, _("Full screen refresh") }
 end
 local EV_KEY = 1
+local EVIOCSMASK = 0x40104593 -- _IOW('E', 0x93, struct input_mask), Linux 4.4
 local RESCAN_GAPS = { 2, 3, 7 } -- seconds; a link after power-on can take the whole reconnect window
 local paths, addresses = {}, {} -- open HID nodes, oldest first; path -> address candidates, sysfs device
 local active = {} -- code -> binding; the newest connected device wins a clash
 local key_codes = {}
 local capture, capture_timer, swallow, rescan_timer
+local key_mask -- struct input_mask and its bitmap, kept referenced for the ioctl
 
 local function config()
     local Manager = require("config/manager")
@@ -187,9 +189,10 @@ function M.assign(address, binding, screen, field, value)
     end
 end
 
--- Synthetic device events and touch/stylus tool buttons are never remote buttons.
+-- Synthetic device events, the device's own battery reports (236) and touch/stylus tool buttons
+-- are never remote buttons.
 local function ignored(code)
-    return code == 0 or code >= 10000 or (code >= 320 and code <= 335)
+    return code == 0 or code == 236 or code >= 10000 or (code >= 320 and code <= 335)
 end
 
 -- Code 0 maps to nothing in event_map, so a neutralised event is dropped.
@@ -278,6 +281,26 @@ local function hid_device(path)
     end
 end
 
+local function attribute(node, name)
+    local file = io.open("/sys/class/input/" .. node .. "/device/" .. name)
+    local value = file and file:read("*l") or ""
+    if file then file:close() end
+    return value
+end
+
+-- Limits a node to its key events. KOReader reads any X/Y axis as a touch position, so a gamepad's
+-- sticks would break the touchscreen; masked, the kernel drops them before they wake us.
+function M._keysOnly(fd)
+    local ffi = require("ffi")
+    if not key_mask then
+        pcall(ffi.cdef, "int ioctl(int, unsigned long, ...);")
+        local types = ffi.new("uint32_t[1]", 3) -- EV_SYN, EV_KEY
+        key_mask = { ffi.new("struct { uint32_t type, codes_size; uint64_t codes_ptr; }[1]",
+            { { 0, ffi.sizeof(types), ffi.cast("uintptr_t", types) } }), types } -- type 0: event types
+    end
+    return ffi.C.ioctl(fd, EVIOCSMASK, key_mask[1]) == 0
+end
+
 -- KOReader only opens keyboards itself; a remote's node is opened here.
 -- The uevent beats udev creating the node, so a failed open is retried briefly.
 function M.onInsert(path, attempt)
@@ -296,11 +319,17 @@ function M.onInsert(path, attempt)
         end
         return
     end
-    local file = io.open("/sys/class/input/" .. node .. "/device/uniq")
-    local uniq = file and (file:read("*l") or ""):upper() or ""
-    if file then file:close() end
-    logger.info("opened", path)
-    M._connect(path, uniq, sysfs)
+    local fd = (input.opened_devices or {})[path]
+    local masked = fd ~= nil and M._keysOnly(fd)
+    -- No mask on this kernel: a node with ABS_X or ABS_Y, its axis bitmap's lowest bits, stays closed.
+    if fd and not masked and tonumber(attribute(node, "capabilities/abs"):match("%x$") or "0", 16) % 4 > 0 then
+        pcall(input.close, input, path)
+        forget(path)
+        logger.warn("skipped", path, "its axes cannot be masked on this kernel")
+        return M.refresh()
+    end
+    logger.info("opened", path, masked and "keys only" or "unmasked")
+    M._connect(path, attribute(node, "uniq"):upper(), sysfs)
 end
 
 -- Whether an open HID node belongs to this address: proof of HID where the stack hides the class.
