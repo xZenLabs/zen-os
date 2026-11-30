@@ -28,7 +28,7 @@ msgstr "%1 %2 %3"
 #. Context: add(with_covers({ title = _("Biggest day"), icon = icon("lightning"), stat = fmt_time(best.duration), stat_label = ts and T(_("%1 %2, %3 pages"), month_name(ts), os.date("*t", ts).day, best.pages) or T(_("%1 pages"), best.pages),
 #: reading_wrapped.lua:410
 msgid "%1 %2, %3 pages"
-msgstr "Stránky %1 %2, %3"
+msgstr "%2. %1, %3 str."
 
 #. Type: format
 #. Context: Text s proměnnými hodnotami v editoru metadat knih. Text s proměnnými hodnotami v prohlížeči online katalogů knih.
@@ -40,7 +40,7 @@ msgstr "%1 (%2)"
 #. Context: { 13, { _("%1 books this year. Textbook consistency."), _("%1 books a year keeps the algorithm away.") } }, { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 b...
 #: reading_wrapped.lua:96
 msgid "%1 and counting. Your ereader is well used."
-msgstr "%1 a počítám. Vaše čtečka elektronických knih je dobře použitelná."
+msgstr "%1 a číslo stále roste. Vaše čtečka rozhodně nezahálí."
 
 #. Type: format
 #. Context: local tag, who = nil, b.author if b.omni_all then tag = T(_("%1 books"), b.omni_all) elseif b.omni_k then tag, who = T(_("Book %1 of %2"), b.omni_k, b.omni_n), b.omni_name end
@@ -52,43 +52,43 @@ msgstr "%1 knihy"
 #. Context: { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A strong stack.") } }, { 13, { _("%1 books this year. Textbook consistency."), _("%1 books a year keeps the algorithm away.") } }, { 26, { _("...
 #: reading_wrapped.lua:95
 msgid "%1 books a year keeps the algorithm away."
-msgstr "%1 knih ročně drží algoritmus dál."
+msgstr "%1 knih ročně drží algoritmus od těla."
 
 #. Type: message
 #. Context: { 51, { _("%1 books. Who needs weekends?"), _("Your ereader called. It wants a raise.") } }, { 101, { _("%1 books in one year. Do you… sleep?"), _("At this pace, publishers should be scared of you.") } }, { math.huge, { _("%1 books. We c...
 #: reading_wrapped.lua:98
 msgid "%1 books in one year. Do you… sleep?"
-msgstr "%1 knihy za jeden rok. Spíš…?"
+msgstr "%1 knih za jeden rok. Vy… spíte?"
 
 #. Type: format
 #. Context: add(with_covers({ icon = icon("bookshelf"), stat = data.books == 1 and _("1 book read") or T(_("%1 books read"), data.books), description = T(pick(BOOK_QUIPS, data.books), data.books) }, data.top_books))
 #: reading_wrapped.lua:328
 msgid "%1 books read"
-msgstr "%1 přečtené knihy"
+msgstr "Přečtené knihy: %1"
 
 #. Type: format
 #. Context: add(with_covers({ title = _("Most books by one author"), icon = icon("library_shelves"), stat = prolific.name, stat_label = T(_("%1 books this year"), prolific.books), description = T(pick(PROLIFIC_QUIPS, prolific.books), prolific.name,...
 #: reading_wrapped.lua:378
 msgid "%1 books this year"
-msgstr "%1 knihy letos"
+msgstr "Knihy letos: %1"
 
 #. Type: message
 #. Context: { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A strong stack.") } }, { 13, { _("%1 books this year. Textbook consistency."), _("%1 books a year keeps the algorithm away.") } }, { 26, { _("...
 #: reading_wrapped.lua:95
 msgid "%1 books this year. Textbook consistency."
-msgstr "%1 knihy letos. Konzistence učebnic."
+msgstr "%1 knih letos. Pravidelnost jako z učebnice."
 
 #. Type: message
 #. Context: { 101, { _("%1 books in one year. Do you… sleep?"), _("At this pace, publishers should be scared of you.") } }, { math.huge, { _("%1 books. We checked twice."), _("You are no longer reading books. You are consuming them.") } }, }
 #: reading_wrapped.lua:99
 msgid "%1 books. We checked twice."
-msgstr "%1 knihy. Zkontrolovali jsme to dvakrát."
+msgstr "%1 knih. Zkontrolovali jsme to dvakrát."
 
 #. Type: message
 #. Context: { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 books. Who needs weekends?"), _("Your ereader called. It wants a raise.") } }, { 101, { _("%1 books in one ye...
 #: reading_wrapped.lua:97
 msgid "%1 books. Who needs weekends?"
-msgstr "%1 knihy. Kdo potřebuje víkendy?"
+msgstr "%1 knih. Kdo potřebuje víkendy?"
 
 #. Type: setting
 #. Context: local function days(seconds) if seconds >= 2 * DAY then return T(_("%1 d"), math.floor(seconds / DAY + 0.5)) end return duration(seconds)
@@ -112,19 +112,19 @@ msgstr "%1 před dny"
 #. Context: local STREAK_QUIPS = { -- days; %1 days { 7, { _("%1 days in a row. Your book started expecting you.") } }, { 21, { _("%1 days straight. Your gym membership is jealous.") } },
 #: reading_wrapped.lua:144
 msgid "%1 days in a row. Your book started expecting you."
-msgstr "%1 dny po sobě. Tvoje kniha tě začala očekávat."
+msgstr "Dní v řadě: %1. Vaše kniha už vás začala čekat."
 
 #. Type: message
 #. Context: { 7, { _("%1 days in a row. Your book started expecting you.") } }, { 21, { _("%1 days straight. Your gym membership is jealous.") } }, { 60, { _("%1 days without a miss. A certain green owl would be proud.") } },
 #: reading_wrapped.lua:145
 msgid "%1 days straight. Your gym membership is jealous."
-msgstr "%1 celé dny. Vaše členství v posilovně vám závidí."
+msgstr "%1 dní v kuse. Vaše permanentka do posilovny žárlí."
 
 #. Type: message
 #. Context: { 21, { _("%1 days straight. Your gym membership is jealous.") } }, { 60, { _("%1 days without a miss. A certain green owl would be proud.") } }, { math.huge, { _("It's no longer a streak. It's a personality trait."), _("Even your charge...
 #: reading_wrapped.lua:146
 msgid "%1 days without a miss. A certain green owl would be proud."
-msgstr "%1 dny bez minu. Jistá zelená sova by na to byla pyšná."
+msgstr "%1 dní bez jediného vynechání. Jistá zelená sova by byla pyšná."
 
 #. Type: format
 #. Context: Text s proměnnými hodnotami v kontextové nabídce knih a složek.
@@ -154,19 +154,19 @@ msgstr "%1 h %2 min"
 #. Context: stat_label = noted.annotations == 1 and _("1 highlight or note") or T(_("%1 highlights and notes"), noted.annotations), description = pick(ANNOTATION_QUIPS, noted.annotations) }, { noted }, 1))
 #: reading_wrapped.lua:394
 msgid "%1 highlights and notes"
-msgstr "%1 hlavní body a poznámky"
+msgstr "Zvýraznění a poznámky: %1"
 
 #. Type: message
 #. Context: { 20, { _("A long weekend's worth of reading. Not bad at all."), _("That's a full binge-watch session, but with better dialogue.") } }, { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead...
 #: reading_wrapped.lua:77
 msgid "%1 hours lost in other worlds. Worth every one."
-msgstr "%1 Hodiny ztracené v jiných světech. Každá z nich stojí za to."
+msgstr "%1 hodin ztracených v jiných světech. Každá stála za to."
 
 #. Type: message
 #. Context: local AUTHOR_QUIPS = { -- percent of the year's reading time; %1 author, %2 percent { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a...
 #: reading_wrapped.lua:115
 msgid "%1 made the shortlist. Fancy."
-msgstr "%1 se dostal do užšího výběru. Paráda."
+msgstr "%1 je v užším výběru. Nóbl."
 
 #. Type: setting
 #. Context: if h > 0 then return T(_("%1 h %2 min"), h, m) end return T(_("%1 min"), m) end
@@ -214,25 +214,25 @@ msgstr "%1 stránek"
 #. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
 #: reading_wrapped.lua:354
 msgid "%1 pages turned"
-msgstr "%1 otočené stránky"
+msgstr "Otočené stránky: %1"
 
 #. Type: format
 #. Context: add(with_covers({ title = _("Best month"), icon = icon("calendar"), stat = name, stat_label = T(_("%1 pages, %2"), month.pages, fmt_time(month.duration)), description = T(any(MONTH_QUIPS), name) }, function()
 #: reading_wrapped.lua:423
 msgid "%1 pages, %2"
-msgstr "%1 stránky, %2"
+msgstr "%1 str., %2"
 
 #. Type: message
 #. Context: { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.huge, { _("%1 pages. The paper industry sends its regards."), _("%1 pages. Some people run marathons. You read them."...
 #: reading_wrapped.lua:89
 msgid "%1 pages. Some people run marathons. You read them."
-msgstr "Stránky %1. Někteří lidé běhají maratony. Čtete si je."
+msgstr "%1 stránek. Někdo maratony běhá. Vy je čtete."
 
 #. Type: message
 #. Context: { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.huge, { _("%1 pages. The paper industry sends its regards."), _("%1 pages. Some people run marathons. You read them."...
 #: reading_wrapped.lua:89
 msgid "%1 pages. The paper industry sends its regards."
-msgstr "%1 stránky. Papírenský průmysl vysílá pozdravy."
+msgstr "%1 stránek. Papírenský průmysl posílá pozdravy."
 
 #. Type: message
 #. Context: Zpráva v editoru metadat knih.
@@ -256,13 +256,13 @@ msgstr "%1 čtení"
 #. Context: { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1...
 #: reading_wrapped.lua:116
 msgid "%1 took a solid slice of your year."
-msgstr "%1 si z tebe vzal pořádný kus roku."
+msgstr "%1 zabírá pořádný kus vašeho roku."
 
 #. Type: message
 #. Context: _("Nobody saw you in %1. The books did."), _("%1 understood the assignment."), _("Whatever else happened in %1, you read through it."),
 #: reading_wrapped.lua:158
 msgid "%1 understood the assignment."
-msgstr "%1 pochopil/a zadání."
+msgstr "%1: zadání splněno na jedničku."
 
 #. Type: format
 #. Context: Text s proměnnými hodnotami v editoru metadat knih.
@@ -292,7 +292,7 @@ msgstr "%1, %2 %3"
 #. Context: if data.longest_streak >= 2 then add(with_covers({ icon = icon("flame"), stat = T(_("%1-day streak"), data.longest_streak), description = T(pick(STREAK_QUIPS, data.longest_streak), data.longest_streak) }, function()
 #: reading_wrapped.lua:399
 msgid "%1-day streak"
-msgstr "%1-denní série"
+msgstr "%1denní série"
 
 #. Type: unit
 #. Context: Jednotka množství nebo času při zobrazení času čtení ve stavovém řádku čtečky.
@@ -316,19 +316,19 @@ msgstr "%1m"
 #. Context: { 3, { _("Two by %1. Once is curiosity. Twice is a pattern."), _("Came back for seconds. Fair.") } }, { 5, { _("Starting a collection, are we?"), _("%2 books in. You're committed now.") } }, { 10, { _("You're working through %1's backlis...
 #: reading_wrapped.lua:124
 msgid "%2 books in. You're committed now."
-msgstr "%2 knihy v. Teď jste zavázáni."
+msgstr "%2 knihy za vámi. Teď už není cesty zpět."
 
 #. Type: message
 #. Context: { 10, { _("You're working through %1's backlist like it's a quest."), _("Their publisher should send you a card.") } }, { math.huge, { _("%2 books. You're not a reader of %1. You're an archive."), _("At this point %1 should name a charac...
 #: reading_wrapped.lua:126
 msgid "%2 books. You're not a reader of %1. You're an archive."
-msgstr "Knihy %2. Nejste čtenářem %1. Jste archiv."
+msgstr "%2 knih. %1 ve vás nemá čtenáře, ale archiv."
 
 #. Type: message
 #. Context: { 500, { _("%2 solid days of reading. Sleep is for people with fewer books."), _("At this point the library owes you a key.") } }, { math.huge, { _("%2 days, non-stop, nose in a book. Legendary."), _("You didn't read this year. You lived...
 #: reading_wrapped.lua:81
 msgid "%2 days, non-stop, nose in a book. Legendary."
-msgstr "%2 dny, bez zastavení, nos v knize. Legendární."
+msgstr "%2 dní v kuse s nosem v knize. Legendární."
 
 #. Type: message
 #. Context: { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead of doom-scrolled.") } }, { 100, { _("%2 full days of your life, spent entirely on purpose."), _("Your screen time report would be jealo...
@@ -340,25 +340,25 @@ msgstr "%2 celé dny vašeho života, strávené zcela záměrně."
 #. Context: { 250, { _("You could have watched every Lord of the Rings extended cut… %3 times. You chose books."), _("That's a transatlantic flight. %4 of them. Round trip.") } }, { 500, { _("%2 solid days of reading. Sleep is for people with fewer...
 #: reading_wrapped.lua:80
 msgid "%2 solid days of reading. Sleep is for people with fewer books."
-msgstr "%2 Dny plné čtení. Spánek je pro lidi s menším počtem knih."
+msgstr "%2 celých dní čtení. Spánek je pro lidi s menším počtem knih."
 
 #. Type: message
 #. Context: { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1. Flattering, honestly."), _("You and %1: it's practically a book club of two.") } },...
 #: reading_wrapped.lua:117
 msgid "%2% of your reading year belonged to %1. Flattering, honestly."
-msgstr "%2% vašeho čtenářského roku patřil %1. Upřímně řečeno, lichotivé."
+msgstr "%2 % vašeho čtenářského roku, to je %1. Upřímně, lichotivé."
 
 #. Type: message
 #. Context: { 50, { _("%2% of your reading year belonged to %1. Flattering, honestly."), _("You and %1: it's practically a book club of two.") } }, { 75, { _("%2% of your reading year. Should we tell %1?"), _("At this point you're less a reader, mor...
 #: reading_wrapped.lua:118
 msgid "%2% of your reading year. Should we tell %1?"
-msgstr "%2% vašeho čtenářského roku. Měli bychom to říct %1?"
+msgstr "%2 % vašeho čtenářského roku. Má se to %1 dozvědět?"
 
 #. Type: message
 #. Context: { 75, { _("%2% of your reading year. Should we tell %1?"), _("At this point you're less a reader, more a devoted fan.") } }, { math.huge, { _("%2% of your year had one author. Their name is %1."), _("You didn't read %1. You moved in.") }...
 #: reading_wrapped.lua:119
 msgid "%2% of your year had one author. Their name is %1."
-msgstr "%2% z vašeho roku měl jednoho autora. Jmenuje se %1."
+msgstr "%2 % vašeho roku mělo jediného autora. Jmenuje se %1."
 
 #. Type: status
 #. Context: Zpráva o stavu v knihovně knih.
@@ -628,7 +628,7 @@ msgstr "Pro ZenPM bylo přidáno spouštěcí tlačítko."
 #. Context: { 5, { _("A quiet year. The books are patient."), _("Short and sweet. Every page still counts."), _("Warm-up lap. Next year we sprint.") } }, { 20, { _("A long weekend's worth of reading. Not bad at all."), _("That's a full binge-watch s...
 #: reading_wrapped.lua:76
 msgid "A long weekend's worth of reading. Not bad at all."
-msgstr "Prodloužený víkend na čtení. Vůbec ne špatné."
+msgstr "Čtení na celý prodloužený víkend. To vůbec není špatné."
 
 #. Type: message
 #. Context: Zpráva v editoru metadat knih.
@@ -670,13 +670,13 @@ msgstr "Krátké shrnutí, co se nepovedlo"
 #. Context: { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house.") } }, { 5000, { _("Thousands of pages. Your thumb deserves a medal."), _("A small library's worth of page turns.") } }, { 10000, {...
 #: reading_wrapped.lua:87
 msgid "A small library's worth of page turns."
-msgstr "Malá knihovna, která by stála za otáčení stránek."
+msgstr "Tolik otočených stránek, kolik má malá knihovna."
 
 #. Type: message
 #. Context: { 2, { _("One book. Chosen carefully, loved completely."), _("Quality over quantity. Very dignified.") } }, { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A strong stack.") } }, { 13, { _("...
 #: reading_wrapped.lua:94
 msgid "A small stack. A strong stack."
-msgstr "Malý stack. Silný stack."
+msgstr "Malá hromádka. Silná hromádka."
 
 #. Type: message
 #. Context: local PAGE_QUIPS = { -- %1 pages { 500, { _("A solid start. Every page is a small win."), _("Pages add up. So does the habit.") } }, { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house...
@@ -904,7 +904,7 @@ msgstr "Všechna slova"
 #. Context: } local ALL_DAY = { label = _("All-day reader"), icon = "timer", range = _("spread across the day"), quips = { _("Any time is reading time. Any place is a library."), _("No schedule. Just books, whenever.") } }
 #: reading_wrapped.lua:178
 msgid "All-day reader"
-msgstr "Celodenní čtečka"
+msgstr "Celodenní čtenář"
 
 #. Type: setting
 #. Context: Název nastavení v nastavení vzhledu a chování knihovny.
@@ -1114,7 +1114,7 @@ msgstr "V tomto tempu by se vás vydavatelé měli bát."
 #. Context: { 10, { _("You're working through %1's backlist like it's a quest."), _("Their publisher should send you a card.") } }, { math.huge, { _("%2 books. You're not a reader of %1. You're an archive."), _("At this point %1 should name a charac...
 #: reading_wrapped.lua:126
 msgid "At this point %1 should name a character after you."
-msgstr "V tomto okamžiku by %1 měl pojmenovat postavu po vás."
+msgstr "V téhle fázi už po vás %1 musí pojmenovat postavu."
 
 #. Type: message
 #. Context: { 250, { _("You could have watched every Lord of the Rings extended cut… %3 times. You chose books."), _("That's a transatlantic flight. %4 of them. Round trip.") } }, { 500, { _("%2 solid days of reading. Sleep is for people with fewer...
@@ -1312,7 +1312,7 @@ msgstr "Statistiky baterie"
 #. Context: { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings have excellent taste.") } }, { 21, 23, _("Bedtime reader"), "moon_outline", { _("One more chapter turns into midnight. Every time."...
 #: reading_wrapped.lua:176
 msgid "Bedtime reader"
-msgstr "Čtenářka před spaním"
+msgstr "Čtenář před spaním"
 
 #. Type: message
 #. Context: Zpráva ve formuláři pro hlášení chyb.
@@ -1354,7 +1354,7 @@ msgstr "Beta"
 #. Context: local ts = date_ts(best.date) add(with_covers({ title = _("Biggest day"), icon = icon("lightning"), stat = fmt_time(best.duration), stat_label = ts and T(_("%1 %2, %3 pages"), month_name(ts), os.date("*t", ts).day, best.pages)
 #: reading_wrapped.lua:409
 msgid "Biggest day"
-msgstr "Největší den"
+msgstr "Rekordní den"
 
 #. Type: setting
 #. Context: Název nastavení v nastavení vzhledu a chování knihovny. Název nastavení v nastavení vzhledu a chování čtečky.
@@ -1648,7 +1648,7 @@ msgstr "Hledat v Calibre"
 #. Context: local PROLIFIC_QUIPS = { -- books by one author; %1 author, %2 books { 3, { _("Two by %1. Once is curiosity. Twice is a pattern."), _("Came back for seconds. Fair.") } }, { 5, { _("Starting a collection, are we?"), _("%2 books in. You're...
 #: reading_wrapped.lua:123
 msgid "Came back for seconds. Fair."
-msgstr "Vrátil se na pár vteřin. Dobře."
+msgstr "Návrat pro nášup. To chápeme."
 
 #. Type: button
 #. Context: Text tlačítka v editoru metadat knih. Popisek v rozhraní ZenOS. Text tlačítka v knihovně knih. Používá se i na dalších místech v ZenOS.
@@ -3118,13 +3118,13 @@ msgstr "Konec knihy"
 #. Context: { 500, { _("A solid start. Every page is a small win."), _("Pages add up. So does the habit.") } }, { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house.") } }, { 5000, { _("Thousands o...
 #: reading_wrapped.lua:86
 msgid "Enough pages to prop open every door in the house."
-msgstr "Dost stránek, aby se s nimi otevřely všechny dveře v domě."
+msgstr "Dost stránek na to, aby podepřely všechny dveře v domě."
 
 #. Type: message
 #. Context: { 5, { _("Picky. Only the good stuff made the cut."), _("Something in here stopped you cold. Good lines do that.") } }, { 25, { _("You came for the story and left with receipts."), _("Enough quotes to win any argument about this book.")...
 #: reading_wrapped.lua:138
 msgid "Enough quotes to win any argument about this book."
-msgstr "Dost citátů na to, aby vyhrál jakoukoli hádku o této knize."
+msgstr "Dost citátů na to, abyste vyhráli každou hádku o této knize."
 
 #. Type: message
 #. Context: Zpráva v nabídce sítí Wi-Fi a dialozích připojení.
@@ -3196,7 +3196,7 @@ msgstr "Odhadovaný čas do dokončení nabití"
 #. Context: { 60, { _("%1 days without a miss. A certain green owl would be proud.") } }, { math.huge, { _("It's no longer a streak. It's a personality trait."), _("Even your charger took more days off than you.") } }, }
 #: reading_wrapped.lua:147
 msgid "Even your charger took more days off than you."
-msgstr "Dokonce i tvoje nabíječka si vzala víc dní volna než ty."
+msgstr "I vaše nabíječka měla víc volných dní než vy."
 
 #. Type: label
 #. Context: { 14, 17, _("Afternoon reader"), "sun", { _("Golden light, golden hours."), _("The afternoon slump never stood a chance.") } }, { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings hav...
@@ -3208,7 +3208,7 @@ msgstr "Večerní čtenář"
 #. Context: _("Stories end, readers don't. Charge up, pick the next one, and we'll see you here next year."), _("Every page you turned this year was time well spent. Same time next year?"), }
 #: reading_wrapped.lua:164
 msgid "Every page you turned this year was time well spent. Same time next year?"
-msgstr "Každá stránka, kterou jste letos otočili, byl dobře strávený čas. Příští rok ve stejnou dobu?"
+msgstr "Každá stránka, kterou jste letos otočili, byla dobře strávený čas. Příští rok ve stejnou dobu?"
 
 #. Type: label
 #. Context: Popisek v editoru metadat knih.
@@ -3436,7 +3436,7 @@ msgstr "Dokončeno v %1"
 #. Context: _("The end. Now what are you supposed to do with your evenings?"), _("Finished. Did you read the acknowledgments, though? Be honest."), }
 #: reading_wrapped.lua:105
 msgid "Finished. Did you read the acknowledgments, though? Be honest."
-msgstr "Hotovo. Četl jsi ale poděkování? Buď upřímný."
+msgstr "Dočteno. Ale četli jste i poděkování? Upřímně."
 
 #. Type: setting
 #. Context: Název nastavení v nastavení informací o aplikaci a zařízení.
@@ -3460,7 +3460,7 @@ msgstr "Jméno"
 #. Context: { 5000, { _("Thousands of pages. Your thumb deserves a medal."), _("A small library's worth of page turns.") } }, { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.hug...
 #: reading_wrapped.lua:88
 msgid "Five figures are in sight. Keep turning."
-msgstr "V dohledu je pět postav. Otáčejte se dál."
+msgstr "Pěticiferné číslo je na dohled. Otáčejte stránky dál."
 
 #. Type: label
 #. Context: Popisek v rozhraní ZenOS.
@@ -3634,7 +3634,7 @@ msgstr "Zapomněli jste Wi-Fi síť %1?"
 #. Context: local FINISHED_QUIPS = { _("Fresh off the last page. The book hangover is real."), _("The end. Now what are you supposed to do with your evenings?"),
 #: reading_wrapped.lua:103
 msgid "Fresh off the last page. The book hangover is real."
-msgstr "Čerstvě dočteno z poslední stránky. Kocovina po knize je skutečná."
+msgstr "Čerstvě po poslední stránce. Knižní kocovina je skutečná."
 
 #. Type: setting
 #. Context: Název nastavení v nastavení tlačítek rychlých nastavení.
@@ -4156,13 +4156,13 @@ msgstr "IP adresa"
 #. Context: _("The other books know. They've made their peace."), _("It wasn't a phase. It was %1% of your reading year."), _("Somewhere in here is a chapter you stayed up for. You know the one."),
 #: reading_wrapped.lua:110
 msgid "It wasn't a phase. It was %1% of your reading year."
-msgstr "Nebyla to fáze. Byl to %1% vašeho čtenářského roku."
+msgstr "Nebyla to jen fáze. Bylo to %1 % vašeho čtenářského roku."
 
 #. Type: message
 #. Context: { 60, { _("%1 days without a miss. A certain green owl would be proud.") } }, { math.huge, { _("It's no longer a streak. It's a personality trait."), _("Even your charger took more days off than you.") } }, }
 #: reading_wrapped.lua:147
 msgid "It's no longer a streak. It's a personality trait."
-msgstr "Už to není jen pruh. Je to osobnostní rys."
+msgstr "To už není série. To je povahový rys."
 
 #. Type: title
 #. Context: Nadpis v nastavení vzhledu a chování knihovny.
@@ -4180,7 +4180,7 @@ msgstr "Položky na řádek"
 #. Context: local SERIES_QUIPS = { -- books from the series this year; %1 series { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time ha...
 #: reading_wrapped.lua:130
 msgid "Just the one. That's what everyone says before book five."
-msgstr "Jen ten jeden. To říkají všichni před pátou knihou."
+msgstr "Jen tu jednu. To říkají všichni před pátým dílem."
 
 #. Type: setting
 #. Context: Název nastavení v nastavení rozložení a widgetů domovské stránky.
@@ -4840,13 +4840,13 @@ msgstr "Dlaždice - velké náhledy obálek"
 #. Context: if prolific and prolific ~= author then add(with_covers({ title = _("Most books by one author"), icon = icon("library_shelves"), stat = prolific.name, stat_label = T(_("%1 books this year"), prolific.books),
 #: reading_wrapped.lua:377
 msgid "Most books by one author"
-msgstr "Většina knih od jednoho autora"
+msgstr "Nejvíc knih od jednoho autora"
 
 #. Type: title
 #. Context: if noted and clean(noted.title) then add(with_covers({ title = _("Most highlighted"), icon = icon("annotations"), name = clean(noted.title), byline = byline(noted.authors), stat_label = noted.annotations == 1 and _("1 highlight or note")
 #: reading_wrapped.lua:392
 msgid "Most highlighted"
-msgstr "Nejvýraznější"
+msgstr "Nejvíc zvýraznění"
 
 #. Type: button
 #. Context: Text tlačítka v kontextové nabídce knih a složek. Název akce v průvodci prvotním nastavením.
@@ -5278,7 +5278,7 @@ msgstr "Žádná data čtení"
 #. Context: title = _("Reading Wrapped"), icon = icon("zen_ui"), stat = tostring(data.year), stat_label = _("Your year in books"), description = T(_("No reading data for %1 yet. Come back after a few good books."), data.year), } }, {}
 #: reading_wrapped.lua:447
 msgid "No reading data for %1 yet. Come back after a few good books."
-msgstr "Zatím nejsou k dispozici žádná data o čtení knihy %1. Vraťte se po přečtení několika dobrých knih."
+msgstr "Za rok %1 zatím nejsou žádná data o čtení. Vraťte se po pár dobrých knihách."
 
 #. Type: error
 #. Context: if not self.S then self:text(buf, self.error_text or _("No reading statistics yet."), 32, X, TOP + 40, W, { align = "center", fg = MID })
@@ -5332,7 +5332,7 @@ msgstr "Pro toto zařízení není k dispozici žádný balíček ZenPM."
 #. Context: local MONTH_QUIPS = { _("Nobody saw you in %1. The books did."), _("%1 understood the assignment."),
 #: reading_wrapped.lua:157
 msgid "Nobody saw you in %1. The books did."
-msgstr "Nikdo tě v %1 neviděl. Knihy ano."
+msgstr "%1: nikdo vás neviděl. Knihy ano."
 
 #. Type: setting
 #. Context: Název nastavení v nastavení statistik čtení. Název nastavení v nastavení rozložení a widgetů domovské stránky.
@@ -5470,7 +5470,7 @@ msgstr "Při obnově domova"
 #. Context: local SERIES_QUIPS = { -- books from the series this year; %1 series { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time ha...
 #: reading_wrapped.lua:130
 msgid "One book in. The rest of the series is already watching you."
-msgstr "Jedna kniha je za námi. Zbytek série vás už sleduje."
+msgstr "Jedna kniha je za vámi. Zbytek série vás už sleduje."
 
 #. Type: message
 #. Context: local BOOK_QUIPS = { -- %1 books { 2, { _("One book. Chosen carefully, loved completely."), _("Quality over quantity. Very dignified.") } }, { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A...
@@ -5482,7 +5482,7 @@ msgstr "Jedna kniha. Pečlivě vybraná, naprosto milovaná."
 #. Context: local SERIES_QUIPS = { -- books from the series this year; %1 series { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time ha...
 #: reading_wrapped.lua:130
 msgid "One down. Your free time has been warned."
-msgstr "Jeden kousek. Váš volný čas byl varován."
+msgstr "Jedna dočtená. Váš volný čas byl varován."
 
 #. Type: message
 #. Context: { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings have excellent taste.") } }, { 21, 23, _("Bedtime reader"), "moon_outline", { _("One more chapter turns into midnight. Every time."...
@@ -5956,7 +5956,7 @@ msgstr "Fráze"
 #. Context: local ANNOTATION_QUIPS = { -- highlights and notes in the book { 5, { _("Picky. Only the good stuff made the cut."), _("Something in here stopped you cold. Good lines do that.") } }, { 25, { _("You came for the story and left with receip...
 #: reading_wrapped.lua:137
 msgid "Picky. Only the good stuff made the cut."
-msgstr "Vybíravý. Do výběru se dostaly jen ty dobré věci."
+msgstr "Vybíravý vkus. Do výběru prošlo jen to nejlepší."
 
 #. Type: title
 #. Context: end dialog = require("ui/widget/buttondialog"):new{ title = _("Pin"), buttons = rows } UIManager:show(dialog)
@@ -6190,7 +6190,7 @@ msgstr "Tlačítko rychlého nastavení není dostupné"
 #. Context: { 100, { _("You didn't read this book. You interviewed it."), _("This book left a mark. You returned the favor.") } }, { math.huge, { _("Quicker to highlight the parts you didn't like."), _("That's not highlighting. That's redecorating."...
 #: reading_wrapped.lua:140
 msgid "Quicker to highlight the parts you didn't like."
-msgstr "Rychlejší zvýraznění částí, které se vám nelíbily."
+msgstr "Rychlejší by bylo zvýraznit to, co se vám nelíbilo."
 
 #. Type: button
 #. Context: Text tlačítka v nastavení tlačítek rychlých nastavení. Název nastavení v panelu rychlých nastavení.
@@ -6418,7 +6418,7 @@ msgstr "Trend čtení"
 #. Context: add{ title = _("Reading Wrapped"), icon = icon("zen_ui"), stat = year, stat_label = _("Your year in books") }
 #: reading_wrapped.lua:325 reading_wrapped.lua:446 about_settings.lua:172
 msgid "Reading Wrapped"
-msgstr "Čtení zabalené"
+msgstr "Čtenářské shrnutí roku"
 
 #. Type: setting
 #. Context: Název nastavení v nastavení rozložení a widgetů domovské stránky. Popisek v navigačních kartách a tlačítkách rychlých nastavení.
@@ -7042,7 +7042,7 @@ msgstr "Zabezpečení"
 #. Context: add{ title = _("That's a wrap"), icon = icon("zen_ui"), stat = year, stat_label = T(_("See you in %1"), data.year + 1), description = any(FINALE_QUIPS) } return pages, loader.owned
 #: reading_wrapped.lua:440
 msgid "See you in %1"
-msgstr "Uvidíme se v %1"
+msgstr "Uvidíme se v roce %1"
 
 #. Type: label
 #. Context: Popisek v kontextové nabídce knih a složek.
@@ -7600,7 +7600,7 @@ msgstr "Uspat"
 #. Context: local BANDS = { { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect....
 #: reading_wrapped.lua:170
 msgid "Sleep is a suggestion. Pages are a priority."
-msgstr "Doporučuji spát. Stránky jsou prioritou."
+msgstr "Spánek je jen doporučení. Stránky mají přednost."
 
 #. Type: title
 #. Context: Nadpis v průvodci prvotním nastavením.
@@ -7624,19 +7624,19 @@ msgstr "Pouze měkké pomlčky"
 #. Context: _("Whatever you had planned that day, the book won."), _("Someone texted you that day. They're still waiting."), _("You said \"one more page\" exactly %1 times."),
 #: reading_wrapped.lua:152
 msgid "Someone texted you that day. They're still waiting."
-msgstr "Někdo ti ten den napsal zprávu. Pořád čeká."
+msgstr "Někdo vám ten den napsal zprávu. Pořád čeká."
 
 #. Type: message
 #. Context: local ANNOTATION_QUIPS = { -- highlights and notes in the book { 5, { _("Picky. Only the good stuff made the cut."), _("Something in here stopped you cold. Good lines do that.") } }, { 25, { _("You came for the story and left with receip...
 #: reading_wrapped.lua:137
 msgid "Something in here stopped you cold. Good lines do that."
-msgstr "Něco tě tu zarazilo. Dobré hlášky to dělají."
+msgstr "Něco vás tu zarazilo. Dobré věty to dělají."
 
 #. Type: message
 #. Context: _("It wasn't a phase. It was %1% of your reading year."), _("Somewhere in here is a chapter you stayed up for. You know the one."), }
 #: reading_wrapped.lua:111
 msgid "Somewhere in here is a chapter you stayed up for. You know the one."
-msgstr "Někde tady je kapitola, na kterou jsi zůstal vzhůru. Víš, ta pravá."
+msgstr "Někde tady je kapitola, kvůli které jste ponocovali. Víte která."
 
 #. Type: message
 #. Context: { 7, { _("You now have strong opinions about side characters."), _("You know these characters better than some of your relatives."), _("Your other books filed a missing person report.") } }, { math.huge, { _("You don't visit %1. You pay...
@@ -7852,7 +7852,7 @@ msgstr "Úložiště"
 #. Context: _("Thank you for reading with ZenOS. Here's to another year of good books."), _("Stories end, readers don't. Charge up, pick the next one, and we'll see you here next year."), _("Every page you turned this year was time well spent. Same...
 #: reading_wrapped.lua:163
 msgid "Stories end, readers don't. Charge up, pick the next one, and we'll see you here next year."
-msgstr "Příběhy končí, čtenáři ne. Nabijte se, vyberte si další a uvidíme se tu příští rok."
+msgstr "Příběhy končí, čtenáři ne. Dobijte baterky, vyberte si další a uvidíme se tu příští rok."
 
 #. Type: label
 #. Context: option("rakuyomi_view_mode") option("auto_straighten", false, _("Straighten")) option("text_wrap") -- Line spacing and columns below only apply in reflow.
@@ -8044,13 +8044,13 @@ msgstr "Děkuji, že čtete se ZenOS. Na další rok plný dobrých knih."
 #. Context: { 5000, { _("Thousands of pages. Your thumb deserves a medal."), _("A small library's worth of page turns.") } }, { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.hug...
 #: reading_wrapped.lua:88
 msgid "That's a bookshelf you read, not just owned."
-msgstr "To je knihovna, kterou si čtete, nejen ji vlastníte."
+msgstr "To je knihovna, kterou jste přečetli, nejen vlastnili."
 
 #. Type: message
 #. Context: { 500, { _("A solid start. Every page is a small win."), _("Pages add up. So does the habit.") } }, { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house.") } }, { 5000, { _("Thousands o...
 #: reading_wrapped.lua:86
 msgid "That's a doorstopper and then some."
-msgstr "To je převratné a ještě něco navíc."
+msgstr "To je pořádná bichle, a ještě něco navíc."
 
 #. Type: message
 #. Context: { 5, { _("A quiet year. The books are patient."), _("Short and sweet. Every page still counts."), _("Warm-up lap. Next year we sprint.") } }, { 20, { _("A long weekend's worth of reading. Not bad at all."), _("That's a full binge-watch s...
@@ -8062,13 +8062,13 @@ msgstr "To je kompletní bingewatching, ale s lepšími dialogy."
 #. Context: { 20, { _("A long weekend's worth of reading. Not bad at all."), _("That's a full binge-watch session, but with better dialogue.") } }, { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead...
 #: reading_wrapped.lua:77
 msgid "That's a lot of pages turned instead of doom-scrolled."
-msgstr "To je spousta otočených stránek místo zničujícího srolování."
+msgstr "To je spousta otočených stránek místo nekonečného scrollování."
 
 #. Type: message
 #. Context: { 100, { _("%2 full days of your life, spent entirely on purpose."), _("Your screen time report would be jealous.") } }, { 250, { _("You could have watched every Lord of the Rings extended cut… %3 times. You chose books."), _("That's a t...
 #: reading_wrapped.lua:79
 msgid "That's a transatlantic flight. %4 of them. Round trip."
-msgstr "To je transatlantický let. %4 z nich. Zpáteční let."
+msgstr "To je transatlantický let. A to %4krát. Tam i zpátky."
 
 #. Type: title
 #. Context: add{ title = _("That's a wrap"), icon = icon("zen_ui"), stat = year, stat_label = T(_("See you in %1"), data.year + 1), description = any(FINALE_QUIPS) }
@@ -8086,7 +8086,7 @@ msgstr "To není čtení. To je zmizení."
 #. Context: { 7, { _("You now have strong opinions about side characters."), _("You know these characters better than some of your relatives."), _("Your other books filed a missing person report.") } }, { math.huge, { _("You don't visit %1. You pay...
 #: reading_wrapped.lua:133
 msgid "That's not a series anymore. That's a second address."
-msgstr "To už není seriál. To je druhá adresa."
+msgstr "To už není série. To je druhá adresa."
 
 #. Type: message
 #. Context: { 100, { _("You didn't read this book. You interviewed it."), _("This book left a mark. You returned the favor.") } }, { math.huge, { _("Quicker to highlight the parts you didn't like."), _("That's not highlighting. That's redecorating."...
@@ -8128,7 +8128,7 @@ msgstr "Výchozí nabídka čtečky KOReader je uvnitř ikony Aa."
 #. Context: _("Fresh off the last page. The book hangover is real."), _("The end. Now what are you supposed to do with your evenings?"), _("Finished. Did you read the acknowledgments, though? Be honest."),
 #: reading_wrapped.lua:104
 msgid "The end. Now what are you supposed to do with your evenings?"
-msgstr "Konec. Co máš teď dělat po večerech?"
+msgstr "Konec. Co teď máte dělat po večerech?"
 
 #. Type: message
 #. Context: Zpráva v editoru metadat knih.
@@ -8170,7 +8170,7 @@ msgstr "Přepis metadat KOReaderu nelze uložit."
 #. Context: _("You two were inseparable. People talked."), _("The other books know. They've made their peace."), _("It wasn't a phase. It was %1% of your reading year."),
 #: reading_wrapped.lua:109
 msgid "The other books know. They've made their peace."
-msgstr "Ostatní knihy to vědí. Uzavřely smíření."
+msgstr "Ostatní knihy to vědí. Už se s tím smířily."
 
 #. Type: description
 #. Context: Vysvětlující text v průvodci prvotním nastavením.
@@ -8194,7 +8194,7 @@ msgstr "Aktualizační server není k dispozici (HTTP %1)."
 #. Context: { 5, { _("Starting a collection, are we?"), _("%2 books in. You're committed now.") } }, { 10, { _("You're working through %1's backlist like it's a quest."), _("Their publisher should send you a card.") } }, { math.huge, { _("%2 books....
 #: reading_wrapped.lua:125
 msgid "Their publisher should send you a card."
-msgstr "Jejich vydavatel by vám měl poslat pohlednici."
+msgstr "Nakladatel by vám měl poslat přáníčko."
 
 #. Type: title
 #. Context: Nadpis v nastavení vzhledu a chování čtečky.
@@ -8260,7 +8260,7 @@ msgstr "Tato kniha již není k dispozici."
 #. Context: { 25, { _("You came for the story and left with receipts."), _("Enough quotes to win any argument about this book.") } }, { 100, { _("You didn't read this book. You interviewed it."), _("This book left a mark. You returned the favor.") }...
 #: reading_wrapped.lua:139
 msgid "This book left a mark. You returned the favor."
-msgstr "Tato kniha zanechala stopu. Ty jsi mi to oplatil/a."
+msgstr "Tahle kniha zanechala stopu. Vy jste jí to oplatili."
 
 #. Type: dialog
 #. Context: Text dialogu v dialozích potvrzení změn nastavení.
@@ -8362,7 +8362,7 @@ msgstr "Tento rok"
 #. Context: { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house.") } }, { 5000, { _("Thousands of pages. Your thumb deserves a medal."), _("A small library's worth of page turns.") } }, { 10000, {...
 #: reading_wrapped.lua:87
 msgid "Thousands of pages. Your thumb deserves a medal."
-msgstr "Tisíce stránek. Tvůj palec si zaslouží medaili."
+msgstr "Tisíce stránek. Váš palec si zaslouží medaili."
 
 #. Type: title
 #. Context: align = "center", title = T(_("Tile %1 of %2"), idx, 8), title_face = dialog.info_face,
@@ -8680,7 +8680,7 @@ msgstr "Zapínání Wi-Fi…"
 #. Context: local PROLIFIC_QUIPS = { -- books by one author; %1 author, %2 books { 3, { _("Two by %1. Once is curiosity. Twice is a pattern."), _("Came back for seconds. Fair.") } }, { 5, { _("Starting a collection, are we?"), _("%2 books in. You're...
 #: reading_wrapped.lua:123
 msgid "Two by %1. Once is curiosity. Twice is a pattern."
-msgstr "Dva od %1. Jednou je zvědavost. Dvakrát je vzorec."
+msgstr "%1 dvakrát. Jednou je zvědavost. Dvakrát už je vzorec."
 
 #. Type: label
 #. Context: presets = { values = columns and { 1, 2, 3 } or { 1, 2 }, toggle = { _("Page"), _("Continuous"), _("Two column") } }, selected = conf.view_mode == 1 and 2 or columns and conf.visible_pages == 2 and 3 or 1,
@@ -9214,7 +9214,7 @@ msgstr "Novinky"
 #. Context: _("%1 understood the assignment."), _("Whatever else happened in %1, you read through it."), }
 #: reading_wrapped.lua:159
 msgid "Whatever else happened in %1, you read through it."
-msgstr "Ať se v %1 stalo cokoli dalšího, přečtěte si to."
+msgstr "%1: ať se dělo cokoli dalšího, četli jste dál."
 
 #. Type: message
 #. Context: local BEST_DAY_QUIPS = { -- %1 pages that day _("Whatever you had planned that day, the book won."), _("Someone texted you that day. They're still waiting."),
@@ -9364,7 +9364,7 @@ msgstr "Wikipedie"
 #. Context: { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1...
 #: reading_wrapped.lua:116
 msgid "Wow, you really must like their writing."
-msgstr "Páni, jejich psaní se ti musí vážně líbit."
+msgstr "Páni, tohle psaní se vám musí vážně líbit."
 
 #. Type: setting
 #. Context: Název nastavení v nastavení rozložení a widgetů domovské stránky.
@@ -9400,55 +9400,55 @@ msgstr "včera"
 #. Context: { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1. Flattering, honestly."), _("You and %1: it's practically a book club of two.") } },...
 #: reading_wrapped.lua:117
 msgid "You and %1: it's practically a book club of two."
-msgstr "Ty a %1: je to prakticky knižní klub dvou lidí."
+msgstr "Vy a %1: to je prakticky knižní klub pro dva."
 
 #. Type: message
 #. Context: { 101, { _("%1 books in one year. Do you… sleep?"), _("At this pace, publishers should be scared of you.") } }, { math.huge, { _("%1 books. We checked twice."), _("You are no longer reading books. You are consuming them.") } }, }
 #: reading_wrapped.lua:99
 msgid "You are no longer reading books. You are consuming them."
-msgstr "Už nečteš knihy. Konzumuješ je."
+msgstr "Knihy už nečtete. Vy je konzumujete."
 
 #. Type: message
 #. Context: { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect."), _("You beat...
 #: reading_wrapped.lua:171
 msgid "You beat the sunrise to the good part."
-msgstr "Předběhl jsi východ slunce o dost."
+msgstr "K tomu nejlepšímu se dostanete dřív, než vyjde slunce."
 
 #. Type: message
 #. Context: { 5, { _("Picky. Only the good stuff made the cut."), _("Something in here stopped you cold. Good lines do that.") } }, { 25, { _("You came for the story and left with receipts."), _("Enough quotes to win any argument about this book.")...
 #: reading_wrapped.lua:138
 msgid "You came for the story and left with receipts."
-msgstr "Přišel sis pro příběh a odešel s účtenkami."
+msgstr "Přišli jste si pro příběh a odcházíte s důkazy."
 
 #. Type: message
 #. Context: { 100, { _("%2 full days of your life, spent entirely on purpose."), _("Your screen time report would be jealous.") } }, { 250, { _("You could have watched every Lord of the Rings extended cut… %3 times. You chose books."), _("That's a t...
 #: reading_wrapped.lua:79
 msgid "You could have watched every Lord of the Rings extended cut… %3 times. You chose books."
-msgstr "Mohl sis pustit každou prodlouženou verzi Pána prstenů… %3krát. Vybral sis knihy."
+msgstr "Mohli jste si pustit všechny prodloužené verze Pána prstenů… %3krát. Vybrali jste si knihy."
 
 #. Type: message
 #. Context: { 75, { _("%2% of your reading year. Should we tell %1?"), _("At this point you're less a reader, more a devoted fan.") } }, { math.huge, { _("%2% of your year had one author. Their name is %1."), _("You didn't read %1. You moved in.") }...
 #: reading_wrapped.lua:119
 msgid "You didn't read %1. You moved in."
-msgstr "Nečetl jsi %1. Nastěhoval ses."
+msgstr "%1? To nebylo čtení. To bylo nastěhování."
 
 #. Type: message
 #. Context: { 25, { _("You came for the story and left with receipts."), _("Enough quotes to win any argument about this book.") } }, { 100, { _("You didn't read this book. You interviewed it."), _("This book left a mark. You returned the favor.") }...
 #: reading_wrapped.lua:139
 msgid "You didn't read this book. You interviewed it."
-msgstr "Tuhle knihu jsi nečetl. Udělal jsi z ní rozhovor."
+msgstr "Tuhle knihu jste nečetli. Vy jste ji vyzpovídali."
 
 #. Type: message
 #. Context: { 500, { _("%2 solid days of reading. Sleep is for people with fewer books."), _("At this point the library owes you a key.") } }, { math.huge, { _("%2 days, non-stop, nose in a book. Legendary."), _("You didn't read this year. You lived...
 #: reading_wrapped.lua:81
 msgid "You didn't read this year. You lived there."
-msgstr "Letos jsi nečetl/a. Bydlel/a jsi tam."
+msgstr "Letos jste knihy nečetli. Vy jste v nich bydleli."
 
 #. Type: message
 #. Context: { 7, { _("You now have strong opinions about side characters."), _("You know these characters better than some of your relatives."), _("Your other books filed a missing person report.") } }, { math.huge, { _("You don't visit %1. You pay...
 #: reading_wrapped.lua:133
 msgid "You don't visit %1. You pay rent there."
-msgstr "Nenavštěvujete %1. Platíte tam nájem."
+msgstr "V sérii %1 nejste na návštěvě. Platíte tam nájem."
 
 #. Type: dialog
 #. Context: Text dialogu v editoru metadat knih.
@@ -9466,25 +9466,25 @@ msgstr "Máte neuložené změny metadat."
 #. Context: { 4, { _("You said you'd read something else in between. You did not."), _("Your other books waited politely. You didn't notice.") } }, { 7, { _("You now have strong opinions about side characters."), _("You know these characters better...
 #: reading_wrapped.lua:132
 msgid "You know these characters better than some of your relatives."
-msgstr "Znáš tyto postavy lépe než někteří tvoji příbuzní."
+msgstr "Tyhle postavy znáte lépe než některé své příbuzné."
 
 #. Type: message
 #. Context: { 4, { _("You said you'd read something else in between. You did not."), _("Your other books waited politely. You didn't notice.") } }, { 7, { _("You now have strong opinions about side characters."), _("You know these characters better...
 #: reading_wrapped.lua:132
 msgid "You now have strong opinions about side characters."
-msgstr "Teď máš silné názory na vedlejší postavy."
+msgstr "Teď už máte vyhraněné názory na vedlejší postavy."
 
 #. Type: message
 #. Context: _("Someone texted you that day. They're still waiting."), _("You said \"one more page\" exactly %1 times."), _("That's not a reading session. That's a disappearance."),
 #: reading_wrapped.lua:153
 msgid "You said \"one more page\" exactly %1 times."
-msgstr "Řekl jsi „ještě jednu stránku“ přesně %1krát."
+msgstr "Řekli jste „ještě jednu stránku“ přesně %1krát."
 
 #. Type: message
 #. Context: { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time has been warned.") } }, { 4, { _("You said you'd read something else in...
 #: reading_wrapped.lua:131
 msgid "You said you'd read something else in between. You did not."
-msgstr "Říkal jsi, že si mezi tím něco dalšího přečteš. Nepřečetl jsi to."
+msgstr "Říkali jste, že si mezitím přečtete i něco jiného. Nepřečetli."
 
 #. Type: message
 #. Context: local AUTHOR_QUIPS = { -- percent of the year's reading time; %1 author, %2 percent { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a...
@@ -9496,7 +9496,7 @@ msgstr "Vy dva jste si to hezky užili."
 #. Context: local TOP_BOOK_QUIPS = { -- %1 percent of the year's reading time _("You two were inseparable. People talked."), _("The other books know. They've made their peace."),
 #: reading_wrapped.lua:108
 msgid "You two were inseparable. People talked."
-msgstr "Byli jste nerozluční. Lidé si povídali."
+msgstr "Byli jste nerozluční. Lidé si o vás šuškali."
 
 #. Type: title
 #. Context: Nadpis v průvodci prvotním nastavením.
@@ -9508,7 +9508,7 @@ msgstr "Máte vše nastaveno"
 #. Context: { 5, { _("Starting a collection, are we?"), _("%2 books in. You're committed now.") } }, { 10, { _("You're working through %1's backlist like it's a quest."), _("Their publisher should send you a card.") } }, { math.huge, { _("%2 books....
 #: reading_wrapped.lua:125
 msgid "You're working through %1's backlist like it's a quest."
-msgstr "Procházíš si seznamem úkolů, které %1 splnil, jako by to byl úkol."
+msgstr "Starší tituly, které má na kontě %1, plníte jako herní quest."
 
 #. Type: message
 #. Context: local BANDS = { { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect....
@@ -9520,31 +9520,31 @@ msgstr "Nejlepší čtení probíhá, když je svět mimo provoz."
 #. Context: { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 books. Who needs weekends?"), _("Your ereader called. It wants a raise.") } }, { 101, { _("%1 books in one ye...
 #: reading_wrapped.lua:97
 msgid "Your ereader called. It wants a raise."
-msgstr "Volal váš čtenář. Chce zvýšení platu."
+msgstr "Volala vaše čtečka. Chce zvýšení platu."
 
 #. Type: message
 #. Context: { 14, 17, _("Afternoon reader"), "sun", { _("Golden light, golden hours."), _("The afternoon slump never stood a chance.") } }, { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings hav...
 #: reading_wrapped.lua:175
 msgid "Your evenings have excellent taste."
-msgstr "Vaše večery mají vynikající chuť."
+msgstr "Vaše večery mají vynikající vkus."
 
 #. Type: message
 #. Context: { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings have excellent taste.") } }, { 21, 23, _("Bedtime reader"), "moon_outline", { _("One more chapter turns into midnight. Every time."...
 #: reading_wrapped.lua:176
 msgid "Your nightlight has seen things."
-msgstr "Tvoje noční lampa už viděla věci."
+msgstr "Vaše noční lampička už leccos viděla."
 
 #. Type: message
 #. Context: { 4, { _("You said you'd read something else in between. You did not."), _("Your other books waited politely. You didn't notice.") } }, { 7, { _("You now have strong opinions about side characters."), _("You know these characters better...
 #: reading_wrapped.lua:132
 msgid "Your other books filed a missing person report."
-msgstr "Vaše další knihy podaly hlášení o pohřešované osobě."
+msgstr "Vaše ostatní knihy už nahlásily pohřešovanou osobu."
 
 #. Type: message
 #. Context: { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time has been warned.") } }, { 4, { _("You said you'd read something else in...
 #: reading_wrapped.lua:131
 msgid "Your other books waited politely. You didn't notice."
-msgstr "Tvoje ostatní knihy zdvořile čekaly. Nevšiml sis jich."
+msgstr "Vaše ostatní knihy zdvořile čekaly. Ani jste si nevšimli."
 
 #. Type: message
 #. Context: { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead of doom-scrolled.") } }, { 100, { _("%2 full days of your life, spent entirely on purpose."), _("Your screen time report would be jealo...

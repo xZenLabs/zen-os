@@ -976,12 +976,6 @@ function ZenUI:onEvdevInputRemove(path)
     require("common/hid_keys").onRemove(path)
 end
 
--- Wi-Fi came up after a skipped check; the updater ignores repeats while one is pending.
-function ZenUI:onNetworkConnected()
-    if self._zenos_brand_inert then return end
-    zen_updater.on_network_connected()
-end
-
 local function invalidate_annotation_quotes(plugin)
     local ok_quotes, HomeQuotes = pcall(
         require, "modules/filebrowser/patches/home/home_quotes"
@@ -1071,6 +1065,8 @@ end
 function ZenUI:onNetworkConnected()
     if self._zenos_brand_inert then return end
     BatteryStats.wifiChanged()
+    -- Wi-Fi came up after a skipped check; the updater ignores repeats while one is pending.
+    zen_updater.on_network_connected()
 end
 
 function ZenUI:onNetworkDisconnected()

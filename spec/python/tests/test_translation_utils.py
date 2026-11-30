@@ -71,6 +71,32 @@ class TranslationUtilsTest(unittest.TestCase):
                 self.assertEqual({"%1 day streak": "", "See you in %1": "SEE YOU IN %1"},
                     translation_utils.parse_po(str(root / f"{locale}.po")))
 
+    def test_sync_reports_broken_placeholders_alongside_a_later_request_failure(self):
+        def respond(request, timeout=None):
+            body = json.loads(request.data)
+            if body["target"] == "zh-CN":
+                raise OSError("offline")
+            return io.BytesIO(json.dumps({"data": {"translations": [{"translatedText": "x"}]}}).encode())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for locale in ("vi", "zh_CN"):
+                (root / f"{locale}.po").write_text(f'msgid ""\nmsgstr ""\n"Language: {locale}\\n"\n', encoding="utf-8")
+            with patch.object(translation_utils, "LOCALES_DIR", str(root)), \
+                    patch.dict(os.environ, {"GOOGLE_TRANSLATE_API_KEY": "test-key"}), \
+                    patch("urllib.request.urlopen", side_effect=respond), patch("time.sleep"), \
+                    patch("sys.stdout", new=io.StringIO()), patch("sys.stderr", new=io.StringIO()), \
+                    self.assertRaisesRegex(RuntimeError, r"rerun --sync\. .*offline\. Also, .*by hand: \[vi\] '%1 day streak'$"):
+                translation_utils.sync_catalogs(
+                    ["vi.po", "zh_CN.po"], {"%1 day streak": [("wrapped.lua", 1, "", "label")]})
+
+    def test_html_restore_rejects_placeholders_repeated_outside_notranslate_spans(self):
+        restore = translation_utils._restore_format_tokens_html
+        span = '<span translate="no">%s</span>'
+        self.assertEqual("%2 & %1", restore(f"{span % '%2'} &amp; {span % '%1'}", "%1 & %2"))
+        for damaged in (f"{span % '%1'} %1", f"{span % '%1'} %2", f"{span % '%1'} &#37;1"):
+            self.assertEqual("", restore(damaged, "%1"))
+
     def test_dropped_placeholder_marker_retries_with_notranslate_spans(self):
         def respond(*texts):
             return io.BytesIO(json.dumps({"data": {"translations": [{"translatedText": t} for t in texts]}}).encode())

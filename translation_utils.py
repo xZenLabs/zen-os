@@ -474,8 +474,10 @@ def _protect_format_tokens_html(text: str) -> str:
 def _restore_format_tokens_html(text: str, source: str) -> str:
     """Strip notranslate spans; empty when placeholders or line breaks did not survive."""
     restored = html.unescape(_NOTRANSLATE_RE.sub(r"\1", text))
+    tokens = sorted(_FORMAT_TOKEN_RE.findall(source))
     intact = (
-        sorted(_NOTRANSLATE_RE.findall(text)) == sorted(_FORMAT_TOKEN_RE.findall(source))
+        sorted(_NOTRANSLATE_RE.findall(text)) == tokens
+        and sorted(_FORMAT_TOKEN_RE.findall(restored)) == tokens  # none repeated outside a span
         and restored.count("\n") == source.count("\n")
     )
     return restored if intact else ""
@@ -610,16 +612,17 @@ def sync_catalogs(po_files: list[str], lua_strings: dict[str, list[tuple[str, in
             f"  -> {po_file}: removed={len(dead)} added={len(missing)} "
             f"untranslated={sum(not value for value in synced.values())} alphabetized=yes"
         )
+    problems = []
     if translation_error:
-        raise RuntimeError(
-            f"catalogs were synchronized, but translation failed; rerun --sync. {translation_error}"
-        )
+        problems.append(f"translation failed; rerun --sync. {translation_error}")
     if damaged:
-        raise RuntimeError(
-            f"catalogs were synchronized, but Google broke a format placeholder in {len(damaged)} "
+        problems.append(
+            f"Google broke a format placeholder in {len(damaged)} "
             "entries, left untranslated; translate them by hand: "
             + "; ".join(f"[{locale}] {msgid!r}" for locale, msgid in damaged)
         )
+    if problems:
+        raise RuntimeError("catalogs were synchronized, but " + ". Also, ".join(problems))
 
 
 # ---------------------------------------------------------------------------
