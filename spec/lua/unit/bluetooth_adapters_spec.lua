@@ -6,6 +6,7 @@ describe("Bluetooth device adapters", function()
         for _i, name in ipairs({
             "ui/uimanager", "libopenlipclua", "common/zen_logger", "modules/menu/bluetooth_adapters/common",
             "modules/menu/bluetooth_adapters/kindle", "modules/menu/bluetooth_adapters/pocketbook",
+            "modules/menu/bluetooth_adapters/kobo",
             "device", "liblipclua", "modules/menu/bluetooth/bluetooth",
             "modules/menu/bluetooth/kobo_bluetooth", "modules/menu/bluetooth_switcher",
             "modules/menu/bluetooth/bluez", "common/hid_keys",
@@ -510,6 +511,26 @@ describe("Bluetooth device adapters", function()
         assert.is_truthy(err:find("not supported", 1, true))
         assert.is_truthy(warnings[1]:find("ListDiscovered reply shape", 1, true))
         assert.is_truthy(warnings[1]:find("unknown:string", 1, true))
+    end)
+
+    it("trusts a Kobo device before pairing it, as the MTK service demands", function()
+        local actions = {}
+        ZenSpec.replace("modules/menu/bluetooth/kobo_bluetooth", {
+            deviceAction = function(action)
+                if action == "pair" and actions[#actions] ~= "trust" then return false, "Bluetooth pair failed." end
+                actions[#actions + 1] = action
+                return true
+            end,
+            getDeviceList = function()
+                return {{ address = "11:22:33:44:55:66", paired = actions[#actions] == "pair" }}
+            end,
+        })
+        ZenSpec.unload("modules/menu/bluetooth_adapters/kobo")
+        local result
+        require("modules/menu/bluetooth_adapters/kobo").new().pair(
+            { address = "11:22:33:44:55:66" }, function(ok) result = ok end)
+        assert.are.same({ "trust", "pair" }, actions)
+        assert.is_true(result)
     end)
 
     it("bounds state verification and cancels pending callbacks", function()
