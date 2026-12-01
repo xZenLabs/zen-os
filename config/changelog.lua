@@ -469,6 +469,7 @@ return {
         "AI Dictionary plugin actions show in the highlight menu (Reader > Highlight / Lookup > Show AI Dictionary)",
         "Setup guide: set the interface font size and the reading font for every book, with a live preview (About > Setup Guide)",
         "Setup guide: automatic scaling resets custom font sizes so ZenOS sizes text for your screen, e.g. on low-DPI devices",
+        "Page browser: tap the page number text above the slider to jump to a page",
         "Fix: crash on Android when opening a footnote popup",
         "Fix: long press did nothing on plugin buttons (Launcher, Controls) and in the plugin and KOReader menus they open",
         "Fix: icon badges not centered if using a different font than default",

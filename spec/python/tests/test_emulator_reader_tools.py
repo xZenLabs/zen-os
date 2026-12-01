@@ -298,6 +298,25 @@ def test_reader_page_browser_modes_and_search_render() -> None:
             assert grid_button["x"] == previous["x"]
             assert search["x"] == following["x"]
             assert following["y"] + following["h"] == default_carousel["screen_height"] - (chapter["y"] - panel_top)
+            # Only the page number text opens "Go to page": not its chapter title, the rest of
+            # its line, a slider tap, or a slider drag that lifts (and bounces a tap) over the text.
+            start_page = default_carousel["focus_page"]
+            _wait_command(driver, "page_browser_state", lambda result:
+                          result["page_browser"]["slider_locked"] is False)
+            missed = {}
+            for miss in ("chapter", "line_edge", "knob", "track", "drag"):
+                assert driver.command("activate_reader_control", name=f"page_browser_miss_{miss}")["activated"]
+                missed[miss] = driver.command("page_browser_state")["page_browser"]
+                assert missed[miss]["top_is_browser"] is True, miss
+            pages = [missed[miss]["focus_page"] for miss in ("knob", "drag", "track")]
+            assert start_page == pages[0] < pages[1] < pages[2], (start_page, pages)
+            # The browser moves and stays open, the reader does not. Polling outlasts the post-drag settle window.
+            for target in (start_page + 2, start_page):
+                _wait_command(driver, "activate_reader_control", lambda result: result.get("activated") is True,
+                              name=f"page_browser_goto_{target}")
+                jumped = driver.command("page_browser_state")["page_browser"]
+                assert jumped["top_is_browser"] is True and jumped["focus_page"] == target, jumped
+            assert driver.command("reader_state")["reader"]["page"] == reader["page"]
             assert driver.command("activate_reader_control", name="page_browser_tab_swipe")["activated"]
             assert driver.command("page_browser_state")["page_browser"]["top_is_browser"] is True
 

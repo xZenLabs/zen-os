@@ -129,6 +129,7 @@ describe("page browser entry", function()
         ZenSpec.unload("modules/filebrowser/patches/library_font")
         ZenSpec.unload("common/reader_font")
         ZenSpec.unload("common/ui/zen_title_style")
+        ZenSpec.unload("common/ui/zen_dialog")
     end)
 
     it("renders Android EPUB thumbnails without changing the live reader", function()
@@ -1091,6 +1092,68 @@ describe("page browser entry", function()
         PageBrowserWidget.onTap(browser, nil, {
             pos = { intersectWith = function() return true end, x = 10, y = 10 },
         })
+        expect(goto_page == 3 and closes == 1 and locations == 1)
+
+        -- Progress text opens "Go to page", which moves the browser without closing it.
+        local typed, dialog_opts, dialog_closes, updates = nil, nil, 0, 0
+        ZenSpec.replace("common/ui/zen_dialog", function(opts)
+            dialog_opts = opts
+            return { onShowKeyboard = function() end, getInputText = function() return typed end }
+        end)
+        require("ui/uimanager").close = function() dialog_closes = dialog_closes + 1 end
+        local on_slider = false
+        browser._zen_slider = {
+            handleTap = function() return false end, -- near the knob
+            hitTest = function() return on_slider end,
+        }
+        browser._zen_panel_h = 200
+        browser._zen_progress_zone = { x = 120, y = 690, w = 360, h = 20 }
+        browser._zen_progress_label = { getSize = function() return { w = 100, h = 20 } end }
+        browser.updateFocusPage = function(self, page)
+            self.focus_page = page
+            return true
+        end
+        browser.update = function() updates = updates + 1 end
+        local function tap(x, y)
+            dialog_opts = nil
+            expect(PageBrowserWidget.onTap(browser, nil, { pos = { x = x, y = y } }) == true)
+            return dialog_opts ~= nil
+        end
+        local function submit(text)
+            expect(tap(300, 700))
+            typed = text
+            dialog_opts.button_callback(shown)
+        end
+
+        -- Only the text itself is a target: not the chapter title, the rest of its line, or the slider.
+        expect(not tap(300, 689) and not tap(300, 710) and not tap(249, 700) and not tap(350, 700))
+        on_slider = true
+        expect(not tap(300, 700))
+        on_slider = false
+        for _i, state in ipairs({ { browser._zen_slider, "_dragging" }, { browser, "_zen_scrubbing" },
+            { browser, "_zen_post_scrub" } }) do
+            state[1][state[2]] = true
+            expect(not tap(300, 700), state[2])
+            state[1][state[2]] = nil
+        end
+
+        submit("9")
+        expect(dialog_opts.title == "Go to page" and dialog_opts.input_hint == "1 - 5")
+        expect(dialog_closes == 0 and updates == 0 and browser.focus_page == 2)
+        submit("4") -- hidden fragment: the next linear page takes focus
+        expect(browser.focus_page == 3 and dialog_closes == 1 and updates == 1)
+
+        browser.ui.pagemap = {
+            wantsPageLabels = function() return true end,
+            cleanPageLabel = function(_, label) return (label:gsub("^Page ", "")) end,
+        }
+        browser.page_labels = {
+            { page = 1, label = "Page i" }, { page = 3, label = "Page 1" }, { page = 5, label = "Page 2" },
+        }
+        submit("7")
+        expect(dialog_opts.input_hint == "i - 2" and dialog_closes == 1 and browser.focus_page == 3)
+        submit("i")
+        expect(browser.focus_page == 1 and dialog_closes == 2 and updates == 2)
         expect(goto_page == 3 and closes == 1 and locations == 1)
     end)
 
