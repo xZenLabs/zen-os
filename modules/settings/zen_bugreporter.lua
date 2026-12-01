@@ -82,9 +82,10 @@ local function read_file_content(path, include_wifi, include_bluetooth)
         local line = f:read("*l")
         if not line then break end
         local lower = line:lower()
-        local network = lower:find("wi[%s%-]*fi") or lower:find("network_switcher", 1, true)
-            or lower:find("networkmgr:", 1, true) or lower:find("wpasupplicant:", 1, true)
-            or lower:find("zenos: [kobo]", 1, true)
+        -- Zen's Bluetooth modules mention Wi-Fi too (Kobo MTK powers it up first): not network lines.
+        local network = not lower:find("zenos: %[[%w_]*bluetooth") and (lower:find("wi[%s%-]*fi")
+            or lower:find("network_switcher", 1, true) or lower:find("networkmgr:", 1, true)
+            or lower:find("wpasupplicant:", 1, true) or lower:find("zenos: [kobo]", 1, true))
         -- Adapter feature tags come from their source basename.
         local bluetooth = lower:find("bluetooth", 1, true) or lower:find("org.bluez", 1, true)
             or (not network and lower:find("zenos: [kindle]", 1, true))

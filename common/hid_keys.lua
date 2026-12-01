@@ -230,6 +230,7 @@ local function hook(_input, ev)
     ev.code = 0
     if ev.value ~= 1 then return end
     UIManager:nextTick(function()
+        UIManager.event_hook:execute("InputEvent") -- no key reaches KOReader: keep auto-suspend informed
         local ok, err = pcall(function()
             if entry then return require("modules/menu/app_launcher/entry_action")(entry) end
             require("dispatcher"):execute(actions)

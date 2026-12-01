@@ -2,7 +2,7 @@ describe("HID button mappings", function()
     local names = { "device", "ui/uimanager", "config/manager", "dispatcher", "common/zen_logger",
         "common/hid_keys", "apps/reader/readerui", "ffi/util", "libs/libkoreader-lfs",
         "modules/menu/app_launcher/entry_action" }
-    local originals, Keys, hook, config, ticks, executed, saved
+    local originals, Keys, hook, config, ticks, executed, saved, activity
 
     local function press(code, value)
         local ev = { type = 1, code = code, value = value or 1 }
@@ -18,7 +18,7 @@ describe("HID button mappings", function()
     before_each(function()
         originals = {}
         for _i, name in ipairs(names) do originals[name] = package.loaded[name] or false end
-        config, ticks, executed, saved = { hid_keys = {} }, {}, {}, 0
+        config, ticks, executed, saved, activity = { hid_keys = {} }, {}, {}, 0, {}
         ZenSpec.replace("device", { input = {
             event_map = { [193] = "LPgFwd" },
             registerEventAdjustHook = function(_self, fn) hook = fn end,
@@ -28,6 +28,7 @@ describe("HID button mappings", function()
         ZenSpec.replace("ui/uimanager", {
             nextTick = function(_self, fn) ticks[#ticks + 1] = fn end,
             scheduleIn = function() end, unschedule = function() end,
+            event_hook = { execute = function(_self, name) activity[#activity + 1] = name end },
         })
         ZenSpec.replace("config/manager", {
             get = function() return config end,
@@ -96,6 +97,7 @@ describe("HID button mappings", function()
         assert.are.equal(0, press(304, 0))
         run_ticks()
         assert.are.same({ binding.reader }, executed)
+        assert.are.same({ "InputEvent" }, activity) -- what auto-suspend counts as the user being there
 
         Keys.remove("AA:BB:CC:DD:EE:FF", binding)
         Keys.save()

@@ -269,6 +269,7 @@ describe("bug reporter labels", function()
         local bluetooth_lines = {
             "INFO ZenOS: [bluetooth] power request complete",
             "WARN ZenOS: [kobo_bluetooth] command failed",
+            "INFO ZenOS: [kobo_bluetooth] MTK Wi-Fi prerequisite wifi_on= false",
             "Error org.bluez.Error.Failed: profile unavailable",
             "INFO ZenOS: [kindle] device list counts: scan= nil discovered= 1",
         }

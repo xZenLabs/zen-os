@@ -27,6 +27,13 @@ function M.actionCommand(destination, action, path)
     return nil, "Unsupported Bluetooth action."
 end
 
+-- A device action refused as done or under way already, as Kobo MTK does while it reconnects on its
+-- own ("InProgress: auto-pairing in progress"); the caller's state poll confirms.
+local SETTLED = { AlreadyConnected = true, InProgress = true, NotConnected = true, DoesNotExist = true }
+function M.settled(output)
+    return SETTLED[output:match("Error org%.bluez%.Error%.(%a+)")] == true
+end
+
 -- The first candidate that is a name: not blank, and not the address itself, which is BlueZ's alias
 -- for a device that never announced one. The address when there is none.
 function M.name(address, ...)

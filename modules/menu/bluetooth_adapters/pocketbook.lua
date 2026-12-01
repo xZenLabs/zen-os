@@ -8,8 +8,6 @@ local M = {}
 local SERVICE = "org.bluez"
 -- bluetoothd away or busy: says nothing about dbus-send itself
 local TRANSIENT = { ServiceUnknown = true, NameHasNoOwner = true, NoReply = true, Timeout = true, UnknownObject = true }
--- The action is done or under way; the state poll confirms.
-local SETTLED = { AlreadyConnected = true, InProgress = true, NotConnected = true, DoesNotExist = true }
 local BLUETOOTHCTL = { forget = "remove" }
 local dbus_broken -- dbus-send missing or refused: bluetoothctl for the rest of the session
 
@@ -99,7 +97,7 @@ local function act(name, address)
     if name ~= "pair" and not dbus_broken then
         local output = query(Bluez.actionCommand(SERVICE, name, Bluez.devicePath(address)))
         if answered(output) then return true end
-        if not dbus_broken then return SETTLED[output:match("Error org%.bluez%.Error%.(%a+)")] == true end
+        if not dbus_broken then return Bluez.settled(output) end
     end
     return run((name == "pair" and "bluetoothctl --agent NoInputNoOutput --timeout 5 " or "bluetoothctl ")
         .. (BLUETOOTHCTL[name] or name) .. " '" .. address .. "'")

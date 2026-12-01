@@ -316,7 +316,8 @@ function M.deviceAction(action, device)
     if not device_kind then return false, "Bluetooth device management is unavailable on this Kobo." end
     local command, err = Bluez.actionCommand(destination(device_kind), action, device and device.path)
     if not command then return false, err end
-    if not command_ok(command, "manager-" .. action) then
+    local output = query(command, "manager-" .. action, true) or ""
+    if not (output:find("method return", 1, true) or Bluez.settled(output)) then
         return false, "Bluetooth " .. action .. " failed."
     end
     return true

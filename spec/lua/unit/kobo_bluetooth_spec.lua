@@ -2,7 +2,7 @@ describe("Kobo Bluetooth control", function()
     local saved_modules, saved_plugin
     local open_stub, popen_stub, execute_stub
     local device, bluetooth, scheduled, commands, events, wifi_restored, wifi_disabled
-    local owner, powered, prevented, allowed, managed_objects
+    local owner, powered, prevented, allowed, managed_objects, action_reply
 
     before_each(function()
         saved_modules = {}
@@ -17,6 +17,7 @@ describe("Kobo Bluetooth control", function()
         _G.__ZEN_UI_PLUGIN = nil
         owner, powered = false, false
         managed_objects = ""
+        action_reply = "method return sender=:1.2 -> dest=:1.3 reply_serial=2\n"
         prevented, allowed = 0, 0
         wifi_restored, wifi_disabled = 0, 0
         scheduled, commands, events = {}, {}, {}
@@ -61,6 +62,10 @@ describe("Kobo Bluetooth control", function()
                     read = function() return managed_objects end,
                     close = function() end,
                 }
+            end
+            if command:find("Device1", 1, true) or command:find("RemoveDevice", 1, true) then
+                commands[#commands + 1] = command
+                return { read = function() return action_reply end, close = function() end }
             end
             local value = command:find("NameHasOwner", 1, true) and owner or powered
             return {
@@ -165,6 +170,11 @@ describe("Kobo Bluetooth control", function()
         device.model = "Kobo_monza"
         assert.is_true(bluetooth.deviceAction("disconnect", devices[1]))
         assert.is_true(commands[#commands]:find("--dest=com.kobo.mtk.bluedroid", 1, true) ~= nil)
+        -- Refused as already under way: left to the caller's state poll. Any other refusal fails.
+        action_reply = "Error org.bluez.Error.InProgress: auto-pairing in progress\n"
+        assert.is_true(bluetooth.deviceAction("connect", devices[1]))
+        action_reply = "Error org.bluez.Error.Failed: br-connection-profile-unavailable\n"
+        assert.is_false(bluetooth.deviceAction("connect", devices[1]))
     end)
 
     it("bounds manager discovery and stops it on close", function()
