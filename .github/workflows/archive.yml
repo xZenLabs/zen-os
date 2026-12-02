@@ -1,0 +1,46 @@
+name: Archive
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Stable release tag, e.g. v4.3.2
+        required: true
+        type: string
+      test:
+        description: Upload to the archive.org sandbox (removed after about 30 days)
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+      test:
+        type: boolean
+        default: false
+
+jobs:
+  archive:
+    name: Archive to archive.org
+    runs-on: ubuntu-latest
+    concurrency: archive # serialise so two releases never create the same KOReader item
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Internet Archive CLI
+        run: pipx install 'internetarchive>=5.6'
+
+      - name: Archive release
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IA_ACCESS_KEY_ID: ${{ secrets.IA_ACCESS_KEY_ID }}
+          IA_SECRET_ACCESS_KEY: ${{ secrets.IA_SECRET_ACCESS_KEY }}
+          IA_COLLECTION: ${{ inputs.test && 'test_collection' || 'open_source_software' }}
+          IA_PREFIX: ${{ inputs.test && 'zenos-test' || 'zenos' }}
+        run: .github/scripts/archive_release.sh "$TAG"

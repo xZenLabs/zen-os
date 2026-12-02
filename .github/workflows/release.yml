@@ -19,6 +19,15 @@ jobs:
     if: needs.release.outputs.released == 'true'
     uses: ./.github/workflows/benchmark.yml
 
+  archive:
+    name: Archive
+    needs: release
+    if: needs.release.outputs.released == 'true'
+    uses: ./.github/workflows/archive.yml
+    with:
+      tag: ${{ needs.release.outputs.tag }}
+    secrets: inherit
+
   luacheck:
     name: LuaCheck
     runs-on: ubuntu-latest
@@ -42,6 +51,7 @@ jobs:
       contents: write
     outputs:
       released: ${{ steps.version_check.outputs.skip == 'false' }}
+      tag: ${{ steps.meta.outputs.tag }}
 
     steps:
       - name: Checkout
