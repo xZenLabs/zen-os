@@ -1443,6 +1443,12 @@ local function build_data_provider(cfg, dcfg, strip_page_state)
             -- Shares book_status's cache (primed on reader close) instead of re-parsing the sidecar.
             full_status = book_status.getFileStatusData(path)
             doc_settings = full_status.doc_settings
+            if not doc_settings then
+                -- No sidecar: a book source may know its status and progress
+                -- (a catalog book read on another device).
+                pct = full_status.percent_finished
+                status = full_status.status
+            end
         end
         if doc_settings then
             pct = doc_settings:readSetting("percent_finished")
