@@ -24,9 +24,8 @@ local function equal(a, b)
     return true
 end
 
-function M.resolve(ui, record)
-    for index, annotation in ipairs(ui.annotation.annotations) do
-        local source = record.annotation
+local function find(annotations, source)
+    for index, annotation in ipairs(annotations) do
         if annotation == source or (annotation.datetime == source.datetime
                 and equal(annotation.page, source.page) and equal(annotation.pos0, source.pos0)
                 and equal(annotation.pos1, source.pos1)) then
@@ -35,10 +34,63 @@ function M.resolve(ui, record)
     end
 end
 
+function M.resolve(ui, record)
+    return find(ui.annotation.annotations, record.annotation)
+end
+
 function M.resolvePin(ui, record)
     for _i, pin in ipairs(References.pins(ui, References.storedLocations(ui.doc_settings.data))) do
         if equal(pin.location, record.location) then return pin end
     end
+end
+
+-- Pin or annotation in the open book.
+function M.deleteOpen(ui, record)
+    if record.kind == "pin" then
+        local pin = M.resolvePin(ui, record)
+        return pin ~= nil and ui.gotopage:onPinPage(pin.page, true)
+    end
+    local index, annotation = M.resolve(ui, record)
+    if index then
+        ui.bookmark:removeItem(annotation, index)
+        -- Stock only fixes cached highlight boxes when a highlight goes; a removed bookmark leaves their indexes stale.
+        ui.view:resetHighlightBoxesCache()
+    end
+    return index ~= nil
+end
+
+-- Pins and annotations of a closed book, straight from its sidecar; returns the failure count.
+local function delete_stored(file, records)
+    if #records == 0 then return 0 end
+    local settings = DocSettings:open(file)
+    local data, failed = settings.data, 0
+    local list = data.annotations or data.bookmarks or {}
+    for _i, record in ipairs(records) do
+        local index, item
+        if record.kind == "pin" then
+            index = References.removeStored(data, record.location)
+        else
+            index, item = find(list, record.annotation)
+            if index then table.remove(list, index) end
+        end
+        -- Legacy sidecars keep a highlight apart from its bookmark.
+        if item and item.highlighted and not data.annotations then
+            for _page, highlights in pairs(data.highlight or {}) do
+                for i = #highlights, 1, -1 do
+                    if equal(highlights[i].pos0, item.pos0) and equal(highlights[i].pos1, item.pos1) then
+                        table.remove(highlights, i)
+                    end
+                end
+            end
+        end
+        if not index then failed = failed + 1 end
+    end
+    if failed == #records then return failed end
+    settings:flush()
+    require("ui/widget/booklist").setBookInfoCacheProperty(file, "has_annotations", #list > 0)
+    local ok, quotes = pcall(require, "modules/filebrowser/patches/home/home_quotes")
+    if ok and quotes.invalidateAnnotations then quotes.invalidateAnnotations(file) end
+    return failed
 end
 
 function M.normalize(file, annotations, props, pins)
@@ -235,6 +287,28 @@ function Session:loadAll(on_update)
         if self.loading and not self.closed then UIManager:scheduleIn(0.01, self.worker) end
     end
     UIManager:nextTick(self.worker)
+end
+
+-- Returns how many records could not be deleted.
+function Session:delete(records)
+    local open, stored, failed = self.ui and self.ui.document.file, {}, 0
+    for _i, record in ipairs(records) do
+        local group = stored[record.file] or {}
+        if record.file ~= open then stored[record.file] = group end
+        if record.kind == "note" then
+            if not BookNote.delete(record.file, record.note) then failed = failed + 1 end
+        elseif record.file == open then
+            if not M.deleteOpen(self.ui, record) then failed = failed + 1 end
+        else
+            group[#group + 1] = record
+        end
+    end
+    for file, group in pairs(stored) do
+        local ok, missed = pcall(delete_stored, file, group)
+        failed = failed + (ok and missed or #group)
+        self:refreshBook(file)
+    end
+    return failed
 end
 
 function Session:allRecords()

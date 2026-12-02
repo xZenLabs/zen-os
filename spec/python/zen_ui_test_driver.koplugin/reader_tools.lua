@@ -356,6 +356,22 @@ function M.annotation_viewer_action(params)
             end
         end
         return true
+    elseif params.action == "seed_many" then
+        local page = ui.rolling and ui.document:getXPointer() or ui:getCurrentPage()
+        local words = "quiet garden remembers every patient reader who walks slowly through its long evening paths"
+        local list = {}
+        for i = 1, params.count do
+            list[i] = { page = page, pos0 = page, pos1 = page, datetime = ("2026-10-18 12:%02d:%02d"):format(i % 60, i % 59),
+                text = ("%d %s"):format(i, words:rep(1 + i % 4, " ")), chapter = "Chapter " .. (i % 30),
+                note = i % 3 == 0 and ("Note " .. i .. " " .. words) or nil,
+                drawer = i % 5 ~= 0 and "lighten" or nil, color = "yellow" }
+        end
+        ui.annotation.annotations = list
+        return true
+    elseif params.action == "page" then
+        local panel = browser._zen_content_panel
+        panel[({ last = "onLastPage", prev = "onPrevPage" })[params.to] or "onNextPage"](panel)
+        return true
     elseif params.action == "tab" then
         browser:_zenSelectTab(params.tab)
         return true
@@ -423,13 +439,26 @@ end
 function M.annotation_viewer_state()
     local viewer = find_widget(function(widget) return widget._zen_standalone end)
     if not viewer then return { ok = false } end
-    local items = {}
-    for _i, item in ipairs(viewer._zen_content_panel.item_table) do
+    local panel, items, visible, measured = viewer._zen_content_panel, {}, {}, 0
+    for _i, item in ipairs(panel.item_table) do
         items[#items + 1] = { file = item.record.file, kind = item.record.kind }
     end
-    return { ok = true, tab = viewer._zen_active_tab, scope = viewer._zen_annotations.scope, loading = viewer._zen_annotations.loading == true,
+    for index, row in ipairs(panel.item_group) do visible[index] = row.idx end
+    for _id in pairs(viewer._zen_annotations.row_heights or {}) do measured = measured + 1 end
+    return { ok = true, tab = viewer._zen_active_tab, page = panel.page, pages = panel.page_num,
+        visible = visible, measured = measured, scope = viewer._zen_annotations.scope, loading = viewer._zen_annotations.loading == true,
         items = items, search_icon = viewer._zen_content_panel.title_bar._zen_search.image.file,
         status_row = viewer._zen_status_row ~= nil }
+end
+
+-- What the reader page itself still draws: saved highlight boxes (with their annotation index) and the pin marker.
+function M.reader_marks()
+    local ui = reader()
+    UIManager:forceRePaint()
+    local indexes = {}
+    for i, box in ipairs(ui.view.highlight.visible_boxes or {}) do indexes[i] = box.index end
+    return { ok = true, annotations = #ui.annotation.annotations, indexes = indexes,
+        pinned = require("modules/reader/references").isPinned(ui, ui:getCurrentPage()) }
 end
 
 function M.page_browser_key(key)

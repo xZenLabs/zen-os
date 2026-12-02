@@ -1134,7 +1134,7 @@ def test_page_browser_icon_pack_and_layout_menu(custom_icons: bool) -> None:
                         "annotations", "info", "close"]
         names = header_names + ["grid", "grid_slide", "coverflow", "chevron.left", "chevron.right", "quick_search",
                                 "quicksettings", "settings_cog", "plus", "filter", "sort", "pin", "pin_remove",
-                                "bookmark", "bookmark_remove"]
+                                "bookmark", "bookmark_remove", "settings_delete_outline"]
         for name in names:
             (pack / (name + ".svg")).write_text(
                 '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24">'
@@ -1241,8 +1241,9 @@ def test_page_browser_icon_pack_and_layout_menu(custom_icons: bool) -> None:
             assert driver.command("annotation_viewer_action", action="more")["ok"]
             annotation_rows = _wait_command(driver, "page_browser_state", lambda result:
                                             result["page_browser"].get("more_menu", {}).get("bounds"))["page_browser"]["more_menu"]["rows"]
-            assert [row["text"] for row in annotation_rows] == ["New note", "Filter", "Sort", "Settings"]
-            paths.extend(zip(["plus", "filter", "sort", "settings_cog"], [row["icon"] for row in annotation_rows]))
+            assert [row["text"] for row in annotation_rows] == ["New note", "Filter", "Sort", "Delete", "Settings"]
+            paths.extend(zip(["plus", "filter", "sort", "settings_delete_outline", "settings_cog"],
+                             [row["icon"] for row in annotation_rows]))
             for name, path in paths:
                 if custom_icons:
                     assert Path(path).resolve() == (pack / (name + ".svg")).resolve()

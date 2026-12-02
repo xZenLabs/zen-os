@@ -2566,6 +2566,9 @@ function Driver:handleCommand(command)
     if kind == "annotation_viewer_state" then
         return require("reader_tools").annotation_viewer_state()
     end
+    if kind == "reader_marks" then
+        return require("reader_tools").reader_marks()
+    end
     if kind == "page_browser_key" and type(params.key) == "string" then
         local handled, err = require("reader_tools").page_browser_key(params.key)
         return { ok = handled == true, handled = handled == true, error = err }

@@ -98,6 +98,167 @@ def test_annotation_dispatcher_destinations() -> None:
             stop(process)
 
 
+def test_bulk_delete_and_select_mode() -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    frames = Path(__file__).resolve().parents[2] / ".artifacts" / "annotations"
+    frames.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="zen-annotation-delete-") as temporary:
+        root = Path(temporary)
+        home, library = root / "home", root / "library"
+        home.mkdir()
+        library.mkdir()
+        first, second = library / "first.epub", library / "second.epub"
+        _write_reader_epub(first)
+        _write_reader_epub(second)
+        socket = root / "driver.sock"
+        process = launch(runtime, home, socket, library)
+
+        def kinds(driver: ZenDriver) -> list[str]:
+            return sorted(item["kind"] for item in driver.command("annotation_viewer_state")["items"])
+
+        def delete_menu(driver: ZenDriver, choice: str) -> None:
+            _menu(driver)
+            _action(driver, "button", text="Delete")
+            _action(driver, "button", text=choice)
+
+        try:
+            wait_for_socket(socket)
+            driver = ZenDriver(socket)
+            assert driver.open_book(second)["ok"]
+            _action(driver, "seed")
+            _action(driver, "open", file=str(first))
+            _wait_command(driver, "reader_state", lambda result: result.get("reader", {}).get("file") == str(first))
+            _action(driver, "seed")
+            # A typed tab only offers its own type.
+            _action(driver, "dispatch", name="zen_ui_show_highlights")
+            _menu(driver)
+            _action(driver, "button", text="Delete")
+            assert [row["text"] for row in _state(driver)["annotation_dialog"]["rows"]] == ["Highlights (2)", "Select"]
+            _action(driver, "close_dialog")
+            _action(driver, "close")
+            _action(driver, "dispatch", name="zen_ui_show_annotation_viewer")
+            assert kinds(driver) == ["bookmark", "highlight", "highlight"]
+            # Inside a book, deleting a type only touches that book.
+            delete_menu(driver, "Highlights (2)")
+            assert driver.command("native_settings_confirm", accept=False)["ok"]
+            assert kinds(driver) == ["bookmark", "highlight", "highlight"]
+            delete_menu(driver, "Highlights (2)")
+            assert driver.command("native_settings_confirm")["ok"]
+            assert kinds(driver) == ["bookmark"]
+            delete_menu(driver, "Select")
+            driver.screenshot(frames / "select-mode-empty.png")
+            _action(driver, "details")
+            driver.screenshot(frames / "select-mode-marked.png")
+            assert kinds(driver) == ["bookmark"]
+            _menu(driver)
+            _action(driver, "button", text="Delete selected (1)")
+            assert driver.command("native_settings_confirm")["ok"]
+            assert kinds(driver) == []
+            _action(driver, "close")
+            assert driver.command("reference_action", action="close_book")["ok"]
+            # Outside a book, delete all rewrites every book's sidecar.
+            _action(driver, "dispatch", name="zen_ui_show_annotation_viewer")
+            _wait_command(driver, "annotation_viewer_state", lambda state: state.get("ok") and not state["loading"])
+            assert kinds(driver) == ["bookmark", "highlight", "highlight"]
+            delete_menu(driver, "All annotations (3)")
+            assert driver.command("native_settings_confirm")["ok"]
+            assert kinds(driver) == []
+            _action(driver, "close")
+            _action(driver, "dispatch", name="zen_ui_show_annotation_viewer")
+            _wait_command(driver, "annotation_viewer_state", lambda state: state.get("ok") and not state["loading"])
+            assert kinds(driver) == []
+        finally:
+            stop(process)
+
+
+@pytest.mark.parametrize("document_type", ["epub", "pdf"])
+def test_bulk_delete_clears_reader_page(document_type: str) -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-annotation-page-") as temporary:
+        root = Path(temporary)
+        home, library = root / "home", root / "library"
+        home.mkdir()
+        library.mkdir()
+        book = library / ("marks." + document_type)
+        if document_type == "pdf":
+            from test_emulator_highlight_handles import _write_text_pdf
+            _write_text_pdf(book)
+        else:
+            _write_reader_epub(book)
+        socket = root / "driver.sock"
+        process = launch(runtime, home, socket, library)
+        try:
+            wait_for_socket(socket)
+            driver = ZenDriver(socket)
+            assert driver.open_book(book)["ok"]
+            assert driver.command("highlight_tools", action="seed", saved=True)["ok"]
+            assert driver.command("highlight_tools", action="close")["ok"]
+            assert driver.command("reference_action", action="pin", page=1)["ok"]
+            assert driver.command("reference_action", action="bookmark")["ok"]
+            marks = driver.command("reader_marks")
+            assert marks["annotations"] == 2 and marks["indexes"] and marks["pinned"], marks
+
+            def delete(choice: str) -> dict[str, object]:
+                _menu(driver)
+                _action(driver, "button", text="Delete")
+                _action(driver, "button", text=choice)
+                assert driver.command("native_settings_confirm")["ok"]
+                _action(driver, "close")
+                return driver.command("reader_marks")
+
+            # The highlight left on the page must keep pointing at its own annotation.
+            _action(driver, "dispatch", name="zen_ui_show_annotation_viewer")
+            marks = delete("Bookmarks (1)")
+            assert marks["annotations"] == 1 and set(marks["indexes"]) == {1} and marks["pinned"], marks
+            assert driver.command("activate_reader_control", name="page_browser")["activated"]
+            _action(driver, "tab", tab="annotations")
+            marks = delete("All annotations (2)")
+            assert marks["annotations"] == 0 and not marks["indexes"] and not marks["pinned"], marks
+        finally:
+            stop(process)
+
+
+def test_large_list_only_lays_out_shown_pages() -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-annotation-many-") as temporary:
+        root = Path(temporary)
+        home, library = root / "home", root / "library"
+        home.mkdir()
+        library.mkdir()
+        book = library / "many.epub"
+        _write_reader_epub(book)
+        socket = root / "driver.sock"
+        process = launch(runtime, home, socket, library)
+        try:
+            wait_for_socket(socket)
+            driver = ZenDriver(socket)
+            assert driver.open_book(book)["ok"]
+            _action(driver, "seed_many", count=900)
+            _action(driver, "dispatch", name="zen_ui_show_annotation_viewer")
+            first = driver.command("annotation_viewer_state")
+            assert len(first["items"]) == 900 and first["page"] == 1 and first["visible"][0] == 1
+            # Opening must not lay out all 900 rows, only the shown page plus the row that overflows it.
+            assert first["measured"] == len(first["visible"]) + 1, first["measured"]
+            _action(driver, "page")
+            second = driver.command("annotation_viewer_state")
+            assert second["page"] == 2 and second["visible"][0] == first["visible"][-1] + 1
+            assert second["measured"] < 40
+            # A rebuild keeps the cached heights instead of measuring again.
+            _action(driver, "details")
+            _action(driver, "close_details")
+            again = driver.command("annotation_viewer_state")
+            assert again["page"] == 2 and again["visible"] == second["visible"]
+            assert again["measured"] == second["measured"]
+            _action(driver, "page", to="last")
+            last = driver.command("annotation_viewer_state")
+            assert last["page"] == last["pages"] and last["visible"][-1] == 900, last["visible"]
+            _action(driver, "page", to="prev")
+            before = driver.command("annotation_viewer_state")
+            assert before["page"] == last["page"] - 1 and before["visible"][-1] + 1 == last["visible"][0]
+        finally:
+            stop(process)
+
+
 def test_pinned_pages_in_viewer_and_tab() -> None:
     runtime = Path(os.environ["KOREADER_DIR"])
     frames = Path(__file__).resolve().parents[2] / ".artifacts" / "annotations"
@@ -345,8 +506,9 @@ def test_annotations_and_floating_book_note(document_type: str) -> None:
 
             _menu(driver)
             rows = _state(driver)["more_menu"]["rows"]
-            assert [row["text"] for row in rows] == ["New note", "Filter", "Sort", "Settings"]
-            assert [Path(row["icon"]).name for row in rows] == ["plus.svg", "filter.svg", "sort.svg", "settings_cog.svg"]
+            assert [row["text"] for row in rows] == ["New note", "Filter", "Sort", "Delete", "Settings"]
+            assert [Path(row["icon"]).name for row in rows] == [
+                "plus.svg", "filter.svg", "sort.svg", "settings_delete_outline.svg", "settings_cog.svg"]
             driver.screenshot(frames / "annotation-menu.png")
             _action(driver, "button", text="Sort")
             state = _state(driver)

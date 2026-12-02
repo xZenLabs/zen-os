@@ -1,15 +1,17 @@
 describe("annotation viewer model", function()
-    local Model, modules, floating
+    local Model, modules, floating, deleted_note
     before_each(function()
         modules = {}
         for _i, name in ipairs({ "modules/reader/annotations", "modules/reader/book_note", "docsettings",
-                "ui/uimanager", "readhistory", "libs/libkoreader-lfs", "ffi/util" }) do
+                "ui/uimanager", "readhistory", "libs/libkoreader-lfs", "ffi/util", "ui/widget/booklist",
+                "modules/filebrowser/patches/home/home_quotes" }) do
             modules[name] = package.loaded[name] or false
         end
-        floating = ""
-        ZenSpec.replace("modules/reader/book_note", { read = function()
-            return floating, nil, "/book.sdr/zen-note.txt", 1
-        end })
+        floating, deleted_note = "", nil
+        ZenSpec.replace("modules/reader/book_note", {
+            read = function() return floating, nil, "/book.sdr/zen-note.txt", 1 end,
+            delete = function(file, expected) deleted_note = { file, expected }; return true end,
+        })
         ZenSpec.unload("modules/reader/annotations")
         Model = require("modules/reader/annotations")
     end)
@@ -195,5 +197,79 @@ describe("annotation viewer model", function()
         assert.are.equal("all", session.scope)
         assert.is_true(session.loaded)
         assert.are.equal(2, #session:items("annotations"))
+    end)
+
+    it("deletes open-book records through the reader and counts stale ones", function()
+        floating = "Book note"
+        local annotations = { { page = 1, datetime = "a" }, { page = 2, datetime = "b", drawer = "lighten" } }
+        local unpinned
+        local resets = 0
+        local ui = {
+            paging = true, document = { file = "book.pdf", getPageCount = function() return 10 end },
+            view = { resetHighlightBoxesCache = function() resets = resets + 1 end },
+            annotation = { annotations = annotations }, doc_settings = doc_settings({ pinned_page = 7 }),
+            bookmark = { removeItem = function(_self, _item, index) table.remove(annotations, index) end },
+            gotopage = { onPinPage = function(_self, page, remove) unpinned = remove and page; return true end },
+        }
+        local records = Model.normalize("book.pdf", annotations, {}, { { location = 7 } })
+        records[#records + 1] = { file = "book.pdf", kind = "bookmark", annotation = { page = 9, datetime = "gone" } }
+        assert.are.equal(1, Model.new(ui):delete(records))
+        assert.are.same({}, annotations)
+        assert.are.equal(2, resets)
+        assert.are.equal(7, unpinned)
+        assert.are.same({ "book.pdf", "Book note" }, deleted_note)
+    end)
+
+    it("deletes closed-book records from their sidecars, legacy bookmarks and pins included", function()
+        local function copy(value)
+            if type(value) ~= "table" then return value end
+            local result = {}
+            for key, entry in pairs(value) do result[key] = copy(entry) end
+            return result
+        end
+        local sidecars = {
+            ["new.epub"] = { pinned_page = "xpointer", annotations = {
+                { page = "a", datetime = "1" }, { page = "b", datetime = "2", drawer = "lighten" } } },
+            ["old.epub"] = {
+                bookmarks = { { page = 3, pos0 = "s", pos1 = "e", datetime = "3", highlighted = true, notes = "quote" } },
+                highlight = { [3] = { { pos0 = "s", pos1 = "e", datetime = "3", drawer = "underscore" } } },
+            },
+        }
+        local flushed, cached, invalidated = {}, {}, {}
+        ZenSpec.replace("docsettings", {
+            findSidecarFile = function(_self, file) return file end,
+            findCustomMetadataFile = function() end,
+            openSettingsFile = function(file) return { data = copy(sidecars[file]) } end,
+            open = function(_self, file)
+                local data = copy(sidecars[file])
+                return { data = data, flush = function() sidecars[file], flushed[file] = data, true end }
+            end,
+        })
+        ZenSpec.replace("ui/widget/booklist", {
+            setBookInfoCacheProperty = function(file, _name, value) cached[file] = value end,
+        })
+        ZenSpec.replace("modules/filebrowser/patches/home/home_quotes", {
+            invalidateAnnotations = function(file) invalidated[file] = true end,
+        })
+        ZenSpec.unload("modules/reader/annotations")
+        Model = require("modules/reader/annotations")
+        local session = Model.new()
+        session:refreshBook("new.epub")
+        session:refreshBook("old.epub")
+        local records = {}
+        for _i, record in ipairs(session:allRecords()) do
+            if record.kind ~= "bookmark" then records[#records + 1] = record end
+        end
+        assert.are.equal(3, #records)
+        records[#records + 1] = { file = "new.epub", kind = "highlight", annotation = { page = "z", datetime = "gone" } }
+        assert.are.equal(1, session:delete(records))
+        assert.are.same({ annotations = { { page = "a", datetime = "1" } } }, sidecars["new.epub"])
+        assert.are.same({ bookmarks = {}, highlight = { [3] = {} } }, sidecars["old.epub"])
+        assert.are.same({ ["new.epub"] = true, ["old.epub"] = true }, flushed)
+        assert.are.same({ ["new.epub"] = true, ["old.epub"] = false }, cached)
+        assert.are.same(flushed, invalidated)
+        local left = session:allRecords()
+        assert.are.equal(1, #left)
+        assert.are.equal("bookmark", left[1].kind)
     end)
 end)

@@ -76,6 +76,21 @@ function M.storedLocations(data)
     return locations or data.pinned_page and { data.pinned_page } or {}
 end
 
+-- Sidecar counterpart of removing a pin, for books that are not open; returns the removed index.
+function M.removeStored(data, location)
+    local locations = M.storedLocations(data)
+    for index, stored in ipairs(locations) do
+        if require("util").tableEquals(stored, location) then
+            table.remove(locations, index)
+            data.pinned_page = locations[1]
+            for _i, key in ipairs({ "zen_pinned_images", "zen_pinned_image_settings" }) do
+                if data[key] then data[key][location] = nil end
+            end
+            return index
+        end
+    end
+end
+
 function M.pins(ui, locations)
     local pins = {}
     local images = ui.doc_settings:readSetting("zen_pinned_images") or {}
