@@ -1,9 +1,10 @@
 -- Button mappings for HID input devices (Bluetooth remotes, gamepads, keyboards).
 -- config.hid_keys[address] = { { code, reader = <dispatcher actions>, library = ...,
---     keys = { reader = <key name> }, entries = { library = <launcher entry> } } }
+--     keys = { reader = <key name> }, entries = { library = <launcher entry> }, layout = <gamepad> } }
 local Device = require("device")
 local UIManager = require("ui/uimanager")
 local _ = require("gettext")
+local Pads = require("common/hid_pads")
 local logger = require("common/zen_logger").new("hid_keys")
 
 local M = {
@@ -36,14 +37,17 @@ for _k, presets in pairs(M.COMMON) do
     presets[#presets + 1] = { "night_mode", true, _("Toggle night mode") }
     presets[#presets + 1] = { "full_refresh", true, _("Full screen refresh") }
 end
-local EV_KEY = 1
+local EV_KEY, EV_ABS = 1, 3
+-- A d-pad is a hat: an axis at -1, 0 or 1. Each direction reads as the kernel's BTN_DPAD_* key.
+local HAT = { [16] = { [-1] = 546, [1] = 547 }, [17] = { [-1] = 544, [1] = 545 } } -- ABS_HAT0X, ABS_HAT0Y
+local hat_held = {} -- axis -> the direction key it holds down
 local EVIOCSMASK = 0x40104593 -- _IOW('E', 0x93, struct input_mask), Linux 4.4
 local RESCAN_GAPS = { 2, 3, 7 } -- seconds; a link after power-on can take the whole reconnect window
 local paths, addresses = {}, {} -- open HID nodes, oldest first; path -> address candidates, sysfs device
 local active = {} -- code -> binding; the newest connected device wins a clash
 local key_codes = {}
 local capture, capture_timer, swallow, rescan_timer
-local key_mask -- struct input_mask and its bitmap, kept referenced for the ioctl
+local key_mask -- struct input_mask per bitmap, all kept referenced for the ioctl
 
 local function config()
     local Manager = require("config/manager")
@@ -99,12 +103,35 @@ function M.list(address)
     return store()[address] or {}
 end
 
+-- Whether an open HID node belongs to this address: proof of HID where the stack hides the class.
+-- Then its gamepad layout, when it is a known one.
+function M.connected(address)
+    address = address:upper()
+    local found, layout = false
+    for _path, candidates in pairs(addresses) do
+        if candidates[1] == address or candidates[2] == address then
+            found, layout = true, layout or candidates.layout
+        end
+    end
+    return found, layout
+end
+
 -- The device's binding for a code; a new one is stored with its first assignment.
 function M.add(address, code)
+    local _found, layout = M.connected(address)
     for _i, binding in ipairs(M.list(address)) do
-        if binding.code == code then return binding end
+        if binding.code == code then
+            binding.layout = layout or binding.layout
+            return binding
+        end
     end
-    return { code = code }
+    return { code = code, layout = layout }
+end
+
+-- "Cross" on a known gamepad, "Button 304" on anything else.
+function M.name(binding)
+    return Pads.name(binding.code, binding.layout)
+        or require("ffi/util").template(_("Button %1"), binding.code)
 end
 
 function M.remove(address, binding)
@@ -197,6 +224,12 @@ end
 
 -- Code 0 maps to nothing in event_map, so a neutralised event is dropped.
 local function hook(_input, ev)
+    local directions = ev.type == EV_ABS and HAT[ev.code]
+    if directions then -- back at rest, the axis releases the direction it held
+        local axis, key = ev.code, directions[ev.value]
+        ev.type, ev.code, ev.value = EV_KEY, key or hat_held[axis] or 0, key and 1 or 0
+        hat_held[axis] = key
+    end
     if ev.type ~= EV_KEY or ignored(ev.code) then return end
     local code = ev.code
     if swallow == code then
@@ -263,11 +296,12 @@ local function forget(path)
 end
 
 -- Fluoride reports the address byte-reversed, BlueZ as is.
-function M._connect(path, uniq, sysfs)
+function M._connect(path, uniq, sysfs, layout)
     forget(path)
     paths[#paths + 1] = path
     addresses[path] = {
-        uniq, (uniq:gsub("(%x%x):(%x%x):(%x%x):(%x%x):(%x%x):(%x%x)", "%6:%5:%4:%3:%2:%1")), sysfs = sysfs,
+        uniq, (uniq:gsub("(%x%x):(%x%x):(%x%x):(%x%x):(%x%x):(%x%x)", "%6:%5:%4:%3:%2:%1")),
+        sysfs = sysfs, layout = layout,
     }
     M.refresh()
 end
@@ -289,17 +323,23 @@ local function attribute(node, name)
     return value
 end
 
--- Limits a node to its key events. KOReader reads any X/Y axis as a touch position, so a gamepad's
+-- Limits a node to its keys and d-pad. KOReader reads any X/Y axis as a touch position, so a gamepad's
 -- sticks would break the touchscreen; masked, the kernel drops them before they wake us.
 function M._keysOnly(fd)
     local ffi = require("ffi")
     if not key_mask then
         pcall(ffi.cdef, "int ioctl(int, unsigned long, ...);")
-        local types = ffi.new("uint32_t[1]", 3) -- EV_SYN, EV_KEY
-        key_mask = { ffi.new("struct { uint32_t type, codes_size; uint64_t codes_ptr; }[1]",
-            { { 0, ffi.sizeof(types), ffi.cast("uintptr_t", types) } }), types } -- type 0: event types
+        local function mask(type, ...) -- type 0: the event types themselves
+            local codes = ffi.new("uint32_t[?]", select("#", ...), ...)
+            return { ffi.new("struct { uint32_t type, codes_size; uint64_t codes_ptr; }[1]",
+                { { type, ffi.sizeof(codes), ffi.cast("uintptr_t", codes) } }), codes }
+        end
+        key_mask = { mask(EV_ABS, 0x30000, 0), mask(0, 0xB) } -- the two hat axes; EV_SYN, EV_KEY, EV_ABS
     end
-    return ffi.C.ioctl(fd, EVIOCSMASK, key_mask[1]) == 0
+    for _i, entry in ipairs(key_mask) do
+        if ffi.C.ioctl(fd, EVIOCSMASK, entry[1]) ~= 0 then return false end
+    end
+    return true
 end
 
 -- KOReader only opens keyboards itself; a remote's node is opened here.
@@ -329,17 +369,11 @@ function M.onInsert(path, attempt)
         logger.warn("skipped", path, "its axes cannot be masked on this kernel")
         return M.refresh()
     end
-    logger.info("opened", path, masked and "keys only" or "unmasked")
-    M._connect(path, attribute(node, "uniq"):upper(), sysfs)
-end
-
--- Whether an open HID node belongs to this address: proof of HID where the stack hides the class.
-function M.connected(address)
-    address = address:upper()
-    for _path, candidates in pairs(addresses) do
-        if candidates[1] == address or candidates[2] == address then return true end
-    end
-    return false
+    -- The modalias lists the node's key codes: "…,k130,131,13A,ra0,1,…".
+    local keys = "," .. (attribute(node, "modalias"):match("k([%u%d,]*)") or "")
+    local layout = Pads.layout(sysfs, function(code) return keys:find((",%X,"):format(code), 1, true) ~= nil end)
+    logger.info("opened", path, masked and "keys only" or "unmasked", "layout=", tostring(layout))
+    M._connect(path, attribute(node, "uniq"):upper(), sysfs, layout)
 end
 
 function M.onRemove(path)

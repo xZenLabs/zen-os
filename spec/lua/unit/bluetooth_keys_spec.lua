@@ -40,6 +40,7 @@ describe("Bluetooth button mapping", function()
             SCREENS = { "reader", "library" }, COMMON = { reader = {}, library = {} },
             list = function() return bindings end,
             add = function(_address, code) return { code = code } end,
+            name = function(binding) return "Button " .. binding.code end,
             save = function() end, rescan = function() end, stopCapture = function() end,
             capture = function(done) pending = done end,
             assign = function(_address, binding, screen, field, value) binding[screen] = { field, value } end,

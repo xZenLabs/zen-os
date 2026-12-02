@@ -1,6 +1,6 @@
 describe("HID button mappings", function()
     local names = { "device", "ui/uimanager", "config/manager", "dispatcher", "common/zen_logger",
-        "common/hid_keys", "apps/reader/readerui", "ffi/util", "libs/libkoreader-lfs",
+        "common/hid_keys", "common/hid_pads", "apps/reader/readerui", "ffi/util", "libs/libkoreader-lfs",
         "modules/menu/app_launcher/entry_action" }
     local originals, Keys, hook, config, ticks, executed, saved, activity
 
@@ -65,6 +65,35 @@ describe("HID button mappings", function()
         assert.are.equal(305, press(305))
         run_ticks()
         assert.are.same({ 304 }, captured)
+    end)
+
+    it("reads a d-pad's hat axes as direction buttons", function()
+        local function hat(code, value)
+            local ev = { type = 3, code = code, value = value }
+            hook(nil, ev)
+            return { ev.type, ev.code, ev.value }
+        end
+        assert.are.same({ 3, 0, 512 }, hat(0, 512)) -- a touch position is not ours
+        assert.are.same({ 1, 546, 1 }, hat(16, -1)) -- left, and its release once the axis is back at rest
+        assert.are.same({ 1, 546, 0 }, hat(16, 0))
+        assert.are.same({ 1, 0, 0 }, hat(16, 0))
+        assert.are.same({ 1, 547, 1 }, hat(16, 1))
+        assert.are.same({ 1, 544, 1 }, hat(17, -1)) -- up while right is held
+        assert.are.same({ 1, 547, 0 }, hat(16, 0))
+        assert.are.same({ 1, 544, 0 }, hat(17, 0))
+
+        local captured
+        Keys.capture(function(code) captured = code end)
+        assert.are.same({ 1, 0, 1 }, hat(17, 1))
+        assert.are.same({ 1, 0, 0 }, hat(17, 0)) -- the captured press's release is swallowed
+        run_ticks()
+        assert.are.equal(545, captured)
+
+        Keys.assign("AA:BB:CC:DD:EE:FF", Keys.add("AA:BB:CC:DD:EE:FF", 545), "library", "keys", "LPgFwd")
+        Keys.save()
+        Keys._connect("/dev/input/event2", "AA:BB:CC:DD:EE:FF")
+        assert.are.same({ 1, 193, 1 }, hat(17, 1))
+        assert.are.same({ 1, 193, 0 }, hat(17, 0))
     end)
 
     it("runs a mapping only on its screen and labels it", function()
@@ -235,6 +264,62 @@ describe("HID button mappings", function()
         caps = "3001c" -- no X/Y axis: nothing KOReader would take for a touch
         Keys.onInsert("/dev/input/event2")
         assert.is_true(Keys.connected("AA:BB:CC:DD:EE:FF"))
+    end)
+
+    it("names the buttons of a known gamepad, and keeps the names with its mappings", function()
+        local input, modalias = require("device").input
+        local address, node = "AA:BB:CC:DD:EE:FF", "/dev/input/event2"
+        local product = "054C:09CC" -- DualShock 4
+        input.opened_devices = {}
+        input.open = function(_self, path) input.opened_devices[path] = 13 end
+        Keys._keysOnly = function() return true end
+        ZenSpec.replace("ffi/util", {
+            realpath = function() return "/sys/devices/virtual/misc/uhid/0005:" .. product .. ".0007/input/input8/event2" end,
+            template = function(text, value) return (text:gsub("%%1", tostring(value))) end,
+        })
+        local real_open = io.open
+        local open_stub = stub(io, "open", function(path, ...)
+            local value = path:find("/device/modalias$") and modalias or path:find("/device/uniq$") and address
+            if value then return { read = function() return value end, close = function() end } end
+            return real_open(path, ...)
+        end)
+        finally(function() open_stub:revert() end)
+        local function names(...)
+            Keys.onInsert(node)
+            local found = {}
+            for _i, code in ipairs({ ... }) do found[#found + 1] = Keys.name(Keys.add(address, code)) end
+            return found
+        end
+
+        -- hid-generic counts the pad's fourteen buttons up from 304: square comes first.
+        modalias = "input:b0005v054Cp09CCe8100-e0,1,3,4,k130,131,132,133,134,135,136,137,138,139,13A,13B,13C,13D,ra0,1,2,5,10,11,mlsfw"
+        assert.are.same({ "Square", "Cross", "L1", "Touchpad", "D-pad up", "Button 318" }, names(304, 305, 308, 317, 544, 318))
+        modalias = "input:b0005v054Cp09CCe8100-e0,1,3,k110,145,14A,ra0,1,2F,35,36,39,mlsfw" -- its touchpad node
+        assert.are.same({ "Button 272" }, names(272))
+        -- A driver that knows the pad reports the kernel's own codes.
+        modalias = "input:b0005v054Cp09CCe8100-e0,1,3,4,15,k130,131,133,134,136,137,138,139,13A,13B,13C,13D,13E,ra0,1,2,3,4,5,10,11,mlsfw"
+        assert.are.same({ "Cross", "Circle", "Square", "L1", "R3" }, names(304, 305, 308, 310, 318))
+
+        -- A mapping remembers its layout once the pad is gone; a d-pad needs none.
+        local binding = Keys.add(address, 304)
+        Keys.assign(address, binding, "reader", "actions", { page_jmp = 1 })
+        assert.are.equal("playstation", config.hid_keys[address][1].layout)
+        Keys.onRemove(node)
+        assert.are.equal("Cross", Keys.name(Keys.add(address, 304)))
+        assert.are.equal("Button 305", Keys.name(Keys.add(address, 305)))
+        assert.are.equal("D-pad left", Keys.name({ code = 546 }))
+
+        product = "045E:0B13" -- Xbox Series
+        modalias = "input:b0005v045Ep0B13e0517-e0,1,3,4,k9E,130,131,132,133,134,135,136,137,138,139,13A,13B,13C,13D,13E,ra0,1,2,5,9,A,10,11,mlsfw"
+        assert.are.same({ "A", "X", "Y", "RB", "Menu", "Button 158" }, names(304, 307, 308, 311, 315, 158))
+        modalias = "input:b0005v045Ep02E0e0903-e0,1,3,4,k130,131,132,133,134,135,136,137,138,139,ra0,1,2,5,10,11,mlsfw"
+        assert.are.same({ "Button 306" }, names(306)) -- older firmware: another order, left unnamed
+
+        product = "057E:2009" -- Switch Pro
+        modalias = "input:b0005v057Ep2009e0001-e0,1,3,4,k120,121,122,123,124,125,126,127,128,129,12A,12B,12C,12D,ra0,1,3,4,10,11,mlsfw"
+        assert.are.same({ "B", "X", "ZR", "Plus", "Capture" }, names(288, 291, 295, 297, 301))
+        product = "2DC8:6100" -- a pad nobody has described
+        assert.are.same({ "Button 288", "D-pad down" }, names(288, 545))
     end)
 
     it("applies every mapping where input arrives without a device", function()

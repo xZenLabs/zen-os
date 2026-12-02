@@ -164,7 +164,7 @@ function M.show(device, plugin, capture)
                 if touch_menu and touch_menu.closeMenu then touch_menu:closeMenu() end
             end,
         }, icons.delete)
-        show_list{ title = T(_("Button %1"), binding.code), item_table = items }
+        show_list{ title = Keys.name(binding), item_table = items }
     end
 
     local function listen()
@@ -202,7 +202,7 @@ function M.show(device, plugin, capture)
                         local label = Keys.label(binding, screen)
                         if label then labels[#labels + 1] = SCREENS[screen][1] .. ": " .. label end
                     end
-                    return T(_("Button %1"), binding.code) .. " — "
+                    return Keys.name(binding) .. " — "
                         .. (#labels > 0 and table.concat(labels, " · ") or _("(none)"))
                 end,
                 keep_menu_open = true, _zen_settings_submenu = true,

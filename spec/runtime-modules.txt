@@ -33,6 +33,7 @@ common/docprops_cache.lua|unit
 common/font_language.lua|unit
 common/folder_cover_files.lua|unit
 common/hid_keys.lua|unit
+common/hid_pads.lua|unit
 common/history_index.lua|unit
 common/i18n.lua|unit
 common/icon_packs.lua|unit
