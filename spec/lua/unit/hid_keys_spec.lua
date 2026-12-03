@@ -91,8 +91,8 @@ describe("HID button mappings", function()
         assert.are.same({ 1, 0, 0 }, hat(16, 0, 135))
         assert.are.same({ 1, 546, 1 }, hat(16, -1, 150)) -- another direction is a press of its own
         assert.are.same({ 1, 546, 0 }, hat(16, 0, 165))
-        assert.are.same({ 1, 546, 1 }, hat(16, -1, 500)) -- as is the same one after a real pause
-        assert.are.same({ 1, 546, 0 }, hat(16, 0, 515))
+        assert.are.same({ 1, 546, 1 }, hat(16, -1, 300)) -- as is the same one after a real pause
+        assert.are.same({ 1, 546, 0 }, hat(16, 0, 315))
 
         local captured
         Keys.capture(function(code) captured = code end)
@@ -106,6 +106,29 @@ describe("HID button mappings", function()
         Keys._connect("/dev/input/event2", "AA:BB:CC:DD:EE:FF")
         assert.are.same({ 1, 193, 1 }, hat(17, 1))
         assert.are.same({ 1, 193, 0 }, hat(17, 0))
+    end)
+
+    it("takes a flickering pad's presses from before the last one was drawn for the same hold", function()
+        local function right(value, ms)
+            local ev = { type = 3, code = 16, value = value, time = { sec = 7, usec = ms * 1000 } }
+            hook(nil, ev)
+            return ev.code
+        end
+        assert.are.same({ 547, 547, 547 }, { right(1, 0), right(0, 20), right(1, 200) }) -- any other pad queues presses
+        right(0, 220)
+
+        Keys._connect("/dev/input/event2", "AA:BB:CC:DD:EE:FF", nil, "switch_raw")
+        Keys._now = function() return 8.6 end -- when the redraw ended
+        assert.are.same({ 547, 547 }, { right(1, 1000), right(0, 1020) })
+        assert.are.same({ 0, 0 }, { right(1, 1200), right(0, 1220) }) -- nothing drawn yet
+        run_ticks()
+        run_ticks()
+        assert.are.same({ 0, 0 }, { right(1, 1400), right(0, 1420) }) -- queued behind the redraw
+        assert.are.same({ 547, 547 }, { right(1, 1700), right(0, 1720) }) -- pressed with the page on screen
+        Keys.onRemove("/dev/input/event2")
+        run_ticks()
+        run_ticks()
+        assert.are.same({ 547, 547, 547 }, { right(1, 2000), right(0, 2020), right(1, 2200) })
     end)
 
     it("runs a mapping only on its screen and labels it", function()

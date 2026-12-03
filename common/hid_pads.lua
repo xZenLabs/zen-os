@@ -25,6 +25,8 @@ local LAYOUTS = {
     switch_raw = layout(304, { "B", "A", "Y", "X", "L", "R", "ZL", "ZR", _("Minus"), _("Plus"),
         _("Left stick"), _("Right stick"), "Home", "Capture" }),
 }
+-- Layouts whose d-pad drops to rest and back, again and again, while a direction is held.
+M.FLICKERS = { switch_raw = true }
 
 -- The layout of the pad behind a sysfs HID device, nil for an unknown one. has_key(code): the node's keys.
 function M.layout(sysfs, has_key)

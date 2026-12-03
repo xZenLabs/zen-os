@@ -40,8 +40,12 @@ end
 local EV_KEY, EV_ABS = 1, 3
 -- A d-pad is a hat: an axis at -1, 0 or 1. Each direction reads as the kernel's BTN_DPAD_* key.
 local HAT = { [16] = { [-1] = 546, [1] = 547 }, [17] = { [-1] = 544, [1] = 545 } } -- ABS_HAT0X, ABS_HAT0Y
-local HAT_FLICKER = 0.25 -- seconds; a Switch Pro's held direction drops to rest and back many times a second
-local hats = {} -- axis -> { key = direction last held, down, quiet = a flicker, at = when it came to rest }
+local HAT_FLICKER = 0.1 -- seconds; a Switch Pro's held direction drops to rest and back many times a second
+local HAT_CLOCKS = 30 -- seconds; further apart, an event's stamp and our clock are not the same clock
+-- axis -> { key = direction last held, down, quiet = a flicker, at = when it came to rest,
+--     drawn = when KOReader had drawn what its last press did, false until then }
+local hats = {}
+local flickers = false -- a connected pad's d-pad does
 local EVIOCSMASK = 0x40104593 -- _IOW('E', 0x93, struct input_mask), Linux 4.4
 local RESCAN_GAPS = { 2, 3, 7 } -- seconds; a link after power-on can take the whole reconnect window
 local paths, addresses = {}, {} -- open HID nodes, oldest first; path -> address candidates, sysfs device
@@ -78,13 +82,14 @@ local function evdev()
 end
 
 function M.refresh()
-    active = {}
+    active, flickers = {}, false
     local bindings, lists = store(), {}
     if evdev() then
         for _i, path in ipairs(paths) do
             local pad = addresses[path]
             local list = bindings[pad[1]] or bindings[pad[2]]
             lists[#lists + 1] = list
+            flickers = flickers or Pads.FLICKERS[pad.layout] or false
             -- A mapping made before the pad was known takes its names too.
             for _j, binding in ipairs(pad.layout and list or {}) do binding.layout = pad.layout end
         end
@@ -224,6 +229,12 @@ local function ignored(code)
     return code == 0 or code == 236 or code >= 10000 or (code >= 320 and code <= 335)
 end
 
+-- Wall time: the clock evdev stamps a node's events with, unless a driver says otherwise.
+function M._now()
+    local time = require("ui/time")
+    return time.to_s(time.realtime())
+end
+
 -- Code 0 maps to nothing in event_map, so a neutralised event is dropped.
 local function hook(_input, ev)
     local directions = ev.type == EV_ABS and HAT[ev.code]
@@ -233,8 +244,18 @@ local function hook(_input, ev)
         local at = ev.time and ev.time.sec + ev.time.usec / 1e6 -- the kernel's clock: events queue up behind a redraw
         logger.dbg("hat", ev.code, ev.value, at and ("%.3f"):format(at % 1000)) -- KOReader's own event dump is filtered out
         if key then -- the same direction straight back from rest is the hold going on: dropped with its release
-            hat.quiet = at ~= nil and key == hat.key and hat.at ~= nil and at - hat.at < HAT_FLICKER
+            local again = at ~= nil and key == hat.key and hat.at ~= nil
+            -- So is one from before the last press was drawn: a flickering pad's rests outlast any fixed gap.
+            local undrawn = flickers and (hat.drawn == false
+                or hat.drawn and at and hat.drawn > at and hat.drawn - at < HAT_CLOCKS)
+            hat.quiet = again and (at - hat.at < HAT_FLICKER or undrawn) or false
             hat.key, hat.down = key, true
+            if flickers and not hat.quiet then
+                hat.drawn = false
+                UIManager:nextTick(function() -- a tick for the press to act, the next comes after its redraw
+                    UIManager:nextTick(function() hat.drawn = M._now() end)
+                end)
+            end
         end
         ev.type, ev.code, ev.value = EV_KEY, hat.down and not hat.quiet and hat.key or 0, key and 1 or 0
         if not key then hat.down, hat.at = false, at end

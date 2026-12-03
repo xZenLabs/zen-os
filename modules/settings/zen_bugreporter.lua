@@ -18,7 +18,8 @@ local UPLOAD_URL = PROXY_URL .. "upload"
 local MAX_CRASH_LOG = 60000
 local MAX_UPLOAD_LOG = 10 * 1024 * 1024
 local MAX_NETWORK_LOG = 64000
-local MAX_BLUETOOTH_LOG = 24000
+local MAX_BLUETOOTH_LOG = 24000 -- inline fallback
+local MAX_BLUETOOTH_UPLOAD = MAX_UPLOAD_LOG / 2
 local MAX_TITLE     = 500
 local MAX_BODY      = 65536
 
@@ -68,6 +69,17 @@ local function upload_crash_log(log_data)
     return nil
 end
 
+-- Appends to a list of chunks kept to about its last `limit` bytes.
+local function keep(list, line, limit)
+    list[#list + 1] = line
+    list.size = (list.size or 0) + #line
+    if list.size > limit * 2 then
+        local kept = zen_utils.utf8SafeSuffix(table.concat(list), limit)
+        for index = #list, 2, -1 do list[index] = nil end
+        list[1], list.size = kept, #kept
+    end
+end
+
 --- Filter unrelated radio logs before bounding the tail and retaining earlier diagnostics.
 local function read_file_content(path, include_wifi, include_bluetooth)
     local f = io.open(path, "rb")
@@ -75,7 +87,7 @@ local function read_file_content(path, include_wifi, include_bluetooth)
     local size = f:seek("end")
     f:seek("set", 0)
     local network_log, bluetooth_log = "", ""
-    local chunks, chunk_size, total_size = {}, 0, 0
+    local chunks, radio, total_size = {}, {}, 0
     local network_dump = false
     while true do
         local position = f:seek()
@@ -89,6 +101,8 @@ local function read_file_content(path, include_wifi, include_bluetooth)
         -- Adapter feature tags come from their source basename.
         local bluetooth = lower:find("bluetooth", 1, true) or lower:find("org.bluez", 1, true)
             or (not network and lower:find("zenos: [kindle]", 1, true))
+        -- A remote's buttons: Bluetooth diagnostics in a Bluetooth report, never filtered out of another.
+        local diagnostic = bluetooth or include_bluetooth and lower:find("zenos: [hid_", 1, true)
         if network_dump and line:match("^[%d/%.%-]+%-%d%d:%d%d:%d%d%s") then
             network_dump = false
         end
@@ -96,14 +110,10 @@ local function read_file_content(path, include_wifi, include_bluetooth)
             if line:match("^}%s*$") then network_dump = false end
         elseif (include_wifi or not network) and (include_bluetooth or not bluetooth) then
             if position + #line < size then line = line .. "\n" end
-            chunks[#chunks + 1] = line
-            chunk_size = chunk_size + #line
+            keep(chunks, line, MAX_UPLOAD_LOG)
             total_size = total_size + #line
-            if chunk_size > MAX_UPLOAD_LOG * 2 then
-                chunks = { zen_utils.utf8SafeSuffix(table.concat(chunks), MAX_UPLOAD_LOG) }
-                chunk_size = #chunks[1]
-            end
-            if bluetooth and position < size - MAX_CRASH_LOG - 3 then
+            if diagnostic then keep(radio, line, MAX_BLUETOOTH_UPLOAD) end
+            if diagnostic and position < size - MAX_CRASH_LOG - 3 then
                 bluetooth_log = zen_utils.utf8SafeSuffix(bluetooth_log .. line, MAX_BLUETOOTH_LOG)
             elseif network and position < size - MAX_UPLOAD_LOG - 3 then
                 network_log = zen_utils.utf8SafeSuffix(network_log .. line, MAX_NETWORK_LOG)
@@ -119,11 +129,14 @@ local function read_file_content(path, include_wifi, include_bluetooth)
         bluetooth_log = "[earlier bluetooth diagnostics]\n" .. bluetooth_log .. "\n"
     end
     if total_size > MAX_UPLOAD_LOG then
-        local tail_size = MAX_UPLOAD_LOG - #network_log - #bluetooth_log
+        -- Every Bluetooth line of the log leads the upload: redraw chatter alone can fill the tail.
+        local all = zen_utils.utf8SafeSuffix(table.concat(radio), MAX_BLUETOOTH_UPLOAD)
+        if all ~= "" then all = "[bluetooth diagnostics]\n" .. all .. "\n" end
+        local tail_size = MAX_UPLOAD_LOG - #network_log - #all
         if network_log ~= "" then
             network_log = "[earlier network diagnostics]\n" .. network_log .. "\n"
         end
-        return bluetooth_log .. network_log .. "[truncated - showing last " .. tail_size .. " bytes of " .. total_size .. " total]\n"
+        return all .. network_log .. "[truncated - showing last " .. tail_size .. " bytes of " .. total_size .. " total]\n"
             .. zen_utils.utf8SafeSuffix(data, tail_size), bluetooth_log
     end
     return data, bluetooth_log

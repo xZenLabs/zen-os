@@ -213,13 +213,38 @@ describe("bug reporter labels", function()
             upload_fails = fallback
             local issue = submit("Bluetooth connection failed")
             local log = fallback and issue.body or payloads[1].log
-            assert.is_truthy(log:find("[earlier bluetooth diagnostics]", 1, true))
+            assert.is_truthy(log:find(fallback and "[earlier bluetooth diagnostics]" or "[bluetooth diagnostics]", 1, true))
             assert.is_truthy(log:find("power request complete success= true", 1, true))
             assert.is_truthy(log:find("manager-connect success= false", 1, true))
             assert.is_truthy(log:find("br-connection-profile-unavailable", 1, true))
             assert.is_truthy(log:find("recent crash", 1, true))
             if not fallback then assert.is_true(#log < MAX_UPLOAD_LOG + 200) end
         end
+        os.remove(log_path)
+        lfs.rmdir(data_dir)
+    end)
+
+    it("leads an oversized upload with every Bluetooth and remote button line", function()
+        local data_dir = os.tmpname()
+        os.remove(data_dir)
+        assert.is_true(lfs.mkdir(data_dir))
+        local log_path = data_dir .. "/crash.log"
+        local file = assert(io.open(log_path, "wb"))
+        for step = 1, 2000 do file:write("INFO ZenOS: [kobo_bluetooth] connect step ", step, " done\n") end
+        file:write("DEBUG ZenOS: [hid_keys] hat 16 1 312.281\n", string.rep("x", MAX_UPLOAD_LOG * 2), "\nrecent crash\n")
+        file:close()
+        package.loaded.datastorage.getDataDir = function() return data_dir end
+
+        submit("Bluetooth remote skips pages")
+        local uploaded = payloads[1].log
+        assert.is_true(uploaded:find("[bluetooth diagnostics]\nINFO ZenOS: [kobo_bluetooth] connect step 1 done\n", 1, true) == 1)
+        assert.is_truthy(uploaded:find("connect step 2000 done\nDEBUG ZenOS: [hid_keys] hat 16 1 312.281\n\n[truncated", 1, true))
+        assert.are.equal("recent crash\n", uploaded:sub(-13))
+        assert.is_true(#uploaded < MAX_UPLOAD_LOG + 100)
+
+        payloads = {}
+        submit("Remote skips pages")
+        assert.is_true(payloads[1].log:find("[truncated", 1, true) == 1)
         os.remove(log_path)
         lfs.rmdir(data_dir)
     end)
