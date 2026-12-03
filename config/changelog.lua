@@ -457,9 +457,10 @@ return {
         "Fix: blurred menu background left a blank strip at the bottom",
     },
     ["4.4.0"] = {
-        "Add updated Battery page",
+        "Add Reading Wrapped (Extras > Reading wrapped)",
+        "Add Bluetooth mapping (General > Bluetooth)",
+        "Add updated Battery page (General > Battery)",
         "Add updated Stats page",
-        "Add bluetooth mapping",
         "Add option to hide wifi/bluetooth connection alerts (General > Advanced)",
         "Add text size for cover badges and the opening banner (Library > Appearance > Covers > Badges)",
         "Add back invert image option to Reader Controls",
