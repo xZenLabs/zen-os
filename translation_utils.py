@@ -451,14 +451,17 @@ def _protect_format_tokens(text: str) -> tuple[str, list[str]]:
     return _FORMAT_TOKEN_RE.sub(replace, text), tokens
 
 
+# Google can mangle a marker's brackets (vi returned "⟪" as U+FFFD), so the ASCII core
+# identifies it.
+_FORMAT_MARKER_RE = re.compile(r"[⟪\ufffd]?ZENFMT(\d+)[⟫\ufffd]?")
+
+
 def _restore_format_tokens(text: str, tokens: list[str]) -> str | None:
     """Restore protected format placeholders; None when the service dropped or repeated one."""
-    for index, token in enumerate(tokens):
-        marker = f"⟪ZENFMT{index}⟫"
-        if text.count(marker) != 1:
-            return None
-        text = text.replace(marker, token)
-    return text
+    found = sorted(int(match.group(1)) for match in _FORMAT_MARKER_RE.finditer(text))
+    if found != list(range(len(tokens))):
+        return None
+    return _FORMAT_MARKER_RE.sub(lambda match: tokens[int(match.group(1))], text)
 
 
 def _protect_format_tokens_html(text: str) -> str:
@@ -471,8 +474,10 @@ def _protect_format_tokens_html(text: str) -> str:
 def _restore_format_tokens_html(text: str, source: str) -> str:
     """Strip notranslate spans; empty when placeholders or line breaks did not survive."""
     restored = html.unescape(_NOTRANSLATE_RE.sub(r"\1", text))
+    tokens = sorted(_FORMAT_TOKEN_RE.findall(source))
     intact = (
-        sorted(_NOTRANSLATE_RE.findall(text)) == sorted(_FORMAT_TOKEN_RE.findall(source))
+        sorted(_NOTRANSLATE_RE.findall(text)) == tokens
+        and sorted(_FORMAT_TOKEN_RE.findall(restored)) == tokens  # none repeated outside a span
         and restored.count("\n") == source.count("\n")
     )
     return restored if intact else ""
@@ -577,6 +582,7 @@ def sync_catalogs(po_files: list[str], lua_strings: dict[str, list[tuple[str, in
     """Fully synchronize catalogs, keeping each catalog atomic."""
     msgids = set(lua_strings)
     translation_error = None
+    damaged = []  # (locale, msgid) Google returned with broken placeholders
     for po_file in sorted(po_files, key=lambda name: (name != "en.po", name)):
         locale = po_file[:-3]
         po_path = os.path.join(LOCALES_DIR, po_file)
@@ -595,6 +601,7 @@ def sync_catalogs(po_files: list[str], lua_strings: dict[str, list[tuple[str, in
                 print(f"  -> translating {len(untranslated)} entries")
                 try:
                     synced.update(translate_strings(locale, untranslated))
+                    damaged.extend((locale, msgid) for msgid in untranslated if not synced[msgid])
                 except RuntimeError as exc:
                     translation_error = exc
                     print(f"  -> translation stopped; leaving empty entries", file=sys.stderr)
@@ -605,10 +612,17 @@ def sync_catalogs(po_files: list[str], lua_strings: dict[str, list[tuple[str, in
             f"  -> {po_file}: removed={len(dead)} added={len(missing)} "
             f"untranslated={sum(not value for value in synced.values())} alphabetized=yes"
         )
+    problems = []
     if translation_error:
-        raise RuntimeError(
-            f"catalogs were synchronized, but translation failed; rerun --sync. {translation_error}"
+        problems.append(f"translation failed; rerun --sync. {translation_error}")
+    if damaged:
+        problems.append(
+            f"Google broke a format placeholder in {len(damaged)} "
+            "entries, left untranslated; translate them by hand: "
+            + "; ".join(f"[{locale}] {msgid!r}" for locale, msgid in damaged)
         )
+    if problems:
+        raise RuntimeError("catalogs were synchronized, but " + ". Also, ".join(problems))
 
 
 # ---------------------------------------------------------------------------

@@ -19,6 +19,7 @@ describe("ZenOS module initialization", function()
     it("continues after module load and initialization failures", function()
         local calls, warnings = {}, {}
         local battery_changes, rescans = 0, 0
+        local wifi_changes, update_rechecks = 0, 0
         local icons_initialized, update_icon_resolved = false, false
         local registry = {
             { id = "missing", file = "missing-provider" },
@@ -27,7 +28,13 @@ describe("ZenOS module initialization", function()
             { id = "reader", file = "reader-module" },
         }
         local modules = {
-            ["common/battery_stats"] = { bluetoothChanged = function() battery_changes = battery_changes + 1 end },
+            ["common/battery_stats"] = {
+                bluetoothChanged = function() battery_changes = battery_changes + 1 end,
+                wifiChanged = function() wifi_changes = wifi_changes + 1 end,
+            },
+            ["modules/settings/zen_updater"] = {
+                on_network_connected = function() update_rechecks = update_rechecks + 1 end,
+            },
             ["common/hid_keys"] = { rescanSoon = function() rescans = rescans + 1 end },
             ["common/brand_migration"] = { detectStartup = function() return {} end },
             ["modules/filebrowser/patches/incompatible_plugins_check"] = function() return false end,
@@ -66,10 +73,15 @@ describe("ZenOS module initialization", function()
         plugin:onBluetoothStateChanged()
         assert.equals(1, battery_changes)
         assert.equals(1, rescans)
+        -- One handler feeds both the battery curve and the updater's skipped check.
+        plugin:onNetworkConnected()
+        assert.same({ 1, 1 }, { wifi_changes, update_rechecks })
         plugin._zenos_brand_inert = true
         plugin:onBluetoothStateChanged()
+        plugin:onNetworkConnected()
         assert.equals(1, battery_changes)
         assert.equals(1, rescans)
+        assert.same({ 1, 1 }, { wifi_changes, update_rechecks })
         plugin._zenos_brand_inert = nil
         assert.is_true(update_icon_resolved)
         plugin.config = {}
