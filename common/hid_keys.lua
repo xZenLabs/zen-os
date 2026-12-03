@@ -40,7 +40,7 @@ end
 local EV_KEY, EV_ABS = 1, 3
 -- A d-pad is a hat: an axis at -1, 0 or 1. Each direction reads as the kernel's BTN_DPAD_* key.
 local HAT = { [16] = { [-1] = 546, [1] = 547 }, [17] = { [-1] = 544, [1] = 545 } } -- ABS_HAT0X, ABS_HAT0Y
-local HAT_FLICKER = 0.1 -- seconds; a Switch Pro's held direction drops to rest and back many times a second
+local HAT_FLICKER = 0.25 -- seconds; a Switch Pro's held direction drops to rest and back many times a second
 local hats = {} -- axis -> { key = direction last held, down, quiet = a flicker, at = when it came to rest }
 local EVIOCSMASK = 0x40104593 -- _IOW('E', 0x93, struct input_mask), Linux 4.4
 local RESCAN_GAPS = { 2, 3, 7 } -- seconds; a link after power-on can take the whole reconnect window
@@ -231,6 +231,7 @@ local function hook(_input, ev)
         local hat, key = hats[ev.code] or {}, directions[ev.value]
         hats[ev.code] = hat
         local at = ev.time and ev.time.sec + ev.time.usec / 1e6 -- the kernel's clock: events queue up behind a redraw
+        logger.dbg("hat", ev.code, ev.value, at and ("%.3f"):format(at % 1000)) -- KOReader's own event dump is filtered out
         if key then -- the same direction straight back from rest is the hold going on: dropped with its release
             hat.quiet = at ~= nil and key == hat.key and hat.at ~= nil and at - hat.at < HAT_FLICKER
             hat.key, hat.down = key, true

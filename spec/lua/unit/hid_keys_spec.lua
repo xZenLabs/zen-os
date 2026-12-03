@@ -42,7 +42,7 @@ describe("HID button mappings", function()
             end,
         })
         ZenSpec.replace("common/zen_logger", {
-            new = function() return { info = function() end, warn = function() end } end,
+            new = function() return { dbg = function() end, info = function() end, warn = function() end } end,
         })
         package.loaded["apps/reader/readerui"] = nil
         ZenSpec.unload("common/hid_keys")
@@ -91,8 +91,8 @@ describe("HID button mappings", function()
         assert.are.same({ 1, 0, 0 }, hat(16, 0, 135))
         assert.are.same({ 1, 546, 1 }, hat(16, -1, 150)) -- another direction is a press of its own
         assert.are.same({ 1, 546, 0 }, hat(16, 0, 165))
-        assert.are.same({ 1, 546, 1 }, hat(16, -1, 300)) -- as is the same one after a real pause
-        assert.are.same({ 1, 546, 0 }, hat(16, 0, 315))
+        assert.are.same({ 1, 546, 1 }, hat(16, -1, 500)) -- as is the same one after a real pause
+        assert.are.same({ 1, 546, 0 }, hat(16, 0, 515))
 
         local captured
         Keys.capture(function(code) captured = code end)
