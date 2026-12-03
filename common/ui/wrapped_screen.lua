@@ -293,13 +293,15 @@ function WrappedScreen:_paintFlow(bb, covers, x, y, avail_w, avail_h)
     self:_paintCover(bb, centre, cx, cy, cw, ch, true)
 end
 
--- Paints a pager chevron; returns its tap rect, twice as wide on the side away from the dots.
+-- Paints a pager chevron; returns its tap rect, twice as wide on the side away from the dots,
+-- with the icon's own square as `icon` for tap feedback.
 local function paintChevron(bb, icon, x, y, size, side)
     if not ok_ico then return nil end
     local widget = IconWidget:new{ icon = icon, width = size, height = size, alpha = true }
     widget:paintTo(bb, x, y)
     widget:free()
-    return { x = side < 0 and x - size or x, y = y, w = size * 2, h = size }
+    return { x = side < 0 and x - size or x, y = y, w = size * 2, h = size,
+             icon = { x = x, y = y, w = size, h = size } }
 end
 
 function WrappedScreen:paintTo(bb, x, y)
@@ -412,9 +414,16 @@ function WrappedScreen:_onTap(ges)
         self:setPage(math.floor((p.x - self._dot_rect.x) / (self._dot_r * 2 + self._dot_gap)) + 1)
         return true
     end
+    local chev = self:_point_in_rect(p, self._prev_rect) and self._prev_rect
+        or self:_point_in_rect(p, self._next_rect) and self._next_rect
+    if chev then
+        local Feedback = require("common/ui/button_feedback")
+        Feedback.flash(Feedback.paddedRegion(chev.icon))
+        self:setPage(self._page_idx + (chev == self._prev_rect and -1 or 1))
+        return true
+    end
     local forward, backward = self:_tapZones()
-    local step = self:_point_in_rect(p, self._prev_rect) and -1 or self:_point_in_rect(p, self._next_rect) and 1
-        or self:_point_in_rect(p, backward) and -1 or self:_point_in_rect(p, forward) and 1
+    local step = self:_point_in_rect(p, backward) and -1 or self:_point_in_rect(p, forward) and 1
     if step then self:setPage(self._page_idx + step) end
     return true
 end

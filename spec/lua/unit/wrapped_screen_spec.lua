@@ -2,7 +2,7 @@ describe("Wrapped screen", function()
     local WrappedScreen
     local saved_modules
     local closed, freed, text_widgets, box_widgets, backdrops, cards, frames, refreshes, corner_buffers
-    local icons, reader, zone_views, original_settings
+    local icons, reader, zone_views, original_settings, flashes
 
     local module_names = {
         "gettext", "ffi/blitbuffer", "device", "device/input", "ui/font", "ui/geometry", "ui/uimanager",
@@ -119,7 +119,12 @@ describe("Wrapped screen", function()
             DIVIDER_HEIGHT = 2, DIVIDER_COLOR = "light_gray", HEADER_CONTENT_HEIGHT = 56, HEADER_HEIGHT = 58,
             getTitleFace = function() return { name = "settings_title" } end,
         })
-        ZenSpec.replace("common/ui/button_feedback", { flashButton = function() end })
+        flashes = {}
+        ZenSpec.replace("common/ui/button_feedback", {
+            flashButton = function() end,
+            flash = function(region) flashes[#flashes + 1] = region end,
+            paddedRegion = function(region) return region end,
+        })
         ZenSpec.replace("common/zen_logger", { new = function() return { info = function() end } end })
         ZenSpec.replace("common/ui/wrapped_backdrops", { paint = function(_bb, index, count, x, y, w, h, clear)
             backdrops[#backdrops + 1] = { index = index, count = count, x = x, y = y, w = w, h = h, clear = clear }
@@ -211,12 +216,16 @@ describe("Wrapped screen", function()
         assert.is_true(prev.x + prev.w <= dots.x and next_.x >= dots.x + dots.w)
         s:_onTap({ pos = { x = next_.x + 1, y = next_.y + 1 } })
         assert.are.equal(3, s._page_idx)
+        assert.are.equal(next_.icon, flashes[1])
         icons = {}
         s:paintTo(bb, 0, 0)
         assert.are.same({ "/icons/zen_ui.svg", "chevron.left" }, icons)
         assert.is_nil(s._next_rect)
-        s:_onTap({ pos = { x = s._prev_rect.x + 1, y = s._prev_rect.y + 1 } })
+        prev = s._prev_rect
+        s:_onTap({ pos = { x = prev.x + 1, y = prev.y + 1 } })
         assert.are.equal(2, s._page_idx)
+        -- The wide tap rect flashes only the chevron itself.
+        assert.are.same({ x = prev.x + prev.h, y = prev.y, w = prev.h, h = prev.h }, flashes[2])
         s:paintTo(bb, 0, 0)
         s:_onTap({ pos = { x = dots.x + 1, y = dots.y + 1 } })
         assert.are.equal(1, s._page_idx)
