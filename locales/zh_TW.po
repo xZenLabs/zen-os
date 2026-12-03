@@ -958,7 +958,7 @@ msgstr "允許拖曳閱讀器對話框"
 #. Context: Built-in reader theme name.
 #: reader_themes.lua:95
 msgid "Amber Night"
-msgstr "琥珀之夜"
+msgstr "琥珀夜色"
 
 #. Type: error
 #. Context: 書籍中繼資料編輯器中顯示的錯誤訊息。
@@ -2638,13 +2638,13 @@ msgstr "深色模式"
 #. Context: Built-in reader theme name.
 #: reader_themes.lua:97
 msgid "Dark Moss"
-msgstr "深色苔蘚"
+msgstr "深苔綠"
 
 #. Type: label
 #. Context: Built-in reader theme name.
 #: reader_themes.lua:98
 msgid "Dark Sky"
-msgstr "暗夜"
+msgstr "暗夜天空"
 
 #. Type: label
 #. Context: 閱讀畫面的顯示與操作設定中的設定項目名稱。
@@ -2656,7 +2656,7 @@ msgstr "深暖灰"
 #. Context: Built-in reader theme name.
 #: reader_themes.lua:88
 msgid "Darker Sepia"
-msgstr "深褐色"
+msgstr "深復古棕"
 
 #. Type: setting
 #. Context: { "tabs", _("Tabs: overview, books, calendar") }, { "dashboard", _("Dashboard with widgets") }, }) do
@@ -2998,7 +2998,7 @@ msgstr "停用 zen 模式以存取預設 KOReader 選單。"
 #. Context: 選單操作導覽中向使用者顯示的提示訊息。
 #: menu_tour.lua:11
 msgid "Disable Zen Mode with this icon to adjust KOReader settings that aren’t available in Zen Settings."
-msgstr "使用此圖示關閉禪模式，即可調整 Zen 設定中沒有的 KOReader 設定。"
+msgstr "使用此圖示關閉 Zen 模式，即可調整 Zen 設定中沒有的 KOReader 設定。"
 
 #. Type: label
 #. Context: 書籍中繼資料編輯器中用來標示項目或資訊的文字。
@@ -3070,7 +3070,7 @@ msgstr "圓點"
 #. Context: local double_tap_item = { text = _("Double tap"), help_text = _("When enabled, choose what a single and a double tap on a book do. Keyboard controls are unchanged."),
 #: library_settings.lua:1291 library_settings.lua:1301
 msgid "Double tap"
-msgstr "按兩下"
+msgstr "點兩下"
 
 #. Type: label
 #. Context: { "LPgFwd", _("Page forward") }, { "LPgBack", _("Page back") }, { "Up", _("Up") }, { "Down", _("Down") }, { "Left", _("Left") }, { "Right", _("Right") }, { "Press", _("Press") }, { "Back", _("Back") }, { "Menu", _("Menu") },
@@ -3472,7 +3472,7 @@ msgstr "精選書籍"
 #. Context: Built-in reader theme name.
 #: reader_themes.lua:91
 msgid "Fern"
-msgstr "蕨類"
+msgstr "蕨綠"
 
 #. Type: menu
 #. Context: KOReader 選單及啟動器的選單選擇畫面中的選單項目。
@@ -3964,7 +3964,7 @@ msgstr "隱藏非線性片段"
 #. Context: if opt[1] == value then return string.format("%s %s", _("Hide on tap") .. ":", opt[2]) end
 #: reader_settings.lua:1871
 msgid "Hide on tap"
-msgstr "點擊隱藏"
+msgstr "點按時隱藏"
 
 #. Type: setting
 #. Context: 首頁版面與小工具設定中的設定項目名稱。
@@ -4276,7 +4276,7 @@ msgstr "介面字體大小"
 #. Context: { text = _("Invert colors in night mode"), checked_func = function()
 #: reader_settings.lua:195
 msgid "Invert colors in night mode"
-msgstr "夜間模式下反轉顏色"
+msgstr "夜間模式反轉色彩"
 
 #. Type: setting
 #. Context: 介面外觀設定中的設定項目名稱。
@@ -5506,7 +5506,7 @@ msgstr "無（只顯示資料夾名稱）"
 #. Context: Built-in reader theme name.
 #: reader_themes.lua:94
 msgid "Nord"
-msgstr "諾德"
+msgstr "Nord"
 
 #. Type: setting
 #. Context: 書庫的顯示與操作設定中的設定項目名稱。
@@ -5710,13 +5710,13 @@ msgstr "打開一本書即可查看所有讀者選單，例如「排版」和「
 #. Context: local function double_tap() return select(2, BookOpenTap.tapActions(config.developer)) end local tap_action_text = { open = _("Open book"), menu = _("Open context menu"), none = _("Nothing") } -- Pickers store only the single-tap action;...
 #: library_settings.lua:1267
 msgid "Open book"
-msgstr "打開的書"
+msgstr "開啟書籍"
 
 #. Type: setting
 #. Context: local function double_tap() return select(2, BookOpenTap.tapActions(config.developer)) end local tap_action_text = { open = _("Open book"), menu = _("Open context menu"), none = _("Nothing") } -- Pickers store only the single-tap action;...
 #: library_settings.lua:1267
 msgid "Open context menu"
-msgstr "開啟上下文選單"
+msgstr "開啟內容選單"
 
 #. Type: title
 #. Context: 手勢與快捷操作選單中使用的標題。啟動器的按鈕與頁面設定以及導覽列設定中的設定項目名稱。
@@ -5896,7 +5896,7 @@ msgstr "概述"
 #. Context: BD.filepath(p)), ok_text = _("Overwrite"), ok_callback = function() enqueue(p, a.href) end,
 #: opds_browser.lua:2281
 msgid "Overwrite"
-msgstr "覆蓋"
+msgstr "覆寫"
 
 #. Type: option
 #. Context: 書籍與資料夾的操作選單中可供選擇的選項。
@@ -6142,7 +6142,7 @@ msgstr "固定此頁"
 #. Context: { "color", _("Color") }, { "style", _("Style") } } local kind_labels = { bookmark = _("Bookmark"), highlight = _("Highlight"), note = _("Book note"), pin = _("Pinned page") } local markers = { bookmark = "bookmark", pin = "pin" }
 #: annotation_viewer.lua:37
 msgid "Pinned page"
-msgstr "置頂頁面"
+msgstr "釘選頁面"
 
 #. Type: setting
 #. Context: { text = _("Pinned page options"), sub_item_table_func = function()
@@ -6730,7 +6730,7 @@ msgstr "取消固定"
 #. Context: UIManager:show(require("ui/widget/confirmbox"):new{ text = is_pin and _("Remove pinned page?") or _("Delete this annotation?"), ok_text = is_pin and _("Remove") or _("Delete"), ok_callback = function()
 #: annotation_viewer.lua:189
 msgid "Remove pinned page?"
-msgstr "刪除置頂頁？"
+msgstr "要移除釘選頁面嗎？"
 
 #. Type: message
 #. Context: 管理指定封存資料夾內書籍的選單及對話框中向使用者顯示的提示訊息。
@@ -6808,7 +6808,7 @@ msgstr "將控制項重設為預設值？"
 #. Context: UIManager:show(require("ui/widget/confirmbox"):new{ text = _("Reset End of book settings to defaults?"), ok_text = _("Reset"),
 #: end_book_settings.lua:289
 msgid "Reset End of book settings to defaults?"
-msgstr "將書籍結尾設定重設為預設值？"
+msgstr "要將「全書結束」設定還原為預設值嗎？"
 
 #. Type: setting
 #. Context: 介面外觀設定中的設定項目名稱。
@@ -7006,7 +7006,7 @@ msgstr "RSS Reader 外掛程式未安裝。"
 #. Context: Built-in reader theme name.
 #: reader_themes.lua:90
 msgid "Sage"
-msgstr "聖人"
+msgstr "鼠尾草綠"
 
 #. Type: message
 #. Context: { 9, 11, _("Morning reader"), "sun", { _("A fresh mind and a fresh chapter. Nice combo."), _("The day can wait. The book cannot.") } }, { 12, 13, _("Lunch-break reader"), "sun", { _("Sandwich in one hand, plot twist in the other."), _("L...
@@ -7276,13 +7276,13 @@ msgstr "分隔符"
 #. Context: Built-in reader theme name.
 #: reader_themes.lua:87
 msgid "Sepia"
-msgstr "棕褐色"
+msgstr "復古棕"
 
 #. Type: label
 #. Context: Built-in reader theme name.
 #: reader_themes.lua:96
 msgid "Sepia Night"
-msgstr "棕褐色之夜"
+msgstr "夜間復古棕"
 
 #. Type: title
 #. Context: 手勢與快捷操作選單中使用的標題。導覽分頁及快速設定按鈕中用來標示項目或資訊的文字。初始設定導覽中可供選擇的選項。此文字也用於 ZenOS 的其他位置。
@@ -7414,7 +7414,7 @@ msgstr "設定同步資料夾"
 #. Context: if spec and spec.pick then table.insert(actions, 1, {{ text = _("Set value"), callback = function() close()
 #: font_page.lua:138 details.lua:70
 msgid "Set value"
-msgstr "設定值"
+msgstr "設定數值"
 
 #. Type: title
 #. Context: Zen 設定選單中使用的標題。KOReader 選單及啟動器的選單選擇畫面中的選單項目。快速設定面板中的設定項目名稱。此文字也用於 ZenOS 的其他位置。
@@ -7492,7 +7492,7 @@ msgstr "顯示作者"
 #. Context: 書庫的顯示與操作設定中的設定項目名稱。
 #: library_settings.lua:802
 msgid "Show author below cover (mosaic)"
-msgstr "Show author below cover (mosaic)"
+msgstr "在封面下方顯示作者（拼貼）"
 
 #. Type: setting
 #. Context: 首頁版面與小工具設定中的設定項目名稱。
@@ -7528,7 +7528,7 @@ msgstr "顯示亮度滑桿"
 #. Context: Settings label in the Reader table of contents settings.
 #: reader_settings.lua:1634
 msgid "Show chapter page counts"
-msgstr "顯示章節頁數"
+msgstr "顯示各章頁數"
 
 #. Type: setting
 #. Context: 書庫的顯示與操作設定中的設定項目名稱。
@@ -7618,7 +7618,7 @@ msgstr "將修改過的書籍顯示為新書，直到開啟書籍或變更其閱
 #. Context: 書庫的顯示與操作設定中的設定項目名稱。
 #: library_settings.lua:661
 msgid "Show new banner"
-msgstr "Show new banner"
+msgstr "顯示「新」標籤"
 
 #. Type: setting
 #. Context: 閱讀畫面的顯示與操作設定中的設定項目名稱。
@@ -7630,13 +7630,13 @@ msgstr "顯示其他項目"
 #. Context: make_other_items_item("highlight_lookup", _("Show other KOReader and plugin highlight menu options behind the More button.")), {
 #: reader_settings.lua:193
 msgid "Show other KOReader and plugin highlight menu options behind the More button."
-msgstr "在「更多」按鈕後面顯示其他 KOReader 和插件劃線選單選項。"
+msgstr "透過「更多的」按鈕顯示 KOReader 與外掛程式的其他劃線選單選項。"
 
 #. Type: message
 #. Context: 閱讀畫面的顯示與操作設定中向使用者顯示的提示訊息。
 #: reader_settings.lua:1480
 msgid "Show other KOReader quick lookup options alongside Zen buttons."
-msgstr "在 禪 按鈕旁顯示其他 KOReader 快速查詢選項。"
+msgstr "在 Zen 按鈕旁顯示其他 KOReader 快速查詢選項。"
 
 #. Type: setting
 #. Context: 書庫的顯示與操作設定中的設定項目名稱。
@@ -7690,7 +7690,7 @@ msgstr "顯示標題"
 #. Context: 書庫的顯示與操作設定中的設定項目名稱。
 #: library_settings.lua:786
 msgid "Show title below cover (mosaic)"
-msgstr "Show title below cover (mosaic)"
+msgstr "在封面下方顯示書名（拼貼）"
 
 #. Type: setting
 #. Context: 介面外觀設定以及導覽列設定中的設定項目名稱。
@@ -7768,7 +7768,7 @@ msgstr "單頁"
 #. Context: sub_item_table = { tap_picker(_("Single tap"), single_tap, { "open", "menu", "none" }, function(choice) return choice end),
 #: library_settings.lua:1299
 msgid "Single tap"
-msgstr "點選"
+msgstr "點一下"
 
 #. Type: setting
 #. Context: 問題回報表單中的設定項目名稱。初始設定導覽中可供選擇的選項。
@@ -7870,7 +7870,7 @@ msgstr "排序方式"
 #. Context: sort_dialog = ButtonDialog:new{ title = _("Sort collection by"), title_align = "center",
 #: collections.lua:334
 msgid "Sort collection by"
-msgstr "以以下方式對集合進行排序"
+msgstr "收藏集排序方式"
 
 #. Type: label
 #. Context: 書籍與資料夾的操作選單中用來標示項目或資訊的文字。
@@ -8350,7 +8350,7 @@ msgstr "無法移動 EPUB 備份。"
 #. Context: UIManager:show(ConfirmBox:new{ text = FFIUtil.template(_("The file %1 already exists. Do you want to overwrite it?"), BD.filepath(p)),
 #: opds_browser.lua:2279
 msgid "The file %1 already exists. Do you want to overwrite it?"
-msgstr "文件%1已存在。是否要覆蓋它？"
+msgstr "檔案 %1 已存在。要覆寫嗎？"
 
 #. Type: message
 #. Context: 書籍中繼資料來源設定中向使用者顯示的提示訊息。
@@ -8506,7 +8506,7 @@ msgstr "此檔案已無法使用。"
 #. Context: 選單操作導覽中向使用者顯示的提示訊息。
 #: menu_tour.lua:14
 msgid "This is Zen Settings. ZenOS settings/updates and common KOReader settings live here."
-msgstr "這是禪宗設置。 ZenOS 設定/更新和常見 KOReader 設定位於此處。"
+msgstr "這裡是 Zen 設定，可調整 ZenOS 和 KOReader 的常用設定，也可更新 ZenOS。"
 
 #. Type: message
 #. Context: 書籍中繼資料編輯器中向使用者顯示的提示訊息。
@@ -8542,7 +8542,7 @@ msgstr "當主資料夾是裝置儲存空間的根目錄時，此選項會停用
 #. Context: local function run(ui) local unavailable = record.kind == "pin" and _("This pinned page is no longer available.") or _("This annotation is no longer available.")
 #: annotation_viewer.lua:106
 msgid "This pinned page is no longer available."
-msgstr "此置頂頁面已無法使用。"
+msgstr "此釘選頁面已無法開啟。"
 
 #. Type: dialog
 #. Context: Reader tab controls, defaults, profiles, and themes.
@@ -8770,7 +8770,7 @@ msgstr "上"
 #. Context: { "top", _("Top") }, { "both", _("Top + bottom") }, }
 #: reader_settings.lua:1840
 msgid "Top + bottom"
-msgstr "上+下"
+msgstr "頂部和底部"
 
 #. Type: title
 #. Context: 閱讀畫面的顯示與操作設定中使用的標題。
@@ -8890,7 +8890,7 @@ msgstr "稍後再試。"
 #. Context: 初始設定導覽中用來說明操作或設定的說明文字。
 #: quickstart_pages.lua:858
 msgid "Turn on Zen mode to strip KOReader down to its bare essentials.\n\nRemove visual clutter for a focused, distraction-free reading experience. Exit at anytime from Settings."
-msgstr "開啟禪模式，將 KOReader 精簡至最基本功能。\n\n消除視覺干擾，享受專注無打擾的閱讀體驗。隨時可從設定退出。"
+msgstr "開啟 Zen 模式，將 KOReader 精簡至最基本功能。\n\n消除視覺干擾，享受專注無打擾的閱讀體驗。隨時可從設定退出。"
 
 #. Type: message
 #. Context: return text == _("Keyboard connected") or text == _("Keyboard disconnected") -- externalkeyboard.koplugin or text == _("Turning on Wi-Fi…") or text == _("Turning off Wi-Fi…") or text == _("Wi-Fi off.") end
@@ -9352,7 +9352,7 @@ msgstr "數值"
 #. Context: Built-in reader theme name.
 #: reader_themes.lua:99
 msgid "Velvet"
-msgstr "天鵝絨"
+msgstr "絲絨"
 
 #. Type: label
 #. Context: Reader document overlap controls.
@@ -9472,7 +9472,7 @@ msgstr "停用後，小工具為唯讀，不回應點按、長按或滑動"
 #. Context: text = _("Double tap"), help_text = _("When enabled, choose what a single and a double tap on a book do. Keyboard controls are unchanged."), checked_func = double_tap_enabled,
 #: library_settings.lua:1292
 msgid "When enabled, choose what a single and a double tap on a book do. Keyboard controls are unchanged."
-msgstr "啟用此功能後，您可以選擇點選和雙擊書本分別執行的動作。鍵盤控制保持不變。"
+msgstr "啟用後，可設定在書籍上點一下或兩下時要執行的動作。鍵盤操作維持原樣。"
 
 #. Type: message
 #. Context: 額外功能與整合設定中向使用者顯示的提示訊息。
@@ -9838,7 +9838,7 @@ msgstr "Z-Library"
 #. Context: 快速設定面板中的設定項目名稱。
 #: quick_settings.lua:987
 msgid "Zen"
-msgstr "禪"
+msgstr "Zen"
 
 #. Type: menu
 #. Context: 閱讀畫面中的選單項目。
@@ -9850,49 +9850,49 @@ msgstr "Zen 讀完畫面"
 #. Context: 閱讀畫面的顯示與操作設定中的設定項目名稱。
 #: reader_settings.lua:1452
 msgid "Zen highlight menu"
-msgstr "禪劃線選單"
+msgstr "Zen 劃線選單"
 
 #. Type: setting
 #. Context: 裝置排程與休眠畫面設定以及介面外觀設定中的設定項目名稱。
 #: zen_settings.lua:63 global_settings.lua:974
 msgid "Zen Keyboard"
-msgstr "禪鍵盤"
+msgstr "Zen 鍵盤"
 
 #. Type: title
 #. Context: 初始設定導覽中使用的標題。
 #: quickstart_pages.lua:856 quickstart_pages.lua:1059
 msgid "Zen Mode"
-msgstr "禪模式"
+msgstr "Zen 模式"
 
 #. Type: setting
 #. Context: 快速設定的按鈕設定中的設定項目名稱。
 #: interface_settings.lua:501 menu_settings.lua:91
 msgid "Zen mode"
-msgstr "禪 模式"
+msgstr "Zen 模式"
 
 #. Type: message
 #. Context: 選單操作導覽中向使用者顯示的提示訊息。
 #: menu_tour.lua:10
 msgid "Zen Mode is enabled. KOReader menus are hidden."
-msgstr "禪模式已啟用。KOReader 選單已隱藏。"
+msgstr "Zen 模式已啟用。KOReader 選單已隱藏。"
 
 #. Type: dialog
 #. Context: 手勢與快捷操作選單中對話框的內文。
 #: dispatch_action.lua:613
 msgid "Zen Mode: Disabled"
-msgstr "禪宗模式：禁用"
+msgstr "Zen 模式：已停用"
 
 #. Type: dialog
 #. Context: 手勢與快捷操作選單中對話框的內文。
 #: dispatch_action.lua:613
 msgid "Zen Mode: Enabled"
-msgstr "禪宗模式：啟用"
+msgstr "Zen 模式：已啟用"
 
 #. Type: setting
 #. Context: Zen 設定主選單以及額外功能與整合設定中的設定項目名稱。
 #: zen_settings.lua:61 extras_settings.lua:81
 msgid "Zen OPDS"
-msgstr "禪 OPDS"
+msgstr "Zen OPDS"
 
 #. Type: setting
 #. Context: 閱讀畫面的顯示與操作設定中的設定項目名稱。
@@ -9910,7 +9910,7 @@ msgstr "Zen Presets"
 #. Context: 閱讀畫面的顯示與操作設定中的設定項目名稱。
 #: reader_settings.lua:1451
 msgid "Zen quick lookup"
-msgstr "禪 快速查詢"
+msgstr "Zen 快速查詢"
 
 #. Type: setting
 #. Context: 裝置排程與休眠畫面設定以及介面外觀設定中的設定項目名稱。
@@ -9922,7 +9922,7 @@ msgstr "Zen 搜尋"
 #. Context: 快速設定面板以及快速設定的按鈕設定中的設定項目名稱。
 #: quick_settings.lua:957 menu_settings.lua:115
 msgid "ZenFM"
-msgstr "禪調FM"
+msgstr "ZenFM"
 
 #. Type: title
 #. Context: ZenOS 介面中使用的標題。手勢與快捷操作選單中用來標示項目或資訊的文字。Zen 設定主選單中的設定項目名稱。此文字也用於 ZenOS 的其他位置。
@@ -10000,7 +10000,7 @@ msgstr "ZenOS: 切換頂部閱讀器狀態列"
 #. Context: 手勢與快捷操作選單中使用的標題。
 #: dispatch_action.lua:437
 msgid "ZenOS: Toggle Zen Mode"
-msgstr "ZenOS: 切換禪模式"
+msgstr "ZenOS：切換 Zen 模式"
 
 #. Type: title
 #. Context: ZenPM 安裝畫面中使用的標題。
