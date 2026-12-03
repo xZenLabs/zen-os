@@ -535,6 +535,26 @@ describe("updater repository redirects", function()
         assert.are.equal("3.3.0-beta7", updater.latest_version())
     end)
 
+    it("hides the CI benchmark block appended to release notes", function()
+        release_body = string.format([[
+            [{
+                "tag_name":"v999.0.0",
+                "prerelease":false,
+                "body":"## What's changed\n- A fix\n\n<details><summary>Benchmark</summary>\n\n| Scenario | ms |\n|---|---:|\n\n</details>\n",
+                "published_at":"2026-07-12T00:00:00Z",
+                "assets":[{
+                    "name":"%s",
+                    "browser_download_url":"https://github.com/xZenLabs/zen-os/releases/download/v999.0.0/%s",
+                    "digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }]
+            }]
+        ]], asset_name, asset_name)
+        local updater = require("modules/settings/zen_updater")
+
+        assert.are.equal("ok", updater.check_for_update())
+        assert.are.equal("## What's changed\n- A fix", updater._latest_notes)
+    end)
+
     it("clears the update marker after a version change is acknowledged", function()
         local updater = require("modules/settings/zen_updater")
         assert.are.equal("ok", updater.check_for_update())

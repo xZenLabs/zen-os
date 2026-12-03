@@ -28,9 +28,12 @@ jobs:
     name: Benchmark
     needs: [luacheck, release]
     if: needs.release.outputs.released == 'true'
+    permissions:
+      contents: write # adds the report to the release notes
     uses: ./.github/workflows/benchmark.yml
     with:
       ref: ${{ needs.luacheck.outputs.commit }}
+      release_tag: ${{ needs.release.outputs.tag }}
 
   luacheck:
     name: LuaCheck
@@ -60,6 +63,7 @@ jobs:
       contents: write
     outputs:
       released: ${{ steps.version_check.outputs.skip == 'false' }}
+      tag: ${{ steps.version_check.outputs.tag }}
 
     steps:
       - name: Checkout

@@ -17,12 +17,16 @@ jobs:
     name: Benchmark
     needs: release
     if: needs.release.outputs.released == 'true'
+    permissions:
+      contents: write # adds the report to the release notes
     uses: ./.github/workflows/benchmark.yml
+    with:
+      release_tag: ${{ needs.release.outputs.tag }}
 
   archive:
     name: Archive
-    needs: release
-    if: needs.release.outputs.released == 'true'
+    needs: [release, benchmark] # benchmark edits the release notes the archive snapshots
+    if: ${{ !cancelled() && needs.release.outputs.released == 'true' }}
     uses: ./.github/workflows/archive.yml
     with:
       tag: ${{ needs.release.outputs.tag }}

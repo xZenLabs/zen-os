@@ -15,8 +15,10 @@ local ZenTabBar = FrameContainer:extend{}
 
 function ZenTabBar:init()
     self._night_mode = Screen.night_mode
-    self.padding, self.margin = 0, 0
-    self.bordersize = Screen:scaleBySize(2)
+    -- paintTo draws the border, over the cells: FrameContainer's own also fills the inside
+    -- of the round corners, which shows through cells left transparent over a wallpaper.
+    self.border = Screen:scaleBySize(2)
+    self.padding, self.margin, self.bordersize = self.border, 0, 0
     self.radius = Screen:scaleBySize(4)
     self.background = Blitbuffer.COLOR_WHITE
     local divider = Screen:scaleBySize(1)
@@ -24,7 +26,7 @@ function ZenTabBar:init()
     local pad_v = self.padding_v or Screen:scaleBySize(6)
     local icon_size = self.icon_size
     if icon_size and self.width then
-        icon_size = math.min(icon_size, math.floor((self.width - self.bordersize * 2
+        icon_size = math.min(icon_size, math.floor((self.width - self.border * 2
             - divider * (#self.items - 1)) / #self.items))
     end
     local labels, width, height = {}, 0, 0
@@ -44,10 +46,10 @@ function ZenTabBar:init()
     end
     local cell_width = width + pad_h * 2
     if self.max_width then
-        cell_width = math.min(cell_width, math.floor((self.max_width - self.bordersize * 2
+        cell_width = math.min(cell_width, math.floor((self.max_width - self.border * 2
             - divider * (#labels - 1)) / #labels))
     end
-    local inner_width = self.width and self.width - self.bordersize * 2 - divider * (#labels - 1)
+    local inner_width = self.width and self.width - self.border * 2 - divider * (#labels - 1)
     local cell_height = self.cell_height or height + pad_v * 2
     self.cells = {}
     local group = HorizontalGroup:new{ align = "center" }
@@ -72,7 +74,6 @@ function ZenTabBar:init()
         self.cells[i] = cell
     end
     self[1] = group
-    require("common/widget_resources").paintFrameBorderOnTop(self)
 end
 
 function ZenTabBar:paintTo(bb, x, y)
@@ -91,7 +92,9 @@ function ZenTabBar:paintTo(bb, x, y)
             end
         end
     end
-    return FrameContainer.paintTo(self, bb, x, y)
+    FrameContainer.paintTo(self, bb, x, y)
+    local size = self:getSize()
+    bb:paintBorder(x, y, size.w, size.h, self.border, Blitbuffer.COLOR_BLACK, self.radius, false)
 end
 
 return ZenTabBar

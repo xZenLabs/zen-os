@@ -23,6 +23,7 @@ local TextBoxWidget = require("ui/widget/textboxwidget")
 local TextWidget    = require("ui/widget/textwidget")
 local UIManager     = require("ui/uimanager")
 local Backdrops     = require("common/ui/wrapped_backdrops")
+local CoverUtils    = require("common/cover_utils")
 local getFullRefreshMode = require("common/ui/refresh")
 local ZenScreen     = require("common/ui/zen_screen")
 local Screen        = Device.screen
@@ -185,11 +186,16 @@ local function paintCard(bb, x, y, w, h)
     bb:paintBorder(x, y, w, h, Screen:scaleBySize(1), Blitbuffer.COLOR_BLACK, r)
 end
 
--- Runs paint() over a rect and, when `round` is set, rounds its corners on any backdrop
--- by putting back the pixels that were under the cut-outs.
-local function paintRounded(bb, round, x, y, w, h, paint)
+-- Corner radius of a w x h cover grown by `grow` on every side; 0 leaves it square.
+local function coverRadius(round, w, h, grow)
     local r = round and math.min(Screen:scaleBySize(8), math.floor((math.min(w, h) - 1) / 2)) or 0
-    if r < 2 then return paint() end
+    return r >= 2 and r + (grow or 0) or 0
+end
+
+-- Runs paint() over a rect and rounds its corners to radius r on any backdrop by putting
+-- back the pixels that were under the cut-outs.
+local function paintRounded(bb, r, x, y, w, h, paint)
+    if r == 0 then return paint() end
     local saved = Blitbuffer.new(r * 2, r * 2, bb:getType())
     saved:blitFrom(bb, 0, 0, x, y, r, r)
     saved:blitFrom(bb, r, 0, x + w - r, y, r, r)
@@ -224,11 +230,12 @@ function WrappedScreen:_paintCover(bb, cover, box_x, box_y, box_w, box_h, outlin
     local y = box_y + math.floor((box_h - h) / 2)
     if outline then
         local o = Screen:scaleBySize(3)
-        paintRounded(bb, self.rounded_covers, x - o, y - o, w + o * 2, h + o * 2, function()
+        paintRounded(bb, coverRadius(self.rounded_covers, w, h, o), x - o, y - o, w + o * 2, h + o * 2, function()
             bb:paintRect(x - o, y - o, w + o * 2, h + o * 2, Blitbuffer.COLOR_WHITE)
         end)
     end
-    paintRounded(bb, self.rounded_covers, x, y, w, h, function()
+    local r = coverRadius(self.rounded_covers, w, h)
+    paintRounded(bb, r, x, y, w, h, function()
         pcall(function()
             local widget = ImageWidget:new{
                 image            = cover.bb,
@@ -241,6 +248,8 @@ function WrappedScreen:_paintCover(bb, cover, box_x, box_y, box_w, box_h, outlin
             widget:free()
         end)
     end)
+    -- The same border as covers in the library, following the rounded corners.
+    bb:paintBorder(x, y, w, h, CoverUtils.BORDER_SIZE, Blitbuffer.COLOR_BLACK, r)
 end
 
 -- Covers side by side (up to 3 per row, 2 rows); one or two covers fill the band.

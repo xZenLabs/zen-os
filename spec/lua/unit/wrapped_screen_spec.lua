@@ -1,7 +1,7 @@
 describe("Wrapped screen", function()
     local WrappedScreen
     local saved_modules
-    local closed, freed, text_widgets, box_widgets, backdrops, cards, refreshes, corner_buffers
+    local closed, freed, text_widgets, box_widgets, backdrops, cards, frames, refreshes, corner_buffers
     local icons, reader, zone_views, original_settings
 
     local module_names = {
@@ -10,7 +10,7 @@ describe("Wrapped screen", function()
         "ui/widget/scrolltextwidget", "ui/widget/textboxwidget", "ui/widget/textwidget",
         "common/plugin_root", "common/ui/zen_button", "common/ui/zen_title_style", "common/ui/button_feedback",
         "common/ui/zen_screen", "common/ui/wrapped_backdrops", "common/ui/wrapped_screen", "common/zen_logger",
-        "common/ui/refresh", "apps/reader/readerui", "apps/reader/modules/readerview",
+        "common/ui/refresh", "common/cover_utils", "apps/reader/readerui", "apps/reader/modules/readerview",
     }
 
     local InputContainer = {}
@@ -39,13 +39,17 @@ describe("Wrapped screen", function()
     local bb = {
         paintRect = function() end, invertRect = function() end, blitFrom = function() end,
         lightenRect = function() end, getType = function() return "bb8" end,
-        paintBorder = function(_self, x, y, w, h) cards[#cards + 1] = { x = x, y = y, w = w, h = h } end,
+        -- Text cards have the widest radius; anything else is a cover's border.
+        paintBorder = function(_self, x, y, w, h, border, _color, r)
+            local list = r == 14 and cards or frames
+            list[#list + 1] = { x = x, y = y, w = w, h = h, border = border, r = r }
+        end,
     }
 
     before_each(function()
         saved_modules = {}
         for _i, name in ipairs(module_names) do saved_modules[name] = package.loaded[name] or false end
-        closed, freed, text_widgets, box_widgets, backdrops, cards, refreshes, corner_buffers = 0, 0, {}, {}, {}, {}, {}, 0
+        closed, freed, text_widgets, box_widgets, backdrops, cards, frames, refreshes, corner_buffers = 0, 0, {}, {}, {}, {}, {}, {}, 0
         icons, reader, zone_views = {}, { instance = nil }, {}
         original_settings = rawget(_G, "G_reader_settings")
         _G.G_reader_settings = { isTrue = function(_self, key) return key == "inverse_reading_order" end }
@@ -87,6 +91,7 @@ describe("Wrapped screen", function()
             end,
         })
         ZenSpec.replace("common/ui/refresh", function() return "full" end)
+        ZenSpec.replace("common/cover_utils", { BORDER_SIZE = 2 })
         ZenSpec.replace("ui/widget/container/inputcontainer", InputContainer)
         ZenSpec.replace("ui/widget/imagewidget", { new = function(_self, values) return widget(values, 200, 300) end })
         ZenSpec.replace("ui/widget/iconwidget", { new = function(_self, values)
@@ -331,6 +336,20 @@ describe("Wrapped screen", function()
         screen(flow(), { rounded_covers = true }):paintTo(bb, 0, 0)
         -- Three covers plus the outline around the centre one.
         assert.are.equal(4, corner_buffers)
+    end)
+
+    it("frames every cover with the library's cover border, along its corners", function()
+        local cover = { bb = {}, w = 200, h = 300 }
+        local function flow() return { { covers = { cover, cover, cover }, stat = "9h" } } end
+        screen(flow()):paintTo(bb, 0, 0)
+        assert.are.equal(3, #frames)
+        for _i, frame in ipairs(frames) do assert.are.same({ 2, 0 }, { frame.border, frame.r }) end
+        frames = {}
+        screen(flow(), { rounded_covers = true }):paintTo(bb, 0, 0)
+        assert.are.equal(3, #frames)
+        for _i, frame in ipairs(frames) do assert.are.same({ 2, 8 }, { frame.border, frame.r }) end
+        -- The centre cover is the largest and is framed last, on top of the side ones.
+        assert.is_true(frames[3].h > frames[1].h)
     end)
 
     it("clears the screen with a full refresh when a slide with covers comes or goes", function()

@@ -3,8 +3,8 @@
 --   * charge level, battery bar, estimated time left / time to full
 --   * level curve: 1 day, 7 days, 30 days or since the last charge, with a
 --     scale that follows the data (at least 30 %, 10 % for 1 day);
---     thick = awake, thin = asleep, grey band = charging, outlined bar = Bluetooth,
---     hatched bar = Wi-Fi
+--     solid = awake, dashed = asleep, grey band = charging, square = Bluetooth,
+--     triangle = Wi-Fi; drawn like the reading trend graph, straight from point to point
 --   * 2 x 4 tiles; hold a tile to choose what it shows (use per hour awake,
 --     with Bluetooth, Wi-Fi or both, asleep, screen times, capacity, ...)
 --   * ⋮ menu: the battery details (Health, Usage, Charging, Reset log) from
@@ -24,6 +24,7 @@ local InputContainer = require("ui/widget/container/inputcontainer")
 local TextWidget     = require("ui/widget/textwidget")
 local UIManager      = require("ui/uimanager")
 local Accent         = require("common/ui/accent")
+local Stroke         = require("common/ui/zen_stroke")
 local TitleStyle     = require("common/ui/zen_title_style")
 local ZenTabBar      = require("common/ui/zen_tab_bar")
 local utils          = require("common/utils")
@@ -49,11 +50,17 @@ end
 
 local function face(size) return Font:getFace("cfont", size) end
 
---- Filled rectangle in any color (the accent color can be RGB).
-local function fill(bb, x, y, w, h, color)
+--- Filled rectangle in any color (the accent color can be RGB); round corners with a radius.
+local function fill(bb, x, y, w, h, color, radius)
     if w <= 0 or h <= 0 then return end
-    if Blitbuffer.isColor8(color) then bb:paintRect(x, y, w, h, color)
-    else bb:paintRectRGB32(x, y, w, h, color) end
+    local grey = Blitbuffer.isColor8(color)
+    if radius and (grey or bb.paintRoundedRectRGB32) then -- older KOReader: square RGB corners
+        (grey and bb.paintRoundedRect or bb.paintRoundedRectRGB32)(bb, x, y, w, h, color, radius)
+    elseif grey then
+        bb:paintRect(x, y, w, h, color)
+    else
+        bb:paintRectRGB32(x, y, w, h, color)
+    end
 end
 
 --- Outline of a rectangle in any color.
@@ -62,6 +69,29 @@ local function outline(bb, x, y, w, h, t, color)
     fill(bb, x, y + h - t, w, t, color)
     fill(bb, x, y, t, h, color)
     fill(bb, x + w - t, y, t, h, color)
+end
+
+local DASH, GAP = s(4), s(5) -- the asleep line; round ends make a dash longer, a gap shorter
+
+--- Chart and legend marker in a box of sz x sz: an empty square for Bluetooth, an empty
+--- triangle for Wi-Fi.
+local function marker(bb, kind, x, y, sz, color)
+    local t = math.max(1, s(1))
+    if kind == "bt" then
+        bb:paintRect(x, y, sz, sz, WHITE)
+        return outline(bb, x, y, sz, sz, t, color)
+    end
+    for row = 0, sz - 1 do
+        local half = math.floor(row / 2)
+        bb:paintRect(x + math.floor(sz / 2) - half, y + row, half * 2 + 1, 1, WHITE)
+    end
+    local shape = Stroke.new(x, y, sz, sz)
+    local tip_x, tip_y = x + sz / 2, y + t / 2
+    local left, right, base = x + t / 2, x + sz - t / 2, y + sz - t / 2
+    shape:line(tip_x, tip_y, left, base, t)
+    shape:line(tip_x, tip_y, right, base, t)
+    shape:line(left, base, right, base, t)
+    shape:paint(bb, color)
 end
 
 --- Text at (x, y) in a box of (w, h); returns the width used.
@@ -251,7 +281,7 @@ function BatteryPage:_paintHero(bb, x, y, w)
     bb:paintRoundedRect(bx + bw + s(1), by + math.floor(bh / 3), s(5), math.ceil(bh / 3), BLACK, s(2))
     if level then
         local fw = math.floor((bw - 2 * s(4)) * level / 100)
-        if fw > 0 then fill(bb, bx + s(4), by + s(4), fw, bh - 2 * s(4), Accent.color()) end
+        if fw > 0 then fill(bb, bx + s(4), by + s(4), fw, bh - 2 * s(4), Accent.color(), s(3)) end
     end
     local sub
     if st.charging then
@@ -282,21 +312,25 @@ function BatteryPage:_window()
     return now - 7 * DAY, now
 end
 
---- Polyline by pixel columns (Blitbuffer has no line drawing).
-local function seg(bb, x0, y0, x1, y1, thick, color)
-    if x1 < x0 then x0, y0, x1, y1 = x1, y1, x0, y0 end
-    local n = math.max(1, x1 - x0)
-    local py = y0
-    for i = 0, n do
-        local xx = x0 + i
-        local yy = math.floor(y0 + (y1 - y0) * i / n + 0.5)
-        local top = math.min(py, yy)
-        fill(bb, xx, top - math.floor(thick / 2), 1, math.abs(yy - py) + thick, color)
-        py = yy
-    end
-end
-
 local function flag(p, bit) return math.floor(p[3] / bit) % 2 == 1 end
+
+--- The fewest points after `first` that stay within one percent of every sample up to
+--- `last`: the level is a whole percent, so a slow drain is a slope, not a staircase.
+local function straighten(pts, first, last, out)
+    local a, b = pts[first], pts[last]
+    local worst, at = 1, nil
+    for i = first + 1, last - 1 do
+        local level = a[2] + (b[2] - a[2]) * (pts[i][1] - a[1]) / math.max(1, b[1] - a[1])
+        local off = math.abs(pts[i][2] - level)
+        if off > worst then worst, at = off, i end
+    end
+    if not at then
+        out[#out + 1] = b
+        return out
+    end
+    straighten(pts, first, at, out)
+    return straighten(pts, at, last, out)
+end
 
 --- Scale of the level axis: min − 5 … max + 5 (0 … 100), at least `span`;
 --- when the data spans less, the top stays and the bottom goes down.
@@ -410,24 +444,23 @@ function BatteryPage:_paintChart(bb, x, y, w, h)
             px, py, pw, ph, { align = "center", fg = GREY })
     else
         local acc = Accent.color()
-        local thick, thin = s(4), math.max(2, s(1.5))
-        local bt_h = s(7)
-        local wifi_y = py + ph - bt_h - s(3)
-        local bt_y = wifi_y - bt_h - s(4)
-        -- Bluetooth (outlined) and Wi-Fi (hatched): one bar per continuous period
-        local function hatch(x0, y0, w0, h0)
-            local step = s(5)
-            for xx = x0, x0 + w0 - 1, step do fill(bb, xx, y0, math.min(s(2), x0 + w0 - xx), h0, acc) end
-        end
+        local line_w = s(2) -- as the reading trend graph
+        -- cut at the left edge, where the line comes in; the margin elsewhere keeps the
+        -- line at 100 % and the dot at "now" whole
+        local stroke = Stroke.new(px, py - s(8), pw + s(8), ph + s(16))
+        local mark = s(8)
+        local wifi_y = py + ph - mark - s(3)
+        local bt_y = wifi_y - mark - s(4)
+        -- Bluetooth (square) and Wi-Fi (triangle): a marker where each continuous period
+        -- starts; a longer period runs on along the marker's base
         local runs = { [8] = {}, [16] = {} }
         local function flush(bit)
             local run = runs[bit]
             if run[1] then
-                local bw = math.max(s(7), run[2] - run[1])
                 local yy = bit == 8 and bt_y or wifi_y
-                bb:paintRect(run[1], yy, bw, bt_h, WHITE)
-                if bit == 16 then hatch(run[1], yy, bw, bt_h) end
-                outline(bb, run[1], yy, bw, bt_h, math.max(1, s(1)), acc)
+                local t = math.max(1, s(1))
+                fill(bb, run[1] + mark, yy + mark - t, run[2] - run[1] - mark, t, acc)
+                marker(bb, bit == 8 and "bt" or "wifi", run[1], yy, mark, acc)
             end
             run[1], run[2] = nil, nil
         end
@@ -435,14 +468,7 @@ function BatteryPage:_paintChart(bb, x, y, w, h)
             local a, b = pts[i - 1], pts[i]
             local ax, bx2 = math.max(px, X(a[1])), X(b[1])
             if not flag(b, 4) and bx2 >= px then
-                if flag(a, 1) then
-                    bb:paintRect(ax, py, math.max(s(3), bx2 - ax), ph, BAND)
-                    seg(bb, ax, Y(a[2]), bx2, Y(b[2]), thin, acc)
-                elseif flag(a, 2) then
-                    seg(bb, ax, Y(a[2]), bx2, Y(b[2]), thin, acc)
-                else
-                    seg(bb, ax, Y(a[2]), bx2, Y(b[2]), thick, acc)
-                end
+                if flag(a, 1) then bb:paintRect(ax, py, math.max(s(3), bx2 - ax), ph, BAND) end
                 for bit, run in pairs(runs) do
                     if flag(a, bit) and not flag(a, 2) then
                         if run[2] and ax > run[2] + 1 then flush(bit) end
@@ -458,14 +484,37 @@ function BatteryPage:_paintChart(bb, x, y, w, h)
         end
         flush(8)
         flush(16)
-        local last = pts[#pts]
-        local r = s(10)
-        local dx, dy = X(last[1]), Y(last[2])
-        for k = 0, r - 1 do
-            local o = k - (r - 1) / 2
-            local half = math.floor(math.sqrt(math.max(0, (r / 2) ^ 2 - o * o)) + 0.5)
-            fill(bb, dx - half, dy - math.floor(r / 2) + k, 2 * half, 1, acc)
+        -- the line, like the reading trend graph: every awake, asleep or charging period
+        -- runs straight from point to point
+        local function style(p) return p[3] % 4 end
+        local function period(first, to)
+            if to <= first then return end
+            local asleep = style(pts[first]) == 2
+            local from, offset = pts[first], 0
+            for _i, p in ipairs(straighten(pts, first, to, {})) do
+                local x0, y0, x1, y1 = X(from[1]), Y(from[2]), X(p[1]), Y(p[2])
+                if asleep then
+                    offset = stroke:dashes(x0, y0, x1, y1, line_w, DASH, GAP, offset)
+                else
+                    stroke:line(x0, y0, x1, y1, line_w)
+                end
+                from = p
+            end
         end
+        local first = 1
+        for i = 2, #pts do
+            if flag(pts[i], 4) then
+                period(first, i - 1)
+                first = i
+            elseif style(pts[i - 1]) ~= style(pts[first]) then
+                period(first, i - 1)
+                first = i - 1
+            end
+        end
+        period(first, #pts)
+        local last = pts[#pts]
+        stroke:dot(X(last[1]), Y(last[2]), s(10))
+        stroke:paint(bb, acc)
     end
     -- legend
     local ly = y + h - legend_h - s(10)
@@ -473,17 +522,15 @@ function BatteryPage:_paintChart(bb, x, y, w, h)
     local function key(kind, name)
         local kw = s(28)
         local cy = ly + math.floor(legend_h / 2)
-        if kind == "band" then
-            kw = s(22)
-            bb:paintRect(lx, cy - s(7), kw, s(14), BAND)
-        elseif kind == "bt" or kind == "wifi" then
-            if kind == "wifi" then
-                for xx = lx, lx + kw - 1, s(5) do fill(bb, xx, cy - s(4), s(2), s(8), Accent.color()) end
-            end
-            outline(bb, lx, cy - s(4), kw, s(8), math.max(1, s(1)), Accent.color())
-        else
-            local t = kind == "awake" and s(4) or math.max(2, s(1.5))
-            fill(bb, lx, cy - math.floor(t / 2), kw, t, Accent.color())
+        if kind == "awake" or kind == "asleep" then
+            local sample = Stroke.new(lx, cy - s(4), kw, s(8))
+            if kind == "awake" then sample:line(lx + s(1), cy, lx + kw - s(1), cy, s(2))
+            else sample:dashes(lx + s(1), cy, lx + kw - s(1), cy, s(2), DASH, GAP) end
+            sample:paint(bb, Accent.color())
+        else -- a shaded square for charging, the chart's own markers for the rest
+            kw = s(14)
+            if kind == "band" then bb:paintRect(lx, cy - s(7), kw, kw, BAND)
+            else marker(bb, kind, lx, cy - s(7), kw, Accent.color()) end
         end
         local tw = text(bb, name, lf, lx + kw + s(6), ly, s(200), legend_h, { fg = GREY })
         lx = lx + kw + s(6) + tw + s(22)

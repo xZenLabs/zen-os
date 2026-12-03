@@ -356,7 +356,10 @@ function StatsTabsView:bars(bb, x, y, w, h, values, labels, opts)
         local cx = x + (i - 0.5) * slot
         if v > 0 and mx > 0 then
             local bh = math.max(6, (h - 40) * v / mx)
-            self:rrect(bb, cx - bw / 2, base - bh, bw, bh + 4, v == mx and ac or Blitbuffer.COLOR_BLACK, 8)
+            local color = v == mx and ac or Blitbuffer.COLOR_BLACK
+            self:rrect(bb, cx - bw / 2, base - bh, bw, bh, color, 8)
+            -- Only the top corners are round: the lower half is square down into the baseline.
+            self:rect(bb, cx - bw / 2, base - bh / 2, bw, bh / 2 + 2, color)
             self:text(bb, tostring(v), 25, cx - slot / 2, base - bh - 36, slot, { align = "center" })
         end
         self:text(bb, labels[i], opts.small and 23 or 26, cx - slot / 2, base + 8, slot,

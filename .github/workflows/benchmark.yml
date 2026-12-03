@@ -7,6 +7,10 @@ on:
       ref:
         required: false
         type: string
+      release_tag:
+        description: Release whose notes get the report (caller must grant contents write)
+        required: false
+        type: string
 
 jobs:
   benchmark:
@@ -50,6 +54,20 @@ jobs:
           [[ -f "$REPORT" ]] || { echo "::warning::No benchmark report produced"; exit 0; }
           cat "$REPORT"
           cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Add benchmark to release notes
+        if: ${{ !cancelled() && inputs.release_tag }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          REPORT=spec/.artifacts/benchmark/REPORT.md
+          [[ -f "$REPORT" ]] || exit 0
+          MARK='<details><summary>Benchmark</summary>' # zen_updater.lua hides everything from this line on
+          BODY=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body)
+          BODY=$(sed "\|^$MARK\$|,\$d" <<< "$BODY") # drop a previous run's block
+          printf '%s\n\n%s\n\n%s\n\n</details>\n' "$BODY" "$MARK" "$(< "$REPORT")" > release_notes.md
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file release_notes.md
 
       - name: Upload benchmark results
         if: always()

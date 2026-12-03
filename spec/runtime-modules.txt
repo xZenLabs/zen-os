@@ -104,6 +104,7 @@ common/ui/zen_dialog.lua|unit
 common/ui/zen_icon_button.lua|unit
 common/ui/zen_icon_picker.lua|unit
 common/ui/zen_line_graph.lua|unit
+common/ui/zen_stroke.lua|unit
 common/ui/zen_menu_picker.lua|unit
 common/ui/zen_modal_close.lua|unit
 common/ui/zen_pager.lua|unit

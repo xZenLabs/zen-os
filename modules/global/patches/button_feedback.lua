@@ -73,7 +73,11 @@ return function()
             x = self.dimen.x + padding, y = self.dimen.y + self.padding_top,
             w = self.width, h = self.height,
         }))
+        local parent = self.show_parent
+        local shown = parent and UIManager:isWidgetShown(parent)
         self.callback()
+        -- The flash's region refresh suppresses UIManager's fullscreen fallback, the only refresh KeyValuePage gets on close.
+        if shown and not UIManager:isWidgetShown(parent) then UIManager:setDirty(nil, "ui", parent.dimen) end
         if not G_reader_settings:isFalse("flash_ui") then UIManager:forceRePaint() end
         return true
     end

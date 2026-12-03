@@ -217,6 +217,7 @@ local function normalize_release_notes(notes)
         return _("No changelog provided.")
     end
     notes = notes:gsub("\r\n", "\n"):gsub("\r", "\n")
+    notes = notes:gsub("<details><summary>Benchmark</summary>.*", "") -- CI-appended report
     notes = notes:gsub("^%s+", ""):gsub("%s+$", "")
     if notes == "" then
         return _("No changelog provided.")

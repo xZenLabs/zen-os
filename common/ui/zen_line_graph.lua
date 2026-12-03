@@ -1,5 +1,6 @@
 local Blitbuffer = require("ffi/blitbuffer")
 local Scale = require("common/ui/scale")
+local Stroke = require("common/ui/zen_stroke")
 local Device = require("device")
 local Font = require("ui/font")
 local Geom = require("ui/geometry")
@@ -8,26 +9,6 @@ local TextWidget = require("ui/widget/textwidget")
 local Screen = Device.screen
 
 local LineGraph = {}
-
-local function drawLine(bb, x0, y0, x1, y1, thickness, color)
-    local dx = math.abs(x1 - x0)
-    local dy = math.abs(y1 - y0)
-    local steps = math.max(dx, dy, 1)
-    local offset = math.floor(thickness / 2)
-    for i = 0, steps do
-        local t = i / steps
-        local x = math.floor(x0 + (x1 - x0) * t + 0.5)
-        local y = math.floor(y0 + (y1 - y0) * t + 0.5)
-        bb:paintRect(x - offset, y - offset, thickness, thickness, color)
-    end
-end
-
-local function drawCircle(bb, cx, cy, radius, color)
-    for dy = -radius, radius do
-        local half_w = math.floor(math.sqrt(math.max(0, radius * radius - dy * dy)) + 0.5)
-        bb:paintRect(cx - half_w, cy + dy, half_w * 2 + 1, 1, color)
-    end
-end
 
 local function paintText(bb, text, face, color, x, y, max_width)
     if not text or text == "" then return end
@@ -180,6 +161,7 @@ function LineGraph:paintTo(bb, x, y)
     else
         local last_x, last_y
         local count = #values
+        local stroke = Stroke.new(x, y, w, h)
         local dot_radius = math.max(1, self.dot_radius or Screen:scaleBySize(3))
         for i, value in ipairs(values) do
             local px
@@ -189,10 +171,11 @@ function LineGraph:paintTo(bb, x, y)
                 px = plot_x + math.floor((i - 1) * plot_w / (count - 1))
             end
             local py = plot_y + plot_h - math.floor((value / max_value) * plot_h)
-            if last_x then drawLine(bb, last_x, last_y, px, py, Screen:scaleBySize(2), fg) end
-            drawCircle(bb, px, py, dot_radius, fg)
+            if last_x then stroke:line(last_x, last_y, px, py, Screen:scaleBySize(2)) end
+            stroke:dot(px, py, dot_radius * 2 + 1)
             last_x, last_y = px, py
         end
+        stroke:paint(bb, fg)
     end
 
     local date_y = plot_y + plot_h + Screen:scaleBySize(3)
