@@ -720,10 +720,21 @@ local function wrapped_groups(books)
         end
         group.duration, group.books = group.duration + book.duration, group.books + 1
     end
+    -- A name repeated on one book counts once.
+    local function add_each(list, map, names, book)
+        local seen = {}
+        for name in (names or ""):gmatch("[^\n]+") do
+            name = trim(name)
+            if not seen[name] then
+                seen[name] = true
+                add(list, map, name, book)
+            end
+        end
+    end
     for _i, book in ipairs(books) do
-        for author in (book.authors or ""):gmatch("[^\n]+") do add(authors, by_author, trim(author), book) end
+        add_each(authors, by_author, book.authors, book)
         add(series, by_series, trim((book.series or ""):gsub("%s+#%S+$", "")), book)
-        for genre in (book.keywords or ""):gmatch("[^\n]+") do add(genres, by_genre, trim(genre), book) end
+        add_each(genres, by_genre, book.keywords, book)
     end
     local function by_time(a, b)
         if a.duration ~= b.duration then return a.duration > b.duration end

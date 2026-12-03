@@ -697,6 +697,7 @@ end
 
 -- Sets book.keywords, newline-separated, on statistics books: matched on the exact title
 -- and authors like findPathByTitleAuthors, in one scan that also covers deleted files.
+-- Books whose title and authors match rows with differing keywords get none.
 function M.addKeywords(books)
     if not bimOk then return end
     BookInfoManager:openDbConnection()
@@ -709,11 +710,15 @@ function M.addKeywords(books)
         if not result then return end
         local by_book = {}
         for index = 1, #result[1] do
-            by_book[result[1][index] .. "\0" .. result[2][index]] = result[3][index]
+            local key, keywords = result[1][index] .. "\0" .. result[2][index], result[3][index]
+            local known = by_book[key]
+            -- Same title and authors with different keywords: no way to tell the files apart.
+            if known == nil then by_book[key] = keywords
+            elseif known ~= keywords then by_book[key] = false end
         end
         for _i, book in ipairs(books) do
             local keywords = by_book[book.title .. "\0" .. (book.authors == "N/A" and "" or book.authors)]
-            book.keywords = keywords and (keywords:gsub(",", "\n"))
+            book.keywords = keywords and (keywords:gsub(",", "\n")) or nil
         end
     end)
     if not ok then logger.warn("keyword lookup error:", err) end

@@ -371,6 +371,28 @@ describe("book info grouping cache", function()
         assert.is_nil(books[4].keywords)
     end)
 
+    it("leaves keywords off books whose title and authors match conflicting rows", function()
+        local rows = {
+            { "Twins", "A", "Horror" }, { "Twins", "A", "Comedy" }, { "Twins", "A", "Horror" },
+            { "Copy", "B", "Poetry" }, { "Copy", "B", "Poetry" },
+        }
+        for _i, order in ipairs({ { 1, 2, 3, 4, 5 }, { 5, 3, 2, 4, 1 } }) do
+            package.loaded["bookinfomanager"].db_conn.exec = function()
+                local result = { {}, {}, {} }
+                for position, row in ipairs(order) do
+                    for column = 1, 3 do result[column][position] = rows[row][column] end
+                end
+                return result
+            end
+            local books = { { title = "Twins", authors = "A" }, { title = "Copy", authors = "B" } }
+
+            DbBookInfo.addKeywords(books)
+
+            assert.is_nil(books[1].keywords)
+            assert.are.equal("Poetry", books[2].keywords)
+        end
+    end)
+
     it("bounds cached directories on constrained devices", function()
         limit_group_cache = true
         for index = 1, 5 do

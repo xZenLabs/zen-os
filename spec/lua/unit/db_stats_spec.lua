@@ -243,7 +243,7 @@ describe("statistics database", function()
         end
 
         ZenSpec.replace("common/db_bookinfo", { addKeywords = function(books)
-            books[1].keywords, books[2].keywords = "Science Fiction\n Classics", "Classics"
+            books[1].keywords, books[2].keywords = "Science Fiction\n Classics\nClassics ", "Classics"
         end })
 
         local data = StatsDB.queryWrapped()
