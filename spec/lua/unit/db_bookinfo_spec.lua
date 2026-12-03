@@ -348,6 +348,51 @@ describe("book info grouping cache", function()
         }, prepared_queries[1].binds)
     end)
 
+    it("adds keywords to statistics books by exact title and authors in one scan", function()
+        local scans = {}
+        package.loaded["bookinfomanager"].db_conn.exec = function(_self, sql)
+            scans[#scans + 1] = sql
+            return {
+                { "Dune", "Emma", "Emma" }, { "Frank Herbert", "", "Jane Austen" },
+                { "Science Fiction, Classics", "Anonymous", "Romance\nClassics" },
+            }
+        end
+        local books = {
+            { title = "Dune", authors = "Frank Herbert" }, { title = "Emma", authors = "N/A" },
+            { title = "Emma", authors = "Jane Austen" }, { title = "Gone", authors = "N/A" },
+        }
+
+        DbBookInfo.addKeywords(books)
+
+        assert.are.equal(1, #scans)
+        assert.is_truthy(scans[1]:find("keywords != ''", 1, true))
+        assert.are.same({ "Science Fiction\n Classics", "Anonymous", "Romance\nClassics" },
+            { books[1].keywords, books[2].keywords, books[3].keywords })
+        assert.is_nil(books[4].keywords)
+    end)
+
+    it("leaves keywords off books whose title and authors match conflicting rows", function()
+        local rows = {
+            { "Twins", "A", "Horror" }, { "Twins", "A", "Comedy" }, { "Twins", "A", "Horror" },
+            { "Copy", "B", "Poetry" }, { "Copy", "B", "Poetry" },
+        }
+        for _i, order in ipairs({ { 1, 2, 3, 4, 5 }, { 5, 3, 2, 4, 1 } }) do
+            package.loaded["bookinfomanager"].db_conn.exec = function()
+                local result = { {}, {}, {} }
+                for position, row in ipairs(order) do
+                    for column = 1, 3 do result[column][position] = rows[row][column] end
+                end
+                return result
+            end
+            local books = { { title = "Twins", authors = "A" }, { title = "Copy", authors = "B" } }
+
+            DbBookInfo.addKeywords(books)
+
+            assert.is_nil(books[1].keywords)
+            assert.are.equal("Poetry", books[2].keywords)
+        end
+    end)
+
     it("bounds cached directories on constrained devices", function()
         limit_group_cache = true
         for index = 1, 5 do

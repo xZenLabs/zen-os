@@ -126,6 +126,7 @@ function LibraryDB.getBookCounts(exclude_cbz_cbr)
         total = 0,
         finished_this_month = 0,
         finished_this_year = 0,
+        finished_books = {},  -- { file, modified = "YYYY-MM-DD ..." }, newest first
     }
     local month = os.date("%Y-%m")
     local year = os.date("%Y")
@@ -138,6 +139,7 @@ function LibraryDB.getBookCounts(exclude_cbz_cbr)
                     or not Rakuyomi.isChapterFile(file)) then
             counts.finished = counts.finished + 1
             if type(finished_date) == "string" then
+                counts.finished_books[#counts.finished_books + 1] = { file = file, modified = finished_date }
                 if finished_date:sub(1, 7) == month then
                     counts.finished_this_month = counts.finished_this_month + 1
                 end
@@ -217,6 +219,7 @@ function LibraryDB.getBookCounts(exclude_cbz_cbr)
                 end
             end
         end
+        table.sort(counts.finished_books, function(a, b) return a.modified > b.modified end)
     end)
 
     if not ok then
