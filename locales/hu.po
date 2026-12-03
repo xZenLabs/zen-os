@@ -40,7 +40,7 @@ msgstr "%1 (%2)"
 #. Context: { 13, { _("%1 books this year. Textbook consistency."), _("%1 books a year keeps the algorithm away.") } }, { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 b...
 #: reading_wrapped.lua:96
 msgid "%1 and counting. Your ereader is well used."
-msgstr "%1 és ez a szám folyamatosan növekszik. Az e-olvasódat sokat használod."
+msgstr "%1, és még nincs vége. Az e-olvasód nem unatkozik."
 
 #. Type: message
 #. Context: refresh(pbw) if failed > 0 then message(T(_("%1 annotations could not be deleted."), failed)) end end,
@@ -118,13 +118,13 @@ msgstr "%1 nappal ezelőtt"
 #. Context: local STREAK_QUIPS = { -- days; %1 days { 7, { _("%1 days in a row. Your book started expecting you.") } }, { 21, { _("%1 days straight. Your gym membership is jealous.") } },
 #: reading_wrapped.lua:151
 msgid "%1 days in a row. Your book started expecting you."
-msgstr "%1 nap egyhuzamban. A könyved már várni kezdett rád."
+msgstr "%1 nap egymás után. A könyved már várt rád."
 
 #. Type: message
 #. Context: { 7, { _("%1 days in a row. Your book started expecting you.") } }, { 21, { _("%1 days straight. Your gym membership is jealous.") } }, { 60, { _("%1 days without a miss. A certain green owl would be proud.") } },
 #: reading_wrapped.lua:152
 msgid "%1 days straight. Your gym membership is jealous."
-msgstr "%1 nap egyhuzamban. Az edzőtermi tagságod irigy."
+msgstr "%1 nap egyhuzamban. Az edzőtermi bérleted irigykedik."
 
 #. Type: message
 #. Context: { 21, { _("%1 days straight. Your gym membership is jealous.") } }, { 60, { _("%1 days without a miss. A certain green owl would be proud.") } }, { math.huge, { _("It's no longer a streak. It's a personality trait."), _("Even your charge...
@@ -166,13 +166,13 @@ msgstr "%1 kiemelés és megjegyzés"
 #. Context: { 20, { _("A long weekend's worth of reading. Not bad at all."), _("That's a full binge-watch session, but with better dialogue.") } }, { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead...
 #: reading_wrapped.lua:77
 msgid "%1 hours lost in other worlds. Worth every one."
-msgstr "%1 óra más világokban elveszve. Mindegyik megérte."
+msgstr "%1 óra elveszve más világokban. Minden perce megérte."
 
 #. Type: message
 #. Context: { 25, { _("A bit of everything, but %1 edged ahead."), _("You shop around. %1 still won.") } }, { 50, { _("You have a type. It's %1."), _("%1 kept calling. You kept answering.") } }, { 75, { _("%2% of your reading year was %1. The other...
 #: reading_wrapped.lua:131
 msgid "%1 kept calling. You kept answering."
-msgstr "%1 folyamatosan hívogatott. Te folyamatosan fogadtad."
+msgstr "%1 újra meg újra hívott. Te mindig felvetted."
 
 #. Type: message
 #. Context: local AUTHOR_QUIPS = { -- percent of the year's reading time; %1 author, %2 percent { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a...
@@ -226,7 +226,7 @@ msgstr "%1 oldal"
 #. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
 #: reading_wrapped.lua:362
 msgid "%1 pages turned"
-msgstr "%1 oldal lapozva"
+msgstr "%1 elolvasott oldal"
 
 #. Type: format
 #. Context: add(with_covers({ title = _("Best month"), icon = icon("calendar"), stat = name, stat_label = T(_("%1 pages, %2"), month.pages, fmt_time(month.duration)), description = T(any(MONTH_QUIPS), name) }, function()
@@ -238,7 +238,7 @@ msgstr "%1 oldal, %2"
 #. Context: { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.huge, { _("%1 pages. The paper industry sends its regards."), _("%1 pages. Some people run marathons. You read them."...
 #: reading_wrapped.lua:89
 msgid "%1 pages. Some people run marathons. You read them."
-msgstr "%1 oldal. Van, aki maratont fut. Te elolvasod."
+msgstr "%1 oldal. Van, aki maratont fut. Te maratont olvasol."
 
 #. Type: message
 #. Context: { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.huge, { _("%1 pages. The paper industry sends its regards."), _("%1 pages. Some people run marathons. You read them."...
@@ -304,7 +304,7 @@ msgstr "%1, %2 %3"
 #. Context: if data.longest_streak >= 2 then add(with_covers({ icon = icon("flame"), stat = T(_("%1-day streak"), data.longest_streak), description = T(pick(STREAK_QUIPS, data.longest_streak), data.longest_streak) }, function()
 #: reading_wrapped.lua:415
 msgid "%1-day streak"
-msgstr "%1 napos sorozat"
+msgstr "%1 napos széria"
 
 #. Type: unit
 #. Context: Mértékegység vagy időegység az olvasási idő kijelzésénél az olvasó állapotsorában.
@@ -346,7 +346,7 @@ msgstr "%2 nap megállás nélkül, könyvbe bújva. Legendás."
 #. Context: { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead of doom-scrolled.") } }, { 100, { _("%2 full days of your life, spent entirely on purpose."), _("Your screen time report would be jealo...
 #: reading_wrapped.lua:78
 msgid "%2 full days of your life, spent entirely on purpose."
-msgstr "%2 teljes nap az életedből, mind szándékosan eltöltve."
+msgstr "%2 teljes nap az életedből, mind tudatosan eltöltve."
 
 #. Type: message
 #. Context: { 250, { _("You could have watched every Lord of the Rings extended cut… %3 times. You chose books."), _("That's a transatlantic flight. %4 of them. Round trip.") } }, { 500, { _("%2 solid days of reading. Sleep is for people with fewer...
@@ -364,7 +364,7 @@ msgstr "Az olvasási éved %2%-át %1 töltötte ki. Őszintén szólva hízelg�
 #. Context: { 50, { _("You have a type. It's %1."), _("%1 kept calling. You kept answering.") } }, { 75, { _("%2% of your reading year was %1. The other shelves are sulking."), _("Your comfort zone has a name. It's %1.") } }, { math.huge, { _("%2% o...
 #: reading_wrapped.lua:132
 msgid "%2% of your reading year was %1. The other shelves are sulking."
-msgstr "Az olvasási éved %2%-ja %1 volt. A többi polc duzzog."
+msgstr "Az olvasási éved %2%-a %1 volt. A többi polc duzzog."
 
 #. Type: message
 #. Context: { 50, { _("%2% of your reading year belonged to %1. Flattering, honestly."), _("You and %1: it's practically a book club of two.") } }, { 75, { _("%2% of your reading year. Should we tell %1?"), _("At this point you're less a reader, mor...
@@ -382,7 +382,7 @@ msgstr "Az éved %2%-a egyetlen szerzőé volt. A neve: %1."
 #. Context: { 75, { _("%2% of your reading year was %1. The other shelves are sulking."), _("Your comfort zone has a name. It's %1.") } }, { math.huge, { _("%2% of your year was %1. That's not a genre. That's a lifestyle."), _("Other genres exist. Y...
 #: reading_wrapped.lua:133
 msgid "%2% of your year was %1. That's not a genre. That's a lifestyle."
-msgstr "Az év %2%-ja %1 volt. Ez nem egy műfaj. Ez egy életstílus."
+msgstr "Az éved %2%-a %1 volt. Ez már nem műfaj, hanem életstílus."
 
 #. Type: status
 #. Context: Állapotjelzés a könyvtárban.
@@ -514,7 +514,7 @@ msgstr "1 hónap"
 #. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
 #: reading_wrapped.lua:362
 msgid "1 page turned"
-msgstr "1 oldal lapozva"
+msgstr "1 elolvasott oldal"
 
 #. Type: subtitle
 #. Context: Alcím a könyvtár szerzők, sorozatok és címkék szerinti csoportjaiban.
@@ -628,7 +628,7 @@ msgstr "Már létezik ilyen nevű fájl."
 #. Context: { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect."), _("You beat the sunrise to the good part.") } }, { 9, 11, _("Morning reader"), "sun", { _("A fresh mind and a fresh chapter. Nice combo."), _("The day can wait. The...
 #: reading_wrapped.lua:179
 msgid "A fresh mind and a fresh chapter. Nice combo."
-msgstr "Friss elme és friss fejezet. Szép kombináció."
+msgstr "Friss fej, friss fejezet. Nyerő páros."
 
 #. Type: message
 #. Context: if st.overall and st.overall > 0 then out[#out + 1] = T(_("A full charge lasts %1 at %2 on average."), days(100 * 3600 / st.overall), rate(st.overall))
@@ -646,7 +646,7 @@ msgstr "Teljes eszköz újraindítása szükséges."
 #. Context: { 2, { _("One book. Chosen carefully, loved completely."), _("Quality over quantity. Very dignified.") } }, { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A strong stack.") } }, { 13, { _("...
 #: reading_wrapped.lua:94
 msgid "A handful of good ones. Your to-be-read pile trembles a little."
-msgstr "Egy maréknyi jó. Az olvasásra váró kupacod kicsit remeg."
+msgstr "Egy maréknyi jó könyv. Az olvasásra váró kupacod már remeg egy kicsit."
 
 #. Type: message
 #. Context: Üzenet a ZenPM telepítési képernyőin.
@@ -706,7 +706,7 @@ msgstr "Egy kisebb könyvtárnyi lapozás."
 #. Context: { 2, { _("One book. Chosen carefully, loved completely."), _("Quality over quantity. Very dignified.") } }, { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A strong stack.") } }, { 13, { _("...
 #: reading_wrapped.lua:94
 msgid "A small stack. A strong stack."
-msgstr "Kis kupac. Erős kupac."
+msgstr "Kis kupac. Ütős kupac."
 
 #. Type: message
 #. Context: local PAGE_QUIPS = { -- %1 pages { 500, { _("A solid start. Every page is a small win."), _("Pages add up. So does the habit.") } }, { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house...
@@ -994,7 +994,7 @@ msgstr "Jegyzetek"
 #. Context: local ALL_DAY = { label = _("All-day reader"), icon = "timer", range = _("spread across the day"), quips = { _("Any time is reading time. Any place is a library."), _("No schedule. Just books, whenever.") } } local ALL_DAY_SHARE = 0.30
 #: reading_wrapped.lua:186
 msgid "Any time is reading time. Any place is a library."
-msgstr "Bármikor olvashatunk. Bárhol könyvtár lehet."
+msgstr "Bármikor jó olvasni. Bárhol lehet könyvtár."
 
 #. Type: action
 #. Context: { { text = ({ all = _("All words"), any = _("Any word"), phrase = _("Phrase") })[rule.mode], callback = function() rule.mode = ({ all = "any", any = "phrase", phrase = "all" })[rule.mode]
@@ -1156,25 +1156,25 @@ msgstr "Ezzel a tempóval a kiadóknak félniük kellene tőled."
 #. Context: { 10, { _("You're working through %1's backlist like it's a quest."), _("Their publisher should send you a card.") } }, { math.huge, { _("%2 books. You're not a reader of %1. You're an archive."), _("At this point %1 should name a charac...
 #: reading_wrapped.lua:126
 msgid "At this point %1 should name a character after you."
-msgstr "Ezen a ponton %1 igazán elnevezhetne rólad egy szereplőt."
+msgstr "%1 ezek után igazán elnevezhetne rólad egy szereplőt."
 
 #. Type: message
 #. Context: { 250, { _("You could have watched every Lord of the Rings extended cut… %3 times. You chose books."), _("That's a transatlantic flight. %4 of them. Round trip.") } }, { 500, { _("%2 solid days of reading. Sleep is for people with fewer...
 #: reading_wrapped.lua:80
 msgid "At this point the library owes you a key."
-msgstr "Ezen a ponton a könyvtár tartozik neked egy kulccsal."
+msgstr "A könyvtárnak ezek után kulcsot kéne adnia neked."
 
 #. Type: message
 #. Context: { 100, { _("You didn't read this book. You interviewed it."), _("This book left a mark. You returned the favor.") } }, { math.huge, { _("Quicker to highlight the parts you didn't like."), _("That's not highlighting. That's redecorating."...
 #: reading_wrapped.lua:147
 msgid "At this point you're a co-author."
-msgstr "Ezen a ponton társszerző vagy."
+msgstr "Ezek után már társszerzőnek számítasz."
 
 #. Type: message
 #. Context: { 50, { _("%2% of your reading year belonged to %1. Flattering, honestly."), _("You and %1: it's practically a book club of two.") } }, { 75, { _("%2% of your reading year. Should we tell %1?"), _("At this point you're less a reader, mor...
 #: reading_wrapped.lua:118
 msgid "At this point you're less a reader, more a devoted fan."
-msgstr "Ezen a ponton már kevésbé vagy olvasó, inkább odaadó rajongó."
+msgstr "Te már nem is olvasó vagy, hanem elkötelezett rajongó."
 
 #. Type: label
 #. Context: Felirat a Kobo Wi-Fi-csatlakozási párbeszédpaneljein.
@@ -1786,7 +1786,7 @@ msgstr "Fejezetek"
 #. Context: { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect."), _("You beat...
 #: reading_wrapped.lua:178
 msgid "Chapters before coffee. Respect."
-msgstr "Kávé előtti fejezetek. Tisztelet."
+msgstr "Fejezetek még a kávé előtt. Le a kalappal."
 
 #. Type: setting
 #. Context: A beállítás neve az akkumulátor-statisztikák menüjében.
@@ -3322,7 +3322,7 @@ msgstr "A töltés várható időtartama"
 #. Context: { 60, { _("%1 days without a miss. A certain green owl would be proud.") } }, { math.huge, { _("It's no longer a streak. It's a personality trait."), _("Even your charger took more days off than you.") } }, }
 #: reading_wrapped.lua:154
 msgid "Even your charger took more days off than you."
-msgstr "Még a töltőd is több napot vett ki szabadnapként, mint te."
+msgstr "Még a töltőd is több szabadnapot vett ki, mint te."
 
 #. Type: label
 #. Context: { 14, 17, _("Afternoon reader"), "sun", { _("Golden light, golden hours."), _("The afternoon slump never stood a chance.") } }, { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings hav...
@@ -3334,7 +3334,7 @@ msgstr "Esti olvasó"
 #. Context: _("Stories end, readers don't. Charge up, pick the next one, and we'll see you here next year."), _("Every page you turned this year was time well spent. Same time next year?"), }
 #: reading_wrapped.lua:171
 msgid "Every page you turned this year was time well spent. Same time next year?"
-msgstr "Minden oldal, amit idén lapoztál, jól eltöltött idő volt. Jövőre ugyanekkor?"
+msgstr "Minden oldal, amit idén elolvastál, jól eltöltött idő volt. Jövőre veled ugyanitt?"
 
 #. Type: label
 #. Context: Felirat a könyvek metaadat-szerkesztőjében.
@@ -3562,7 +3562,7 @@ msgstr "Befejezve %1-ban"
 #. Context: _("The end. Now what are you supposed to do with your evenings?"), _("Finished. Did you read the acknowledgments, though? Be honest."), }
 #: reading_wrapped.lua:105
 msgid "Finished. Did you read the acknowledgments, though? Be honest."
-msgstr "Kész. Olvastad egyébként a köszönetnyilvánításokat? Légy őszinte."
+msgstr "Vége. De a köszönetnyilvánítást is elolvastad? Őszintén."
 
 #. Type: setting
 #. Context: A beállítás neve a névjegy és az eszköz beállításainál.
@@ -3586,7 +3586,7 @@ msgstr "Keresztnév"
 #. Context: { 5000, { _("Thousands of pages. Your thumb deserves a medal."), _("A small library's worth of page turns.") } }, { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.hug...
 #: reading_wrapped.lua:88
 msgid "Five figures are in sight. Keep turning."
-msgstr "Már látszik az öt számjegy. Csak lapozz tovább."
+msgstr "Már karnyújtásnyira az ötjegyű szám. Lapozz tovább!"
 
 #. Type: label
 #. Context: Felirat a ZenOS felületén.
@@ -3766,7 +3766,7 @@ msgstr "Elfelejted a Wi-Fi hálózatot %1?"
 #. Context: local FINISHED_QUIPS = { _("Fresh off the last page. The book hangover is real."), _("The end. Now what are you supposed to do with your evenings?"),
 #: reading_wrapped.lua:103
 msgid "Fresh off the last page. The book hangover is real."
-msgstr "Épp csak túl az utolsó oldalon. A könyvmásnaposság valódi."
+msgstr "Épp most fordult az utolsó oldal. A könyvmásnaposság nem mítosz."
 
 #. Type: setting
 #. Context: A beállítás neve a gyorsbeállítások gombjainak beállításainál.
@@ -4294,13 +4294,13 @@ msgstr "IP-cím"
 #. Context: _("The other books know. They've made their peace."), _("It wasn't a phase. It was %1% of your reading year."), _("Somewhere in here is a chapter you stayed up for. You know the one."),
 #: reading_wrapped.lua:110
 msgid "It wasn't a phase. It was %1% of your reading year."
-msgstr "Ez nem csak egy korszak volt. Az olvasási éved %1%-a volt."
+msgstr "Ez nem múló fellángolás volt. Hanem az olvasási éved %1%-a."
 
 #. Type: message
 #. Context: { 60, { _("%1 days without a miss. A certain green owl would be proud.") } }, { math.huge, { _("It's no longer a streak. It's a personality trait."), _("Even your charger took more days off than you.") } }, }
 #: reading_wrapped.lua:154
 msgid "It's no longer a streak. It's a personality trait."
-msgstr "Ez már nem egy sorozat. Ez egy személyiségjegy."
+msgstr "Ez már nem széria. Ez személyiségjegy."
 
 #. Type: title
 #. Context: Cím a könyvtár megjelenésének és működésének beállításainál.
@@ -4318,7 +4318,7 @@ msgstr "Elemek soronként"
 #. Context: local SERIES_QUIPS = { -- books from the series this year; %1 series { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time ha...
 #: reading_wrapped.lua:137
 msgid "Just the one. That's what everyone says before book five."
-msgstr "Csak az az egy. Mindenki ezt mondja az ötödik könyv előtt."
+msgstr "Csak ez az egy. Ezt mindenki mondja az ötödik rész előtt."
 
 #. Type: setting
 #. Context: A beállítás neve a kezdőlap elrendezésének és widgetjeinek beállításainál.
@@ -4978,7 +4978,7 @@ msgstr "Továbbiak a szerzőtől"
 #. Context: { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect."), _("You beat the sunrise to the good part.") } }, { 9, 11, _("Morning reader"), "sun", { _("A fresh mind and a fresh chapter. Nice combo."), _("The day can wait. The...
 #: reading_wrapped.lua:179
 msgid "Morning reader"
-msgstr "Reggeli olvasó"
+msgstr "Délelőtti olvasó"
 
 #. Type: setting
 #. Context: A beállítás neve az extra funkciók és integrációk beállításainál. Felirat a könyvgyűjtemények menüjében. Felirat a könyvek és mappák helyi menüjében. A ZenOS más részein is előfordul.
@@ -5254,7 +5254,7 @@ msgstr "Éjszakai mód ütemezés"
 #. Context: local BANDS = { { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect....
 #: reading_wrapped.lua:177
 msgid "Night owl"
-msgstr "Éjszakai bagoly"
+msgstr "Éjjeli bagoly"
 
 #. Type: setting
 #. Context: A beállítás neve az eszköz ütemezett műveleteinek és alvóképernyőjének beállításainál.
@@ -5632,25 +5632,25 @@ msgstr "Kezdőlap frissítésekor"
 #. Context: local SERIES_QUIPS = { -- books from the series this year; %1 series { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time ha...
 #: reading_wrapped.lua:137
 msgid "One book in. The rest of the series is already watching you."
-msgstr "Egy könyv megvan. A sorozat többi része már téged figyel."
+msgstr "Egy kötet megvan. A sorozat többi része már les rád."
 
 #. Type: message
 #. Context: local BOOK_QUIPS = { -- %1 books { 2, { _("One book. Chosen carefully, loved completely."), _("Quality over quantity. Very dignified.") } }, { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A...
 #: reading_wrapped.lua:93
 msgid "One book. Chosen carefully, loved completely."
-msgstr "Egyetlen könyv. Gondosan válogatott, teljesen megszeretett."
+msgstr "Egyetlen könyv. Gondosan kiválasztva, szívből szeretve."
 
 #. Type: message
 #. Context: local SERIES_QUIPS = { -- books from the series this year; %1 series { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time ha...
 #: reading_wrapped.lua:137
 msgid "One down. Your free time has been warned."
-msgstr "Egy kipipálva. A szabadidőd figyelmeztetést kapott."
+msgstr "Egy kipipálva. Szabadidő, vigyázz!"
 
 #. Type: message
 #. Context: { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings have excellent taste.") } }, { 21, 23, _("Bedtime reader"), "moon_outline", { _("One more chapter turns into midnight. Every time."...
 #: reading_wrapped.lua:183
 msgid "One more chapter turns into midnight. Every time."
-msgstr "Egy újabb fejezetből éjfél lesz. Minden alkalommal."
+msgstr "A „még egy fejezet” mindig éjfélig tart."
 
 #. Type: label
 #. Context: Felirat a könyvek metaadat-szerkesztőjében.
@@ -5848,7 +5848,7 @@ msgstr "Egyéb könyvek"
 #. Context: { 75, { _("%2% of your reading year was %1. The other shelves are sulking."), _("Your comfort zone has a name. It's %1.") } }, { math.huge, { _("%2% of your year was %1. That's not a genre. That's a lifestyle."), _("Other genres exist. Y...
 #: reading_wrapped.lua:133
 msgid "Other genres exist. You remain unconvinced."
-msgstr "Más műfajok is léteznek. Továbbra sem vagy meggyőzve."
+msgstr "Léteznek más műfajok is. Téged nem győztek meg."
 
 #. Type: setting
 #. Context: A beállítás neve az olvasási statisztikák beállításainál.
@@ -6004,7 +6004,7 @@ msgstr "Oldalak és idő"
 #. Context: local PAGE_QUIPS = { -- %1 pages { 500, { _("A solid start. Every page is a small win."), _("Pages add up. So does the habit.") } }, { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house...
 #: reading_wrapped.lua:85
 msgid "Pages add up. So does the habit."
-msgstr "Az oldalak összeadódnak. Ahogy a szokás is."
+msgstr "Az oldalak gyűlnek, a szokás erősödik."
 
 #. Type: label
 #. Context: Felirat az olvasási statisztikák oldalán.
@@ -6124,7 +6124,7 @@ msgstr "Kifejezés"
 #. Context: local ANNOTATION_QUIPS = { -- highlights and notes in the book { 5, { _("Picky. Only the good stuff made the cut."), _("Something in here stopped you cold. Good lines do that.") } }, { 25, { _("You came for the story and left with receip...
 #: reading_wrapped.lua:144
 msgid "Picky. Only the good stuff made the cut."
-msgstr "Válogatós. Csak a jó cuccok kerültek be."
+msgstr "Válogatós vagy. Csak a legjava került be."
 
 #. Type: title
 #. Context: end dialog = require("ui/widget/buttondialog"):new{ title = _("Pin"), buttons = rows } UIManager:show(dialog)
@@ -7234,7 +7234,7 @@ msgstr "Biztonság"
 #. Context: add{ title = _("That's a wrap"), icon = icon("zen_ui"), stat = year, stat_label = T(_("See you in %1"), data.year + 1), description = any(FINALE_QUIPS) } return pages, loader.owned
 #: reading_wrapped.lua:456
 msgid "See you in %1"
-msgstr "Találkozunk %1 végén"
+msgstr "Viszlát %1 decemberében"
 
 #. Type: action
 #. Context: Felirat a könyvek és mappák helyi menüjében.
@@ -7444,7 +7444,7 @@ msgstr "Rövid"
 #. Context: local TIME_QUIPS = { -- hours; %1 hours, %2 full days, %3 trilogy runs, %4 round trips { 5, { _("A quiet year. The books are patient."), _("Short and sweet. Every page still counts."), _("Warm-up lap. Next year we sprint.") } }, { 20, {...
 #: reading_wrapped.lua:75
 msgid "Short and sweet. Every page still counts."
-msgstr "Rövid és lényegre törő. Minden oldal számít."
+msgstr "Rövid, de velős. Minden oldal számít."
 
 #. Type: label
 #. Context: local ok, gettext = pcall(require, "gettext") return ok and gettext("Short stories") or "Short stories" end
@@ -7798,7 +7798,7 @@ msgstr "Alvás"
 #. Context: local BANDS = { { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect....
 #: reading_wrapped.lua:177
 msgid "Sleep is a suggestion. Pages are a priority."
-msgstr "Az alvás javaslat. Az oldalak prioritást élveznek."
+msgstr "Az alvás csak javaslat. Az oldalak elsőbbséget élveznek."
 
 #. Type: title
 #. Context: Cím a kezdeti beállítási útmutatóban.
@@ -7822,13 +7822,13 @@ msgstr "Csak lágy kötőjelek"
 #. Context: _("Whatever you had planned that day, the book won."), _("Someone texted you that day. They're still waiting."), _("You said \"one more page\" exactly %1 times."),
 #: reading_wrapped.lua:159
 msgid "Someone texted you that day. They're still waiting."
-msgstr "Valaki üzenetet küldött neked aznap. Még mindig vár."
+msgstr "Aznap valaki írt neked. Még mindig a válaszra vár."
 
 #. Type: message
 #. Context: local ANNOTATION_QUIPS = { -- highlights and notes in the book { 5, { _("Picky. Only the good stuff made the cut."), _("Something in here stopped you cold. Good lines do that.") } }, { 25, { _("You came for the story and left with receip...
 #: reading_wrapped.lua:144
 msgid "Something in here stopped you cold. Good lines do that."
-msgstr "Itt valami megállított téged. A jó mondatok már csak ilyenek."
+msgstr "Valami itt szíven ütött. A jó mondatok már csak ilyenek."
 
 #. Type: message
 #. Context: _("It wasn't a phase. It was %1% of your reading year."), _("Somewhere in here is a chapter you stayed up for. You know the one."), }
@@ -7840,7 +7840,7 @@ msgstr "Valahol itt van egy fejezet, amiért fennmaradtál. Tudod, melyik."
 #. Context: { 7, { _("You now have strong opinions about side characters."), _("You know these characters better than some of your relatives."), _("Your other books filed a missing person report.") } }, { math.huge, { _("You don't visit %1. You pay...
 #: reading_wrapped.lua:140
 msgid "Somewhere, an author is nervously typing faster."
-msgstr "Valahol egy szerző idegesen gyorsabban gépel."
+msgstr "Valahol egy szerző idegesen gépel, egyre gyorsabban."
 
 #. Type: action
 #. Context: Felirat a könyvgyűjtemények menüjében. Felirat a könyvek és mappák helyi menüjében.
@@ -7930,7 +7930,7 @@ msgstr "Adott címke"
 #. Context: } local ALL_DAY = { label = _("All-day reader"), icon = "timer", range = _("spread across the day"), quips = { _("Any time is reading time. Any place is a library."), _("No schedule. Just books, whenever.") } }
 #: reading_wrapped.lua:185
 msgid "spread across the day"
-msgstr "elosztva a nap folyamán"
+msgstr "egész napra elosztva"
 
 #. Type: label
 #. Context: local LAYOUTS = { playstation = layout(GAMEPAD, { _("Cross"), _("Circle"), _("Triangle"), _("Square"), "L1", "R1", "L2", "R2", "Share", "Options", "PS", "L3", "R3" }),
@@ -7966,7 +7966,7 @@ msgstr "Kezdj el olvasni egy könyvet, hogy megtöltsd ezt a helyet."
 #. Context: { 3, { _("Two by %1. Once is curiosity. Twice is a pattern."), _("Came back for seconds. Fair.") } }, { 5, { _("Starting a collection, are we?"), _("%2 books in. You're committed now.") } }, { 10, { _("You're working through %1's backlis...
 #: reading_wrapped.lua:124
 msgid "Starting a collection, are we?"
-msgstr "Gyűjteménybe kezdtünk, mi?"
+msgstr "Csak nem gyűjteni kezdtél?"
 
 #. Type: setting
 #. Context: A beállítás neve az olvasási statisztikák beállításainál. A beállítás neve a kezdőlap elrendezésének és widgetjeinek beállításainál.
@@ -8248,13 +8248,13 @@ msgstr "Szövegstílusok"
 #. Context: local FINALE_QUIPS = { _("Thank you for reading with ZenOS. Here's to another year of good books."), _("Stories end, readers don't. Charge up, pick the next one, and we'll see you here next year."),
 #: reading_wrapped.lua:169
 msgid "Thank you for reading with ZenOS. Here's to another year of good books."
-msgstr "Köszönöm, hogy a ZenOS-szal olvastál. Kívánok egy újabb évet a jó könyvek világában."
+msgstr "Köszönjük, hogy a ZenOS-szal olvastál. Jöjjön egy újabb év tele jó könyvekkel!"
 
 #. Type: message
 #. Context: { 5000, { _("Thousands of pages. Your thumb deserves a medal."), _("A small library's worth of page turns.") } }, { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.hug...
 #: reading_wrapped.lua:88
 msgid "That's a bookshelf you read, not just owned."
-msgstr "Ez egy egész könyvespolc, amit el is olvastál, nem csak birtokoltál."
+msgstr "Ez egy egész könyvespolc, amit nemcsak birtokolsz, de el is olvastál."
 
 #. Type: message
 #. Context: { 500, { _("A solid start. Every page is a small win."), _("Pages add up. So does the habit.") } }, { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house.") } }, { 5000, { _("Thousands o...
@@ -8278,7 +8278,7 @@ msgstr "Ez rengeteg lapozás a végtelen görgetés helyett."
 #. Context: { 100, { _("%2 full days of your life, spent entirely on purpose."), _("Your screen time report would be jealous.") } }, { 250, { _("You could have watched every Lord of the Rings extended cut… %3 times. You chose books."), _("That's a t...
 #: reading_wrapped.lua:79
 msgid "That's a transatlantic flight. %4 of them. Round trip."
-msgstr "Ez egy transzatlanti repülőút. Abból is %4. Oda-vissza."
+msgstr "Ez egy transzatlanti repülőút. Sőt, %4. Oda-vissza."
 
 #. Type: title
 #. Context: add{ title = _("That's a wrap"), icon = icon("zen_ui"), stat = year, stat_label = T(_("See you in %1"), data.year + 1), description = any(FINALE_QUIPS) }
@@ -8302,13 +8302,13 @@ msgstr "Ez már nem sorozat. Ez a második lakcímed."
 #. Context: { 100, { _("You didn't read this book. You interviewed it."), _("This book left a mark. You returned the favor.") } }, { math.huge, { _("Quicker to highlight the parts you didn't like."), _("That's not highlighting. That's redecorating."...
 #: reading_wrapped.lua:147
 msgid "That's not highlighting. That's redecorating."
-msgstr "Ez nem kiemelés. Ez újradekorálás."
+msgstr "Ez már nem kiemelés, hanem lakberendezés."
 
 #. Type: message
 #. Context: { 12, 13, _("Lunch-break reader"), "sun", { _("Sandwich in one hand, plot twist in the other."), _("Lunch is a reading hour wearing a disguise.") } }, { 14, 17, _("Afternoon reader"), "sun", { _("Golden light, golden hours."), _("The aft...
 #: reading_wrapped.lua:181
 msgid "The afternoon slump never stood a chance."
-msgstr "A délutáni visszaesésnek esélye sem volt."
+msgstr "A délutáni holtpontnak esélye sem volt."
 
 #. Type: description
 #. Context: Magyarázó szöveg a kezdeti beállítási útmutatóban.
@@ -8338,7 +8338,7 @@ msgstr "Az alapértelmezett KOReader olvasó menü az Aa ikonban található."
 #. Context: _("Fresh off the last page. The book hangover is real."), _("The end. Now what are you supposed to do with your evenings?"), _("Finished. Did you read the acknowledgments, though? Be honest."),
 #: reading_wrapped.lua:104
 msgid "The end. Now what are you supposed to do with your evenings?"
-msgstr "Vége. Most mit csinálj az estéiddel?"
+msgstr "Vége. És most mihez kezdesz az estéiddel?"
 
 #. Type: message
 #. Context: Üzenet a könyvek metaadat-szerkesztőjében.
@@ -8392,7 +8392,7 @@ msgstr "Az összes könyved helye %1"
 #. Context: { 7, { _("You now have strong opinions about side characters."), _("You know these characters better than some of your relatives."), _("Your other books filed a missing person report.") } }, { math.huge, { _("You don't visit %1. You pay...
 #: reading_wrapped.lua:140
 msgid "The real world called. It went to voicemail."
-msgstr "A való világ hívott. A hangpostára ment."
+msgstr "A valóság hívott. Hangposta fogadta."
 
 #. Type: message
 #. Context: if type(failure) == "number" then return T(_("The update server is unavailable (HTTP %1)."), failure) .. "\n" .. _("Try again later.") end
@@ -8470,7 +8470,7 @@ msgstr "Ez a könyv már nem kapható."
 #. Context: { 25, { _("You came for the story and left with receipts."), _("Enough quotes to win any argument about this book.") } }, { 100, { _("You didn't read this book. You interviewed it."), _("This book left a mark. You returned the favor.") }...
 #: reading_wrapped.lua:146
 msgid "This book left a mark. You returned the favor."
-msgstr "Ez a könyv nyomot hagyott. Te viszonoztad a szívességet."
+msgstr "Ez a könyv nyomot hagyott benned. Te is benne."
 
 #. Type: dialog
 #. Context: lines[#lines + 1] = "" lines[#lines + 1] = _("This cannot be undone.") UIManager:show(require("ui/widget/confirmbox"):new{
@@ -8578,7 +8578,7 @@ msgstr "Ez az év"
 #. Context: { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house.") } }, { 5000, { _("Thousands of pages. Your thumb deserves a medal."), _("A small library's worth of page turns.") } }, { 10000, {...
 #: reading_wrapped.lua:87
 msgid "Thousands of pages. Your thumb deserves a medal."
-msgstr "Több ezer oldal. A hüvelykujjad kiérdemel egy érmet."
+msgstr "Több ezer oldal. A hüvelykujjad érmet érdemel."
 
 #. Type: title
 #. Context: align = "center", title = T(_("Tile %1 of %2"), idx, 8), title_face = dialog.info_face,
@@ -8782,19 +8782,19 @@ msgstr "Felső sáv betűtípusa"
 #. Context: if top and clean(top.title) then add(with_covers({ title = _("Top book"), icon = icon("settings_star"), name = clean(top.title), byline = byline(top.authors), stat_label = T(_("%1 of reading time"), fmt_time(top.duration)),
 #: reading_wrapped.lua:368
 msgid "Top book"
-msgstr "Legjobb könyv"
+msgstr "Az év könyve"
 
 #. Type: title
 #. Context: local share = percent(genre.duration) add(with_covers({ title = _("Top genre"), icon = icon("tab_tags"), stat = genre.name, stat_label = T(_("%1 of reading time"), fmt_time(genre.duration)),
 #: reading_wrapped.lua:401
 msgid "Top genre"
-msgstr "Legnépszerűbb műfaj"
+msgstr "Kedvenc műfaj"
 
 #. Type: title
 #. Context: if series then add(with_covers({ title = _("Top series"), icon = icon("tab_series"), name = series.name, stat_label = T(_("%1 of reading time"), fmt_time(series.duration)),
 #: reading_wrapped.lua:392
 msgid "Top series"
-msgstr "Legjobb sorozat"
+msgstr "Kedvenc sorozat"
 
 #. Type: setting
 #. Context: A beállítás neve az olvasó megjelenésének és működésének beállításainál. A beállítás neve a kezdőlap elrendezésének és widgetjeinek beállításainál.
@@ -8914,7 +8914,7 @@ msgstr "Wi-Fi bekapcsolása…"
 #. Context: local PROLIFIC_QUIPS = { -- books by one author; %1 author, %2 books { 3, { _("Two by %1. Once is curiosity. Twice is a pattern."), _("Came back for seconds. Fair.") } }, { 5, { _("Starting a collection, are we?"), _("%2 books in. You're...
 #: reading_wrapped.lua:123
 msgid "Two by %1. Once is curiosity. Twice is a pattern."
-msgstr "Két %1-könyv. Egyszer kíváncsiság. Kétszer már mintázat."
+msgstr "Két %1-könyv. Egyszer kíváncsiság, kétszer már szokás."
 
 #. Type: label
 #. Context: presets = { values = columns and { 1, 2, 3 } or { 1, 2 }, toggle = { _("Page"), _("Continuous"), _("Two column") } }, selected = conf.view_mode == 1 and 2 or columns and conf.visible_pages == 2 and 3 or 1,
@@ -9400,7 +9400,7 @@ msgstr "Tapéta"
 #. Context: local TIME_QUIPS = { -- hours; %1 hours, %2 full days, %3 trilogy runs, %4 round trips { 5, { _("A quiet year. The books are patient."), _("Short and sweet. Every page still counts."), _("Warm-up lap. Next year we sprint.") } }, { 20, {...
 #: reading_wrapped.lua:75
 msgid "Warm-up lap. Next year we sprint."
-msgstr "Bemelegítő kör. Jövőre sprintelni fogunk."
+msgstr "Bemelegítő kör volt. Jövőre jöhet a sprint."
 
 #. Type: setting
 #. Context: A beállítás neve az eszköz ütemezett műveleteinek és alvóképernyőjének beállításainál. Felirat a ZenOS felületén.
@@ -9646,7 +9646,7 @@ msgstr "Te és %1: ez gyakorlatilag egy kétfős könyvklub."
 #. Context: { 101, { _("%1 books in one year. Do you… sleep?"), _("At this pace, publishers should be scared of you.") } }, { math.huge, { _("%1 books. We checked twice."), _("You are no longer reading books. You are consuming them.") } }, }
 #: reading_wrapped.lua:99
 msgid "You are no longer reading books. You are consuming them."
-msgstr "Már nem olvasol könyveket. Fogyasztod őket."
+msgstr "Már nem olvasod a könyveket. Falod őket."
 
 #. Type: message
 #. Context: { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect."), _("You beat...
@@ -9694,7 +9694,7 @@ msgstr "%1: ide nem vendégségbe jársz. Itt lakbért fizetsz."
 #. Context: { 25, { _("A bit of everything, but %1 edged ahead."), _("You shop around. %1 still won.") } }, { 50, { _("You have a type. It's %1."), _("%1 kept calling. You kept answering.") } }, { 75, { _("%2% of your reading year was %1. The other...
 #: reading_wrapped.lua:131
 msgid "You have a type. It's %1."
-msgstr "Van egy típusod. Ez a %1."
+msgstr "Megvan a típusod: %1."
 
 #. Type: dialog
 #. Context: A párbeszédpanel szövege a könyvek metaadat-szerkesztőjében.
@@ -9718,31 +9718,31 @@ msgstr "Jobban ismered ezeket a szereplőket, mint néhány rokonodat."
 #. Context: { 4, { _("You said you'd read something else in between. You did not."), _("Your other books waited politely. You didn't notice.") } }, { 7, { _("You now have strong opinions about side characters."), _("You know these characters better...
 #: reading_wrapped.lua:139
 msgid "You now have strong opinions about side characters."
-msgstr "Most már határozott véleményed van a mellékszereplőkkel kapcsolatban."
+msgstr "Most már határozott véleményed van a mellékszereplőkről."
 
 #. Type: message
 #. Context: _("Someone texted you that day. They're still waiting."), _("You said \"one more page\" exactly %1 times."), _("That's not a reading session. That's a disappearance."),
 #: reading_wrapped.lua:160
 msgid "You said \"one more page\" exactly %1 times."
-msgstr "Pontosan %1 alkalommal mondtad, hogy \"még egy oldal\"."
+msgstr "Pontosan %1 alkalommal mondtad, hogy „még egy oldal”."
 
 #. Type: message
 #. Context: { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time has been warned.") } }, { 4, { _("You said you'd read something else in...
 #: reading_wrapped.lua:138
 msgid "You said you'd read something else in between. You did not."
-msgstr "Azt mondtad, hogy olvasol majd valami mást is közben. Nem olvastál."
+msgstr "Azt mondtad, közben olvasol majd mást is. Nem így lett."
 
 #. Type: message
 #. Context: local GENRE_QUIPS = { -- percent of the year's reading time; %1 genre, %2 percent { 25, { _("A bit of everything, but %1 edged ahead."), _("You shop around. %1 still won.") } }, { 50, { _("You have a type. It's %1."), _("%1 kept calling....
 #: reading_wrapped.lua:130
 msgid "You shop around. %1 still won."
-msgstr "Körülnézel. %1 akkor is nyert."
+msgstr "Szeretsz válogatni. Mégis %1 nyert."
 
 #. Type: message
 #. Context: local AUTHOR_QUIPS = { -- percent of the year's reading time; %1 author, %2 percent { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a...
 #: reading_wrapped.lua:115
 msgid "You two had a nice thing going."
-msgstr "Jól ment nektek kettőtöknek a dolog."
+msgstr "Jól kijöttetek egymással."
 
 #. Type: message
 #. Context: local TOP_BOOK_QUIPS = { -- %1 percent of the year's reading time _("You two were inseparable. People talked."), _("The other books know. They've made their peace."),
@@ -9766,13 +9766,13 @@ msgstr "Úgy haladsz végig %1 korábbi könyvein, mintha küldetés lenne."
 #. Context: local BANDS = { { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect....
 #: reading_wrapped.lua:177
 msgid "Your best reading happens when the world is off."
-msgstr "Akkor olvasol a legjobban, amikor a világ ki van kapcsolva."
+msgstr "Akkor olvasol a legjobban, amikor a világ alszik."
 
 #. Type: message
 #. Context: { 50, { _("You have a type. It's %1."), _("%1 kept calling. You kept answering.") } }, { 75, { _("%2% of your reading year was %1. The other shelves are sulking."), _("Your comfort zone has a name. It's %1.") } }, { math.huge, { _("%2% o...
 #: reading_wrapped.lua:132
 msgid "Your comfort zone has a name. It's %1."
-msgstr "A komfortzónádnak van neve. Ez %1."
+msgstr "A komfortzónádnak neve van: %1."
 
 #. Type: message
 #. Context: { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 books. Who needs weekends?"), _("Your ereader called. It wants a raise.") } }, { 101, { _("%1 books in one ye...
@@ -9790,7 +9790,7 @@ msgstr "Az estéidnek kiváló ízlése van."
 #. Context: { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings have excellent taste.") } }, { 21, 23, _("Bedtime reader"), "moon_outline", { _("One more chapter turns into midnight. Every time."...
 #: reading_wrapped.lua:183
 msgid "Your nightlight has seen things."
-msgstr "Az éjjeli lámpád látott dolgokat."
+msgstr "Az éjjeli lámpád sok mindent látott már."
 
 #. Type: message
 #. Context: { 4, { _("You said you'd read something else in between. You did not."), _("Your other books waited politely. You didn't notice.") } }, { 7, { _("You now have strong opinions about side characters."), _("You know these characters better...
@@ -9808,7 +9808,7 @@ msgstr "A többi könyved udvariasan várt. Nem vetted észre."
 #. Context: { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead of doom-scrolled.") } }, { 100, { _("%2 full days of your life, spent entirely on purpose."), _("Your screen time report would be jealo...
 #: reading_wrapped.lua:78
 msgid "Your screen time report would be jealous."
-msgstr "A képernyőidő-jelentésed irigy lenne."
+msgstr "A képernyőidő-statisztikád is megirigyelné."
 
 #. Type: message
 #. Context: { 13, { _("%1 books this year. Textbook consistency."), _("%1 books a year keeps the algorithm away.") } }, { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 b...

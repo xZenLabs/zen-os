@@ -40,7 +40,7 @@ msgstr "%1 (%2)"
 #. Context: { 13, { _("%1 books this year. Textbook consistency."), _("%1 books a year keeps the algorithm away.") } }, { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 b...
 #: reading_wrapped.lua:96
 msgid "%1 and counting. Your ereader is well used."
-msgstr "%1 și numărul crește. Cititorul tău electronic este bine folosit."
+msgstr "%1 și numărul crește. E-readerul tău face ore suplimentare."
 
 #. Type: message
 #. Context: refresh(pbw) if failed > 0 then message(T(_("%1 annotations could not be deleted."), failed)) end end,
@@ -58,19 +58,19 @@ msgstr "%1 cărți"
 #. Context: { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A strong stack.") } }, { 13, { _("%1 books this year. Textbook consistency."), _("%1 books a year keeps the algorithm away.") } }, { 26, { _("...
 #: reading_wrapped.lua:95
 msgid "%1 books a year keeps the algorithm away."
-msgstr "%1 cărți pe an țin algoritmul la distanță."
+msgstr "%1 cărți pe an țin algoritmul departe."
 
 #. Type: message
 #. Context: { 51, { _("%1 books. Who needs weekends?"), _("Your ereader called. It wants a raise.") } }, { 101, { _("%1 books in one year. Do you… sleep?"), _("At this pace, publishers should be scared of you.") } }, { math.huge, { _("%1 books. We c...
 #: reading_wrapped.lua:98
 msgid "%1 books in one year. Do you… sleep?"
-msgstr "%1 de cărți într-un an. Tu… dormi?"
+msgstr "%1 de cărți într-un an. Tu… mai dormi?"
 
 #. Type: format
 #. Context: add(with_covers({ icon = icon("bookshelf"), stat = data.books == 1 and _("1 book read") or T(_("%1 books read"), data.books), description = T(pick(BOOK_QUIPS, data.books), data.books) }, data.top_books))
 #: reading_wrapped.lua:336
 msgid "%1 books read"
-msgstr "%1 cărți citite"
+msgstr "Cărți citite: %1"
 
 #. Type: format
 #. Context: add(with_covers({ title = _("Most books by one author"), icon = icon("library_shelves"), stat = prolific.name, stat_label = T(_("%1 books this year"), prolific.books), description = T(pick(PROLIFIC_QUIPS, prolific.books), prolific.name,...
@@ -88,13 +88,13 @@ msgstr "%1 cărți anul acesta. Consecvență ca la carte."
 #. Context: { 101, { _("%1 books in one year. Do you… sleep?"), _("At this pace, publishers should be scared of you.") } }, { math.huge, { _("%1 books. We checked twice."), _("You are no longer reading books. You are consuming them.") } }, }
 #: reading_wrapped.lua:99
 msgid "%1 books. We checked twice."
-msgstr "%1 cărți. Am verificat de două ori."
+msgstr "Am numărat de două ori. Da, chiar %1."
 
 #. Type: message
 #. Context: { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 books. Who needs weekends?"), _("Your ereader called. It wants a raise.") } }, { 101, { _("%1 books in one ye...
 #: reading_wrapped.lua:97
 msgid "%1 books. Who needs weekends?"
-msgstr "%1 de cărți. Cine are nevoie de weekenduri?"
+msgstr "%1 de cărți. Cui îi mai trebuie weekenduri?"
 
 #. Type: setting
 #. Context: local function days(seconds) if seconds >= 2 * DAY then return T(_("%1 d"), math.floor(seconds / DAY + 0.5)) end return duration(seconds)
@@ -160,13 +160,13 @@ msgstr "%1 h %2 min"
 #. Context: stat_label = noted.annotations == 1 and _("1 highlight or note") or T(_("%1 highlights and notes"), noted.annotations), description = pick(ANNOTATION_QUIPS, noted.annotations) }, { noted }, 1))
 #: reading_wrapped.lua:410
 msgid "%1 highlights and notes"
-msgstr "%1 note și evidențieri"
+msgstr "Evidențieri și note: %1"
 
 #. Type: message
 #. Context: { 20, { _("A long weekend's worth of reading. Not bad at all."), _("That's a full binge-watch session, but with better dialogue.") } }, { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead...
 #: reading_wrapped.lua:77
 msgid "%1 hours lost in other worlds. Worth every one."
-msgstr "%1 de ore pierdute în alte lumi. A meritat fiecare dintre ele."
+msgstr "%1 ore pierdute în alte lumi. A meritat fiecare."
 
 #. Type: message
 #. Context: { 25, { _("A bit of everything, but %1 edged ahead."), _("You shop around. %1 still won.") } }, { 50, { _("You have a type. It's %1."), _("%1 kept calling. You kept answering.") } }, { 75, { _("%2% of your reading year was %1. The other...
@@ -178,7 +178,7 @@ msgstr "%1 a tot sunat. Tu ai tot răspuns."
 #. Context: local AUTHOR_QUIPS = { -- percent of the year's reading time; %1 author, %2 percent { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a...
 #: reading_wrapped.lua:115
 msgid "%1 made the shortlist. Fancy."
-msgstr "%1 a intrat pe lista scurtă. Elegant."
+msgstr "%1 a intrat pe lista scurtă. Ce șic!"
 
 #. Type: setting
 #. Context: if h > 0 then return T(_("%1 h %2 min"), h, m) end return T(_("%1 min"), m) end
@@ -214,7 +214,7 @@ msgstr "%1 din %2"
 #. Context: add(with_covers({ title = _("Top book"), icon = icon("settings_star"), name = clean(top.title), byline = byline(top.authors), stat_label = T(_("%1 of reading time"), fmt_time(top.duration)), description = T(any(TOP_BOOK_QUIPS), percent(t...
 #: reading_wrapped.lua:369 reading_wrapped.lua:377 reading_wrapped.lua:393 reading_wrapped.lua:402
 msgid "%1 of reading time"
-msgstr "%1 timp de citire"
+msgstr "%1 de lectură"
 
 #. Type: format
 #. Context: Text cu valori variabile în editorul metadatelor cărților.
@@ -226,7 +226,7 @@ msgstr "%1 pagini"
 #. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
 #: reading_wrapped.lua:362
 msgid "%1 pages turned"
-msgstr "%1 pagini întoarse"
+msgstr "Pagini întoarse: %1"
 
 #. Type: format
 #. Context: add(with_covers({ title = _("Best month"), icon = icon("calendar"), stat = name, stat_label = T(_("%1 pages, %2"), month.pages, fmt_time(month.duration)), description = T(any(MONTH_QUIPS), name) }, function()
@@ -238,7 +238,7 @@ msgstr "%1 pagini, %2"
 #. Context: { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.huge, { _("%1 pages. The paper industry sends its regards."), _("%1 pages. Some people run marathons. You read them."...
 #: reading_wrapped.lua:89
 msgid "%1 pages. Some people run marathons. You read them."
-msgstr "%1 de pagini. Unii oameni aleargă maratoane. Tu le citești."
+msgstr "%1 de pagini. Unii aleargă maratoane. Tu le citești."
 
 #. Type: message
 #. Context: { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.huge, { _("%1 pages. The paper industry sends its regards."), _("%1 pages. Some people run marathons. You read them."...
@@ -262,19 +262,19 @@ msgstr "%1 până acum"
 #. Context: local hours = data.duration / 3600 add(with_covers({ icon = icon("timer"), stat = T(_("%1 spent reading"), fmt_time(data.duration)), description = T(pick(TIME_QUIPS, hours), math.floor(hours), math.floor(hours / 24),
 #: reading_wrapped.lua:353
 msgid "%1 spent reading"
-msgstr "%1 petrecut citind"
+msgstr "%1 de lectură"
 
 #. Type: message
 #. Context: { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1...
 #: reading_wrapped.lua:116
 msgid "%1 took a solid slice of your year."
-msgstr "%1 ți-a luat o parte importantă din anul ăsta."
+msgstr "%1 ți-a luat o felie zdravănă din an."
 
 #. Type: message
 #. Context: _("Nobody saw you in %1. The books did."), _("%1 understood the assignment."), _("Whatever else happened in %1, you read through it."),
 #: reading_wrapped.lua:165
 msgid "%1 understood the assignment."
-msgstr "%1 a știut exact ce are de făcut."
+msgstr "Luna %1 a înțeles perfect misiunea."
 
 #. Type: format
 #. Context: Text cu valori variabile în editorul metadatelor cărților.
@@ -304,7 +304,7 @@ msgstr "%1, %3 %2"
 #. Context: if data.longest_streak >= 2 then add(with_covers({ icon = icon("flame"), stat = T(_("%1-day streak"), data.longest_streak), description = T(pick(STREAK_QUIPS, data.longest_streak), data.longest_streak) }, function()
 #: reading_wrapped.lua:415
 msgid "%1-day streak"
-msgstr "Serie de zile: %1"
+msgstr "Zile la rând: %1"
 
 #. Type: unit
 #. Context: Unitate de măsură sau de timp la afișarea timpului de lectură în bara de stare a cititorului.
@@ -334,7 +334,7 @@ msgstr "Deja %2 cărți. De-acum nu mai e cale de întoarcere."
 #. Context: { 10, { _("You're working through %1's backlist like it's a quest."), _("Their publisher should send you a card.") } }, { math.huge, { _("%2 books. You're not a reader of %1. You're an archive."), _("At this point %1 should name a charac...
 #: reading_wrapped.lua:126
 msgid "%2 books. You're not a reader of %1. You're an archive."
-msgstr "%2 cărți. Nu ești cititor de %1. Ești o arhivă."
+msgstr "%2 cărți. Nu doar citești %1. Ești o arhivă vie."
 
 #. Type: message
 #. Context: { 500, { _("%2 solid days of reading. Sleep is for people with fewer books."), _("At this point the library owes you a key.") } }, { math.huge, { _("%2 days, non-stop, nose in a book. Legendary."), _("You didn't read this year. You lived...
@@ -346,7 +346,7 @@ msgstr "%2 de zile, non-stop, cu nasul într-o carte. Legendar."
 #. Context: { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead of doom-scrolled.") } }, { 100, { _("%2 full days of your life, spent entirely on purpose."), _("Your screen time report would be jealo...
 #: reading_wrapped.lua:78
 msgid "%2 full days of your life, spent entirely on purpose."
-msgstr "%2 zile întregi din viața ta, petrecute complet intenționat."
+msgstr "%2 zile întregi din viața ta, petrecute exact cum trebuie."
 
 #. Type: message
 #. Context: { 250, { _("You could have watched every Lord of the Rings extended cut… %3 times. You chose books."), _("That's a transatlantic flight. %4 of them. Round trip.") } }, { 500, { _("%2 solid days of reading. Sleep is for people with fewer...
@@ -376,13 +376,13 @@ msgstr "%2% din anul tău de lectură. Ar trebui să-i spunem lui %1?"
 #. Context: { 75, { _("%2% of your reading year. Should we tell %1?"), _("At this point you're less a reader, more a devoted fan.") } }, { math.huge, { _("%2% of your year had one author. Their name is %1."), _("You didn't read %1. You moved in.") }...
 #: reading_wrapped.lua:119
 msgid "%2% of your year had one author. Their name is %1."
-msgstr "%2% din anul tău a avut un singur autor. Numele acestuia este %1."
+msgstr "%2% din anul tău a fost al unui singur autor: %1."
 
 #. Type: message
 #. Context: { 75, { _("%2% of your reading year was %1. The other shelves are sulking."), _("Your comfort zone has a name. It's %1.") } }, { math.huge, { _("%2% of your year was %1. That's not a genre. That's a lifestyle."), _("Other genres exist. Y...
 #: reading_wrapped.lua:133
 msgid "%2% of your year was %1. That's not a genre. That's a lifestyle."
-msgstr "%2% din anul tău a fost %1. Ăsta nu e un gen muzical. E un stil de viață."
+msgstr "%2% din anul tău a fost %1. Ăsta nu e un gen. E un stil de viață."
 
 #. Type: status
 #. Context: Mesaj despre starea curentă în biblioteca de cărți.
@@ -628,7 +628,7 @@ msgstr "Există deja un fișier cu acest nume."
 #. Context: { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect."), _("You beat the sunrise to the good part.") } }, { 9, 11, _("Morning reader"), "sun", { _("A fresh mind and a fresh chapter. Nice combo."), _("The day can wait. The...
 #: reading_wrapped.lua:179
 msgid "A fresh mind and a fresh chapter. Nice combo."
-msgstr "O minte proaspătă și un capitol proaspăt. O combinație frumoasă."
+msgstr "O minte odihnită și un capitol nou. Combinație perfectă."
 
 #. Type: message
 #. Context: if st.overall and st.overall > 0 then out[#out + 1] = T(_("A full charge lasts %1 at %2 on average."), days(100 * 3600 / st.overall), rate(st.overall))
@@ -646,7 +646,7 @@ msgstr "Este necesară o repornire completă a dispozitivului."
 #. Context: { 2, { _("One book. Chosen carefully, loved completely."), _("Quality over quantity. Very dignified.") } }, { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A strong stack.") } }, { 13, { _("...
 #: reading_wrapped.lua:94
 msgid "A handful of good ones. Your to-be-read pile trembles a little."
-msgstr "Câteva bune. Teancul tău de cărți de citit tremură puțin."
+msgstr "Câteva cărți bune. Teancul de cărți necitite tremură puțin."
 
 #. Type: message
 #. Context: Mesaj pe ecranele de instalare ZenPM.
@@ -706,7 +706,7 @@ msgstr "Pagini întoarse cât pentru o mică bibliotecă."
 #. Context: { 2, { _("One book. Chosen carefully, loved completely."), _("Quality over quantity. Very dignified.") } }, { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A strong stack.") } }, { 13, { _("...
 #: reading_wrapped.lua:94
 msgid "A small stack. A strong stack."
-msgstr "O stivă mică. O stivă puternică."
+msgstr "Un teanc mic, dar solid."
 
 #. Type: message
 #. Context: local PAGE_QUIPS = { -- %1 pages { 500, { _("A solid start. Every page is a small win."), _("Pages add up. So does the habit.") } }, { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house...
@@ -940,7 +940,7 @@ msgstr "Toate cuvintele"
 #. Context: } local ALL_DAY = { label = _("All-day reader"), icon = "timer", range = _("spread across the day"), quips = { _("Any time is reading time. Any place is a library."), _("No schedule. Just books, whenever.") } }
 #: reading_wrapped.lua:185
 msgid "All-day reader"
-msgstr "Cititor de toată ziua"
+msgstr "Cititor la orice oră"
 
 #. Type: setting
 #. Context: Denumirea unei setări în setările pentru aspectul și comportamentul bibliotecii.
@@ -994,7 +994,7 @@ msgstr "Adnotări"
 #. Context: local ALL_DAY = { label = _("All-day reader"), icon = "timer", range = _("spread across the day"), quips = { _("Any time is reading time. Any place is a library."), _("No schedule. Just books, whenever.") } } local ALL_DAY_SHARE = 0.30
 #: reading_wrapped.lua:186
 msgid "Any time is reading time. Any place is a library."
-msgstr "Oricând este timp de citit. Orice loc este o bibliotecă."
+msgstr "Oricând e timp de citit. Oriunde e o bibliotecă."
 
 #. Type: action
 #. Context: { { text = ({ all = _("All words"), any = _("Any word"), phrase = _("Phrase") })[rule.mode], callback = function() rule.mode = ({ all = "any", any = "phrase", phrase = "all" })[rule.mode]
@@ -1156,25 +1156,25 @@ msgstr "În ritmul ăsta, editorii ar trebui să se teamă de tine."
 #. Context: { 10, { _("You're working through %1's backlist like it's a quest."), _("Their publisher should send you a card.") } }, { math.huge, { _("%2 books. You're not a reader of %1. You're an archive."), _("At this point %1 should name a charac...
 #: reading_wrapped.lua:126
 msgid "At this point %1 should name a character after you."
-msgstr "În acest moment, %1 ar trebui să numească un personaj după tine."
+msgstr "Deja %1 ar trebui să-ți dea numele unui personaj."
 
 #. Type: message
 #. Context: { 250, { _("You could have watched every Lord of the Rings extended cut… %3 times. You chose books."), _("That's a transatlantic flight. %4 of them. Round trip.") } }, { 500, { _("%2 solid days of reading. Sleep is for people with fewer...
 #: reading_wrapped.lua:80
 msgid "At this point the library owes you a key."
-msgstr "În acest moment, biblioteca îți datorează o cheie."
+msgstr "Biblioteca ar trebui să-ți dea deja o cheie."
 
 #. Type: message
 #. Context: { 100, { _("You didn't read this book. You interviewed it."), _("This book left a mark. You returned the favor.") } }, { math.huge, { _("Quicker to highlight the parts you didn't like."), _("That's not highlighting. That's redecorating."...
 #: reading_wrapped.lua:147
 msgid "At this point you're a co-author."
-msgstr "În acest moment ești coautor."
+msgstr "Deja ești practic coautor."
 
 #. Type: message
 #. Context: { 50, { _("%2% of your reading year belonged to %1. Flattering, honestly."), _("You and %1: it's practically a book club of two.") } }, { 75, { _("%2% of your reading year. Should we tell %1?"), _("At this point you're less a reader, mor...
 #: reading_wrapped.lua:118
 msgid "At this point you're less a reader, more a devoted fan."
-msgstr "În acest moment ești mai puțin un cititor și mai mult un fan devotat."
+msgstr "Deja ești mai puțin cititor și mai mult fan devotat."
 
 #. Type: label
 #. Context: Etichetă în dialogurile de conectare la Wi-Fi pe Kobo.
@@ -1360,7 +1360,7 @@ msgstr "Statistici baterie"
 #. Context: { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings have excellent taste.") } }, { 21, 23, _("Bedtime reader"), "moon_outline", { _("One more chapter turns into midnight. Every time."...
 #: reading_wrapped.lua:183
 msgid "Bedtime reader"
-msgstr "Cititor de culcare"
+msgstr "Cititor înainte de culcare"
 
 #. Type: message
 #. Context: Mesaj în formularul de raportare a erorilor.
@@ -3124,7 +3124,7 @@ msgstr "Umplere dinamică 2"
 #. Context: { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect."), _("You beat...
 #: reading_wrapped.lua:178
 msgid "Early bird"
-msgstr "Pasăre matinală"
+msgstr "Ciocârlie"
 
 #. Type: action
 #. Context: Denumirea unei acțiuni în ghidul de configurare inițială. Etichetă în meniul contextual pentru cărți și dosare. Denumirea unei acțiuni în browserul de cataloage de cărți online. Se folosește și în alte părți ale ZenOS.
@@ -3244,13 +3244,13 @@ msgstr "Sfârșitul cărții"
 #. Context: { 500, { _("A solid start. Every page is a small win."), _("Pages add up. So does the habit.") } }, { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house.") } }, { 5000, { _("Thousands o...
 #: reading_wrapped.lua:86
 msgid "Enough pages to prop open every door in the house."
-msgstr "Destule pagini cât să ții deschise toate ușile din casă."
+msgstr "Destule pagini cât să proptești toate ușile din casă."
 
 #. Type: message
 #. Context: { 5, { _("Picky. Only the good stuff made the cut."), _("Something in here stopped you cold. Good lines do that.") } }, { 25, { _("You came for the story and left with receipts."), _("Enough quotes to win any argument about this book.")...
 #: reading_wrapped.lua:145
 msgid "Enough quotes to win any argument about this book."
-msgstr "Suficiente citate pentru a câștiga orice dispută legată de această carte."
+msgstr "Destule citate cât să câștigi orice ceartă despre cartea asta."
 
 #. Type: message
 #. Context: Mesaj în meniul rețelelor Wi-Fi și în dialogurile de conectare.
@@ -3334,7 +3334,7 @@ msgstr "Cititor de seară"
 #. Context: _("Stories end, readers don't. Charge up, pick the next one, and we'll see you here next year."), _("Every page you turned this year was time well spent. Same time next year?"), }
 #: reading_wrapped.lua:171
 msgid "Every page you turned this year was time well spent. Same time next year?"
-msgstr "Fiecare pagină pe care ai întors-o anul acesta a fost timp petrecut cu folos. La fel și anul viitor?"
+msgstr "Fiecare pagină întoarsă anul acesta a fost timp petrecut cu folos. Ne revedem anul viitor?"
 
 #. Type: label
 #. Context: Etichetă în editorul metadatelor cărților.
@@ -3562,7 +3562,7 @@ msgstr "Terminat în %1"
 #. Context: _("The end. Now what are you supposed to do with your evenings?"), _("Finished. Did you read the acknowledgments, though? Be honest."), }
 #: reading_wrapped.lua:105
 msgid "Finished. Did you read the acknowledgments, though? Be honest."
-msgstr "Gata. Ai citit mulțumirile? Fii sincer."
+msgstr "Gata. Dar mulțumirile le-ai citit? Spune drept."
 
 #. Type: setting
 #. Context: Denumirea unei setări în setările despre aplicație și dispozitiv.
@@ -4300,7 +4300,7 @@ msgstr "Nu a fost o fază. A fost %1% din anul tău de lectură."
 #. Context: { 60, { _("%1 days without a miss. A certain green owl would be proud.") } }, { math.huge, { _("It's no longer a streak. It's a personality trait."), _("Even your charger took more days off than you.") } }, }
 #: reading_wrapped.lua:154
 msgid "It's no longer a streak. It's a personality trait."
-msgstr "Nu mai e o serie de zile. E o trăsătură de personalitate."
+msgstr "Nu mai e un șir de zile. E o trăsătură de caracter."
 
 #. Type: title
 #. Context: Titlu în setările pentru aspectul și comportamentul bibliotecii.
@@ -4978,7 +4978,7 @@ msgstr "Alte cărți de același autor"
 #. Context: { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect."), _("You beat the sunrise to the good part.") } }, { 9, 11, _("Morning reader"), "sun", { _("A fresh mind and a fresh chapter. Nice combo."), _("The day can wait. The...
 #: reading_wrapped.lua:179
 msgid "Morning reader"
-msgstr "Cititorul de dimineață"
+msgstr "Cititor de dimineață"
 
 #. Type: setting
 #. Context: Denumirea unei setări în setările pentru funcții suplimentare și integrări. Etichetă în meniul colecțiilor de cărți. Etichetă în meniul contextual pentru cărți și dosare. Se folosește și în alte părți ale ZenOS.
@@ -5254,7 +5254,7 @@ msgstr "Planificare mod noapte"
 #. Context: local BANDS = { { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect....
 #: reading_wrapped.lua:177
 msgid "Night owl"
-msgstr "Pasăre de noapte"
+msgstr "Bufniță"
 
 #. Type: setting
 #. Context: Denumirea unei setări în setările pentru acțiunile programate ale dispozitivului și ecranul de repaus.
@@ -5488,7 +5488,7 @@ msgstr "Nu este disponibil niciun pachet ZenPM pentru acest dispozitiv."
 #. Context: local MONTH_QUIPS = { _("Nobody saw you in %1. The books did."), _("%1 understood the assignment."),
 #: reading_wrapped.lua:164
 msgid "Nobody saw you in %1. The books did."
-msgstr "Nimeni nu te-a văzut în %1. Cărțile te-au văzut."
+msgstr "Nimeni nu te-a văzut în %1. Doar cărțile."
 
 #. Type: setting
 #. Context: Denumirea unei setări în setările statisticilor de lectură. Denumirea unei setări în setările pentru aranjarea paginii de pornire și widgeturile acesteia.
@@ -5650,7 +5650,7 @@ msgstr "Una bifată. Timpul tău liber a fost avertizat."
 #. Context: { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings have excellent taste.") } }, { 21, 23, _("Bedtime reader"), "moon_outline", { _("One more chapter turns into midnight. Every time."...
 #: reading_wrapped.lua:183
 msgid "One more chapter turns into midnight. Every time."
-msgstr "Încă un capitol se transformă în miezul nopții. De fiecare dată."
+msgstr "„Încă un capitol” și gata, e miezul nopții. De fiecare dată."
 
 #. Type: label
 #. Context: Etichetă în editorul metadatelor cărților.
@@ -5848,7 +5848,7 @@ msgstr "Alte cărți"
 #. Context: { 75, { _("%2% of your reading year was %1. The other shelves are sulking."), _("Your comfort zone has a name. It's %1.") } }, { math.huge, { _("%2% of your year was %1. That's not a genre. That's a lifestyle."), _("Other genres exist. Y...
 #: reading_wrapped.lua:133
 msgid "Other genres exist. You remain unconvinced."
-msgstr "Există și alte genuri. Rămâni neconvins."
+msgstr "Există și alte genuri. Pe tine nu te-au convins."
 
 #. Type: setting
 #. Context: Denumirea unei setări în setările statisticilor de lectură.
@@ -7444,7 +7444,7 @@ msgstr "Scurtă"
 #. Context: local TIME_QUIPS = { -- hours; %1 hours, %2 full days, %3 trilogy runs, %4 round trips { 5, { _("A quiet year. The books are patient."), _("Short and sweet. Every page still counts."), _("Warm-up lap. Next year we sprint.") } }, { 20, {...
 #: reading_wrapped.lua:75
 msgid "Short and sweet. Every page still counts."
-msgstr "Scurt și dulce. Fiecare pagină contează în continuare."
+msgstr "Scurt, dar cu folos. Fiecare pagină contează."
 
 #. Type: label
 #. Context: local ok, gettext = pcall(require, "gettext") return ok and gettext("Short stories") or "Short stories" end
@@ -7828,19 +7828,19 @@ msgstr "Cineva ți-a trimis un mesaj în ziua aceea. Încă așteaptă."
 #. Context: local ANNOTATION_QUIPS = { -- highlights and notes in the book { 5, { _("Picky. Only the good stuff made the cut."), _("Something in here stopped you cold. Good lines do that.") } }, { 25, { _("You came for the story and left with receip...
 #: reading_wrapped.lua:144
 msgid "Something in here stopped you cold. Good lines do that."
-msgstr "Ceva aici te-a oprit brusc. Replicile bune fac asta."
+msgstr "Ceva de aici te-a oprit în loc. Așa fac frazele bune."
 
 #. Type: message
 #. Context: _("It wasn't a phase. It was %1% of your reading year."), _("Somewhere in here is a chapter you stayed up for. You know the one."), }
 #: reading_wrapped.lua:111
 msgid "Somewhere in here is a chapter you stayed up for. You know the one."
-msgstr "Undeva aici e un capitol pentru care ai rămas treaz. Știi care e."
+msgstr "Undeva aici e un capitol care te-a ținut treaz. Știi tu care."
 
 #. Type: message
 #. Context: { 7, { _("You now have strong opinions about side characters."), _("You know these characters better than some of your relatives."), _("Your other books filed a missing person report.") } }, { math.huge, { _("You don't visit %1. You pay...
 #: reading_wrapped.lua:140
 msgid "Somewhere, an author is nervously typing faster."
-msgstr "Undeva, un autor tastează nervos mai repede."
+msgstr "Undeva, un autor tastează nervos tot mai repede."
 
 #. Type: action
 #. Context: Etichetă în meniul colecțiilor de cărți. Etichetă în meniul contextual pentru cărți și dosare.
@@ -7930,7 +7930,7 @@ msgstr "Etichetă specifică"
 #. Context: } local ALL_DAY = { label = _("All-day reader"), icon = "timer", range = _("spread across the day"), quips = { _("Any time is reading time. Any place is a library."), _("No schedule. Just books, whenever.") } }
 #: reading_wrapped.lua:185
 msgid "spread across the day"
-msgstr "răspândit pe parcursul zilei"
+msgstr "pe tot parcursul zilei"
 
 #. Type: label
 #. Context: local LAYOUTS = { playstation = layout(GAMEPAD, { _("Cross"), _("Circle"), _("Triangle"), _("Square"), "L1", "R1", "L2", "R2", "Share", "Options", "PS", "L3", "R3" }),
@@ -8266,7 +8266,7 @@ msgstr "Asta e o cărămidă de carte, ba chiar mai mult."
 #. Context: { 5, { _("A quiet year. The books are patient."), _("Short and sweet. Every page still counts."), _("Warm-up lap. Next year we sprint.") } }, { 20, { _("A long weekend's worth of reading. Not bad at all."), _("That's a full binge-watch s...
 #: reading_wrapped.lua:76
 msgid "That's a full binge-watch session, but with better dialogue."
-msgstr "Aceea e o sesiune completă de binge-watching, dar cu dialoguri mai bune."
+msgstr "E un maraton de seriale, dar cu dialoguri mai bune."
 
 #. Type: message
 #. Context: { 20, { _("A long weekend's worth of reading. Not bad at all."), _("That's a full binge-watch session, but with better dialogue.") } }, { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead...
@@ -8284,19 +8284,19 @@ msgstr "Asta înseamnă un zbor transatlantic. Ba chiar %4. Dus-întors."
 #. Context: add{ title = _("That's a wrap"), icon = icon("zen_ui"), stat = year, stat_label = T(_("See you in %1"), data.year + 1), description = any(FINALE_QUIPS) }
 #: reading_wrapped.lua:455
 msgid "That's a wrap"
-msgstr "Gata"
+msgstr "Asta a fost!"
 
 #. Type: message
 #. Context: _("You said \"one more page\" exactly %1 times."), _("That's not a reading session. That's a disappearance."), }
 #: reading_wrapped.lua:161
 msgid "That's not a reading session. That's a disappearance."
-msgstr "Aceea nu e o sesiune de lectură. E o dispariție."
+msgstr "Asta nu e o sesiune de lectură. E o dispariție."
 
 #. Type: message
 #. Context: { 7, { _("You now have strong opinions about side characters."), _("You know these characters better than some of your relatives."), _("Your other books filed a missing person report.") } }, { math.huge, { _("You don't visit %1. You pay...
 #: reading_wrapped.lua:140
 msgid "That's not a series anymore. That's a second address."
-msgstr "Aceea nu mai e o serie. E o a doua adresă."
+msgstr "Asta nu mai e o serie. E a doua ta adresă."
 
 #. Type: message
 #. Context: { 100, { _("You didn't read this book. You interviewed it."), _("This book left a mark. You returned the favor.") } }, { math.huge, { _("Quicker to highlight the parts you didn't like."), _("That's not highlighting. That's redecorating."...
@@ -8338,7 +8338,7 @@ msgstr "Meniul implicit de citire KOReader se află în pictograma Aa."
 #. Context: _("Fresh off the last page. The book hangover is real."), _("The end. Now what are you supposed to do with your evenings?"), _("Finished. Did you read the acknowledgments, though? Be honest."),
 #: reading_wrapped.lua:104
 msgid "The end. Now what are you supposed to do with your evenings?"
-msgstr "Sfârșit. Acum ce ar trebui să faci cu serile tale?"
+msgstr "Sfârșit. Și acum ce faci cu serile tale?"
 
 #. Type: message
 #. Context: Mesaj în editorul metadatelor cărților.
@@ -8782,19 +8782,19 @@ msgstr "Font bară de sus"
 #. Context: if top and clean(top.title) then add(with_covers({ title = _("Top book"), icon = icon("settings_star"), name = clean(top.title), byline = byline(top.authors), stat_label = T(_("%1 of reading time"), fmt_time(top.duration)),
 #: reading_wrapped.lua:368
 msgid "Top book"
-msgstr "Cartea de top"
+msgstr "Cartea anului"
 
 #. Type: title
 #. Context: local share = percent(genre.duration) add(with_covers({ title = _("Top genre"), icon = icon("tab_tags"), stat = genre.name, stat_label = T(_("%1 of reading time"), fmt_time(genre.duration)),
 #: reading_wrapped.lua:401
 msgid "Top genre"
-msgstr "Genul de top"
+msgstr "Genul preferat"
 
 #. Type: title
 #. Context: if series then add(with_covers({ title = _("Top series"), icon = icon("tab_series"), name = series.name, stat_label = T(_("%1 of reading time"), fmt_time(series.duration)),
 #: reading_wrapped.lua:392
 msgid "Top series"
-msgstr "Seria de top"
+msgstr "Seria preferată"
 
 #. Type: setting
 #. Context: Denumirea unei setări în setările pentru aspectul și comportamentul cititorului. Denumirea unei setări în setările pentru aranjarea paginii de pornire și widgeturile acesteia.
@@ -8914,7 +8914,7 @@ msgstr "Se activează Wi-Fi-ul…"
 #. Context: local PROLIFIC_QUIPS = { -- books by one author; %1 author, %2 books { 3, { _("Two by %1. Once is curiosity. Twice is a pattern."), _("Came back for seconds. Fair.") } }, { 5, { _("Starting a collection, are we?"), _("%2 books in. You're...
 #: reading_wrapped.lua:123
 msgid "Two by %1. Once is curiosity. Twice is a pattern."
-msgstr "Două cărți de %1. O dată este curiozitate. De două ori este un tipar."
+msgstr "Două de %1. O dată e curiozitate. De două ori e deja obicei."
 
 #. Type: label
 #. Context: presets = { values = columns and { 1, 2, 3 } or { 1, 2 }, toggle = { _("Page"), _("Continuous"), _("Two column") } }, selected = conf.view_mode == 1 and 2 or columns and conf.visible_pages == 2 and 3 or 1,
@@ -9400,7 +9400,7 @@ msgstr "Imagine de fundal"
 #. Context: local TIME_QUIPS = { -- hours; %1 hours, %2 full days, %3 trilogy runs, %4 round trips { 5, { _("A quiet year. The books are patient."), _("Short and sweet. Every page still counts."), _("Warm-up lap. Next year we sprint.") } }, { 20, {...
 #: reading_wrapped.lua:75
 msgid "Warm-up lap. Next year we sprint."
-msgstr "Tur de încălzire. Anul viitor vom alerga la sprint."
+msgstr "Tur de încălzire. Anul viitor, sprint."
 
 #. Type: setting
 #. Context: Denumirea unei setări în setările pentru acțiunile programate ale dispozitivului și ecranul de repaus. Etichetă în interfața ZenOS.
@@ -9646,7 +9646,7 @@ msgstr "Tu și %1: e practic un club de carte format din doi."
 #. Context: { 101, { _("%1 books in one year. Do you… sleep?"), _("At this pace, publishers should be scared of you.") } }, { math.huge, { _("%1 books. We checked twice."), _("You are no longer reading books. You are consuming them.") } }, }
 #: reading_wrapped.lua:99
 msgid "You are no longer reading books. You are consuming them."
-msgstr "Nu mai citești cărți. Le consumi."
+msgstr "Nu mai citești cărți. Le devorezi."
 
 #. Type: message
 #. Context: { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect."), _("You beat...
@@ -9670,7 +9670,7 @@ msgstr "Ai fi putut vedea toate versiunile extinse din Stăpânul inelelor… de
 #. Context: { 75, { _("%2% of your reading year. Should we tell %1?"), _("At this point you're less a reader, more a devoted fan.") } }, { math.huge, { _("%2% of your year had one author. Their name is %1."), _("You didn't read %1. You moved in.") }...
 #: reading_wrapped.lua:119
 msgid "You didn't read %1. You moved in."
-msgstr "Nu ai citit %1. Te-ai mutat acolo."
+msgstr "Nu doar ai citit %1. Te-ai mutat cu totul."
 
 #. Type: message
 #. Context: { 25, { _("You came for the story and left with receipts."), _("Enough quotes to win any argument about this book.") } }, { 100, { _("You didn't read this book. You interviewed it."), _("This book left a mark. You returned the favor.") }...
@@ -9694,7 +9694,7 @@ msgstr "Nu vizitezi %1. Plătești chirie acolo."
 #. Context: { 25, { _("A bit of everything, but %1 edged ahead."), _("You shop around. %1 still won.") } }, { 50, { _("You have a type. It's %1."), _("%1 kept calling. You kept answering.") } }, { 75, { _("%2% of your reading year was %1. The other...
 #: reading_wrapped.lua:131
 msgid "You have a type. It's %1."
-msgstr "Ai un tip. Este %1."
+msgstr "Ai un tip preferat: %1."
 
 #. Type: dialog
 #. Context: Text de dialog în editorul metadatelor cărților.
@@ -9736,7 +9736,7 @@ msgstr "Ai spus că vei citi altceva între timp. Nu ai făcut-o."
 #. Context: local GENRE_QUIPS = { -- percent of the year's reading time; %1 genre, %2 percent { 25, { _("A bit of everything, but %1 edged ahead."), _("You shop around. %1 still won.") } }, { 50, { _("You have a type. It's %1."), _("%1 kept calling....
 #: reading_wrapped.lua:130
 msgid "You shop around. %1 still won."
-msgstr "Te uiți mai departe. %1 tot a câștigat."
+msgstr "Ai încercat de toate. %1 tot a câștigat."
 
 #. Type: message
 #. Context: local AUTHOR_QUIPS = { -- percent of the year's reading time; %1 author, %2 percent { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a...
@@ -9778,7 +9778,7 @@ msgstr "Zona ta de confort are un nume. Este %1."
 #. Context: { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 books. Who needs weekends?"), _("Your ereader called. It wants a raise.") } }, { 101, { _("%1 books in one ye...
 #: reading_wrapped.lua:97
 msgid "Your ereader called. It wants a raise."
-msgstr "A sunat cititorul tău electronic. Vrea o mărire de salariu."
+msgstr "A sunat e-readerul tău. Vrea mărire de salariu."
 
 #. Type: message
 #. Context: { 14, 17, _("Afternoon reader"), "sun", { _("Golden light, golden hours."), _("The afternoon slump never stood a chance.") } }, { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings hav...
@@ -9790,19 +9790,19 @@ msgstr "Serile tale au gusturi excelente."
 #. Context: { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings have excellent taste.") } }, { 21, 23, _("Bedtime reader"), "moon_outline", { _("One more chapter turns into midnight. Every time."...
 #: reading_wrapped.lua:183
 msgid "Your nightlight has seen things."
-msgstr "Lampa ta de noapte a văzut lucruri."
+msgstr "Lampa ta de noapte a văzut multe."
 
 #. Type: message
 #. Context: { 4, { _("You said you'd read something else in between. You did not."), _("Your other books waited politely. You didn't notice.") } }, { 7, { _("You now have strong opinions about side characters."), _("You know these characters better...
 #: reading_wrapped.lua:139
 msgid "Your other books filed a missing person report."
-msgstr "Celelalte cărți ale tale au depus un raport de persoană dispărută."
+msgstr "Celelalte cărți au anunțat la poliție că ai dispărut."
 
 #. Type: message
 #. Context: { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time has been warned.") } }, { 4, { _("You said you'd read something else in...
 #: reading_wrapped.lua:138
 msgid "Your other books waited politely. You didn't notice."
-msgstr "Celelalte cărți ale tale au așteptat politicoase. Nu ai observat."
+msgstr "Celelalte cărți au așteptat politicos. Nici n-ai observat."
 
 #. Type: message
 #. Context: { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead of doom-scrolled.") } }, { 100, { _("%2 full days of your life, spent entirely on purpose."), _("Your screen time report would be jealo...
@@ -9814,7 +9814,7 @@ msgstr "Raportul tău privind timpul petrecut pe ecran ar fi invidios."
 #. Context: { 13, { _("%1 books this year. Textbook consistency."), _("%1 books a year keeps the algorithm away.") } }, { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 b...
 #: reading_wrapped.lua:96
 msgid "Your to-be-read pile has started negotiating."
-msgstr "Teancul tău de cărți de citit a început să negocieze."
+msgstr "Teancul de cărți necitite a început negocierile."
 
 #. Type: title
 #. Context: add{ title = _("Reading Wrapped"), icon = icon("zen_ui"), stat = year, stat_label = _("Your year in books") }

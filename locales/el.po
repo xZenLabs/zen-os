@@ -41,7 +41,7 @@ msgstr "%1 (%2)"
 #. Context: { 13, { _("%1 books this year. Textbook consistency."), _("%1 books a year keeps the algorithm away.") } }, { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 b...
 #: reading_wrapped.lua:96
 msgid "%1 and counting. Your ereader is well used."
-msgstr "%1 και συνεχίζουμε. Ο ηλεκτρονικός σας αναγνώστης έχει πιάσει τόπο."
+msgstr "%1 και μετράμε. Ο ηλεκτρονικός σας αναγνώστης δεν ξεκουράζεται."
 
 #. Type: message
 #. Context: refresh(pbw) if failed > 0 then message(T(_("%1 annotations could not be deleted."), failed)) end end,
@@ -71,7 +71,7 @@ msgstr "%1 βιβλία σε έναν χρόνο. Εσείς… κοιμάστε
 #. Context: add(with_covers({ icon = icon("bookshelf"), stat = data.books == 1 and _("1 book read") or T(_("%1 books read"), data.books), description = T(pick(BOOK_QUIPS, data.books), data.books) }, data.top_books))
 #: reading_wrapped.lua:336
 msgid "%1 books read"
-msgstr "%1 βιβλία που διαβάστηκαν"
+msgstr "Διαβάσατε %1 βιβλία"
 
 #. Type: format
 #. Context: add(with_covers({ title = _("Most books by one author"), icon = icon("library_shelves"), stat = prolific.name, stat_label = T(_("%1 books this year"), prolific.books), description = T(pick(PROLIFIC_QUIPS, prolific.books), prolific.name,...
@@ -89,7 +89,7 @@ msgstr "%1 βιβλία φέτος. Υποδειγματική συνέπεια.
 #. Context: { 101, { _("%1 books in one year. Do you… sleep?"), _("At this pace, publishers should be scared of you.") } }, { math.huge, { _("%1 books. We checked twice."), _("You are no longer reading books. You are consuming them.") } }, }
 #: reading_wrapped.lua:99
 msgid "%1 books. We checked twice."
-msgstr "%1 βιβλία. Ελέγξαμε δύο φορές."
+msgstr "%1 βιβλία. Το ελέγξαμε δύο φορές."
 
 #. Type: message
 #. Context: { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 books. Who needs weekends?"), _("Your ereader called. It wants a raise.") } }, { 101, { _("%1 books in one ye...
@@ -173,7 +173,7 @@ msgstr "%1 ώρες χαμένες σε άλλους κόσμους. Άξιζε 
 #. Context: { 25, { _("A bit of everything, but %1 edged ahead."), _("You shop around. %1 still won.") } }, { 50, { _("You have a type. It's %1."), _("%1 kept calling. You kept answering.") } }, { 75, { _("%2% of your reading year was %1. The other...
 #: reading_wrapped.lua:131
 msgid "%1 kept calling. You kept answering."
-msgstr "Ο/Η %1 συνέχιζε να καλεί. Εσύ συνέχιζες να απαντάς."
+msgstr "%1: σας καλούσε ξανά και ξανά. Κι εσείς απαντούσατε πάντα."
 
 #. Type: message
 #. Context: local AUTHOR_QUIPS = { -- percent of the year's reading time; %1 author, %2 percent { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a...
@@ -239,7 +239,7 @@ msgstr "%1 σελίδες, %2"
 #. Context: { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.huge, { _("%1 pages. The paper industry sends its regards."), _("%1 pages. Some people run marathons. You read them."...
 #: reading_wrapped.lua:89
 msgid "%1 pages. Some people run marathons. You read them."
-msgstr "%1 σελίδες. Κάποιοι άνθρωποι τρέχουν μαραθώνιους. Εσείς τους διαβάζετε."
+msgstr "%1 σελίδες. Άλλοι τρέχουν μαραθώνιους. Εσείς τους διαβάζετε."
 
 #. Type: message
 #. Context: { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.huge, { _("%1 pages. The paper industry sends its regards."), _("%1 pages. Some people run marathons. You read them."...
@@ -275,7 +275,7 @@ msgstr "%1: ένα γερό κομμάτι της χρονιάς σας."
 #. Context: _("Nobody saw you in %1. The books did."), _("%1 understood the assignment."), _("Whatever else happened in %1, you read through it."),
 #: reading_wrapped.lua:165
 msgid "%1 understood the assignment."
-msgstr "Ο %1 έπιασε το νόημα."
+msgstr "Ο %1 τα έσπασε."
 
 #. Type: format
 #. Context: Κείμενο με μεταβλητές τιμές στον επεξεργαστή μεταδεδομένων βιβλίων.
@@ -347,13 +347,13 @@ msgstr "%2 μέρες, ασταμάτητα, με τη μύτη χωμένη σ�
 #. Context: { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead of doom-scrolled.") } }, { 100, { _("%2 full days of your life, spent entirely on purpose."), _("Your screen time report would be jealo...
 #: reading_wrapped.lua:78
 msgid "%2 full days of your life, spent entirely on purpose."
-msgstr "%2 ολόκληρες μέρες της ζωής σας, ξοδεμένες εντελώς σκόπιμα."
+msgstr "%2 ολόκληρες μέρες της ζωής σας, και καμία χαμένη."
 
 #. Type: message
 #. Context: { 250, { _("You could have watched every Lord of the Rings extended cut… %3 times. You chose books."), _("That's a transatlantic flight. %4 of them. Round trip.") } }, { 500, { _("%2 solid days of reading. Sleep is for people with fewer...
 #: reading_wrapped.lua:80
 msgid "%2 solid days of reading. Sleep is for people with fewer books."
-msgstr "%2 γεμάτες μέρες ανάγνωσης. Ο ύπνος είναι για άτομα με λιγότερα βιβλία."
+msgstr "%2 γεμάτες μέρες ανάγνωσης. Ο ύπνος είναι για όσους έχουν λιγότερα βιβλία."
 
 #. Type: message
 #. Context: { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1. Flattering, honestly."), _("You and %1: it's practically a book club of two.") } },...
@@ -365,13 +365,13 @@ msgstr "Το %2% της αναγνωστικής σας χρονιάς ανήκ�
 #. Context: { 50, { _("You have a type. It's %1."), _("%1 kept calling. You kept answering.") } }, { 75, { _("%2% of your reading year was %1. The other shelves are sulking."), _("Your comfort zone has a name. It's %1.") } }, { math.huge, { _("%2% o...
 #: reading_wrapped.lua:132
 msgid "%2% of your reading year was %1. The other shelves are sulking."
-msgstr "Το %2% της χρονιάς που διάβασες ήταν το %1. Τα άλλα ράφια είναι μουτρωμένα."
+msgstr "Το %2% της αναγνωστικής σας χρονιάς ήταν %1. Τα άλλα ράφια έχουν μουτρώσει."
 
 #. Type: message
 #. Context: { 50, { _("%2% of your reading year belonged to %1. Flattering, honestly."), _("You and %1: it's practically a book club of two.") } }, { 75, { _("%2% of your reading year. Should we tell %1?"), _("At this point you're less a reader, mor...
 #: reading_wrapped.lua:118
 msgid "%2% of your reading year. Should we tell %1?"
-msgstr "Το %2% της αναγνωστικής σας χρονιάς. %1: να το μάθει;"
+msgstr "Το %2% της αναγνωστικής σας χρονιάς. %1, το ακούς;"
 
 #. Type: message
 #. Context: { 75, { _("%2% of your reading year. Should we tell %1?"), _("At this point you're less a reader, more a devoted fan.") } }, { math.huge, { _("%2% of your year had one author. Their name is %1."), _("You didn't read %1. You moved in.") }...
@@ -383,7 +383,7 @@ msgstr "Το %2% της χρονιάς σας είχε μία μόνο υπογ�
 #. Context: { 75, { _("%2% of your reading year was %1. The other shelves are sulking."), _("Your comfort zone has a name. It's %1.") } }, { math.huge, { _("%2% of your year was %1. That's not a genre. That's a lifestyle."), _("Other genres exist. Y...
 #: reading_wrapped.lua:133
 msgid "%2% of your year was %1. That's not a genre. That's a lifestyle."
-msgstr "Το %2% της χρονιάς σου ήταν το %1. Αυτό δεν είναι είδος. Είναι τρόπος ζωής."
+msgstr "Το %2% της χρονιάς σας ήταν %1. Αυτό δεν είναι είδος. Είναι τρόπος ζωής."
 
 #. Type: status
 #. Context: Μήνυμα κατάστασης στη βιβλιοθήκη βιβλίων.
@@ -479,7 +479,7 @@ msgstr "1 βιβλίο"
 #. Context: add(with_covers({ icon = icon("bookshelf"), stat = data.books == 1 and _("1 book read") or T(_("%1 books read"), data.books), description = T(pick(BOOK_QUIPS, data.books), data.books) }, data.top_books))
 #: reading_wrapped.lua:336
 msgid "1 book read"
-msgstr "1 βιβλίο που διαβάστηκε"
+msgstr "Διαβάσατε 1 βιβλίο"
 
 #. Type: setting
 #. Context: local RANGES = { { id = "1", label = _("1 day") }, { id = "7", label = _("7 days") },
@@ -599,7 +599,7 @@ msgstr "= ώρα έναρξης"
 #. Context: local GENRE_QUIPS = { -- percent of the year's reading time; %1 genre, %2 percent { 25, { _("A bit of everything, but %1 edged ahead."), _("You shop around. %1 still won.") } }, { 50, { _("You have a type. It's %1."), _("%1 kept calling....
 #: reading_wrapped.lua:130
 msgid "A bit of everything, but %1 edged ahead."
-msgstr "Λίγο από όλα, αλλά ο %1 προηγήθηκε."
+msgstr "Λίγο απ' όλα, αλλά προηγήθηκε: %1."
 
 #. Type: message
 #. Context: Μήνυμα στα μενού και στα παράθυρα για τον φάκελο αρχειοθετημένων βιβλίων.
@@ -701,7 +701,7 @@ msgstr "Σύντομη περιγραφή του προβλήματος"
 #. Context: { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house.") } }, { 5000, { _("Thousands of pages. Your thumb deserves a medal."), _("A small library's worth of page turns.") } }, { 10000, {...
 #: reading_wrapped.lua:87
 msgid "A small library's worth of page turns."
-msgstr "Γυρίσματα σελίδων όσο μια μικρή βιβλιοθήκη."
+msgstr "Σελίδες για μια ολόκληρη μικρή βιβλιοθήκη."
 
 #. Type: message
 #. Context: { 2, { _("One book. Chosen carefully, loved completely."), _("Quality over quantity. Very dignified.") } }, { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A strong stack.") } }, { 13, { _("...
@@ -1163,19 +1163,19 @@ msgstr "%1: ώρα να δώσει το όνομά σας σε έναν χαρα
 #. Context: { 250, { _("You could have watched every Lord of the Rings extended cut… %3 times. You chose books."), _("That's a transatlantic flight. %4 of them. Round trip.") } }, { 500, { _("%2 solid days of reading. Sleep is for people with fewer...
 #: reading_wrapped.lua:80
 msgid "At this point the library owes you a key."
-msgstr "Σε αυτό το σημείο η βιβλιοθήκη σάς οφείλει ένα κλειδί."
+msgstr "Πλέον η βιβλιοθήκη σάς χρωστάει ένα κλειδί."
 
 #. Type: message
 #. Context: { 100, { _("You didn't read this book. You interviewed it."), _("This book left a mark. You returned the favor.") } }, { math.huge, { _("Quicker to highlight the parts you didn't like."), _("That's not highlighting. That's redecorating."...
 #: reading_wrapped.lua:147
 msgid "At this point you're a co-author."
-msgstr "Σε αυτό το σημείο είστε συν-συγγραφέας."
+msgstr "Πλέον είστε συν-συγγραφέας."
 
 #. Type: message
 #. Context: { 50, { _("%2% of your reading year belonged to %1. Flattering, honestly."), _("You and %1: it's practically a book club of two.") } }, { 75, { _("%2% of your reading year. Should we tell %1?"), _("At this point you're less a reader, mor...
 #: reading_wrapped.lua:118
 msgid "At this point you're less a reader, more a devoted fan."
-msgstr "Σε αυτό το σημείο είστε λιγότερο αναγνώστης, περισσότερο αφοσιωμένος θαυμαστής."
+msgstr "Πλέον δεν είστε απλός αναγνώστης. Είστε φανατικός θαυμαστής."
 
 #. Type: label
 #. Context: Ετικέτα στα παράθυρα σύνδεσης Wi-Fi του Kobo.
@@ -1361,7 +1361,7 @@ msgstr "Στατιστικά μπαταρίας"
 #. Context: { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings have excellent taste.") } }, { 21, 23, _("Bedtime reader"), "moon_outline", { _("One more chapter turns into midnight. Every time."...
 #: reading_wrapped.lua:183
 msgid "Bedtime reader"
-msgstr "Αναγνώστης ώρας ύπνου"
+msgstr "Αναγνώστης πριν τον ύπνο"
 
 #. Type: message
 #. Context: Μήνυμα στη φόρμα αναφοράς σφαλμάτων.
@@ -1403,7 +1403,7 @@ msgstr "Beta"
 #. Context: local ts = date_ts(best.date) add(with_covers({ title = _("Biggest day"), icon = icon("lightning"), stat = fmt_time(best.duration), stat_label = ts and T(_("%1 %2, %3 pages"), month_name(ts), os.date("*t", ts).day, best.pages)
 #: reading_wrapped.lua:425
 msgid "Biggest day"
-msgstr "Μεγαλύτερη μέρα"
+msgstr "Μέρα-ρεκόρ"
 
 #. Type: setting
 #. Context: Ονομασία ρύθμισης στις ρυθμίσεις εμφάνισης και λειτουργίας της βιβλιοθήκης. Ονομασία ρύθμισης στις ρυθμίσεις εμφάνισης και λειτουργίας του αναγνώστη βιβλίων.
@@ -1703,7 +1703,7 @@ msgstr "Αναζήτηση Calibre"
 #. Context: local PROLIFIC_QUIPS = { -- books by one author; %1 author, %2 books { 3, { _("Two by %1. Once is curiosity. Twice is a pattern."), _("Came back for seconds. Fair.") } }, { 5, { _("Starting a collection, are we?"), _("%2 books in. You're...
 #: reading_wrapped.lua:123
 msgid "Came back for seconds. Fair."
-msgstr "Γυρίσατε για δεύτερη μερίδα. Λογικό."
+msgstr "Ήρθατε για δεύτερη μερίδα. Λογικό."
 
 #. Type: button
 #. Context: Κείμενο κουμπιού στον επεξεργαστή μεταδεδομένων βιβλίων. Ετικέτα στο περιβάλλον χρήστη του ZenOS. Κείμενο κουμπιού στη βιβλιοθήκη βιβλίων. Χρησιμοποιείται και σε άλλα σημεία του ZenOS.
@@ -3125,7 +3125,7 @@ msgstr "Ευέλικτο διάστημα 2"
 #. Context: { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect."), _("You beat...
 #: reading_wrapped.lua:178
 msgid "Early bird"
-msgstr "Πρωινό πουλί"
+msgstr "Αναγνώστης της αυγής"
 
 #. Type: action
 #. Context: Ονομασία ενέργειας στον οδηγό αρχικής ρύθμισης. Ετικέτα στο μενού περιβάλλοντος για βιβλία και φακέλους. Ονομασία ενέργειας στον περιηγητή διαδικτυακών καταλόγων βιβλίων. Χρησιμοποιείται και σε άλλα σημεία του ZenOS.
@@ -3251,7 +3251,7 @@ msgstr "Αρκετές σελίδες για να κρατούν ανοιχτή 
 #. Context: { 5, { _("Picky. Only the good stuff made the cut."), _("Something in here stopped you cold. Good lines do that.") } }, { 25, { _("You came for the story and left with receipts."), _("Enough quotes to win any argument about this book.")...
 #: reading_wrapped.lua:145
 msgid "Enough quotes to win any argument about this book."
-msgstr "Αρκετά αποσπάσματα για να κερδίσουν οποιαδήποτε διαφωνία σχετικά με αυτό το βιβλίο."
+msgstr "Αρκετά αποσπάσματα για να κερδίσετε κάθε συζήτηση για αυτό το βιβλίο."
 
 #. Type: message
 #. Context: Μήνυμα στο μενού δικτύων Wi-Fi και στα παράθυρα σύνδεσης.
@@ -3335,7 +3335,7 @@ msgstr "Βραδινός αναγνώστης"
 #. Context: _("Stories end, readers don't. Charge up, pick the next one, and we'll see you here next year."), _("Every page you turned this year was time well spent. Same time next year?"), }
 #: reading_wrapped.lua:171
 msgid "Every page you turned this year was time well spent. Same time next year?"
-msgstr "Κάθε σελίδα που γυρίσατε φέτος ήταν χρόνος που ξοδέψατε καλά. Του χρόνου, την ίδια εποχή;"
+msgstr "Κάθε σελίδα που γυρίσατε φέτος ήταν χρόνος καλά περασμένος. Τα ξαναλέμε του χρόνου;"
 
 #. Type: label
 #. Context: Ετικέτα στον επεξεργαστή μεταδεδομένων βιβλίων.
@@ -3767,7 +3767,7 @@ msgstr "Ξεχάστε το δίκτυο Wi-Fi %1;"
 #. Context: local FINISHED_QUIPS = { _("Fresh off the last page. The book hangover is real."), _("The end. Now what are you supposed to do with your evenings?"),
 #: reading_wrapped.lua:103
 msgid "Fresh off the last page. The book hangover is real."
-msgstr "Μόλις γυρίσατε την τελευταία σελίδα. Το hangover από το βιβλίο είναι αληθινό."
+msgstr "Μόλις γυρίσατε την τελευταία σελίδα. Το κενό μετά από ένα καλό βιβλίο είναι αληθινό."
 
 #. Type: setting
 #. Context: Ονομασία ρύθμισης στις ρυθμίσεις των κουμπιών γρήγορων ρυθμίσεων.
@@ -4301,7 +4301,7 @@ msgstr "Δεν ήταν μια φάση. Ήταν το %1% της αναγνωσ
 #. Context: { 60, { _("%1 days without a miss. A certain green owl would be proud.") } }, { math.huge, { _("It's no longer a streak. It's a personality trait."), _("Even your charger took more days off than you.") } }, }
 #: reading_wrapped.lua:154
 msgid "It's no longer a streak. It's a personality trait."
-msgstr "Δεν είναι πλέον ένα σερί. Είναι ένα χαρακτηριστικό της προσωπικότητας."
+msgstr "Αυτό δεν είναι πια σερί. Είναι στοιχείο του χαρακτήρα σας."
 
 #. Type: title
 #. Context: Τίτλος στις ρυθμίσεις εμφάνισης και λειτουργίας της βιβλιοθήκης.
@@ -4715,7 +4715,7 @@ msgstr "Μεμονωμένα εικονίδια στο /koreader/icons"
 #. Context: { 9, 11, _("Morning reader"), "sun", { _("A fresh mind and a fresh chapter. Nice combo."), _("The day can wait. The book cannot.") } }, { 12, 13, _("Lunch-break reader"), "sun", { _("Sandwich in one hand, plot twist in the other."), _("L...
 #: reading_wrapped.lua:180
 msgid "Lunch is a reading hour wearing a disguise."
-msgstr "Το μεσημεριανό γεύμα είναι μια μεταμφιεσμένη ώρα ανάγνωσης."
+msgstr "Το μεσημεριανό είναι ώρα ανάγνωσης μεταμφιεσμένη."
 
 #. Type: label
 #. Context: { 9, 11, _("Morning reader"), "sun", { _("A fresh mind and a fresh chapter. Nice combo."), _("The day can wait. The book cannot.") } }, { 12, 13, _("Lunch-break reader"), "sun", { _("Sandwich in one hand, plot twist in the other."), _("L...
@@ -5003,7 +5003,7 @@ msgstr "Τα περισσότερα βιβλία από έναν συγγραφ�
 #. Context: if noted and clean(noted.title) then add(with_covers({ title = _("Most highlighted"), icon = icon("annotations"), name = clean(noted.title), byline = byline(noted.authors), stat_label = noted.annotations == 1 and _("1 highlight or note")
 #: reading_wrapped.lua:408
 msgid "Most highlighted"
-msgstr "Το πιο επισημασμένο"
+msgstr "Οι περισσότερες επισημάνσεις"
 
 #. Type: button
 #. Context: Κείμενο κουμπιού στο μενού περιβάλλοντος για βιβλία και φακέλους. Ονομασία ενέργειας στον οδηγό αρχικής ρύθμισης.
@@ -5651,7 +5651,7 @@ msgstr "Πάει το πρώτο. Ο ελεύθερος χρόνος σας έχ
 #. Context: { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings have excellent taste.") } }, { 21, 23, _("Bedtime reader"), "moon_outline", { _("One more chapter turns into midnight. Every time."...
 #: reading_wrapped.lua:183
 msgid "One more chapter turns into midnight. Every time."
-msgstr "Ένα ακόμα κεφάλαιο μετατρέπεται σε μεσάνυχτα. Κάθε φορά."
+msgstr "«Ένα κεφάλαιο ακόμα» και ξαφνικά μεσάνυχτα. Κάθε φορά."
 
 #. Type: label
 #. Context: Ετικέτα στον επεξεργαστή μεταδεδομένων βιβλίων.
@@ -5849,7 +5849,7 @@ msgstr "Άλλα βιβλία"
 #. Context: { 75, { _("%2% of your reading year was %1. The other shelves are sulking."), _("Your comfort zone has a name. It's %1.") } }, { math.huge, { _("%2% of your year was %1. That's not a genre. That's a lifestyle."), _("Other genres exist. Y...
 #: reading_wrapped.lua:133
 msgid "Other genres exist. You remain unconvinced."
-msgstr "Υπάρχουν και άλλα είδη. Παραμένεις αμετάπειστος."
+msgstr "Υπάρχουν κι άλλα είδη. Εσείς παραμένετε αμετάπειστοι."
 
 #. Type: setting
 #. Context: Ονομασία ρύθμισης στις ρυθμίσεις στατιστικών ανάγνωσης.
@@ -7235,7 +7235,7 @@ msgstr "Ασφάλεια"
 #. Context: add{ title = _("That's a wrap"), icon = icon("zen_ui"), stat = year, stat_label = T(_("See you in %1"), data.year + 1), description = any(FINALE_QUIPS) } return pages, loader.owned
 #: reading_wrapped.lua:456
 msgid "See you in %1"
-msgstr "Τα λέμε στο %1"
+msgstr "Τα λέμε το %1"
 
 #. Type: action
 #. Context: Ετικέτα στο μενού περιβάλλοντος για βιβλία και φακέλους.
@@ -7799,7 +7799,7 @@ msgstr "Αναστολή λειτουργίας"
 #. Context: local BANDS = { { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect....
 #: reading_wrapped.lua:177
 msgid "Sleep is a suggestion. Pages are a priority."
-msgstr "Ο ύπνος είναι μια πρόταση. Οι σελίδες έχουν προτεραιότητα."
+msgstr "Ο ύπνος είναι προαιρετικός. Οι σελίδες είναι προτεραιότητα."
 
 #. Type: title
 #. Context: Τίτλος στον οδηγό αρχικής ρύθμισης.
@@ -7841,7 +7841,7 @@ msgstr "Κάπου εδώ μέσα υπάρχει ένα κεφάλαιο για
 #. Context: { 7, { _("You now have strong opinions about side characters."), _("You know these characters better than some of your relatives."), _("Your other books filed a missing person report.") } }, { math.huge, { _("You don't visit %1. You pay...
 #: reading_wrapped.lua:140
 msgid "Somewhere, an author is nervously typing faster."
-msgstr "Κάπου, ένας συγγραφέας πληκτρολογεί νευρικά πιο γρήγορα."
+msgstr "Κάπου, ένας συγγραφέας γράφει όλο και πιο γρήγορα, με άγχος."
 
 #. Type: action
 #. Context: Ετικέτα στο μενού συλλογών βιβλίων. Ετικέτα στο μενού περιβάλλοντος για βιβλία και φακέλους.
@@ -7931,7 +7931,7 @@ msgstr "Συγκεκριμένη ετικέτα"
 #. Context: } local ALL_DAY = { label = _("All-day reader"), icon = "timer", range = _("spread across the day"), quips = { _("Any time is reading time. Any place is a library."), _("No schedule. Just books, whenever.") } }
 #: reading_wrapped.lua:185
 msgid "spread across the day"
-msgstr "απλώνεται κατά τη διάρκεια της ημέρας"
+msgstr "σε όλη τη διάρκεια της μέρας"
 
 #. Type: label
 #. Context: local LAYOUTS = { playstation = layout(GAMEPAD, { _("Cross"), _("Circle"), _("Triangle"), _("Square"), "L1", "R1", "L2", "R2", "Share", "Options", "PS", "L3", "R3" }),
@@ -7967,7 +7967,7 @@ msgstr "Ξεκινήστε να διαβάζετε ένα βιβλίο για ν
 #. Context: { 3, { _("Two by %1. Once is curiosity. Twice is a pattern."), _("Came back for seconds. Fair.") } }, { 5, { _("Starting a collection, are we?"), _("%2 books in. You're committed now.") } }, { 10, { _("You're working through %1's backlis...
 #: reading_wrapped.lua:124
 msgid "Starting a collection, are we?"
-msgstr "Ξεκινάμε μια συλλογή, έτσι δεν είναι;"
+msgstr "Ξεκινάμε συλλογή, ε;"
 
 #. Type: setting
 #. Context: Ονομασία ρύθμισης στις ρυθμίσεις στατιστικών ανάγνωσης. Ονομασία ρύθμισης στις ρυθμίσεις διάταξης και γραφικών στοιχείων της αρχικής σελίδας.
@@ -8249,13 +8249,13 @@ msgstr "Στυλ κειμένου"
 #. Context: local FINALE_QUIPS = { _("Thank you for reading with ZenOS. Here's to another year of good books."), _("Stories end, readers don't. Charge up, pick the next one, and we'll see you here next year."),
 #: reading_wrapped.lua:169
 msgid "Thank you for reading with ZenOS. Here's to another year of good books."
-msgstr "Σας ευχαριστώ που διαβάζετε με το ZenOS. Καλή χρονιά με καλά βιβλία."
+msgstr "Ευχαριστούμε που διαβάζετε με το ZenOS. Στην υγειά μιας ακόμη χρονιάς με καλά βιβλία."
 
 #. Type: message
 #. Context: { 5000, { _("Thousands of pages. Your thumb deserves a medal."), _("A small library's worth of page turns.") } }, { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.hug...
 #: reading_wrapped.lua:88
 msgid "That's a bookshelf you read, not just owned."
-msgstr "Αυτή είναι μια βιβλιοθήκη που διαβάσατε, δεν την είχατε απλώς."
+msgstr "Ένα ολόκληρο ράφι που διαβάσατε, όχι απλώς για βιτρίνα."
 
 #. Type: message
 #. Context: { 500, { _("A solid start. Every page is a small win."), _("Pages add up. So does the habit.") } }, { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house.") } }, { 5000, { _("Thousands o...
@@ -8267,7 +8267,7 @@ msgstr "Αυτό είναι ένα βιβλίο-τούβλο, και βάλε."
 #. Context: { 5, { _("A quiet year. The books are patient."), _("Short and sweet. Every page still counts."), _("Warm-up lap. Next year we sprint.") } }, { 20, { _("A long weekend's worth of reading. Not bad at all."), _("That's a full binge-watch s...
 #: reading_wrapped.lua:76
 msgid "That's a full binge-watch session, but with better dialogue."
-msgstr "Αυτή είναι μια πλήρης συνεδρία binge-watch, αλλά με καλύτερους διαλόγους."
+msgstr "Όσο ένας μαραθώνιος σειράς, αλλά με καλύτερους διαλόγους."
 
 #. Type: message
 #. Context: { 20, { _("A long weekend's worth of reading. Not bad at all."), _("That's a full binge-watch session, but with better dialogue.") } }, { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead...
@@ -8291,7 +8291,7 @@ msgstr "Αυλαία"
 #. Context: _("You said \"one more page\" exactly %1 times."), _("That's not a reading session. That's a disappearance."), }
 #: reading_wrapped.lua:161
 msgid "That's not a reading session. That's a disappearance."
-msgstr "Αυτή δεν είναι συνεδρία ανάγνωσης. Αυτή είναι εξαφάνιση."
+msgstr "Αυτό δεν ήταν διάβασμα. Ήταν εξαφάνιση."
 
 #. Type: message
 #. Context: { 7, { _("You now have strong opinions about side characters."), _("You know these characters better than some of your relatives."), _("Your other books filed a missing person report.") } }, { math.huge, { _("You don't visit %1. You pay...
@@ -8309,7 +8309,7 @@ msgstr "Αυτό δεν είναι επισήμανση. Αυτό είναι α�
 #. Context: { 12, 13, _("Lunch-break reader"), "sun", { _("Sandwich in one hand, plot twist in the other."), _("Lunch is a reading hour wearing a disguise.") } }, { 14, 17, _("Afternoon reader"), "sun", { _("Golden light, golden hours."), _("The aft...
 #: reading_wrapped.lua:181
 msgid "The afternoon slump never stood a chance."
-msgstr "Η απογευματινή νύστα δεν είχε ποτέ καμία ελπίδα."
+msgstr "Η απογευματινή νύστα δεν είχε καμία τύχη."
 
 #. Type: description
 #. Context: Επεξηγηματικό κείμενο στον οδηγό αρχικής ρύθμισης.
@@ -8405,7 +8405,7 @@ msgstr "Ο διακομιστής ενημέρωσης δεν είναι δια�
 #. Context: { 5, { _("Starting a collection, are we?"), _("%2 books in. You're committed now.") } }, { 10, { _("You're working through %1's backlist like it's a quest."), _("Their publisher should send you a card.") } }, { math.huge, { _("%2 books....
 #: reading_wrapped.lua:125
 msgid "Their publisher should send you a card."
-msgstr "Ο εκδότης τους θα πρέπει να σας στείλει μια κάρτα."
+msgstr "Ο εκδότης θα έπρεπε να σας στέλνει κάρτα."
 
 #. Type: title
 #. Context: Τίτλος στις ρυθμίσεις εμφάνισης και λειτουργίας του αναγνώστη βιβλίων.
@@ -8783,19 +8783,19 @@ msgstr "Γραμματοσειρά πάνω γραμμής"
 #. Context: if top and clean(top.title) then add(with_covers({ title = _("Top book"), icon = icon("settings_star"), name = clean(top.title), byline = byline(top.authors), stat_label = T(_("%1 of reading time"), fmt_time(top.duration)),
 #: reading_wrapped.lua:368
 msgid "Top book"
-msgstr "Κορυφαίο βιβλίο"
+msgstr "Το βιβλίο της χρονιάς"
 
 #. Type: title
 #. Context: local share = percent(genre.duration) add(with_covers({ title = _("Top genre"), icon = icon("tab_tags"), stat = genre.name, stat_label = T(_("%1 of reading time"), fmt_time(genre.duration)),
 #: reading_wrapped.lua:401
 msgid "Top genre"
-msgstr "Κορυφαίο είδος"
+msgstr "Αγαπημένο είδος"
 
 #. Type: title
 #. Context: if series then add(with_covers({ title = _("Top series"), icon = icon("tab_series"), name = series.name, stat_label = T(_("%1 of reading time"), fmt_time(series.duration)),
 #: reading_wrapped.lua:392
 msgid "Top series"
-msgstr "Κορυφαία σειρά"
+msgstr "Αγαπημένη σειρά"
 
 #. Type: setting
 #. Context: Ονομασία ρύθμισης στις ρυθμίσεις εμφάνισης και λειτουργίας του αναγνώστη βιβλίων. Ονομασία ρύθμισης στις ρυθμίσεις διάταξης και γραφικών στοιχείων της αρχικής σελίδας.
@@ -9647,7 +9647,7 @@ msgstr "%1 κι εσείς: ουσιαστικά μια λέσχη βιβλίο�
 #. Context: { 101, { _("%1 books in one year. Do you… sleep?"), _("At this pace, publishers should be scared of you.") } }, { math.huge, { _("%1 books. We checked twice."), _("You are no longer reading books. You are consuming them.") } }, }
 #: reading_wrapped.lua:99
 msgid "You are no longer reading books. You are consuming them."
-msgstr "Δεν διαβάζετε πια βιβλία. Τα καταναλώνετε."
+msgstr "Δεν διαβάζετε πια βιβλία. Τα καταβροχθίζετε."
 
 #. Type: message
 #. Context: { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect."), _("You beat...
@@ -9683,7 +9683,7 @@ msgstr "Δεν διαβάσατε αυτό το βιβλίο. Του πήρατ�
 #. Context: { 500, { _("%2 solid days of reading. Sleep is for people with fewer books."), _("At this point the library owes you a key.") } }, { math.huge, { _("%2 days, non-stop, nose in a book. Legendary."), _("You didn't read this year. You lived...
 #: reading_wrapped.lua:81
 msgid "You didn't read this year. You lived there."
-msgstr "Δεν διαβάσατε φέτος. Μένατε εκεί."
+msgstr "Φέτος δεν διαβάζατε. Ζούσατε μέσα στα βιβλία."
 
 #. Type: message
 #. Context: { 7, { _("You now have strong opinions about side characters."), _("You know these characters better than some of your relatives."), _("Your other books filed a missing person report.") } }, { math.huge, { _("You don't visit %1. You pay...
@@ -9695,7 +9695,7 @@ msgstr "%1: δεν πάτε για επίσκεψη. Πληρώνετε ενοί
 #. Context: { 25, { _("A bit of everything, but %1 edged ahead."), _("You shop around. %1 still won.") } }, { 50, { _("You have a type. It's %1."), _("%1 kept calling. You kept answering.") } }, { 75, { _("%2% of your reading year was %1. The other...
 #: reading_wrapped.lua:131
 msgid "You have a type. It's %1."
-msgstr "Έχετε έναν τύπο. Είναι %1."
+msgstr "Έχετε μια αδυναμία: %1."
 
 #. Type: dialog
 #. Context: Κείμενο παραθύρου διαλόγου στον επεξεργαστή μεταδεδομένων βιβλίων.
@@ -9725,7 +9725,7 @@ msgstr "Τώρα έχετε ισχυρές απόψεις για τους δευ
 #. Context: _("Someone texted you that day. They're still waiting."), _("You said \"one more page\" exactly %1 times."), _("That's not a reading session. That's a disappearance."),
 #: reading_wrapped.lua:160
 msgid "You said \"one more page\" exactly %1 times."
-msgstr "Είπατε \"μία σελίδα ακόμα\" ακριβώς %1 φορές."
+msgstr "Είπατε «μία σελίδα ακόμα» ακριβώς %1 φορές."
 
 #. Type: message
 #. Context: { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time has been warned.") } }, { 4, { _("You said you'd read something else in...
@@ -9737,7 +9737,7 @@ msgstr "Είπατε ότι θα διαβάζατε κάτι άλλο ενδιά
 #. Context: local GENRE_QUIPS = { -- percent of the year's reading time; %1 genre, %2 percent { 25, { _("A bit of everything, but %1 edged ahead."), _("You shop around. %1 still won.") } }, { 50, { _("You have a type. It's %1."), _("%1 kept calling....
 #: reading_wrapped.lua:130
 msgid "You shop around. %1 still won."
-msgstr "Ψάχνεις ανάλογα. Το %1 κέρδισε."
+msgstr "Δοκιμάζετε από παντού. Κι όμως κέρδισε: %1."
 
 #. Type: message
 #. Context: local AUTHOR_QUIPS = { -- percent of the year's reading time; %1 author, %2 percent { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a...
@@ -9767,13 +9767,13 @@ msgstr "%1: διαβάζετε ένα ένα τα παλιότερα βιβλί�
 #. Context: local BANDS = { { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect....
 #: reading_wrapped.lua:177
 msgid "Your best reading happens when the world is off."
-msgstr "Η καλύτερη ανάγνωση συμβαίνει όταν ο κόσμος είναι κλειστός."
+msgstr "Διαβάζετε καλύτερα όταν ο κόσμος κοιμάται."
 
 #. Type: message
 #. Context: { 50, { _("You have a type. It's %1."), _("%1 kept calling. You kept answering.") } }, { 75, { _("%2% of your reading year was %1. The other shelves are sulking."), _("Your comfort zone has a name. It's %1.") } }, { math.huge, { _("%2% o...
 #: reading_wrapped.lua:132
 msgid "Your comfort zone has a name. It's %1."
-msgstr "Η ζώνη άνεσής σου έχει ένα όνομα. Είναι %1."
+msgstr "Η ζώνη άνεσής σας έχει όνομα: %1."
 
 #. Type: message
 #. Context: { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 books. Who needs weekends?"), _("Your ereader called. It wants a raise.") } }, { 101, { _("%1 books in one ye...

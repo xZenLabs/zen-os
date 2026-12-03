@@ -40,7 +40,7 @@ msgstr "%1 (%2)"
 #. Context: { 13, { _("%1 books this year. Textbook consistency."), _("%1 books a year keeps the algorithm away.") } }, { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 b...
 #: reading_wrapped.lua:96
 msgid "%1 and counting. Your ereader is well used."
-msgstr "%1 本，還在增加。您的電子閱讀器使用頻繁。"
+msgstr "已經 %1 本，還在繼續。您的閱讀器可沒閒著。"
 
 #. Type: message
 #. Context: refresh(pbw) if failed > 0 then message(T(_("%1 annotations could not be deleted."), failed)) end end,
@@ -58,19 +58,19 @@ msgstr "%1 書籍"
 #. Context: { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A strong stack.") } }, { 13, { _("%1 books this year. Textbook consistency."), _("%1 books a year keeps the algorithm away.") } }, { 26, { _("...
 #: reading_wrapped.lua:95
 msgid "%1 books a year keeps the algorithm away."
-msgstr "一年 %1 本書，演算法遠離我。"
+msgstr "一年 %1 本書，演算法近不了身。"
 
 #. Type: message
 #. Context: { 51, { _("%1 books. Who needs weekends?"), _("Your ereader called. It wants a raise.") } }, { 101, { _("%1 books in one year. Do you… sleep?"), _("At this pace, publishers should be scared of you.") } }, { math.huge, { _("%1 books. We c...
 #: reading_wrapped.lua:98
 msgid "%1 books in one year. Do you… sleep?"
-msgstr "一年讀了 %1 本書。您……睡覺嗎？"
+msgstr "一年 %1 本書。您……都不用睡覺嗎？"
 
 #. Type: format
 #. Context: add(with_covers({ icon = icon("bookshelf"), stat = data.books == 1 and _("1 book read") or T(_("%1 books read"), data.books), description = T(pick(BOOK_QUIPS, data.books), data.books) }, data.top_books))
 #: reading_wrapped.lua:336
 msgid "%1 books read"
-msgstr "讀過 %1 本書"
+msgstr "讀了 %1 本書"
 
 #. Type: format
 #. Context: add(with_covers({ title = _("Most books by one author"), icon = icon("library_shelves"), stat = prolific.name, stat_label = T(_("%1 books this year"), prolific.books), description = T(pick(PROLIFIC_QUIPS, prolific.books), prolific.name,...
@@ -82,13 +82,13 @@ msgstr "今年讀了 %1 本"
 #. Context: { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A strong stack.") } }, { 13, { _("%1 books this year. Textbook consistency."), _("%1 books a year keeps the algorithm away.") } }, { 26, { _("...
 #: reading_wrapped.lua:95
 msgid "%1 books this year. Textbook consistency."
-msgstr "今年讀了 %1 本書。教科書般的穩定。"
+msgstr "今年讀了 %1 本書。教科書級的穩定。"
 
 #. Type: message
 #. Context: { 101, { _("%1 books in one year. Do you… sleep?"), _("At this pace, publishers should be scared of you.") } }, { math.huge, { _("%1 books. We checked twice."), _("You are no longer reading books. You are consuming them.") } }, }
 #: reading_wrapped.lua:99
 msgid "%1 books. We checked twice."
-msgstr "%1 本書。我們核對了兩遍。"
+msgstr "%1 本書。我們核對了兩次，沒看錯。"
 
 #. Type: message
 #. Context: { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 books. Who needs weekends?"), _("Your ereader called. It wants a raise.") } }, { 101, { _("%1 books in one ye...
@@ -130,7 +130,7 @@ msgstr "連續 %1 天不間斷。您的健身房會員卡都嫉妒了。"
 #. Context: { 21, { _("%1 days straight. Your gym membership is jealous.") } }, { 60, { _("%1 days without a miss. A certain green owl would be proud.") } }, { math.huge, { _("It's no longer a streak. It's a personality trait."), _("Even your charge...
 #: reading_wrapped.lua:153
 msgid "%1 days without a miss. A certain green owl would be proud."
-msgstr "%1 天沒落下。某隻綠色的貓頭鷹會為此感到驕傲的。"
+msgstr "%1 天一天都沒漏。某隻綠色貓頭鷹想必很欣慰。"
 
 #. Type: format
 #. Context: 在書籍及資料夾的操作選單中顯示的文字，其中會填入相應的值。
@@ -172,13 +172,13 @@ msgstr "在別的世界裡沉浸了 %1 小時。每一小時都值得。"
 #. Context: { 25, { _("A bit of everything, but %1 edged ahead."), _("You shop around. %1 still won.") } }, { 50, { _("You have a type. It's %1."), _("%1 kept calling. You kept answering.") } }, { 75, { _("%2% of your reading year was %1. The other...
 #: reading_wrapped.lua:131
 msgid "%1 kept calling. You kept answering."
-msgstr "%1 一直打電話。你一直接。"
+msgstr "%1 頻頻來電，您每通都接。"
 
 #. Type: message
 #. Context: local AUTHOR_QUIPS = { -- percent of the year's reading time; %1 author, %2 percent { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a...
 #: reading_wrapped.lua:115
 msgid "%1 made the shortlist. Fancy."
-msgstr "%1 入圍了。真有派頭。"
+msgstr "%1 擠進了您的精選名單。不簡單。"
 
 #. Type: setting
 #. Context: if h > 0 then return T(_("%1 h %2 min"), h, m) end return T(_("%1 min"), m) end
@@ -214,7 +214,7 @@ msgstr "%1 的 %2"
 #. Context: add(with_covers({ title = _("Top book"), icon = icon("settings_star"), name = clean(top.title), byline = byline(top.authors), stat_label = T(_("%1 of reading time"), fmt_time(top.duration)), description = T(any(TOP_BOOK_QUIPS), percent(t...
 #: reading_wrapped.lua:369 reading_wrapped.lua:377 reading_wrapped.lua:393 reading_wrapped.lua:402
 msgid "%1 of reading time"
-msgstr "%1 閱讀時間"
+msgstr "閱讀時間 %1"
 
 #. Type: format
 #. Context: 在書籍元資料編輯器中顯示的文字，其中會填入相應的值。
@@ -244,7 +244,7 @@ msgstr "%1 頁。有人跑馬拉松，您讀馬拉松。"
 #. Context: { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.huge, { _("%1 pages. The paper industry sends its regards."), _("%1 pages. Some people run marathons. You read them."...
 #: reading_wrapped.lua:89
 msgid "%1 pages. The paper industry sends its regards."
-msgstr "%1 頁。造紙業致以問候。"
+msgstr "%1 頁。造紙業特此向您致意。"
 
 #. Type: message
 #. Context: 書籍元資料編輯器中向用戶顯示的提示訊息。
@@ -268,7 +268,7 @@ msgstr "閱讀了 %1"
 #. Context: { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1...
 #: reading_wrapped.lua:116
 msgid "%1 took a solid slice of your year."
-msgstr "%1 佔據了您一年中相當長的時間。"
+msgstr "%1 在您這一年裡佔了好大一塊。"
 
 #. Type: message
 #. Context: _("Nobody saw you in %1. The books did."), _("%1 understood the assignment."), _("Whatever else happened in %1, you read through it."),
@@ -334,13 +334,13 @@ msgstr "已經讀了 %2 本。您現在回不了頭了。"
 #. Context: { 10, { _("You're working through %1's backlist like it's a quest."), _("Their publisher should send you a card.") } }, { math.huge, { _("%2 books. You're not a reader of %1. You're an archive."), _("At this point %1 should name a charac...
 #: reading_wrapped.lua:126
 msgid "%2 books. You're not a reader of %1. You're an archive."
-msgstr "%2 本書。您不是 %1 的讀者，您是一座檔案館。"
+msgstr "%2 本書。您不只是 %1 的讀者，根本是活檔案庫。"
 
 #. Type: message
 #. Context: { 500, { _("%2 solid days of reading. Sleep is for people with fewer books."), _("At this point the library owes you a key.") } }, { math.huge, { _("%2 days, non-stop, nose in a book. Legendary."), _("You didn't read this year. You lived...
 #: reading_wrapped.lua:81
 msgid "%2 days, non-stop, nose in a book. Legendary."
-msgstr "%2 天，不停歇，埋頭讀書。傳奇人物。"
+msgstr "%2 天不間斷，埋首書堆。堪稱傳奇。"
 
 #. Type: message
 #. Context: { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead of doom-scrolled.") } }, { 100, { _("%2 full days of your life, spent entirely on purpose."), _("Your screen time report would be jealo...
@@ -352,19 +352,19 @@ msgstr "人生中整整 %2 天，全是您心甘情願花掉的。"
 #. Context: { 250, { _("You could have watched every Lord of the Rings extended cut… %3 times. You chose books."), _("That's a transatlantic flight. %4 of them. Round trip.") } }, { 500, { _("%2 solid days of reading. Sleep is for people with fewer...
 #: reading_wrapped.lua:80
 msgid "%2 solid days of reading. Sleep is for people with fewer books."
-msgstr "整整 %2 天的閱讀。睡覺是書少的人才做的事。"
+msgstr "足足 %2 天都在讀書。睡覺？那是書不夠多的人才做的事。"
 
 #. Type: message
 #. Context: { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1. Flattering, honestly."), _("You and %1: it's practically a book club of two.") } },...
 #: reading_wrapped.lua:117
 msgid "%2% of your reading year belonged to %1. Flattering, honestly."
-msgstr "您這一年 %2% 的閱讀時間都給了 %1。說實話，這真是莫大的讚譽。"
+msgstr "您這一年 %2% 的閱讀時間都獻給了 %1。說真的，對方會受寵若驚。"
 
 #. Type: message
 #. Context: { 50, { _("You have a type. It's %1."), _("%1 kept calling. You kept answering.") } }, { 75, { _("%2% of your reading year was %1. The other shelves are sulking."), _("Your comfort zone has a name. It's %1.") } }, { math.huge, { _("%2% o...
 #: reading_wrapped.lua:132
 msgid "%2% of your reading year was %1. The other shelves are sulking."
-msgstr "你閱讀年度的%2%是%1。其他書架上的書都在悶悶不樂。"
+msgstr "您這一年 %2% 的閱讀都是 %1。其他書架都在鬧彆扭了。"
 
 #. Type: message
 #. Context: { 50, { _("%2% of your reading year belonged to %1. Flattering, honestly."), _("You and %1: it's practically a book club of two.") } }, { 75, { _("%2% of your reading year. Should we tell %1?"), _("At this point you're less a reader, mor...
@@ -382,7 +382,7 @@ msgstr "您這一年 %2% 的閱讀只屬於一位作者，名字叫 %1。"
 #. Context: { 75, { _("%2% of your reading year was %1. The other shelves are sulking."), _("Your comfort zone has a name. It's %1.") } }, { math.huge, { _("%2% of your year was %1. That's not a genre. That's a lifestyle."), _("Other genres exist. Y...
 #: reading_wrapped.lua:133
 msgid "%2% of your year was %1. That's not a genre. That's a lifestyle."
-msgstr "你這一年的%2%是%1。那不是一種音樂類型，而是一種生活方式。"
+msgstr "您這一年 %2% 都在讀 %1。這不是類型，是生活方式。"
 
 #. Type: status
 #. Context: 書庫中說明目前狀態的文字。
@@ -478,7 +478,7 @@ msgstr "1 本書"
 #. Context: add(with_covers({ icon = icon("bookshelf"), stat = data.books == 1 and _("1 book read") or T(_("%1 books read"), data.books), description = T(pick(BOOK_QUIPS, data.books), data.books) }, data.top_books))
 #: reading_wrapped.lua:336
 msgid "1 book read"
-msgstr "讀過1本書"
+msgstr "讀了 1 本書"
 
 #. Type: setting
 #. Context: local RANGES = { { id = "1", label = _("1 day") }, { id = "7", label = _("7 days") },
@@ -514,7 +514,7 @@ msgstr "1個月"
 #. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
 #: reading_wrapped.lua:362
 msgid "1 page turned"
-msgstr "翻了一頁"
+msgstr "翻了 1 頁"
 
 #. Type: subtitle
 #. Context: 按作者、系列及標籤分組的書庫畫面中的副標題。
@@ -598,7 +598,7 @@ msgstr "= 開始時間"
 #. Context: local GENRE_QUIPS = { -- percent of the year's reading time; %1 genre, %2 percent { 25, { _("A bit of everything, but %1 edged ahead."), _("You shop around. %1 still won.") } }, { 50, { _("You have a type. It's %1."), _("%1 kept calling....
 #: reading_wrapped.lua:130
 msgid "A bit of everything, but %1 edged ahead."
-msgstr "各方面都有所涉獵，但 %1 略勝一籌。"
+msgstr "什麼都讀一點，但 %1 略勝一籌。"
 
 #. Type: message
 #. Context: 管理指定封存資料夾內書籍的選單及對話框中向用戶顯示的提示訊息。
@@ -646,7 +646,7 @@ msgstr "需要完全重啟設備。"
 #. Context: { 2, { _("One book. Chosen carefully, loved completely."), _("Quality over quantity. Very dignified.") } }, { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A strong stack.") } }, { 13, { _("...
 #: reading_wrapped.lua:94
 msgid "A handful of good ones. Your to-be-read pile trembles a little."
-msgstr "有幾本不錯的書。您的待讀書單有點瑟瑟發抖了。"
+msgstr "讀了幾本好書。您的待讀清單開始微微顫抖。"
 
 #. Type: message
 #. Context: ZenPM 安裝畫面中向用戶顯示的提示訊息。
@@ -658,7 +658,7 @@ msgstr "為 ZenPM 新增了啟動器按鈕。"
 #. Context: { 5, { _("A quiet year. The books are patient."), _("Short and sweet. Every page still counts."), _("Warm-up lap. Next year we sprint.") } }, { 20, { _("A long weekend's worth of reading. Not bad at all."), _("That's a full binge-watch s...
 #: reading_wrapped.lua:76
 msgid "A long weekend's worth of reading. Not bad at all."
-msgstr "相當於讀了整整一個長週末。真不錯。"
+msgstr "足足一個長週末的閱讀量。相當不錯。"
 
 #. Type: message
 #. Context: 書籍元資料編輯器中向用戶顯示的提示訊息。
@@ -688,7 +688,7 @@ msgstr "元資料提供者傳回了無法讀取的回應。"
 #. Context: local TIME_QUIPS = { -- hours; %1 hours, %2 full days, %3 trilogy runs, %4 round trips { 5, { _("A quiet year. The books are patient."), _("Short and sweet. Every page still counts."), _("Warm-up lap. Next year we sprint.") } }, { 20, {...
 #: reading_wrapped.lua:75
 msgid "A quiet year. The books are patient."
-msgstr "平靜的一年。書籍靜靜地等待著。"
+msgstr "安靜的一年。書會耐心等您。"
 
 #. Type: description
 #. Context: 問題回報表格中用來說明操作或設定的說明文字。
@@ -712,7 +712,7 @@ msgstr "小小一疊，分量十足。"
 #. Context: local PAGE_QUIPS = { -- %1 pages { 500, { _("A solid start. Every page is a small win."), _("Pages add up. So does the habit.") } }, { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house...
 #: reading_wrapped.lua:85
 msgid "A solid start. Every page is a small win."
-msgstr "開局不錯。每一頁都是一場小小的勝利。"
+msgstr "起步不錯。每一頁都是一次小小的勝利。"
 
 #. Type: setting
 #. Context: Zen 設定主選單中的設定項目名稱。
@@ -862,7 +862,7 @@ msgstr "進階"
 #. Context: { 12, 13, _("Lunch-break reader"), "sun", { _("Sandwich in one hand, plot twist in the other."), _("Lunch is a reading hour wearing a disguise.") } }, { 14, 17, _("Afternoon reader"), "sun", { _("Golden light, golden hours."), _("The aft...
 #: reading_wrapped.lua:181
 msgid "Afternoon reader"
-msgstr "下午讀者"
+msgstr "午後讀者"
 
 #. Type: action
 #. Context: icon = ai_icon, text = show_labels() and _("AI assistant") or nil, callback = function()
@@ -1150,31 +1150,31 @@ msgstr "至少必須顯示一個分頁"
 #. Context: { 51, { _("%1 books. Who needs weekends?"), _("Your ereader called. It wants a raise.") } }, { 101, { _("%1 books in one year. Do you… sleep?"), _("At this pace, publishers should be scared of you.") } }, { math.huge, { _("%1 books. We c...
 #: reading_wrapped.lua:98
 msgid "At this pace, publishers should be scared of you."
-msgstr "照您這個速度，出版商應該會害怕您。"
+msgstr "照這個速度，出版社都要怕您了。"
 
 #. Type: message
 #. Context: { 10, { _("You're working through %1's backlist like it's a quest."), _("Their publisher should send you a card.") } }, { math.huge, { _("%2 books. You're not a reader of %1. You're an archive."), _("At this point %1 should name a charac...
 #: reading_wrapped.lua:126
 msgid "At this point %1 should name a character after you."
-msgstr "到這個地步，%1 該以您的名字命名一個角色了。"
+msgstr "%1 真該拿您的名字來命名一個角色了。"
 
 #. Type: message
 #. Context: { 250, { _("You could have watched every Lord of the Rings extended cut… %3 times. You chose books."), _("That's a transatlantic flight. %4 of them. Round trip.") } }, { 500, { _("%2 solid days of reading. Sleep is for people with fewer...
 #: reading_wrapped.lua:80
 msgid "At this point the library owes you a key."
-msgstr "到這個地步，圖書館都欠您一把鑰匙了。"
+msgstr "讀到這種程度，圖書館該發您一把鑰匙了。"
 
 #. Type: message
 #. Context: { 100, { _("You didn't read this book. You interviewed it."), _("This book left a mark. You returned the favor.") } }, { math.huge, { _("Quicker to highlight the parts you didn't like."), _("That's not highlighting. That's redecorating."...
 #: reading_wrapped.lua:147
 msgid "At this point you're a co-author."
-msgstr "到這個地步，您已經算是合著者了。"
+msgstr "讀到這種程度，您都可以掛名共同作者了。"
 
 #. Type: message
 #. Context: { 50, { _("%2% of your reading year belonged to %1. Flattering, honestly."), _("You and %1: it's practically a book club of two.") } }, { 75, { _("%2% of your reading year. Should we tell %1?"), _("At this point you're less a reader, mor...
 #: reading_wrapped.lua:118
 msgid "At this point you're less a reader, more a devoted fan."
-msgstr "到了這個階段，您與其說是讀者，不如說是忠實粉絲。"
+msgstr "您與其說是讀者，不如說是忠實擁躉了。"
 
 #. Type: label
 #. Context: Kobo 的 Wi-Fi 連線對話框中用來標示項目或資訊的文字。
@@ -1702,7 +1702,7 @@ msgstr "Calibre 搜尋"
 #. Context: local PROLIFIC_QUIPS = { -- books by one author; %1 author, %2 books { 3, { _("Two by %1. Once is curiosity. Twice is a pattern."), _("Came back for seconds. Fair.") } }, { 5, { _("Starting a collection, are we?"), _("%2 books in. You're...
 #: reading_wrapped.lua:123
 msgid "Came back for seconds. Fair."
-msgstr "又回來添了一碗。可以理解。"
+msgstr "意猶未盡，又來一本。很合理。"
 
 #. Type: button
 #. Context: 書籍元資料編輯器中的按鈕文字。ZenOS 介面中用來標示項目或資訊的文字。書庫中的按鈕文字。此文字亦用於 ZenOS 的其他位置。
@@ -2950,7 +2950,7 @@ msgstr "淡化已讀完書籍封面"
 #. Context: { 14, 17, _("Afternoon reader"), "sun", { _("Golden light, golden hours."), _("The afternoon slump never stood a chance.") } }, { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings hav...
 #: reading_wrapped.lua:182
 msgid "Dinner, then a chapter. Or three."
-msgstr "晚餐後，讀一章。或者三章。"
+msgstr "吃完晚餐，讀一章。或三章。"
 
 #. Type: setting
 #. Context: table.insert(items, { text = _("Disable Bluetooth HID passthrough"), help_text = _("Undo the changes to this Kindle's system files that let Bluetooth remotes and controllers work."),
@@ -3124,7 +3124,7 @@ msgstr "動態填充 2"
 #. Context: { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect."), _("You beat...
 #: reading_wrapped.lua:178
 msgid "Early bird"
-msgstr "早鳥"
+msgstr "早起一族"
 
 #. Type: action
 #. Context: 用於初始設定導覽，表示可執行的操作名稱。書籍及資料夾的操作選單中用來標示項目或資訊的文字。用於網上書籍目錄瀏覽器，表示可執行的操作名稱。此文字亦用於 ZenOS 的其他位置。
@@ -3244,13 +3244,13 @@ msgstr "書的結尾"
 #. Context: { 500, { _("A solid start. Every page is a small win."), _("Pages add up. So does the habit.") } }, { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house.") } }, { 5000, { _("Thousands o...
 #: reading_wrapped.lua:86
 msgid "Enough pages to prop open every door in the house."
-msgstr "足夠的頁數可以撐開家裡的每一扇門。"
+msgstr "這些頁數，夠把家裡每扇門都抵住了。"
 
 #. Type: message
 #. Context: { 5, { _("Picky. Only the good stuff made the cut."), _("Something in here stopped you cold. Good lines do that.") } }, { 25, { _("You came for the story and left with receipts."), _("Enough quotes to win any argument about this book.")...
 #: reading_wrapped.lua:145
 msgid "Enough quotes to win any argument about this book."
-msgstr "這些摘錄足以讓您贏下關於這本書的任何爭論。"
+msgstr "這些摘句，足以讓您在任何關於這本書的爭論中穩贏。"
 
 #. Type: message
 #. Context: Wi-Fi 網絡選單及連線對話框中向用戶顯示的提示訊息。
@@ -3586,7 +3586,7 @@ msgstr "名"
 #. Context: { 5000, { _("Thousands of pages. Your thumb deserves a medal."), _("A small library's worth of page turns.") } }, { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.hug...
 #: reading_wrapped.lua:88
 msgid "Five figures are in sight. Keep turning."
-msgstr "五位數就在眼前。繼續翻吧。"
+msgstr "五位數近在眼前。繼續翻吧。"
 
 #. Type: label
 #. Context: ZenOS 介面中用來標示項目或資訊的文字。
@@ -3766,7 +3766,7 @@ msgstr "忘記 Wi-Fi 網路 %1？"
 #. Context: local FINISHED_QUIPS = { _("Fresh off the last page. The book hangover is real."), _("The end. Now what are you supposed to do with your evenings?"),
 #: reading_wrapped.lua:103
 msgid "Fresh off the last page. The book hangover is real."
-msgstr "剛讀完最後一頁。那種讀完後的空虛感，是真的。"
+msgstr "剛翻完最後一頁。讀後空虛症，真實存在。"
 
 #. Type: setting
 #. Context: 快速設定的按鈕設定中的設定項目名稱。
@@ -4300,7 +4300,7 @@ msgstr "這不是一時興起，而是您全年閱讀的 %1%。"
 #. Context: { 60, { _("%1 days without a miss. A certain green owl would be proud.") } }, { math.huge, { _("It's no longer a streak. It's a personality trait."), _("Even your charger took more days off than you.") } }, }
 #: reading_wrapped.lua:154
 msgid "It's no longer a streak. It's a personality trait."
-msgstr "這不再是一種習慣，而是一種性格特質。"
+msgstr "這已經不是連續紀錄了，是您的人格特質。"
 
 #. Type: title
 #. Context: 書庫的顯示及操作設定中使用的標題。
@@ -4318,7 +4318,7 @@ msgstr "每行項目數"
 #. Context: local SERIES_QUIPS = { -- books from the series this year; %1 series { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time ha...
 #: reading_wrapped.lua:137
 msgid "Just the one. That's what everyone says before book five."
-msgstr "就一本。這是每個人在讀到第五本之前都會說的話。"
+msgstr "「就讀一本。」每個人在讀到第五集前都這麼說。"
 
 #. Type: setting
 #. Context: 首頁版面及小工具設定中的設定項目名稱。
@@ -4714,7 +4714,7 @@ msgstr "/koreader/icons 中的圖示鬆動"
 #. Context: { 9, 11, _("Morning reader"), "sun", { _("A fresh mind and a fresh chapter. Nice combo."), _("The day can wait. The book cannot.") } }, { 12, 13, _("Lunch-break reader"), "sun", { _("Sandwich in one hand, plot twist in the other."), _("L...
 #: reading_wrapped.lua:180
 msgid "Lunch is a reading hour wearing a disguise."
-msgstr "午餐時間是喬裝後的閱讀時間。"
+msgstr "午餐時間，其實是喬裝過的閱讀時間。"
 
 #. Type: label
 #. Context: { 9, 11, _("Morning reader"), "sun", { _("A fresh mind and a fresh chapter. Nice combo."), _("The day can wait. The book cannot.") } }, { 12, 13, _("Lunch-break reader"), "sun", { _("Sandwich in one hand, plot twist in the other."), _("L...
@@ -5434,7 +5434,7 @@ msgstr "沒有閱讀資料"
 #. Context: title = _("Reading Wrapped"), icon = icon("zen_ui"), stat = tostring(data.year), stat_label = _("Your year in books"), description = T(_("No reading data for %1 yet. Come back after a few good books."), data.year), } }, {}
 #: reading_wrapped.lua:463
 msgid "No reading data for %1 yet. Come back after a few good books."
-msgstr "%1 目前還沒有閱讀資料。讀完幾本好書後再來。"
+msgstr "%1 目前還沒有閱讀資料。讀完幾本好書再回來看看吧。"
 
 #. Type: error
 #. Context: if not self.S then self:text(buf, self.error_text or _("No reading statistics yet."), 32, X, TOP + 40, W, { align = "center", fg = MID })
@@ -5632,13 +5632,13 @@ msgstr "主頁刷新時"
 #. Context: local SERIES_QUIPS = { -- books from the series this year; %1 series { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time ha...
 #: reading_wrapped.lua:137
 msgid "One book in. The rest of the series is already watching you."
-msgstr "才讀完一本書，剩下的系列小說就已經在看著您了。"
+msgstr "才讀一本，這個系列的其他集已經在盯著您了。"
 
 #. Type: message
 #. Context: local BOOK_QUIPS = { -- %1 books { 2, { _("One book. Chosen carefully, loved completely."), _("Quality over quantity. Very dignified.") } }, { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A...
 #: reading_wrapped.lua:93
 msgid "One book. Chosen carefully, loved completely."
-msgstr "一本書。精心挑選，無比喜愛。"
+msgstr "一本書。用心挑選，全心喜愛。"
 
 #. Type: message
 #. Context: local SERIES_QUIPS = { -- books from the series this year; %1 series { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time ha...
@@ -5650,7 +5650,7 @@ msgstr "搞定一本。您的空閒時間已經收到警告了。"
 #. Context: { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings have excellent taste.") } }, { 21, 23, _("Bedtime reader"), "moon_outline", { _("One more chapter turns into midnight. Every time."...
 #: reading_wrapped.lua:183
 msgid "One more chapter turns into midnight. Every time."
-msgstr "又讀完一章，就到了午夜。每一次都是如此。"
+msgstr "「再一章就好」，一回神就半夜了。每次都這樣。"
 
 #. Type: label
 #. Context: 書籍元資料編輯器中用來標示項目或資訊的文字。
@@ -5848,7 +5848,7 @@ msgstr "其他書籍"
 #. Context: { 75, { _("%2% of your reading year was %1. The other shelves are sulking."), _("Your comfort zone has a name. It's %1.") } }, { math.huge, { _("%2% of your year was %1. That's not a genre. That's a lifestyle."), _("Other genres exist. Y...
 #: reading_wrapped.lua:133
 msgid "Other genres exist. You remain unconvinced."
-msgstr "還有其他類型。你仍然不相信。"
+msgstr "世上還有其他類型？您依然不為所動。"
 
 #. Type: setting
 #. Context: 閱讀統計設定中的設定項目名稱。
@@ -6346,7 +6346,7 @@ msgstr "拼圖"
 #. Context: local BOOK_QUIPS = { -- %1 books { 2, { _("One book. Chosen carefully, loved completely."), _("Quality over quantity. Very dignified.") } }, { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A...
 #: reading_wrapped.lua:93
 msgid "Quality over quantity. Very dignified."
-msgstr "質重於數量。非常高尚。"
+msgstr "重質不重量。很有格調。"
 
 #. Type: title
 #. Context: 初始設定導覽中使用的標題。
@@ -7012,7 +7012,7 @@ msgstr "聖人"
 #. Context: { 9, 11, _("Morning reader"), "sun", { _("A fresh mind and a fresh chapter. Nice combo."), _("The day can wait. The book cannot.") } }, { 12, 13, _("Lunch-break reader"), "sun", { _("Sandwich in one hand, plot twist in the other."), _("L...
 #: reading_wrapped.lua:180
 msgid "Sandwich in one hand, plot twist in the other."
-msgstr "一手拿著三明治，一手掌握著劇情反轉。"
+msgstr "一手三文治，一手劇情大反轉。"
 
 #. Type: setting
 #. Context: 裝置排程及休眠畫面設定中的設定項目名稱。書籍元資料編輯器中用來標示項目或資訊的文字。閱讀畫面的顯示及操作設定中的設定項目名稱。此文字亦用於 ZenOS 的其他位置。
@@ -7234,7 +7234,7 @@ msgstr "安全"
 #. Context: add{ title = _("That's a wrap"), icon = icon("zen_ui"), stat = year, stat_label = T(_("See you in %1"), data.year + 1), description = any(FINALE_QUIPS) } return pages, loader.owned
 #: reading_wrapped.lua:456
 msgid "See you in %1"
-msgstr "%1 見"
+msgstr "%1 年見"
 
 #. Type: action
 #. Context: 書籍及資料夾的操作選單中用來標示項目或資訊的文字。
@@ -7822,13 +7822,13 @@ msgstr "僅軟連字符"
 #. Context: _("Whatever you had planned that day, the book won."), _("Someone texted you that day. They're still waiting."), _("You said \"one more page\" exactly %1 times."),
 #: reading_wrapped.lua:159
 msgid "Someone texted you that day. They're still waiting."
-msgstr "那天有人傳了訊息給您，對方還在等。"
+msgstr "那天有人給您發了訊息，對方還在等。"
 
 #. Type: message
 #. Context: local ANNOTATION_QUIPS = { -- highlights and notes in the book { 5, { _("Picky. Only the good stuff made the cut."), _("Something in here stopped you cold. Good lines do that.") } }, { 25, { _("You came for the story and left with receip...
 #: reading_wrapped.lua:144
 msgid "Something in here stopped you cold. Good lines do that."
-msgstr "這裡面有些東西讓您瞬間愣住了。好的句子就是有這種魔力。"
+msgstr "書裡有些句子讓您當場愣住。好句子就是這樣。"
 
 #. Type: message
 #. Context: _("It wasn't a phase. It was %1% of your reading year."), _("Somewhere in here is a chapter you stayed up for. You know the one."), }
@@ -7840,7 +7840,7 @@ msgstr "這裡面一定有一章讓您熬夜讀完。您知道我說的是哪一
 #. Context: { 7, { _("You now have strong opinions about side characters."), _("You know these characters better than some of your relatives."), _("Your other books filed a missing person report.") } }, { math.huge, { _("You don't visit %1. You pay...
 #: reading_wrapped.lua:140
 msgid "Somewhere, an author is nervously typing faster."
-msgstr "某個地方，一位作者正緊張地加快打字速度。"
+msgstr "某處的某位作者，正緊張地加快打字。"
 
 #. Type: action
 #. Context: 書籍收藏集選單以及書籍及資料夾的操作選單中用來標示項目或資訊的文字。
@@ -8248,7 +8248,7 @@ msgstr "文字樣式"
 #. Context: local FINALE_QUIPS = { _("Thank you for reading with ZenOS. Here's to another year of good books."), _("Stories end, readers don't. Charge up, pick the next one, and we'll see you here next year."),
 #: reading_wrapped.lua:169
 msgid "Thank you for reading with ZenOS. Here's to another year of good books."
-msgstr "感謝您使用 ZenOS 閱讀。祝您在新的一年裡閱讀愉快！"
+msgstr "感謝您與 ZenOS 一起閱讀。敬下一年的好書！"
 
 #. Type: message
 #. Context: { 5000, { _("Thousands of pages. Your thumb deserves a medal."), _("A small library's worth of page turns.") } }, { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.hug...
@@ -8266,7 +8266,7 @@ msgstr "這都夠一本磚頭書了，還不止。"
 #. Context: { 5, { _("A quiet year. The books are patient."), _("Short and sweet. Every page still counts."), _("Warm-up lap. Next year we sprint.") } }, { 20, { _("A long weekend's worth of reading. Not bad at all."), _("That's a full binge-watch s...
 #: reading_wrapped.lua:76
 msgid "That's a full binge-watch session, but with better dialogue."
-msgstr "這相當於一次完整的追劇體驗，而且對話更精彩。"
+msgstr "這相當於一整輪追劇，只是台詞更精彩。"
 
 #. Type: message
 #. Context: { 20, { _("A long weekend's worth of reading. Not bad at all."), _("That's a full binge-watch session, but with better dialogue.") } }, { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead...
@@ -8278,13 +8278,13 @@ msgstr "翻了這麼多頁書，而不是沒完沒了地滑手機。"
 #. Context: { 100, { _("%2 full days of your life, spent entirely on purpose."), _("Your screen time report would be jealous.") } }, { 250, { _("You could have watched every Lord of the Rings extended cut… %3 times. You chose books."), _("That's a t...
 #: reading_wrapped.lua:79
 msgid "That's a transatlantic flight. %4 of them. Round trip."
-msgstr "相當於跨大西洋航班。%4 趟。還是往返。"
+msgstr "這等於飛越大西洋。%4 趟。還是來回。"
 
 #. Type: title
 #. Context: add{ title = _("That's a wrap"), icon = icon("zen_ui"), stat = year, stat_label = T(_("See you in %1"), data.year + 1), description = any(FINALE_QUIPS) }
 #: reading_wrapped.lua:455
 msgid "That's a wrap"
-msgstr "結束了。"
+msgstr "圓滿落幕"
 
 #. Type: message
 #. Context: _("You said \"one more page\" exactly %1 times."), _("That's not a reading session. That's a disappearance."), }
@@ -8470,7 +8470,7 @@ msgstr "這本書已經絕版了。"
 #. Context: { 25, { _("You came for the story and left with receipts."), _("Enough quotes to win any argument about this book.") } }, { 100, { _("You didn't read this book. You interviewed it."), _("This book left a mark. You returned the favor.") }...
 #: reading_wrapped.lua:146
 msgid "This book left a mark. You returned the favor."
-msgstr "這本書給您留下了印記。您也禮尚往來。"
+msgstr "這本書在您心上留下印記，您也在它身上留下不少。"
 
 #. Type: dialog
 #. Context: lines[#lines + 1] = "" lines[#lines + 1] = _("This cannot be undone.") UIManager:show(require("ui/widget/confirmbox"):new{
@@ -8578,7 +8578,7 @@ msgstr "今年"
 #. Context: { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house.") } }, { 5000, { _("Thousands of pages. Your thumb deserves a medal."), _("A small library's worth of page turns.") } }, { 10000, {...
 #: reading_wrapped.lua:87
 msgid "Thousands of pages. Your thumb deserves a medal."
-msgstr "幾千頁呢。您的大拇指應該得枚獎章。"
+msgstr "幾千頁。您的拇指值得一面獎牌。"
 
 #. Type: title
 #. Context: align = "center", title = T(_("Tile %1 of %2"), idx, 8), title_face = dialog.info_face,
@@ -8788,7 +8788,7 @@ msgstr "讀得最多的書"
 #. Context: local share = percent(genre.duration) add(with_covers({ title = _("Top genre"), icon = icon("tab_tags"), stat = genre.name, stat_label = T(_("%1 of reading time"), fmt_time(genre.duration)),
 #: reading_wrapped.lua:401
 msgid "Top genre"
-msgstr "頂級類型"
+msgstr "讀得最多的類型"
 
 #. Type: title
 #. Context: if series then add(with_covers({ title = _("Top series"), icon = icon("tab_series"), name = series.name, stat_label = T(_("%1 of reading time"), fmt_time(series.duration)),
@@ -8812,7 +8812,7 @@ msgstr "上/下"
 #. Context: stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil, description = T(pick(PAGE_QUIPS, data.pages),...
 #: reading_wrapped.lua:363
 msgid "Top: %1"
-msgstr "榜首：%1"
+msgstr "最厚一本：%1"
 
 #. Type: setting
 #. Context: 在裝置統計中，表示儲存總容量或已安裝的 RAM 容量。在每日閱讀統計中，表示當天閱讀時間及已讀頁數的合計。在閱讀畫面設定中，用於選擇總頁數以整本書或目前章節計算。
@@ -9400,7 +9400,7 @@ msgstr "壁紙"
 #. Context: local TIME_QUIPS = { -- hours; %1 hours, %2 full days, %3 trilogy runs, %4 round trips { 5, { _("A quiet year. The books are patient."), _("Short and sweet. Every page still counts."), _("Warm-up lap. Next year we sprint.") } }, { 20, {...
 #: reading_wrapped.lua:75
 msgid "Warm-up lap. Next year we sprint."
-msgstr "熱身圈。明年我們衝刺。"
+msgstr "這只是熱身，明年再衝刺。"
 
 #. Type: setting
 #. Context: 裝置排程及休眠畫面設定中的設定項目名稱。ZenOS 介面中用來標示項目或資訊的文字。
@@ -9460,7 +9460,7 @@ msgstr "%1，不管還發生了什麼，您都照讀不誤。"
 #. Context: local BEST_DAY_QUIPS = { -- %1 pages that day _("Whatever you had planned that day, the book won."), _("Someone texted you that day. They're still waiting."),
 #: reading_wrapped.lua:158
 msgid "Whatever you had planned that day, the book won."
-msgstr "無論您那天原本有什麼計劃，最終還是書贏了。"
+msgstr "那天不管原本有什麼計劃，最後都是書贏了。"
 
 #. Type: message
 #. Context: 首頁版面及小工具設定中向用戶顯示的提示訊息。
@@ -9640,7 +9640,7 @@ msgstr "昨天"
 #. Context: { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1. Flattering, honestly."), _("You and %1: it's practically a book club of two.") } },...
 #: reading_wrapped.lua:117
 msgid "You and %1: it's practically a book club of two."
-msgstr "您和%1：簡直就是兩個人的讀書俱樂部。"
+msgstr "您和 %1：簡直是兩人讀書會。"
 
 #. Type: message
 #. Context: { 101, { _("%1 books in one year. Do you… sleep?"), _("At this pace, publishers should be scared of you.") } }, { math.huge, { _("%1 books. We checked twice."), _("You are no longer reading books. You are consuming them.") } }, }
@@ -9658,13 +9658,13 @@ msgstr "您搶在日出之前看到了精彩的部分。"
 #. Context: { 5, { _("Picky. Only the good stuff made the cut."), _("Something in here stopped you cold. Good lines do that.") } }, { 25, { _("You came for the story and left with receipts."), _("Enough quotes to win any argument about this book.")...
 #: reading_wrapped.lua:145
 msgid "You came for the story and left with receipts."
-msgstr "您為故事而來，走時卻帶上了證據。"
+msgstr "您為故事而來，離開時手握鐵證。"
 
 #. Type: message
 #. Context: { 100, { _("%2 full days of your life, spent entirely on purpose."), _("Your screen time report would be jealous.") } }, { 250, { _("You could have watched every Lord of the Rings extended cut… %3 times. You chose books."), _("That's a t...
 #: reading_wrapped.lua:79
 msgid "You could have watched every Lord of the Rings extended cut… %3 times. You chose books."
-msgstr "您本來可以把《魔戒》加長版三部曲看上…%3 遍。但您選擇了書。"
+msgstr "您本可以把《魔戒》加長版三部曲看上……%3 遍。但您選擇了書。"
 
 #. Type: message
 #. Context: { 75, { _("%2% of your reading year. Should we tell %1?"), _("At this point you're less a reader, more a devoted fan.") } }, { math.huge, { _("%2% of your year had one author. Their name is %1."), _("You didn't read %1. You moved in.") }...
@@ -9676,7 +9676,7 @@ msgstr "您不是在讀 %1，而是搬進去住了。"
 #. Context: { 25, { _("You came for the story and left with receipts."), _("Enough quotes to win any argument about this book.") } }, { 100, { _("You didn't read this book. You interviewed it."), _("This book left a mark. You returned the favor.") }...
 #: reading_wrapped.lua:146
 msgid "You didn't read this book. You interviewed it."
-msgstr "您不是讀了這本書，您是採訪了這本書。"
+msgstr "您不是在讀這本書，是在採訪它。"
 
 #. Type: message
 #. Context: { 500, { _("%2 solid days of reading. Sleep is for people with fewer books."), _("At this point the library owes you a key.") } }, { math.huge, { _("%2 days, non-stop, nose in a book. Legendary."), _("You didn't read this year. You lived...
@@ -9688,13 +9688,13 @@ msgstr "今年您不是在讀書，而是住進了書裡。"
 #. Context: { 7, { _("You now have strong opinions about side characters."), _("You know these characters better than some of your relatives."), _("Your other books filed a missing person report.") } }, { math.huge, { _("You don't visit %1. You pay...
 #: reading_wrapped.lua:140
 msgid "You don't visit %1. You pay rent there."
-msgstr "您不是去%1參觀，而是在那裡交租金。"
+msgstr "您不只是造訪 %1，您根本在那裡交租。"
 
 #. Type: message
 #. Context: { 25, { _("A bit of everything, but %1 edged ahead."), _("You shop around. %1 still won.") } }, { 50, { _("You have a type. It's %1."), _("%1 kept calling. You kept answering.") } }, { 75, { _("%2% of your reading year was %1. The other...
 #: reading_wrapped.lua:131
 msgid "You have a type. It's %1."
-msgstr "你有一個類型。它是%1。"
+msgstr "您心有所屬，對象是 %1。"
 
 #. Type: dialog
 #. Context: 書籍元資料編輯器中對話框的內容。
@@ -9718,13 +9718,13 @@ msgstr "您對這些角色的了解，比對某些親戚還深。"
 #. Context: { 4, { _("You said you'd read something else in between. You did not."), _("Your other books waited politely. You didn't notice.") } }, { 7, { _("You now have strong opinions about side characters."), _("You know these characters better...
 #: reading_wrapped.lua:139
 msgid "You now have strong opinions about side characters."
-msgstr "您現在對配角有了強烈的看法。"
+msgstr "您現在對配角都有一套自己的見解了。"
 
 #. Type: message
 #. Context: _("Someone texted you that day. They're still waiting."), _("You said \"one more page\" exactly %1 times."), _("That's not a reading session. That's a disappearance."),
 #: reading_wrapped.lua:160
 msgid "You said \"one more page\" exactly %1 times."
-msgstr "您說了\"再看一頁\"整整 %1 次。"
+msgstr "您說「再看一頁就好」，剛好說了 %1 次。"
 
 #. Type: message
 #. Context: { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time has been warned.") } }, { 4, { _("You said you'd read something else in...
@@ -9736,7 +9736,7 @@ msgstr "您說過中間會讀點別的。結果並沒有。"
 #. Context: local GENRE_QUIPS = { -- percent of the year's reading time; %1 genre, %2 percent { 25, { _("A bit of everything, but %1 edged ahead."), _("You shop around. %1 still won.") } }, { 50, { _("You have a type. It's %1."), _("%1 kept calling....
 #: reading_wrapped.lua:130
 msgid "You shop around. %1 still won."
-msgstr "你貨比三家，最後還是贏了。 %1"
+msgstr "您貨比三家，最後還是 %1 勝出。"
 
 #. Type: message
 #. Context: local AUTHOR_QUIPS = { -- percent of the year's reading time; %1 author, %2 percent { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a...
@@ -9766,13 +9766,13 @@ msgstr "您正像解遊戲任務一樣，逐本攻略 %1 的舊作。"
 #. Context: local BANDS = { { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect....
 #: reading_wrapped.lua:177
 msgid "Your best reading happens when the world is off."
-msgstr "當世界安靜下來時，您才能享受最佳的閱讀時光。"
+msgstr "全世界關機時，就是您讀得最好的時候。"
 
 #. Type: message
 #. Context: { 50, { _("You have a type. It's %1."), _("%1 kept calling. You kept answering.") } }, { 75, { _("%2% of your reading year was %1. The other shelves are sulking."), _("Your comfort zone has a name. It's %1.") } }, { math.huge, { _("%2% o...
 #: reading_wrapped.lua:132
 msgid "Your comfort zone has a name. It's %1."
-msgstr "你的舒適圈有個名字，就是%1。"
+msgstr "您的舒適圈有個名字，叫 %1。"
 
 #. Type: message
 #. Context: { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 books. Who needs weekends?"), _("Your ereader called. It wants a raise.") } }, { 101, { _("%1 books in one ye...
@@ -9808,7 +9808,7 @@ msgstr "您的其他書都乖乖地等著呢，您沒注意到。"
 #. Context: { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead of doom-scrolled.") } }, { 100, { _("%2 full days of your life, spent entirely on purpose."), _("Your screen time report would be jealo...
 #: reading_wrapped.lua:78
 msgid "Your screen time report would be jealous."
-msgstr "您的螢幕使用時間報告會嫉妒的。"
+msgstr "連您的螢幕使用時間報告都要嫉妒了。"
 
 #. Type: message
 #. Context: { 13, { _("%1 books this year. Textbook consistency."), _("%1 books a year keeps the algorithm away.") } }, { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 b...

@@ -70,7 +70,7 @@ msgstr "%1 libros al año mantienen a raya al algoritmo."
 #. Context: { 51, { _("%1 books. Who needs weekends?"), _("Your ereader called. It wants a raise.") } }, { 101, { _("%1 books in one year. Do you… sleep?"), _("At this pace, publishers should be scared of you.") } }, { math.huge, { _("%1 books. We c...
 #: reading_wrapped.lua:98
 msgid "%1 books in one year. Do you… sleep?"
-msgstr "%1 libros en un año. ¿Tú... duermes?"
+msgstr "%1 libros en un año. ¿Y tú… duermes?"
 
 #. Type: format
 #. Context: add(with_covers({ icon = icon("bookshelf"), stat = data.books == 1 and _("1 book read") or T(_("%1 books read"), data.books), description = T(pick(BOOK_QUIPS, data.books), data.books) }, data.top_books))
@@ -94,7 +94,7 @@ msgstr "%1 libros este año. Constancia de manual."
 #. Context: { 101, { _("%1 books in one year. Do you… sleep?"), _("At this pace, publishers should be scared of you.") } }, { math.huge, { _("%1 books. We checked twice."), _("You are no longer reading books. You are consuming them.") } }, }
 #: reading_wrapped.lua:99
 msgid "%1 books. We checked twice."
-msgstr "%1 libros. Hemos tenido que comprobarlo dos veces."
+msgstr "%1 libros. Lo comprobamos dos veces."
 
 #. Type: message
 #. Context: { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 books. Who needs weekends?"), _("Your ereader called. It wants a raise.") } }, { 101, { _("%1 books in one ye...
@@ -172,13 +172,13 @@ msgstr "%1 resaltados y anotaciones"
 #. Context: { 20, { _("A long weekend's worth of reading. Not bad at all."), _("That's a full binge-watch session, but with better dialogue.") } }, { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead...
 #: reading_wrapped.lua:77
 msgid "%1 hours lost in other worlds. Worth every one."
-msgstr "%1 horas perdidas en otros mundos. Ha valido la pena cada una de ellas."
+msgstr "%1 horas perdidas en otros mundos. Y cada una valió la pena."
 
 #. Type: message
 #. Context: { 25, { _("A bit of everything, but %1 edged ahead."), _("You shop around. %1 still won.") } }, { 50, { _("You have a type. It's %1."), _("%1 kept calling. You kept answering.") } }, { 75, { _("%2% of your reading year was %1. The other...
 #: reading_wrapped.lua:131
 msgid "%1 kept calling. You kept answering."
-msgstr "%1 seguía llamando. Tú seguías contestando."
+msgstr "%1 no dejaba de llamar. Y tú no dejabas de contestar."
 
 #. Type: message
 #. Context: local AUTHOR_QUIPS = { -- percent of the year's reading time; %1 author, %2 percent { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a...
@@ -232,7 +232,7 @@ msgstr "%1 páginas"
 #. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
 #: reading_wrapped.lua:362
 msgid "%1 pages turned"
-msgstr "%1 páginas pasadas"
+msgstr "%1 páginas leídas"
 
 #. Type: format
 #. Context: add(with_covers({ title = _("Best month"), icon = icon("calendar"), stat = name, stat_label = T(_("%1 pages, %2"), month.pages, fmt_time(month.duration)), description = T(any(MONTH_QUIPS), name) }, function()
@@ -250,7 +250,7 @@ msgstr "%1 páginas. Hay quien corre maratones. Tú te los lees."
 #. Context: { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.huge, { _("%1 pages. The paper industry sends its regards."), _("%1 pages. Some people run marathons. You read them."...
 #: reading_wrapped.lua:89
 msgid "%1 pages. The paper industry sends its regards."
-msgstr "%1 páginas. La industria papelera envía sus saludos."
+msgstr "%1 páginas. La industria papelera te manda saludos."
 
 #. Type: message
 #. Context: Mensaje en el editor de metadatos de libros.
@@ -280,7 +280,7 @@ msgstr "%1 se ha llevado una buena parte de tu año."
 #. Context: _("Nobody saw you in %1. The books did."), _("%1 understood the assignment."), _("Whatever else happened in %1, you read through it."),
 #: reading_wrapped.lua:165
 msgid "%1 understood the assignment."
-msgstr "%1 ha cumplido con creces."
+msgstr "%1 se lució."
 
 #. Type: format
 #. Context: Texto que incorpora valores variables en el editor de metadatos de libros.
@@ -340,7 +340,7 @@ msgstr "%2 libros y ya no hay vuelta atrás."
 #. Context: { 10, { _("You're working through %1's backlist like it's a quest."), _("Their publisher should send you a card.") } }, { math.huge, { _("%2 books. You're not a reader of %1. You're an archive."), _("At this point %1 should name a charac...
 #: reading_wrapped.lua:126
 msgid "%2 books. You're not a reader of %1. You're an archive."
-msgstr "%2 libros. No eres lector de %1. Eres su archivo."
+msgstr "%2 libros. Ya no lees a %1: eres su archivo."
 
 #. Type: message
 #. Context: { 500, { _("%2 solid days of reading. Sleep is for people with fewer books."), _("At this point the library owes you a key.") } }, { math.huge, { _("%2 days, non-stop, nose in a book. Legendary."), _("You didn't read this year. You lived...
@@ -352,43 +352,43 @@ msgstr "%2 días con la nariz metida en un libro. Legendario."
 #. Context: { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead of doom-scrolled.") } }, { 100, { _("%2 full days of your life, spent entirely on purpose."), _("Your screen time report would be jealo...
 #: reading_wrapped.lua:78
 msgid "%2 full days of your life, spent entirely on purpose."
-msgstr "%2 días completos de tu vida dedicados a la lectura. Y tan a gusto."
+msgstr "%2 días enteros de tu vida, invertidos a conciencia."
 
 #. Type: message
 #. Context: { 250, { _("You could have watched every Lord of the Rings extended cut… %3 times. You chose books."), _("That's a transatlantic flight. %4 of them. Round trip.") } }, { 500, { _("%2 solid days of reading. Sleep is for people with fewer...
 #: reading_wrapped.lua:80
 msgid "%2 solid days of reading. Sleep is for people with fewer books."
-msgstr "%2 días enteros de lectura. Dormir es cosa de quienes tienen pocos libros."
+msgstr "%2 días enteros de lectura. Dormir es para quien tiene menos libros."
 
 #. Type: message
 #. Context: { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1. Flattering, honestly."), _("You and %1: it's practically a book club of two.") } },...
 #: reading_wrapped.lua:117
 msgid "%2% of your reading year belonged to %1. Flattering, honestly."
-msgstr "%2% de tu año lector ha sido para %1. Todo un halago, la verdad."
+msgstr "El %2% de tu año lector fue para %1. Todo un halago, la verdad."
 
 #. Type: message
 #. Context: { 50, { _("You have a type. It's %1."), _("%1 kept calling. You kept answering.") } }, { 75, { _("%2% of your reading year was %1. The other shelves are sulking."), _("Your comfort zone has a name. It's %1.") } }, { math.huge, { _("%2% o...
 #: reading_wrapped.lua:132
 msgid "%2% of your reading year was %1. The other shelves are sulking."
-msgstr "%2% de tu año de lectura fue %1. Los otros estantes están de mal humor."
+msgstr "El %2% de tu año lector fue %1. Los demás estantes están ofendidos."
 
 #. Type: message
 #. Context: { 50, { _("%2% of your reading year belonged to %1. Flattering, honestly."), _("You and %1: it's practically a book club of two.") } }, { 75, { _("%2% of your reading year. Should we tell %1?"), _("At this point you're less a reader, mor...
 #: reading_wrapped.lua:118
 msgid "%2% of your reading year. Should we tell %1?"
-msgstr "El %2% de tu tiempo de lectura este año. ¿Se lo contamos a %1?"
+msgstr "El %2% de tu año lector. ¿Se lo contamos a %1?"
 
 #. Type: message
 #. Context: { 75, { _("%2% of your reading year. Should we tell %1?"), _("At this point you're less a reader, more a devoted fan.") } }, { math.huge, { _("%2% of your year had one author. Their name is %1."), _("You didn't read %1. You moved in.") }...
 #: reading_wrapped.lua:119
 msgid "%2% of your year had one author. Their name is %1."
-msgstr "El %2% de tu año ha girado en torno a un solo autor. Se llama %1."
+msgstr "El %2% de tu año fue de un solo autor. Se llama %1."
 
 #. Type: message
 #. Context: { 75, { _("%2% of your reading year was %1. The other shelves are sulking."), _("Your comfort zone has a name. It's %1.") } }, { math.huge, { _("%2% of your year was %1. That's not a genre. That's a lifestyle."), _("Other genres exist. Y...
 #: reading_wrapped.lua:133
 msgid "%2% of your year was %1. That's not a genre. That's a lifestyle."
-msgstr "%2% de tu año fue %1. Eso no es un género. Eso es un estilo de vida."
+msgstr "El %2% de tu año fue %1. Eso no es un género. Es un estilo de vida."
 
 #. Type: status
 #. Context: Mensaje de estado en la biblioteca de libros.
@@ -520,7 +520,7 @@ msgstr "1 mes"
 #. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
 #: reading_wrapped.lua:362
 msgid "1 page turned"
-msgstr "1 página pasada"
+msgstr "1 página leída"
 
 #. Type: subtitle
 #. Context: Subtítulo en los grupos de la biblioteca por autores, series y etiquetas.
@@ -604,7 +604,7 @@ msgstr "= hora iniciada"
 #. Context: local GENRE_QUIPS = { -- percent of the year's reading time; %1 genre, %2 percent { 25, { _("A bit of everything, but %1 edged ahead."), _("You shop around. %1 still won.") } }, { 50, { _("You have a type. It's %1."), _("%1 kept calling....
 #: reading_wrapped.lua:130
 msgid "A bit of everything, but %1 edged ahead."
-msgstr "Un poco de todo, pero %1 se impuso por un estrecho margen."
+msgstr "Un poco de todo, pero %1 se adelantó por poco."
 
 #. Type: message
 #. Context: Mensaje en los menús y diálogos de la carpeta de libros archivados.
@@ -634,7 +634,7 @@ msgstr "Ya existe un archivo con este nombre."
 #. Context: { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect."), _("You beat the sunrise to the good part.") } }, { 9, 11, _("Morning reader"), "sun", { _("A fresh mind and a fresh chapter. Nice combo."), _("The day can wait. The...
 #: reading_wrapped.lua:179
 msgid "A fresh mind and a fresh chapter. Nice combo."
-msgstr "Una mente despejada y un nuevo capítulo. Una combinación estupenda."
+msgstr "Mente despejada y capítulo nuevo. Buena combinación."
 
 #. Type: message
 #. Context: if st.overall and st.overall > 0 then out[#out + 1] = T(_("A full charge lasts %1 at %2 on average."), days(100 * 3600 / st.overall), rate(st.overall))
@@ -652,7 +652,7 @@ msgstr "Es necesario reiniciar completamente el dispositivo."
 #. Context: { 2, { _("One book. Chosen carefully, loved completely."), _("Quality over quantity. Very dignified.") } }, { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A strong stack.") } }, { 13, { _("...
 #: reading_wrapped.lua:94
 msgid "A handful of good ones. Your to-be-read pile trembles a little."
-msgstr "Buenos libros. Tu pila de pendientes empieza a temblar."
+msgstr "Un puñado de buenos libros. Tu pila de pendientes tiembla un poco."
 
 #. Type: message
 #. Context: Mensaje en las pantallas de instalación de ZenPM.
@@ -718,7 +718,7 @@ msgstr "Pocos libros, pero buenos."
 #. Context: local PAGE_QUIPS = { -- %1 pages { 500, { _("A solid start. Every page is a small win."), _("Pages add up. So does the habit.") } }, { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house...
 #: reading_wrapped.lua:85
 msgid "A solid start. Every page is a small win."
-msgstr "Un buen comienzo. Cada página cuenta como una pequeña victoria."
+msgstr "Un buen comienzo. Cada página es una pequeña victoria."
 
 #. Type: setting
 #. Context: Nombre de un ajuste en el menú principal de ajustes de Zen.
@@ -946,7 +946,7 @@ msgstr "Todas las palabras"
 #. Context: } local ALL_DAY = { label = _("All-day reader"), icon = "timer", range = _("spread across the day"), quips = { _("Any time is reading time. Any place is a library."), _("No schedule. Just books, whenever.") } }
 #: reading_wrapped.lua:185
 msgid "All-day reader"
-msgstr "Lector de todo el día"
+msgstr "Lector a todas horas"
 
 #. Type: setting
 #. Context: Nombre de un ajuste en los ajustes de apariencia y funcionamiento de la biblioteca.
@@ -1162,7 +1162,7 @@ msgstr "A este ritmo, las editoriales deberían tenerte miedo."
 #. Context: { 10, { _("You're working through %1's backlist like it's a quest."), _("Their publisher should send you a card.") } }, { math.huge, { _("%2 books. You're not a reader of %1. You're an archive."), _("At this point %1 should name a charac...
 #: reading_wrapped.lua:126
 msgid "At this point %1 should name a character after you."
-msgstr "En este punto %1 debería nombrar un personaje en tu honor."
+msgstr "A estas alturas, %1 debería ponerle tu nombre a un personaje."
 
 #. Type: message
 #. Context: { 250, { _("You could have watched every Lord of the Rings extended cut… %3 times. You chose books."), _("That's a transatlantic flight. %4 of them. Round trip.") } }, { 500, { _("%2 solid days of reading. Sleep is for people with fewer...
@@ -1180,7 +1180,7 @@ msgstr "A estas alturas, ya eres coautor."
 #. Context: { 50, { _("%2% of your reading year belonged to %1. Flattering, honestly."), _("You and %1: it's practically a book club of two.") } }, { 75, { _("%2% of your reading year. Should we tell %1?"), _("At this point you're less a reader, mor...
 #: reading_wrapped.lua:118
 msgid "At this point you're less a reader, more a devoted fan."
-msgstr "A estas alturas, más que leer, eres un auténtico fan."
+msgstr "A estas alturas, más que lector, eres fan incondicional."
 
 #. Type: label
 #. Context: Etiqueta en los diálogos de conexión Wi-Fi de los dispositivos Kobo.
@@ -1708,7 +1708,7 @@ msgstr "Búsqueda en Calibre"
 #. Context: local PROLIFIC_QUIPS = { -- books by one author; %1 author, %2 books { 3, { _("Two by %1. Once is curiosity. Twice is a pattern."), _("Came back for seconds. Fair.") } }, { 5, { _("Starting a collection, are we?"), _("%2 books in. You're...
 #: reading_wrapped.lua:123
 msgid "Came back for seconds. Fair."
-msgstr "Has vuelto a por más. Normal."
+msgstr "Volviste por más. Lógico."
 
 #. Type: button
 #. Context: Texto de un botón en el editor de metadatos de libros. Etiqueta en la interfaz de ZenOS. Texto de un botón en la biblioteca de libros. También se usa en otras partes de ZenOS.
@@ -1792,7 +1792,7 @@ msgstr "Capítulos"
 #. Context: { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect."), _("You beat...
 #: reading_wrapped.lua:178
 msgid "Chapters before coffee. Respect."
-msgstr "Capítulos antes del café. Respeto."
+msgstr "Capítulos antes del café. Mis respetos."
 
 #. Type: setting
 #. Context: Nombre de un ajuste en el menú de estadísticas de la batería.
@@ -2956,7 +2956,7 @@ msgstr "Atenuar libros finalizados"
 #. Context: { 14, 17, _("Afternoon reader"), "sun", { _("Golden light, golden hours."), _("The afternoon slump never stood a chance.") } }, { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings hav...
 #: reading_wrapped.lua:182
 msgid "Dinner, then a chapter. Or three."
-msgstr "Cena, y luego un capítulo. O tres."
+msgstr "Primero la cena, luego un capítulo. O tres."
 
 #. Type: setting
 #. Context: table.insert(items, { text = _("Disable Bluetooth HID passthrough"), help_text = _("Undo the changes to this Kindle's system files that let Bluetooth remotes and controllers work."),
@@ -3250,7 +3250,7 @@ msgstr "Resumen de lectura"
 #. Context: { 500, { _("A solid start. Every page is a small win."), _("Pages add up. So does the habit.") } }, { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house.") } }, { 5000, { _("Thousands o...
 #: reading_wrapped.lua:86
 msgid "Enough pages to prop open every door in the house."
-msgstr "Suficientes páginas para mantener abiertas todas las puertas de la casa."
+msgstr "Páginas de sobra para calzar todas las puertas de la casa."
 
 #. Type: message
 #. Context: { 5, { _("Picky. Only the good stuff made the cut."), _("Something in here stopped you cold. Good lines do that.") } }, { 25, { _("You came for the story and left with receipts."), _("Enough quotes to win any argument about this book.")...
@@ -3328,13 +3328,13 @@ msgstr "Tiempo estimado hasta la carga completa"
 #. Context: { 60, { _("%1 days without a miss. A certain green owl would be proud.") } }, { math.huge, { _("It's no longer a streak. It's a personality trait."), _("Even your charger took more days off than you.") } }, }
 #: reading_wrapped.lua:154
 msgid "Even your charger took more days off than you."
-msgstr "Incluso tu cargador se tomó más días libres que tú."
+msgstr "Hasta tu cargador se tomó más días libres que tú."
 
 #. Type: label
 #. Context: { 14, 17, _("Afternoon reader"), "sun", { _("Golden light, golden hours."), _("The afternoon slump never stood a chance.") } }, { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings hav...
 #: reading_wrapped.lua:182
 msgid "Evening reader"
-msgstr "Lector vespertino"
+msgstr "Lector del anochecer"
 
 #. Type: message
 #. Context: _("Stories end, readers don't. Charge up, pick the next one, and we'll see you here next year."), _("Every page you turned this year was time well spent. Same time next year?"), }
@@ -3568,7 +3568,7 @@ msgstr "Finalizados en %1"
 #. Context: _("The end. Now what are you supposed to do with your evenings?"), _("Finished. Did you read the acknowledgments, though? Be honest."), }
 #: reading_wrapped.lua:105
 msgid "Finished. Did you read the acknowledgments, though? Be honest."
-msgstr "Finalizado. Pero ¿te has leído los agradecimientos? Sé sincero."
+msgstr "Terminado. Pero ¿leíste los agradecimientos? Di la verdad."
 
 #. Type: setting
 #. Context: Nombre de un ajuste en los ajustes de información sobre ZenOS y el dispositivo.
@@ -4300,7 +4300,7 @@ msgstr "Dirección IP"
 #. Context: _("The other books know. They've made their peace."), _("It wasn't a phase. It was %1% of your reading year."), _("Somewhere in here is a chapter you stayed up for. You know the one."),
 #: reading_wrapped.lua:110
 msgid "It wasn't a phase. It was %1% of your reading year."
-msgstr "No ha sido una fase pasajera. Ha sido el %1% de tu año lector."
+msgstr "No fue una fase. Fue el %1% de tu año lector."
 
 #. Type: message
 #. Context: { 60, { _("%1 days without a miss. A certain green owl would be proud.") } }, { math.huge, { _("It's no longer a streak. It's a personality trait."), _("Even your charger took more days off than you.") } }, }
@@ -4324,7 +4324,7 @@ msgstr "Elementos por fila"
 #. Context: local SERIES_QUIPS = { -- books from the series this year; %1 series { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time ha...
 #: reading_wrapped.lua:137
 msgid "Just the one. That's what everyone says before book five."
-msgstr "Solo uno. Eso es lo que todo el mundo dice antes del quinto libro."
+msgstr "Solo uno. Eso dice todo el mundo antes del quinto libro."
 
 #. Type: setting
 #. Context: Nombre de un ajuste en los ajustes de distribución y widgets de la página de inicio.
@@ -4726,7 +4726,7 @@ msgstr "La hora del almuerzo es una hora de lectura disfrazada."
 #. Context: { 9, 11, _("Morning reader"), "sun", { _("A fresh mind and a fresh chapter. Nice combo."), _("The day can wait. The book cannot.") } }, { 12, 13, _("Lunch-break reader"), "sun", { _("Sandwich in one hand, plot twist in the other."), _("L...
 #: reading_wrapped.lua:180
 msgid "Lunch-break reader"
-msgstr "Lector de la hora de comer"
+msgstr "Lector de mediodía"
 
 #. Type: setting
 #. Context: Nombre de un ajuste en los ajustes de acciones programadas del dispositivo y de la pantalla de suspensión.
@@ -5494,7 +5494,7 @@ msgstr "No hay ningún paquete ZenPM disponible para este dispositivo."
 #. Context: local MONTH_QUIPS = { _("Nobody saw you in %1. The books did."), _("%1 understood the assignment."),
 #: reading_wrapped.lua:164
 msgid "Nobody saw you in %1. The books did."
-msgstr "Nadie te ha visto en %1. Los libros, sí."
+msgstr "Nadie te vio en %1. Los libros, sí."
 
 #. Type: setting
 #. Context: Nombre de un ajuste en los ajustes de estadísticas de lectura. Nombre de un ajuste en los ajustes de distribución y widgets de la página de inicio.
@@ -5638,7 +5638,7 @@ msgstr "Al actualizar Inicio"
 #. Context: local SERIES_QUIPS = { -- books from the series this year; %1 series { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time ha...
 #: reading_wrapped.lua:137
 msgid "One book in. The rest of the series is already watching you."
-msgstr "Un libro leído. El resto de la saga ya te está vigilando."
+msgstr "Un libro leído. El resto de la serie ya te está vigilando."
 
 #. Type: message
 #. Context: local BOOK_QUIPS = { -- %1 books { 2, { _("One book. Chosen carefully, loved completely."), _("Quality over quantity. Very dignified.") } }, { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A...
@@ -5656,7 +5656,7 @@ msgstr "Uno menos. Tu tiempo libre ya está avisado."
 #. Context: { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings have excellent taste.") } }, { 21, 23, _("Bedtime reader"), "moon_outline", { _("One more chapter turns into midnight. Every time."...
 #: reading_wrapped.lua:183
 msgid "One more chapter turns into midnight. Every time."
-msgstr "Un capítulo más y se te vuelven a hacer las tantas. Como siempre."
+msgstr "«Un capítulo más» y ya es medianoche. Siempre."
 
 #. Type: label
 #. Context: Etiqueta en el editor de metadatos de libros.
@@ -5854,7 +5854,7 @@ msgstr "Otros libros"
 #. Context: { 75, { _("%2% of your reading year was %1. The other shelves are sulking."), _("Your comfort zone has a name. It's %1.") } }, { math.huge, { _("%2% of your year was %1. That's not a genre. That's a lifestyle."), _("Other genres exist. Y...
 #: reading_wrapped.lua:133
 msgid "Other genres exist. You remain unconvinced."
-msgstr "Existen otros géneros. Sigues sin estar convencido."
+msgstr "Existen otros géneros. No terminan de convencerte."
 
 #. Type: setting
 #. Context: Nombre de un ajuste en los ajustes de estadísticas de lectura.
@@ -7018,7 +7018,7 @@ msgstr "Salvia"
 #. Context: { 9, 11, _("Morning reader"), "sun", { _("A fresh mind and a fresh chapter. Nice combo."), _("The day can wait. The book cannot.") } }, { 12, 13, _("Lunch-break reader"), "sun", { _("Sandwich in one hand, plot twist in the other."), _("L...
 #: reading_wrapped.lua:180
 msgid "Sandwich in one hand, plot twist in the other."
-msgstr "Un bocadillo en una mano y un giro inesperado en la otra."
+msgstr "Sándwich en una mano, giro argumental en la otra."
 
 #. Type: setting
 #. Context: Nombre de un ajuste en los ajustes de acciones programadas del dispositivo y de la pantalla de suspensión. Etiqueta en el editor de metadatos de libros. Nombre de un ajuste en los ajustes de apariencia y funcionamiento de la pantalla de lectura. También se usa en otras partes de ZenOS.
@@ -7450,7 +7450,7 @@ msgstr "Corta"
 #. Context: local TIME_QUIPS = { -- hours; %1 hours, %2 full days, %3 trilogy runs, %4 round trips { 5, { _("A quiet year. The books are patient."), _("Short and sweet. Every page still counts."), _("Warm-up lap. Next year we sprint.") } }, { 20, {...
 #: reading_wrapped.lua:75
 msgid "Short and sweet. Every page still counts."
-msgstr "Breve y conciso. Cada página sigue contando."
+msgstr "Lo bueno, si breve, dos veces bueno. Cada página cuenta."
 
 #. Type: label
 #. Context: local ok, gettext = pcall(require, "gettext") return ok and gettext("Short stories") or "Short stories" end
@@ -7828,25 +7828,25 @@ msgstr "Sólo guiones de no separación"
 #. Context: _("Whatever you had planned that day, the book won."), _("Someone texted you that day. They're still waiting."), _("You said \"one more page\" exactly %1 times."),
 #: reading_wrapped.lua:159
 msgid "Someone texted you that day. They're still waiting."
-msgstr "Alguien te escribió ese día. Y todavía espera que contestes."
+msgstr "Alguien te escribió ese día. Todavía espera respuesta."
 
 #. Type: message
 #. Context: local ANNOTATION_QUIPS = { -- highlights and notes in the book { 5, { _("Picky. Only the good stuff made the cut."), _("Something in here stopped you cold. Good lines do that.") } }, { 25, { _("You came for the story and left with receip...
 #: reading_wrapped.lua:144
 msgid "Something in here stopped you cold. Good lines do that."
-msgstr "Algo de aquí te ha hecho detenerte. Las buenas frases tienen ese poder."
+msgstr "Algo aquí te dejó sin aliento. Es lo que tienen las buenas frases."
 
 #. Type: message
 #. Context: _("It wasn't a phase. It was %1% of your reading year."), _("Somewhere in here is a chapter you stayed up for. You know the one."), }
 #: reading_wrapped.lua:111
 msgid "Somewhere in here is a chapter you stayed up for. You know the one."
-msgstr "En algún lugar de este libro hay un capítulo por el que te quedaste despierto. Ya sabes cuál."
+msgstr "En este libro hay un capítulo que te quitó el sueño. Ya sabes cuál."
 
 #. Type: message
 #. Context: { 7, { _("You now have strong opinions about side characters."), _("You know these characters better than some of your relatives."), _("Your other books filed a missing person report.") } }, { math.huge, { _("You don't visit %1. You pay...
 #: reading_wrapped.lua:140
 msgid "Somewhere, an author is nervously typing faster."
-msgstr "En algún lugar, un autor está tecleando nerviosamente más rápido."
+msgstr "En algún lugar, un autor teclea más rápido, nervioso."
 
 #. Type: action
 #. Context: Etiqueta en el menú de colecciones de libros. Etiqueta en el menú contextual de libros y carpetas.
@@ -7936,7 +7936,7 @@ msgstr "Etiqueta específica"
 #. Context: } local ALL_DAY = { label = _("All-day reader"), icon = "timer", range = _("spread across the day"), quips = { _("Any time is reading time. Any place is a library."), _("No schedule. Just books, whenever.") } }
 #: reading_wrapped.lua:185
 msgid "spread across the day"
-msgstr "extendido a lo largo del día"
+msgstr "repartido a lo largo del día"
 
 #. Type: label
 #. Context: local LAYOUTS = { playstation = layout(GAMEPAD, { _("Cross"), _("Circle"), _("Triangle"), _("Square"), "L1", "R1", "L2", "R2", "Share", "Options", "PS", "L3", "R3" }),
@@ -7972,7 +7972,7 @@ msgstr "Empieza a leer un libro para que aparezca en este espacio."
 #. Context: { 3, { _("Two by %1. Once is curiosity. Twice is a pattern."), _("Came back for seconds. Fair.") } }, { 5, { _("Starting a collection, are we?"), _("%2 books in. You're committed now.") } }, { 10, { _("You're working through %1's backlis...
 #: reading_wrapped.lua:124
 msgid "Starting a collection, are we?"
-msgstr "¿Estamos empezando una colección?"
+msgstr "Empezando una colección, ¿eh?"
 
 #. Type: setting
 #. Context: Nombre de un ajuste en los ajustes de estadísticas de lectura. Nombre de un ajuste en los ajustes de distribución y widgets de la página de inicio.
@@ -8266,7 +8266,7 @@ msgstr "Una estantería de libros leídos, no solo acumulados."
 #. Context: { 500, { _("A solid start. Every page is a small win."), _("Pages add up. So does the habit.") } }, { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house.") } }, { 5000, { _("Thousands o...
 #: reading_wrapped.lua:86
 msgid "That's a doorstopper and then some."
-msgstr "Menudo tocho de libro."
+msgstr "Eso ya es un ladrillo, y de los gordos."
 
 #. Type: message
 #. Context: { 5, { _("A quiet year. The books are patient."), _("Short and sweet. Every page still counts."), _("Warm-up lap. Next year we sprint.") } }, { 20, { _("A long weekend's worth of reading. Not bad at all."), _("That's a full binge-watch s...
@@ -8278,7 +8278,7 @@ msgstr "Una maratón de series, pero con mejores diálogos."
 #. Context: { 20, { _("A long weekend's worth of reading. Not bad at all."), _("That's a full binge-watch session, but with better dialogue.") } }, { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead...
 #: reading_wrapped.lua:77
 msgid "That's a lot of pages turned instead of doom-scrolled."
-msgstr "Has pasado un montón de páginas en lugar de perder el tiempo haciendo scroll sin parar."
+msgstr "Un montón de páginas pasadas en vez de scroll infinito."
 
 #. Type: message
 #. Context: { 100, { _("%2 full days of your life, spent entirely on purpose."), _("Your screen time report would be jealous.") } }, { 250, { _("You could have watched every Lord of the Rings extended cut… %3 times. You chose books."), _("That's a t...
@@ -8302,13 +8302,13 @@ msgstr "Eso no es una sesión de lectura. Es desaparecer del mapa."
 #. Context: { 7, { _("You now have strong opinions about side characters."), _("You know these characters better than some of your relatives."), _("Your other books filed a missing person report.") } }, { math.huge, { _("You don't visit %1. You pay...
 #: reading_wrapped.lua:140
 msgid "That's not a series anymore. That's a second address."
-msgstr "Esto ya no es una saga. Es tu segunda residencia."
+msgstr "Esto ya no es una serie. Es tu segunda residencia."
 
 #. Type: message
 #. Context: { 100, { _("You didn't read this book. You interviewed it."), _("This book left a mark. You returned the favor.") } }, { math.huge, { _("Quicker to highlight the parts you didn't like."), _("That's not highlighting. That's redecorating."...
 #: reading_wrapped.lua:147
 msgid "That's not highlighting. That's redecorating."
-msgstr "Eso no es subrayar. Es redecorar."
+msgstr "Eso no es resaltar. Es redecorar."
 
 #. Type: message
 #. Context: { 12, 13, _("Lunch-break reader"), "sun", { _("Sandwich in one hand, plot twist in the other."), _("Lunch is a reading hour wearing a disguise.") } }, { 14, 17, _("Afternoon reader"), "sun", { _("Golden light, golden hours."), _("The aft...
@@ -8344,7 +8344,7 @@ msgstr "El menú de lectura predeterminado de KOReader se encuentra en el icono 
 #. Context: _("Fresh off the last page. The book hangover is real."), _("The end. Now what are you supposed to do with your evenings?"), _("Finished. Did you read the acknowledgments, though? Be honest."),
 #: reading_wrapped.lua:104
 msgid "The end. Now what are you supposed to do with your evenings?"
-msgstr "Se acabó. ¿Y ahora qué vas a hacer con tus tardes?"
+msgstr "Se acabó. ¿Y ahora qué haces con tus noches?"
 
 #. Type: message
 #. Context: Mensaje en el editor de metadatos de libros.
@@ -8398,7 +8398,7 @@ msgstr "El lugar para todos tus libros %1"
 #. Context: { 7, { _("You now have strong opinions about side characters."), _("You know these characters better than some of your relatives."), _("Your other books filed a missing person report.") } }, { math.huge, { _("You don't visit %1. You pay...
 #: reading_wrapped.lua:140
 msgid "The real world called. It went to voicemail."
-msgstr "El mundo real ha llamado. Y le ha saltado el buzón de voz."
+msgstr "El mundo real llamó. Le saltó el buzón de voz."
 
 #. Type: message
 #. Context: if type(failure) == "number" then return T(_("The update server is unavailable (HTTP %1)."), failure) .. "\n" .. _("Try again later.") end
@@ -8410,7 +8410,7 @@ msgstr "El servidor de actualización no está disponible (HTTP %1)."
 #. Context: { 5, { _("Starting a collection, are we?"), _("%2 books in. You're committed now.") } }, { 10, { _("You're working through %1's backlist like it's a quest."), _("Their publisher should send you a card.") } }, { math.huge, { _("%2 books....
 #: reading_wrapped.lua:125
 msgid "Their publisher should send you a card."
-msgstr "Su editorial debería enviarte una tarjeta."
+msgstr "Su editorial debería mandarte una tarjeta de Navidad."
 
 #. Type: title
 #. Context: Título en los ajustes de apariencia y funcionamiento de la pantalla de lectura.
@@ -8920,7 +8920,7 @@ msgstr "Activando Wi-Fi…"
 #. Context: local PROLIFIC_QUIPS = { -- books by one author; %1 author, %2 books { 3, { _("Two by %1. Once is curiosity. Twice is a pattern."), _("Came back for seconds. Fair.") } }, { 5, { _("Starting a collection, are we?"), _("%2 books in. You're...
 #: reading_wrapped.lua:123
 msgid "Two by %1. Once is curiosity. Twice is a pattern."
-msgstr "Dos de %1. Una vez es curiosidad. Dos veces es un patrón."
+msgstr "Dos de %1. Uno es curiosidad. Dos, ya es costumbre."
 
 #. Type: label
 #. Context: presets = { values = columns and { 1, 2, 3 } or { 1, 2 }, toggle = { _("Page"), _("Continuous"), _("Two column") } }, selected = conf.view_mode == 1 and 2 or columns and conf.visible_pages == 2 and 3 or 1,
@@ -9406,7 +9406,7 @@ msgstr "Usar fondo de pantalla"
 #. Context: local TIME_QUIPS = { -- hours; %1 hours, %2 full days, %3 trilogy runs, %4 round trips { 5, { _("A quiet year. The books are patient."), _("Short and sweet. Every page still counts."), _("Warm-up lap. Next year we sprint.") } }, { 20, {...
 #: reading_wrapped.lua:75
 msgid "Warm-up lap. Next year we sprint."
-msgstr "Este año, vuelta de calentamiento. El año que viene pisamos el acelerador."
+msgstr "Vuelta de calentamiento. El año que viene, a toda máquina."
 
 #. Type: setting
 #. Context: Nombre de un ajuste en los ajustes de acciones programadas del dispositivo y de la pantalla de suspensión. Etiqueta en la interfaz de ZenOS.
@@ -9646,13 +9646,13 @@ msgstr "ayer"
 #. Context: { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1. Flattering, honestly."), _("You and %1: it's practically a book club of two.") } },...
 #: reading_wrapped.lua:117
 msgid "You and %1: it's practically a book club of two."
-msgstr "Lo tuyo con %1: ya parece un club de lectura de dos."
+msgstr "Tú y %1: prácticamente un club de lectura de dos."
 
 #. Type: message
 #. Context: { 101, { _("%1 books in one year. Do you… sleep?"), _("At this pace, publishers should be scared of you.") } }, { math.huge, { _("%1 books. We checked twice."), _("You are no longer reading books. You are consuming them.") } }, }
 #: reading_wrapped.lua:99
 msgid "You are no longer reading books. You are consuming them."
-msgstr "Ya no lees libros. Los consumes."
+msgstr "Ya no lees libros. Los devoras."
 
 #. Type: message
 #. Context: { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect."), _("You beat...
@@ -9676,7 +9676,7 @@ msgstr "Podrías haber visto todas las versiones extendidas de El Señor de los 
 #. Context: { 75, { _("%2% of your reading year. Should we tell %1?"), _("At this point you're less a reader, more a devoted fan.") } }, { math.huge, { _("%2% of your year had one author. Their name is %1."), _("You didn't read %1. You moved in.") }...
 #: reading_wrapped.lua:119
 msgid "You didn't read %1. You moved in."
-msgstr "No has leído a %1. Te has mudado a vivir allí."
+msgstr "No leíste a %1. Te mudaste a su casa."
 
 #. Type: message
 #. Context: { 25, { _("You came for the story and left with receipts."), _("Enough quotes to win any argument about this book.") } }, { 100, { _("You didn't read this book. You interviewed it."), _("This book left a mark. You returned the favor.") }...
@@ -9694,13 +9694,13 @@ msgstr "Este año no has leído libros. Has vivido en ellos."
 #. Context: { 7, { _("You now have strong opinions about side characters."), _("You know these characters better than some of your relatives."), _("Your other books filed a missing person report.") } }, { math.huge, { _("You don't visit %1. You pay...
 #: reading_wrapped.lua:140
 msgid "You don't visit %1. You pay rent there."
-msgstr "No visitas %1. Pagas el alquiler allí."
+msgstr "No vas de visita a %1. Ya pagas alquiler allí."
 
 #. Type: message
 #. Context: { 25, { _("A bit of everything, but %1 edged ahead."), _("You shop around. %1 still won.") } }, { 50, { _("You have a type. It's %1."), _("%1 kept calling. You kept answering.") } }, { 75, { _("%2% of your reading year was %1. The other...
 #: reading_wrapped.lua:131
 msgid "You have a type. It's %1."
-msgstr "Tienes un tipo. Es %1."
+msgstr "Lo tuyo es %1, está claro."
 
 #. Type: dialog
 #. Context: Texto de un diálogo en el editor de metadatos de libros.
@@ -9736,25 +9736,25 @@ msgstr "Has dicho “una página más” exactamente %1 veces."
 #. Context: { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time has been warned.") } }, { 4, { _("You said you'd read something else in...
 #: reading_wrapped.lua:138
 msgid "You said you'd read something else in between. You did not."
-msgstr "Dijiste que leerías otra cosa entre medias. Y no lo hiciste."
+msgstr "Dijiste que leerías otra cosa entre libro y libro. Spoiler: no."
 
 #. Type: message
 #. Context: local GENRE_QUIPS = { -- percent of the year's reading time; %1 genre, %2 percent { 25, { _("A bit of everything, but %1 edged ahead."), _("You shop around. %1 still won.") } }, { 50, { _("You have a type. It's %1."), _("%1 kept calling....
 #: reading_wrapped.lua:130
 msgid "You shop around. %1 still won."
-msgstr "Compara precios. %1 ganó."
+msgstr "Probaste de todo. Aun así, ganó %1."
 
 #. Type: message
 #. Context: local AUTHOR_QUIPS = { -- percent of the year's reading time; %1 author, %2 percent { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a...
 #: reading_wrapped.lua:115
 msgid "You two had a nice thing going."
-msgstr "Vosotros dos teníais una relación muy bonita."
+msgstr "Ahí hubo buena química."
 
 #. Type: message
 #. Context: local TOP_BOOK_QUIPS = { -- %1 percent of the year's reading time _("You two were inseparable. People talked."), _("The other books know. They've made their peace."),
 #: reading_wrapped.lua:108
 msgid "You two were inseparable. People talked."
-msgstr "Habéis sido inseparables. Se ha hablado mucho de ello."
+msgstr "Inseparables. La gente ya hablaba."
 
 #. Type: title
 #. Context: Título en la guía de configuración.
@@ -9772,7 +9772,7 @@ msgstr "Te estás leyendo toda la obra de %1 como si fuera una misión."
 #. Context: local BANDS = { { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect....
 #: reading_wrapped.lua:177
 msgid "Your best reading happens when the world is off."
-msgstr "Cuando desconectas del mundo, es cuando mejor lees."
+msgstr "Lees mejor cuando el mundo se apaga."
 
 #. Type: message
 #. Context: { 50, { _("You have a type. It's %1."), _("%1 kept calling. You kept answering.") } }, { 75, { _("%2% of your reading year was %1. The other shelves are sulking."), _("Your comfort zone has a name. It's %1.") } }, { math.huge, { _("%2% o...
@@ -9784,7 +9784,7 @@ msgstr "Tu zona de confort tiene un nombre. Es %1."
 #. Context: { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 books. Who needs weekends?"), _("Your ereader called. It wants a raise.") } }, { 101, { _("%1 books in one ye...
 #: reading_wrapped.lua:97
 msgid "Your ereader called. It wants a raise."
-msgstr "Tu lector electrónico ha llamado. Quiere un aumento de sueldo."
+msgstr "Tu lector electrónico llamó. Pide un aumento."
 
 #. Type: message
 #. Context: { 14, 17, _("Afternoon reader"), "sun", { _("Golden light, golden hours."), _("The afternoon slump never stood a chance.") } }, { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings hav...
@@ -9796,7 +9796,7 @@ msgstr "Tus tardes tienen muy buen gusto."
 #. Context: { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings have excellent taste.") } }, { 21, 23, _("Bedtime reader"), "moon_outline", { _("One more chapter turns into midnight. Every time."...
 #: reading_wrapped.lua:183
 msgid "Your nightlight has seen things."
-msgstr "Tu luz nocturna ha visto de todo..."
+msgstr "Tu lámpara de noche ha visto de todo."
 
 #. Type: message
 #. Context: { 4, { _("You said you'd read something else in between. You did not."), _("Your other books waited politely. You didn't notice.") } }, { 7, { _("You now have strong opinions about side characters."), _("You know these characters better...
@@ -9808,13 +9808,13 @@ msgstr "Tus otros libros han denunciado tu desaparición."
 #. Context: { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time has been warned.") } }, { 4, { _("You said you'd read something else in...
 #: reading_wrapped.lua:138
 msgid "Your other books waited politely. You didn't notice."
-msgstr "Tus otros libros han esperado pacientemente, pero ni te has dado cuenta."
+msgstr "Tus otros libros esperaron con educación. Ni lo notaste."
 
 #. Type: message
 #. Context: { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead of doom-scrolled.") } }, { 100, { _("%2 full days of your life, spent entirely on purpose."), _("Your screen time report would be jealo...
 #: reading_wrapped.lua:78
 msgid "Your screen time report would be jealous."
-msgstr "Hasta tu informe de tiempo de pantalla tendría envidia."
+msgstr "Tu tiempo de pantalla se moriría de envidia."
 
 #. Type: message
 #. Context: { 13, { _("%1 books this year. Textbook consistency."), _("%1 books a year keeps the algorithm away.") } }, { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 b...
