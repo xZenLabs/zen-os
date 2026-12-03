@@ -22,7 +22,7 @@ local LAYOUTS = {
     playstation_raw = layout(304, { _("Square"), _("Cross"), _("Circle"), _("Triangle"),
         "L1", "R1", "L2", "R2", "Share", "Options", "L3", "R3", "PS", _("Touchpad") }),
     xbox = layout(GAMEPAD, { "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "View", "Menu", "Xbox", "LS", "RS" }),
-    switch_raw = layout(288, { "B", "A", "Y", "X", "L", "R", "ZL", "ZR", _("Minus"), _("Plus"),
+    switch_raw = layout(304, { "B", "A", "Y", "X", "L", "R", "ZL", "ZR", _("Minus"), _("Plus"),
         _("Left stick"), _("Right stick"), "Home", "Capture" }),
 }
 
@@ -33,7 +33,7 @@ function M.layout(sysfs, has_key)
         return has_key(306) and "playstation_raw" or "playstation" -- BTN_C: only a plain count reaches it
     elseif vendor == "045E" and has_key(318) then -- Xbox; older firmware counts ten buttons up instead
         return "xbox"
-    elseif vendor == "057E" and product == "2009" and has_key(288) then -- Switch Pro
+    elseif vendor == "057E" and product == "2009" and has_key(306) then -- Switch Pro, counted up as above
         return "switch_raw"
     end
 end

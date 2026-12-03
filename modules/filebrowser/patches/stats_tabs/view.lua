@@ -15,6 +15,7 @@ local InputContainer = require("ui/widget/container/inputcontainer")
 local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
 local Accent = require("common/ui/accent")
+local Background = require("common/ui/background")
 local ZenTabBar = require("common/ui/zen_tab_bar")
 local Data = require("modules/filebrowser/patches/stats_tabs/data")
 local datetime = require("datetime")
@@ -204,6 +205,7 @@ function StatsTabsView:tabs(bb)
         cell_height = self:p(TAB_H),
         font_size = math.max(12, math.floor(28 * self.k / (Screen:scaleBySize(1000) / 1000) + 0.5)),
     }
+    if self.wallpaper then Background.clearWhiteBackgrounds(bar) end
     bar:paintTo(bb, self:p(32), self:p(TAB_Y))
     for i, cell in ipairs(bar.cells or {}) do
         local d = cell.dimen
@@ -646,10 +648,15 @@ end
 function StatsTabsView:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
     self.hits = {}
-    bb:paintRect(x, y, self.dimen.w, self.dimen.h, Blitbuffer.COLOR_WHITE)
+    local path = Background.library_path()
+    self.wallpaper = path ~= ""
+        and Background.paintScreenRegion(bb, x, y, x, y, self.dimen.w, self.dimen.h, path)
+    if not self.wallpaper then
+        bb:paintRect(x, y, self.dimen.w, self.dimen.h, Blitbuffer.COLOR_WHITE)
+    end
     -- paint in grid coordinates (0, 0) into a buffer of the page's own size
     local buf = Blitbuffer.new(self.pw, self.ph, bb:getType())
-    buf:fill(Blitbuffer.COLOR_WHITE)
+    buf:blitFrom(bb, 0, 0, x + self.ox, y, self.pw, self.ph) -- wallpaper or white
     local ok, err = pcall(function()
         self:tabs(buf)
         if not self.S then

@@ -316,8 +316,11 @@ describe("HID button mappings", function()
         assert.are.same({ "Button 306" }, names(306)) -- older firmware: another order, left unnamed
 
         product = "057E:2009" -- Switch Pro
-        modalias = "input:b0005v057Ep2009e0001-e0,1,3,4,k120,121,122,123,124,125,126,127,128,129,12A,12B,12C,12D,ra0,1,3,4,10,11,mlsfw"
-        assert.are.same({ "B", "X", "ZR", "Plus", "Capture" }, names(288, 291, 295, 297, 301))
+        config.hid_keys[address] = { { code = 305, reader = { page_jmp = 1 } } } -- mapped before the pad had names
+        modalias = "input:b0005v057Ep2009e0001-e0,1,3,4,k130,131,132,133,134,135,136,137,138,139,13A,13B,13C,13D,13E,13F,ra0,1,3,4,10,11,mlsfw"
+        assert.are.same({ "B", "A", "Y", "X", "ZR", "Plus", "Capture", "Button 318" },
+            names(304, 305, 306, 307, 311, 313, 317, 318))
+        assert.are.equal("switch_raw", config.hid_keys[address][1].layout)
         product = "2DC8:6100" -- a pad nobody has described
         assert.are.same({ "Button 288", "D-pad down" }, names(288, 545))
     end)

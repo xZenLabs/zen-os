@@ -81,7 +81,11 @@ function M.refresh()
     local bindings, lists = store(), {}
     if evdev() then
         for _i, path in ipairs(paths) do
-            lists[#lists + 1] = bindings[addresses[path][1]] or bindings[addresses[path][2]]
+            local pad = addresses[path]
+            local list = bindings[pad[1]] or bindings[pad[2]]
+            lists[#lists + 1] = list
+            -- A mapping made before the pad was known takes its names too.
+            for _j, binding in ipairs(pad.layout and list or {}) do binding.layout = pad.layout end
         end
     else -- no device to tell apart: every mapping applies, in a stable order
         local known = {}
@@ -120,10 +124,7 @@ end
 function M.add(address, code)
     local _found, layout = M.connected(address)
     for _i, binding in ipairs(M.list(address)) do
-        if binding.code == code then
-            binding.layout = layout or binding.layout
-            return binding
-        end
+        if binding.code == code then return binding end
     end
     return { code = code, layout = layout }
 end
