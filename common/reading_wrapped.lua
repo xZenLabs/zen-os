@@ -126,6 +126,13 @@ local PROLIFIC_QUIPS = { -- books by one author; %1 author, %2 books
     { math.huge, { _("%2 books. You're not a reader of %1. You're an archive."), _("At this point %1 should name a character after you.") } },
 }
 
+local GENRE_QUIPS = { -- percent of the year's reading time; %1 genre, %2 percent
+    { 25, { _("A bit of everything, but %1 edged ahead."), _("You shop around. %1 still won.") } },
+    { 50, { _("You have a type. It's %1."), _("%1 kept calling. You kept answering.") } },
+    { 75, { _("%2% of your reading year was %1. The other shelves are sulking."), _("Your comfort zone has a name. It's %1.") } },
+    { math.huge, { _("%2% of your year was %1. That's not a genre. That's a lifestyle."), _("Other genres exist. You remain unconvinced.") } },
+}
+
 local SERIES_QUIPS = { -- books from the series this year; %1 series
     { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time has been warned.") } },
     { 4, { _("You said you'd read something else in between. You did not."), _("Your other books waited politely. You didn't notice.") } },
@@ -275,10 +282,11 @@ local function books_by(data, match)
     return books
 end
 
-local function author_books(data, name)
+-- Books whose newline-separated field ("authors", "keywords") lists the name.
+local function books_listing(data, field, name)
     return books_by(data, function(book)
-        for author in (book.authors or ""):gmatch("[^\n]+") do
-            if author:match("^%s*(.-)%s*$") == name then return true end
+        for entry in (book[field] or ""):gmatch("[^\n]+") do
+            if entry:match("^%s*(.-)%s*$") == name then return true end
         end
     end)
 end
@@ -367,7 +375,7 @@ function M.buildPages(data, counts)
         local share = percent(author.duration)
         add(with_covers({ title = _("Favorite author"), icon = icon("tab_authors"), stat = author.name,
             stat_label = T(_("%1 of reading time"), fmt_time(author.duration)),
-            description = T(pick(AUTHOR_QUIPS, share), author.name, share) }, author_books(data, author.name)))
+            description = T(pick(AUTHOR_QUIPS, share), author.name, share) }, books_listing(data, "authors", author.name)))
     end
     local prolific
     for _i, group in ipairs(data.authors) do
@@ -376,7 +384,7 @@ function M.buildPages(data, counts)
     if prolific and prolific ~= author then
         add(with_covers({ title = _("Most books by one author"), icon = icon("library_shelves"), stat = prolific.name,
             stat_label = T(_("%1 books this year"), prolific.books),
-            description = T(pick(PROLIFIC_QUIPS, prolific.books), prolific.name, prolific.books) }, author_books(data, prolific.name)))
+            description = T(pick(PROLIFIC_QUIPS, prolific.books), prolific.name, prolific.books) }, books_listing(data, "authors", prolific.name)))
     end
 
     local series = data.series[1]
@@ -385,6 +393,14 @@ function M.buildPages(data, counts)
             stat_label = T(_("%1 of reading time"), fmt_time(series.duration)),
             description = T(pick(SERIES_QUIPS, series.books), series.name) },
             books_by(data, function(book) return series_name(book.series) == series.name end)))
+    end
+
+    local genre = data.genres[1]
+    if genre then
+        local share = percent(genre.duration)
+        add(with_covers({ title = _("Top genre"), icon = icon("tab_tags"), stat = genre.name,
+            stat_label = T(_("%1 of reading time"), fmt_time(genre.duration)),
+            description = T(pick(GENRE_QUIPS, share), genre.name, share) }, books_listing(data, "keywords", genre.name)))
     end
 
     local noted = data.most_annotated

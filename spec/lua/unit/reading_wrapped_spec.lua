@@ -18,9 +18,12 @@ describe("Reading Wrapped", function()
         return {
             year = 2026, pages = 4200, duration = 12000, books = 4,
             top_books = {
-                { id = 1, title = "Dune", authors = "Frank Herbert", series = "Dune #1", annotations = 5, duration = 6000, pages = 900 },
-                { id = 2, title = "Emma", authors = "Jane Austen", series = "N/A", annotations = 0, duration = 3000, pages = 1200 },
-                { id = 3, title = "Dune Messiah", authors = "Frank Herbert", series = "Dune #2", annotations = 0, duration = 1200, pages = 300 },
+                { id = 1, title = "Dune", authors = "Frank Herbert", series = "Dune #1", annotations = 5, duration = 6000, pages = 900,
+                    keywords = "Science Fiction\nClassics" },
+                { id = 2, title = "Emma", authors = "Jane Austen", series = "N/A", annotations = 0, duration = 3000, pages = 1200,
+                    keywords = "Classics\nRomance" },
+                { id = 3, title = "Dune Messiah", authors = "Frank Herbert", series = "Dune #2", annotations = 0, duration = 1200, pages = 300,
+                    keywords = "Science Fiction\n Classics" },
                 { id = 4, title = "Persuasion", authors = "Jane Austen", series = "N/A", annotations = 0, duration = 900, pages = 200 },
             },
             authors = {
@@ -28,6 +31,11 @@ describe("Reading Wrapped", function()
                 { name = "Jane Austen", duration = 3900, books = 3 },
             },
             series = { { name = "Dune", duration = 7200, books = 2 } },
+            genres = {
+                { name = "Classics", duration = 10200, books = 3 },
+                { name = "Science Fiction", duration = 7200, books = 2 },
+                { name = "Romance", duration = 3000, books = 1 },
+            },
             most_annotated = { id = 1, title = "Dune", authors = "N/A", annotations = 5 },
             days = {}, longest_streak = 5, streak_end = "2026-03-14", reading_days = 30,
             best_day = { date = "2026-03-14", duration = 7200, pages = 120 },
@@ -155,19 +163,19 @@ describe("Reading Wrapped", function()
         -- A count is its own headline and has no heading.
         assert.are.same({
             "Reading Wrapped", false, "Recently finished", false, false, "Top book",
-            "Favorite author", "Most books by one author", "Top series", "Most highlighted", false,
+            "Favorite author", "Most books by one author", "Top series", "Top genre", "Most highlighted", false,
             "Biggest day", "Best month", "Reading rhythm", "That's a wrap",
         }, column(pages, "title"))
         assert.are.same({
             "2026", "4 books read", false, "200m spent reading", "4200 pages turned", false, "Frank Herbert",
-            "Jane Austen", false, false, "5-day streak", "120m", "März", "Bedtime reader", "2026",
+            "Jane Austen", false, "Classics", false, "5-day streak", "120m", "März", "Bedtime reader", "2026",
         }, column(pages, "stat"))
         -- Books and series are named, a book with its authors; Recently finished names the
         -- newest finished book.
-        assert.are.same({ false, false, "Emma", false, false, "Dune", false, false, "Dune", "Dune",
+        assert.are.same({ false, false, "Emma", false, false, "Dune", false, false, "Dune", false, "Dune",
             false, false, false, false, false }, column(pages, "name"))
         assert.are.same({ false, false, "Jane Austen, A. Nother", false, false, "Frank Herbert", false, false, false,
-            false, false, false, false, false, false }, column(pages, "byline"))
+            false, false, false, false, false, false, false }, column(pages, "byline"))
         -- Up to three books per slide, single covers where one book is the subject.
         assert.are.same({ "/books/dune.epub", "/books/emma.epub", "/books/messiah.epub" }, cover_paths_of(pages[2]))
         assert.are.same({ "/books/emma.epub", "/books/dune.epub" }, cover_paths_of(pages[3]))
@@ -179,21 +187,25 @@ describe("Reading Wrapped", function()
         assert.are.same({ "/books/emma.epub" }, cover_paths_of(pages[8]))
         assert.are.equal("3 books this year", pages[8].stat_label)
         assert.are.same({ "/books/dune.epub", "/books/messiah.epub" }, cover_paths_of(pages[9]))
-        assert.are.equal("5 highlights and notes", pages[10].stat_label)
-        assert.are.same({ "/books/dune.epub" }, cover_paths_of(pages[10]))
-        assert.is_nil(pages[11].stat_label)
-        assert.are.equal("Mar 14, 120 pages", pages[12].stat_label)
-        assert.are.equal("1500 pages, 666m", pages[13].stat_label)
-        assert.are.equal("21:00 – 23:59", pages[14].stat_label)
-        assert.are.equal("See you in 2027", pages[15].stat_label)
+        -- The genre's three most read books, as a coverflow.
+        assert.are.equal("170m of reading time", pages[10].stat_label)
+        assert.are.same(cover_paths_of(pages[2]), cover_paths_of(pages[10]))
+        assert.is_nil(pages[10].layout)
+        assert.are.equal("5 highlights and notes", pages[11].stat_label)
+        assert.are.same({ "/books/dune.epub" }, cover_paths_of(pages[11]))
+        assert.is_nil(pages[12].stat_label)
+        assert.are.equal("Mar 14, 120 pages", pages[13].stat_label)
+        assert.are.equal("1500 pages, 666m", pages[14].stat_label)
+        assert.are.equal("21:00 – 23:59", pages[15].stat_label)
+        assert.are.equal("See you in 2027", pages[16].stat_label)
         -- The streak, day, month and rhythm slides show this year's books read in that
         -- span: the five days to Mar 14, that day, March, and the year's 21:00-23:59.
-        for index = 11, 14 do
+        for index = 12, 15 do
             assert.are.same({ "/books/dune.epub", "/books/emma.epub" }, cover_paths_of(pages[index]))
         end
         assert.are.same({ { 310, 315 }, { 314, 315 }, { 301, 401 }, { 101, 101, 21, 23 } }, period_queries)
         assert.is_nil(pages[1].covers)
-        assert.is_nil(pages[15].covers)
+        assert.is_nil(pages[16].covers)
         -- One blitbuffer per distinct path, shared across slides.
         assert.are.equal(3, #owned)
         for index, page in ipairs(pages) do
@@ -213,7 +225,7 @@ describe("Reading Wrapped", function()
 
     it("skips empty slides, merges the author slides and drops icons-only pages gracefully", function()
         data.authors = { { name = "Jane Austen", duration = 9000, books = 3 } }
-        data.series, data.most_annotated, data.longest_streak, data.hours = {}, nil, 1, {}
+        data.series, data.genres, data.most_annotated, data.longest_streak, data.hours = {}, {}, nil, 1, {}
         cover_paths = {}
         local pages, owned = Wrapped.buildPages(data, nil)
         assert.are.same({
@@ -234,9 +246,12 @@ describe("Reading Wrapped", function()
         end
         local first = descriptions(function() return 1 end)
         assert.are.equal("60% of your reading year. Should we tell Frank Herbert?", first[7])
-        assert.are.equal("5 days in a row. Your book started expecting you.", first[11])
+        assert.are.equal("85% of your year was Classics. That's not a genre. That's a lifestyle.", first[10])
+        assert.are.equal("5 days in a row. Your book started expecting you.", first[12])
         local last = descriptions(function(n) return n end)
         assert.are.equal("3 books in. You're committed now.", last[8])
+        data.genres[1] = { name = "Science Fiction", duration = 4000, books = 2 }
+        assert.are.equal("Science Fiction kept calling. You kept answering.", descriptions(function(n) return n end)[10])
         data.duration, data.books, data.pages = 151 * 3600, 30, 12345
         first = descriptions(function() return 1 end)
         assert.are.equal("30 books. Who needs weekends?", first[2])
@@ -313,7 +328,7 @@ describe("Reading Wrapped", function()
         assert.is_true(Wrapped.maybeAutoShow(p))
         assert.are.equal("2026", p.config._meta.wrapped_shown_for)
         assert.are.equal(1, saves_at_show)
-        assert.are.equal(15, #shown.pages)
+        assert.are.equal(16, #shown.pages)
         visit(shown.pages)
         assert.are.equal(3, #shown.covers_owned)
         shown = nil

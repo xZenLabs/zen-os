@@ -695,4 +695,28 @@ function M.findPathByTitleAuthors(title, authors)
     return found
 end
 
+-- Sets book.keywords, newline-separated, on statistics books: matched on the exact title
+-- and authors like findPathByTitleAuthors, in one scan that also covers deleted files.
+function M.addKeywords(books)
+    if not bimOk then return end
+    BookInfoManager:openDbConnection()
+    local ok, err = pcall(function()
+        local result = BookInfoManager.db_conn:exec([[
+            SELECT title, COALESCE(authors, ''), keywords FROM bookinfo
+            WHERE in_progress = 0 AND title IS NOT NULL
+              AND keywords IS NOT NULL AND keywords != ''
+        ]])
+        if not result then return end
+        local by_book = {}
+        for index = 1, #result[1] do
+            by_book[result[1][index] .. "\0" .. result[2][index]] = result[3][index]
+        end
+        for _i, book in ipairs(books) do
+            local keywords = by_book[book.title .. "\0" .. (book.authors == "N/A" and "" or book.authors)]
+            book.keywords = keywords and (keywords:gsub(",", "\n"))
+        end
+    end)
+    if not ok then logger.warn("keyword lookup error:", err) end
+end
+
 return M

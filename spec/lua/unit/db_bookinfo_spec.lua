@@ -348,6 +348,29 @@ describe("book info grouping cache", function()
         }, prepared_queries[1].binds)
     end)
 
+    it("adds keywords to statistics books by exact title and authors in one scan", function()
+        local scans = {}
+        package.loaded["bookinfomanager"].db_conn.exec = function(_self, sql)
+            scans[#scans + 1] = sql
+            return {
+                { "Dune", "Emma", "Emma" }, { "Frank Herbert", "", "Jane Austen" },
+                { "Science Fiction, Classics", "Anonymous", "Romance\nClassics" },
+            }
+        end
+        local books = {
+            { title = "Dune", authors = "Frank Herbert" }, { title = "Emma", authors = "N/A" },
+            { title = "Emma", authors = "Jane Austen" }, { title = "Gone", authors = "N/A" },
+        }
+
+        DbBookInfo.addKeywords(books)
+
+        assert.are.equal(1, #scans)
+        assert.is_truthy(scans[1]:find("keywords != ''", 1, true))
+        assert.are.same({ "Science Fiction\n Classics", "Anonymous", "Romance\nClassics" },
+            { books[1].keywords, books[2].keywords, books[3].keywords })
+        assert.is_nil(books[4].keywords)
+    end)
+
     it("bounds cached directories on constrained devices", function()
         limit_group_cache = true
         for index = 1, 5 do

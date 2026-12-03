@@ -707,10 +707,10 @@ local function trim(text)
     return (tostring(text or ""):match("^%s*(.-)%s*$"))
 end
 
--- { name, duration, books } groups sorted by time. book.authors is newline-separated;
--- book.series is stored as "Name #index", both "N/A" when unknown.
+-- { name, duration, books } groups sorted by time. book.authors and book.keywords are
+-- newline-separated; book.series is stored as "Name #index"; "N/A" when unknown.
 local function wrapped_groups(books)
-    local authors, series, by_author, by_series = {}, {}, {}, {}
+    local authors, series, genres, by_author, by_series, by_genre = {}, {}, {}, {}, {}, {}
     local function add(list, map, name, book)
         if name == "" or name == "N/A" then return end
         local group = map[name]
@@ -723,6 +723,7 @@ local function wrapped_groups(books)
     for _i, book in ipairs(books) do
         for author in (book.authors or ""):gmatch("[^\n]+") do add(authors, by_author, trim(author), book) end
         add(series, by_series, trim((book.series or ""):gsub("%s+#%S+$", "")), book)
+        for genre in (book.keywords or ""):gmatch("[^\n]+") do add(genres, by_genre, trim(genre), book) end
     end
     local function by_time(a, b)
         if a.duration ~= b.duration then return a.duration > b.duration end
@@ -730,7 +731,8 @@ local function wrapped_groups(books)
     end
     table.sort(authors, by_time)
     table.sort(series, by_time)
-    return authors, series
+    table.sort(genres, by_time)
+    return authors, series, genres
 end
 
 -- Fills days, best day/month, streak and its last date from the daily rows (ascending dates).
@@ -773,7 +775,7 @@ function StatsDB.queryWrapped()
     local data = {
         year = tonumber(os.date("%Y", os.time() - starts.shift)),
         pages = 0, duration = 0, books = 0,
-        top_books = {}, authors = {}, series = {}, days = {}, hours = {},
+        top_books = {}, authors = {}, series = {}, genres = {}, days = {}, hours = {},
         longest_streak = 0, reading_days = 0,
     }
     local conn, err = DBConn.open(DBConn.getStatsDbPath())
@@ -804,7 +806,9 @@ function StatsDB.queryWrapped()
             end
         end
         data.books = #data.top_books
-        data.authors, data.series = wrapped_groups(data.top_books)
+        -- Genres are the CoverBrowser cache's keywords; statistics has none.
+        pcall(function() require("common/db_bookinfo").addKeywords(data.top_books) end)
+        data.authors, data.series, data.genres = wrapped_groups(data.top_books)
         wrapped_days(conn:exec(string.format(SQL_WRAPPED_DAYS, starts.shift, starts.start_year)), data)
         local hours = conn:exec(string.format(SQL_WRAPPED_HOURS, starts.start_year))
         for i = 1, hours and hours[1] and #hours[1] or 0 do

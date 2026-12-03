@@ -242,6 +242,10 @@ describe("statistics database", function()
             end
         end
 
+        ZenSpec.replace("common/db_bookinfo", { addKeywords = function(books)
+            books[1].keywords, books[2].keywords = "Science Fiction\n Classics", "Classics"
+        end })
+
         local data = StatsDB.queryWrapped()
 
         local jan1 = original_time({ year = 2026, month = 1, day = 1, hour = 0, min = 0, sec = 0 })
@@ -255,6 +259,9 @@ describe("statistics database", function()
             { data.authors[1].name, data.authors[2].name, data.authors[3].name })
         assert.are.same({ 7200, 1 }, { data.authors[1].duration, data.authors[1].books })
         assert.are.same({ { name = "Dune", duration = 7200, books = 1 } }, data.series)
+        assert.are.same({
+            { name = "Classics", duration = 9000, books = 2 }, { name = "Science Fiction", duration = 7200, books = 1 },
+        }, data.genres)
         assert.are.same({ 4, 2, "2026-01-04" }, { data.reading_days, data.longest_streak, data.streak_end })
         assert.are.equal("2026-02-01", data.best_day.date)
         assert.are.equal("2026-02-01", data.best_pages_day.date)
