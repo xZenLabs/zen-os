@@ -340,7 +340,7 @@ msgstr "%2 zile întregi din viața ta, petrecute complet intenționat."
 #. Context: { 250, { _("You could have watched every Lord of the Rings extended cut… %3 times. You chose books."), _("That's a transatlantic flight. %4 of them. Round trip.") } }, { 500, { _("%2 solid days of reading. Sleep is for people with fewer...
 #: reading_wrapped.lua:80
 msgid "%2 solid days of reading. Sleep is for people with fewer books."
-msgstr "%2 zile întregi de citit. Somnul este pentru oamenii cu mai puține cărți."
+msgstr "Zile întregi petrecute citind: %2. Somnul este pentru oamenii cu mai puține cărți."
 
 #. Type: message
 #. Context: { 30, { _("Wow, you really must like their writing."), _("%1 took a solid slice of your year.") } }, { 50, { _("%2% of your reading year belonged to %1. Flattering, honestly."), _("You and %1: it's practically a book club of two.") } },...
