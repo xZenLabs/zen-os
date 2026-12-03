@@ -68,8 +68,8 @@ describe("HID button mappings", function()
     end)
 
     it("reads a d-pad's hat axes as direction buttons", function()
-        local function hat(code, value)
-            local ev = { type = 3, code = code, value = value }
+        local function hat(code, value, ms)
+            local ev = { type = 3, code = code, value = value, time = ms and { sec = 7, usec = ms * 1000 } }
             hook(nil, ev)
             return { ev.type, ev.code, ev.value }
         end
@@ -81,6 +81,18 @@ describe("HID button mappings", function()
         assert.are.same({ 1, 544, 1 }, hat(17, -1)) -- up while right is held
         assert.are.same({ 1, 547, 0 }, hat(16, 0))
         assert.are.same({ 1, 544, 0 }, hat(17, 0))
+
+        -- A Switch Pro flickers a held direction to rest and back: one press, until it stays at rest.
+        assert.are.same({ 1, 547, 1 }, hat(16, 1, 0))
+        assert.are.same({ 1, 547, 0 }, hat(16, 0, 15))
+        assert.are.same({ 1, 0, 1 }, hat(16, 1, 30))
+        assert.are.same({ 1, 0, 0 }, hat(16, 0, 45))
+        assert.are.same({ 1, 0, 1 }, hat(16, 1, 120))
+        assert.are.same({ 1, 0, 0 }, hat(16, 0, 135))
+        assert.are.same({ 1, 546, 1 }, hat(16, -1, 150)) -- another direction is a press of its own
+        assert.are.same({ 1, 546, 0 }, hat(16, 0, 165))
+        assert.are.same({ 1, 546, 1 }, hat(16, -1, 300)) -- as is the same one after a real pause
+        assert.are.same({ 1, 546, 0 }, hat(16, 0, 315))
 
         local captured
         Keys.capture(function(code) captured = code end)
