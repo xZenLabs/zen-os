@@ -4000,43 +4000,43 @@ msgstr "關閉時隱藏"
 #. Context: 閱讀畫面的顯示及操作設定中的設定項目名稱。
 #: annotation_viewer.lua:37 dict_quick_lookup.lua:203 highlight_menu.lua:186 highlight_menu.lua:265 reader_settings.lua:1454
 msgid "Highlight"
-msgstr "強調"
+msgstr "劃線"
 
 #. Type: setting
 #. Context: 閱讀畫面的顯示及操作設定中的設定項目名稱。
 #: highlight_menu.lua:264 reader_settings.lua:1449
 msgid "Highlight / Lookup"
-msgstr "醒目標示 / 查詢"
+msgstr "劃線 / 查詢"
 
 #. Type: setting
 #. Context: 閱讀畫面的顯示及操作設定中的設定項目名稱。
 #: reader_settings.lua:268
 msgid "Highlight color: %1"
-msgstr "高亮顏色：%1"
+msgstr "劃線顏色：%1"
 
 #. Type: title
 #. Context: require("common/ui/zen_arrange_list").show{ title = _("Highlight menu"), plugin = plugin, item_table = sort_items, callback = function()
 #: reader_settings.lua:173
 msgid "Highlight menu"
-msgstr "突出顯示選單"
+msgstr "劃線選單"
 
 #. Type: title
 #. Context: input = require("ui/widget/inputdialog"):new{ title = (field == "text" and _("Highlighted text") or _("Note text")) .. " · " .. (mode == "include" and _("Include") or _("Exclude")), input = rule.text,
 #: annotation_viewer.lua:675 annotation_viewer.lua:725
 msgid "Highlighted text"
-msgstr "高亮文字"
+msgstr "劃線文字"
 
 #. Type: title
 #. Context: Reader tab controls, defaults, profiles, and themes.
 #: dispatch_action.lua:522 annotation_viewer.lua:33 page_browser_tabs.lua:48
 msgid "Highlights"
-msgstr "精彩片段"
+msgstr "劃線"
 
 #. Type: setting
 #. Context: 讀完書籍後的畫面設定中的設定項目名稱。
 #: end_book_settings.lua:7
 msgid "Highlights and notes"
-msgstr "亮點和註釋"
+msgstr "標註和筆記"
 
 #. Type: setting
 #. Context: 導覽列設定中的設定項目名稱。導覽分頁及快速設定按鈕中用來標示項目或資訊的文字。初始設定導覽中可供選擇的選項。此文字亦用於 ZenOS 的其他位置。
@@ -5368,7 +5368,7 @@ msgstr "無描述。"
 #. Context: 閱讀畫面中向用戶顯示的提示訊息。
 #: end_book_data.lua:300
 msgid "No highlights in this book."
-msgstr "這本書沒有標註重點。"
+msgstr "這本書沒有標註。"
 
 #. Type: message
 #. Context: function M.no_connection_text() return _("No internet connection.") .. "\n" .. _("Connect to a Wi-Fi network and try again.") end
@@ -7630,7 +7630,7 @@ msgstr "顯示其他項目"
 #. Context: make_other_items_item("highlight_lookup", _("Show other KOReader and plugin highlight menu options behind the More button.")), {
 #: reader_settings.lua:193
 msgid "Show other KOReader and plugin highlight menu options behind the More button."
-msgstr "在「更多」按鈕後面顯示其他 KOReader 和插件高亮選單選項。"
+msgstr "在「更多」按鈕後面顯示其他 KOReader 和插件劃線選單選項。"
 
 #. Type: message
 #. Context: 閱讀畫面的顯示及操作設定中向用戶顯示的提示訊息。
@@ -9850,7 +9850,7 @@ msgstr "禪宗書終"
 #. Context: 閱讀畫面的顯示及操作設定中的設定項目名稱。
 #: reader_settings.lua:1452
 msgid "Zen highlight menu"
-msgstr "禪 醒目標示選單"
+msgstr "禪劃線選單"
 
 #. Type: setting
 #. Context: 裝置排程及休眠畫面設定以及介面外觀設定中的設定項目名稱。

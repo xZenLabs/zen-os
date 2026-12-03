@@ -4006,7 +4006,7 @@ msgstr "劃線"
 #. Context: 閱讀畫面的顯示與操作設定中的設定項目名稱。
 #: highlight_menu.lua:264 reader_settings.lua:1449
 msgid "Highlight / Lookup"
-msgstr "醒目標示 / 查詢"
+msgstr "劃線 / 查詢"
 
 #. Type: setting
 #. Context: 閱讀畫面的顯示與操作設定中的設定項目名稱。
@@ -4018,13 +4018,13 @@ msgstr "劃線顏色：%1"
 #. Context: require("common/ui/zen_arrange_list").show{ title = _("Highlight menu"), plugin = plugin, item_table = sort_items, callback = function()
 #: reader_settings.lua:173
 msgid "Highlight menu"
-msgstr "標示選單"
+msgstr "劃線選單"
 
 #. Type: title
 #. Context: input = require("ui/widget/inputdialog"):new{ title = (field == "text" and _("Highlighted text") or _("Note text")) .. " · " .. (mode == "include" and _("Include") or _("Exclude")), input = rule.text,
 #: annotation_viewer.lua:675 annotation_viewer.lua:725
 msgid "Highlighted text"
-msgstr "反白文字"
+msgstr "劃線文字"
 
 #. Type: title
 #. Context: Reader tab controls, defaults, profiles, and themes.
@@ -7630,7 +7630,7 @@ msgstr "顯示其他項目"
 #. Context: make_other_items_item("highlight_lookup", _("Show other KOReader and plugin highlight menu options behind the More button.")), {
 #: reader_settings.lua:193
 msgid "Show other KOReader and plugin highlight menu options behind the More button."
-msgstr "在「更多」按鈕後面顯示其他 KOReader 和插件高亮選單選項。"
+msgstr "在「更多」按鈕後面顯示其他 KOReader 和插件劃線選單選項。"
 
 #. Type: message
 #. Context: 閱讀畫面的顯示與操作設定中向使用者顯示的提示訊息。
@@ -9850,7 +9850,7 @@ msgstr "Zen 讀完畫面"
 #. Context: 閱讀畫面的顯示與操作設定中的設定項目名稱。
 #: reader_settings.lua:1452
 msgid "Zen highlight menu"
-msgstr "禪 醒目標示選單"
+msgstr "禪劃線選單"
 
 #. Type: setting
 #. Context: 裝置排程與休眠畫面設定以及介面外觀設定中的設定項目名稱。

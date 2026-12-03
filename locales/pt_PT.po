@@ -6616,7 +6616,7 @@ msgstr "Filtros de recentes"
 #. Context: -- Names the newest one; once loaded, the newest one that has a cover. local page = { title = _("Recently finished"), icon = icon("settings_book_check"), description = any(FINISHED_QUIPS) } if recent[1] then page.name, page.byline = load...
 #: reading_wrapped.lua:347 view.lua:421
 msgid "Recently finished"
-msgstr "Concluído recentemente"
+msgstr "Terminados recentemente"
 
 #. Type: setting
 #. Context: Nome de uma definição nas definições de disposição e widgets da página inicial. Designação no menu de contexto de livros e pastas. Designação nos grupos da biblioteca por autores, séries e etiquetas.

@@ -220,7 +220,7 @@ msgstr "%1 čtení"
 #. Context: Text s proměnnými hodnotami v editoru metadat knih.
 #: reading_wrapped.lua:427 metadata_editor.lua:282
 msgid "%1 pages"
-msgstr "%1 stránek"
+msgstr "%1 str."
 
 #. Type: format
 #. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,

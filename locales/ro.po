@@ -28,7 +28,7 @@ msgstr "%2 %1 %3"
 #. Context: add(with_covers({ title = _("Biggest day"), icon = icon("lightning"), stat = fmt_time(best.duration), stat_label = ts and T(_("%1 %2, %3 pages"), month_name(ts), os.date("*t", ts).day, best.pages) or T(_("%1 pages"), best.pages),
 #: reading_wrapped.lua:426
 msgid "%1 %2, %3 pages"
-msgstr "%2 %1, %3 pagini"
+msgstr "%2 %1, %3 pag."
 
 #. Type: format
 #. Context: Text cu valori variabile în editorul metadatelor cărților. Text cu valori variabile în browserul de cataloage de cărți online.
@@ -220,7 +220,7 @@ msgstr "%1 de lectură"
 #. Context: Text cu valori variabile în editorul metadatelor cărților.
 #: reading_wrapped.lua:427 metadata_editor.lua:282
 msgid "%1 pages"
-msgstr "%1 pagini"
+msgstr "%1 pag."
 
 #. Type: format
 #. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
@@ -232,7 +232,7 @@ msgstr "Pagini întoarse: %1"
 #. Context: add(with_covers({ title = _("Best month"), icon = icon("calendar"), stat = name, stat_label = T(_("%1 pages, %2"), month.pages, fmt_time(month.duration)), description = T(any(MONTH_QUIPS), name) }, function()
 #: reading_wrapped.lua:439
 msgid "%1 pages, %2"
-msgstr "%1 pagini, %2"
+msgstr "%1 pag., %2"
 
 #. Type: message
 #. Context: { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.huge, { _("%1 pages. The paper industry sends its regards."), _("%1 pages. Some people run marathons. You read them."...

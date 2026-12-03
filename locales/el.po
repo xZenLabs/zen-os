@@ -4001,7 +4001,7 @@ msgstr "Απόκρυψη όταν είναι απενεργοποιημένο"
 #. Context: Ονομασία ρύθμισης στις ρυθμίσεις εμφάνισης και λειτουργίας του αναγνώστη βιβλίων.
 #: annotation_viewer.lua:37 dict_quick_lookup.lua:203 highlight_menu.lua:186 highlight_menu.lua:265 reader_settings.lua:1454
 msgid "Highlight"
-msgstr "Αποκορύφωμα"
+msgstr "Επισήμανση"
 
 #. Type: setting
 #. Context: Ονομασία ρύθμισης στις ρυθμίσεις εμφάνισης και λειτουργίας του αναγνώστη βιβλίων.
@@ -4031,13 +4031,13 @@ msgstr "Επισημασμένο κείμενο"
 #. Context: Reader tab controls, defaults, profiles, and themes.
 #: dispatch_action.lua:522 annotation_viewer.lua:33 page_browser_tabs.lua:48
 msgid "Highlights"
-msgstr "Ανταύγειες"
+msgstr "Επισημάνσεις"
 
 #. Type: setting
 #. Context: Ονομασία ρύθμισης στις ρυθμίσεις της οθόνης που εμφανίζεται όταν ολοκληρώνεται ένα βιβλίο.
 #: end_book_settings.lua:7
 msgid "Highlights and notes"
-msgstr "Σημαντικότερα σημεία και σημειώσεις"
+msgstr "Επισημάνσεις και σημειώσεις"
 
 #. Type: setting
 #. Context: Ονομασία ρύθμισης στις ρυθμίσεις της γραμμής πλοήγησης. Ετικέτα στις καρτέλες πλοήγησης και στα κουμπιά γρήγορων ρυθμίσεων. Δυνατότητα επιλογής στον οδηγό αρχικής ρύθμισης. Χρησιμοποιείται και σε άλλα σημεία του ZenOS.
@@ -5369,7 +5369,7 @@ msgstr "Χωρίς περιγραφή."
 #. Context: Μήνυμα στην οθόνη ανάγνωσης.
 #: end_book_data.lua:300
 msgid "No highlights in this book."
-msgstr "Δεν υπάρχουν σημαντικά σημεία σε αυτό το βιβλίο."
+msgstr "Δεν υπάρχουν επισημάνσεις σε αυτό το βιβλίο."
 
 #. Type: message
 #. Context: function M.no_connection_text() return _("No internet connection.") .. "\n" .. _("Connect to a Wi-Fi network and try again.") end

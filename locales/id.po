@@ -4000,7 +4000,7 @@ msgstr "Sembunyikan saat mati"
 #. Context: Nama pengaturan pada pengaturan tampilan dan perilaku layar baca.
 #: annotation_viewer.lua:37 dict_quick_lookup.lua:203 highlight_menu.lua:186 highlight_menu.lua:265 reader_settings.lua:1454
 msgid "Highlight"
-msgstr "Menyorot"
+msgstr "Sorotan"
 
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan tampilan dan perilaku layar baca.
@@ -4030,13 +4030,13 @@ msgstr "Teks yang disorot"
 #. Context: Reader tab controls, defaults, profiles, and themes.
 #: dispatch_action.lua:522 annotation_viewer.lua:33 page_browser_tabs.lua:48
 msgid "Highlights"
-msgstr "Highlight"
+msgstr "Sorotan"
 
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan layar setelah buku selesai dibaca.
 #: end_book_settings.lua:7
 msgid "Highlights and notes"
-msgstr "Poin-poin penting dan catatan"
+msgstr "Sorotan dan catatan"
 
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan bilah navigasi. Teks penanda atau keterangan pada tab navigasi dan tombol Pengaturan Cepat. Pilihan yang dapat dipilih pada panduan penyiapan. Teks ini juga digunakan di bagian lain ZenOS.
