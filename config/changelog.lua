@@ -478,5 +478,6 @@ return {
         "Fix: long press did nothing on plugin buttons (Launcher, Controls) and in the plugin and KOReader menus they open",
         "Fix: icon badges not centered if using a different font than default",
         "Fix: page arrows sat too high in the book strip controls",
+        "Fix: crash on Kindle when a Wi-Fi scan ran right after waking the device",
     },
 }

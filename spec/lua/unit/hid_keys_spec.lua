@@ -394,6 +394,19 @@ describe("HID button mappings", function()
         assert.are.same({ 25, 25 }, { press(25), press(25) })
     end)
 
+    it("names Android's keys, which are not the kernel's codes", function()
+        local device = require("device")
+        device.isAndroid = function() return true end
+        ZenSpec.unload("common/hid_keys")
+        Keys = require("common/hid_keys")
+        local found = {}
+        for _i, code in ipairs({ 24, 93, 23, 96, 107, 29, 54, 7, 16, 131, 142, 73, 304, 545 }) do
+            found[#found + 1] = Keys.name(Keys.add("android", code))
+        end
+        assert.are.same({ "Volume up", "Page down", "OK", "A", "R3", "A", "Z", "0", "9", "F1", "F12", "\\",
+            "Button 304", "Button 545" }, found)
+    end)
+
     it("rescans for reconnected and vanished remotes", function()
         local input, opens, nodes, scheduled = require("device").input, 0, { event2 = "a" }, {}
         input.open = function() opens = opens + 1 end

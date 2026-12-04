@@ -137,9 +137,9 @@ function M.add(address, code)
     return { code = code, layout = layout }
 end
 
--- "Cross" on a known gamepad, "Button 304" on anything else.
+-- "Cross" on a known gamepad, "Volume up" on Android, "Button 304" on anything else.
 function M.name(binding)
-    return Pads.name(binding.code, binding.layout)
+    return Pads.name(binding.code, android and "android" or binding.layout)
         or require("ffi/util").template(_("Button %1"), binding.code)
 end
 
