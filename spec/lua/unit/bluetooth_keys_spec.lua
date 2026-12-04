@@ -84,6 +84,12 @@ describe("Bluetooth button mapping", function()
         assert.are.equal(1, refreshes) -- the list behind shows the new button
     end)
 
+    it("asks for a press in the device's own words when it has them", function()
+        require("modules/menu/bluetooth_keys").show({ address = "android", name = "Map buttons",
+            prompt = "Press a button…" }, {}, true)
+        assert.are.equal("Press a button…", shown[1].text)
+    end)
+
     it("offers the Controls choices per screen, library destinations in the library only", function()
         local function texts(items)
             local out = {}

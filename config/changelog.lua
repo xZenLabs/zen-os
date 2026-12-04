@@ -459,6 +459,7 @@ return {
     ["4.4.0"] = {
         "Add Reading Wrapped (Extras > Reading wrapped)",
         "Add Bluetooth mapping (General > Bluetooth)",
+        "Android: map remote, keyboard, and controller buttons (General > Map buttons)",
         "Add updated Battery page (General > Battery)",
         "Add updated Stats page",
         "Add option to hide wifi/bluetooth connection alerts (General > Advanced)",

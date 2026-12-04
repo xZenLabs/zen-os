@@ -1,9 +1,11 @@
 describe("General settings", function()
     local wifi_on, bluetooth_available, bluetooth_on, bluetooth_cached
     local toggle_wifi, open_wifi, open_bluetooth, bluetooth_toggles, events, shown
-    local open_battery
+    local open_battery, original_device
 
     before_each(function()
+        original_device = package.loaded["device"] or false
+        ZenSpec.replace("device", {})
         wifi_on, bluetooth_available, bluetooth_on, bluetooth_cached = false, false, false, nil
         toggle_wifi, open_wifi, open_bluetooth, bluetooth_toggles, events = nil, nil, nil, 0, 0
         shown, open_battery = nil, nil
@@ -52,6 +54,7 @@ describe("General settings", function()
     end)
 
     after_each(function()
+        package.loaded["device"] = original_device or nil
         ZenSpec.unload("modules/settings/sections/general_settings")
     end)
 
@@ -175,5 +178,21 @@ describe("General settings", function()
         bluetooth.callback()
         assert.is_true(open_bluetooth[2])
         assert.are.equal(plugin, open_bluetooth[3])
+    end)
+
+    it("offers button mapping on Android, which has no Bluetooth page", function()
+        local originals = { "common/hid_keys", "modules/menu/bluetooth_keys" }
+        for _i, name in ipairs(originals) do originals[name] = package.loaded[name] or false end
+        local mapped
+        package.loaded["device"].isAndroid = function() return true end
+        ZenSpec.replace("common/hid_keys", { supported = function() return true end })
+        ZenSpec.replace("modules/menu/bluetooth_keys", { show = function(...) mapped = { ... } end })
+        local plugin = {}
+        local row = require("modules/settings/sections/general_settings").build({ plugin = plugin }, {})[2]
+        assert.are.equal("Map buttons", row.text)
+        row.callback()
+        assert.are.same({ address = "android", name = "Map buttons", prompt = "Press a button…" }, mapped[1])
+        assert.are.equal(plugin, mapped[2])
+        for _i, name in ipairs(originals) do package.loaded[name] = originals[name] or nil end
     end)
 end)

@@ -374,6 +374,26 @@ describe("HID button mappings", function()
         assert.is_false(Keys.connected("AA:BB:CC:DD:EE:FF"))
     end)
 
+    it("acts once on a key Android repeats as presses, and leaves the repeats of other keys alone", function()
+        local device = require("device")
+        device.isAndroid = function() return true end
+        device.input.input, device.input._zen_hid_keys_hook = { is_ffi = true }, nil
+        ZenSpec.unload("common/hid_keys")
+        Keys = require("common/hid_keys")
+        Keys.init()
+        local captured = {}
+        Keys.capture(function(code) captured[#captured + 1] = code end)
+        assert.are.same({ 0, 0, 0 }, { press(24), press(24), press(24, 0) }) -- held past the capture
+        run_ticks()
+        assert.are.same({ 24 }, captured)
+        Keys.assign("android", Keys.add("android", 24), "library", "actions", { page_jmp = 1 })
+        Keys.save()
+        assert.are.same({ 0, 0, 0, 0 }, { press(24), press(24), press(24, 0), press(24) })
+        run_ticks()
+        assert.are.equal(2, #executed)
+        assert.are.same({ 25, 25 }, { press(25), press(25) })
+    end)
+
     it("rescans for reconnected and vanished remotes", function()
         local input, opens, nodes, scheduled = require("device").input, 0, { event2 = "a" }, {}
         input.open = function() opens = opens + 1 end

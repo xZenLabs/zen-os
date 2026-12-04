@@ -52,6 +52,8 @@ local paths, addresses = {}, {} -- open HID nodes, oldest first; path -> address
 local active = {} -- code -> binding; the newest connected device wins a clash
 local key_codes = {}
 local capture, capture_timer, swallow, rescan_timer
+local android = Device.isAndroid and Device:isAndroid()
+local held = {} -- Android: codes down
 local key_mask -- struct input_mask per bitmap, all kept referenced for the ioctl
 
 local function config()
@@ -74,8 +76,8 @@ function M.screen()
     return ReaderUI and ReaderUI.instance and "reader" or "library"
 end
 
--- KOReader reads evdev nodes itself. Elsewhere (PocketBook's InkView) keys arrive without a device,
--- and opening a node there would restart the platform's input loop.
+-- KOReader reads evdev nodes itself. Elsewhere (PocketBook's InkView, Android) keys arrive without a
+-- device, and opening a node on PocketBook would restart the platform's input loop.
 local function evdev()
     local input = Device.input
     return input ~= nil and type(input.open) == "function" and not (input.input and input.input.is_ffi)
@@ -261,18 +263,22 @@ local function hook(_input, ev)
         if not key then hat.down, hat.at = false, at end
     end
     if ev.type ~= EV_KEY or ignored(ev.code) then return end
-    local code = ev.code
+    local code, value = ev.code, ev.value
+    if android then -- a held key repeats as fresh presses there: ours act on the first only
+        if value == 1 and held[code] then value = 2 end
+        held[code] = value ~= 0 or nil
+    end
     if swallow == code then
         -- A fresh press means the release was lost; stop swallowing.
-        if ev.value ~= 1 then
-            if ev.value == 0 then swallow = nil end
+        if value ~= 1 then
+            if value == 0 then swallow = nil end
             ev.code = 0
             return
         end
         swallow = nil
     end
     if capture then
-        if ev.value ~= 1 then return end
+        if value ~= 1 then return end
         local done = capture
         M.stopCapture()
         swallow = code
@@ -291,7 +297,7 @@ local function hook(_input, ev)
     local entry, actions = binding.entries and binding.entries[screen], binding[screen]
     if not entry and (type(actions) ~= "table" or next(actions) == nil) then return end
     ev.code = 0
-    if ev.value ~= 1 then return end
+    if value ~= 1 then return end
     UIManager:nextTick(function()
         UIManager.event_hook:execute("InputEvent") -- no key reaches KOReader: keep auto-suspend informed
         local ok, err = pcall(function()

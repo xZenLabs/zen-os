@@ -16,6 +16,8 @@ Toggle them and open their settings. Bluetooth works on supported Kindle, Kobo, 
 
 **Where:** Zen Settings > General > Wi-Fi / Bluetooth
 
+On Android, pair remotes, keyboards, and controllers in the system settings, then give their buttons actions under **Zen Settings > General > Map buttons**. Mappings apply to every connected device. Media keys and controller sticks or d-pads that Android reports as axes are not seen by KOReader.
+
 ## Schedules
 
 Automate brightness, warmth, and night mode. Brightness and warmth can follow a clock schedule or just switch with light/dark mode. Use whichever you want or none at all.

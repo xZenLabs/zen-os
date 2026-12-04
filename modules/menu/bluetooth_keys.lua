@@ -2,6 +2,7 @@
 local M = {}
 
 -- capture: listen for a press right away, without a tap on "Map a button".
+-- device.prompt: the wait's text, where no one device is being mapped.
 function M.show(device, plugin, capture)
     local Device = require("device")
     local Dispatcher = require("dispatcher")
@@ -170,7 +171,7 @@ function M.show(device, plugin, capture)
     local function listen()
         local message
         message = InfoMessage:new{
-            text = T(_("Press a button on %1…"), device.name),
+            text = device.prompt or T(_("Press a button on %1…"), device.name),
             dismiss_callback = Keys.stopCapture,
         }
         UIManager:show(message)
