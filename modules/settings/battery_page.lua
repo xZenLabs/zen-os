@@ -446,7 +446,7 @@ function BatteryPage:_paintChart(bb, x, y, w, h)
         local acc = Accent.color()
         local line_w = s(2) -- as the reading trend graph
         -- cut at the left edge, where the line comes in; the margin elsewhere keeps the
-        -- line at 100 % and the dot at "now" whole
+        -- line at 100 % and its round end at "now" whole
         local stroke = Stroke.new(px, py - s(8), pw + s(8), ph + s(16))
         local mark = s(8)
         local wifi_y = py + ph - mark - s(3)
@@ -512,8 +512,6 @@ function BatteryPage:_paintChart(bb, x, y, w, h)
             end
         end
         period(first, #pts)
-        local last = pts[#pts]
-        stroke:dot(X(last[1]), Y(last[2]), s(10))
         stroke:paint(bb, acc)
     end
     -- legend

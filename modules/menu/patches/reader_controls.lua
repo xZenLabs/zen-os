@@ -67,6 +67,7 @@ return function(plugin)
             if id == "toc" then
                 UIManager:show(require("modules/reader/zen_toc_widget"):new{
                     ui = ui, show_back = false,
+                    font_size = require("modules/reader/toc_tree").fontSize(plugin, ui),
                     show_page_counts = require("modules/reader/toc_tree").showsCounts(plugin),
                     on_goto = function(page)
                         if ui.link then ui.link:addCurrentLocationToStack() end

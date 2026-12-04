@@ -72,4 +72,15 @@ describe("TOC tree", function()
         assert.is_false(TocTree.showsCounts({ config = {} }))
         assert.is_false(TocTree.showsCounts(nil))
     end)
+
+    it("uses the configured TOC size and falls back to the reader's", function()
+        local saved = package.loaded["common/reader_font"]
+        package.loaded["common/reader_font"] = { getInfo = function(ui, fallback) return { size = ui.size or fallback } end }
+        local function plugin(size) return { config = { page_browser = { toc_font_size = size } } } end
+        assert.are.equal(22, TocTree.fontSize(plugin(22), { size = 30 }))
+        assert.are.equal(30, TocTree.fontSize(plugin(8), { size = 30 }))
+        assert.are.equal(30, TocTree.fontSize(plugin(nil), { size = 30 }))
+        assert.are.equal(18, TocTree.fontSize(nil, {}))
+        package.loaded["common/reader_font"] = saved
+    end)
 end)

@@ -32,7 +32,6 @@ local pager          = require("common/ui/zen_pager")
 local LibraryFont    = require("modules/filebrowser/patches/library_font")
 local Pill           = require("common/ui/pill")
 local RawPaint       = require("common/ui/raw_paint")
-local ReaderFont     = require("common/reader_font")
 local TitleStyle     = require("common/ui/zen_title_style")
 local TocTree        = require("modules/reader/toc_tree")
 local utils          = require("common/utils")
@@ -363,8 +362,7 @@ function ZenTocWidget:init()
     self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
     self._all = ZenTocWidget.getEntries(self.ui)
 
-    local text_font_size = tonumber(self.font_size)
-        or ReaderFont.getInfo(self.ui, 18).size
+    local text_font_size = tonumber(self.font_size) or TocTree.fontSize(nil, self.ui)
     self._style = ZenTocWidget.getRowStyle(text_font_size)
     self._text_face = self._style.face
     self._page = self.focus_page or ZenTocWidget.getCurrentPage(self.ui)

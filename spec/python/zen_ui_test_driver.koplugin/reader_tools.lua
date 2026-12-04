@@ -665,7 +665,8 @@ function M.reader_controls(params)
         ui.menu:onShowReaderControls()
     elseif params.action == "toc" then
         UIManager:show(require("modules/reader/zen_toc_widget"):new{
-            ui = ui, show_page_counts = require("modules/reader/toc_tree").showsCounts(plugin),
+            ui = ui, font_size = require("modules/reader/toc_tree").fontSize(plugin, ui),
+            show_page_counts = require("modules/reader/toc_tree").showsCounts(plugin),
         })
     elseif params.action == "bookmarks" then
         ui.bookmark:onShowBookmark()

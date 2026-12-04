@@ -3,7 +3,6 @@ local InputContainer = require("ui/widget/container/inputcontainer")
 local Menu = require("ui/widget/menu")
 local TitleBar = require("ui/widget/titlebar")
 local LibraryFont = require("modules/filebrowser/patches/library_font")
-local ReaderFont = require("common/reader_font")
 local TitleStyle = require("common/ui/zen_title_style")
 local _ = require("gettext")
 
@@ -100,13 +99,10 @@ function M.build(pbw, kind, width, height, on_navigate)
         return require("modules/reader/annotation_viewer").build(pbw, kind, width, height)
     end
     local plugin = pbw._zen_plugin
-    local state = { show_counts = require("modules/reader/toc_tree").showsCounts(plugin) }
+    local TocTree = require("modules/reader/toc_tree")
+    local state = { show_counts = TocTree.showsCounts(plugin) }
     local items = toc_items(pbw, state)
-    local config = plugin and plugin.config and plugin.config.page_browser
-    local font_size = config and tonumber(config.toc_font_size)
-    if not font_size or font_size < 10 or font_size > 40 then
-        font_size = ReaderFont.getInfo(pbw.ui, 18).size
-    end
+    local font_size = TocTree.fontSize(plugin, pbw.ui)
     local title_bar = TitleBar:new{
         width = width,
         title = _("Chapters"),
