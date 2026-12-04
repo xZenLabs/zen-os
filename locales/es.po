@@ -52,7 +52,7 @@ msgstr "%1 y sumando. Tu lector electrónico echa humo."
 #. Context: refresh(pbw) if failed > 0 then message(T(_("%1 annotations could not be deleted."), failed)) end end,
 #: annotation_viewer.lua:784
 msgid "%1 annotations could not be deleted."
-msgstr "No se han podido eliminar las anotaciones de %1."
+msgstr "No se han podido eliminar %1 anotaciones."
 
 #. Type: format
 #. Context: local tag, who = nil, b.author if b.omni_all then tag = T(_("%1 books"), b.omni_all) elseif b.omni_k then tag, who = T(_("Book %1 of %2"), b.omni_k, b.omni_n), b.omni_name end
@@ -2368,7 +2368,7 @@ msgstr "No se ha podido actualizar %1."
 #. Context: IconItem.decorate({ text = _("Count omnibus volumes as separate books"), help_text = _("Tabs layout: an omnibus with several novels counts each novel as a book. Stories under 150 pages are grouped as short stories."),
 #: stats_settings.lua:396
 msgid "Count omnibus volumes as separate books"
-msgstr "Contar volúmenes recopilatorios como libros independientes."
+msgstr "Contar relatos en volúmenes recopilatorios como libros independientes."
 
 #. Type: title
 #. Context: Título en el editor de metadatos de libros. Etiqueta en la interfaz de ZenOS.
@@ -3328,13 +3328,13 @@ msgstr "Tiempo estimado hasta la carga completa"
 #. Context: { 60, { _("%1 days without a miss. A certain green owl would be proud.") } }, { math.huge, { _("It's no longer a streak. It's a personality trait."), _("Even your charger took more days off than you.") } }, }
 #: reading_wrapped.lua:154
 msgid "Even your charger took more days off than you."
-msgstr "¡Hasta tu cargador descanso más días que tú!"
+msgstr "¡Hasta tu cargador descansó más días que tú!"
 
 #. Type: label
 #. Context: { 14, 17, _("Afternoon reader"), "sun", { _("Golden light, golden hours."), _("The afternoon slump never stood a chance.") } }, { 18, 20, _("Evening reader"), "moon_outline", { _("Dinner, then a chapter. Or three."), _("Your evenings hav...
 #: reading_wrapped.lua:182
 msgid "Evening reader"
-msgstr "Lector nocturno."
+msgstr "Lector de tarde-noche."
 
 #. Type: message
 #. Context: _("Stories end, readers don't. Charge up, pick the next one, and we'll see you here next year."), _("Every page you turned this year was time well spent. Same time next year?"), }
@@ -4768,7 +4768,7 @@ msgstr "Asignar un botón"
 #. Context: text = T(_("Assign actions to the buttons on %1?"), device.name), ok_text = _("Map buttons"), cancel_text = _("Not now"),
 #: bluetooth_switcher.lua:182 bluetooth_switcher.lua:224
 msgid "Map buttons"
-msgstr "Botones del mapa"
+msgstr "Asignar botones"
 
 #. Type: setting
 #. Context: Nombre de un ajuste en los ajustes de proveedores de metadatos de libros.
@@ -6886,7 +6886,7 @@ msgstr "Restaurar"
 #. Context: items[#items + 1] = { text = _("Restore default tiles"), callback = function(touchmenu)
 #: battery_page.lua:668
 msgid "Restore default tiles"
-msgstr "Restablecer cuadrículas predeterminadas"
+msgstr "Restablecer celdas predeterminadas"
 
 #. Type: message
 #. Context: Mensaje en los ajustes avanzados.
@@ -8590,7 +8590,7 @@ msgstr "Miles de páginas. Tu pulgar se merece una medalla."
 #. Context: align = "center", title = T(_("Tile %1 of %2"), idx, 8), title_face = dialog.info_face,
 #: battery_page.lua:624
 msgid "Tile %1 of %2"
-msgstr "Cuadrícula %1 de %2"
+msgstr "Celda %1 de %2"
 
 #. Type: title
 #. Context: Título en los ajustes de distribución y widgets de la página de inicio. Opción seleccionable en los ajustes de objetivos de lectura y el widget correspondiente de la página de inicio. Etiqueta en la página de estadísticas de lectura. También se usa en otras partes de ZenOS.
@@ -8956,7 +8956,7 @@ msgstr "Idioma tipográfico"
 #. Context: require("ui/uimanager"):show(require("ui/widget/infomessage"):new{ text = _("Unable to open reference preview."), })
 #: references.lua:346
 msgid "Unable to open reference preview."
-msgstr "No se puede abrir la vista previa de referencia."
+msgstr "No se ha podido abrir la vista previa de referencia."
 
 #. Type: setting
 #. Context: Nombre de un ajuste en los ajustes de distribución y widgets de la página de inicio.
@@ -9208,7 +9208,7 @@ msgstr "Actualizar ahora"
 #. Context: Título en el menú del estado de lectura de un libro.
 #: book_status.lua:159
 msgid "Update Status"
-msgstr "Estado de la actualización"
+msgstr "Actualizar estado"
 
 #. Type: dialog
 #. Context: Reader tab controls, defaults, profiles, and themes.
