@@ -2,7 +2,7 @@ require("ffi/loadlib")
 
 describe("book source badges", function()
     local Blitbuffer = require("ffi/blitbuffer")
-    local BookSources, SourceBadge, warnings, icon_path, plugin, original_device
+    local BookSources, SourceBadge, warnings, icon_base, icon_path, plugin, original_device, original_icon_packs
 
     -- A black square on a transparent background, inset in a 24x24 box.
     local SQUARE_SVG = [[<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
@@ -12,6 +12,7 @@ describe("book source badges", function()
         warnings = {}
         plugin = rawget(_G, "__ZEN_UI_PLUGIN")
         original_device = package.loaded["device"]
+        original_icon_packs = package.loaded["common/icon_packs"]
         _G.__ZEN_UI_PLUGIN = nil
         ZenSpec.replace("common/zen_logger", {
             now = function() return 0 end,
@@ -28,7 +29,8 @@ describe("book source badges", function()
         ZenSpec.unload("common/source_badge")
         BookSources = require("common/book_sources")
         SourceBadge = require("common/source_badge")
-        icon_path = os.tmpname() .. ".svg"
+        icon_base = os.tmpname() -- os.tmpname() creates this file
+        icon_path = icon_base .. ".svg"
         local f = assert(io.open(icon_path, "w"))
         f:write(SQUARE_SVG)
         f:close()
@@ -37,8 +39,57 @@ describe("book source badges", function()
     after_each(function()
         SourceBadge.clear()
         os.remove(icon_path)
+        os.remove(icon_base)
         _G.__ZEN_UI_PLUGIN = plugin
         package.loaded["device"] = original_device
+        package.loaded["common/icon_packs"] = original_icon_packs
+    end)
+
+    it("names a badge for icon packs by its source", function()
+        local name
+        BookSources.register("cloud", {
+            books = function() return {} end,
+            badge = function() return { icon = "/i/cloud.svg", name = name } end,
+        })
+        name = "cloud"
+        assert.are.same({ icon = "/i/cloud.svg", name = "cloud.badge.cloud" }, BookSources.badge("/books/a.epub"))
+        name = "not-in_catalog2"
+        assert.are.equal("cloud.badge.not-in_catalog2", BookSources.badge("/books/a.epub").name)
+        -- Names that could reach another source's or ZenOS's icons are ignored.
+        for _i, bad in ipairs({ "", "a.b", "../home", "-x", "a b", 3 }) do
+            name = bad
+            assert.are.same({ icon = "/i/cloud.svg" }, BookSources.badge("/books/a.epub"))
+        end
+    end)
+
+    it("draws a named badge's icon from the icon pack when it has one", function()
+        local custom = {}
+        BookSources.register("cloud", {
+            books = function() return {} end,
+            badge = function(path)
+                if path == "/books/plain.epub" then return { icon = "/i/cloud.svg" } end
+                return { icon = "/i/cloud.svg", name = "cloud" }
+            end,
+        })
+        local asked = {}
+        ZenSpec.replace("common/icon_packs", {
+            custom = function(n)
+                asked[#asked + 1] = n
+                return custom[n]
+            end,
+        })
+        assert.are.equal("/i/cloud.svg", SourceBadge.get("/books/a.epub").icon)
+        custom["cloud.badge.cloud"] = "/pack/cloud.badge.cloud.svg"
+        assert.are.same({ icon = "/pack/cloud.badge.cloud.svg", name = "cloud.badge.cloud" },
+            SourceBadge.get("/books/a.epub"))
+        assert.are.equal("/i/cloud.svg", SourceBadge.get("/books/plain.epub").icon)
+        assert.are.same({ "cloud.badge.cloud", "cloud.badge.cloud" }, asked)
+        -- A PNG too.
+        custom["cloud.badge.cloud"] = "/pack/cloud.badge.cloud.png"
+        assert.are.equal("/pack/cloud.badge.cloud.png", SourceBadge.get("/books/a.epub").icon)
+        -- Without icon packs, the source's own icon.
+        package.loaded["common/icon_packs"] = nil
+        assert.are.equal("/i/cloud.svg", SourceBadge.get("/books/a.epub").icon)
     end)
 
     it("takes the badge from the first source that gives one", function()
@@ -65,6 +116,28 @@ describe("book source badges", function()
         assert.is_nil(BookSources.badge(nil))
         assert.is_true(#warnings > 0)
         assert.are.same({ icon = "/i/cloud.svg" }, SourceBadge.get("/books/a.epub"))
+    end)
+
+    it("takes a source's badge for books it doesn't own", function()
+        local owns_asked = false
+        BookSources.register("catalog", {
+            books = function() return {} end,
+            owns = function()
+                owns_asked = true
+                return false
+            end,
+            badge = function(path)
+                if path == "/library/local.epub" then return { icon = "/i/check.svg" } end
+            end,
+        })
+        BookSources.register("later", {
+            books = function() return {} end,
+            badge = function() return { icon = "/i/other.svg" } end,
+        })
+
+        assert.are.same({ icon = "/i/check.svg" }, BookSources.badge("/library/local.epub"))
+        assert.are.same({ icon = "/i/other.svg" }, BookSources.badge("/library/other.epub"))
+        assert.is_false(owns_asked)
     end)
 
     it("logs a failing source's badge once and skips it until it reports a change", function()
@@ -120,7 +193,20 @@ describe("book source badges", function()
         assert.is_false(SourceBadge.fits(49, 70, large))
     end)
 
-            it("gives no badge without sources that have one", function()
+            it("logs once and names no badge when the source id can't be an icon name", function()
+        for _i, id in ipairs({ "My Library", "_calibre", string.rep("a", 120) }) do
+            BookSources.register(id, {
+                books = function() return {} end,
+                badge = function() return { icon = "/i/cloud.svg", name = "cloud" } end,
+            })
+            assert.are.same({ icon = "/i/cloud.svg" }, BookSources.badge("/books/a.epub"))
+            assert.are.same({ icon = "/i/cloud.svg" }, BookSources.badge("/books/a.epub"))
+            BookSources.unregister(id)
+        end
+        assert.are.equal(3, #warnings)
+    end)
+
+    it("gives no badge without sources that have one", function()
         BookSources.register("plain", { books = function() return {} end })
         assert.is_nil(BookSources.badge("/books/a.epub"))
         assert.is_nil(SourceBadge.get("/books/a.epub"))
@@ -140,6 +226,32 @@ describe("book source badges", function()
         -- Nothing outside the corner.
         assert.are.equal(0xFF, bb:getPixel(20, 20):getColor8().a)
         assert.are.equal(0xFF, bb:getPixel(cx - 2 * r - 4, cy):getColor8().a)
+        bb:free()
+    end)
+
+    it("paints a PNG icon at its own proportions", function()
+        -- A black bar 6 wide and 24 high on a transparent background.
+        local png_base = os.tmpname()
+        local png_path = png_base .. ".png"
+        local f = assert(io.open(png_path, "wb"))
+        f:write("\137\80\78\71\13\10\26\10\0\0\0\13\73\72\68\82\0\0\0\6\0\0\0\24\8\6\0\0\0\217\16\140\163\0\0\0\21\73\68\65\84\120\218\99\96\96\96\248\143\3\143\74\140\74\144\43\1\0\76\57\143\113\130\0\155\185\0\0\0\0\73\69\78\68\174\66\96\130")
+        f:close()
+        local bb = Blitbuffer.new(200, 300, Blitbuffer.TYPE_BB8)
+        bb:fill(Blitbuffer.COLOR_WHITE)
+        SourceBadge.paint(bb, { icon = png_path }, 0, 0, 200, 300, {})
+        os.remove(png_path)
+        os.remove(png_base)
+
+        local r = SourceBadge.radius(200, 300, {})
+        local inset = math.floor(r * 0.40)
+        local cx, cy = 200 - r - inset, 300 - r - inset
+        local half = math.floor(math.floor(r * 1.45) / 2)
+        -- The bar in white, up the middle of the black circle ...
+        assert.are.equal(0xFF, bb:getPixel(cx, cy - half + 2):getColor8().a)
+        assert.are.equal(0xFF, bb:getPixel(cx, cy):getColor8().a)
+        -- ... and not stretched to a square: black either side of it.
+        assert.are.equal(0x00, bb:getPixel(cx - half + 1, cy):getColor8().a)
+        assert.are.equal(0x00, bb:getPixel(cx + half - 1, cy):getColor8().a)
         bb:free()
     end)
 

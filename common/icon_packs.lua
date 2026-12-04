@@ -648,6 +648,15 @@ function M.getPickerDirectories(plugin_root_path)
     return dirs
 end
 
+--- The custom icon for name: from the active pack, or from the custom icons
+-- folder when no pack is picked. Nil when custom icons are off or none has
+-- that name. Unlike resolve(), never falls back to ZenOS's or KOReader's
+-- own icons.
+function M.custom(name)
+    if not is_safe_id(name) then return nil end
+    return resolved_icons[name]
+end
+
 function M.isPackIcon(path)
     return custom_icon_paths[path] == true
 end
