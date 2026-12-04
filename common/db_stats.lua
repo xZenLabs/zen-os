@@ -4,6 +4,7 @@
 -- which is handled by db_library.lua.
 
 local logger = require("common/zen_logger").new("db_stats")
+local now = require("common/zen_logger").now
 local DBConn = require("common/db_connection")
 
 local StatsDB = {}
@@ -144,28 +145,117 @@ local PERIODS = {
     { name = "year", start = "start_year" },
 }
 
--- Nested periods share one scan of the rescaling page_stat view; per-period
--- page counts and durations match separate `start_time >= X` group-by queries.
+-- Raw rows since a time, in time order, straight off the start_time index. REAL casts
+-- hand LuaJIT plain numbers instead of a boxed int64 per value.
+local SQL_ROWS = [[
+    SELECT CAST(id_book AS REAL), CAST(page AS REAL), CAST(start_time AS REAL),
+           CAST(duration AS REAL), CAST(total_pages AS REAL)
+    FROM page_stat_data
+    WHERE start_time >= %d%s
+    ORDER BY start_time;
+]]
+
+local SQL_BOOK = [[
+    SELECT title, authors, series, COALESCE(highlights, 0) + COALESCE(notes, 0), pages
+    FROM book WHERE id = ?;
+]]
+
+local VIEW_MAX_SPREAD = 1000 -- rows in the statistics `numbers` table
+local BOOK_KEY = 2 ^ 22      -- above any page number: (book, page) as one table key
+
+-- SQLite integer division truncates toward zero.
+local function idiv(a, b)
+    local q = a / b
+    return q < 0 and math.ceil(q) or math.floor(q)
+end
+
+-- Steps the raw rows since a time, rescaling each to its book's current page count as the
+-- page_stat view does, without the view's cost: a row covers `spread` pages from `first`
+-- and gives each an equal share of its time. on_page(book, first, spread, seconds, ts)
+-- gets the rows the view keeps, on_row(ts, duration) every row first. filter is extra
+-- SQL for the WHERE clause. Returns the row count.
+local function scan_pages(conn, since, filter, on_page, on_row)
+    local books, rows = {}, 0
+    local book_stmt = conn:prepare(SQL_BOOK)
+    local stmt = conn:prepare(string.format(SQL_ROWS, since, filter or ""))
+    local row = {}
+    while stmt:step(row) do
+        rows = rows + 1
+        local id, page, ts, duration, total = row[1], row[2], row[3], row[4], row[5]
+        if on_row then on_row(ts, duration) end
+        local book = books[id]
+        if book == nil then
+            local found = book_stmt:reset():bind(id):step()
+            book = found and found[5] ~= nil and {
+                id = id, title = tostring(found[1] or ""), authors = tostring(found[2] or ""),
+                series = tostring(found[3] or ""), annotations = tonumber(found[4]) or 0,
+                doc_pages = tonumber(found[5]),
+            } or false
+            books[id] = book
+        end
+        if book and total ~= 0 then
+            local first = idiv((page - 1) * book.doc_pages, total) + 1
+            local span = math.max(first, idiv(page * book.doc_pages, total)) - first + 1
+            on_page(book, first, math.min(span, VIEW_MAX_SPREAD),
+                idiv(duration, span) * math.min(span, VIEW_MAX_SPREAD), ts)
+        end
+    end
+    stmt:close()
+    book_stmt:close()
+    return rows
+end
+
+-- Reading days from rows in time order: a day is followed by its end time instead of
+-- formatting a date per row. Returns the days, ascending, each { date, pages, duration,
+-- books = { [book id] = seconds } }, and the on_page callback that fills them.
+local function day_tracker(shift)
+    local days, day, seen, day_end = {}, nil, nil, -math.huge
+    return days, function(book, first, spread, seconds, ts)
+        if ts >= day_end then
+            local t = os.date("*t", ts - shift)
+            day = { date = string.format("%04d-%02d-%02d", t.year, t.month, t.day), pages = 0, duration = 0, books = {} }
+            day_end = os.time({ year = t.year, month = t.month, day = t.day + 1, hour = 0 }) + shift
+            seen = {}
+            days[#days + 1] = day
+        end
+        local base = book.id * BOOK_KEY
+        for p = base + first, base + first + spread - 1 do
+            if not seen[p] then seen[p], day.pages = true, day.pages + 1 end
+        end
+        day.duration = day.duration + seconds
+        day.books[book.id] = (day.books[book.id] or 0) + seconds
+    end
+end
+
+-- Nested periods share one pass over the rows since the earliest start: a page counts
+-- for each period its latest reading falls in.
 local function query_period_stats(conn, starts, fields, book_filter, stats)
-    local inner, outer, names, min_start = {}, {}, {}, nil
+    local periods, min_start = {}, nil
     for _i, period in ipairs(PERIODS) do
         local name = period.name
         if fields[name .. "_pages"] or fields[name .. "_duration"] then
             local start = starts[period.start]
             min_start = math.min(min_start or start, start)
-            inner[#inner + 1] = string.format("max(start_time >= %d) AS n_%s, "
-                .. "sum(CASE WHEN start_time >= %d THEN duration END) AS d_%s", start, name, start, name)
-            outer[#outer + 1] = string.format("sum(n_%s), sum(d_%s)", name, name)
-            names[#names + 1] = name
+            periods[#periods + 1] = { name = name, start = start, pages = 0, duration = 0 }
         end
     end
     if not min_start then return end
-    local row = { conn:rowexec(string.format(
-        "SELECT %s FROM (SELECT %s FROM page_stat WHERE start_time >= %d%s GROUP BY id_book, page);",
-        table.concat(outer, ", "), table.concat(inner, ", "), min_start, book_filter or "")) }
-    for i, name in ipairs(names) do
-        if fields[name .. "_pages"] then stats[name .. "_pages"] = tonumber(row[i * 2 - 1]) or 0 end
-        if fields[name .. "_duration"] then stats[name .. "_duration"] = tonumber(row[i * 2]) or 0 end
+    local latest = {}
+    scan_pages(conn, min_start, book_filter, function(book, first, spread, seconds, ts)
+        local base = book.id * BOOK_KEY
+        for p = base + first, base + first + spread - 1 do latest[p] = ts end
+        for i = 1, #periods do
+            if ts >= periods[i].start then periods[i].duration = periods[i].duration + seconds end
+        end
+    end)
+    for _key, ts in pairs(latest) do
+        for i = 1, #periods do
+            if ts >= periods[i].start then periods[i].pages = periods[i].pages + 1 end
+        end
+    end
+    for _i, period in ipairs(periods) do
+        if fields[period.name .. "_pages"] then stats[period.name .. "_pages"] = period.pages end
+        if fields[period.name .. "_duration"] then stats[period.name .. "_duration"] = period.duration end
     end
 end
 
@@ -324,12 +414,13 @@ function StatsDB.queryBookDetails(stats_plugin, fields)
     if fields.pages_today == true or fields.time_today == true then
         local value_sql = fields.time_today == true
             and "sum(duration) AS duration" or "1 AS duration"
+        -- "+" keeps the planner on the start_time index instead of grouping all history.
         ctes[#ctes + 1] = string.format([[
             today_stats AS (
                 SELECT %s
                 FROM page_stat
                 WHERE start_time >= %d
-                GROUP BY id_book, page
+                GROUP BY +id_book, page
             )
         ]], value_sql, period_starts(stats_plugin).start_today)
         if fields.pages_today == true then
@@ -405,38 +496,112 @@ function StatsDB.queryHomeStats(fields, exclude_cbz_cbr)
     return stats
 end
 
-local SQL_PEAKS = [[
-    WITH daily AS (
-        SELECT strftime('%Y-%m-%d', start_time - DAY_SHIFT, 'unixepoch', 'localtime') AS day,
-               SUM(duration) AS day_total,
-               MIN(start_time - DAY_SHIFT) AS rep_ts
-        FROM page_stat_data
-        GROUP BY day
-    )
-    SELECT
-        (SELECT day_total FROM daily ORDER BY day_total DESC LIMIT 1),
-        (SELECT rep_ts FROM daily ORDER BY day_total DESC LIMIT 1),
-        (SELECT week_total FROM (
-            SELECT SUM(day_total) AS week_total, MIN(rep_ts) AS rep_ts
-            FROM daily
-            GROUP BY date(day, '-' || ((strftime('%w', day) - WEEK_START_DAY + 7) % 7) || ' days')
-        ) ORDER BY week_total DESC LIMIT 1),
-        (SELECT rep_ts FROM (
-            SELECT SUM(day_total) AS week_total, MIN(rep_ts) AS rep_ts
-            FROM daily
-            GROUP BY date(day, '-' || ((strftime('%w', day) - WEEK_START_DAY + 7) % 7) || ' days')
-        ) ORDER BY week_total DESC LIMIT 1),
-        (SELECT month_total FROM (
-            SELECT SUM(day_total) AS month_total, MIN(rep_ts) AS rep_ts
-            FROM daily
-            GROUP BY substr(day, 1, 7)
-        ) ORDER BY month_total DESC LIMIT 1),
-        (SELECT rep_ts FROM (
-            SELECT SUM(day_total) AS month_total, MIN(rep_ts) AS rep_ts
-            FROM daily
-            GROUP BY substr(day, 1, 7)
-        ) ORDER BY month_total DESC LIMIT 1);
+-- Seconds and rows per reading day; durations only, so no view.
+local SQL_DAYS = [[
+    SELECT strftime('%%Y-%%m-%%d', start_time - %d, 'unixepoch', 'localtime') AS day,
+           sum(duration), count(*)
+    FROM page_stat_data %s GROUP BY day;
 ]]
+
+local days_store -- LuaSettings; false when it cannot be opened
+
+-- Seconds per reading day ("YYYY-MM-DD") over all history, as two maps: days before
+-- today and the rest. The first is kept on disk with the number of rows behind it, so
+-- only rows since it was written are read; a row count that no longer adds up (sync,
+-- deleted statistics) or another day start rebuilds it from every row.
+local function daily_totals(conn, starts)
+    if days_store == nil then
+        local ok, store = pcall(function()
+            return require("luasettings"):open(require("datastorage"):getDataDir() .. "/cache/zen-stats-days.lua")
+        end)
+        days_store = ok and store or false
+    end
+    local closed = days_store and days_store:readSetting("closed")
+    if type(closed) ~= "table" or type(closed.days) ~= "table" or closed.shift ~= starts.shift
+            or not (tonumber(closed.rows) and tonumber(closed.upto) and closed.upto <= starts.start_today) then
+        closed = nil
+    end
+    local total = tonumber((conn:rowexec("SELECT count(*) FROM page_stat_data;"))) or 0
+    local result, rows
+    local function read(since)
+        result = conn:exec(string.format(SQL_DAYS, starts.shift,
+            since and string.format("WHERE start_time >= %d", since) or "")) or { {}, {}, {} }
+        rows = closed and closed.rows or 0
+        for index = 1, #result[2] do rows = rows + tonumber(result[3][index]) end
+    end
+    if closed then read(closed.upto) end
+    if rows ~= total then
+        closed = nil
+        read()
+    end
+    closed = closed or { rows = 0, days = {} }
+    local today = os.date("%Y-%m-%d", starts.start_today - starts.shift)
+    local open, moved = {}, false
+    for index = 1, #result[2] do
+        local date, seconds = result[1][index] or "", tonumber(result[2][index])
+        if date < today then
+            closed.days[date] = (closed.days[date] or 0) + seconds
+            closed.rows, moved = closed.rows + tonumber(result[3][index]), true
+        else
+            open[date] = seconds
+        end
+    end
+    -- At most one write a day.
+    if moved and days_store then
+        closed.shift, closed.upto = starts.shift, starts.start_today
+        days_store:saveSetting("closed", closed)
+        pcall(days_store.flush, days_store)
+    end
+    return closed.days, open
+end
+
+-- Days since 1970-01-01, a Thursday.
+local function day_number(y, m, d)
+    if m <= 2 then y, m = y - 1, m + 12 end
+    return 365 * y + math.floor(y / 4) - math.floor(y / 100) + math.floor(y / 400)
+        + math.floor((153 * (m - 3) + 2) / 5) + d - 719469
+end
+
+-- Personal records: the best day, week and month, each with a timestamp on its first
+-- reading day for the date label. Ties go to the earliest.
+local function query_peaks(conn, starts, stats)
+    local by_day, by_week, by_month = {}, {}, {}
+    local function add(groups, key, date, parts, seconds)
+        local group = groups[key]
+        if not group then
+            group = { date = date, parts = parts, seconds = 0 }
+            groups[key] = group
+        elseif date < group.date then
+            group.date, group.parts = date, parts
+        end
+        group.seconds = group.seconds + seconds
+    end
+    for _i, days in ipairs({ daily_totals(conn, starts) }) do
+        for date, seconds in pairs(days) do
+            local y, m, d = date:match("^(%d+)-(%d+)-(%d+)$")
+            if y then
+                local parts = { year = tonumber(y), month = tonumber(m), day = tonumber(d), hour = 12 }
+                local n = day_number(parts.year, parts.month, parts.day)
+                add(by_day, date, date, parts, seconds)
+                add(by_week, n - (n + 5 - starts.week_start_day) % 7, date, parts, seconds)
+                add(by_month, date:sub(1, 7), date, parts, seconds)
+            end
+        end
+    end
+    for name, groups in pairs({ day = by_day, week = by_week, month = by_month }) do
+        local best
+        for _k, group in pairs(groups) do
+            if not best or group.seconds > best.seconds
+                    or (group.seconds == best.seconds and group.date < best.date) then
+                best = group
+            end
+        end
+        if best then
+            stats["peak_" .. name .. "_duration"] = best.seconds
+            stats["peak_" .. name .. "_ts"] = os.time(best.parts)
+        end
+    end
+end
 
 local ALL_PARTS = {
     today = true, week = true, month = true, year = true,
@@ -518,24 +683,14 @@ function StatsDB.queryStats(parts)
         end
 
         if parts.peaks then
-            -- One pass over page_stat_data (durations only, so no view): daily totals
-            -- feed week/month peaks; ORDER BY + LIMIT 1 also yields a date-label timestamp.
-            local ok_pk, pd_dur, pd_ts, pw_dur, pw_ts, pm_dur, pm_ts =
-                pcall(conn.rowexec, conn, (SQL_PEAKS:gsub("WEEK_START_DAY", tostring(starts.week_start_day - 1))
-                    :gsub("DAY_SHIFT", tostring(starts.shift))))
-            if ok_pk then
-                stats.peak_day_duration   = tonumber(pd_dur) or 0
-                stats.peak_day_ts         = tonumber(pd_ts)
-                stats.peak_week_duration  = tonumber(pw_dur) or 0
-                stats.peak_week_ts        = tonumber(pw_ts)
-                stats.peak_month_duration = tonumber(pm_dur) or 0
-                stats.peak_month_ts       = tonumber(pm_ts)
-            end
+            local ok_pk, peak_err = pcall(query_peaks, conn, starts, stats)
+            if not ok_pk then logger.warn("peaks query error:", peak_err) end
         end
 
         if parts.books_year then
+            -- "+" keeps the planner on the start_time index instead of all history.
             local ok_by, by_v = pcall(conn.rowexec, conn, string.format(
-                "SELECT count(DISTINCT id_book) FROM page_stat_data WHERE start_time >= %d;",
+                "SELECT count(DISTINCT +id_book) FROM page_stat_data WHERE start_time >= %d;",
                 starts.start_year))
             stats.books_this_year = ok_by and (tonumber(by_v) or 0) or 0
         end
@@ -590,28 +745,13 @@ function StatsDB.queryDailySeries(days)
     end
 
     local ok, query_err = pcall(function()
-        local sql = [[
-            SELECT dates, count(*) AS pages, sum(sum_duration) AS durations,
-                   count(DISTINCT id_book) AS books
-            FROM (
-                SELECT id_book, page,
-                       strftime('%%Y-%%m-%%d', start_time - %d, 'unixepoch', 'localtime') AS dates,
-                       sum(duration) AS sum_duration
-                FROM page_stat
-                WHERE start_time >= %d
-                GROUP BY id_book, page, dates
-            )
-            GROUP BY dates
-            ORDER BY dates;
-        ]]
-        local result = conn:exec(string.format(sql, shift, start_time))
-        if not (result and result.dates) then return end
-        for i = 1, #result.dates do
-            local row = by_date[result.dates[i]]
+        local read, add_day = day_tracker(shift)
+        scan_pages(conn, start_time, nil, add_day)
+        for _i, day in ipairs(read) do
+            local row = by_date[day.date]
             if row then
-                row.pages = tonumber(result.pages and result.pages[i] or result[2] and result[2][i]) or 0
-                row.duration = tonumber(result.durations and result.durations[i] or result[3] and result[3][i]) or 0
-                row.books = tonumber(result.books and result.books[i] or result[4] and result[4][i]) or 0
+                row.pages, row.duration = day.pages, day.duration
+                for _id in pairs(day.books) do row.books = row.books + 1 end
             end
         end
     end)
@@ -623,13 +763,9 @@ function StatsDB.queryDailySeries(days)
     return series
 end
 
--- first_hour/last_hour (0-23, optional) keep only sessions started in that span of the day.
-function StatsDB.queryBooksForPeriod(period_begin, period_end, first_hour, last_hour)
+function StatsDB.queryBooksForPeriod(period_begin, period_end)
     period_begin = tonumber(period_begin) or 0
     period_end = tonumber(period_end) or period_begin
-    local hours = first_hour and last_hour and string.format(
-        "AND CAST(strftime('%%H', page_stat_tbl.start_time, 'unixepoch', 'localtime') AS INTEGER) BETWEEN %d AND %d",
-        first_hour, last_hour) or ""
 
     flush_pending_stats()
 
@@ -649,11 +785,11 @@ function StatsDB.queryBooksForPeriod(period_begin, period_end, first_hour, last_
                    book_tbl.id AS book_id
             FROM page_stat AS page_stat_tbl, book AS book_tbl
             WHERE page_stat_tbl.id_book = book_tbl.id
-              AND page_stat_tbl.start_time >= %d AND page_stat_tbl.start_time < %d %s
+              AND page_stat_tbl.start_time >= %d AND page_stat_tbl.start_time < %d
             GROUP BY book_tbl.id
             ORDER BY duration DESC, title;
         ]]
-        local result = conn:exec(string.format(sql, period_begin, period_end, hours))
+        local result = conn:exec(string.format(sql, period_begin, period_end))
         if not (result and result.title) then return end
         for i = 1, #result.title do
             books[#books + 1] = {
@@ -671,37 +807,6 @@ function StatsDB.queryBooksForPeriod(period_begin, period_end, first_hour, last_
     conn:close()
     return books
 end
-
-local SQL_WRAPPED_BOOKS = [[
-    SELECT b.id, b.title, b.authors, b.series,
-           COALESCE(b.highlights, 0) + COALESCE(b.notes, 0),
-           sum(p.duration) AS duration, count(DISTINCT p.page)
-    FROM page_stat AS p JOIN book AS b ON b.id = p.id_book
-    WHERE p.start_time >= %d
-    GROUP BY b.id
-    ORDER BY duration DESC, b.title;
-]]
-
-local SQL_WRAPPED_DAYS = [[
-    SELECT dates, count(*), sum(sum_duration)
-    FROM (
-        SELECT id_book, page,
-               strftime('%%Y-%%m-%%d', start_time - %d, 'unixepoch', 'localtime') AS dates,
-               sum(duration) AS sum_duration
-        FROM page_stat
-        WHERE start_time >= %d
-        GROUP BY id_book, page, dates
-    )
-    GROUP BY dates
-    ORDER BY dates;
-]]
-
-local SQL_WRAPPED_HOURS = [[
-    SELECT strftime('%%H', start_time, 'unixepoch', 'localtime') AS hour, sum(duration)
-    FROM page_stat_data
-    WHERE start_time >= %d
-    GROUP BY hour;
-]]
 
 local function trim(text)
     return (tostring(text or ""):match("^%s*(.-)%s*$"))
@@ -746,14 +851,12 @@ local function wrapped_groups(books)
     return authors, series, genres
 end
 
--- Fills days, best day/month, streak and its last date from the daily rows (ascending dates).
-local function wrapped_days(result, data)
-    if not (result and result[1]) then return end
-    local months, run, prev_ts = {}, 0, nil
-    for i = 1, #result[1] do
-        local date = tostring(result[1][i])
-        local row = { date = date, pages = tonumber(result[2][i]) or 0, duration = tonumber(result[3][i]) or 0 }
-        data.days[#data.days + 1] = row
+-- Fills best day/month, the longest streak and its first and last dates from data.days
+-- (ascending dates).
+local function wrapped_days(data)
+    local months, run, run_start, prev_ts = {}, 0, nil, nil
+    for _i, row in ipairs(data.days) do
+        local date = row.date
         if not data.best_day or row.duration > data.best_day.duration then data.best_day = row end
         if not data.best_pages_day or row.pages > data.best_pages_day.pages then data.best_pages_day = row end
         local key = date:sub(1, 7)
@@ -766,7 +869,10 @@ local function wrapped_days(result, data)
         local year, mon, day = date:match("^(%d+)%-(%d+)%-(%d+)$")
         local ts = year and os.time({ year = tonumber(year), month = tonumber(mon), day = tonumber(day), hour = 12 })
         run = (ts and prev_ts and math.floor((ts - prev_ts) / 86400 + 0.5) == 1) and run + 1 or 1
-        if run > data.longest_streak then data.longest_streak, data.streak_end = run, date end
+        if run == 1 then run_start = date end
+        if run > data.longest_streak then
+            data.longest_streak, data.streak_start, data.streak_end = run, run_start, date
+        end
         prev_ts = ts
     end
     data.reading_days = #data.days
@@ -778,15 +884,65 @@ local function wrapped_days(result, data)
     end
 end
 
+-- Reads the year in one pass. Fills data.top_books (unsorted), days, hours and hour_books;
+-- each hour keeps { [book id] = seconds } like a day does.
+local function wrapped_scan(conn, starts, data)
+    local days, add_day = day_tracker(starts.shift)
+    data.days = days
+    local hour, hour_end = nil, -math.huge
+    return scan_pages(conn, starts.start_year, nil, function(book, first, spread, seconds, ts)
+        add_day(book, first, spread, seconds, ts)
+        local seen = book.seen
+        if not seen then
+            seen = {}
+            book.seen, book.pages, book.duration = seen, 0, 0
+            data.top_books[#data.top_books + 1] = book
+        end
+        for p = first, first + spread - 1 do
+            if not seen[p] then seen[p], book.pages = true, book.pages + 1 end
+        end
+        book.duration = book.duration + seconds
+        local hour_books = data.hour_books[hour]
+        if not hour_books then
+            hour_books = {}
+            data.hour_books[hour] = hour_books
+        end
+        hour_books[book.id] = (hour_books[book.id] or 0) + seconds
+    end, function(ts, duration)
+        if ts >= hour_end then
+            local t = os.date("*t", ts)
+            hour, hour_end = t.hour, ts - t.min * 60 - t.sec + 3600
+        end
+        data.hours[hour] = (data.hours[hour] or 0) + duration
+    end)
+end
+
+-- The calendar year the current reading day falls in.
+function StatsDB.readingYear(shift)
+    return tonumber(os.date("%Y", os.time() - (shift or StatsDB.dayShift())))
+end
+
+-- Seconds read this calendar year, and that year: one indexed scan of the raw table,
+-- cheap enough for startup (no page_stat view, no flush).
+function StatsDB.queryYearDuration()
+    local conn = DBConn.open(DBConn.getStatsDbPath())
+    if not conn then return 0 end
+    local ok, duration = pcall(conn.rowexec, conn, string.format(
+        "SELECT sum(duration) FROM page_stat_data WHERE start_time >= %d;", period_starts().start_year))
+    conn:close()
+    return ok and tonumber(duration) or 0
+end
+
 -- Calendar-year recap for Reading Wrapped. Durations are seconds, lists are sorted by
 -- reading time, and records (best_day, best_month, most_annotated) stay nil without data.
 function StatsDB.queryWrapped()
     flush_pending_stats()
+    local started_at = now()
     local starts = period_starts()
     local data = {
-        year = tonumber(os.date("%Y", os.time() - starts.shift)),
+        year = StatsDB.readingYear(starts.shift),
         pages = 0, duration = 0, books = 0,
-        top_books = {}, authors = {}, series = {}, genres = {}, days = {}, hours = {},
+        top_books = {}, authors = {}, series = {}, genres = {}, days = {}, hours = {}, hour_books = {},
         longest_streak = 0, reading_days = 0,
     }
     local conn, err = DBConn.open(DBConn.getStatsDbPath())
@@ -794,42 +950,29 @@ function StatsDB.queryWrapped()
         logger.warn("cannot open DB:", err)
         return data
     end
-    local ok, query_err = pcall(function()
-        local totals = {}
-        query_period_stats(conn, starts, { year_pages = true, year_duration = true }, "", totals)
-        data.pages, data.duration = totals.year_pages or 0, totals.year_duration or 0
-
-        local books = conn:exec(string.format(SQL_WRAPPED_BOOKS, starts.start_year))
-        for i = 1, books and books[1] and #books[1] or 0 do
-            local book = {
-                id = tonumber(books[1][i]),
-                title = tostring(books[2][i] or ""),
-                authors = tostring(books[3][i] or ""),
-                series = tostring(books[4][i] or ""),
-                annotations = tonumber(books[5][i]) or 0,
-                duration = tonumber(books[6][i]) or 0,
-                pages = tonumber(books[7][i]) or 0,
-            }
-            data.top_books[#data.top_books + 1] = book
-            if book.annotations > 0 and (not data.most_annotated
-                    or book.annotations > data.most_annotated.annotations) then
-                data.most_annotated = book
-            end
-        end
-        data.books = #data.top_books
-        -- Genres are the CoverBrowser cache's keywords; statistics has none.
-        pcall(function() require("common/db_bookinfo").addKeywords(data.top_books) end)
-        data.authors, data.series, data.genres = wrapped_groups(data.top_books)
-        wrapped_days(conn:exec(string.format(SQL_WRAPPED_DAYS, starts.shift, starts.start_year)), data)
-        local hours = conn:exec(string.format(SQL_WRAPPED_HOURS, starts.start_year))
-        for i = 1, hours and hours[1] and #hours[1] or 0 do
-            data.hours[tonumber(hours[1][i]) or 0] = tonumber(hours[2][i]) or 0
-        end
-    end)
-    if not ok then
-        logger.warn("wrapped query failed:", query_err)
-    end
+    local ok, rows = pcall(wrapped_scan, conn, starts, data)
     conn:close()
+    if not ok then
+        logger.warn("wrapped query failed:", rows)
+    end
+    table.sort(data.top_books, function(a, b)
+        if a.duration ~= b.duration then return a.duration > b.duration end
+        return a.title < b.title
+    end)
+    for _i, book in ipairs(data.top_books) do
+        book.seen, book.doc_pages = nil, nil
+        data.pages, data.duration = data.pages + book.pages, data.duration + book.duration
+        if book.annotations > 0 and (not data.most_annotated
+                or book.annotations > data.most_annotated.annotations) then
+            data.most_annotated = book
+        end
+    end
+    data.books = #data.top_books
+    -- Statistics has no genres or paths: both come from one CoverBrowser cache scan.
+    pcall(function() require("common/db_bookinfo").addCacheInfo(data.top_books) end)
+    data.authors, data.series, data.genres = wrapped_groups(data.top_books)
+    wrapped_days(data)
+    logger.perf("Wrapped year read", (now() - started_at) * 1000, "rows=", ok and rows or 0)
     return data
 end
 

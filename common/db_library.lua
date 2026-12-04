@@ -100,6 +100,89 @@ function LibraryDB.invalidateCache()
     end
 end
 
+-- Rakuyomi chapter files are not books.
+local function is_finished(file, status)
+    return status == "complete"
+        and (file:lower():sub(-4) ~= ".cbz" or not Rakuyomi.isChapterFile(file))
+end
+
+-- Calls tally(file, status, finished_date) for every history book in home_dir that has a
+-- sidecar, then for book sources' books without one. finished_date is "YYYY-MM-DD..."
+-- (summary.modified) or nil. With `since`, sidecars last written before it are skipped
+-- unread: a status set after `since` would have rewritten them.
+local function walk_books(exclude_cbz_cbr, tally, since)
+    local ReadHistory = require("readhistory")
+    local DocSettings = require("docsettings")
+
+    -- ReadHistory.hist may not be populated until the history module has
+    -- been initialised.  Calling reload() ensures the list is current.
+    if ReadHistory.reload then
+        ReadHistory:reload(false)
+    end
+
+    local home_dir = paths.getHomeDir()
+
+    if not since then _summary_walk = _summary_walk + 1 end
+    local counted = {} -- files already tallied
+    local hist = ReadHistory.hist or {}
+    for _i, entry in ipairs(hist) do
+        local file = entry.file
+        -- Skip books outside home_dir (SD card, other folders, etc.)
+        if file and home_dir and not paths.isInHomeDir(file) then
+            file = nil
+        end
+        if file and exclude_cbz_cbr == true and is_comic(file) then
+            file = nil
+        end
+        if file then
+            -- Locate the sidecar without the ten-candidate scan that
+            -- DocSettings:open() performs.
+            local sidecar_file = DocSettings:findSidecarFile(file)
+            if sidecar_file then
+                local attrs = lfs.attributes(sidecar_file)
+                local mtime = attrs and attrs.modification
+                local size = attrs and attrs.size
+                if mtime and size and size > 0 and not counted[file] then
+                    counted[file] = true
+                    if not since or mtime >= since then
+                        local summary, percent = sidecar_summary(
+                            DocSettings, sidecar_file, mtime, size)
+                        -- As the status views read it: progress alone is reading.
+                        tally(file, BookStatus.getEffectiveStatus(
+                            summary and summary.status, percent),
+                            summary and summary.modified)
+                    end
+                end
+            end
+        end
+    end
+    -- A partial walk must not evict the summaries it skipped.
+    if not since then prune_summaries() end
+
+    -- Book sources' books without a sidecar here: their source's status
+    -- (read-only; a sidecar wins, as in common/book_status). The status
+    -- is asked first, since sources keep it cheap.
+    local BookSources = book_sources()
+    if BookSources and type(BookSources.books) == "function"
+            and type(BookSources.status) == "function" then
+        for _i, book in ipairs(BookSources.books()) do
+            local file = book.file
+            if not counted[file]
+                    and not (exclude_cbz_cbr == true and is_comic(file)) then
+                counted[file] = true
+                local known = BookSources.status(file)
+                if known and not DocSettings:findSidecarFile(file) then
+                    -- As the status views read it: progress alone is reading.
+                    tally(file, BookStatus.getEffectiveStatus(
+                        known.status, known.percent_finished), known.finished_at)
+                end
+            end
+        end
+    end
+end
+
+local function newest_first(a, b) return a.modified > b.modified end
+
 -- Returns { finished = N, reading = N, total = N, finished_this_month = N, finished_this_year = N }
 --   finished  non-Rakuyomi books whose sidecar summary.status is "complete"
 --   reading   books whose sidecar summary.status is "reading"
@@ -131,12 +214,9 @@ function LibraryDB.getBookCounts(exclude_cbz_cbr)
     local month = os.date("%Y-%m")
     local year = os.date("%Y")
 
-    -- finished_date: "YYYY-MM-DD..." (summary.modified), or nil.
     local function tally(file, status, finished_date)
         counts.total = counts.total + 1
-        if status == "complete"
-                and (file:lower():sub(-4) ~= ".cbz"
-                    or not Rakuyomi.isChapterFile(file)) then
+        if is_finished(file, status) then
             counts.finished = counts.finished + 1
             if type(finished_date) == "string" then
                 counts.finished_books[#counts.finished_books + 1] = { file = file, modified = finished_date }
@@ -153,74 +233,8 @@ function LibraryDB.getBookCounts(exclude_cbz_cbr)
     end
 
     -- Count finished books from sidecar status
-    local ok, err = pcall(function()
-        local ReadHistory = require("readhistory")
-        local DocSettings = require("docsettings")
-
-        -- ReadHistory.hist may not be populated until the history module has
-        -- been initialised.  Calling reload() ensures the list is current.
-        if ReadHistory.reload then
-            ReadHistory:reload(false)
-        end
-
-        local home_dir = paths.getHomeDir()
-
-        _summary_walk = _summary_walk + 1
-        local counted = {} -- files already tallied
-        local hist = ReadHistory.hist or {}
-        for _i, entry in ipairs(hist) do
-            local file = entry.file
-            -- Skip books outside home_dir (SD card, other folders, etc.)
-            if file and home_dir and not paths.isInHomeDir(file) then
-                file = nil
-            end
-            if file and exclude_cbz_cbr == true and is_comic(file) then
-                file = nil
-            end
-            if file then
-                -- Locate the sidecar without the ten-candidate scan that
-                -- DocSettings:open() performs.
-                local sidecar_file = DocSettings:findSidecarFile(file)
-                if sidecar_file then
-                    local attrs = lfs.attributes(sidecar_file)
-                    local mtime = attrs and attrs.modification
-                    local size = attrs and attrs.size
-                    if mtime and size and size > 0 and not counted[file] then
-                        counted[file] = true
-                        local summary, percent = sidecar_summary(
-                            DocSettings, sidecar_file, mtime, size)
-                        -- As the status views read it: progress alone is reading.
-                        tally(file, BookStatus.getEffectiveStatus(
-                            summary and summary.status, percent),
-                            summary and summary.modified)
-                    end
-                end
-            end
-        end
-        prune_summaries()
-
-        -- Book sources' books without a sidecar here: their source's status
-        -- (read-only; a sidecar wins, as in common/book_status). The status
-        -- is asked first, since sources keep it cheap.
-        local BookSources = book_sources()
-        if BookSources and type(BookSources.books) == "function"
-                and type(BookSources.status) == "function" then
-            for _i, book in ipairs(BookSources.books()) do
-                local file = book.file
-                if not counted[file]
-                        and not (exclude_cbz_cbr == true and is_comic(file)) then
-                    counted[file] = true
-                    local known = BookSources.status(file)
-                    if known and not DocSettings:findSidecarFile(file) then
-                        -- As the status views read it: progress alone is reading.
-                        tally(file, BookStatus.getEffectiveStatus(
-                            known.status, known.percent_finished), known.finished_at)
-                    end
-                end
-            end
-        end
-        table.sort(counts.finished_books, function(a, b) return a.modified > b.modified end)
-    end)
+    local ok, err = pcall(walk_books, exclude_cbz_cbr, tally)
+    table.sort(counts.finished_books, newest_first)
 
     if not ok then
         logger.warn("finished count failed:", err)
@@ -233,6 +247,24 @@ function LibraryDB.getBookCounts(exclude_cbz_cbr)
     cached.cache_time = now
     cached.source_revision = source_revision
     return counts
+end
+
+-- Books finished in `year`, newest first: { file, modified }. Parses only the sidecars
+-- written since that year began (less a day of clock slack), so a long history costs a
+-- stat per book rather than a read.
+function LibraryDB.finishedIn(year)
+    local prefix, books = tostring(year), {}
+    local ok, err = pcall(walk_books, nil, function(file, status, finished_date)
+        if is_finished(file, status) and type(finished_date) == "string"
+                and finished_date:sub(1, 4) == prefix then
+            books[#books + 1] = { file = file, modified = finished_date }
+        end
+    end, os.time({ year = year, month = 1, day = 1, hour = 0 }) - 86400)
+    if not ok then
+        logger.warn("finished books failed:", err)
+    end
+    table.sort(books, newest_first)
+    return books
 end
 
 return LibraryDB

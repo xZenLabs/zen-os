@@ -12,9 +12,12 @@
 --       rounded_covers = true,
 --       on_close = function() ... end,
 --   })
+-- With `fill`, `pages` is only the opening slide: fill() returns the whole deck (pages,
+-- covers_owned) and runs once that slide is on screen; until then the pager and button
+-- lead on to a next slide.
 -- A page shows `covers = { { bb, w, h }, ... }` instead of `icon`: one cover alone, two side
 -- by side, three as a coverflow (`layout = "grid"` lays them side by side instead). A
--- page's `load()` runs once on its first visit, to fetch covers only when they are shown.
+-- page's `load()` fetches its covers; it runs once, while the slide before it is being read.
 
 local Blitbuffer    = require("ffi/blitbuffer")
 local Device        = require("device")
@@ -22,6 +25,8 @@ local Font          = require("ui/font")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local TextWidget    = require("ui/widget/textwidget")
 local UIManager     = require("ui/uimanager")
+local logger        = require("common/zen_logger").new("wrapped_screen")
+local now           = require("common/zen_logger").now
 local Backdrops     = require("common/ui/wrapped_backdrops")
 local CoverUtils    = require("common/cover_utils")
 local getFullRefreshMode = require("common/ui/refresh")
@@ -48,9 +53,11 @@ local FLOW_SIDE_SCALE = 0.78 -- side covers in a coverflow relative to the centr
 local CARD_PAD = 18          -- text card inner padding
 local CARD_RADIUS = 14
 local CARD_OPACITY = 0.75    -- white blended over the backdrop, leaving a hint of it
+local PREWARM_DELAY = 0.3    -- seconds: lets a slide reach the screen before work on the next
 
 local WrappedScreen = ZenScreen:extend{
     pages          = nil,
+    fill           = nil,
     covers_owned   = nil,
     rounded_covers = false,
     hide_logo      = true,
@@ -61,17 +68,34 @@ local WrappedScreen = ZenScreen:extend{
 function WrappedScreen:init()
     self.pages = self.pages or {}
     self._page_idx = 1
-    self:_syncPage()
-    local n = math.max(1, #self.pages)
     self._dot_r   = Screen:scaleBySize(5)
     self._dot_gap = Screen:scaleBySize(14)
     self._dot_h   = Screen:scaleBySize(36)
-    self._dot_w   = n * self._dot_r * 2 + (n - 1) * self._dot_gap
+    self:_syncPage()
+    self._prewarm = function() self:_prepareNext() end
     ZenScreen.init(self)
 end
 
 function WrappedScreen:_syncPage()
-    self.button = self._page_idx >= #self.pages and _("Done") or _("Next")
+    local n = math.max(1, #self.pages)
+    self._dot_w = n * self._dot_r * 2 + (n - 1) * self._dot_gap
+    self.button = self:_hasNext() and _("Next") or _("Done")
+end
+
+-- A deck still to be filled has more slides coming.
+function WrappedScreen:_hasNext()
+    return self.fill ~= nil or self._page_idx < #self.pages
+end
+
+-- Input made while the UI was blocked would land on a slide the reader has not seen.
+local function dropPendingInput()
+    Device.input:inhibitInputUntil(true)
+end
+
+function WrappedScreen:onShow()
+    ZenScreen.onShow(self)
+    dropPendingInput()
+    UIManager:scheduleIn(PREWARM_DELAY, self._prewarm)
 end
 
 local function hasCovers(page)
@@ -88,7 +112,33 @@ local function loaded(page)
     return page
 end
 
+-- Swaps in the whole deck. Reading the year blocks, so it waits for the opening slide.
+function WrappedScreen:_fill()
+    local fill = self.fill
+    if not fill then return end
+    self.fill = nil
+    local started_at = now()
+    local ok, pages, owned = pcall(fill)
+    if ok and pages then
+        self.pages, self.covers_owned = pages, owned
+    else
+        logger.warn("fill failed:", pages)
+    end
+    logger.perf("Deck filled", (now() - started_at) * 1000, "pages=", #self.pages)
+    self:_syncPage()
+    self:_normalizeButtonFocus()
+    dropPendingInput()
+    UIManager:setDirty(self, function() return "ui", self.dimen end)
+end
+
+-- Runs while the current slide is being read, so the next one opens without a wait.
+function WrappedScreen:_prepareNext()
+    self:_fill()
+    loaded(self.pages[self._page_idx + 1])
+end
+
 function WrappedScreen:setPage(n)
+    self:_fill()
     if n < 1 or n > #self.pages then return end
     -- Covers ghost on e-ink: flash when a slide with covers comes or goes.
     local clear = hasCovers(self.pages[self._page_idx]) or hasCovers(loaded(self.pages[n]))
@@ -96,16 +146,15 @@ function WrappedScreen:setPage(n)
     self:_syncPage()
     self:_normalizeButtonFocus()
     UIManager:setDirty(self, function() return clear and getFullRefreshMode() or "ui", self.dimen end)
+    UIManager:unschedule(self._prewarm)
+    UIManager:scheduleIn(PREWARM_DELAY, self._prewarm)
 end
 
 -- Next advances, Done (last page) closes.
 function WrappedScreen:_activateButton()
+    self:_fill()
     require("common/ui/button_feedback").flashButton(self._btn_rect)
-    if self._page_idx >= #self.pages then
-        self:onClose()
-    else
-        self:setPage(self._page_idx + 1)
-    end
+    if self:_hasNext() then self:setPage(self._page_idx + 1) else self:onClose() end
     return true
 end
 
@@ -361,7 +410,7 @@ function WrappedScreen:paintTo(bb, x, y)
     local chev   = self._dot_h
     self._prev_rect = self._page_idx > 1
         and paintChevron(bb, "chevron.left", dot_x - self._dot_gap - chev, dot_y, chev, -1) or nil
-    self._next_rect = self._page_idx < #self.pages
+    self._next_rect = self:_hasNext()
         and paintChevron(bb, "chevron.right", dot_x + self._dot_w + self._dot_gap, dot_y, chev, 1) or nil
     self._dot_rect = {
         x = dot_x - math.floor(self._dot_gap / 2), y = dot_y,
@@ -435,6 +484,7 @@ function WrappedScreen:onZsDismiss()
 end
 
 function WrappedScreen:onClose()
+    UIManager:unschedule(self._prewarm)
     for _i, bb in ipairs(self.covers_owned or {}) do bb:free() end
     self.covers_owned = nil
     for _i, page in ipairs(self.pages) do page.covers = nil end

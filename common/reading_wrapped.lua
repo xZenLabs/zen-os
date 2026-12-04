@@ -3,8 +3,9 @@
 -- one stat, covers where a book is involved, and a quip each. A count reads as one line
 -- with what it counts ("9 pages turned") and has no heading; a book is named with its
 -- author. Auto-shows once after the
--- release that added it and once per December; always available from Zen Settings > About.
--- Covers load on a slide's first visit, so the deck opens without touching a book file.
+-- release that added it and once per December; always available from Zen Settings > Extras.
+-- The deck opens on its title slide and reads the year behind it; covers load a slide
+-- ahead, so nothing waits on a book file.
 
 local _ = require("gettext")
 local T = require("ffi/util").template
@@ -242,16 +243,6 @@ local function cover_loader()
         end
         return cache[path] or nil
     end
-    -- Statistics rows carry no path; match the cached title and authors.
-    function loader.for_book(book)
-        if book.path == nil then
-            local ok, path = pcall(function()
-                return require("common/db_bookinfo").findPathByTitleAuthors(book.title, book.authors)
-            end)
-            book.path = ok and path or false
-        end
-        return loader.from_path(book.path or nil)
-    end
     -- Title and authors from the CoverBrowser cache; the file name without a title.
     function loader.named(path)
         local ok, info = pcall(function() return require("bookinfomanager"):getBookInfo(path, false) end)
@@ -263,7 +254,7 @@ local function cover_loader()
         local covers, lead = {}, nil
         for _i, book in ipairs(books) do
             if #covers >= limit then break end
-            local cover = loader.for_book(book)
+            local cover = loader.from_path(book.path)
             if cover then
                 covers[#covers + 1] = cover
                 lead = lead or book
@@ -291,27 +282,39 @@ local function books_listing(data, field, name)
     end)
 end
 
--- Start of a reading day `offset` days from the date; month and day default to 1.
-local function day_start(year, month, day, offset)
-    return os.time({ year = year, month = month or 1, day = (day or 1) + (offset or 0), hour = 0 })
-        + require("common/db_stats").dayShift()
-end
-
--- This year's books with sessions in [from, to), most time first; first_hour/last_hour
--- narrow them to a span of the day.
-local function period_books(data, from, to, first_hour, last_hour)
-    local by_id = {}
+-- This year's books with time in the given { [book id] = seconds } maps, most time first.
+local function books_read(data, maps)
+    local by_id, seconds, books = {}, {}, {}
     for _i, book in ipairs(data.top_books) do by_id[book.id] = book end
-    local books = {}
-    for _i, row in ipairs(require("common/db_stats").queryBooksForPeriod(from, to, first_hour, last_hour)) do
-        if by_id[row.book_id] then books[#books + 1] = by_id[row.book_id] end
+    for _i, map in ipairs(maps) do
+        for id, secs in pairs(map) do
+            if by_id[id] and not seconds[id] then books[#books + 1] = by_id[id] end
+            seconds[id] = (seconds[id] or 0) + secs
+        end
     end
+    table.sort(books, function(a, b)
+        if seconds[a.id] ~= seconds[b.id] then return seconds[a.id] > seconds[b.id] end
+        return a.title < b.title
+    end)
     return books
 end
 
+-- Books of the reading days from `first` to `last` ("YYYY-MM-DD", inclusive).
+local function span_books(data, first, last)
+    local maps = {}
+    for _i, day in ipairs(data.days) do
+        if day.date >= first and day.date <= last then maps[#maps + 1] = day.books end
+    end
+    return books_read(data, maps)
+end
+
+local function title_page(year)
+    return { title = _("Reading Wrapped"), icon = icon("zen_ui"), stat = tostring(year), stat_label = _("Your year in books") }
+end
+
 -- Returns pages and the cover blitbuffers they borrow (owned by the caller); the list
--- fills as each page's load() runs.
-function M.buildPages(data, counts)
+-- fills as each page's load() runs. finished: this year's finished books, newest first.
+function M.buildPages(data, finished)
     local loader = cover_loader()
     local pages = {}
     local year = tostring(data.year)
@@ -330,19 +333,15 @@ function M.buildPages(data, counts)
         return page
     end
 
-    add{ title = _("Reading Wrapped"), icon = icon("zen_ui"), stat = year, stat_label = _("Your year in books") }
+    add(title_page(year))
 
     add(with_covers({ icon = icon("bookshelf"),
         stat = data.books == 1 and _("1 book read") or T(_("%1 books read"), data.books),
         description = T(pick(BOOK_QUIPS, data.books), data.books) }, data.top_books))
 
-    local finished = counts and tonumber(counts.finished_this_year) or 0
-    if finished > 0 then
+    if finished and finished[1] then
         local recent = {}
-        for _i, entry in ipairs(counts.finished_books or {}) do
-            if #recent >= M.MAX_FLOW then break end
-            if tostring(entry.modified):sub(1, 4) == year then recent[#recent + 1] = { path = entry.file } end
-        end
+        for index = 1, math.min(M.MAX_FLOW, #finished) do recent[index] = { path = finished[index].file } end
         -- Names the newest one; once loaded, the newest one that has a cover.
         local page = { title = _("Recently finished"), icon = icon("settings_book_check"), description = any(FINISHED_QUIPS) }
         if recent[1] then page.name, page.byline = loader.named(recent[1].path) end
@@ -414,8 +413,7 @@ function M.buildPages(data, counts)
     if data.longest_streak >= 2 then
         add(with_covers({ icon = icon("flame"), stat = T(_("%1-day streak"), data.longest_streak),
             description = T(pick(STREAK_QUIPS, data.longest_streak), data.longest_streak) }, function()
-                local y, m, d = date_parts(data.streak_end)
-                return y and period_books(data, day_start(y, m, d, 1 - data.longest_streak), day_start(y, m, d, 1)) or {}
+                return span_books(data, data.streak_start, data.streak_end)
             end))
     end
 
@@ -426,8 +424,7 @@ function M.buildPages(data, counts)
             stat_label = ts and T(_("%1 %2, %3 pages"), month_name(ts), os.date("*t", ts).day, best.pages)
                 or T(_("%1 pages"), best.pages),
             description = T(any(BEST_DAY_QUIPS), best.pages) }, function()
-                local y, m, d = date_parts(best.date)
-                return y and period_books(data, day_start(y, m, d), day_start(y, m, d, 1)) or {}
+                return books_read(data, { best.books })
             end))
     end
 
@@ -438,8 +435,7 @@ function M.buildPages(data, counts)
         add(with_covers({ title = _("Best month"), icon = icon("calendar"), stat = name,
             stat_label = T(_("%1 pages, %2"), month.pages, fmt_time(month.duration)),
             description = T(any(MONTH_QUIPS), name) }, function()
-                local y, m = date_parts(month.month .. "-01")
-                return y and period_books(data, day_start(y, m), day_start(y, m + 1)) or {}
+                return span_books(data, month.month .. "-01", month.month .. "-31")
             end))
     end
 
@@ -448,7 +444,9 @@ function M.buildPages(data, counts)
         -- The books read in the winning hours; an all-day reader gets the year's top books.
         add(with_covers({ title = _("Reading rhythm"), icon = icon(band.icon), stat = band.label,
             stat_label = band.range, description = any(band.quips) }, band.first_hour and function()
-                return period_books(data, day_start(data.year), day_start(data.year + 1), band.first_hour, band.last_hour)
+                local maps = {}
+                for hour = band.first_hour, band.last_hour do maps[#maps + 1] = data.hour_books[hour] end
+                return books_read(data, maps)
             end or data.top_books))
     end
 
@@ -457,11 +455,10 @@ function M.buildPages(data, counts)
     return pages, loader.owned
 end
 
-function M.emptyPages(data)
-    return { {
-        title = _("Reading Wrapped"), icon = icon("zen_ui"), stat = tostring(data.year), stat_label = _("Your year in books"),
-        description = T(_("No reading data for %1 yet. Come back after a few good books."), data.year),
-    } }, {}
+function M.emptyPages(year)
+    local page = title_page(year)
+    page.description = T(_("No reading data for %1 yet. Come back after a few good books."), year)
+    return { page }
 end
 
 local function rounded_covers()
@@ -470,29 +467,21 @@ local function rounded_covers()
         and config.features.browser_cover_rounded_corners == true
 end
 
-local function present(pages, owned, on_close)
-    local WrappedScreen = require("common/ui/wrapped_screen")
-    require("ui/uimanager"):show(WrappedScreen:new{
-        pages = pages, covers_owned = owned, rounded_covers = rounded_covers(), on_close = on_close,
-    })
-end
-
-function M.load()
+-- The whole deck and the covers it borrows: the year's statistics and finished books.
+function M.loadPages()
     local data = require("common/db_stats").queryWrapped()
-    local counts
-    if data.duration > 0 then
-        local ok, result = pcall(function() return require("common/db_library").getBookCounts() end)
-        counts = ok and type(result) == "table" and result or nil
-    end
-    return data, counts
+    if data.duration <= 0 then return M.emptyPages(data.year) end
+    local ok, finished = pcall(function() return require("common/db_library").finishedIn(data.year) end)
+    return M.buildPages(data, ok and finished or nil)
 end
 
+-- Opens on the title slide, which needs no statistics; the screen swaps in the rest of
+-- the deck while that slide is up.
 function M.show(on_close)
-    local data, counts = M.load()
-    local pages, owned
-    if data.duration > 0 then pages, owned = M.buildPages(data, counts) else pages, owned = M.emptyPages(data) end
-    present(pages, owned, on_close)
-    return true
+    require("ui/uimanager"):show(require("common/ui/wrapped_screen"):new{
+        pages = { title_page(require("common/db_stats").readingYear()) }, fill = M.loadPages,
+        rounded_covers = rounded_covers(), on_close = on_close,
+    })
 end
 
 -- Once after the release that added Wrapped (shown_for still false), then once per December.
@@ -502,17 +491,13 @@ function M.maybeAutoShow(plugin)
     local shown = meta.wrapped_shown_for
     local intro = not shown
     if not intro and not (os.date("%m") == "12" and shown ~= year) then return false end
-    local data, counts = M.load()
-    if data.duration < M.MIN_DURATION then
-        -- "" consumes the intro while leaving the December rule armed.
-        meta.wrapped_shown_for = intro and "" or year
-        plugin:saveConfig()
-        return false
-    end
-    -- Persist before showing so a force-quit does not replay it.
-    meta.wrapped_shown_for = year
+    local ready = require("common/db_stats").queryYearDuration() >= M.MIN_DURATION
+    -- Persist before showing so a force-quit does not replay it; "" consumes the intro
+    -- while leaving the December rule armed.
+    meta.wrapped_shown_for = (ready or not intro) and year or ""
     plugin:saveConfig()
-    present(M.buildPages(data, counts))
+    if not ready then return false end
+    M.show()
     return true
 end
 

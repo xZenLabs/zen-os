@@ -348,27 +348,39 @@ describe("book info grouping cache", function()
         }, prepared_queries[1].binds)
     end)
 
-    it("adds keywords to statistics books by exact title and authors in one scan", function()
-        local scans = {}
+    it("adds paths and keywords to statistics books by exact title and authors in one scan", function()
+        local scans, stats = {}, {}
         package.loaded["bookinfomanager"].db_conn.exec = function(_self, sql)
             scans[#scans + 1] = sql
+            -- NULL keywords leave holes in the column.
             return {
-                { "Dune", "Emma", "Emma" }, { "Frank Herbert", "", "Jane Austen" },
-                { "Science Fiction, Classics", "Anonymous", "Romance\nClassics" },
+                { "Dune", "Dune", "Emma", "Emma", "Other" }, { "Frank Herbert", "Frank Herbert", "", "Jane Austen", "" },
+                { "Science Fiction, Classics", nil, "Anonymous", "Romance\nClassics", "Poetry" },
+                { "/gone/", "/books/", "/books/", "/books/", "/books/" },
+                { "dune.epub", "dune.epub", "emma-anon.epub", "emma.epub", "other.epub" },
             }
+        end
+        package.loaded["libs/libkoreader-lfs"].attributes = function(path)
+            stats[#stats + 1] = path
+            return path:find("^/books/") and "file" or nil
         end
         local books = {
             { title = "Dune", authors = "Frank Herbert" }, { title = "Emma", authors = "N/A" },
             { title = "Emma", authors = "Jane Austen" }, { title = "Gone", authors = "N/A" },
         }
 
-        DbBookInfo.addKeywords(books)
+        DbBookInfo.addCacheInfo(books)
 
         assert.are.equal(1, #scans)
-        assert.is_truthy(scans[1]:find("keywords != ''", 1, true))
+        assert.is_nil(scans[1]:find("keywords !=", 1, true))
+        -- Keywords survive a deleted file; the path is the first file still in the library.
         assert.are.same({ "Science Fiction\n Classics", "Anonymous", "Romance\nClassics" },
             { books[1].keywords, books[2].keywords, books[3].keywords })
         assert.is_nil(books[4].keywords)
+        assert.are.same({ "/books/dune.epub", "/books/emma-anon.epub", "/books/emma.epub", false },
+            { books[1].path, books[2].path, books[3].path, books[4].path })
+        -- Only wanted books are checked on disk.
+        assert.are.same({ "/gone/dune.epub", "/books/dune.epub", "/books/emma-anon.epub", "/books/emma.epub" }, stats)
     end)
 
     it("leaves keywords off books whose title and authors match conflicting rows", function()
@@ -376,20 +388,24 @@ describe("book info grouping cache", function()
             { "Twins", "A", "Horror" }, { "Twins", "A", "Comedy" }, { "Twins", "A", "Horror" },
             { "Copy", "B", "Poetry" }, { "Copy", "B", "Poetry" },
         }
-        for _i, order in ipairs({ { 1, 2, 3, 4, 5 }, { 5, 3, 2, 4, 1 } }) do
+        -- Row order, then the first row of each book in it.
+        for _i, case in ipairs({ { { 1, 2, 3, 4, 5 }, 1, 4 }, { { 5, 3, 2, 4, 1 }, 3, 5 } }) do
             package.loaded["bookinfomanager"].db_conn.exec = function()
-                local result = { {}, {}, {} }
-                for position, row in ipairs(order) do
+                local result = { {}, {}, {}, {}, {} }
+                for position, row in ipairs(case[1]) do
                     for column = 1, 3 do result[column][position] = rows[row][column] end
+                    result[4][position], result[5][position] = "/books/", row .. ".epub"
                 end
                 return result
             end
             local books = { { title = "Twins", authors = "A" }, { title = "Copy", authors = "B" } }
 
-            DbBookInfo.addKeywords(books)
+            DbBookInfo.addCacheInfo(books)
 
             assert.is_nil(books[1].keywords)
             assert.are.equal("Poetry", books[2].keywords)
+            assert.are.same({ "/books/" .. case[2] .. ".epub", "/books/" .. case[3] .. ".epub" },
+                { books[1].path, books[2].path })
         end
     end)
 

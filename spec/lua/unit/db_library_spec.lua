@@ -126,6 +126,39 @@ describe("library statistics", function()
         assert.are.equal(parsed * 2, open_calls)
     end)
 
+    it("lists a year's finished books newest first, reading only sidecars written that year", function()
+        local year = tonumber(os.date("%Y"))
+        local year_start = os.time({ year = year, month = 1, day = 1, hour = 0 })
+        local opened = {}
+        ZenSpec.replace("libs/libkoreader-lfs", { attributes = function(path)
+            return { modification = path:find("old", 1, true) and year_start - 30 * 86400 or year_start + 86400, size = 128 }
+        end })
+        local docsettings = package.loaded["docsettings"]
+        local open_file = docsettings.openSettingsFile
+        docsettings.openSettingsFile = function(sidecar_file)
+            opened[#opened + 1] = sidecar_file:match("([^/]+)%.sdr/")
+            local settings = open_file(sidecar_file)
+            if sidecar_file:find("comic", 1, true) then settings.data.summary.modified = year .. "-01-02" end
+            return settings
+        end
+        local LibraryDB = require("common/db_library")
+
+        local finished = LibraryDB.finishedIn(year)
+
+        -- Not the Rakuyomi chapter, the book still being read, or last year's.
+        assert.are.same({
+            { file = "/books/complete.epub", modified = os.date("%Y-%m-%d") },
+            { file = "/books/archive.CBR", modified = os.date("%Y-%m-%d") },
+            { file = "/books/comic.cbz", modified = year .. "-01-02" },
+        }, { finished[1], finished[2], finished[3] })
+        assert.are.equal(3, #finished)
+        assert.are.same({ "complete.epub", "reading.epub", "chapter.cbz", "comic.cbz", "archive.CBR" }, opened)
+        -- The full count still reads the sidecar the partial walk skipped, and no other.
+        assert.are.equal(4, LibraryDB.getBookCounts().finished)
+        assert.are.equal("old.epub", opened[6])
+        assert.are.equal(6, #opened)
+    end)
+
     describe("book sources", function()
         local statuses, revision, source_books
 

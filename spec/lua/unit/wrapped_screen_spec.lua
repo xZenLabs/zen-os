@@ -2,7 +2,7 @@ describe("Wrapped screen", function()
     local WrappedScreen
     local saved_modules
     local closed, freed, text_widgets, box_widgets, backdrops, cards, frames, refreshes, corner_buffers
-    local icons, reader, zone_views, original_settings, flashes
+    local icons, reader, zone_views, original_settings, flashes, scheduled, input_drops, slow
 
     local module_names = {
         "gettext", "ffi/blitbuffer", "device", "device/input", "ui/font", "ui/geometry", "ui/uimanager",
@@ -50,7 +50,7 @@ describe("Wrapped screen", function()
         saved_modules = {}
         for _i, name in ipairs(module_names) do saved_modules[name] = package.loaded[name] or false end
         closed, freed, text_widgets, box_widgets, backdrops, cards, frames, refreshes, corner_buffers = 0, 0, {}, {}, {}, {}, {}, {}, 0
-        icons, reader, zone_views = {}, { instance = nil }, {}
+        icons, reader, zone_views, scheduled, input_drops, slow = {}, { instance = nil }, {}, {}, 0, {}
         original_settings = rawget(_G, "G_reader_settings")
         _G.G_reader_settings = { isTrue = function(_self, key) return key == "inverse_reading_order" end }
         -- Page-turn zones as the reader hands them over: back on the left quarter, none along the top.
@@ -79,13 +79,19 @@ describe("Wrapped screen", function()
             hasDPad = function() return true end,
             isTouchDevice = function() return true end,
             hasColorScreen = function() return false end,
+            input = { inhibitInputUntil = function(_self, value)
+                assert.is_true(value)
+                input_drops = input_drops + 1
+            end },
         })
         ZenSpec.replace("device/input", { group = { PgFwd = "PgFwd", PgBack = "PgBack", Back = "Back" } })
         ZenSpec.replace("ui/font", { getFace = function(_self, name, size) return { name = name, size = size } end })
         ZenSpec.replace("ui/geometry", { new = function(_self, values) return values end })
         ZenSpec.replace("ui/uimanager", {
             close = function() closed = closed + 1 end,
-            scheduleIn = function() end,
+            -- The close screen's own timers aside, keeps what is pending and after how long.
+            scheduleIn = function(_self, delay, action) scheduled[action] = delay end,
+            unschedule = function(_self, action) scheduled[action] = nil end,
             setDirty = function(_self, _widget, refresh)
                 if type(refresh) == "function" then refreshes[#refreshes + 1] = (refresh()) end
             end,
@@ -125,7 +131,13 @@ describe("Wrapped screen", function()
             flash = function(region) flashes[#flashes + 1] = region end,
             paddedRegion = function(region) return region end,
         })
-        ZenSpec.replace("common/zen_logger", { new = function() return { info = function() end } end })
+        ZenSpec.replace("common/zen_logger", {
+            new = function()
+                return { info = function() end, warn = function() end,
+                    perf = function(message, _ms, ...) slow[#slow + 1] = { message, ... } end }
+            end,
+            now = os.clock,
+        })
         ZenSpec.replace("common/ui/wrapped_backdrops", { paint = function(_bb, index, count, x, y, w, h, clear)
             backdrops[#backdrops + 1] = { index = index, count = count, x = x, y = y, w = w, h = h, clear = clear }
         end })
@@ -393,6 +405,93 @@ describe("Wrapped screen", function()
         assert.are.same({ "full", "full", "full", "full" }, refreshes)
         s:paintTo(bb, 0, 0)
         assert.is_table(painted("3").painted)
+    end)
+
+    -- Runs the screen's pending prewarm, as the UI loop would once the slide is up.
+    local function prewarm(s)
+        local delay = scheduled[s._prewarm]
+        scheduled[s._prewarm] = nil
+        if delay then s._prewarm() end
+        return delay
+    end
+
+    it("prepares the next slide while the current one is read, and stops on close", function()
+        local loads = {}
+        local pages = { { stat = "1" }, { stat = "2" }, { stat = "3" } }
+        for index, page in ipairs(pages) do page.load = function() loads[#loads + 1] = index end end
+        local s = screen(pages)
+        assert.is_nil(scheduled[s._prewarm])
+        s:onShow()
+        -- Input from before the slide was up is dropped; a short delay lets it paint first.
+        assert.are.equal(1, input_drops)
+        assert.are.equal(0.3, prewarm(s))
+        assert.are.same({ 2 }, loads)
+        assert.is_nil(prewarm(s))
+        s:setPage(2)
+        assert.are.equal(0.3, prewarm(s))
+        assert.are.same({ 2, 3 }, loads)
+        s:setPage(3)
+        prewarm(s)
+        assert.are.same({ 2, 3 }, loads)
+        assert.are.equal(1, input_drops)
+        s:setPage(2)
+        s:onClose()
+        assert.is_nil(scheduled[s._prewarm])
+    end)
+
+    it("opens on one slide and swaps in the whole deck once it is up", function()
+        local owned = { { free = function() freed = freed + 1 end } }
+        local fills, loads = 0, 0
+        local s = screen({ { title = "Reading Wrapped", stat = "2026" } }, { fill = function()
+            fills = fills + 1
+            return {
+                { title = "Reading Wrapped", stat = "2026" },
+                { stat = "9 books read", load = function() loads = loads + 1 end },
+                { stat = "That's a wrap" },
+            }, owned
+        end })
+        s:onShow()
+        s:paintTo(bb, 0, 0)
+        -- The pager and button lead on to the deck before it is read.
+        assert.are.same({ 0, 1, "Next" }, { fills, input_drops, s.button })
+        assert.is_table(s._btn_rect)
+        assert.is_table(s._next_rect)
+        assert.are.equal(10, s._dot_w)
+        assert.is_table(painted("2026").painted)
+        refreshes = {}
+        prewarm(s)
+        -- The year is read once; input made meanwhile is dropped, and the pager repaints.
+        assert.are.same({ 1, 2, 3, 1 }, { fills, input_drops, #s.pages, loads })
+        assert.are.same({ "ui" }, refreshes)
+        assert.are.same({ "Deck filled", "pages=", 3 }, slow[1])
+        s:paintTo(bb, 0, 0)
+        assert.are.equal("Next", s.button)
+        assert.is_table(s._btn_rect)
+        assert.is_table(s._next_rect)
+        assert.are.equal(3 * 10 + 2 * 14, s._dot_w)
+        s:setPage(2)
+        prewarm(s)
+        assert.are.equal(1, fills)
+        s:onClose()
+        assert.are.equal(1, freed)
+    end)
+
+    it("fills the deck at once when input arrives first, and keeps the opening slide if that fails", function()
+        local s = screen({ { stat = "2026" } }, { fill = function()
+            return { { stat = "2026" }, { stat = "9 books read" } }
+        end })
+        s:onShow()
+        s:_activateButton()
+        assert.are.same({ 2, 2 }, { #s.pages, s._page_idx })
+        assert.are.equal(0, closed)
+
+        s = screen({ { stat = "2026" } }, { fill = function() error("locked") end })
+        s:onShow()
+        prewarm(s)
+        s:paintTo(bb, 0, 0)
+        assert.are.same({ 1, "Done" }, { #s.pages, s.button })
+        s:_activateButton()
+        assert.are.equal(1, closed)
     end)
 
     it("hugs the text with one gap between rows, above the dots, and clears the backdrop behind the icon", function()

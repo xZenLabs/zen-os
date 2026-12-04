@@ -664,64 +664,42 @@ function M.getTotalBookCount()
     return count
 end
 
--- Finds a library file by the exact title and authors KOReader stored for it (the
--- statistics database has no paths). Unknown authors are stored as "N/A" there.
-function M.findPathByTitleAuthors(title, authors)
-    if not bimOk or type(title) ~= "string" or title == "" then return nil end
-    BookInfoManager:openDbConnection()
-    local home_dir = paths.getHomeDir()
-    local known_authors = type(authors) == "string" and authors ~= "" and authors ~= "N/A"
-    local found, stmt
-    local ok, err = pcall(function()
-        stmt = BookInfoManager.db_conn:prepare(([[
-            SELECT directory, filename FROM bookinfo
-            WHERE in_progress = 0 AND title = ? AND %s
-            LIMIT 8
-        ]]):format(known_authors and "authors = ?" or "(authors IS NULL OR authors = '')"))
-        if not stmt then error("failed to prepare title lookup") end
-        if known_authors then stmt:bind(title, authors) else stmt:bind(title) end
-        while not found do
-            local row = stmt:step()
-            if not row then break end
-            found = get_valid_book_path(home_dir, row[1], row[2])
-        end
-    end)
-    if stmt then
-        pcall(stmt.clearbind, stmt)
-        pcall(stmt.reset, stmt)
-        if type(stmt.close) == "function" then pcall(stmt.close, stmt) end
-    end
-    if not ok then logger.warn("title lookup error:", err) end
-    return found
-end
-
--- Sets book.keywords, newline-separated, on statistics books: matched on the exact title
--- and authors like findPathByTitleAuthors, in one scan that also covers deleted files.
--- Books whose title and authors match rows with differing keywords get none.
-function M.addKeywords(books)
+-- Sets book.path (false without a file left in the library) and book.keywords,
+-- newline-separated, on statistics books, which have no paths: one scan matching the exact
+-- title and authors KOReader stored (unknown authors are "N/A" there). Keywords also come
+-- from deleted files; books matching rows with differing keywords get none.
+function M.addCacheInfo(books)
     if not bimOk then return end
     BookInfoManager:openDbConnection()
     local ok, err = pcall(function()
+        local function key(book) return book.title .. "\0" .. (book.authors == "N/A" and "" or book.authors) end
+        local wanted = {}
+        for _i, book in ipairs(books) do wanted[key(book)] = {} end
         local result = BookInfoManager.db_conn:exec([[
-            SELECT title, COALESCE(authors, ''), keywords FROM bookinfo
+            SELECT title, COALESCE(authors, ''), keywords, directory, filename FROM bookinfo
             WHERE in_progress = 0 AND title IS NOT NULL
-              AND keywords IS NOT NULL AND keywords != ''
         ]])
         if not result then return end
-        local by_book = {}
+        local home_dir = paths.getHomeDir()
         for index = 1, #result[1] do
-            local key, keywords = result[1][index] .. "\0" .. result[2][index], result[3][index]
-            local known = by_book[key]
-            -- Same title and authors with different keywords: no way to tell the files apart.
-            if known == nil then by_book[key] = keywords
-            elseif known ~= keywords then by_book[key] = false end
+            local match = wanted[result[1][index] .. "\0" .. result[2][index]]
+            if match then
+                local keywords = result[3][index]
+                -- Same title and authors with different keywords: no way to tell the files apart.
+                if keywords and keywords ~= "" then
+                    if match.keywords == nil then match.keywords = keywords
+                    elseif match.keywords ~= keywords then match.keywords = false end
+                end
+                match.path = match.path or get_valid_book_path(home_dir, result[4][index], result[5][index])
+            end
         end
         for _i, book in ipairs(books) do
-            local keywords = by_book[book.title .. "\0" .. (book.authors == "N/A" and "" or book.authors)]
-            book.keywords = keywords and (keywords:gsub(",", "\n")) or nil
+            local match = wanted[key(book)]
+            book.keywords = match.keywords and (match.keywords:gsub(",", "\n")) or nil
+            book.path = match.path or false
         end
     end)
-    if not ok then logger.warn("keyword lookup error:", err) end
+    if not ok then logger.warn("cover cache lookup error:", err) end
 end
 
 return M
