@@ -238,7 +238,7 @@ msgstr "%1 頁，%2"
 #. Context: { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.huge, { _("%1 pages. The paper industry sends its regards."), _("%1 pages. Some people run marathons. You read them."...
 #: reading_wrapped.lua:89
 msgid "%1 pages. Some people run marathons. You read them."
-msgstr "%1 頁。有人跑馬拉松，您讀馬拉松。"
+msgstr "有人跑馬拉松，你用閱讀跑完了 %1 頁"
 
 #. Type: message
 #. Context: { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.huge, { _("%1 pages. The paper industry sends its regards."), _("%1 pages. Some people run marathons. You read them."...
@@ -616,7 +616,7 @@ msgstr "目標地區已經存在一本同名書籍。"
 #. Context: 初始設定導覽中用來說明操作或設定的說明文字。
 #: quickstart_pages.lua:794
 msgid "A clean, minimal experience for your e-reader.\n\nSwipe or tap Next to continue."
-msgstr "為您的電子閱讀器提供乾淨、簡約的體驗。\n\n滑動或點擊下一步繼續。"
+msgstr "讓電子閱讀器的介面更簡潔。\n\n滑動或點一下「下一步」繼續。"
 
 #. Type: message
 #. Context: 書籍中繼資料編輯器中向使用者顯示的提示訊息。
@@ -640,7 +640,7 @@ msgstr "充滿電後平均可使用 %1 至 %2。"
 #. Context: UIManager:show(ConfirmBox:new{ text = _("A full device reboot is required."), dismissable = false,
 #: bluetooth_switcher.lua:143
 msgid "A full device reboot is required."
-msgstr "需要完全重啟設備。"
+msgstr "需要重新啟動裝置。"
 
 #. Type: message
 #. Context: { 2, { _("One book. Chosen carefully, loved completely."), _("Quality over quantity. Very dignified.") } }, { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A strong stack.") } }, { 13, { _("...
@@ -820,7 +820,7 @@ msgstr "新增外掛程式"
 #. Context: 書籍與資料夾的操作選單中使用的標題。用於初始設定導覽，表示可執行的操作名稱。
 #: quickstart_pages.lua:322 context_menu.lua:486 context_menu.lua:667 context_menu_file_dialog.lua:1482
 msgid "Add to collection"
-msgstr "加入收藏"
+msgstr "加入收藏集"
 
 #. Type: label
 #. Context: 閱讀畫面中用來標示項目或資訊的文字。
@@ -1024,7 +1024,7 @@ msgstr "應用於每本書，取代其已儲存的設定："
 #. Context: title = _("Reading Font"), description = _("Applies to every book, replacing the font each book had saved."), embed = function(opts)
 #: quickstart_pages.lua:630
 msgid "Applies to every book, replacing the font each book had saved."
-msgstr "適用於每本書，替換每本書原有的字體。"
+msgstr "適用於每本書，替換每本書原有的字型。"
 
 #. Type: button
 #. Context: ZenOS 介面中的按鈕文字。
@@ -1228,13 +1228,13 @@ msgstr "自動"
 #. Context: 首頁版面與小工具設定中的設定項目名稱。
 #: home_settings.lua:734 home_settings.lua:2264 home_settings.lua:2519
 msgid "Automatic font size"
-msgstr "自動字體大小"
+msgstr "自動字型大小"
 
 #. Type: message
 #. Context: description = _("Font sizes set by hand can end up too small or too large, most of all on low-DPI screens.") .. "\n\n" .. _("Automatic scaling lets ZenOS size text for your screen. It resets the custom font sizes of Home, book strip cont...
 #: quickstart_pages.lua:679
 msgid "Automatic scaling lets ZenOS size text for your screen. It resets the custom font sizes of Home, book strip controls, widgets and bars. You can still adjust each one afterwards."
-msgstr "ZenOS 的自動縮放功能可讓文字大小適應螢幕。它會重置主頁、書籤欄控制項、小部件和工具列的自訂字體大小。之後您仍然可以分別調整它們。"
+msgstr "ZenOS 會依螢幕自動調整文字大小，並重設首頁、書籍橫條控制項、小工具和各種列的自訂字型大小。之後仍可個別調整。"
 
 #. Type: setting
 #. Context: 裝置排程與休眠畫面設定中的設定項目名稱。
@@ -1396,7 +1396,7 @@ msgstr "最佳週"
 #. Context: ZenOS 更新畫面中的設定項目名稱。
 #: zen_updater.lua:1850
 msgid "Beta"
-msgstr "Beta"
+msgstr "測試版"
 
 #. Type: title
 #. Context: local ts = date_ts(best.date) add(with_covers({ title = _("Biggest day"), icon = icon("lightning"), stat = fmt_time(best.duration), stat_label = ts and T(_("%1 %2, %3 pages"), month_name(ts), os.date("*t", ts).day, best.pages)
@@ -1510,7 +1510,7 @@ msgstr "書籍筆記"
 #. Context: local delete_kinds = { { "highlight", titles.highlights }, { "bookmark", titles.bookmarks }, { "note", _("Book notes") }, { "pin", titles.pins } } local STATUS_INSET, STATUS_GAP = Screen:scaleBySize(6), Screen:scaleBySize(4)
 #: annotation_viewer.lua:40
 msgid "Book notes"
-msgstr "書評"
+msgstr "書籍筆記"
 
 #. Type: setting
 #. Context: 首頁版面與小工具設定中的設定項目名稱。
@@ -2146,13 +2146,13 @@ msgstr "內容："
 #. Context: 書庫的顯示與操作設定中的設定項目名稱。
 #: library_settings.lua:1311
 msgid "Context menu"
-msgstr "內容選單"
+msgstr "操作選單"
 
 #. Type: title
 #. Context: 初始設定導覽中使用的標題。
 #: quickstart_pages.lua:813 quickstart_pages.lua:1057
 msgid "Context Menu"
-msgstr "內容選單"
+msgstr "操作選單"
 
 #. Type: button
 #. Context: 問題回報表單中的按鈕文字。導覽分頁及快速設定按鈕中用來標示項目或資訊的文字。初始設定導覽中可供選擇的選項。此文字也用於 ZenOS 的其他位置。
@@ -2212,7 +2212,7 @@ msgstr "複製"
 #. Context: 書籍與資料夾的操作選單中對話框的內文。
 #: context_menu.lua:426
 msgid "Copy selected files?"
-msgstr "複製選定文件？"
+msgstr "要複製選取的檔案嗎？"
 
 #. Type: title
 #. Context: Settings action for creating a custom copy of a reader theme.
@@ -2350,7 +2350,7 @@ msgstr "無法撤銷所有系統檔案變更。"
 #. Context: Message shown when uninstalling Kindle HID Passthrough from the Bluetooth page fails.
 #: kindle.lua:121
 msgid "Could not uninstall Kindle HID Passthrough. Remove it with its own installer, then restart the Kindle."
-msgstr "無法卸載 Kindle HID Passthrough。請使用其自身的安裝程式將其卸載，然後重新啟動 Kindle。"
+msgstr "無法解除安裝 Kindle HID Passthrough。請用它的安裝程式解除安裝，再重新啟動 Kindle。"
 
 #. Type: message
 #. Context: 藍牙裝置選單及配對對話框中向使用者顯示的提示訊息。
@@ -2524,7 +2524,7 @@ msgstr "自訂圖示"
 #. Context: 首頁版面與小工具設定中的設定項目名稱。
 #: home_settings.lua:2482
 msgid "Custom quotes"
-msgstr "客製報價"
+msgstr "自訂引文"
 
 #. Type: title
 #. Context: 書庫狀態列設定中使用的標題。
@@ -2662,7 +2662,7 @@ msgstr "深復古棕"
 #. Context: { "tabs", _("Tabs: overview, books, calendar") }, { "dashboard", _("Dashboard with widgets") }, }) do
 #: stats_settings.lua:378
 msgid "Dashboard with widgets"
-msgstr "帶有小部件的儀錶盤"
+msgstr "含小工具的儀表板"
 
 #. Type: setting
 #. Context: 首頁版面與小工具設定中的設定項目名稱。閱讀統計頁中用來標示項目或資訊的文字。書庫狀態列設定中的設定項目名稱。
@@ -2752,13 +2752,13 @@ msgstr "預設"
 #. Context: 閱讀統計設定中的設定項目名稱。
 #: stats_settings.lua:248
 msgid "Default font size:"
-msgstr "預設字體大小："
+msgstr "預設字型大小："
 
 #. Type: setting
 #. Context: 首頁版面與小工具設定中的設定項目名稱。
 #: home_settings.lua:2480
 msgid "Default quotes"
-msgstr "預設報價"
+msgstr "預設引文"
 
 #. Type: label
 #. Context: Wi-Fi 網路選單及連線對話框中用來標示項目或資訊的文字。
@@ -2806,19 +2806,19 @@ msgstr "刪除預設？"
 #. Context: menu = dialog(pbw, _("Select"), { {{ text = _("Delete selected") .. " (" .. #records .. ")", icon = delete_icon, enabled = #records > 0, callback = launch(function() confirm_delete(pbw, records, _("Delete the selected items?")) end) }},
 #: annotation_viewer.lua:841
 msgid "Delete selected"
-msgstr "刪除所選內容"
+msgstr "刪除選取的項目"
 
 #. Type: dialog
 #. Context: 書籍與資料夾的操作選單中對話框的內文。
 #: context_menu.lua:650
 msgid "Delete selected files?\nIf you delete a file, it is permanently lost."
-msgstr "刪除選定檔案？\n\n如果刪除文件，該文件將永久遺失。"
+msgstr "要刪除選取的檔案嗎？\n刪除後無法復原。"
 
 #. Type: message
 #. Context: {{ text = _("Delete selected") .. " (" .. #records .. ")", icon = delete_icon, enabled = #records > 0, callback = launch(function() confirm_delete(pbw, records, _("Delete the selected items?")) end) }}, {{ text = _("Select all"), callbac...
 #: annotation_viewer.lua:842
 msgid "Delete the selected items?"
-msgstr "刪除選定的項目？"
+msgstr "要刪除選取的項目嗎？"
 
 #. Type: setting
 #. Context: 閱讀畫面的顯示與操作設定中的設定項目名稱。
@@ -2992,7 +2992,7 @@ msgstr "停用長按字詞搜尋"
 #. Context: 初始設定導覽中向使用者顯示的提示訊息。
 #: quickstart_pages.lua:859
 msgid "Disable zen mode to access default KOReader menus."
-msgstr "停用 zen 模式以存取預設 KOReader 選單。"
+msgstr "停用 Zen 模式即可使用 KOReader 的預設選單。"
 
 #. Type: message
 #. Context: 選單操作導覽中向使用者顯示的提示訊息。
@@ -3496,7 +3496,7 @@ msgstr "檔案大小"
 #. Context: 書庫的顯示與操作設定中的設定項目名稱。
 #: library_settings.lua:903
 msgid "File type"
-msgstr "文件類型"
+msgstr "檔案類型"
 
 #. Type: setting
 #. Context: 快速設定面板以及快速設定的按鈕設定中的設定項目名稱。
@@ -3664,7 +3664,7 @@ msgstr "資料夾"
 #. Context: 閱讀畫面的顯示與操作設定中使用的標題。介面外觀設定以及書庫的顯示與操作設定中的設定項目名稱。此文字也用於 ZenOS 的其他位置。
 #: reader_controls.lua:585 buttons.lua:30 buttons.lua:108 settings.lua:257 page_browser_tabs.lua:46 interface_settings.lua:210 interface_settings.lua:216 interface_settings.lua:242 interface_settings.lua:248 library_settings.lua:132 library_settings.lua:138 reader_settings.lua:626 reader_settings.lua:633 reader_settings.lua:660 reader_settings.lua:666 reader_settings.lua:1763 reader_settings.lua:1769 reader_settings.lua:1809 home_settings.lua:368 home_settings.lua:371 home_settings.lua:675 home_settings.lua:677 home_settings.lua:1702 home_settings.lua:1705 home_settings.lua:1784 home_settings.lua:1786
 msgid "Font"
-msgstr "字體"
+msgstr "字型"
 
 #. Type: title
 #. Context: 書庫的顯示與操作設定以及首頁版面與小工具設定中使用的標題。
@@ -3694,13 +3694,13 @@ msgstr "字型大小"
 #. Context: title = _("Scaling"), description = _("Font sizes set by hand can end up too small or too large, most of all on low-DPI screens.") .. "\n\n" .. _("Automatic scaling lets ZenOS size text for your screen. It resets the custom font sizes of...
 #: quickstart_pages.lua:678
 msgid "Font sizes set by hand can end up too small or too large, most of all on low-DPI screens."
-msgstr "手動設定的字體大小可能會太小或過大，尤其是在低 DPI 螢幕上。"
+msgstr "手動設定的字型大小可能會太小或過大，尤其是在低 DPI 螢幕上。"
 
 #. Type: description
 #. Context: 初始設定導覽中用來說明操作或設定的說明文字。
 #: quickstart_pages.lua:915
 msgid "Font, margins, contrast, line spacing etc - tested together for the best reading experience"
-msgstr "字體、邊距、對比、行距等 - 一起測試以獲得最佳閱讀體驗"
+msgstr "字型、邊距、對比、行距等 - 一起測試以獲得最佳閱讀體驗"
 
 #. Type: label
 #. Context: Reader tab controls, defaults, profiles, and themes.
@@ -4204,7 +4204,7 @@ msgstr "無痕模式已逾時"
 #. Context: 外掛不相容的警告中對話框的內文。
 #: incompatible_plugins_check.lua:326
 msgid "Incompatible plugins and patches have been disabled:"
-msgstr "不相容的插件和補丁已停用："
+msgstr "已停用不相容的外掛程式和修補程式："
 
 #. Type: dialog
 #. Context: 裝置排程與休眠畫面設定中對話框的內文。
@@ -4270,7 +4270,7 @@ msgstr "介面"
 #. Context: return { title = _("Interface Font Size"), description = _("Text size for your library, menus and book details."),
 #: quickstart_pages.lua:586
 msgid "Interface Font Size"
-msgstr "介面字體大小"
+msgstr "介面字型大小"
 
 #. Type: setting
 #. Context: { text = _("Invert colors in night mode"), checked_func = function()
@@ -4360,7 +4360,7 @@ msgstr "保留現有設定"
 #. Context: { id = "auto", text = _("Use automatic scaling and font sizes"), checked = not completed }, { id = "keep", text = _("Keep my font sizes"), checked = completed }, },
 #: quickstart_pages.lua:683
 msgid "Keep my font sizes"
-msgstr "保留我的字體大小"
+msgstr "保留我的字型大小"
 
 #. Type: error
 #. Context: 書籍中繼資料編輯器中顯示的錯誤訊息。
@@ -4396,7 +4396,7 @@ msgstr "關鍵字"
 #. Context: Prompt shown before the Bluetooth page on a Kindle where Kindle HID Passthrough, another Bluetooth tool, is installed.
 #: kindle.lua:110
 msgid "Kindle HID Passthrough is installed and conflicts with Bluetooth in ZenOS. Uninstall it and restart the Kindle? Remotes and controllers will need pairing again."
-msgstr "Kindle HID Passthrough 外掛程式已安裝，但與 ZenOS 系統中的藍牙功能衝突。請卸載該插件並重新啟動 Kindle。遙控器和控制器需要重新配對。"
+msgstr "已安裝的 Kindle HID Passthrough 與 ZenOS 的藍牙功能衝突。要解除安裝此外掛程式並重新啟動 Kindle 嗎？之後需要重新配對遙控器和控制器。"
 
 #. Type: title
 #. Context: 導覽列設定中的設定項目名稱。導覽分頁及快速設定按鈕以及書籍與資料夾的操作選單中用來標示項目或資訊的文字。此文字也用於 ZenOS 的其他位置。
@@ -4816,13 +4816,13 @@ msgstr "最高頻率"
 #. Context: 首頁版面與小工具設定中的設定項目名稱。
 #: home_settings.lua:746 home_settings.lua:2278 home_settings.lua:2536
 msgid "Maximum font size:"
-msgstr "最大字體大小："
+msgstr "最大字型大小："
 
 #. Type: title
 #. Context: 首頁版面與小工具設定中使用的標題。
 #: home_settings.lua:2546
 msgid "Maximum quote font size"
-msgstr "最大報價字體大小"
+msgstr "引文字型大小上限"
 
 #. Type: setting
 #. Context: 導覽列設定中的設定項目名稱。導覽分頁及快速設定按鈕以及書庫導覽列中用來標示項目或資訊的文字。
@@ -4960,7 +4960,7 @@ msgstr "個月"
 #. Context: 書庫顯示模式選擇畫面中的設定項目名稱。書籍與資料夾的操作選單中用來標示項目或資訊的文字。
 #: context_menu_file_dialog.lua:1926 highlight_menu_items.lua:11 highlight_menu.lua:296 koreader_layout.lua:84
 msgid "More"
-msgstr "更多的"
+msgstr "更多"
 
 #. Type: label
 #. Context: 閱讀畫面中用來標示項目或資訊的文字。
@@ -5026,7 +5026,7 @@ msgstr "移出資料夾"
 #. Context: 書籍與資料夾的操作選單中對話框的內文。
 #: context_menu.lua:426
 msgid "Move selected files?"
-msgstr "移動選定文件？"
+msgstr "要移動選取的檔案嗎？"
 
 #. Type: title
 #. Context: 啟動器的按鈕與頁面設定中使用的標題。
@@ -5098,7 +5098,7 @@ msgstr "網路"
 #. Context: Wi-Fi 網路選單及連線對話框中對話框的內文。
 #: network_switcher.lua:174
 msgid "Network selection is not supported on this device."
-msgstr "此設備不支援網路選擇。"
+msgstr "此裝置不支援選擇網路。"
 
 #. Type: message
 #. Context: Wi-Fi 網路選單及連線對話框中向使用者顯示的提示訊息。
@@ -5146,7 +5146,7 @@ msgstr "新增筆記"
 #. Context: 首頁版面與小工具設定中的設定項目名稱。
 #: home_settings.lua:2494
 msgid "New quote"
-msgstr "新報價"
+msgstr "新增引文"
 
 #. Type: setting
 #. Context: 導覽列設定中的設定項目名稱。導覽分頁及快速設定按鈕以及書庫導覽列中用來標示項目或資訊的文字。
@@ -5290,7 +5290,7 @@ msgstr "未選擇背景圖片。"
 #. Context: if not self.stats then text(bb, _("No battery data on this device."), face(18), cx, cy, cw, s(60), { align = "center", fg = GREY }) return
 #: battery_page.lua:723
 msgid "No battery data on this device."
-msgstr "此設備無電池數據。"
+msgstr "此裝置沒有電池資料。"
 
 #. Type: message
 #. Context: 藍牙裝置選單及配對對話框中向使用者顯示的提示訊息。
@@ -5464,7 +5464,7 @@ msgstr "找不到標籤"
 #. Context: ZenOS 介面以及依作者、系列與標籤分組的書庫畫面中向使用者顯示的提示訊息。
 #: cover_utils.lua:149 group_view.lua:436
 msgid "No TBR books found"
-msgstr "未找到 TBR 書籍"
+msgstr "待讀清單沒有書籍"
 
 #. Type: error
 #. Context: ZenOS 更新畫面中的副標題。
@@ -5506,7 +5506,7 @@ msgstr "無（只顯示資料夾名稱）"
 #. Context: Built-in reader theme name.
 #: reader_themes.lua:94
 msgid "Nord"
-msgstr "Nord"
+msgstr "北境（Nord）"
 
 #. Type: setting
 #. Context: 書庫的顯示與操作設定中的設定項目名稱。
@@ -5518,7 +5518,7 @@ msgstr "正常"
 #. Context: 首頁版面與小工具設定中向使用者顯示的提示訊息。
 #: home_settings.lua:563
 msgid "Not enough Home space: %1/%2 units used; this widget needs %3."
-msgstr "家庭空間不足：已使用%1/%2單位；這個小部件需要%3。"
+msgstr "首頁空間不足：已用 %1/%2 格，這個小工具需要 %3 格。"
 
 #. Type: message
 #. Context: 讀完書籍後的畫面設定以及首頁版面與小工具設定中向使用者顯示的提示訊息。
@@ -5626,7 +5626,7 @@ msgstr "等候接聽"
 #. Context: 首頁版面與小工具設定中的設定項目名稱。
 #: home_settings.lua:2507
 msgid "On Home refresh"
-msgstr "主頁刷新時"
+msgstr "重新整理首頁時"
 
 #. Type: message
 #. Context: local SERIES_QUIPS = { -- books from the series this year; %1 series { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time ha...
@@ -5716,7 +5716,7 @@ msgstr "開啟書籍"
 #. Context: local function double_tap() return select(2, BookOpenTap.tapActions(config.developer)) end local tap_action_text = { open = _("Open book"), menu = _("Open context menu"), none = _("Nothing") } -- Pickers store only the single-tap action;...
 #: library_settings.lua:1267
 msgid "Open context menu"
-msgstr "開啟內容選單"
+msgstr "開啟操作選單"
 
 #. Type: title
 #. Context: 手勢與快捷操作選單中使用的標題。啟動器的按鈕與頁面設定以及導覽列設定中的設定項目名稱。
@@ -5902,7 +5902,7 @@ msgstr "覆寫"
 #. Context: 書籍與資料夾的操作選單中可供選擇的選項。
 #: context_menu.lua:447
 msgid "overwrite existing files"
-msgstr "覆蓋現有文件"
+msgstr "覆寫現有檔案"
 
 #. Type: message
 #. Context: ZenOS 介面中向使用者顯示的提示訊息。
@@ -6178,7 +6178,7 @@ msgstr "外掛程式"
 #. Context: 書庫的顯示與操作設定中的設定項目名稱。
 #: library_settings.lua:1330
 msgid "Plugin actions"
-msgstr "插件操作"
+msgstr "外掛程式操作"
 
 #. Type: setting
 #. Context: 進階設定中的設定項目名稱。
@@ -6190,7 +6190,7 @@ msgstr "外掛程式管理"
 #. Context: 啟動器的按鈕與頁面設定、快速設定的按鈕設定以及導覽列設定中的設定項目名稱。
 #: bluetooth_keys.lua:117 app_launcher_settings.lua:598 menu_settings.lua:732 navbar_settings.lua:1421
 msgid "Plugin Menu"
-msgstr "插件選單"
+msgstr "外掛程式選單"
 
 #. Type: label
 #. Context: xbox = layout(GAMEPAD, { "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "View", "Menu", "Xbox", "LS", "RS" }), switch_raw = layout(304, { "B", "A", "Y", "X", "L", "R", "ZL", "ZR", _("Minus"), _("Plus"), _("Left stick"), _("Right stick"), "H...
@@ -6394,13 +6394,13 @@ msgstr "結束 KOReader"
 #. Context: 首頁版面與小工具設定中使用的標題。
 #: home_settings.lua:2572
 msgid "Quote font size"
-msgstr "報價字體大小"
+msgstr "引文字型大小"
 
 #. Type: setting
 #. Context: 首頁版面與小工具設定中的設定項目名稱。
 #: home_settings.lua:2490
 msgid "Quote sources"
-msgstr "報價來源"
+msgstr "引文來源"
 
 #. Type: label
 #. Context: 首頁及其小工具中用來標示項目或資訊的文字。
@@ -6532,7 +6532,7 @@ msgstr "平均每本書的閱讀天數"
 #. Context: return { title = _("Reading Font"), description = _("Applies to every book, replacing the font each book had saved."),
 #: quickstart_pages.lua:629
 msgid "Reading Font"
-msgstr "閱讀字體"
+msgstr "閱讀字型"
 
 #. Type: title
 #. Context: 閱讀目標設定及首頁的目標小工具中使用的標題。閱讀統計頁中用來標示項目或資訊的文字。閱讀統計設定中的設定項目名稱。
@@ -6544,7 +6544,7 @@ msgstr "閱讀目標"
 #. Context: 首頁版面與小工具設定中使用的標題。
 #: home_settings.lua:2219
 msgid "Reading goals font size"
-msgstr "閱讀目標字體大小"
+msgstr "閱讀目標字型大小"
 
 #. Type: title
 #. Context: -- The books read in the winning hours; an all-day reader gets the year's top books. add(with_covers({ title = _("Reading rhythm"), icon = icon(band.icon), stat = band.label, stat_label = band.range, description = any(band.quips) }, band...
@@ -6580,7 +6580,7 @@ msgstr "閱讀時間"
 #. Context: local x2 = X + wl + GAP self:card(bb, X, y, wl, h, _("Reading time by weekday")) local vals, labels = {}, {}
 #: view.lua:441
 msgid "Reading time by weekday"
-msgstr "工作日閱讀時間"
+msgstr "一週各天的閱讀時間"
 
 #. Type: setting
 #. Context: 閱讀統計設定中的設定項目名稱。
@@ -7630,7 +7630,7 @@ msgstr "顯示其他項目"
 #. Context: make_other_items_item("highlight_lookup", _("Show other KOReader and plugin highlight menu options behind the More button.")), {
 #: reader_settings.lua:193
 msgid "Show other KOReader and plugin highlight menu options behind the More button."
-msgstr "透過「更多的」按鈕顯示 KOReader 與外掛程式的其他劃線選單選項。"
+msgstr "透過「更多」按鈕顯示 KOReader 與外掛程式的其他劃線選單選項。"
 
 #. Type: message
 #. Context: 閱讀畫面的顯示與操作設定中向使用者顯示的提示訊息。
@@ -7942,7 +7942,7 @@ msgstr "方塊"
 #. Context: ZenOS 更新畫面中的設定項目名稱。
 #: zen_updater.lua:1845
 msgid "Stable"
-msgstr "Stable"
+msgstr "穩定版"
 
 #. Type: setting
 #. Context: 書庫的顯示與操作設定中的設定項目名稱。
@@ -8002,13 +8002,13 @@ msgstr "統計"
 #. Context: 閱讀統計設定中使用的標題。
 #: stats_settings.lua:255
 msgid "Stats default font size"
-msgstr "統計預設字體大小"
+msgstr "統計預設字型大小"
 
 #. Type: title
 #. Context: 首頁版面與小工具設定中使用的標題。
 #: home_settings.lua:2288 home_settings.lua:2316
 msgid "Stats font size"
-msgstr "統計字體大小"
+msgstr "統計字型大小"
 
 #. Type: setting
 #. Context: 快速設定的按鈕設定中的設定項目名稱。
@@ -8122,7 +8122,7 @@ msgstr "星期日"
 #. Context: 初始設定導覽中用來說明操作或設定的說明文字。
 #: quickstart_pages.lua:850
 msgid "Swipe down from the top to reach quick settings like brightness, Wi-Fi, night mode, zen mode and more."
-msgstr "從頂端向下滑動即可開啟快速設定，如亮度、Wi-Fi、夜間模式、zen 模式等。"
+msgstr "從螢幕頂端向下滑，即可開啟亮度、Wi-Fi、夜間模式、Zen 模式等快速設定。"
 
 #. Type: description
 #. Context: 初始設定導覽中用來說明操作或設定的說明文字。
@@ -8410,7 +8410,7 @@ msgstr "這位作者的出版社該寄張感謝卡給您。"
 #. Context: 閱讀畫面的顯示與操作設定中使用的標題。
 #: reader_settings.lua:1089 reader_settings.lua:1095 reader_settings.lua:1103
 msgid "Theme font"
-msgstr "主題字體"
+msgstr "主題字型"
 
 #. Type: setting
 #. Context: 閱讀畫面的顯示與操作設定中的設定項目名稱。
@@ -9010,13 +9010,13 @@ msgstr "統一封面"
 #. Context: Button that uninstalls Kindle HID Passthrough and restarts the Kindle.
 #: kindle.lua:111
 msgid "Uninstall and restart"
-msgstr "卸載並重啟"
+msgstr "解除安裝並重新啟動"
 
 #. Type: dialog
 #. Context: Notice shown while Kindle HID Passthrough is being uninstalled.
 #: kindle.lua:114
 msgid "Uninstalling…"
-msgstr "正在卸載…"
+msgstr "正在解除安裝…"
 
 #. Type: setting
 #. Context: ZenOS 更新畫面中的設定項目名稱。
@@ -9268,7 +9268,7 @@ msgstr "使用強調色"
 #. Context: choices = { { id = "auto", text = _("Use automatic scaling and font sizes"), checked = not completed }, { id = "keep", text = _("Keep my font sizes"), checked = completed },
 #: quickstart_pages.lua:682
 msgid "Use automatic scaling and font sizes"
-msgstr "使用自動縮放和字體大小"
+msgstr "使用自動縮放和字型大小"
 
 #. Type: setting
 #. Context: { text = _("Use book font in popups"), enabled = ui.rolling ~= nil,
@@ -9586,7 +9586,7 @@ msgstr "Wi-Fi已關閉。"
 #. Context: 用於閱讀統計頁，表示可執行的操作名稱。書籍與資料夾的操作選單中用來標示項目或資訊的文字。
 #: context_menu_file_dialog.lua:1980 stats_page.lua:1635
 msgid "Widget settings"
-msgstr "小部件設定"
+msgstr "小工具設定"
 
 #. Type: title
 #. Context: 閱讀統計設定中使用的標題。讀完書籍後的畫面設定以及首頁版面與小工具設定中的設定項目名稱。
@@ -9904,7 +9904,7 @@ msgstr "Zen 頁面瀏覽器"
 #. Context: 閱讀畫面的顯示與操作設定中的設定項目名稱。
 #: reader_settings.lua:1284
 msgid "Zen Presets"
-msgstr "Zen Presets"
+msgstr "Zen 預設"
 
 #. Type: setting
 #. Context: 閱讀畫面的顯示與操作設定中的設定項目名稱。
@@ -9964,7 +9964,7 @@ msgstr "ZenOS: 同步進度（拉取 + 推送）"
 #. Context: 手勢與快捷操作選單中使用的標題。
 #: dispatch_action.lua:472
 msgid "ZenOS: Toggle bottom reader status bar"
-msgstr "ZenOS: 切換底部閱讀器狀態列"
+msgstr "ZenOS：切換閱讀畫面的底端狀態列"
 
 #. Type: title
 #. Context: 手勢與快捷操作選單中使用的標題。
@@ -9994,7 +9994,7 @@ msgstr "ZenOS: 切換閱讀主題"
 #. Context: 手勢與快捷操作選單中使用的標題。
 #: dispatch_action.lua:458
 msgid "ZenOS: Toggle top reader status bar"
-msgstr "ZenOS: 切換頂部閱讀器狀態列"
+msgstr "ZenOS：切換閱讀畫面的頂端狀態列"
 
 #. Type: title
 #. Context: 手勢與快捷操作選單中使用的標題。
