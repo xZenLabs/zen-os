@@ -1,6 +1,7 @@
 -- Statistics computation. No UI and no KOReader dependencies except through
 -- the two adapters handed in by the caller:
 --   fetch(sql)  -> array of rows (each an array of column values)
+--   fetch(sql, on_row) -> calls on_row(row) per row instead; the row table is reused
 --   books_meta  -> array of sidecar records (see books.lua)
 -- This keeps the maths testable outside of KOReader.
 
@@ -184,17 +185,37 @@ function Data.compute(fetch, meta, now, legacy)
     end
 
     -- ---- reading rows ---------------------------------------------------
-    local rows = fetch("select id_book, start_time, duration, page, total_pages from page_stat_data order by start_time")
+    -- Streamed in time order, so a date is made per day instead of per row and nothing is
+    -- held per row. groups: { id_book, total_pages, day, distinct pages } of each day.
+    local groups = {}
+    local cur_day, day_end, day_groups = nil, -math.huge, nil
     local first_ts, total_sec = nil, 0
     local sessions, sess_sum, sess_cnt = 0, 0, 0
     local last_end, cur_len = nil, 0
     local function closeSession()
         if last_end then sess_sum = sess_sum + cur_len; sess_cnt = sess_cnt + 1 end
     end
-    for _i, r in ipairs(rows) do
+    -- REAL casts hand LuaJIT plain numbers instead of a boxed int64 per value.
+    fetch("select cast(id_book as real), cast(start_time as real), cast(duration as real), cast(page as real), "
+        .. "cast(total_pages as real) from page_stat_data order by start_time", function(r)
         local id, s, d = r[1], num(r[2]), num(r[3])
-        if d > 0 then
-            id = rowBook(id, r[4], num(r[5]))
+        if d > 0 and id then
+            if s >= day_end then
+                local t = os.date("*t", s)
+                cur_day = dayKey(s)
+                day_end = os.time({ year = t.year, month = t.month, day = t.day + 1, hour = 0 })
+                day_groups = {}
+            end
+            local tp, page = num(r[5]), r[4]
+            local gkey = id * 4194304 + tp -- above any page count
+            local g = day_groups[gkey]
+            if not g then
+                g = { row = { id, tp, cur_day, 0 }, pages = {} }
+                day_groups[gkey] = g
+                groups[#groups + 1] = g.row
+            end
+            if not g.pages[page] then g.pages[page], g.row[4] = true, g.row[4] + 1 end
+            id = rowBook(id, page, tp)
             local b = S.by_id[id]
             if b then
                 b.dur = b.dur + d
@@ -203,12 +224,11 @@ function Data.compute(fetch, meta, now, legacy)
             end
             first_ts = first_ts or s
             total_sec = total_sec + d
-            local dk = dayKey(s)
-            local day = S.days[dk]
-            if not day then day = { sec = 0, books = {} }; S.days[dk] = day end
+            local day = S.days[cur_day]
+            if not day then day = { sec = 0, books = {} }; S.days[cur_day] = day end
             day.sec = day.sec + d
             day.books[id] = (day.books[id] or 0) + d
-            local mk = dk:sub(1, 7)
+            local mk = cur_day:sub(1, 7)
             local mo = S.months[mk]
             if not mo then mo = { sec = 0, pages = 0, sessions = 0, days = 0 }; S.months[mk] = mo end
             mo.sec = mo.sec + d
@@ -221,7 +241,7 @@ function Data.compute(fetch, meta, now, legacy)
             cur_len = cur_len + d
             last_end = s + d
         end
-    end
+    end)
     closeSession()
 
     -- ---- books read before the statistics (zen_stats_legacy.lua) ----------
@@ -304,8 +324,6 @@ function Data.compute(fetch, meta, now, legacy)
     -- converted with the book's standard page count. Books without one use
     -- the median ratio of the other books.
     local ratios = {}
-    local groups = fetch("select id_book, total_pages, strftime('%Y-%m-%d', start_time, 'unixepoch', 'localtime'), "
-        .. "count(distinct page) from page_stat_data where duration > 0 group by 1, 2, 3")
     for _i, r in ipairs(groups) do
         local b = S.by_id[r[1]]
         local tp = num(r[2])

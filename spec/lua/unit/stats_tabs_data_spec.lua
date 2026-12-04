@@ -14,30 +14,27 @@ describe("stats tabs data", function()
 
     -- page_stat_data rows: { id_book, start_time, duration, page, total_pages }
     local function make_fetch(books, stats)
-        return function(sql)
+        return function(sql, on_row)
             if sql:match("^select id, title") then return books end
-            if sql:match("^select id_book, start_time") then return stats end
-            local id = tonumber(sql:match("id_book = (%d+)"))
-            local groups, out = {}, {}
-            for _i, r in ipairs(stats) do
-                if r[3] > 0 and (not id or r[1] == id) then
-                    local day = os.date("%Y-%m-%d", r[2])
-                    local key = id and table.concat({ r[5], day, r[4] }, "|")
-                        or table.concat({ r[1], r[5], day }, "|")
-                    local g = groups[key]
-                    if not g then
-                        g = id and { r[5], day, r[4] } or { r[1], r[5], day, {} }
-                        groups[key] = g
-                        out[#out + 1] = g
-                    end
-                    if not id then g[4][r[4]] = true end
-                end
+            -- the reading rows are streamed, in time order
+            if on_row then
+                local sorted = {}
+                for i, r in ipairs(stats) do sorted[i] = r end
+                table.sort(sorted, function(a, b) return a[2] < b[2] end)
+                for _i, r in ipairs(sorted) do on_row(r) end
+                return
             end
-            if not id then
-                for _i, g in ipairs(out) do
-                    local n = 0
-                    for _p in pairs(g[4]) do n = n + 1 end
-                    g[4] = n
+            -- the pages of an omnibus volume: { total_pages, day, page }
+            local id = assert(tonumber(sql:match("id_book = (%d+)")), sql)
+            local seen, out = {}, {}
+            for _i, r in ipairs(stats) do
+                if r[3] > 0 and r[1] == id then
+                    local day = os.date("%Y-%m-%d", r[2])
+                    local key = table.concat({ r[5], day, r[4] }, "|")
+                    if not seen[key] then
+                        seen[key] = true
+                        out[#out + 1] = { r[5], day, r[4] }
+                    end
                 end
             end
             return out

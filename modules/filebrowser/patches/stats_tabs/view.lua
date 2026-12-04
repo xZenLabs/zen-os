@@ -81,6 +81,7 @@ local StatsTabsView = InputContainer:extend{
     width = nil,
     height = nil,
     S = nil,                -- statistics table from data.lua
+    loading = false,        -- S is still being read: paint the skeleton until setData()
     page = 1,
     monday_first = true,
     on_day_tap = nil,       -- function(year, month, day): a calendar day with reading was tapped
@@ -642,6 +643,34 @@ function StatsTabsView:page3(bb)
     end
 end
 
+-- ---- skeleton ---------------------------------------------------------------
+
+--- While the statistics load: the page's sections, with bars where the numbers will be.
+function StatsTabsView:skeleton(bb)
+    local sections = ({
+        { { _("At a glance"), SECTION_H + 228 }, { _("Reading speed") .. " · " .. _("min / page"), SECTION_H + 170 },
+            { _("Pages & time") } },
+        { { _("Currently reading"), SECTION_H + 260 }, { _("Reading time by weekday"), 330 }, { _("Books read") } },
+        { {} },
+    })[self.page]
+    local y = TOP
+    for i, section in ipairs(sections) do
+        local h = section[2] or BOTTOM - 16 - y
+        self:card(bb, X, y, W, h, section[1])
+        local top = y + SECTION_H + 40
+        if i == 1 then
+            self:text(bb, _("Calculating statistics…"), 28, X, top - 16, W, { align = "center", fg = MID, h = 40 })
+            top = top + 56
+        end
+        local n = 0
+        for by = top, y + h - 64, 76 do
+            n = n + 1
+            self:rrect(bb, X + 36, by, (W - 72) * (n % 2 == 1 and 1 or 0.6), 30, SOFT, 15)
+        end
+        y = y + h + 22
+    end
+end
+
 -- ---- painting / events -------------------------------------------------------
 
 function StatsTabsView:getSize()
@@ -662,7 +691,8 @@ function StatsTabsView:paintTo(bb, x, y)
     buf:blitFrom(bb, 0, 0, x + self.ox, y, self.pw, self.ph) -- wallpaper or white
     local ok, err = pcall(function()
         self:tabs(buf)
-        if not self.S then
+        if self.loading then self:skeleton(buf)
+        elseif not self.S then
             self:text(buf, self.error_text or _("No reading statistics yet."), 32, X, TOP + 40, W,
                 { align = "center", fg = MID })
         elseif self.page == 1 then self:page1(buf)
@@ -674,6 +704,13 @@ function StatsTabsView:paintTo(bb, x, y)
     end
     bb:blitFrom(buf, x + self.ox, y, 0, 0, self.pw, self.ph)
     buf:free()
+end
+
+--- Replaces the skeleton with the statistics, or with why there are none.
+function StatsTabsView:setData(S, error_text)
+    self.S, self.error_text, self.loading = S, error_text, false
+    if S then self.cal_y, self.cal_m = S.year, S.month end
+    self:refresh()
 end
 
 function StatsTabsView:refresh()

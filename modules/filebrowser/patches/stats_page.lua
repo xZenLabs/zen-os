@@ -895,7 +895,19 @@ local function buildContent(blocks_config, data, page_w, h_padding, top_padding,
         opts.label_size = Scale.font(font_size and math.max(6, math.floor(font_size * 0.6))
             or math.max(6, math.min(9, math.floor(ref_height * 0.08))))
         opts.header_size = opts.header and opts.label_size or opts.header_size
-        if opts.streak and flame_icon_path then
+        if data.loading then
+            -- A bar where the value will be, as tall as its text so nothing moves.
+            local probe = TextWidget:new{ text = "0", face = Font:getFace("infofont", opts.value_size) }
+            local text_h = probe:getSize().h
+            probe:free()
+            opts.value_widget = CenterContainer:new{
+                dimen = Geom:new{ w = math.floor(opts.width * 0.4), h = text_h },
+                LineWidget:new{
+                    background = Blitbuffer.COLOR_LIGHT_GRAY,
+                    dimen = Geom:new{ w = math.floor(opts.width * 0.4), h = math.floor(text_h * 0.5) },
+                },
+            }
+        elseif opts.streak and flame_icon_path then
             local value_widget = TextWidget:new{
                 text = opts.value or "",
                 face = Font:getFace("infofont", opts.value_size),
@@ -1172,7 +1184,21 @@ local function buildContent(blocks_config, data, page_w, h_padding, top_padding,
         local title_gap = title ~= "" and Screen:scaleBySize(5) or 0
         local panel_body_h = math.max(1, block_h - title_h - title_gap - panel_padding * 2)
         local body
-        if block.id == "trend_graph" then
+        if data.loading and (block.id == "trend_graph" or block.id == "goal_progress" or block.id == "calendar") then
+            -- These are built from the data (or query on their own): an outline holds their place.
+            local border = Screen:scaleBySize(1)
+            local hold_h = block.id == "trend_graph" and panel_body_h or math.max(1, block_h - panel_padding * 2)
+            body = FrameContainer:new{
+                padding = 0,
+                bordersize = border,
+                radius = Screen:scaleBySize(6),
+                color = Blitbuffer.COLOR_LIGHT_GRAY,
+                CenterContainer:new{
+                    dimen = Geom:new{ w = body_w - border * 2, h = math.max(1, hold_h - border * 2) },
+                    HorizontalSpan:new{ width = 0 },
+                },
+            }
+        elseif block.id == "trend_graph" then
             body = graphBlock(block, panel_body_h)
         elseif block.id == "goal_progress" then
             body = goalBlock(block_h, block)
@@ -1294,6 +1320,13 @@ local function registerActive(menu)
     end
 end
 
+local function isActive(menu)
+    for _i, active in ipairs(active_stats_menus) do
+        if rawequal(active, menu) then return true end
+    end
+    return false
+end
+
 --- Stats page with tabs (Overview, Books, Calendar); see stats_tabs/view.lua.
 local function createTabs(createStatusRow, repaintTitleBar, stats_settings)
     local StatsTabsView = require("modules/filebrowser/patches/stats_tabs/view")
@@ -1318,21 +1351,13 @@ local function createTabs(createStatusRow, repaintTitleBar, stats_settings)
         if h < 1 then h = Screen:getHeight() - tb_h end
         return h
     end
-    local view
+    local view, data
     local function build()
         if view then view:free() end
-        -- reading the sidecars (and EPUBs on the first omnibus scan) can take a moment
-        local InfoMessage = require("ui/widget/infomessage")
-        local busy = InfoMessage:new{ text = _("Calculating statistics…"), dismissable = false }
-        UIManager:show(busy)
-        UIManager:forceRePaint()
-        local data, err = Source.load({ omnibus = stats_settings.count_omnibus })
-        UIManager:close(busy)
         view = StatsTabsView:new{
             width = page_w,
             height = bodyHeight(),
-            S = data,
-            error_text = err and _("Could not read the reading statistics.") or nil,
+            loading = true,
             monday_first = stats_settings.week_start_day == 2,
             show_parent = menu,
             on_day_tap = function(y, m, d)
@@ -1341,6 +1366,15 @@ local function createTabs(createStatusRow, repaintTitleBar, stats_settings)
             end,
         }
         StandalonePage.mount_body(menu, view)
+        -- Reading the sidecars (and EPUBs on the first omnibus scan) and every reading row
+        -- takes a while: the skeleton paints first.
+        local loading = view
+        UIManager:tickAfterNext(function()
+            if view ~= loading or not isActive(menu) then return end
+            local err
+            data, err = Source.load({ omnibus = stats_settings.count_omnibus })
+            view:setData(data, err and _("Could not read the reading statistics.") or nil)
+        end)
     end
     build()
     menu._zen_stats_rebuild = function()
@@ -1380,7 +1414,8 @@ function StatsPage.create(createStatusRow, repaintTitleBar, zen_plugin)
     end
     local blocks_config = StatsSettings.enabledBlocks(stats_settings)
     local stat_style = stats_settings.stat_style
-    local data = queryDashboardData(blocks_config)
+    -- Opens on a skeleton: the queries run once it is on screen.
+    local data = { stats = {}, series = {}, loading = true }
     local menu = StandalonePage.create_menu{
         name = "stats",
         title = " ",
@@ -1484,7 +1519,8 @@ function StatsPage.create(createStatusRow, repaintTitleBar, zen_plugin)
         end
         blocks_config = StatsSettings.enabledBlocks(stats_settings)
         stat_style = stats_settings.stat_style
-        data = queryDashboardData(blocks_config)
+        -- Still on the skeleton (the navbar resizes the page as it opens): the pending load queries.
+        if not data.loading then data = queryDashboardData(blocks_config) end
         local new_content
         new_content, block_hits = buildFixed()
         StandalonePage.mount_body(menu, new_content)
@@ -1694,6 +1730,11 @@ function StatsPage.create(createStatusRow, repaintTitleBar, zen_plugin)
 
     UIManager:scheduleIn(0, function()
         UIManager:setDirty(menu, "ui")
+    end)
+    UIManager:tickAfterNext(function()
+        if not isActive(menu) then return end
+        data.loading = nil
+        rebuildStats()
     end)
 
     return menu, true

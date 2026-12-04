@@ -10,7 +10,13 @@ local function open_fetch()
     local DBConn = require("common/db_connection")
     local conn, err = DBConn.open(DBConn.getStatsDbPath())
     if not conn then return nil, nil, err end
-    local function fetch(sql)
+    local function fetch(sql, on_row)
+        if on_row then
+            local stmt, row = conn:prepare(sql), {}
+            while stmt:step(row) do on_row(row) end
+            stmt:close()
+            return
+        end
         local res, nrow = conn:exec(sql)
         local rows = {}
         if not res then return rows end
