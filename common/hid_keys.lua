@@ -53,6 +53,8 @@ local active = {} -- code -> binding; the newest connected device wins a clash
 local key_codes = {}
 local capture, capture_timer, swallow, rescan_timer
 local android = Device.isAndroid and Device:isAndroid()
+-- Address for mappings made without a device list; a device with no list of its own takes them.
+M.SHARED = android and "android" or "shared"
 local held = {} -- Android: codes down
 local key_mask -- struct input_mask per bitmap, all kept referenced for the ioctl
 
@@ -89,7 +91,7 @@ function M.refresh()
     if evdev() then
         for _i, path in ipairs(paths) do
             local pad = addresses[path]
-            local list = bindings[pad[1]] or bindings[pad[2]]
+            local list = bindings[pad[1]] or bindings[pad[2]] or bindings[M.SHARED]
             lists[#lists + 1] = list
             flickers = flickers or Pads.FLICKERS[pad.layout] or false
             -- A mapping made before the pad was known takes its names too.

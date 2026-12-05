@@ -180,19 +180,49 @@ describe("General settings", function()
         assert.are.equal(plugin, open_bluetooth[3])
     end)
 
-    it("offers button mapping on Android, which has no Bluetooth page", function()
-        local originals = { "common/hid_keys", "modules/menu/bluetooth_keys" }
-        for _i, name in ipairs(originals) do originals[name] = package.loaded[name] or false end
-        local mapped
-        package.loaded["device"].isAndroid = function() return true end
-        ZenSpec.replace("common/hid_keys", { supported = function() return true end })
-        ZenSpec.replace("modules/menu/bluetooth_keys", { show = function(...) mapped = { ... } end })
-        local plugin = {}
-        local row = require("modules/settings/sections/general_settings").build({ plugin = plugin }, {})[2]
-        assert.are.equal("Map buttons", row.text)
-        row.callback()
-        assert.are.same({ address = "android", name = "Map buttons", prompt = "Press a button…" }, mapped[1])
-        assert.are.equal(plugin, mapped[2])
-        for _i, name in ipairs(originals) do package.loaded[name] = originals[name] or nil end
+    describe("button mapping for remotes paired outside ZenOS", function()
+        local names = { "common/hid_keys", "modules/menu/bluetooth_keys", "modules/menu/bluetooth_adapters/kindle_hid" }
+        local originals, mapped, passthrough_only
+
+        before_each(function()
+            originals, mapped, passthrough_only = {}, nil, true
+            for _i, name in ipairs(names) do originals[name] = package.loaded[name] or false end
+            ZenSpec.replace("common/hid_keys", { SHARED = "shared", supported = function() return true end })
+            ZenSpec.replace("modules/menu/bluetooth_keys", { show = function(...) mapped = { ... } end })
+            ZenSpec.replace("modules/menu/bluetooth_adapters/kindle_hid", {
+                passthroughOnly = function() return passthrough_only end,
+            })
+        end)
+
+        after_each(function()
+            for _i, name in ipairs(names) do package.loaded[name] = originals[name] or nil end
+        end)
+
+        local function build(plugin)
+            return require("modules/settings/sections/general_settings").build({ plugin = plugin }, {})
+        end
+
+        it("is offered on Android, which has no Bluetooth page", function()
+            package.loaded["device"].isAndroid = function() return true end
+            local plugin = {}
+            local row = build(plugin)[2]
+            assert.are.equal("Map buttons", row.text)
+            row.callback()
+            assert.are.same({ address = "shared", name = "Map buttons", prompt = "Press a button…" }, mapped[1])
+            assert.are.equal(plugin, mapped[2])
+        end)
+
+        it("is offered beside Bluetooth on a Kindle whose only HID support is Kindle HID Passthrough", function()
+            package.loaded["device"].isKindle = function() return true end
+            bluetooth_available = true
+            local items = build({})
+            assert.are.same({ "Bluetooth", "Map buttons" }, { items[2].text, items[3].text })
+            items[3].callback()
+            assert.are.equal("shared", mapped[1].address)
+            passthrough_only = false -- our own HID support maps from each device's page
+            assert.are.equal("Battery", build({})[3].text)
+            bluetooth_available = false
+            assert.are.equal("Battery", build({})[2].text)
+        end)
     end)
 end)

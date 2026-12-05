@@ -18,6 +18,8 @@ Toggle them and open their settings. Bluetooth works on supported Kindle, Kobo, 
 
 On Android, pair remotes, keyboards, and controllers in the system settings, then give their buttons actions under **Zen Settings > General > Map buttons**. Mappings apply to every connected device. Media keys and controller sticks or d-pads that Android reports as axes are not seen by KOReader.
 
+On Kindle, ZenOS pairs remotes, keyboards, and controllers itself on 11th generation and newer models (Paperwhite 5 and later). Older Kindles with Bluetooth (8th to 10th generation) need [Kindle HID Passthrough](https://github.com/zampierilucas/kindle-hid-passthrough) for those: pair them there, then give their buttons actions under **Zen Settings > General > Map buttons**. Mappings apply to every connected device. Controllers with sticks are not seen by KOReader on these Kindles.
+
 ## Schedules
 
 Automate brightness, warmth, and night mode. Brightness and warmth can follow a clock schedule or just switch with light/dark mode. Use whichever you want or none at all.

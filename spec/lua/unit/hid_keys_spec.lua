@@ -374,6 +374,18 @@ describe("HID button mappings", function()
         assert.is_false(Keys.connected("AA:BB:CC:DD:EE:FF"))
     end)
 
+    it("gives a device with no mappings of its own the shared ones", function()
+        package.loaded["apps/reader/readerui"] = { instance = {} }
+        Keys.assign(Keys.SHARED, Keys.add(Keys.SHARED, 304), "reader", "actions", { page_jmp = 1 })
+        Keys.save()
+        assert.are.equal(304, press(304)) -- no device is connected
+        Keys._connect("/dev/input/event2", "AA:BB:CC:DD:EE:FF")
+        assert.are.equal(0, press(304))
+        Keys.assign("AA:BB:CC:DD:EE:FF", Keys.add("AA:BB:CC:DD:EE:FF", 305), "reader", "actions", { page_jmp = -1 })
+        Keys.save()
+        assert.are.same({ 304, 0 }, { press(304), press(305) }) -- its own list replaces them
+    end)
+
     it("acts once on a key Android repeats as presses, and leaves the repeats of other keys alone", function()
         local device = require("device")
         device.isAndroid = function() return true end
