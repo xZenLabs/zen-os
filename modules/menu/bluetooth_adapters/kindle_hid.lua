@@ -184,18 +184,16 @@ function M.teardown()
     return ok
 end
 
-local function passthrough_installed()
+-- Kindle HID Passthrough is installed, on any Kindle: its devices and their buttons are its to manage.
+function M.passthroughInstalled()
     for _i, path in ipairs(PASSTHROUGH_TRACES) do
         if exists(path) then return true end
     end
     return false
 end
 
--- Kindle HID Passthrough is installed; only where our own HID support can stand in for it.
-function M.passthrough() return M.isSupported() and passthrough_installed() end
-
--- Installed where we have no HID support (older, BSA Kindles): the only way to a remote, never a conflict.
-function M.passthroughOnly() return not M.isSupported() and passthrough_installed() end
+-- It conflicts only where our own HID support can stand in for it.
+function M.passthrough() return M.isSupported() and M.passthroughInstalled() end
 
 -- Removal is its own uninstaller's job: through KPM where that installed it, so the package
 -- record goes too. It deletes our dev_is_keyboard.sh as well: a finished setup is redone.

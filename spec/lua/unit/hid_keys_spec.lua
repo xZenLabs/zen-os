@@ -1,7 +1,7 @@
 describe("HID button mappings", function()
     local names = { "device", "ui/uimanager", "config/manager", "dispatcher", "common/zen_logger",
         "common/hid_keys", "common/hid_pads", "apps/reader/readerui", "ffi/util", "libs/libkoreader-lfs",
-        "modules/menu/app_launcher/entry_action" }
+        "modules/menu/app_launcher/entry_action", "modules/menu/bluetooth_adapters/kindle_hid" }
     local originals, Keys, hook, config, ticks, executed, saved, activity
 
     local function press(code, value)
@@ -374,16 +374,23 @@ describe("HID button mappings", function()
         assert.is_false(Keys.connected("AA:BB:CC:DD:EE:FF"))
     end)
 
-    it("gives a device with no mappings of its own the shared ones", function()
-        package.loaded["apps/reader/readerui"] = { instance = {} }
-        Keys.assign(Keys.SHARED, Keys.add(Keys.SHARED, 304), "reader", "actions", { page_jmp = 1 })
-        Keys.save()
-        assert.are.equal(304, press(304)) -- no device is connected
-        Keys._connect("/dev/input/event2", "AA:BB:CC:DD:EE:FF")
-        assert.are.equal(0, press(304))
-        Keys.assign("AA:BB:CC:DD:EE:FF", Keys.add("AA:BB:CC:DD:EE:FF", 305), "reader", "actions", { page_jmp = -1 })
-        Keys.save()
-        assert.are.same({ 304, 0 }, { press(304), press(305) }) -- its own list replaces them
+    it("opens and reads nothing with Kindle HID Passthrough installed, which maps buttons itself", function()
+        local device, opens = require("device"), 0
+        device.isKindle = function() return true end
+        device.input._zen_hid_keys_hook, device.input.open = nil, function() opens = opens + 1 end
+        ZenSpec.replace("modules/menu/bluetooth_adapters/kindle_hid", {
+            passthroughInstalled = function() return true end,
+        })
+        ZenSpec.replace("ffi/util", { realpath = function()
+            return "/sys/devices/virtual/misc/uhid/0005:045E:0B13.0007/input/input8/event2"
+        end })
+        ZenSpec.unload("common/hid_keys")
+        Keys, hook = require("common/hid_keys"), nil
+        Keys.init()
+        Keys.onInsert("/dev/input/event2")
+        assert.is_false(Keys.supported())
+        assert.is_nil(hook)
+        assert.are.equal(0, opens)
     end)
 
     it("acts once on a key Android repeats as presses, and leaves the repeats of other keys alone", function()

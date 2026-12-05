@@ -239,10 +239,9 @@ describe("Kindle HID discovery capture", function()
                 for _i, trace in ipairs({ DAEMON, BOOT_JOB, "/mnt/us/koreader/plugins/hidpassthrough.koplugin" }) do
                     files[trace] = ""
                     assert.is_true(Hid.passthrough())
-                    assert.is_false(Hid.passthroughOnly())
                     files["/dev/uhid"] = nil -- no HID support of ours to stand in for it
                     assert.is_false(Hid.passthrough())
-                    assert.is_true(Hid.passthroughOnly())
+                    assert.is_true(Hid.passthroughInstalled())
                     files[trace], files["/dev/uhid"] = nil, ""
                 end
             end)

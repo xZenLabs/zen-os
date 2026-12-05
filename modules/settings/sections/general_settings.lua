@@ -36,8 +36,7 @@ function M.build(ctx, extras_items)
         }, icons.wifi_on),
     }
 
-    local bluetooth = Bluetooth.isAvailable()
-    if bluetooth then
+    if Bluetooth.isAvailable() then
         table.insert(items, IconItem.decorate({
             text = _("Bluetooth"),
             checked_func = function()
@@ -63,20 +62,14 @@ function M.build(ctx, extras_items)
             end,
             keep_menu_open = true,
         }, icons.bluetooth_on))
-    end
-    -- Remotes paired outside ZenOS, by Android or by Kindle HID Passthrough on Kindles without our
-    -- own HID support, have no device page to map from: one list of mappings for them all.
-    local paired_elsewhere = not bluetooth and Device.isAndroid and Device:isAndroid()
-        or Device.isKindle and Device:isKindle()
-            and require("modules/menu/bluetooth_adapters/kindle_hid").passthroughOnly()
-    if paired_elsewhere and require("common/hid_keys").supported() then
+    elseif Device.isAndroid and Device:isAndroid() and require("common/hid_keys").supported() then
+        -- Android pairs remotes itself and tells no device apart: one list of mappings for them all.
         table.insert(items, IconItem.decorate({
             text = _("Map buttons"),
             _zen_settings_submenu = true,
             callback = function()
                 require("modules/menu/bluetooth_keys").show({
-                    address = require("common/hid_keys").SHARED, name = _("Map buttons"),
-                    prompt = _("Press a button…"),
+                    address = "android", name = _("Map buttons"), prompt = _("Press a button…"),
                 }, plugin)
             end,
             keep_menu_open = true,
