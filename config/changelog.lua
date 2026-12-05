@@ -485,7 +485,7 @@ return {
         "Kindle: choose between Kindle HID Passthrough and Zen Bluetooth on startup when the passthrough is installed",
         "Brightness and warmth gestures show a slider at the top that you can tap or drag",
     },
-    ["4.4.1"] = {
+    ["4.4.2"] = {
         "Fix Kobo bluetooth on wake HID device"
     }
 }
