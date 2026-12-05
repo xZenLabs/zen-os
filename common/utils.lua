@@ -803,4 +803,21 @@ function M.withoutFrontlightBroadcast(powerd, fn)
     if not ok then error(err, 0) end
 end
 
+--- Set brightness; 0 turns the light off. Keeps the resume state in sync.
+function M.setFrontlightIntensity(powerd, value)
+    if value <= 0 and type(powerd.turnOffFrontlight) == "function" then
+        powerd:turnOffFrontlight()
+    else
+        powerd:setIntensity(value)
+        if type(powerd.isFrontlightOff) == "function"
+                and powerd:isFrontlightOff()
+                and type(powerd.turnOnFrontlight) == "function" then
+            powerd:turnOnFrontlight()
+        end
+    end
+    if type(powerd.updateResumeFrontlightState) == "function" then
+        powerd:updateResumeFrontlightState()
+    end
+end
+
 return M

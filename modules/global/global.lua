@@ -8,6 +8,7 @@ local PATCH_MODULES = {
     warmth_schedule        = "modules/global/patches/warmth_schedule",
     brightness_schedule    = "modules/global/patches/brightness_schedule",
     menu_top_swipe         = "modules/global/patches/menu_top_swipe",
+    frontlight_bar         = "modules/global/patches/frontlight_bar",
     opds                   = "modules/global/patches/opds",
     cloud_storage_home     = "modules/global/patches/cloud_storage_home",
     kindle_autosuspend_resume = "modules/global/patches/kindle_autosuspend_resume",
@@ -99,6 +100,11 @@ function M.init(logger, plugin)
     local menu_top_swipe_fn = load_patch("menu_top_swipe")
     if menu_top_swipe_fn then
         run_patch(logger, plugin, "menu_top_swipe", menu_top_swipe_fn)
+    end
+
+    local frontlight_bar_fn = load_patch("frontlight_bar")
+    if frontlight_bar_fn then
+        run_patch(logger, plugin, "frontlight_bar", frontlight_bar_fn)
     end
 
     if plugin.config.features.zen_opds ~= false then

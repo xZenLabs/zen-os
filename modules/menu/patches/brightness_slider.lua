@@ -112,19 +112,7 @@ local function build_brightness_slider(touch_menu, opts)
             if value ~= fl.min and value == fl.cur then return end
             value = math.max(fl.min, math.min(fl.max, value))
             if value > 0 then value = math.max(fl.hardware_min, value) end
-            if value <= 0 and type(powerd.turnOffFrontlight) == "function" then
-                powerd:turnOffFrontlight()
-            else
-                powerd:setIntensity(value)
-                if type(powerd.isFrontlightOff) == "function"
-                        and powerd:isFrontlightOff()
-                        and type(powerd.turnOnFrontlight) == "function" then
-                    powerd:turnOnFrontlight()
-                end
-            end
-            if type(powerd.updateResumeFrontlightState) == "function" then
-                powerd:updateResumeFrontlightState()
-            end
+            utils.setFrontlightIntensity(powerd, value)
         else
             if value == nl.cur then return end
             value = math.max(nl.min, math.min(nl.max, value))
