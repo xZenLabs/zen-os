@@ -1,6 +1,7 @@
 local _ = require("gettext")
 local NetworkMgr = require("ui/network/manager")
 local Bluetooth = require("modules/menu/bluetooth/bluetooth")
+local Device = require("device")
 local Event = require("ui/event")
 local UIManager = require("ui/uimanager")
 local advanced_section = require("modules/settings/sections/advanced_settings")
@@ -61,6 +62,18 @@ function M.build(ctx, extras_items)
             end,
             keep_menu_open = true,
         }, icons.bluetooth_on))
+    elseif Device.isAndroid and Device:isAndroid() and require("common/hid_keys").supported() then
+        -- Android pairs remotes itself and tells no device apart: one list of mappings for them all.
+        table.insert(items, IconItem.decorate({
+            text = _("Map buttons"),
+            _zen_settings_submenu = true,
+            callback = function()
+                require("modules/menu/bluetooth_keys").show({
+                    address = "android", name = _("Map buttons"), prompt = _("Press a button…"),
+                }, plugin)
+            end,
+            keep_menu_open = true,
+        }, icons.bluetooth_on))
     end
 
     for _i, label in ipairs({ _("Schedules"), _("Sleep") }) do
@@ -74,7 +87,11 @@ function M.build(ctx, extras_items)
 
     table.insert(items, IconItem.decorate({
         text = _("Battery"),
-        sub_item_table_func = require("modules/settings/battery_stats_menu").buildItems,
+        _zen_settings_submenu = true,
+        callback = function()
+            require("modules/settings/battery_stats_menu").open(plugin)
+        end,
+        keep_menu_open = true,
     }, icons.battery))
 
     table.insert(items, IconItem.decorate({

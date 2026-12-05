@@ -3,6 +3,7 @@ expose("statistics reading day cutoff", function()
     require("ffi/loadlib")
     local SQ3 = require("lua-ljsqlite3/init")
     local db, StatsDB, stats_plugin, originals, original_time, original_date, original_settings, now
+    local sqls, store, week_settings
 
     local function timestamp(month, day, hour, minute)
         return original_time({
@@ -12,14 +13,14 @@ expose("statistics reading day cutoff", function()
     end
 
     local function insert(book, page, ts, duration)
-        db:exec(string.format("INSERT INTO page_stat_data VALUES (%d, %d, %d, %d);",
+        db:exec(string.format("INSERT INTO page_stat_data VALUES (%d, %d, %d, %d, 100);",
             book, page, ts, duration))
     end
 
     before_each(function()
         originals = {}
         for _i, name in ipairs({ "common/db_stats", "common/db_connection", "common/zen_logger",
-                "pluginloader", "config/preset_store" }) do
+                "pluginloader", "config/preset_store", "luasettings", "datastorage" }) do
             originals[name] = { value = package.loaded[name] }
         end
         original_time, original_date, original_settings = os.time, os.date, _G.G_reader_settings
@@ -36,11 +37,10 @@ expose("statistics reading day cutoff", function()
             insertDB = function() end,
         }
         db = SQ3.open(":memory:")
+        db:exec(require("stats_db").SCHEMA)
         db:exec([[
-            CREATE TABLE page_stat_data (id_book INTEGER, page INTEGER, start_time INTEGER, duration INTEGER);
-            CREATE VIEW page_stat AS SELECT * FROM page_stat_data;
-            CREATE TABLE book (id INTEGER, title TEXT, total_read_time INTEGER, total_read_pages INTEGER);
-            INSERT INTO book VALUES (1, 'First book', 100, 2), (2, 'Second book', 50, 1);
+            INSERT INTO book (id, title, pages, total_read_time, total_read_pages)
+            VALUES (1, 'First book', 100, 100, 2), (2, 'Second book', 100, 50, 1);
         ]])
         insert(1, 1, timestamp(12, 30, 23), 10)
         insert(1, 1, timestamp(12, 31, 4, 29), 20)
@@ -51,8 +51,18 @@ expose("statistics reading day cutoff", function()
             getStatsDbPath = function() return ":memory:" end,
             open = function()
                 return {
-                    exec = function(_self, sql) return db:exec(sql) end,
-                    rowexec = function(_self, sql) return db:rowexec(sql) end,
+                    exec = function(_self, sql)
+                        sqls[#sqls + 1] = sql
+                        return db:exec(sql)
+                    end,
+                    rowexec = function(_self, sql)
+                        sqls[#sqls + 1] = sql
+                        return db:rowexec(sql)
+                    end,
+                    prepare = function(_self, sql)
+                        sqls[#sqls + 1] = sql
+                        return db:prepare(sql)
+                    end,
                     close = function() end,
                 }
             end,
@@ -61,7 +71,9 @@ expose("statistics reading day cutoff", function()
             new = function() return { warn = function() end, info = function() end } end,
         })
         ZenSpec.replace("pluginloader", { getPluginInstance = function() return stats_plugin end })
-        ZenSpec.replace("config/preset_store", { getSettings = function() return {} end })
+        week_settings = {}
+        ZenSpec.replace("config/preset_store", { getSettings = function() return week_settings end })
+        sqls, store = {}, require("stats_db").dayStore()
         ZenSpec.unload("common/db_stats")
         StatsDB = require("common/db_stats")
     end)
@@ -131,5 +143,118 @@ expose("statistics reading day cutoff", function()
         assert.are.equal(50, stats.year_duration)
         assert.are.equal(3, stats.streak)
         assert.are.same({ date = "2026-01-01", pages = 1, duration = 50, books = 1 }, StatsDB.queryDailySeries(7)[7])
+    end)
+
+    -- The SQL the period queries sent, as SQLite plans it.
+    local function plans(pattern)
+        local out = {}
+        for _i, sql in ipairs(sqls) do
+            if sql:find(pattern) then
+                out[#out + 1] = table.concat(db:exec("EXPLAIN QUERY PLAN " .. sql)[4], "\n")
+            end
+        end
+        return out
+    end
+
+    it("reads periods through the start_time index instead of walking all history", function()
+        db:exec("DELETE FROM page_stat_data;")
+        insert(1, 1, timestamp(12, 31, 23), 40)
+        assert.are.equal(40, StatsDB.queryStats({ today = true, year = true, books_year = true }).today_duration)
+        assert.are.equal(40, StatsDB.queryHomeStats({ "today_duration" }).today_duration)
+        assert.are.equal(40, StatsDB.queryDailySeries(7)[7].duration)
+        assert.are.equal(40, StatsDB.queryBookDetails(stats_plugin, { time_today = true }).time_today)
+        local found = plans("start_time >= %d+")
+        assert.are.equal(5, #found)
+        for _i, plan in ipairs(found) do
+            assert.is_truthy(plan:find("SEARCH page_stat_data USING INDEX page_stat_data_start_time", 1, true), plan)
+        end
+    end)
+
+    it("keeps the records' closed days on disk and reads only the rows since", function()
+        local function records()
+            sqls = {}
+            local stats = StatsDB.queryStats({ peaks = true })
+            return { stats.peak_day_duration, os.date("%Y-%m-%d", stats.peak_day_ts),
+                stats.peak_week_duration, os.date("%Y-%m-%d", stats.peak_week_ts),
+                stats.peak_month_duration, os.date("%Y-%m-%d", stats.peak_month_ts) }
+        end
+        local function since() return sqls[#sqls]:match("WHERE start_time >= (%d+)") end
+        local dec31 = timestamp(12, 31, 4, 30)
+
+        -- Everything is read once; the days before today are written out.
+        assert.are.same({ 120, "2025-12-31", 150, "2025-12-30", 150, "2025-12-30" }, records())
+        assert.is_nil(since())
+        assert.are.same({ shift = 16200, upto = dec31, rows = 2, days = { ["2025-12-30"] = 30 } }, store.data.closed)
+        assert.are.equal(1, store.flushes)
+        records()
+        assert.are.equal(tostring(dec31), since())
+        assert.are.equal(1, store.flushes)
+
+        -- A new day closes the last one.
+        now = timestamp(1, 1, 4, 30)
+        insert(2, 4, now, 60)
+        assert.are.same({ 120, "2025-12-31", 210, "2025-12-30", 150, "2025-12-30" }, records())
+        assert.are.equal(tostring(dec31), since())
+        assert.are.same({ shift = 16200, upto = now, rows = 5, days = { ["2025-12-30"] = 30, ["2025-12-31"] = 120 } },
+            store.data.closed)
+        assert.are.equal(2, store.flushes)
+        records()
+        assert.are.same({ tostring(now), 2 }, { since(), store.flushes })
+
+        -- Rows that changed behind the cache, or another day start, read everything again.
+        db:exec("DELETE FROM page_stat_data WHERE start_time = " .. timestamp(12, 31, 23) .. ";")
+        assert.are.same({ 80, "2025-12-31", 170, "2025-12-30", 110, "2025-12-30" }, records())
+        assert.is_nil(since())
+        assert.are.equal(4, store.data.closed.rows)
+        stats_plugin.settings.calendar_use_day_time_shift = false
+        assert.are.same({ 110, "2026-01-01", 170, "2025-12-30", 110, "2026-01-01" }, records())
+        assert.is_nil(since())
+        assert.are.equal(0, store.data.closed.shift)
+
+        -- A week starting on Monday (the default is Sunday) does not split these days.
+        week_settings.week_start_day = 2
+        assert.are.equal(170, records()[3])
+    end)
+
+    it("finds the same records as grouping every row in SQL", function()
+        db:exec("DELETE FROM page_stat_data;")
+        local ts, seed = timestamp(12, 1, 0), 7
+        for _i = 1, 900 do
+            seed = (seed * 16807) % 2147483647
+            ts = ts + 600 + seed % 50000
+            insert(1 + seed % 2, 1 + seed % 30, ts, 5 + seed % 900)
+        end
+        now = ts
+        for _i, week_start in ipairs({ 1, 2 }) do
+            week_settings.week_start_day = week_start
+            store.data = {}
+            local expected = { db:rowexec(([[
+                WITH daily AS (
+                    SELECT strftime('%Y-%m-%d', start_time - 16200, 'unixepoch', 'localtime') AS day,
+                           SUM(duration) AS total, MIN(start_time - 16200) AS ts
+                    FROM page_stat_data GROUP BY day
+                ), weekly AS (
+                    SELECT SUM(total) AS total, MIN(ts) AS ts FROM daily
+                    GROUP BY date(day, '-' || ((strftime('%w', day) - WEEK + 7) % 7) || ' days')
+                ), monthly AS (
+                    SELECT SUM(total) AS total, MIN(ts) AS ts FROM daily GROUP BY substr(day, 1, 7)
+                )
+                SELECT (SELECT total FROM daily ORDER BY total DESC LIMIT 1),
+                       (SELECT date(ts, 'unixepoch', 'localtime') FROM daily ORDER BY total DESC LIMIT 1),
+                       (SELECT total FROM weekly ORDER BY total DESC LIMIT 1),
+                       (SELECT date(ts, 'unixepoch', 'localtime') FROM weekly ORDER BY total DESC LIMIT 1),
+                       (SELECT total FROM monthly ORDER BY total DESC LIMIT 1),
+                       (SELECT date(ts, 'unixepoch', 'localtime') FROM monthly ORDER BY total DESC LIMIT 1);
+            ]]):gsub("WEEK", week_start - 1)) }
+            for index = 1, 5, 2 do expected[index] = tonumber(expected[index]) end
+            -- Once from every row, once from the cache.
+            for _j = 1, 2 do
+                local stats = StatsDB.queryStats({ peaks = true })
+                assert.are.same(expected, { stats.peak_day_duration, os.date("%Y-%m-%d", stats.peak_day_ts),
+                    stats.peak_week_duration, os.date("%Y-%m-%d", stats.peak_week_ts),
+                    stats.peak_month_duration, os.date("%Y-%m-%d", stats.peak_month_ts) })
+            end
+            assert.is_true(store.data.closed.rows > 800)
+        end
     end)
 end)

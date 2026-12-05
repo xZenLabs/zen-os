@@ -18,7 +18,7 @@ local function apply_browser_item_table_cache()
     local FOLDER_AGGREGATE_CACHE_MAX = 128
     local PERSISTED_CACHE_MAX = 4
     local PERSISTED_ITEM_MAX = 4096
-    local PERSISTED_SCHEMA = 5
+    local PERSISTED_SCHEMA = 6
     local PERSISTED_TREE_DEPTH = 2
     local PERSISTED_TREE_DIR_MAX = 256
     local PERSISTED_TREE_ENTRY_MAX = 4096
@@ -345,9 +345,29 @@ local function apply_browser_item_table_cache()
         }, ":")
     end
 
-    local function canonical_path(path)
+    -- Books that plugins add to a folder's listing (common/book_sources)
+    -- change without the folder's timestamp changing.
+    local ok_sources, BookSources = pcall(require, "common/book_sources")
+
+    -- exists: true when the caller knows the path is there (a listed folder).
+    -- realpath() of a missing file fails, leaving the path as given, but on a
+    -- Kobo any look-up of a missing name in a big FAT folder takes about 1 ms
+    -- when it isn't cached: thousands of a library source's books would
+    -- cost seconds a listing. Those aren't library files by the source's
+    -- word, so nothing is looked up; other paths are checked with a stat
+    -- first (fast once cached, which realpath() of a missing file isn't),
+    -- e.g. history entries for deleted books.
+    local function canonical_path(path, exists)
         if not path then return nil end
-        return paths.normPath((ffiUtil.realpath(path) or path):gsub("/$", ""))
+        if exists == nil then
+            if ok_sources and type(BookSources.isLibraryBook) == "function" then
+                local ok, listed = pcall(BookSources.isLibraryBook, path)
+                if ok and listed then exists = false end
+            end
+            if exists == nil then exists = lfs.attributes(path, "mode") ~= nil end
+        end
+        local real = exists and ffiUtil.realpath(path) or nil
+        return paths.normPath((real or path):gsub("/$", ""))
     end
 
     -- Rebuilds the index only when ReadHistory actually changed.  The
@@ -391,7 +411,7 @@ local function apply_browser_item_table_cache()
         local directory_paths = {}
         for _i, item in ipairs(item_table) do
             if not is_special_item(item) and item.attr and item.attr.mode == "directory" then
-                item._zen_canonical_path = canonical_path(item.path)
+                item._zen_canonical_path = canonical_path(item.path, true)
                 directory_paths[#directory_paths + 1] = item._zen_canonical_path
             end
         end
@@ -414,8 +434,19 @@ local function apply_browser_item_table_cache()
                 end
                 if read_time then
                     item.attr = item.attr or {}
+                    -- The file's own access time, restored if it leaves the history.
+                    if item._zen_fs_access == nil then
+                        item._zen_fs_access = item.attr.access or false
+                    end
                     item.attr.access = read_time
                     if not is_directory and collate.mandatory_func ~= nil then
+                        item.mandatory = chooser:getMenuItemMandatory(item, collate)
+                    end
+                elseif not is_directory and item._zen_fs_access ~= nil and item.attr then
+                    -- A cached item that was in the history but no longer is.
+                    item.attr.access = item._zen_fs_access or nil
+                    item._zen_fs_access = nil
+                    if collate.mandatory_func ~= nil then
                         item.mandatory = chooser:getMenuItemMandatory(item, collate)
                     end
                 end
@@ -523,6 +554,26 @@ local function apply_browser_item_table_cache()
         return status_filter(self) ~= nil
     end
 
+    -- Books that plugins add to a folder's listing (BookSources, above)
+    -- change without the folder's timestamp changing.
+    local function book_sources_key(path)
+        if not ok_sources or type(BookSources.listingKey) ~= "function" then return "" end
+        local ok, key = pcall(BookSources.listingKey, path)
+        return ok and tostring(key) or ""
+    end
+
+    -- A status change rewrites only the book's sidecar, which leaves folder
+    -- timestamps alone, so filtered listings are keyed on ZenOS's status
+    -- revision (bumped by every status change ZenOS makes).
+    local function status_filter_key(self)
+        local filter = status_filter(self)
+        if filter == nil then return "nil" end
+        local BookStatus = package.loaded["common/book_status"]
+        local revision = type(BookStatus) == "table" and type(BookStatus.revision) == "function"
+            and BookStatus.revision()
+        return stable_table_key(filter) .. "@" .. tostring(revision or 0)
+    end
+
     local function stable_key(self, path, override)
         local flat_config = plugin and plugin.config and plugin.config.browser_flat_view
         local show_hidden = self.show_hidden
@@ -536,7 +587,7 @@ local function apply_browser_item_table_cache()
             tostring(G_reader_settings:readSetting("collate", "strcoll")),
             tostring(G_reader_settings:isTrue("collate_mixed")),
             tostring(G_reader_settings:isTrue("reverse_collate")),
-            tostring(show_hidden), stable_table_key(status_filter(self)), folder_sort_key(override),
+            tostring(show_hidden), status_filter_key(self), folder_sort_key(override),
             tostring(automatic_series_enabled()), tostring(hide_grouped_series_enabled()),
             tostring(dim_finished_enabled()),
             up_folder_visibility_key(), tostring(show_flat_view),
@@ -547,6 +598,7 @@ local function apply_browser_item_table_cache()
             tostring(G_reader_settings:isTrue("lock_home_folder")),
             tostring(G_reader_settings:readSetting("home_dir")),
             tostring(self.show_current_dir_for_hold == true),
+            book_sources_key(path),
         }, "\31")
     end
 
@@ -563,14 +615,106 @@ local function apply_browser_item_table_cache()
         return tostring(lfs.attributes(path, "modification") or 0)
     end
 
-    local function child_directory_signatures(item_table)
-        local signatures = {}
-        for _i, item in ipairs(item_table or {}) do
-            if item.attr and item.attr.mode == "directory" and type(item.path) == "string" then
-                signatures[item.path] = directory_signature(item.path)
+    -- Timestamps are whole seconds, and FAT32 (Kobo and most e-readers) keeps
+    -- them in 2 s steps, so a folder changed just after a scan can keep the
+    -- timestamp the scan saw. Treat a folder whose timestamp falls in that
+    -- window as changed. Timestamps later than the scan's end were already
+    -- there (e.g. a computer with a fast clock) and do not count.
+    local function changed_near_scan(modification, value)
+        local started = value and value.scanned_at
+        if type(started) ~= "number" or type(modification) ~= "number" then return false end
+        local finished = value.scanned_until
+        return modification >= started - 1
+            and (type(finished) ~= "number" or modification <= finished + 1)
+    end
+
+    -- Calibre rewrites its book list (metadata.calibre or .metadata.calibre)
+    -- in the library root after every book it sends, metadata update and
+    -- deletion, whether over wireless or from the computer over USB. Folder
+    -- timestamps miss some of these: an overwritten book leaves its folder
+    -- untouched, and nested Author/ folders can sit below the child-folder
+    -- check. Listings in or above a Calibre library therefore also record
+    -- the book list's signature.
+    local CALIBRE_METADATA_FILES = { "metadata.calibre", ".metadata.calibre" }
+
+    local function strip_trailing_slashes(path)
+        return (path:gsub("(.)/+$", "%1"))
+    end
+
+    -- True when the paths are equal or one contains the other.
+    local function paths_related(a, b)
+        if a == b then return true end
+        local inside, outside = a, b
+        if #a < #b then inside, outside = b, a end
+        if outside == "/" then return inside:sub(1, 1) == "/" end
+        return inside:sub(1, #outside + 1) == outside .. "/"
+    end
+
+    -- Returns the book list's signature ("missing" when absent) and timestamp.
+    local function calibre_signature(root)
+        local prefix = root == "/" and "" or root
+        for _i, name in ipairs(CALIBRE_METADATA_FILES) do
+            local attr = lfs.attributes(prefix .. "/" .. name)
+            if type(attr) == "table" and attr.mode == "file" then
+                return attr_signature(attr), attr.modification
             end
         end
+        return "missing"
+    end
+
+    -- Wireless always writes into inbox_dir, recorded even before Calibre
+    -- has created its book list there so that the first send is noticed.
+    -- Other libraries (e.g. written over USB) are found above the listing.
+    -- Runs only on a full scan, which already reads the whole folder.
+    local function calibre_signatures(path)
+        if type(path) ~= "string" or path == "" then return nil end
+        path = strip_trailing_slashes(path)
+        local signatures
+        local inbox = G_reader_settings and G_reader_settings:readSetting("inbox_dir")
+        if type(inbox) == "string" and inbox ~= "" then
+            inbox = strip_trailing_slashes(inbox)
+            if paths_related(path, inbox) then
+                signatures = { [inbox] = calibre_signature(inbox) }
+            end
+        end
+        local dir = path
+        while dir and dir ~= "" and dir ~= "/" do
+            local signature = calibre_signature(dir)
+            if signature ~= "missing" then
+                signatures = signatures or {}
+                signatures[dir] = signature
+            end
+            dir = dir:match("^(.+)/[^/]*$")
+        end
         return signatures
+    end
+
+    local function calibre_unchanged(value)
+        for root, expected in pairs(value.calibre_signatures or {}) do
+            local current, modification = calibre_signature(root)
+            if current ~= expected or changed_near_scan(modification, value) then
+                return false
+            end
+        end
+        return true
+    end
+
+    -- Also reports whether any child directory changed near the value's scan.
+    local function child_directory_signatures(item_table, value)
+        local signatures = {}
+        local near_scan = false
+        for _i, item in ipairs(item_table or {}) do
+            if item.attr and item.attr.mode == "directory" and type(item.path) == "string" then
+                local attr = lfs.attributes(item.path)
+                if type(attr) == "table" then
+                    signatures[item.path] = attr_signature(attr)
+                    near_scan = near_scan or changed_near_scan(attr.modification, value)
+                else
+                    signatures[item.path] = directory_signature(item.path)
+                end
+            end
+        end
+        return signatures, near_scan
     end
 
     -- True when the freshly scanned map matches the stored one, in both
@@ -593,16 +737,21 @@ local function apply_browser_item_table_cache()
     -- scanned map is kept on the value so callers that repopulate the cache
     -- (history re-order, disk restore) do not scan a second time.
     local CHILD_VALIDATION_TTL_S = 5
-    local function validate_children(value)
+    local function validate_children(value, path)
+        if type(path) == "string"
+                and changed_near_scan(lfs.attributes(path, "modification"), value) then
+            return false
+        end
+        if not calibre_unchanged(value) then return false end
         if value.recursive then
             local signatures = value.child_directory_signatures
             if type(signatures) ~= "table" or next(signatures) == nil then return false end
-            for path, signature in pairs(signatures) do
-                if type(path) ~= "string" then return false end
-                local attributes = lfs.attributes(path)
-                -- Second-resolution timestamps can hide changes made during the scan.
+            for dir, signature in pairs(signatures) do
+                if type(dir) ~= "string" then return false end
+                local attributes = lfs.attributes(dir)
                 if not attributes or attr_signature(attributes) ~= signature
-                        or (attributes.modification or 0) >= (value.scanned_at or 0) then
+                        or not value.scanned_at
+                        or changed_near_scan(attributes.modification, value) then
                     return false
                 end
             end
@@ -612,8 +761,8 @@ local function apply_browser_item_table_cache()
                 and now() - value.last_children_check < CHILD_VALIDATION_TTL_S then
             return true
         end
-        local fresh = child_directory_signatures(value.table)
-        local ok = signatures_match(value.child_directory_signatures, fresh)
+        local fresh, near_scan = child_directory_signatures(value.table, value)
+        local ok = not near_scan and signatures_match(value.child_directory_signatures, fresh)
         value.child_directory_signatures = fresh
         value.last_children_check = now()
         value.last_children_ok = ok
@@ -701,7 +850,7 @@ local function apply_browser_item_table_cache()
 
     local function get_cached(path, key)
         local value = shared_cache.values[path]
-        return value and value.key == key and validate_children(value) and value or nil
+        return value and value.key == key and validate_children(value, path) and value or nil
     end
 
     local function put_cached(path, value)
@@ -727,7 +876,7 @@ local function apply_browser_item_table_cache()
         local value = cache.values[path]
         if not value then return nil, "disk_miss" end
         if value.key ~= key then return nil, "disk_stale" end
-        if not validate_children(value) then return nil, "disk_stale_children" end
+        if not validate_children(value, path) then return nil, "disk_stale_children" end
         if not value.recursive and not tree_signature_matches(value.tree_signature) then
             return nil, "disk_stale_tree"
         end
@@ -738,8 +887,10 @@ local function apply_browser_item_table_cache()
             stable_key = value.stable_key,
             table = restored,
             child_directory_signatures = value.child_directory_signatures,
+            calibre_signatures = value.calibre_signatures,
             recursive = value.recursive,
             scanned_at = value.scanned_at,
+            scanned_until = value.scanned_until,
             tree_signature_mode = value.tree_signature_mode or "legacy",
         }, "disk_hit"
     end
@@ -756,8 +907,10 @@ local function apply_browser_item_table_cache()
             stable_key = value.stable_key,
             table = snapshot,
             child_directory_signatures = value.child_directory_signatures,
+            calibre_signatures = value.calibre_signatures,
             recursive = value.recursive,
             scanned_at = value.scanned_at,
+            scanned_until = value.scanned_until,
             tree_signature_mode = value.recursive and "full" or nil,
             needs_tree_signature = not value.recursive,
             requires_full_tree = value.recursive or self.show_flat_view == true
@@ -809,6 +962,13 @@ local function apply_browser_item_table_cache()
             FolderCover.clear(path)
         end
         return drop_persisted_path(path) or dropped
+    end
+
+    -- True when the cached listing for path recorded a Calibre book list that
+    -- has changed since its scan. One or two stats; none without Calibre.
+    function FileChooser:_zen_item_table_calibre_changed(path)
+        local value = type(path) == "string" and shared_cache.values[path]
+        return value and not calibre_unchanged(value) or false
     end
 
     function FileChooser:_zen_prepare_item_table(path, items)
@@ -877,6 +1037,15 @@ local function apply_browser_item_table_cache()
         local reverse = type(override) == "table"
             and override.reverse or G_reader_settings:isTrue("reverse_collate")
         local stable = stable_key(self, path, override)
+        -- What the shown listing was built with, to tell when a book
+        -- source's change leaves it out of date (see BookSources.onChanged
+        -- below). Only a listing refreshPath shows counts: Home's queries
+        -- and warming build ones nobody sees yet.
+        if self._zen_building_shown_listing then
+            self._zen_building_shown_listing = nil
+            self._zen_listing_stable_keys = self._zen_listing_stable_keys or {}
+            self._zen_listing_stable_keys[path] = stable
+        end
         local key = stable .. "|" .. directory_signature(path)
         local prepared = self._zen_prepared_item_table
         if prepared then
@@ -949,6 +1118,8 @@ local function apply_browser_item_table_cache()
         end
 
         self._zen_flat_view_directories = nil
+        -- Read before the scan so a book list saved during it is noticed.
+        local calibre = calibre_signatures(path)
         local scanned_at = os.time()
         local result, readable = original_genItemTableFromPath(self, path)
         -- KOReader >= 2026.10 reports unreadable dirs; never cache those
@@ -959,12 +1130,15 @@ local function apply_browser_item_table_cache()
         if collate_mode == "access" then
             result = apply_history_order(self, result, collate, reverse)
         end
-        local value = { key = key, stable_key = stable, table = result }
+        local value = {
+            key = key, stable_key = stable, table = result,
+            scanned_at = scanned_at, scanned_until = os.time(),
+            calibre_signatures = calibre,
+        }
         local directories = self._zen_flat_view_directories
         self._zen_flat_view_directories = nil
         if directories and directories[path] then
             value.recursive = true
-            value.scanned_at = scanned_at
             value.child_directory_signatures = {}
             for dir, attributes in pairs(directories) do
                 value.child_directory_signatures[dir] = attr_signature(attributes)
@@ -980,6 +1154,15 @@ local function apply_browser_item_table_cache()
             items = #result,
         }
         return result, true
+    end
+
+    -- KOReader shows every listing through refreshPath (changeToPath calls
+    -- it): the first listing it builds is the one shown.
+    local original_refreshPath = FileChooser.refreshPath
+    function FileChooser:refreshPath(...)
+        self._zen_building_shown_listing = true
+        if original_refreshPath then original_refreshPath(self, ...) end
+        self._zen_building_shown_listing = nil
     end
 
     function FileChooser:_zen_warm_item_table(path)
@@ -1004,6 +1187,96 @@ local function apply_browser_item_table_cache()
             "cache=", tostring(detail.cache), "path=", path, "items=", detail.items,
             "signature_mode=", tostring(detail.signature_mode or "none"))
         return result, detail
+    end
+
+    -- ---- book source changes (BookSources.onChanged) ----------------------
+
+    -- The folder a path is in ("/" for one at the root), or nil (a source's
+    -- own path, such as "cloud:123").
+    local function parent_dir(path)
+        local parent = type(path) == "string" and path:match("^(.*)/[^/]*$")
+        if parent == "" then return "/" end
+        return parent or nil
+    end
+
+    -- True when folder is dir or a folder above it (whose listing counts its
+    -- books, or shows them in flat view).
+    local function at_or_above(folder, dir)
+        if folder == dir then return true end
+        if folder == "/" then return dir:sub(1, 1) == "/" end
+        return dir:sub(1, #folder + 1) == folder .. "/"
+    end
+
+    -- The file browser is redrawn on the next tick (once for any number of
+    -- reports) when its listing is out of date: it shows a folder the
+    -- changed books are in (or one above them), its listing's key changed
+    -- (the sources' books in it, or a status filter), or, after a status or
+    -- history change, it lists sources' books or is sorted by last read.
+    if ok_sources and type(BookSources.onChanged) == "function" then
+        local pending_refresh -- { dirs = { ... }, status = bool }, until the next tick
+        BookSources.onChanged(function(changed_paths, kind)
+            -- An entry's time may have changed in place, which the memo's
+            -- snapshot check can't see. Dropped even with no browser open,
+            -- or one opened later would sort by the old times.
+            if kind ~= "books" then _history_index_memo = nil end
+            local FileManager = package.loaded["apps/filemanager/filemanager"]
+            local chooser = type(FileManager) == "table" and FileManager.instance
+                and FileManager.instance.file_chooser
+            if not (chooser and chooser.name == "filemanager") then return end
+            -- A listing prepared for the next refresh has the old order or
+            -- statuses, and its key doesn't show it.
+            if kind ~= "books" then chooser:_zen_discard_prepared_item_table() end
+            local first = pending_refresh == nil
+            pending_refresh = pending_refresh or { dirs = {}, status = false }
+            -- The latest report's browser is the one refreshed (a new one
+            -- may have opened since the first report this tick).
+            pending_refresh.chooser = chooser
+            for _i, path in ipairs(changed_paths or {}) do
+                pending_refresh.dirs[#pending_refresh.dirs + 1] = parent_dir(path)
+            end
+            if kind ~= "books" then pending_refresh.status = true end
+            if not first then return end
+            local UIManager = require("ui/uimanager")
+            UIManager:nextTick(function()
+                local report = pending_refresh
+                pending_refresh = nil
+                chooser = report.chooser
+                local current = FileManager.instance and FileManager.instance.file_chooser
+                if current ~= chooser or type(chooser.path) ~= "string" then return end
+                local shown = strip_trailing_slashes(chooser.path)
+                local function out_of_date()
+                    for _i, dir in ipairs(report.dirs) do
+                        if at_or_above(shown, dir) then return true end
+                    end
+                    local built = chooser._zen_listing_stable_keys
+                        and chooser._zen_listing_stable_keys[chooser.path]
+                    if built and built ~= stable_key(chooser, chooser.path,
+                            folder_sort_override(chooser.path)) then
+                        return true
+                    end
+                    if not report.status then return false end
+                    local override = folder_sort_override(chooser.path)
+                    local collate = type(override) == "table" and override.collate
+                        or G_reader_settings:readSetting("collate", "strcoll")
+                    return book_sources_key(chooser.path) ~= "" or collate == "access"
+                end
+                if out_of_date() then
+                    -- A book changed in place leaves folder timestamps (and
+                    -- so the cache key) alone: rebuild from the filesystem.
+                    local invalidated = false
+                    for _i, dir in ipairs(report.dirs) do
+                        if at_or_above(shown, dir) then
+                            chooser:_zen_invalidate_item_table_path(dir)
+                            invalidated = true
+                        end
+                    end
+                    if invalidated then
+                        chooser:_zen_invalidate_item_table_path(chooser.path)
+                    end
+                    chooser:refreshPath()
+                end
+            end)
+        end)
     end
 
     local function patch_coverbrowser(coverbrowser)

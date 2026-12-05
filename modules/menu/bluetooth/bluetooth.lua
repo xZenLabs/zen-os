@@ -6,7 +6,8 @@ local request_serial = 0
 local changing = false
 local platform
 
--- Power backend: bluetooth_adapters/<platform> exposes readState/setPower (+ optional isAvailable/onSuspend).
+-- Power backend: bluetooth_adapters/<platform> exposes readState/setPower
+-- (+ optional isAvailable/onSuspend, conflict/resolveConflict).
 local function backend()
     if not platform then
         local Device = require("device")
@@ -59,6 +60,7 @@ end
 function M.setEnabled(enabled, complete)
     request_serial = request_serial + 1
     local request_id = request_serial
+    logger.info("power request:", "request=", request_id, "requested=", tostring(enabled))
     local UIManager = require("ui/uimanager")
     local Event = require("ui/event")
     changing = true
@@ -119,6 +121,13 @@ end
 function M.toggle(complete)
     local state = M.getState()
     if state == nil then
+        local b = backend()
+        -- Something else holds the radio: the backend says what, and offers the way out.
+        if b.conflict and b.conflict() then
+            b.resolveConflict()
+            return false
+        end
+        logger.warn("toggle refused: power state unavailable")
         if complete then complete(false, "Bluetooth is unavailable.") end
         return false
     end

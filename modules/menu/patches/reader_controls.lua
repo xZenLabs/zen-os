@@ -67,6 +67,7 @@ return function(plugin)
             if id == "toc" then
                 UIManager:show(require("modules/reader/zen_toc_widget"):new{
                     ui = ui, show_back = false,
+                    font_size = require("modules/reader/toc_tree").fontSize(plugin, ui),
                     show_page_counts = require("modules/reader/toc_tree").showsCounts(plugin),
                     on_goto = function(page)
                         if ui.link then ui.link:addCurrentLocationToStack() end
@@ -248,6 +249,7 @@ return function(plugin)
                 option("rakuyomi_view_mode")
                 option("embedded_css")
                 option("embedded_fonts") -- KOReader enables it only with embedded style and book fonts.
+                option("nightmode_images") -- KOReader shows it only in night mode.
             else
                 option("page_margin", true)
                 option("page_scroll")
@@ -554,7 +556,9 @@ return function(plugin)
                 cell.dimen = cell.dimen or cell:getSize():copy()
                 cell.image.dimen = cell.image.dimen or cell.image:getSize():copy()
                 cell._reader_control_id = entry.control or entry.id
-                track(cell, activate, nil, header_layout)
+                track(cell, activate, entry.type == "plugin" and function()
+                    return require("modules/menu/app_launcher/plugin_scan").hold(entry.plugin, tm)
+                end or nil, header_layout)
             end
             if arrows then page_arrow(#icons, 1) end
             for _i, widget in ipairs(header_layout) do header_widgets[widget] = true end

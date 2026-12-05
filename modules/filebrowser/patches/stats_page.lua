@@ -2,6 +2,7 @@
 -- Fullscreen reading stats dashboard with long-press block customization.
 
 local Blitbuffer = require("ffi/blitbuffer")
+local Scale = require("common/ui/scale")
 local ButtonDialog = require("ui/widget/buttondialog")
 local CenterContainer = require("ui/widget/container/centercontainer")
 local Device = require("device")
@@ -429,7 +430,7 @@ local function createDayBookCard(width, title_text, minutes, pages, stat_style)
     stat_style = normalizeStatStyle(stat_style)
     local title = TextWidget:new{
         text = tostring(title_text or ""),
-        face = Font:getFace("smallinfofontbold", Screen:scaleBySize(10)),
+        face = Font:getFace("smallinfofontbold", Scale.font(10)),
         max_width = inner_w,
     }
     local gap = Screen:scaleBySize(stat_style == "divider" and 8 or stat_style == "outline" and 9 or 6)
@@ -444,7 +445,7 @@ local function createDayBookCard(width, title_text, minutes, pages, stat_style)
             },
             createCard{
                 width = pill_w, height = card_h, stat_style = stat_style,
-                value = tostring(pages or 0), label = _("pages"),
+                value = tostring(math.floor((tonumber(pages) or 0) + 0.5)), label = _("pages"),
             },
         }, stat_style, gap),
     }
@@ -484,7 +485,7 @@ local function makeBlockPanel(page_w, content_w, title, body, height)
             dimen = Geom:new{ w = inner_w, h = title_h },
             TextWidget:new{
                 text = title,
-                face = Font:getFace("smallinfofontbold", Screen:scaleBySize(10)),
+                face = Font:getFace("smallinfofontbold", Scale.font(10)),
                 max_width = inner_w,
             },
         }
@@ -510,7 +511,7 @@ end
 local function createFallbackCalendarWidget(width, height)
     local text = TextWidget:new{
         text = _("Statistics calendar is unavailable"),
-        face = Font:getFace("smallinfofont", Screen:scaleBySize(14)),
+        face = Font:getFace("smallinfofont", Scale.font(14)),
         fgcolor = Blitbuffer.COLOR_DARK_GRAY,
         max_width = width - Screen:scaleBySize(16),
     }
@@ -531,14 +532,9 @@ local function loadNativeCalendarView()
     if ok and CalendarView then return CalendarView end
 end
 
-local function showCalendarDaySummary(stats_plugin, visible_day_ts, stat_style)
+--- Day popup: a total card and one card per book ({ title, duration, pages }).
+local function showDaySummary(visible_day_ts, books, stat_style)
     stat_style = normalizeStatStyle(stat_style)
-    local shift = StatsDB.dayShift(stats_plugin)
-    local period_begin = visible_day_ts + shift
-    local next_day = os.date("*t", visible_day_ts)
-    next_day.day = next_day.day + 1
-    next_day.isdst = nil
-    local books = StatsDB.queryBooksForPeriod(period_begin, os.time(next_day) + shift)
     local total_duration = 0
     local total_pages = 0
     for _i, book in ipairs(books) do
@@ -563,7 +559,7 @@ local function showCalendarDaySummary(stats_plugin, visible_day_ts, stat_style)
         width = width,
         align = "left",
         title = title_text,
-        title_face = Font:getFace("smallinfofontbold", Screen:scaleBySize(10)),
+        title_face = Font:getFace("smallinfofontbold", Scale.font(10)),
         show_parent = dialog,
     }
     local close_button = ZenModalClose.installTitleBar(
@@ -577,7 +573,7 @@ local function showCalendarDaySummary(stats_plugin, visible_day_ts, stat_style)
         items[#items + 1] = VerticalSpan:new{ width = Screen:scaleBySize(8) }
         items[#items + 1] = TextWidget:new{
             text = _("No reading data"),
-            face = Font:getFace("smallinfofont", Screen:scaleBySize(14)),
+            face = Font:getFace("smallinfofont", Scale.font(14)),
             fgcolor = Blitbuffer.COLOR_DARK_GRAY,
             max_width = scroll_w,
         }
@@ -642,6 +638,15 @@ local function showCalendarDaySummary(stats_plugin, visible_day_ts, stat_style)
     end
     ZenModalClose.addToFocusLayout(dialog, close_button)
     UIManager:show(dialog)
+end
+
+local function showCalendarDaySummary(stats_plugin, visible_day_ts, stat_style)
+    local shift = StatsDB.dayShift(stats_plugin)
+    local next_day = os.date("*t", visible_day_ts)
+    next_day.day = next_day.day + 1
+    next_day.isdst = nil
+    showDaySummary(visible_day_ts,
+        StatsDB.queryBooksForPeriod(visible_day_ts + shift, os.time(next_day) + shift), stat_style)
 end
 
 local function installCalendarDaySummary(calendar, stats_plugin, stat_style)
@@ -731,7 +736,7 @@ local function tuneEmbeddedCalendar(calendar, populate)
         calendar.title_bar.right_icon = nil
         calendar.title_bar.has_right_icon = false
         calendar.title_bar.right_button = nil
-        calendar.title_bar.title_face = Font:getFace("smallinfofontbold", Screen:scaleBySize(10))
+        calendar.title_bar.title_face = Font:getFace("smallinfofontbold", Scale.font(10))
         calendar.title_bar.title_top_padding = 0
         calendar.title_bar.bottom_v_padding = 0
         calendar.title_bar:clear()
@@ -884,12 +889,25 @@ local function buildContent(blocks_config, data, page_w, h_padding, top_padding,
     local function card(opts)
         local height = opts.height or Screen:scaleBySize(74)
         local font_size = tonumber(opts.font_size)
-        opts.value_size = font_size and sz(font_size)
-            or sz(math.max(10, math.min(15, math.floor(height * 0.14))))
-        opts.label_size = font_size and sz(math.max(6, math.floor(font_size * 0.6)))
-            or sz(math.max(6, math.min(9, math.floor(height * 0.08))))
+        local ref_height = height * 100 / Scale.px(100) -- clamps below are reference-screen pixels
+        opts.value_size = Scale.font(font_size
+            or math.max(10, math.min(15, math.floor(ref_height * 0.14))))
+        opts.label_size = Scale.font(font_size and math.max(6, math.floor(font_size * 0.6))
+            or math.max(6, math.min(9, math.floor(ref_height * 0.08))))
         opts.header_size = opts.header and opts.label_size or opts.header_size
-        if opts.streak and flame_icon_path then
+        if data.loading then
+            -- A bar where the value will be, as tall as its text so nothing moves.
+            local probe = TextWidget:new{ text = "0", face = Font:getFace("infofont", opts.value_size) }
+            local text_h = probe:getSize().h
+            probe:free()
+            opts.value_widget = CenterContainer:new{
+                dimen = Geom:new{ w = math.floor(opts.width * 0.4), h = text_h },
+                LineWidget:new{
+                    background = Blitbuffer.COLOR_LIGHT_GRAY,
+                    dimen = Geom:new{ w = math.floor(opts.width * 0.4), h = math.floor(text_h * 0.5) },
+                },
+            }
+        elseif opts.streak and flame_icon_path then
             local value_widget = TextWidget:new{
                 text = opts.value or "",
                 face = Font:getFace("infofont", opts.value_size),
@@ -1166,7 +1184,21 @@ local function buildContent(blocks_config, data, page_w, h_padding, top_padding,
         local title_gap = title ~= "" and Screen:scaleBySize(5) or 0
         local panel_body_h = math.max(1, block_h - title_h - title_gap - panel_padding * 2)
         local body
-        if block.id == "trend_graph" then
+        if data.loading and (block.id == "trend_graph" or block.id == "goal_progress" or block.id == "calendar") then
+            -- These are built from the data (or query on their own): an outline holds their place.
+            local border = Screen:scaleBySize(1)
+            local hold_h = block.id == "trend_graph" and panel_body_h or math.max(1, block_h - panel_padding * 2)
+            body = FrameContainer:new{
+                padding = 0,
+                bordersize = border,
+                radius = Screen:scaleBySize(6),
+                color = Blitbuffer.COLOR_LIGHT_GRAY,
+                CenterContainer:new{
+                    dimen = Geom:new{ w = body_w - border * 2, h = math.max(1, hold_h - border * 2) },
+                    HorizontalSpan:new{ width = 0 },
+                },
+            }
+        elseif block.id == "trend_graph" then
             body = graphBlock(block, panel_body_h)
         elseif block.id == "goal_progress" then
             body = goalBlock(block_h, block)
@@ -1217,14 +1249,173 @@ local function buildContent(blocks_config, data, page_w, h_padding, top_padding,
     return VerticalGroup:new(items), block_hits, has_overflow, required_heights
 end
 
+--- A tap at the very top opens the KOReader / ZenOS menu, as on the other pages.
+local function installTopMenuTap(menu, tb)
+    menu.ges_events = menu.ges_events or {}
+    local top_tap_zone_h = math.max(1, math.floor(Screen:getHeight() * 0.07))
+    menu.ges_events.ZenStatsTopTap = {
+        GestureRange:new{
+            ges = "tap",
+            range = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = top_tap_zone_h },
+        },
+    }
+    local function openTopMenuFromTap(ges)
+        if not (ges and ges.pos and ges.pos.y < top_tap_zone_h) then return false end
+        local ok_fm, FileManager = pcall(require, "apps/filemanager/filemanager")
+        local fm_menu = ok_fm and FileManager.instance and FileManager.instance.menu
+        if fm_menu and fm_menu.activation_menu ~= "swipe" then
+            fm_menu:onShowMenu(fm_menu:_getTabIndexFromLocation(ges))
+            return true
+        end
+        local ok_rui, RUI = pcall(require, "apps/reader/readerui")
+        local reader_menu = ok_rui and RUI.instance and RUI.instance.menu
+        if reader_menu and reader_menu.activation_menu ~= "swipe" then
+            reader_menu:onShowMenu(reader_menu:_getTabIndexFromLocation(ges))
+            return true
+        end
+        return false
+    end
+    function menu:onZenStatsTopTap(_arg, ges)
+        return openTopMenuFromTap(ges)
+    end
+    if tb then
+        tb.ges_events = tb.ges_events or {}
+        tb.ges_events.ZenStatsTopTap = {
+            GestureRange:new{
+                ges = "tap",
+                range = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = top_tap_zone_h },
+            },
+        }
+        function tb:onZenStatsTopTap(_arg, ges)
+            return openTopMenuFromTap(ges)
+        end
+    end
+    local orig_onGesture = menu.onGesture
+    function menu:onGesture(ges)
+        if ges and ges.ges == "tap" and openTopMenuFromTap(ges) then
+            return true
+        end
+        if orig_onGesture then return orig_onGesture(self, ges) end
+    end
+end
+
+--- Registers a Stats page menu so create() reuses it and closeAll() finds it.
+local function registerActive(menu)
+    active_stats_menus[#active_stats_menus + 1] = menu
+    local orig_onCloseWidget = menu.onCloseWidget
+    function menu:onCloseWidget(...)
+        for i = #active_stats_menus, 1, -1 do
+            if rawequal(active_stats_menus[i], self) then
+                table.remove(active_stats_menus, i)
+                break
+            end
+        end
+        if self._zen_block_dlg then
+            UIManager:close(self._zen_block_dlg)
+            self._zen_block_dlg = nil
+        end
+        if orig_onCloseWidget then
+            return orig_onCloseWidget(self, ...)
+        end
+    end
+end
+
+local function isActive(menu)
+    for _i, active in ipairs(active_stats_menus) do
+        if rawequal(active, menu) then return true end
+    end
+    return false
+end
+
+--- Stats page with tabs (Overview, Books, Calendar); see stats_tabs/view.lua.
+local function createTabs(createStatusRow, repaintTitleBar, stats_settings)
+    local StatsTabsView = require("modules/filebrowser/patches/stats_tabs/view")
+    local Source = require("modules/filebrowser/patches/stats_tabs/source")
+    local TabsData = require("modules/filebrowser/patches/stats_tabs/data")
+    local menu = StandalonePage.create_menu{
+        name = "stats",
+        title = " ",
+    }
+    StandalonePage.prepare_shell(menu)
+    StandalonePage.apply_status_row(menu, {
+        createStatusRow = createStatusRow,
+        repaintTitleBar = repaintTitleBar,
+    })
+    local tb = menu.title_bar
+    local tb_h = tb and tb:getSize().h or 0
+    local page_w = menu.inner_dimen and menu.inner_dimen.w or Screen:getWidth()
+    local function bodyHeight()
+        local navbar_h = tonumber(menu._zen_navbar_height)
+            or tonumber(rawget(_G, "__ZEN_UI_NAVBAR_HEIGHT")) or 0
+        local h = Screen:getHeight() - tb_h - navbar_h
+        if h < 1 then h = Screen:getHeight() - tb_h end
+        return h
+    end
+    local view, data
+    local function build()
+        if view then view:free() end
+        view = StatsTabsView:new{
+            width = page_w,
+            height = bodyHeight(),
+            loading = true,
+            monday_first = stats_settings.week_start_day == 2,
+            show_parent = menu,
+            on_day_tap = function(y, m, d)
+                showDaySummary(os.time{ year = y, month = m, day = d, hour = 0 },
+                    TabsData.dayBooks(data, y, m, d), stats_settings.stat_style)
+            end,
+        }
+        StandalonePage.mount_body(menu, view)
+        -- Reading the sidecars (and EPUBs on the first omnibus scan) and every reading row
+        -- takes a while: the skeleton paints first.
+        local loading = view
+        UIManager:tickAfterNext(function()
+            if view ~= loading or not isActive(menu) then return end
+            local err
+            data, err = Source.load({ omnibus = stats_settings.count_omnibus })
+            view:setData(data, err and _("Could not read the reading statistics.") or nil)
+        end)
+    end
+    build()
+    menu._zen_stats_rebuild = function()
+        stats_settings = StatsSettings.load()
+        if stats_settings.layout == "dashboard" then
+            -- layout changed: the next open builds the dashboard
+            UIManager:close(menu)
+            return
+        end
+        build()
+        UIManager:setDirty(menu, "ui")
+    end
+    installTopMenuTap(menu, tb)
+    if menu.page_info then
+        while #menu.page_info > 0 do table.remove(menu.page_info) end
+        menu.page_info:resetLayout()
+        menu.page_info.dimen = Geom:new{ w = 0, h = 0 }
+        menu.page_info.getSize = function(self) return self.dimen end
+    end
+    menu.close_callback = function()
+        UIManager:close(menu)
+    end
+    registerActive(menu)
+    UIManager:scheduleIn(0, function()
+        UIManager:setDirty(menu, "flashui")
+    end)
+    return menu, true
+end
+
 function StatsPage.create(createStatusRow, repaintTitleBar, zen_plugin)
     if #active_stats_menus > 0 then
         return active_stats_menus[#active_stats_menus], false
     end
     local stats_settings = StatsSettings.load()
+    if stats_settings.layout ~= "dashboard" then
+        return createTabs(createStatusRow, repaintTitleBar, stats_settings)
+    end
     local blocks_config = StatsSettings.enabledBlocks(stats_settings)
     local stat_style = stats_settings.stat_style
-    local data = queryDashboardData(blocks_config)
+    -- Opens on a skeleton: the queries run once it is on screen.
+    local data = { stats = {}, series = {}, loading = true }
     local menu = StandalonePage.create_menu{
         name = "stats",
         title = " ",
@@ -1321,9 +1512,15 @@ function StatsPage.create(createStatusRow, repaintTitleBar, zen_plugin)
 
     local function rebuildStats()
         stats_settings = StatsSettings.load()
+        if stats_settings.layout ~= "dashboard" then
+            -- layout changed: the next open builds the tabs
+            UIManager:close(menu)
+            return
+        end
         blocks_config = StatsSettings.enabledBlocks(stats_settings)
         stat_style = stats_settings.stat_style
-        data = queryDashboardData(blocks_config)
+        -- Still on the skeleton (the navbar resizes the page as it opens): the pending load queries.
+        if not data.loading then data = queryDashboardData(blocks_config) end
         local new_content
         new_content, block_hits = buildFixed()
         StandalonePage.mount_body(menu, new_content)
@@ -1498,51 +1695,7 @@ function StatsPage.create(createStatusRow, repaintTitleBar, zen_plugin)
             range = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() },
         },
     }
-    local top_tap_zone_h = math.max(1, math.floor(Screen:getHeight() * 0.07))
-    menu.ges_events.ZenStatsTopTap = {
-        GestureRange:new{
-            ges = "tap",
-            range = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = top_tap_zone_h },
-        },
-    }
-    local function openTopMenuFromTap(ges)
-        if not (ges and ges.pos and ges.pos.y < top_tap_zone_h) then return false end
-        local ok_fm, FileManager = pcall(require, "apps/filemanager/filemanager")
-        local fm_menu = ok_fm and FileManager.instance and FileManager.instance.menu
-        if fm_menu and fm_menu.activation_menu ~= "swipe" then
-            fm_menu:onShowMenu(fm_menu:_getTabIndexFromLocation(ges))
-            return true
-        end
-        local ok_rui, RUI = pcall(require, "apps/reader/readerui")
-        local reader_menu = ok_rui and RUI.instance and RUI.instance.menu
-        if reader_menu and reader_menu.activation_menu ~= "swipe" then
-            reader_menu:onShowMenu(reader_menu:_getTabIndexFromLocation(ges))
-            return true
-        end
-        return false
-    end
-    function menu:onZenStatsTopTap(_arg, ges)
-        return openTopMenuFromTap(ges)
-    end
-    if tb then
-        tb.ges_events = tb.ges_events or {}
-        tb.ges_events.ZenStatsTopTap = {
-            GestureRange:new{
-                ges = "tap",
-                range = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = top_tap_zone_h },
-            },
-        }
-        function tb:onZenStatsTopTap(_arg, ges)
-            return openTopMenuFromTap(ges)
-        end
-    end
-    local orig_onGesture = menu.onGesture
-    function menu:onGesture(ges)
-        if ges and ges.ges == "tap" and openTopMenuFromTap(ges) then
-            return true
-        end
-        if orig_onGesture then return orig_onGesture(self, ges) end
-    end
+    installTopMenuTap(menu, tb)
     function menu:onZenStatsHold(_ges_event, ges)
         local offset_y = self.dimen and self.dimen.y or 0
         local content_y = ges.pos.y - offset_y - tb_h
@@ -1573,26 +1726,15 @@ function StatsPage.create(createStatusRow, repaintTitleBar, zen_plugin)
         UIManager:close(menu)
     end
 
-    active_stats_menus[#active_stats_menus + 1] = menu
-    local orig_onCloseWidget = menu.onCloseWidget
-    function menu:onCloseWidget(...)
-        for i = #active_stats_menus, 1, -1 do
-            if rawequal(active_stats_menus[i], self) then
-                table.remove(active_stats_menus, i)
-                break
-            end
-        end
-        if self._zen_block_dlg then
-            UIManager:close(self._zen_block_dlg)
-            self._zen_block_dlg = nil
-        end
-        if orig_onCloseWidget then
-            return orig_onCloseWidget(self, ...)
-        end
-    end
+    registerActive(menu)
 
     UIManager:scheduleIn(0, function()
         UIManager:setDirty(menu, "ui")
+    end)
+    UIManager:tickAfterNext(function()
+        if not isActive(menu) then return end
+        data.loading = nil
+        rebuildStats()
     end)
 
     return menu, true

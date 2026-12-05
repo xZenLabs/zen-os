@@ -43,7 +43,8 @@ function M.show(reader, name, apply, refresh, anchor, side)
             local display = is_font and value or Settings.valueText(reader, option, value)
             close()
             UIManager:show(require("ui/widget/confirmbox"):new{
-                text = T(_("Set default %1 to %2?"), title, display),
+                text = T(_("Set default %1 to %2?"), title, display) .. "\n\n"
+                    .. _("This applies to every book, replacing its saved setting."),
                 ok_text = _("Set as default"), ok_callback = function()
                     if params.names then
                         for i, key in ipairs(params.names) do G_reader_settings:saveSetting(prefix .. key, value[i]) end

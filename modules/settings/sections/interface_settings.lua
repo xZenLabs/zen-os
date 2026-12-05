@@ -80,6 +80,7 @@ local function save_library_font(config, plugin, touchmenu_instance, prompt_rest
         touchmenu_instance:updateItems()
     end
 end
+M.saveLibraryFont = save_library_font -- setup guide
 
 local function move_item(items, text, destination)
     for i, item in ipairs(items) do

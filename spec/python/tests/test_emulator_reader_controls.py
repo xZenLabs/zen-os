@@ -674,6 +674,46 @@ def test_reader_margin_pickers_native_pairs_and_defaults():
             stop(process)
 
 
+def test_default_set_in_a_book_replaces_saved_settings_of_other_books():
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zrc-", dir="/tmp") as temporary:
+        root = Path(temporary)
+        home, library = root / "home", root / "library"
+        home.mkdir()
+        library.mkdir()
+        first, second = library / "first.epub", library / "second.epub"
+        for book in (first, second):
+            _write_reader_epub(book)
+            sidecar = book.with_suffix(".sdr")
+            sidecar.mkdir()
+            (sidecar / "metadata.epub.lua").write_text(
+                'return {font_face="Noto Sans",copt_font_size=25,copt_line_spacing=120}\n')
+        socket_path = root / "driver.sock"
+        process = launch(runtime, home, socket_path, library)
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+
+            def reader_values(book):
+                assert driver.open_book(book)["ok"]
+                _wait_command(driver, "reader_state", lambda result: result.get("reader", {}).get("file") == str(book.resolve()))
+                values = driver.command("native_settings_state", keys=["font_size", "line_spacing"])["values"]
+                return driver.command("reader_controls")["font_face"], values["font_size"], values["line_spacing"]
+
+            assert reader_values(first) == ("Noto Sans", 25, 120)
+            driver.command("reader_controls", action="setting", name="font_face", value="FreeSerif")
+            driver.command("reader_controls", action="setting", name="font_size", value=27)
+            driver.command("reader_controls", action="defaults", selected={"cre_font": True, "copt_font_size": True})
+            # Changed after the default was set: stays this book's own.
+            driver.command("reader_controls", action="setting", name="font_size", value=29)
+            assert driver.command("reference_action", action="close_book")["ok"]
+            assert reader_values(second) == ("FreeSerif", 27, 120)
+            assert driver.command("reference_action", action="close_book")["ok"]
+            assert reader_values(first) == ("FreeSerif", 29, 120)
+        finally:
+            stop(process)
+
+
 @pytest.mark.parametrize("control,label,swipe_mode", [
     ("page_browser", "Page Browser", "none"),
     ("koreader_menu", "KOReader reader menu", "none"),
@@ -761,11 +801,14 @@ def _write_pdf(path, pages=1):
     path.write_bytes(data)
 
 
-@pytest.mark.parametrize("extension", ["pdf", "cbz"])
+@pytest.mark.parametrize("extension", ["pdf", "cbz", "epub"])
 @pytest.mark.parametrize("night_mode", [False, True])
-def test_contrast_paginated_document_inversion(extension, night_mode):
+def test_night_mode_inversion_option(extension, night_mode):
     from fixtures import build_library
 
+    # Paged documents invert the whole page (off by default), EPUB only its images (on by default).
+    section, name, steps = ("page", "nightmode_images", [(1, 0), (2, 1)]) if extension == "epub" \
+        else ("contrast", "nightmode_document", [(2, 1), (1, 0)])
     runtime = Path(os.environ["KOREADER_DIR"])
     with tempfile.TemporaryDirectory(prefix="zrc-", dir="/tmp") as temporary:
         root = Path(temporary)
@@ -774,6 +817,9 @@ def test_contrast_paginated_document_inversion(extension, night_mode):
         library.mkdir()
         if extension == "cbz":
             book = Path(build_library(library)["cbz"])
+        elif extension == "epub":
+            book = library / "controls.epub"
+            _write_reader_epub(book)
         else:
             book = library / "controls.pdf"
             _write_pdf(book)
@@ -795,20 +841,20 @@ def test_contrast_paginated_document_inversion(extension, night_mode):
             _wait_command(driver, "reader_state", lambda result: result.get("reader", {}).get("open"))
             state = driver.command("reader_controls", action="open")
             assert state["section"] == "book_info"
-            state = driver.command("reader_controls", action="choose", id="contrast")
-            assert state["section"] == "contrast"
-            assert "nightmode_document_1" not in state["controls"]
-            state = driver.command("reader_controls", action="choose", id="nightmode_document_1")
-            assert ("nightmode_document_1" in state["controls"]) is night_mode
-            assert ("nightmode_document_2" in state["controls"]) is night_mode
+            state = driver.command("reader_controls", action="choose", id=section)
+            assert state["section"] == section
+            assert f"{name}_1" not in state["controls"]
+            state = driver.command("reader_controls", action="choose", id=f"{name}_1")
+            assert (f"{name}_1" in state["controls"]) is night_mode
+            assert (f"{name}_2" in state["controls"]) is night_mode
             if night_mode:
-                for index, value in [(2, 1), (1, 0)]:
-                    driver.command("reader_controls", action="choose", id=f"nightmode_document_{index}")
+                for index, value in steps:
+                    driver.command("reader_controls", action="choose", id=f"{name}_{index}")
                     state = driver.command("reader_controls", action="paint")
-                    assert state["config"]["nightmode_document"] == value
-                    assert state["selections"][f"nightmode_document_{index}"]
-            driver.command("reader_controls", action="choose", id="contrast")
-            assert "nightmode_document_1" not in driver.command("reader_controls")["controls"]
+                    assert state["config"][name] == value
+                    assert state["selections"][f"{name}_{index}"]
+            driver.command("reader_controls", action="choose", id=section)
+            assert f"{name}_1" not in driver.command("reader_controls")["controls"]
         finally:
             stop(process)
 
@@ -1194,7 +1240,8 @@ def test_reader_font_pickers_swipes_steps_and_formatting_background():
             driver.command("reader_controls", action="choose_font", hold=True)
             assert driver.command("native_settings_confirm", accept=True)["ok"]
             state = driver.command("reader_controls")
-            assert state["font_face"] == original_face and state["default_font"]
+            # A default applies to every book, the open one included.
+            assert state["default_font"] != original_face and state["font_face"] == state["default_font"]
             driver.command("reader_controls", action="font_menu", close=True)
             state = driver.command("reader_controls", action="swipe", zone="buttons")
             assert state["button_page"] == min(2, state["button_pages"])
@@ -1504,7 +1551,8 @@ def test_reader_shared_selection_and_setting_layout(show_chevrons):
             inset = math.ceil(2 * scale)
             for name in ["font_size_decrease", "font_size_increase"]:
                 style = state["step_styles"][name]
-                assert style["size"] == math.ceil(14 * scale) and style["bold"] is False
+                # Scale.font(14): a getFace size, the same on every screen.
+                assert style["size"] == math.ceil(14 * 1264 / 600) and style["bold"] is False
                 assert style["border"] == 0 and style["flash"] is False
                 assert state["bounds"][name]["w"] == math.ceil(56 * scale)
             assert state["bounds"]["font_size_more"]["x"] == (

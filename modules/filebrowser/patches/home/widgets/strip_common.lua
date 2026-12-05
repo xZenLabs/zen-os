@@ -1,4 +1,5 @@
 local Background = require("common/ui/background")
+local Scale = require("common/ui/scale")
 local Blitbuffer = require("ffi/blitbuffer")
 local CornerBanner = require("common/ui/corner_banner")
 local Geom = require("ui/geometry")
@@ -302,7 +303,8 @@ local function apply_strip_cover_decorations(frame, book, config, show_badges)
     local _cached_pct_tw, _cached_pct_str, _cached_pct_fs, _cached_pct_dark
     local _cached_pause_tw, _cached_pause_icon, _cached_pause_fs, _cached_pause_dark
     local _cached_pages_tw, _cached_pages_str, _cached_pages_fs, _cached_pages_dark
-    local _cached_series_tw, _cached_series_idx, _cached_series_fs, _cached_series_dark
+    local _cached_series_tw, _cached_series_idx, _cached_series_fs, _cached_series_inner_w,
+        _cached_series_dark
     local _cached_fav_mark, _cached_fav_size, _cached_fav_dark
 
     local function get_fav_mark(size, is_dark)
@@ -380,9 +382,7 @@ local function apply_strip_cover_decorations(frame, book, config, show_badges)
             local cy     = y + border + r + inset
             paintCircle(bb, cx, cy, r + 2, outline)
             paintCircle(bb, cx, cy, r,     badge_col)
-            local mark = get_fav_mark(r * 2, is_dark)
-            local msz  = mark:getSize()
-            mark:paintTo(bb, cx - math.ceil(msz.w/2), cy - math.ceil(msz.h/2))
+            utils.paintBadgeText(bb, get_fav_mark(r * 2, is_dark), cx, cy + 0.5)
         end
 
         -- progress/status: top-right pentagon
@@ -431,8 +431,7 @@ local function apply_strip_cover_decorations(frame, book, config, show_badges)
                     _cached_pause_fs   = fs
                     _cached_pause_dark = is_dark
                 end
-                local tsz = _cached_pause_tw:getSize()
-                _cached_pause_tw:paintTo(bb, bdg_x + math.floor((bw-tsz.w)/2), bdg_y + math.floor((rect_h-tsz.h)/2))
+                utils.paintBadgeText(bb, _cached_pause_tw, bdg_x + bw / 2, bdg_y + rect_h / 2)
             else
                 local pct_str = math.floor(100 * pct) .. "%"
                 local fs = utils.getBadgeFontSize(config, base_sz, 0.24, 7)
@@ -443,8 +442,7 @@ local function apply_strip_cover_decorations(frame, book, config, show_badges)
                     _cached_pct_fs   = fs
                     _cached_pct_dark = is_dark
                 end
-                local tsz = _cached_pct_tw:getSize()
-                _cached_pct_tw:paintTo(bb, bdg_x + math.floor((bw-tsz.w)/2), bdg_y + math.floor((rect_h-tsz.h)/2))
+                utils.paintBadgeText(bb, _cached_pct_tw, bdg_x + bw / 2, bdg_y + rect_h / 2)
             end
         end
 
@@ -469,7 +467,7 @@ local function apply_strip_cover_decorations(frame, book, config, show_badges)
             local by    = y + d.h - bh - inset
             paintPill(bb, bx - 2, by - 2, bw + 4, bh + 4, outline)
             paintPill(bb, bx,     by,     bw,     bh,     badge_col)
-            _cached_pages_tw:paintTo(bb, bx + math.floor((bw-tsz.w)/2), by + math.floor((bh-tsz.h)/2))
+            utils.paintBadgeText(bb, _cached_pages_tw, bx + bw / 2, by + bh / 2)
         end
 
         -- series: bottom-right circle
@@ -484,15 +482,23 @@ local function apply_strip_cover_decorations(frame, book, config, show_badges)
                 end
                 local r    = math.floor(base_sz / 2)
                 local fs   = utils.getBadgeFontSize(config, base_sz, 0.26, 7)
-                if not _cached_series_tw or _cached_series_idx ~= series_idx or _cached_series_fs ~= fs or _cached_series_dark ~= is_dark then
+                -- The label is fitted to the circle, and an explicit badge font size
+                -- keeps fs constant while the circle grows or shrinks with the badge
+                -- size: the fitted width has to be part of the key, or a resized
+                -- badge reuses a label fitted for the old circle.
+                local inner_w = math.floor(r * 1.30)
+                if not _cached_series_tw or _cached_series_idx ~= series_idx or _cached_series_fs ~= fs
+                        or _cached_series_inner_w ~= inner_w or _cached_series_dark ~= is_dark then
                     WidgetResources.free(_cached_series_tw)
-                    local inner_w = math.floor(r * 1.30)
                     local function make_tw(label, sz)
                         return TextWidget:new{ text=label, face=Font:getFace("cfont",sz), bold=true, fgcolor=badge_fg, padding=0 }
                     end
                     local tw = make_tw(idx_str, fs)
                     if tw:getSize().w > inner_w then
                         WidgetResources.free(tw)
+                        -- Drop the reference: the widest label is gone, and leaving it
+                        -- here would hand the cache a freed widget if no size fits.
+                        tw = nil
                         local no_hash = idx_str:sub(1,1) == "#" and idx_str:sub(2) or idx_str
                         local tw2 = make_tw(no_hash, fs)
                         if tw2:getSize().w <= inner_w then
@@ -512,6 +518,7 @@ local function apply_strip_cover_decorations(frame, book, config, show_badges)
                     _cached_series_tw   = tw
                     _cached_series_idx  = series_idx
                     _cached_series_fs   = fs
+                    _cached_series_inner_w = inner_w
                     _cached_series_dark = is_dark
                 end
                 local inset = utils.getBadgeInset(r)
@@ -519,8 +526,7 @@ local function apply_strip_cover_decorations(frame, book, config, show_badges)
                 local cy = y + d.h - r - inset
                 paintCircle(bb, cx, cy, r + 2, outline)
                 paintCircle(bb, cx, cy, r,     badge_col)
-                local tsz = _cached_series_tw:getSize()
-                _cached_series_tw:paintTo(bb, cx - math.floor(tsz.w/2), cy - math.floor(tsz.h/2))
+                utils.paintBadgeText(bb, _cached_series_tw, cx, cy + 0.5)
             end
         end
 
@@ -828,7 +834,7 @@ function M.build_strip(ctx, source_key)
         local message_w = math.max(1, width - cover_w - gap)
         local empty_message = TextBoxWidget:new{
             text = ctx.empty_message or cover_common.get_empty_message(source_name),
-            face = Font:getFace("smallinfofont", Screen:scaleBySize(10)),
+            face = Font:getFace("smallinfofont", Scale.font(10)),
             width = message_w,
             alignment = "left",
             alignment_strict = true,

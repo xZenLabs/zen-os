@@ -56,6 +56,8 @@ local _ = require("gettext")
 
 local ConfigManager = require("config/manager")
 local BatteryStats = require("common/battery_stats")
+-- Up front: deletePluginSettings runs after KOReader has deleted the plugin's files.
+local KindleHid = require("modules/menu/bluetooth_adapters/kindle_hid")
 local _startup_config = ConfigManager.load()
 local registry = require("modules/registry")
 local zen_updater   = require("modules/settings/zen_updater")
@@ -119,6 +121,7 @@ local zen_update_icon = _plugin_root and require("common/utils").resolveIcon(
 -- Holds the single plugin instance so the FileManagerMenu patch can reach it.
 local _zen_plugin_ref = nil
 local _process_init_done = false
+local _wrapped_checked = false
 local _plugin_version
 -- Weak-keyed table of FileManagerMenu/ReaderMenu instances that have been patched,
 -- so the on_update_found callback can rebuild their tab_item_table dynamically.
@@ -222,7 +225,11 @@ function ZenUI:init()
     -- Migrations already ran at module load; instances share the live config.
     self.config = ConfigManager.get() or ConfigManager.load()
     require("modules/reader/book_note").install()
+    local sync_ok, sync_err = pcall(function() require("common/reader_default_sync").install() end)
+    if not sync_ok then logger.warn("Reader default sync init failed", sync_err) end
     BatteryStats.start()
+    local hid_ok, hid_err = pcall(function() require("common/hid_keys").init() end)
+    if not hid_ok then logger.warn("HID keys init failed", hid_err) end
     _G.__ZEN_UI_LIBRARY_FONT_CFG = self.config and self.config.library_font or nil
     _zen_plugin_ref = self
     -- KOReader builds a ZenUI per FileManager/ReaderUI; launcher upkeep runs once per process.
@@ -424,6 +431,16 @@ function ZenUI:init()
 
         local pages_to_show
         local changelog_to_show
+        local function show_wrapped()
+            _wrapped_checked = true
+            local ok, Wrapped = pcall(require, "common/reading_wrapped")
+            if not ok then
+                logger.warn("failed to load reading_wrapped:", Wrapped)
+                return
+            end
+            local ok_show, err = pcall(Wrapped.maybeAutoShow, self)
+            if not ok_show then logger.warn("reading wrapped failed:", err) end
+        end
         local is_update = from_updater
             or (type(shown_ver) == "string" and shown_ver ~= current_ver)
 
@@ -549,7 +566,10 @@ function ZenUI:init()
                             logger.info("showing QuickstartScreen")
                             require("ui/uimanager"):show(QuickstartScreen:new{
                                 pages = pages_to_show,
+                                on_close = show_wrapped,
                             })
+                        else
+                            show_wrapped()
                         end
                     end,
                 })
@@ -559,6 +579,9 @@ function ZenUI:init()
         if shown_ver ~= false and not is_update
                 and self.config._meta.quickstart_menu_tour_pending == true then
             schedule_quickstart_menu_tour(0.8)
+        elseif shown_ver ~= false and not is_update and not _wrapped_checked then
+            -- Reading Wrapped checks its own _meta gate; once per process.
+            require("ui/uimanager"):scheduleIn(0.5, show_wrapped)
         end
     end
 
@@ -939,12 +962,18 @@ function ZenUI:onResume()
     local UIManager = require("ui/uimanager")
     UIManager:unschedule(resume_clock_timer)
     UIManager:scheduleIn(2, resume_clock_timer)
+    require("common/hid_keys").rescanSoon()
 end
 
--- Wi-Fi came up after a skipped check; the updater ignores repeats while one is pending.
-function ZenUI:onNetworkConnected()
+-- Input hotplug (uevent): open a HID remote's node and apply its button mappings.
+function ZenUI:onEvdevInputInsert(path)
     if self._zenos_brand_inert then return end
-    zen_updater.on_network_connected()
+    require("common/hid_keys").onInsert(path)
+end
+
+function ZenUI:onEvdevInputRemove(path)
+    if self._zenos_brand_inert then return end
+    require("common/hid_keys").onRemove(path)
 end
 
 local function invalidate_annotation_quotes(plugin)
@@ -971,6 +1000,13 @@ function ZenUI:onBookMetadataChanged()
     if home and type(home.invalidateTBRCache) == "function" then
         home.invalidateTBRCache()
     end
+end
+
+-- Custom metadata changed (KOReader's Book information, a sync plugin, or
+-- ZenOS's own editor): a book source's book shows it over the source's.
+function ZenUI:onInvalidateMetadataCache(file)
+    if self._zenos_brand_inert or type(file) ~= "string" then return end
+    pcall(function() require("common/book_sources").customMetadataChanged(file) end)
 end
 
 function ZenUI:onCloseDocument()
@@ -1011,6 +1047,39 @@ function ZenUI:onNotCharging()
     BatteryStats.chargingChanged()
 end
 
+-- The battery curve marks Bluetooth periods. ZenOS broadcasts
+-- BluetoothStateChanged; kobo.koplugin broadcasts RefreshAdditionalContent.
+function ZenUI:onBluetoothStateChanged()
+    if self._zenos_brand_inert then return end
+    BatteryStats.bluetoothChanged()
+    -- Not every remote node comes with a hotplug event.
+    require("common/hid_keys").rescanSoon()
+end
+
+function ZenUI:onRefreshAdditionalContent()
+    if self._zenos_brand_inert then return end
+    BatteryStats.bluetoothChanged()
+end
+
+-- ... and Wi-Fi periods
+function ZenUI:onNetworkConnected()
+    if self._zenos_brand_inert then return end
+    BatteryStats.wifiChanged()
+    -- Wi-Fi came up after a skipped check; the updater ignores repeats while one is pending.
+    zen_updater.on_network_connected()
+end
+
+function ZenUI:onNetworkDisconnected()
+    if self._zenos_brand_inert then return end
+    BatteryStats.wifiChanged()
+end
+
+-- ZenOS's non-blocking Wi-Fi reports switching on / off without a connection
+function ZenUI:onNetworkStateChanged()
+    if self._zenos_brand_inert then return end
+    BatteryStats.wifiChanged()
+end
+
 local function close_zen_standalone_views(shared)
     if type(shared) ~= "table" then return end
     for _i, key in ipairs({ "group_view", "home" }) do
@@ -1046,6 +1115,10 @@ function ZenUI:deletePluginSettings()
     end
     local docprops_cache = package.loaded["common/docprops_cache"]
     if docprops_cache then pcall(docprops_cache.close) end
+
+    -- Kindle: the Bluetooth HID setup's system file changes go too; nothing else could undo them later.
+    local hid_ok, hid_undone = pcall(KindleHid.teardown)
+    if not (hid_ok and hid_undone) then logger.warn("Kindle HID teardown failed:", tostring(hid_undone)) end
 
     pcall(BrandMigration.deletePluginSettings)
 

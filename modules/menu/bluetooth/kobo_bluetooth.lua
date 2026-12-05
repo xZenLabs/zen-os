@@ -1,13 +1,15 @@
 local Device = require("device")
+local Bluez = require("modules/menu/bluetooth/bluez")
 local logger = require("common/zen_logger").new("kobo_bluetooth")
+local clock = require("common/zen_logger").now
 
 local M = {}
 local MTK_SERVICE = "com.kobo.mtk.bluedroid"
-local ADAPTER = "/org/bluez/hci0"
+local ADAPTER = Bluez.ADAPTER
 local PROPERTIES = "org.freedesktop.DBus.Properties"
 local SAGE_RFKILL = "/sys/devices/platform/bt/rfkill/rfkill0/state"
-local SAGE_HCI_LOG = "/tmp/zenos-rtk-hciattach.log"
-local SAGE_BLUEZ_LOG = "/tmp/zenos-bluetoothd.log"
+local HCI_LOG = "/tmp/zenos-rtk-hciattach.log"
+local BLUEZ_LOG = "/tmp/zenos-bluetoothd.log"
 local owned = false
 local mtk_bluetooth_used = false
 local standby_locked = false
@@ -112,11 +114,13 @@ end
 local function command_ok(command, operation)
     logger.info("command start operation=", operation, "command=", command,
         "reply=process-output-between-command-logs")
+    local started = clock()
     local ok, reason, code = os.execute(command)
     local success = succeeded(ok, code)
     local log = success and logger.info or logger.warn
     log("command result operation=", operation, "success=", tostring(success),
-        "status=", tostring(ok), "reason=", tostring(reason), "code=", tostring(code))
+        "status=", tostring(ok), "reason=", tostring(reason), "code=", tostring(code),
+        "elapsed_ms=", math.floor((clock() - started) * 1000))
     return success
 end
 
@@ -150,7 +154,7 @@ local function query_bool(command, operation, verbose)
         log("boolean query operation=", operation, "value=", tostring(value),
             "output=", compact(output))
     end
-    return value
+    return value, output
 end
 
 local function destination(device_kind)
@@ -158,8 +162,7 @@ local function destination(device_kind)
 end
 
 local function dbus(device_kind, path, method, args)
-    return "dbus-send --system --print-reply --reply-timeout=10000 --dest="
-        .. destination(device_kind) .. " " .. path .. " " .. method .. (args or "")
+    return Bluez.command(destination(device_kind), path, method, args)
 end
 
 local function property(device_kind, value)
@@ -184,7 +187,7 @@ local function log_processes(device_kind, context)
     for line in output:gmatch("[^\r\n]+") do
         local lower = line:lower()
         if lower:find("mtkbtd", 1, true) or lower:find("btservice", 1, true)
-                or lower:find("bluetoothd", 1, true) or lower:find("rtk_hciattach", 1, true)
+                or lower:find("bluetoothd", 1, true) or lower:find("hciattach", 1, true)
                 or lower:find("wpa_supplicant", 1, true) then
             matches[#matches + 1] = compact(line, 300)
         end
@@ -194,61 +197,19 @@ local function log_processes(device_kind, context)
         "matches=", #matches, "data=", #matches > 0 and table.concat(matches, " | ") or "none")
 end
 
-local function log_sage_daemons(context)
-    for _i, path in ipairs({ SAGE_HCI_LOG, SAGE_BLUEZ_LOG }) do
-        local output = query("tail -n 80 " .. path, "sage-log-" .. tostring(_i) .. "-" .. context, true)
-        logger.info("Sage daemon log context=", context, "path=", path,
+local function log_daemons(context)
+    for _i, path in ipairs({ HCI_LOG, BLUEZ_LOG }) do
+        local output = query("tail -n 80 " .. path, "daemon-log-" .. tostring(_i) .. "-" .. context, true)
+        logger.info("daemon log context=", context, "path=", path,
             "data=", compact(output, 2400))
     end
-end
-
-local function parse_devices(output)
-    local devices, device, property_name = {}, nil, nil
-    local function finish_device()
-        if device then
-            device.address = device.address or device.path:match("/dev_(.+)$"):gsub("_", ":")
-            device.id = device.path
-            device.name = device.name or device.address
-            devices[#devices + 1] = device
-        end
-    end
-    for line in (output or ""):gmatch("[^\r\n]+") do
-        local next_path = line:match('object path "(/org/bluez/hci0/dev_[%w_]+)"')
-        if next_path then
-            finish_device()
-            device = { path = next_path }
-            property_name = nil
-        elseif device then
-            for _i, name in ipairs({ "Address", "Name", "Paired", "Connected", "Trusted", "RSSI" }) do
-                if line:find('string "' .. name .. '"', 1, true) then
-                    property_name = name
-                    break
-                end
-            end
-            if property_name == "Address" or property_name == "Name" then
-                local value = line:match('variant%s+string%s+"([^"]*)"')
-                if value then device[property_name:lower()] = value end
-            elseif property_name == "RSSI" then
-                local value = line:match("variant%s+int16%s+(-?%d+)")
-                if value then device.rssi = tonumber(value) end
-            elseif property_name then
-                local value = line:match("variant%s+boolean%s+(%w+)")
-                if value then device[property_name:lower()] = value == "true" end
-            end
-            if line:find("variant", 1, true) then
-                property_name = nil
-            end
-        end
-    end
-    finish_device()
-    return devices
 end
 
 local function reconnect_paired(device_kind, attempted, poll)
     local output = query(dbus(device_kind, "/", "org.freedesktop.DBus.ObjectManager.GetManagedObjects"),
         "managed-objects-poll-" .. tostring(poll), true)
     if not output then return end
-    local devices = parse_devices(output)
+    local devices = Bluez.parseDevices(output)
     local total, paired_count, connected_count, launched = 0, 0, 0, 0
     for _i, device in ipairs(devices) do
         total = total + 1
@@ -305,7 +266,7 @@ local function stop_discovery()
     if not success then success = command_ok(stop_command, "discovery-stop-retry") end
     logger.info("discovery stopped kind=", device_kind, "success=", tostring(success))
     log_adapter(device_kind, "after-discovery-stop")
-    if device_kind == "sage" then log_sage_daemons("after-discovery-stop") end
+    if device_kind == "sage" then log_daemons("after-discovery-stop") end
     release_standby()
     if cancelled then cancelled(false, "Cancelled.") end
     return success
@@ -317,9 +278,10 @@ function M.getDeviceList()
     local output = query(dbus(device_kind, "/", "org.freedesktop.DBus.ObjectManager.GetManagedObjects"),
         "manager-devices")
     if not output or output:find("Error", 1, true) then
+        logger.warn("device list unreadable reply=", compact(output))
         return nil, "Could not read Bluetooth devices."
     end
-    return parse_devices(output)
+    return Bluez.parseDevices(output)
 end
 
 function M.startScan(done)
@@ -352,21 +314,10 @@ end
 function M.deviceAction(action, device)
     local device_kind = kind()
     if not device_kind then return false, "Bluetooth device management is unavailable on this Kobo." end
-    local path = device and device.path
-    if type(path) ~= "string" or not path:match("^/org/bluez/hci0/dev_[%x_]+$") then
-        return false, "Invalid Bluetooth device."
-    end
-    local command
-    if action == "forget" then
-        command = dbus(device_kind, ADAPTER, "org.bluez.Adapter1.RemoveDevice",
-            " objpath:" .. path)
-    elseif action == "pair" or action == "connect" or action == "disconnect" then
-        command = dbus(device_kind, path, "org.bluez.Device1."
-            .. action:sub(1, 1):upper() .. action:sub(2))
-    else
-        return false, "Unsupported Bluetooth action."
-    end
-    if not command_ok(command, "manager-" .. action) then
+    local command, err = Bluez.actionCommand(destination(device_kind), action, device and device.path)
+    if not command then return false, err end
+    local output = query(command, "manager-" .. action, true) or ""
+    if not (output:find("method return", 1, true) or Bluez.settled(output)) then
         return false, "Bluetooth " .. action .. " failed."
     end
     return true
@@ -414,7 +365,7 @@ local function start_reconnect(device_kind)
 end
 
 local function read_state(device_kind, verbose)
-    local owner = query_bool("dbus-send --system --print-reply --reply-timeout=1500"
+    local owner, reply = query_bool("dbus-send --system --print-reply --reply-timeout=1500"
         .. " --dest=org.freedesktop.DBus /org/freedesktop/DBus"
         .. " org.freedesktop.DBus.NameHasOwner string:" .. destination(device_kind),
         "service-owner-" .. device_kind, verbose)
@@ -423,13 +374,14 @@ local function read_state(device_kind, verbose)
     if owner == false then
         powered = false
     elseif owner then
-        powered = query_bool(property(device_kind), "adapter-powered-" .. device_kind, verbose)
+        powered, reply = query_bool(property(device_kind), "adapter-powered-" .. device_kind, verbose)
     end
     local signature = device_kind .. ":" .. tostring(owner) .. ":" .. tostring(powered)
     if verbose or signature ~= last_state_log then
-        local log = (owner == nil or (powered == nil and owner ~= false)) and logger.warn or logger.info
+        local log = powered == nil and logger.warn or logger.info
         log("state snapshot kind=", device_kind, "destination=", destination(device_kind),
             "owner=", tostring(owner), "powered=", tostring(powered))
+        if powered == nil then logger.warn("state unreadable reply=", compact(reply)) end
         last_state_log = signature
     end
     return powered
@@ -466,7 +418,7 @@ local function power(device_kind, enabled)
             return command_ok("hciconfig hci0 down 2>/dev/null; "
                 .. "killall bluetoothd 2>/dev/null; killall rtk_hciattach 2>/dev/null; "
                 .. "i=0; while [ $i -lt 30 ] && (pgrep bluetoothd >/dev/null"
-                .. " || pgrep rtk_hciattach >/dev/null); do sleep 0.1; i=$((i+1)); done; "
+                .. " || pgrep rtk_hciattach >/dev/null); do usleep 100000; i=$((i+1)); done; "
                 .. "echo 0 > " .. SAGE_RFKILL
                 .. " && ./luajit frontend/device/kobo/ntx_io.lua 126 0", operation)
         end
@@ -481,15 +433,15 @@ local function power(device_kind, enabled)
             if not start_step("./luajit frontend/device/kobo/ntx_io.lua 126 1 && sleep 1 && echo 1 > "
                     .. SAGE_RFKILL, "sage-radio-power-cycle") then return false end
             if not start_step("/sbin/rtk_hciattach -n -s 115200 /dev/ttyS1 rtk_h5"
-                    .. " > " .. SAGE_HCI_LOG .. " 2>&1 &", "sage-hci-attach") then return false end
+                    .. " > " .. HCI_LOG .. " 2>&1 &", "sage-hci-attach") then return false end
             if not start_step("i=0; while [ $i -lt 50 ] && [ ! -e /sys/class/bluetooth/hci0 ]; "
-                    .. "do sleep 0.1; i=$((i+1)); done; test -e /sys/class/bluetooth/hci0",
+                    .. "do usleep 100000; i=$((i+1)); done; test -e /sys/class/bluetooth/hci0",
                     "sage-hci-wait") then return false end
             if not start_step("hciconfig hci0 up", "sage-hci-up") then return false end
             if not start_step("setsid /libexec/bluetooth/bluetoothd -n -d"
-                    .. " > " .. SAGE_BLUEZ_LOG .. " 2>&1 &", "sage-bluetoothd-start") then return false end
+                    .. " > " .. BLUEZ_LOG .. " 2>&1 &", "sage-bluetoothd-start") then return false end
             if not start_step("i=0; while [ $i -lt 50 ] && ! " .. property("sage")
-                    .. " >/dev/null 2>&1; do sleep 0.1; i=$((i+1)); done",
+                    .. " >/dev/null 2>&1; do usleep 100000; i=$((i+1)); done",
                     "sage-adapter-wait") then return false end
             if not start_step(property("sage", true), "sage-adapter-power-on") then return false end
             return start_step("hciconfig hci0 2>/dev/null | grep -q 'UP RUNNING'",
@@ -510,13 +462,13 @@ local function power(device_kind, enabled)
                 .. " || insmod /drivers/mx6sll-ntx/wifi/sdio_bt_pwr.ko",
                 device_kind .. "-load-power-module") then return false end
         if not command_ok("pgrep " .. hci_process .. " >/dev/null"
-                .. " || " .. hci_attach .. " >/dev/null 2>&1",
+                .. " || " .. hci_attach .. " > " .. HCI_LOG .. " 2>&1",
                 device_kind .. "-hci-attach") then return false end
         if not command_ok("pgrep bluetoothd >/dev/null"
-                .. " || ( /libexec/bluetooth/bluetoothd >/dev/null 2>&1 & )",
+                .. " || ( /libexec/bluetooth/bluetoothd > " .. BLUEZ_LOG .. " 2>&1 & )",
                 device_kind .. "-bluetoothd-start") then return false end
         if not command_ok("i=0; while [ $i -lt 50 ] && ! " .. property(device_kind)
-                .. " >/dev/null 2>&1; do sleep 0.1; i=$((i+1)); done",
+                .. " >/dev/null 2>&1; do usleep 100000; i=$((i+1)); done",
                 device_kind .. "-adapter-wait") then return false end
         return command_ok(property(device_kind, true), device_kind .. "-adapter-power-on")
     end
@@ -524,7 +476,7 @@ local function power(device_kind, enabled)
     if not command_ok(property(device_kind, false), device_kind .. "-adapter-power-off") then return false end
     return command_ok("killall bluetoothd " .. hci_process .. " 2>/dev/null; "
         .. "i=0; while [ $i -lt 30 ] && (pgrep bluetoothd >/dev/null"
-        .. " || pgrep " .. hci_process .. " >/dev/null); do sleep 0.1; i=$((i+1)); done; "
+        .. " || pgrep " .. hci_process .. " >/dev/null); do usleep 100000; i=$((i+1)); done; "
         .. "rmmod sdio_bt_pwr 2>/dev/null; true", device_kind .. "-stack-stop")
 end
 
@@ -580,10 +532,13 @@ function M.setEnabled(enabled, complete)
         check = function()
             attempts = attempts + 1
             cached_at = nil
-            if M.getState() == enabled then
+            local state = M.getState()
+            if state == enabled then
                 if from_plugin then emit(enabled) end
                 complete(true)
             elseif attempts >= 10 then
+                logger.warn("power confirmation failed requested=", tostring(enabled),
+                    "observed=", tostring(state))
                 complete(false)
             else
                 UIManager:scheduleIn(0.5, check)
@@ -601,12 +556,17 @@ function M.setEnabled(enabled, complete)
             if finished then return end
             finished = true
             if timeout then UIManager:unschedule(timeout) end
+            logger.info("kobo.koplugin power result requested=", tostring(enabled),
+                "success=", tostring(success))
             finish_callback(success, true)
         end
         if enabled then
             if Device.isMTK and Device:isMTK() then mtk_bluetooth_used = true end
             if complete then
-                timeout = function() plugin_done(false) end
+                timeout = function()
+                    logger.warn("kobo.koplugin power-on timed out")
+                    plugin_done(false)
+                end
                 UIManager:scheduleIn(15, timeout)
             end
             local ok, result = pcall(plugin.turnBluetoothOn, plugin, false,
@@ -671,8 +631,8 @@ function M.setEnabled(enabled, complete)
         logger.info("power request result kind=", device_kind, "requested=", tostring(enabled),
             "command_success=", tostring(success), "verified_state=", tostring(verified))
         log_processes(device_kind, enabled and "after-power-on" or "after-power-off")
-        if device_kind == "sage" then
-            log_sage_daemons(enabled and "after-power-on" or "after-power-off")
+        if device_kind == "sage" or not success and device_kind ~= "mtk" then
+            log_daemons(enabled and "after-power-on" or "after-power-off")
         end
         if success and verified ~= enabled then
             logger.warn("power verification mismatch requested=", tostring(enabled),
@@ -709,7 +669,8 @@ function M.setEnabled(enabled, complete)
             logger.info("MTK Wi-Fi restore requested delay_s=1")
             NetworkMgr:restoreWifiAsync()
             pending = function()
-                logger.info("MTK Wi-Fi delay complete; starting Bluetooth power sequence")
+                logger.info("MTK Wi-Fi delay complete; starting Bluetooth power sequence wifi_on=",
+                    tostring(NetworkMgr:isWifiOn()))
                 pending = nil
                 finish()
                 logger.info("MTK temporary Wi-Fi disable requested")

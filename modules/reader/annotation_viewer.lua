@@ -36,8 +36,11 @@ local facets = { { "kind", _("Type") }, { "file", _("Books") }, { "chapter", _("
     { "color", _("Color") }, { "style", _("Style") } }
 local kind_labels = { bookmark = _("Bookmark"), highlight = _("Highlight"), note = _("Book note"), pin = _("Pinned page") }
 local markers = { bookmark = "bookmark", pin = "pin" }
+local delete_kinds = { { "highlight", titles.highlights }, { "bookmark", titles.bookmarks },
+    { "note", _("Book notes") }, { "pin", titles.pins } }
 local STATUS_INSET, STATUS_GAP = Screen:scaleBySize(6), Screen:scaleBySize(4)
 local ROW_PADDING, ROW_SIDE = Screen:scaleBySize(12), Screen:scaleBySize(20)
+local CHECK_SIZE = Screen:scaleBySize(22)
 
 local function message(text)
     UIManager:show(require("ui/widget/infomessage"):new{ text = text })
@@ -100,20 +103,22 @@ end
 
 local function native_action(pbw, record, action)
     local function run(ui)
+        local unavailable = record.kind == "pin" and _("This pinned page is no longer available.")
+            or _("This annotation is no longer available.")
+        if action == "delete" then
+            if not Annotations.deleteOpen(ui, record) then message(unavailable) end
+            refresh(pbw)
+            return
+        end
         if record.kind == "pin" then
             local pin = Annotations.resolvePin(ui, record)
-            if not pin then message(_("This pinned page is no longer available.")); return end
-            if action == "goto" then
-                if ui.link then ui.link:addCurrentLocationToStack() end
-                ui:handleEvent(require("ui/event"):new("GotoPage", pin.page))
-            elseif action == "delete" then
-                ui.gotopage:onPinPage(pin.page, true)
-                refresh(pbw)
-            end
+            if not pin then message(unavailable); return end
+            if ui.link then ui.link:addCurrentLocationToStack() end
+            ui:handleEvent(require("ui/event"):new("GotoPage", pin.page))
             return
         end
         local index, annotation = Annotations.resolve(ui, record)
-        if not index then message(_("This annotation is no longer available.")); return end
+        if not index then message(unavailable); return end
         if action == "goto" then
             if ui.link then ui.link:addCurrentLocationToStack() end
             ui.bookmark:gotoBookmark(annotation.page, annotation.pos0)
@@ -123,9 +128,6 @@ local function native_action(pbw, record, action)
             ui.highlight:editHighlightStyle(index)
         elseif action == "color" then
             ui.highlight:editHighlightColor(index)
-        elseif action == "delete" then
-            ui.bookmark:removeItem(annotation, index)
-            refresh(pbw)
         end
         if action == "style" or action == "color" then
             local selector = UIManager:getTopmostVisibleWidget()
@@ -257,6 +259,26 @@ function M.showDetails(pbw, record)
     UIManager:show(viewer)
 end
 
+local function identity(record)
+    return record.annotation or record.id or record.file
+end
+
+-- Select mode marks rows instead of opening them; only the toggled row repaints.
+local function toggle_selected(pbw, record)
+    local selected, id = M.session(pbw).selected, identity(record)
+    selected[id] = not selected[id] or nil
+    for _i, row in ipairs(pbw._zen_content_panel.item_group) do
+        if row.record == record then
+            row.selected = selected[id] == true
+            UIManager:setDirty(pbw, "ui", row.dimen)
+        end
+    end
+end
+
+local function activate(pbw, record)
+    if M.session(pbw).selected then toggle_selected(pbw, record) else M.showDetails(pbw, record) end
+end
+
 local Row = InputContainer:extend{}
 
 function Row:init()
@@ -294,6 +316,16 @@ function Row:paintTo(bb, x, y)
             paint(bb, quote.x, line_y, math.min(quote.w, line_width), Screen:scaleBySize(1), color)
         end
     end
+    if self.selected ~= nil then
+        local size, radius, inset = CHECK_SIZE, math.floor(CHECK_SIZE / 2), Size.border.thick * 2
+        local mark_x, mark_y = x + self.dimen.w - ROW_SIDE - size, y + math.floor((self.dimen.h - size) / 2)
+        bb:paintRoundedRect(mark_x, mark_y, size, size, Blitbuffer.COLOR_WHITE, radius)
+        bb:paintBorder(mark_x, mark_y, size, size, Size.border.thick, Blitbuffer.COLOR_BLACK, radius)
+        if self.selected then
+            bb:paintRoundedRect(mark_x + inset, mark_y + inset, size - inset * 2, size - inset * 2,
+                Blitbuffer.COLOR_BLACK, radius)
+        end
+    end
     if self.top_border then bb:paintRect(x, y, self.dimen.w, 1, Blitbuffer.COLOR_LIGHT_GRAY) end
     bb:paintRect(x, y + self.dimen.h - 1, self.dimen.w, 1, Blitbuffer.COLOR_LIGHT_GRAY)
     if self.focused then bb:paintBorder(x, y, self.dimen.w, self.dimen.h, 2, Blitbuffer.COLOR_BLACK) end
@@ -302,9 +334,13 @@ end
 local function make_row(pbw, record, dimen, font_size, quote_lines, note_lines, compact)
     local padding = ROW_PADDING
     local group = VerticalGroup:new{ align = "left" }
-    local row = Row:new{ dimen = dimen:copy(), callback = function() M.showDetails(pbw, record) end,
-        hold_callback = function(anchor) M.showActions(pbw, record, anchor) end }
-    local width = dimen.w - ROW_SIDE * 2
+    local selected = M.session(pbw).selected
+    local row = Row:new{ dimen = dimen:copy(), record = record, callback = function() activate(pbw, record) end,
+        hold_callback = function(anchor)
+            if selected then toggle_selected(pbw, record) else M.showActions(pbw, record, anchor) end
+        end }
+    if selected then row.selected = selected[identity(record)] == true end
+    local width = dimen.w - ROW_SIDE * 2 - (selected and CHECK_SIZE + padding or 0) -- selection mark column
     local budget = dimen.h - padding * 2
     local function add(text, size, lines, options)
         if text == "" or lines < 1 or budget < size then return end
@@ -477,32 +513,39 @@ function M.build(pbw, kind, width, height)
         self.selected.y = self.selected.y + 1
     end
     session.row_heights = session.row_heights or {}
+    -- Laying a row out is the slow part, so only rows up to the shown page are measured; later pages are
+    -- split on the average height and settle as they are reached.
     function StyledMenu:setupItemHeights()
         local pages, page, used = {}, {}, 0
-        local key = table.concat({ self.inner_dimen.w, self.available_height, font_size,
-            cfg.preview_length or "standard", session.scope, kind }, ":")
-        local dimen = Geom:new{ w = self.inner_dimen.w, h = self.available_height }
+        local key = table.concat({ self.inner_dimen.w, font_size, cfg.preview_length or "standard", session.scope,
+            session.selected and 1 or 0 }, ":")
+        -- Natural height; the page height differs between Menu's two layout passes and would defeat the cache.
+        local dimen = Geom:new{ w = self.inner_dimen.w, h = Screen:getHeight() }
         local function probe(record, quote_lines, note_lines, compact)
             local row = make_row(pbw, record, dimen, font_size, quote_lines, note_lines, compact)
             local h = row.dimen.h
             row:free()
             return h
         end
+        local known, total = 0, 0
         for i, item in ipairs(self.item_table) do
             local record = item.record
-            local identity = record.annotation or record.id or record.file
+            local id = identity(record)
             local stamp = { key, record.text, record.note, record.title, record.author,
                 record.chapter, record.page_label, record.datetime, table.concat(record.tags, " · ") }
-            local cached = session.row_heights[identity]
-            if not cached or not util.tableEquals(cached.stamp, stamp) then
-                -- min: compact header plus one quote line, the smallest row worth clipping into leftover space.
-                cached = { stamp = stamp, height = probe(record, limits[1], limits[2]), min = probe(record, 1, 0, true) }
-                session.row_heights[identity] = cached
+            local cached = session.row_heights[id]
+            if cached and not util.tableEquals(cached.stamp, stamp) then cached = nil end
+            if not cached and #pages < self.page then
+                cached = { stamp = stamp, height = probe(record, limits[1], limits[2]) }
+                session.row_heights[id] = cached
             end
-            item.height, item.compact = cached.height, nil
+            if cached then known, total = known + 1, total + cached.height end
+            item.height, item.compact = math.min(cached and cached.height or total / known, self.available_height), nil
             local room = self.available_height - used
             if item.height > room and #page > 0 then
-                if cached.min <= room then
+                -- min: compact header plus one quote line, the smallest row worth clipping into leftover space.
+                if cached and not cached.min then cached.min = probe(record, 1, 0, true) end
+                if cached and cached.min <= room then
                     item.height, item.compact = room, true -- truncate into the gap instead of leaving it blank
                 else
                     pages[#pages + 1], page, used = page, {}, 0
@@ -511,7 +554,7 @@ function M.build(pbw, kind, width, height)
             page[#page + 1], used = i, used + item.height
         end
         pages[#pages + 1] = page
-        self.page_items = pages
+        self.page_items, self.measured_page = pages, self.page
     end
     local menu = LibraryFont.withMenuFaces(function()
         return StyledMenu:new{
@@ -521,8 +564,15 @@ function M.build(pbw, kind, width, height)
         }
     end)
     local update_items = menu.updateItems
-    menu.updateItems = function(self, ...)
-        update_items(self, ...)
+    menu.updateItems = function(self, select_number, keep_dimen)
+        -- Stock skips re-pagination on page turns; measure through the new page, chasing the true last page.
+        local to_last = self.page >= self.page_num
+        while keep_dimen and self.page > self.measured_page do
+            self:setupItemHeights()
+            self.page_num = #self.page_items
+            self.page = to_last and self.page_num or math.min(self.page, self.page_num)
+        end
+        update_items(self, select_number, keep_dimen)
         for index, old in ipairs(self.item_group) do
             local item = self.item_table[old.idx]
             if item then
@@ -540,7 +590,7 @@ function M.build(pbw, kind, width, height)
         session.pages[kind] = self.page
         pbw:_zenRebuildFocusLayout()
     end
-    menu.onMenuSelect = function(_self, item) M.showDetails(pbw, item.record); return true end
+    menu.onMenuSelect = function(_self, item) activate(pbw, item.record); return true end
     menu.onClose = function() return pbw:onClose() end
     menu.onCloseAllMenus = menu.onClose
     menu.page = math.min(session.pages[kind] or 1, menu.page_num)
@@ -708,9 +758,94 @@ local function show_sort(pbw)
     })
 end
 
-function M.showMenu(pbw)
+local function count_kinds(records)
+    local counts = {}
+    for _i, record in ipairs(records) do counts[record.kind] = (counts[record.kind] or 0) + 1 end
+    return counts
+end
+
+local function confirm_delete(pbw, records, question)
+    local counts, lines = count_kinds(records), { question, "" }
+    for _i, kind in ipairs(delete_kinds) do
+        if counts[kind[1]] then lines[#lines + 1] = kind[2] .. ": " .. counts[kind[1]] end
+    end
+    lines[#lines + 1] = ""
+    lines[#lines + 1] = _("This cannot be undone.")
+    UIManager:show(require("ui/widget/confirmbox"):new{
+        text = table.concat(lines, "\n"), ok_text = _("Delete"), ok_callback = function()
+            local session = M.session(pbw)
+            -- Other books are rewritten on disk one sidecar at a time.
+            local busy = session.scope == "all" and require("ui/widget/infomessage"):new{ text = _("Deleting…") }
+            if busy then UIManager:show(busy); UIManager:forceRePaint() end
+            local failed = session:delete(records)
+            if busy then UIManager:close(busy) end
+            session.selected = nil
+            refresh(pbw)
+            if failed > 0 then message(T(_("%1 annotations could not be deleted."), failed)) end
+        end,
+    })
+end
+
+-- Delete all covers the shown tab in the open book, or in every book when opened outside one; filters still apply.
+local function show_delete(pbw)
+    local session, file, tab = M.session(pbw), pbw.ui and pbw.ui.document.file, pbw._zen_active_tab
+    local records = {}
+    for _i, record in ipairs(session:items(tab)) do
+        if not file or record.file == file then records[#records + 1] = record end
+    end
+    local counts = count_kinds(records)
+    local question = file and _("Delete these from this book?") or _("Delete these from all books?")
     local menu
     local function launch(callback) return function() UIManager:close(menu); callback() end end
+    local rows = {{{ text = (tab == "annotations" and _("All annotations") or titles[tab]) .. " (" .. #records .. ")",
+        enabled = #records > 0,
+        callback = launch(function() confirm_delete(pbw, records, question) end) }}}
+    for _i, kind in ipairs(delete_kinds) do
+        local count = counts[kind[1]]
+        if count and count < #records then
+            rows[#rows + 1] = {{ text = kind[2] .. " (" .. count .. ")", callback = launch(function()
+                local matching = {}
+                for _j, record in ipairs(records) do
+                    if record.kind == kind[1] then matching[#matching + 1] = record end
+                end
+                confirm_delete(pbw, matching, question)
+            end) }}
+        end
+    end
+    rows[#rows + 1] = {{ text = _("Select"), icon = GlyphIcons.iconPath(GlyphIcons.SVG.select),
+        callback = launch(function() session.selected = {}; refresh(pbw) end) }}
+    menu = dialog(pbw, _("Delete"), rows)
+end
+
+function M.showMenu(pbw)
+    local session = M.session(pbw)
+    local menu
+    local function launch(callback) return function() UIManager:close(menu); callback() end end
+    local delete_icon = GlyphIcons.iconPath(GlyphIcons.SVG.delete)
+    if session.selected then
+        -- Rows a filter has since hidden stay out of the delete.
+        local records = {}
+        for _i, record in ipairs(session:items("annotations")) do
+            if session.selected[identity(record)] then records[#records + 1] = record end
+        end
+        local function select(all)
+            return launch(function()
+                session.selected = {}
+                for _i, record in ipairs(all and session:items(pbw._zen_active_tab) or {}) do
+                    session.selected[identity(record)] = true
+                end
+                refresh(pbw)
+            end)
+        end
+        menu = dialog(pbw, _("Select"), {
+            {{ text = _("Delete selected") .. " (" .. #records .. ")", icon = delete_icon, enabled = #records > 0,
+                callback = launch(function() confirm_delete(pbw, records, _("Delete the selected items?")) end) }},
+            {{ text = _("Select all"), callback = select(true) }},
+            {{ text = _("Deselect all"), callback = select(false) }},
+            {{ text = _("Exit select mode"), callback = launch(function() session.selected = nil; refresh(pbw) end) }},
+        })
+        return
+    end
     local rows = {
         {{ text = _("New note"), icon = utils.resolveIcon(icons_dir, "plus"), enabled = pbw.ui ~= nil,
             callback = launch(function() edit_note(pbw) end) }},
@@ -718,6 +853,8 @@ function M.showMenu(pbw)
             callback = launch(function() M.showFilters(pbw) end) }},
         {{ text = _("Sort"), icon = utils.resolveIcon(icons_dir, "sort"),
             callback = launch(function() show_sort(pbw) end) }},
+        {{ text = _("Delete"), icon = delete_icon, enabled = not session.loading,
+            callback = launch(function() show_delete(pbw) end) }},
         {{ text = _("Settings"), icon = GlyphIcons.iconPath(GlyphIcons.SVG.settings),
             callback = launch(function()
                 pbw:onClose()

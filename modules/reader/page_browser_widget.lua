@@ -260,15 +260,26 @@ return function(ctx)
         return utils.resolveIcon(_stock_icons_dir, name)
     end
 
-    local function get_page_display_text(pbw, page_num)
-        local fallback = tostring(page_num)
+    -- Publisher page labels, only while the reader displays them.
+    local function page_label_list(pbw)
         local pagemap = pbw.ui and pbw.ui.pagemap
         local labels = pbw.page_labels
-        if not (pagemap and type(pagemap.wantsPageLabels) == "function"
+        if pagemap and type(pagemap.wantsPageLabels) == "function"
             and pagemap:wantsPageLabels()
-            and type(labels) == "table" and #labels > 0) then
-            return fallback
+            and type(labels) == "table" and #labels > 0 then
+            return labels, pagemap
         end
+    end
+
+    local function clean_page_label(pagemap, label)
+        if type(pagemap.cleanPageLabel) ~= "function" then return label end
+        return (pagemap:cleanPageLabel(label))
+    end
+
+    local function get_page_display_text(pbw, page_num)
+        local fallback = tostring(page_num)
+        local labels, pagemap = page_label_list(pbw)
+        if not labels then return fallback end
 
         if pbw._zen_page_label_source ~= labels then
             pbw._zen_page_label_source = labels
@@ -291,10 +302,7 @@ return function(ctx)
             end
         end
 
-        local text = best and best.label
-        if text and type(pagemap.cleanPageLabel) == "function" then
-            text = pagemap:cleanPageLabel(text)
-        end
+        local text = best and best.label and clean_page_label(pagemap, best.label)
         text = text and tostring(text) or fallback
         cache[page_num] = text
         return text
@@ -324,6 +332,49 @@ return function(ctx)
             if visible_page >= page then return i end
         end
         return #pages
+    end
+
+    -- Inverse of get_page_display_text: typed label or number to document page.
+    local function page_from_display_text(pbw, text)
+        local labels, pagemap = page_label_list(pbw)
+        if not labels then return tonumber(text) end
+        text = clean_page_label(pagemap, text)
+        for _i, item in ipairs(labels) do
+            if item.label and clean_page_label(pagemap, item.label) == text then return item.page end
+        end
+    end
+
+    -- True for a tap on the "Page X of Y" text itself. Never from a slider touch, mid-scrub,
+    -- or the settle window after one (a lifting finger can bounce a tap onto the line).
+    local function progress_text_hit(pbw, pos)
+        local slider, zone = pbw._zen_slider, pbw._zen_progress_zone
+        if not (slider and zone) or slider._dragging or pbw._zen_scrubbing or pbw._zen_post_scrub
+            or slider:hitTest(pos) then
+            return false
+        end
+        local w = pbw._zen_progress_label:getSize().w
+        local x = zone.x + math.floor((zone.w - w) / 2)
+        return pos.x >= x and pos.x < x + w and pos.y >= zone.y and pos.y < zone.y + zone.h
+    end
+
+    -- Moves the browser focus only; the reader stays where it is.
+    local function show_goto_page(pbw)
+        local last = math.max(1, pbw.nb_pages or 1)
+        local dialog = require("common/ui/zen_dialog"){
+            title           = _("Go to page"),
+            input_type      = "number",
+            input_hint      = get_page_display_text(pbw, visible_page_raw(pbw, 1)) .. " - "
+                .. get_page_display_text(pbw, visible_page_raw(pbw, last)),
+            button_text     = require("common/inline_icon_map").go .. " " .. _("Go"),
+            button_callback = function(dialog)
+                local page = page_from_display_text(pbw, dialog:getInputText())
+                if not page or page < 1 or page > (pbw._zen_raw_nb_pages or last) then return end
+                UIManager:close(dialog)
+                if pbw:updateFocusPage(visible_page_index(pbw, math.floor(page)), false) then pbw:update() end
+            end,
+        }
+        UIManager:show(dialog)
+        dialog:onShowKeyboard()
     end
 
     PageBrowserWidget._zenFocusedDocumentPage = function(self)
@@ -1475,10 +1526,15 @@ return function(ctx)
         end
         local chapter_w = math.floor(grid_w * 0.6)
         local chapter_x = math.floor((grid_w - chapter_w) / 2)
-        add_chapter_rows(contents, chapter_x, chapter_y, chapter_w, row_h, chap_label, progress_label)
+        local progress_y, progress_h = add_chapter_rows(contents, chapter_x, chapter_y, chapter_w, row_h,
+            chap_label, progress_label)
         self._zen_chapter_zone = Geom:new{
             x = (self.dimen.x or 0) + chapter_x,
             y = (self.dimen.y or 0) + panel_y + chapter_y, w = chapter_w, h = row_h,
+        }
+        self._zen_progress_zone = Geom:new{
+            x = self._zen_chapter_zone.x, y = (self.dimen.y or 0) + panel_y + progress_y,
+            w = chapter_w, h = progress_h,
         }
         for i, button in ipairs({ layout_button, skip_left_btn, skip_right_btn, search_button }) do
             local x = math.floor(grid_w * (i <= 2 and 0.12 or 0.88) - button_size.w / 2)
@@ -1922,6 +1978,10 @@ return function(ctx)
         end
         if self._zen_search_zone and self._zen_search_zone:contains(ges.pos) then
             self._zen_search_button.callback()
+            return true
+        end
+        if progress_text_hit(self, ges.pos) then
+            show_goto_page(self)
             return true
         end
         -- 4. Any tap inside the panel strip → swallow.  Without this a

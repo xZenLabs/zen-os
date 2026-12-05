@@ -297,6 +297,7 @@ function M.page_browser_state()
         grid_bounds = browser._zen_layout_zone,
         search_bounds = browser._zen_search_zone,
         slider_bounds = browser._zen_slider and browser._zen_slider.dimen,
+        slider_locked = browser._zen_slider_locked == true,
         active_tab = browser._zen_active_tab,
         page_actions_open = top.name == "page_browser_page_actions",
         page_action_buttons = top.name == "page_browser_page_actions" and M.button_state(top.buttontable) or nil,
@@ -354,6 +355,22 @@ function M.annotation_viewer_action(params)
                 end
             end
         end
+        return true
+    elseif params.action == "seed_many" then
+        local page = ui.rolling and ui.document:getXPointer() or ui:getCurrentPage()
+        local words = "quiet garden remembers every patient reader who walks slowly through its long evening paths"
+        local list = {}
+        for i = 1, params.count do
+            list[i] = { page = page, pos0 = page, pos1 = page, datetime = ("2026-10-18 12:%02d:%02d"):format(i % 60, i % 59),
+                text = ("%d %s"):format(i, words:rep(1 + i % 4, " ")), chapter = "Chapter " .. (i % 30),
+                note = i % 3 == 0 and ("Note " .. i .. " " .. words) or nil,
+                drawer = i % 5 ~= 0 and "lighten" or nil, color = "yellow" }
+        end
+        ui.annotation.annotations = list
+        return true
+    elseif params.action == "page" then
+        local panel = browser._zen_content_panel
+        panel[({ last = "onLastPage", prev = "onPrevPage" })[params.to] or "onNextPage"](panel)
         return true
     elseif params.action == "tab" then
         browser:_zenSelectTab(params.tab)
@@ -422,13 +439,26 @@ end
 function M.annotation_viewer_state()
     local viewer = find_widget(function(widget) return widget._zen_standalone end)
     if not viewer then return { ok = false } end
-    local items = {}
-    for _i, item in ipairs(viewer._zen_content_panel.item_table) do
+    local panel, items, visible, measured = viewer._zen_content_panel, {}, {}, 0
+    for _i, item in ipairs(panel.item_table) do
         items[#items + 1] = { file = item.record.file, kind = item.record.kind }
     end
-    return { ok = true, tab = viewer._zen_active_tab, scope = viewer._zen_annotations.scope, loading = viewer._zen_annotations.loading == true,
+    for index, row in ipairs(panel.item_group) do visible[index] = row.idx end
+    for _id in pairs(viewer._zen_annotations.row_heights or {}) do measured = measured + 1 end
+    return { ok = true, tab = viewer._zen_active_tab, page = panel.page, pages = panel.page_num,
+        visible = visible, measured = measured, scope = viewer._zen_annotations.scope, loading = viewer._zen_annotations.loading == true,
         items = items, search_icon = viewer._zen_content_panel.title_bar._zen_search.image.file,
         status_row = viewer._zen_status_row ~= nil }
+end
+
+-- What the reader page itself still draws: saved highlight boxes (with their annotation index) and the pin marker.
+function M.reader_marks()
+    local ui = reader()
+    UIManager:forceRePaint()
+    local indexes = {}
+    for i, box in ipairs(ui.view.highlight.visible_boxes or {}) do indexes[i] = box.index end
+    return { ok = true, annotations = #ui.annotation.annotations, indexes = indexes,
+        pinned = require("modules/reader/references").isPinned(ui, ui:getCurrentPage()) }
 end
 
 function M.page_browser_key(key)
@@ -635,7 +665,8 @@ function M.reader_controls(params)
         ui.menu:onShowReaderControls()
     elseif params.action == "toc" then
         UIManager:show(require("modules/reader/zen_toc_widget"):new{
-            ui = ui, show_page_counts = require("modules/reader/toc_tree").showsCounts(plugin),
+            ui = ui, font_size = require("modules/reader/toc_tree").fontSize(plugin, ui),
+            show_page_counts = require("modules/reader/toc_tree").showsCounts(plugin),
         })
     elseif params.action == "bookmarks" then
         ui.bookmark:onShowBookmark()
@@ -1264,6 +1295,46 @@ function M.activate(name)
         local dialog = UIManager:getTopmostVisibleWidget()
         if dialog.name ~= "page_browser_page_actions" then return false, "page actions unavailable" end
         return tap_browser_widget(dialog.buttontable.buttons_layout[1][name == "page_browser_bookmark_page" and 1 or 2])
+    elseif name:match("^page_browser_goto_") then
+        -- Tap the progress text, then submit the page through the dialog it opens.
+        local ok, err = tap_browser_widget(browser and { dimen = browser._zen_progress_zone })
+        if not ok then return false, err end
+        local dialog = find_widget(function(widget) return type(widget.setInputText) == "function" end)
+        if not dialog then return false, "go to page dialog unavailable" end
+        dialog:setInputText(name:sub(#"page_browser_goto_" + 1))
+        dialog.buttons[1][1].callback()
+        return true
+    elseif name:match("^page_browser_miss_") then
+        -- Touches around the progress text that must not open its dialog.
+        local slider, line = browser and browser._zen_slider, browser and browser._zen_progress_zone
+        if not (slider and line) then return false, "page scrubber unavailable" end
+        local function send(ges, x, y)
+            UIManager:sendEvent(require("ui/event"):new("Gesture", {
+                ges = ges, direction = "east", distance = 4,
+                pos = require("ui/geometry"):new{ x = x, y = y, w = 1, h = 1 },
+            }))
+        end
+        local action = name:sub(#"page_browser_miss_" + 1)
+        local line_x, line_y = line.x + line.w / 2, line.y + line.h / 2
+        local knob_x, knob_y = slider:_knobAbsX(), slider.dimen.y + slider.dimen.h / 2
+        if action == "chapter" then
+            send("tap", line_x, browser._zen_chapter_zone.y + 1)
+        elseif action == "line_edge" then
+            send("tap", line.x + 1, line_y)
+        elseif action == "knob" then
+            send("tap", knob_x, knob_y)
+        elseif action == "track" then
+            send("tap", slider.dimen.x + slider.dimen.w - 1, knob_y)
+        elseif action == "drag" then
+            -- Drift off the slider, lift over the text, then bounce a tap where the finger left.
+            send("pan", knob_x, knob_y)
+            send("pan", line_x, line_y)
+            send("pan_release", line_x, line_y)
+            send("tap", line_x, line_y)
+        else
+            return false, "unknown miss"
+        end
+        return true
     elseif name:match("^page_browser_preview_") then
         if not browser then return false, "page browser unavailable" end
         local action = name:sub(#"page_browser_preview_" + 1)

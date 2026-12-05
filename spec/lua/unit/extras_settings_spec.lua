@@ -41,8 +41,9 @@ describe("Extras settings", function()
                 plugin = { saveConfig = function() saved = saved + 1 end },
                 settings_apply = { prompt_restart = function() restart_prompts = restart_prompts + 1 end },
             })
-            local opds = items[2]
-            local rakuyomi = items[3]
+            assert.are.equal("Reading Wrapped", items[2].text)
+            local opds = items[3]
+            local rakuyomi = items[4]
             assert.are.equal("Rakuyomi", rakuyomi.text)
             assert.are.equal("tab_manga", rakuyomi.icon_name)
             assert.is_nil(rakuyomi.icon_glyph)

@@ -4,6 +4,7 @@ describe("OPDS header", function()
     local process_done, spawn_failed, pipe_size, pipe_bytes, pipe_reads, fd_closes, terminated, standby
     local native_ffi, native_util
     local NetworkMgr, catalog_requests, next_pages, connection_requests, connection_callback, network_notices
+    local network_toasts
     local cover_bytes, cleared_scope
     local originals = {}
     local replaced = {
@@ -93,9 +94,11 @@ describe("OPDS header", function()
         process_done, spawn_failed, pipe_size, pipe_bytes = true, false, 11, "image-bytes"
         pipe_reads, fd_closes, terminated, standby = 0, 0, 0, 0
         catalog_requests, next_pages, connection_requests, connection_callback, network_notices = {}, 0, 0, nil, {}
+        network_toasts = {}
         NetworkMgr = {
             connected = true,
             isConnected = function(self) return self.connected end,
+            isWifiOn = function(self) return self.wifi_on or false end,
             runWhenConnected = function(self, callback)
                 connection_requests = connection_requests + 1
                 if self.connected then return callback() end
@@ -207,7 +210,12 @@ describe("OPDS header", function()
             unschedule = function(_, callback) unscheduled[callback] = true end,
             setDirty = function() end,
             show = function(_, widget)
-                assert.are.equal("Error connecting to the network", widget.text)
+                if widget.toast then
+                    assert.are.equal("Connecting to Wi-Fi…", widget.text)
+                    network_toasts[#network_toasts + 1] = widget
+                    return
+                end
+                assert.are.equal("No internet connection.\nConnect to a Wi-Fi network and try again.", widget.text)
                 network_notices[#network_notices + 1] = widget
             end,
             preventStandby = function() standby = standby + 1 end,
@@ -280,6 +288,9 @@ describe("OPDS header", function()
             BORDER_SIZE = 1,
             getRatio = function() return 2 / 3 end,
             calcDims = function(w, h) return math.floor(math.min(w, h * 2 / 3)), h end,
+            genCover = function(key, w, h, no_fallback, metadata)
+                return { key = key, w = w, h = h, no_fallback = no_fallback, metadata = metadata }
+            end,
         })
         ZenSpec.replace("common/utils", setmetatable({
             resolveLocalIcon = function(dir, name) return dir .. name .. ".svg" end,
@@ -1047,8 +1058,31 @@ describe("OPDS header", function()
             wait()
             assert.are.equal(requested + 1, #catalog_requests)
             assert.are.equal("/catalog-" .. flag, catalog_requests[#catalog_requests].url)
-            assert.is_nil(browser._zen_network_wait)
+            assert.is_true(network_toasts[#network_toasts].toast)
         end
+    end)
+
+    it("waits for a powered-on radio to connect instead of prompting, then reports no connection", function()
+        NetworkMgr.connected, NetworkMgr.wifi_on = false, true
+        local browser = setmetatable({}, { __index = Browser })
+        browser:init()
+        browser:updateCatalog("/resumed")
+        assert.are.equal(0, connection_requests)
+        assert.are.equal(1, #network_toasts)
+        scheduled[#scheduled].callback()
+        NetworkMgr.connected = true
+        scheduled[#scheduled].callback()
+        assert.are.equal("/resumed", catalog_requests[1].url)
+
+        NetworkMgr.connected = false
+        browser:updateCatalog("/unreachable")
+        for _i = 1, 20 do
+            assert.are.equal(0, #network_notices)
+            scheduled[#scheduled].callback()
+        end
+        assert.are.equal(1, #network_notices)
+        assert.are.equal(1, #catalog_requests)
+        assert.are.equal(0, connection_requests)
     end)
 
     it("waits for the default catalog and preserves its credentials", function()
@@ -1167,7 +1201,6 @@ describe("OPDS header", function()
         assert.are.equal(0, #catalog_requests)
         assert.are.equal(0, connection_requests)
         assert.are.equal(1, #network_notices)
-        assert.is_nil(browser._zen_network_wait)
         scheduled[#scheduled].callback()
         assert.are.equal(1, #network_notices)
     end)
@@ -1352,7 +1385,39 @@ describe("OPDS header", function()
             assert.is_nil(entry.cover_bb)
             assert.are.equal(0, standby)
         end
-        assert.are.equal(0, updated)
+        -- Each failure repaints its item so the generated placeholder replaces the grey box.
+        assert.are.equal(2, updated)
         assert.are.equal(2, subprocess_runs)
+
+        -- Another book with the same broken cover reuses the cached failure and repaints too.
+        start_cover_queue({{
+            entry = { cover_url = "https://example.test/http.jpg" },
+            widget = { update = function() updated = updated + 1 end },
+            cover_w = 80, cover_h = 120,
+        }})
+        scheduled[#scheduled].callback()
+        assert.are.equal(3, updated)
+        assert.are.equal(2, subprocess_runs)
+    end)
+
+    it("draws a title and author placeholder for books without a usable cover", function()
+        local OPDSMosaicItem = get_upvalue(Browser.updateItems, "OPDSMosaicItem")
+        local build_cover_widget = get_upvalue(OPDSMosaicItem.init, "build_cover_widget")
+        local cover_cache = get_upvalue(build_cover_widget, "_cover_cache")
+        local function content(widget) return widget[1][1] end
+
+        local missing = content(build_cover_widget({ title = "Book", author = "Author" }, 82, 122))
+        assert.are.same({ title = "Book", authors = "Author" }, missing.image.metadata)
+        assert.is_true(missing.image.no_fallback)
+        assert.are.equal(80, missing.image.w)
+        assert.are.equal(120, missing.image.h)
+        assert.is_true(missing.image_disposable)
+
+        local entry = { text = "Untitled", cover_url = "https://example.test/broken.jpg" }
+        assert.is_nil(content(build_cover_widget(entry, 82, 122)).image) -- Still loading.
+        cover_cache[entry.cover_url] = { failed = true }
+        local failed = content(build_cover_widget(entry, 82, 122))
+        assert.are.same({ title = "Untitled", authors = "" }, failed.image.metadata)
+        cover_cache[entry.cover_url] = nil
     end)
 end)

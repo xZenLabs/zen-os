@@ -5,6 +5,7 @@ local HistoryIndex = require("common/history_index")
 local icons = require("common/inline_icon_map")
 local submenu_arrow = icons.arrow_right
 local LanguageName = require("common/language_name")
+local MetadataIndexer = require("common/metadata_indexer")
 local paths = require("common/paths")
 local StandalonePage = require("modules/filebrowser/patches/standalone_page")
 local SharedState = require("common/shared_state")
@@ -56,6 +57,13 @@ local root_show_methods = {
 local function reopen_root_view(tab_id, injectNavbar)
     local fn = M[root_show_methods[tab_id]]
     return type(fn) == "function" and fn(injectNavbar) ~= nil
+end
+
+local function is_detail_open(menu)
+    for _i, open_menu in ipairs(_detail_menus) do
+        if open_menu == menu then return true end
+    end
+    return false
 end
 
 local function remove_detail_menu(menu)
@@ -498,6 +506,31 @@ local function build_group_item_table(groups, data_type)
     return items
 end
 
+local group_getters = {
+    authors = "getGroupedByAuthor",
+    series = "getGroupedBySeries",
+    languages = "getGroupedByLanguage",
+    tags = "getGroupedByTags",
+}
+
+local function rebuild_root_menu(tab_id, menu)
+    if not menu then return end
+    local ok, db = pcall(require, "common/db_bookinfo")
+    if not ok then return end
+    menu.item_table = build_group_item_table(db[group_getters[tab_id]](), tab_id)
+    menu:updateItems()
+end
+
+local function any_root_open()
+    return (_authors_menu or _series_menu or _languages_menu or _tags_menu) ~= nil
+end
+
+local function rebuild_open_roots()
+    for tab_id in pairs(group_getters) do
+        rebuild_root_menu(tab_id, get_root_menu(tab_id))
+    end
+end
+
 -- Forward declaration so showDisplayModeDialog can reference showGroupView.
 local showGroupView
 
@@ -606,23 +639,7 @@ local function showGroupSortDialog(tab_id, menu)
         or tab_id == "languages" and _("Sort languages")
         or tab_id == "tags" and _("Tags") or _("Sort series")
 
-    local function rebuild()
-        if not menu then return end
-        local ok, db = pcall(require, "common/db_bookinfo")
-        if not ok then return end
-        local groups
-        if tab_id == "authors" then
-            groups = db.getGroupedByAuthor()
-        elseif tab_id == "languages" then
-            groups = db.getGroupedByLanguage()
-        elseif tab_id == "tags" then
-            groups = db.getGroupedByTags()
-        else
-            groups = db.getGroupedBySeries()
-        end
-        menu.item_table = build_group_item_table(groups, tab_id)
-        menu:updateItems()
-    end
+    local function rebuild() rebuild_root_menu(tab_id, menu) end
 
     if tab_id == "authors" then
         local current = get_authors_collate()
@@ -1009,6 +1026,26 @@ local function refresh_after_delete(path)
     if _tbr_menu then _tbr_menu._zen_tbr_refresh() end
 end
 
+-- A book source reported a change (BookSources.onChanged): open group
+-- pages, their book lists and To Be Read are rebuilt on the next tick (one
+-- refresh for any number of reports).
+local sources_refresh_scheduled = false
+local function sources_changed()
+    if sources_refresh_scheduled then return end
+    if not (any_root_open() or #_detail_menus > 0 or _tbr_menu) then return end
+    sources_refresh_scheduled = true
+    require("ui/uimanager"):nextTick(function()
+        sources_refresh_scheduled = false
+        rebuild_open_roots()
+        for _i, menu in ipairs(_detail_menus) do
+            if type(menu._zen_sources_refresh) == "function" then
+                menu._zen_sources_refresh()
+            end
+        end
+        M.refreshTBRView()
+    end)
+end
+
 -------------------------------------------------------------------------------
 -- Refresh library data after deletion, or redraw after a status change.
 -- One-shot wrapper: restores the original after first call or on next refresh.
@@ -1058,6 +1095,12 @@ local function toggle_file_selection(menu, item)
     if not (file_manager and file_manager.selected_files ~= nil and item.path) then
         return false
     end
+    if not item.dim and not require("common/book_sources").selectable(item.path) then
+        -- A book without a file (a book source's): nothing to delete, move or copy.
+        local _ = require("gettext")
+        require("ui/widget/notification"):notify(_("Not on this device: can't be selected"))
+        return true
+    end
     item.dim = not item.dim and true or nil
     file_manager.selected_files[item.path] = item.dim
     menu:updateItems()
@@ -1078,7 +1121,7 @@ end
 -- showDetailView: book list for one author/series group
 -- Called from onMenuSelect on the group list menu
 -------------------------------------------------------------------------------
-showDetailView = function(group_item, injectNavbar, tab_id, navbar_tab_id)
+showDetailView = function(group_item, injectNavbar, tab_id, navbar_tab_id, opener)
     local _ = require("gettext")
     local UIManager = require("ui/uimanager")
 
@@ -1164,7 +1207,7 @@ showDetailView = function(group_item, injectNavbar, tab_id, navbar_tab_id)
             end
             if item.is_series_group then
                 local series_menu = showDetailView(
-                    item, injectNavbar, "series", navbar_tab_id or tab_id)
+                    item, injectNavbar, "series", navbar_tab_id or tab_id, detail_menu)
                 if series_menu then
                     series_menu._zen_restore_parent = {
                         group_name = group_name,
@@ -1177,6 +1220,7 @@ showDetailView = function(group_item, injectNavbar, tab_id, navbar_tab_id)
             if item.path then
                 if toggle_file_selection(menu_self, item) then return end
                 local fm = get_file_manager()
+                if require("common/book_sources").open(item.path, fm) then return end
                 local fmu = require("apps/filemanager/filemanagerutil")
                 if fmu.openFile then
                     fmu.openFile(fm, item.path)
@@ -1192,12 +1236,7 @@ showDetailView = function(group_item, injectNavbar, tab_id, navbar_tab_id)
                     "series", menu_self)
             end
             if not item.path then return end
-            local ok_kindle, Kindle = pcall(require,
-                "modules/filebrowser/patches/kindle_virtual_library")
-            if ok_kindle and type(Kindle.isBookPath) == "function"
-                    and Kindle.isBookPath(item.path)
-                    and type(Kindle.showBookContextMenu) == "function"
-                    and Kindle.showBookContextMenu(menu_self, item, function()
+            if require("common/book_sources").showContextMenu(menu_self, item, function()
                         menu_self:updateItems()
                     end) then
                 return true
@@ -1214,7 +1253,7 @@ showDetailView = function(group_item, injectNavbar, tab_id, navbar_tab_id)
                     _zen_after_status_change = group_item._zen_load_files and function(path)
                         fm.file_chooser:refreshPath(path)
                         detail_menu.close_callback()
-                        showDetailView(group_item, injectNavbar, tab_id, navbar_tab_id)
+                        showDetailView(group_item, injectNavbar, tab_id, navbar_tab_id, opener)
                     end or nil,
                 })
             end
@@ -1236,6 +1275,54 @@ showDetailView = function(group_item, injectNavbar, tab_id, navbar_tab_id)
         detail_menu.item_table = buildItems()
         detail_menu:updateItems()
     end
+    -- Book sources changed: the group's books are looked up again, then
+    -- redrawn with their current metadata and statuses. A series opened
+    -- from another group's list takes its books from that list's series
+    -- group (the list is refreshed first: it opened first).
+    detail_menu._zen_sources_refresh = function()
+        if type(group_item._zen_load_files) == "function" then
+            files = group_item._zen_load_files() or {}
+        elseif opener then
+            -- Taken from the list's refreshed books and their series, not its
+            -- items: a series left with one book is shown as that book.
+            if is_detail_open(opener) and type(opener._zen_current_files) == "function" then
+                local db = require("common/db_bookinfo")
+                local metadata = db.getLightMetadata() or {}
+                local found = {}
+                for _i, path in ipairs(opener._zen_current_files() or {}) do
+                    local info = metadata[path]
+                    if info and info.series == group_name then found[#found + 1] = path end
+                end
+                table.sort(found, function(a, b)
+                    local a_index = tonumber(metadata[a].series_index) or 0
+                    local b_index = tonumber(metadata[b].series_index) or 0
+                    return a_index == b_index and a < b or a_index < b_index
+                end)
+                files = found
+            end
+        elseif group_getters[tab_id] then
+            local ok, db = pcall(require, "common/db_bookinfo")
+            local getter = ok and db[group_getters[tab_id]]
+            if type(getter) == "function" then
+                local found = {}
+                for _i, item in ipairs(build_group_item_table(getter(), tab_id)) do
+                    if item.text == group_name and type(item._zen_files) == "table" then
+                        found = item._zen_files
+                        break
+                    end
+                end
+                files = found
+            end
+        end
+        -- Reopening (a filter change) takes the books from group_item: keep
+        -- it to the ones just looked up. Loader groups look theirs up again.
+        if type(group_item._zen_load_files) ~= "function" then
+            group_item._zen_files = files
+        end
+        detail_menu.item_table = buildItems()
+        detail_menu:updateItems()
+    end
+    detail_menu._zen_current_files = function() return files end
     detail_menu._zen_group_name = group_name
     detail_menu._zen_tab_id     = tab_id
     detail_menu.close_callback = function()
@@ -1252,6 +1339,10 @@ showDetailView = function(group_item, injectNavbar, tab_id, navbar_tab_id)
 
     -- Close the parent group menu too (used by navbar tap to unwind the full stack)
     detail_menu._zen_close_stack = function()
+        if opener then -- nested series: unwind the detail that opened it, then its root
+            if is_detail_open(opener) then opener.close_callback() end
+            return opener._zen_close_stack()
+        end
         local parent
         if tab_id == "authors" then
             parent = _authors_menu
@@ -1311,7 +1402,12 @@ showDetailView = function(group_item, injectNavbar, tab_id, navbar_tab_id)
                     _zen_group_name        = group_name,
                     _zen_is_folder_view    = tab_id ~= "status",
                     _zen_sort_cb           = function()
-                        showDetailSortDialog(group_name, tab_id, self, files)
+                        -- Sorts the books shown when an option is picked:
+                        -- book sources may change them while it's open.
+                        showDetailSortDialog(group_name, tab_id, self, files,
+                            function(collate, reverse)
+                                return sortDetailFiles(files, collate, reverse)
+                            end)
                     end,
                     _zen_display_cb        = function()
                         showDisplayModeDialog(self, tab_id, group_name)
@@ -1319,7 +1415,7 @@ showDetailView = function(group_item, injectNavbar, tab_id, navbar_tab_id)
                     _zen_filter_refresh_cb = function()
                         -- Rebuild item_table with new filter: close and reopen.
                         UIManager:close(detail_menu)
-                        showDetailView(group_item, injectNavbar, tab_id, navbar_tab_id)
+                        showDetailView(group_item, injectNavbar, tab_id, navbar_tab_id, opener)
                     end,
                 })
             end
@@ -1588,6 +1684,8 @@ showGroupView = function(tab_id, injectNavbar, groups)
             end
         end
     end)
+    -- Books never listed in the Library have no metadata to group by yet.
+    MetadataIndexer.start(any_root_open, rebuild_open_roots)
     return menu, true
 end
 
@@ -1947,6 +2045,11 @@ local function register_group_view_api(zen_plugin)
 end
 
 SharedState.registerLoader("group_view", register_group_view_api)
+
+local ok_sources, BookSources = pcall(require, "common/book_sources")
+if ok_sources and type(BookSources) == "table" and type(BookSources.onChanged) == "function" then
+    BookSources.onChanged(sources_changed)
+end
 
 return function()
     register_group_view_api(rawget(_G, "__ZEN_UI_PLUGIN"))

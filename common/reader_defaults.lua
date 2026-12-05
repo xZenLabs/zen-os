@@ -152,13 +152,16 @@ local function apply_to_active_reader(preset, use_bundled_fonts, reader, preserv
             configurable[key:sub(6)] = copy_value(value)
         end
     end
-    if use_bundled_fonts and reader.font then reader.font.font_face = READER_FONT end
+    -- A deferred apply follows the font the setup guide saved after the preset.
+    local font_face = G_reader_settings:readSetting("cre_font") or READER_FONT
+    configurable.font_size = G_reader_settings:readSetting("copt_font_size") or CRE_DEFAULTS.copt_font_size
+    if use_bundled_fonts and reader.font then reader.font.font_face = font_face end
 
     if use_bundled_fonts and type(document.setFontFace) == "function" then
-        document:setFontFace(READER_FONT)
+        document:setFontFace(font_face)
     end
     if type(document.setFontSize) == "function" then
-        document:setFontSize(scale_by_size(CRE_DEFAULTS.copt_font_size))
+        document:setFontSize(scale_by_size(configurable.font_size))
     end
     if type(document.setFontBaseWeight) == "function" then
         document:setFontBaseWeight(CRE_DEFAULTS.copt_font_base_weight)
@@ -206,16 +209,19 @@ end
 
 function M.apply(settings, config)
     local use_bundled_fonts = FontLanguage.supportsBundledFonts()
-    if use_bundled_fonts then
-        ensure_reader_font_registered()
-        settings:saveSetting("cre_font", READER_FONT)
-    end
-    for key, value in pairs(CRE_DEFAULTS) do
-        settings:saveSetting(key, copy_value(value))
-    end
-    for key, value in pairs(KOPT_DEFAULTS) do
-        settings:saveSetting(key, value)
-    end
+    -- A preset, not a default the user set: saved book settings keep precedence.
+    require("common/reader_default_sync").quietly(function()
+        if use_bundled_fonts then
+            ensure_reader_font_registered()
+            settings:saveSetting("cre_font", READER_FONT)
+        end
+        for key, value in pairs(CRE_DEFAULTS) do
+            settings:saveSetting(key, copy_value(value))
+        end
+        for key, value in pairs(KOPT_DEFAULTS) do
+            settings:saveSetting(key, value)
+        end
+    end)
     ReaderStatusBar.disableKoreaderAltStatusBar(settings)
 
     local preset = copy_value(require("modules/reader/patches/reader_footer_presets")[1])
@@ -263,6 +269,13 @@ function M.apply(settings, config)
 
     save_footer_preset(preset)
     return apply_to_active_reader(preset, use_bundled_fonts)
+end
+
+--- Zen's reading font (nil where the bundled fonts don't cover the language) and size.
+function M.font()
+    local use_bundled_fonts = FontLanguage.supportsBundledFonts()
+    if use_bundled_fonts then ensure_reader_font_registered() end
+    return use_bundled_fonts and READER_FONT or nil, CRE_DEFAULTS.copt_font_size
 end
 
 function M.applyDeferredToReader(reader)

@@ -51,7 +51,7 @@ describe("shared Reader controls", function()
             items = { { text = "small" }, { text = "medium", callback = function() called = true end }, { text = "large" } },
             selected = 2, max_width = 150, cell_height = 32, focusable = true,
         }
-        local width = bar.bordersize * 2 + 2
+        local width = bar.border * 2 + 2
         for i, cell in ipairs(bar.cells) do
             width = width + cell[1].dimen.w
             assert.are.equal(32, cell[1].dimen.h)
@@ -61,7 +61,12 @@ describe("shared Reader controls", function()
             assert.is_true(cell.focus_inner_border)
         end
         assert.is_true(width <= 150)
-        assert.is_true(bar.border_on_top)
+        -- The bar frames itself after its cells, with no border of FrameContainer's under them.
+        assert.are.same({ 0, bar.border }, { bar.bordersize, bar.padding })
+        local borders = {}
+        bar:paintTo({ paintBorder = function(_self, ...) borders[#borders + 1] = { ... } end }, 5, 7)
+        local size = bar:getSize()
+        assert.are.same({ { 5, 7, size.w, size.h, bar.border, "black", bar.radius, false } }, borders)
         bar.cells[2].callback()
         assert.is_true(called)
     end)
@@ -94,7 +99,7 @@ describe("shared Reader controls", function()
             cell.invert = true
             for _j, night in ipairs({ true, false, false, true, false }) do
                 screen.night_mode = night
-                bar:paintTo({}, 0, 0)
+                bar:paintTo({ paintBorder = function() end }, 0, 0)
                 assert.are.equal(night and "night accent" or "accent", cell.background)
                 assert.are.equal(night and "black" or "white", cell.focus_border_color)
                 assert.are.equal(night and "black" or "white", icon and label.foreground or label.fgcolor)
@@ -114,7 +119,7 @@ describe("shared Reader controls", function()
             local items = {}
             for i = 1, count do items[i] = { text = tostring(i) } end
             local bar = Selection:new{ items = items, width = 203 }
-            local width = bar.bordersize * 2 + count - 1
+            local width = bar.border * 2 + count - 1
             for _i, cell in ipairs(bar.cells) do width = width + cell[1].dimen.w end
             assert.are.equal(203, width)
         end

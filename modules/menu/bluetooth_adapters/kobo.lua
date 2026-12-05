@@ -28,7 +28,11 @@ function M.new()
         if not ok then done(false, err); return end
         Common.verify(adapter, device.address, field, expected, done)
     end
-    function adapter.pair(device, done) action("pair", device, "paired", true, done) end
+    function adapter.pair(device, done)
+        -- Trust first: MTK refuses to pair an untrusted device, and untrusted ones cannot reconnect by themselves.
+        Kobo.deviceAction("trust", device)
+        action("pair", device, "paired", true, done)
+    end
     function adapter.connect(device, done) action("connect", device, "connected", true, done) end
     function adapter.disconnect(device, done) action("disconnect", device, "connected", false, done) end
     function adapter.forget(device, done) action("forget", device, "paired", false, done) end

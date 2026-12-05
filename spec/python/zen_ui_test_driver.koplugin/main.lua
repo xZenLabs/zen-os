@@ -1557,7 +1557,7 @@ local function show_metadata_editor_fixture(options)
     end
     metadata_showcase_editor = require("modules/filebrowser/metadata_editor").show{
         file = file,
-        is_epub = true,
+        edits_embedded = true,
         can_restore = options.file == nil,
         current_cover = current_cover,
         metadata = metadata,
@@ -1653,6 +1653,8 @@ local function show_metadata_picker_fixture()
     return true
 end
 
+local quickstart_screen
+
 local function open_quickstart()
     local PluginLoader = require("pluginloader")
     local plugin = PluginLoader:getPluginInstance("zenos")
@@ -1663,14 +1665,104 @@ local function open_quickstart()
     local ok_pages, QuickstartPages = pcall(
         require, "common/quickstart/quickstart_pages")
     if not ok_screen or not ok_pages then return false, "Quickstart modules unavailable" end
-    UIManager:show(QuickstartScreen:new{
+    quickstart_screen = QuickstartScreen:new{
         pages = QuickstartPages.build_install_pages({
             plugin = plugin,
             config = plugin.config,
         }),
-        on_close = function() end,
-    })
+        on_close = function() quickstart_screen = nil end,
+    }
+    UIManager:show(quickstart_screen)
     return true
+end
+
+-- Drives the open setup guide and reports its current page and embedded font controls.
+local function quickstart_action(params)
+    local screen = quickstart_screen
+    if not screen then return { ok = false, error = "quickstart not open" } end
+    local Geom = require("ui/geometry")
+    local embedded = screen[1]
+    local function gesture(kind, x, direction)
+        local slider = embedded.slider.dimen
+        return screen:handleEvent(Event:new("Gesture", { ges = kind, direction = direction,
+            pos = Geom:new{ x = slider.x + x, y = slider.y + math.floor(slider.h / 2), w = 0, h = 0 } }))
+    end
+    local action = params.action
+    local menu, spin_range
+    local function top_widget()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
+    if action == "page" then
+        for index, page in ipairs(screen.pages) do
+            if page.title == params.title then screen:setPage(index) end
+        end
+    elseif action == "more" then
+        (params.row == "family" and embedded.family_more or embedded.size_more).callback()
+        local dialog = top_widget()
+        menu = {}
+        for _i, row in ipairs(dialog.buttons) do menu[#menu + 1] = row[1].text end
+        for _i, row in ipairs(dialog.buttons) do
+            if row[1].text == params.item then
+                row[1].callback()
+                break
+            end
+        end
+        if params.value then
+            local spin = top_widget()
+            spin_range = { min = spin.value_min, max = spin.value_max, step = spin.value_step }
+            spin.value = params.value
+            spin:callback()
+            UIManager:close(spin)
+        end
+    elseif action == "choose" then
+        screen._selections[screen._page_idx] = { [params.id] = true }
+    elseif action == "next" then
+        screen:_nextPage()
+    elseif action == "step" then
+        for _i = 1, math.abs(params.count) do embedded:step(params.count > 0 and 1 or -1) end
+    elseif action == "tap_slider" then
+        gesture("tap", math.floor(embedded.slider.dimen.w * params.fraction))
+    elseif action == "drag_slider" then
+        local knob = embedded.slider:_knobAbsX() - embedded.slider.dimen.x
+        gesture("pan", knob, "east")
+        gesture("pan", math.floor(embedded.slider.dimen.w * params.fraction), "east")
+        if params.release ~= false then
+            gesture("pan_release", math.floor(embedded.slider.dimen.w * params.fraction))
+        end
+    elseif action == "family" then
+        embedded.family_button.callback()
+        for _i, row in ipairs(top_widget().buttons) do
+            if row[1].text:gsub("^✓ ", "") == params.name then
+                row[1].callback()
+                break
+            end
+        end
+    elseif action == "close" then
+        screen:onClose()
+        return { ok = true }
+    end
+    UIManager:forceRePaint()
+    if not quickstart_screen then return { ok = true, closed = true } end
+    local page = screen.pages[screen._page_idx]
+    local result = { ok = true, title = page.title, selection = screen._selections[screen._page_idx], menu = menu,
+        spin = spin_range,
+        screen = { x = 0, y = 0, w = require("device").screen:getWidth(), h = require("device").screen:getHeight() } }
+    embedded = screen[1]
+    if embedded and embedded.size then
+        local preview = embedded[1][1][1][1][1]
+        local label = preview.text and preview or preview[1][1]
+        local box, slider = embedded[1][1].dimen, embedded.slider.dimen
+        result.size, result.number = embedded.size.value, embedded.number.text
+        result.family = embedded.family and embedded.family.value
+        result.preview_text, result.preview_px = label.text, label.face.size
+        result.preview_font = label.face.realname
+        result.preview_rows = preview.text and preview.lines_per_page or #preview
+        result.box = { x = box.x, y = box.y, w = box.w, h = box.h }
+        result.slider = { x = slider.x, y = slider.y, w = slider.w, h = slider.h }
+        result.bounds = { x = embedded.dimen.x, y = embedded.dimen.y, w = embedded.dimen.w, h = embedded.dimen.h }
+        result.pending = embedded._pending == true
+    end
+    return result
 end
 
 local function show_network_switcher_fixture(names)
@@ -1953,6 +2045,38 @@ function Driver:handleCommand(command)
     if kind == "open_quickstart" then
         local ok, err = open_quickstart()
         return { ok = ok == true, error = err }
+    end
+    if kind == "quickstart" then return quickstart_action(params) end
+    if kind == "auto_font_sizes" then
+        local PresetStore = require("config/preset_store")
+        local StatsSettings = require("modules/filebrowser/patches/stats_settings")
+        local config = get_zen_plugin().config
+        local function snapshot()
+            return { config = require("util").tableDeepCopy(config), home = PresetStore.getSettings("home"),
+                stats = StatsSettings.load() }
+        end
+        local changes = {}
+        local function diff(before, after, path)
+            for key, value in pairs(before) do
+                local key_path = path .. "." .. tostring(key)
+                if type(value) == "table" and type(after[key]) == "table" then
+                    diff(value, after[key], key_path)
+                elseif value ~= after[key] then
+                    changes[#changes + 1] = key_path .. ": " .. tostring(value) .. " -> " .. tostring(after[key])
+                end
+            end
+        end
+        local before = snapshot()
+        local changed = require("common/auto_font_sizes").apply(config)
+        diff(before, snapshot(), "")
+        return { ok = true, changed = changed, changes = changes }
+    end
+    if kind == "zen_config" and type(params.path) == "table" then
+        local value = get_zen_plugin().config
+        for _i, key in ipairs(params.path) do value = type(value) == "table" and value[key] or nil end
+        return { ok = true, value = value, home = require("config/preset_store").getSettings("home"),
+            reader = { cre_font = G_reader_settings:readSetting("cre_font"),
+                copt_font_size = G_reader_settings:readSetting("copt_font_size") } }
     end
     if kind == "show_network_switcher_fixture" then
         local ok, err = show_network_switcher_fixture(params.names)
@@ -2301,7 +2425,7 @@ function Driver:handleCommand(command)
                     width = size.w, module_cfg = strip_config,
                 }
                 state.strip_labels = {}
-                state.strip_min_text_size = require("device").screen:scaleBySize(7)
+                state.strip_min_text_size = require("common/ui/scale").font(7)
                 for _i, id in ipairs(strip_config.controls.order) do
                     local ButtonModel = require("common/nav_button_model")
                     local source_label = ButtonModel.label(strip_config.controls,
@@ -2441,6 +2565,9 @@ function Driver:handleCommand(command)
     end
     if kind == "annotation_viewer_state" then
         return require("reader_tools").annotation_viewer_state()
+    end
+    if kind == "reader_marks" then
+        return require("reader_tools").reader_marks()
     end
     if kind == "page_browser_key" and type(params.key) == "string" then
         local handled, err = require("reader_tools").page_browser_key(params.key)

@@ -2,7 +2,7 @@ describe("Kobo Bluetooth control", function()
     local saved_modules, saved_plugin
     local open_stub, popen_stub, execute_stub
     local device, bluetooth, scheduled, commands, events, wifi_restored, wifi_disabled
-    local owner, powered, prevented, allowed, managed_objects
+    local owner, powered, prevented, allowed, managed_objects, action_reply
 
     before_each(function()
         saved_modules = {}
@@ -17,6 +17,7 @@ describe("Kobo Bluetooth control", function()
         _G.__ZEN_UI_PLUGIN = nil
         owner, powered = false, false
         managed_objects = ""
+        action_reply = "method return sender=:1.2 -> dest=:1.3 reply_serial=2\n"
         prevented, allowed = 0, 0
         wifi_restored, wifi_disabled = 0, 0
         scheduled, commands, events = {}, {}, {}
@@ -28,6 +29,7 @@ describe("Kobo Bluetooth control", function()
         ZenSpec.replace("device", device)
         ZenSpec.replace("common/zen_logger", {
             new = function() return { info = function() end, warn = function() end } end,
+            now = os.clock,
         })
         ZenSpec.replace("ui/uimanager", {
             scheduleIn = function(_self, delay, callback)
@@ -60,6 +62,10 @@ describe("Kobo Bluetooth control", function()
                     read = function() return managed_objects end,
                     close = function() end,
                 }
+            end
+            if command:find("Device1", 1, true) or command:find("RemoveDevice", 1, true) then
+                commands[#commands + 1] = command
+                return { read = function() return action_reply end, close = function() end }
             end
             local value = command:find("NameHasOwner", 1, true) and owner or powered
             return {
@@ -156,12 +162,19 @@ describe("Kobo Bluetooth control", function()
         assert.is_false(devices[1].connected)
         assert.is_true(bluetooth.deviceAction("connect", devices[1]))
         assert.is_true(commands[#commands]:find("org.bluez.Device1.Connect", 1, true) ~= nil)
+        assert.is_true(bluetooth.deviceAction("trust", devices[1]))
+        assert.is_true(commands[#commands]:find("string:Trusted variant:boolean:true", 1, true) ~= nil)
         assert.is_true(bluetooth.deviceAction("forget", devices[1]))
         assert.is_true(commands[#commands]:find("Adapter1.RemoveDevice", 1, true) ~= nil)
         assert.is_false(bluetooth.deviceAction("connect", { path = "/org/bluez/hci0/dev_A;reboot" }))
         device.model = "Kobo_monza"
         assert.is_true(bluetooth.deviceAction("disconnect", devices[1]))
         assert.is_true(commands[#commands]:find("--dest=com.kobo.mtk.bluedroid", 1, true) ~= nil)
+        -- Refused as already under way: left to the caller's state poll. Any other refusal fails.
+        action_reply = "Error org.bluez.Error.InProgress: auto-pairing in progress\n"
+        assert.is_true(bluetooth.deviceAction("connect", devices[1]))
+        action_reply = "Error org.bluez.Error.Failed: br-connection-profile-unavailable\n"
+        assert.is_false(bluetooth.deviceAction("connect", devices[1]))
     end)
 
     it("bounds manager discovery and stops it on close", function()
@@ -205,6 +218,45 @@ describe("Kobo Bluetooth control", function()
         assert.are.equal(1, allowed)
         assert.is_false(events[2].data.state)
         assert.is_true(table.concat(commands, "\n"):find("Adapter1.StopDiscovery", 1, true) ~= nil)
+    end)
+
+    it("logs why the power state is unreadable, each command's duration and a failed confirmation", function()
+        local lines = {}
+        local function capture(...)
+            local parts = { ... }
+            for index, part in ipairs(parts) do parts[index] = tostring(part) end
+            lines[#lines + 1] = table.concat(parts, " ")
+        end
+        ZenSpec.replace("common/zen_logger", {
+            new = function() return { info = capture, warn = capture } end, now = os.clock,
+        })
+        local function reload() -- a fresh module: the state is cached for two seconds
+            ZenSpec.unload("modules/menu/bluetooth/kobo_bluetooth")
+            bluetooth = require("modules/menu/bluetooth/kobo_bluetooth")
+        end
+        local function logged(text) return table.concat(lines, "\n"):find(text, 1, true) ~= nil end
+
+        reload()
+        owner, powered = true, "Error org.freedesktop.DBus.Error.UnknownObject"
+        assert.is_nil(bluetooth.getState())
+        assert.is_true(logged("state unreadable reply= boolean Error org.freedesktop.DBus.Error.UnknownObject"))
+
+        reload()
+        owner, powered = false, false
+        local results = {}
+        -- The service takes the command and stays off.
+        execute_stub:revert()
+        execute_stub = stub(os, "execute", function(command)
+            commands[#commands + 1] = command
+            return 0
+        end)
+        package.loaded["ui/uimanager"].scheduleIn = function(_self, _delay, callback) callback() end
+        bluetooth.setEnabled(true, function(ok) results[#results + 1] = ok end)
+        assert.are.same({ false }, results)
+        assert.is_true(logged("starting Bluetooth power sequence wifi_on= false"))
+        assert.is_true(logged("command result operation= mtk-manager-on success= true"))
+        assert.is_true(logged("elapsed_ms= 0"))
+        assert.is_true(logged("power confirmation failed requested= true observed= false"))
     end)
 
     it("remembers an initialized MTK Bluetooth service even when its radio is off", function()

@@ -428,14 +428,15 @@ local function apply_context_menu()
             ok_callback = function()
                 local previous = file_manager.selected_files
                 if not previous then file_manager:onToggleSelectMode() end
-                file_manager.selected_files = selected_files_copy(pending.files)
+                file_manager.selected_files = require("common/book_sources").guardSelection(
+                    selected_files_copy(pending.files))
                 file_manager.cutfile = pending.cut
                 file_manager:pasteSelectedFiles(check_button.checked, folder)
                 pending.files = selected_files_copy(file_manager.selected_files)
                 if not next(pending.files) then file_manager._zen_selected_clipboard = nil end
                 if previous then
                     if not file_manager.selected_files then file_manager:onToggleSelectMode() end
-                    file_manager.selected_files = previous
+                    file_manager.selected_files = require("common/book_sources").guardSelection(previous)
                     file_manager.file_chooser:refreshPath()
                 elseif file_manager.selected_files then
                     file_manager:onToggleSelectMode(true)
@@ -817,6 +818,13 @@ local function apply_context_menu()
                     "filepath=", tostring(item and item.filepath),
                     "dim_before=", tostring(item and item.dim))
 
+                if file_manager.selected_files and item and item.is_file and not item.dim
+                        and not require("common/book_sources").selectable(item.path or item.file) then
+                    -- A book without a file (a book source's): nothing to delete, move or copy.
+                    -- One already selected (its file since gone) can still be deselected.
+                    require("ui/widget/notification"):notify(_("Not on this device: can't be selected"))
+                    return true
+                end
                 if file_manager.selected_files then
                     local item_key = resolveItemKey(item)
                     if not item_key then
@@ -930,6 +938,27 @@ local function apply_context_menu()
             new_context_menu_dialog = new_context_menu_dialog,
         }
         file_chooser.showFileDialog = function(self_fc, item)
+            -- A book source's book (common/book_sources): its source's menu
+            -- when it has one, wherever the book is long-pressed. Not for a
+            -- dialog a source asked for itself (the Kindle library's, from
+            -- its own view).
+            local config = zen_plugin and zen_plugin.config
+            local features = type(config) == "table" and config.features
+            local lockdown = type(config) == "table" and config.lockdown
+            local context_menu_locked = type(features) == "table"
+                and features.lockdown_mode == true
+                and type(lockdown) == "table" and lockdown.disable_context_menu == true
+            if not context_menu_locked
+                    and type(item) == "table" and item.is_file ~= false and not item.is_go_up
+                    and not item._is_current_dir and not item._zen_kindle_book
+                    and type(item.path) == "string" then
+                local ok_sources, BookSources = pcall(require, "common/book_sources")
+                if ok_sources and type(BookSources) == "table"
+                        and type(BookSources.showContextMenu) == "function" then
+                    local ok_menu, handled = pcall(BookSources.showContextMenu, self_fc, item)
+                    if ok_menu and handled == true then return end
+                end
+            end
             return require("modules/filebrowser/patches/context_menu_file_dialog")(
                 file_dialog_ctx, self_fc, item)
         end

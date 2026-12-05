@@ -9,9 +9,19 @@ expose("statistics period and streak equivalence", function()
         FROM (
             SELECT sum(duration) AS sum_duration
             FROM page_stat
-            WHERE start_time >= %d
+            WHERE start_time >= %d%s
             GROUP BY id_book, page
         );
+    ]]
+
+    local OLD_SERIES_SQL = [[
+        SELECT dates, count(*), sum(sum_duration), count(DISTINCT id_book)
+        FROM (
+            SELECT id_book, page, strftime('%%Y-%%m-%%d', start_time - %d, 'unixepoch', 'localtime') AS dates,
+                   sum(duration) AS sum_duration
+            FROM page_stat WHERE start_time >= %d GROUP BY id_book, page, dates
+        )
+        GROUP BY dates;
     ]]
 
     local function rand(n)
@@ -52,7 +62,9 @@ expose("statistics period and streak equivalence", function()
         return streak
     end
 
-    local STUBBED = { "common/db_connection", "common/zen_logger", "pluginloader", "config/preset_store" }
+    local STUBBED = { "common/db_connection", "common/zen_logger", "pluginloader", "config/preset_store",
+        "luasettings", "datastorage", "readhistory", "docsettings" }
+    local MD5 = { string.rep("a", 32), string.rep("b", 32), string.rep("c", 32) }
     local saved_modules
 
     before_each(function()
@@ -64,29 +76,10 @@ expose("statistics period and streak equivalence", function()
         _G.G_reader_settings = ZenSpec.memorySettings()
         stats_settings = { is_enabled = true }
         db = SQ3.open(":memory:")
-        db:exec([[
-            CREATE TABLE book (id INTEGER PRIMARY KEY, title TEXT, md5 TEXT, pages INTEGER,
-                total_read_time INTEGER, total_read_pages INTEGER);
-            CREATE TABLE page_stat_data (id_book INTEGER, page INTEGER NOT NULL DEFAULT 0,
-                start_time INTEGER NOT NULL DEFAULT 0, duration INTEGER NOT NULL DEFAULT 0,
-                total_pages INTEGER NOT NULL DEFAULT 0, UNIQUE (id_book, page, start_time));
-            CREATE INDEX page_stat_data_start_time ON page_stat_data(start_time);
-            CREATE TABLE numbers (number INTEGER PRIMARY KEY);
-            WITH RECURSIVE counter AS (SELECT 1 AS N UNION ALL SELECT N + 1 FROM counter WHERE N < 1000)
-                INSERT INTO numbers SELECT N AS number FROM counter;
-            CREATE VIEW page_stat AS
-                SELECT id_book, first_page + idx - 1 AS page, start_time, duration / (last_page - first_page + 1) AS duration
-                FROM (
-                    SELECT id_book, page, total_pages, pages, start_time, duration,
-                        ((page - 1) * pages) / total_pages + 1 AS first_page,
-                        max(((page - 1) * pages) / total_pages + 1, (page * pages) / total_pages) AS last_page,
-                        idx
-                    FROM page_stat_data
-                    JOIN book ON book.id = id_book
-                    JOIN (SELECT number as idx FROM numbers) AS N ON idx <= (last_page - first_page + 1)
-                );
-            INSERT INTO book VALUES (1, 'Up', 'a', 250, 0, 0), (2, 'Down', 'b', 40, 0, 0), (3, 'Same', 'c', 100, 0, 0);
-        ]])
+        db:exec(require("stats_db").SCHEMA)
+        db:exec(string.format([[
+            INSERT INTO book (id, title, md5, pages) VALUES (1, 'Up', '%s', 250), (2, 'Down', '%s', 40), (3, 'Same', '%s', 100);
+        ]], MD5[1], MD5[2], MD5[3]))
         saved_modules = {}
         for _i, name in ipairs(STUBBED) do saved_modules[name] = package.loaded[name] end
         ZenSpec.replace("common/db_connection", {
@@ -95,6 +88,7 @@ expose("statistics period and streak equivalence", function()
                 return {
                     exec = function(_self, sql) return db:exec(sql) end,
                     rowexec = function(_self, sql) return db:rowexec(sql) end,
+                    prepare = function(_self, sql) return db:prepare(sql) end,
                     close = function() end,
                 }
             end,
@@ -104,6 +98,7 @@ expose("statistics period and streak equivalence", function()
         })
         ZenSpec.replace("pluginloader", { getPluginInstance = function() return { settings = stats_settings } end })
         ZenSpec.replace("config/preset_store", { getSettings = function() return { week_start_day = 2 } end })
+        require("stats_db").dayStore()
         ZenSpec.unload("common/db_stats")
         StatsDB = require("common/db_stats")
     end)
@@ -130,7 +125,7 @@ expose("statistics period and streak equivalence", function()
         end
     end
 
-    local function old_periods()
+    local function old_periods(filter)
         local starts = {}
         local shift = StatsDB.dayShift()
         local t = original_date("*t", now - shift)
@@ -140,7 +135,7 @@ expose("statistics period and streak equivalence", function()
         starts.year = original_time({ year = t.year, month = 1, day = 1, hour = 0 }) + shift
         local out = {}
         for name, start in pairs(starts) do
-            local pages, duration = db:rowexec(string.format(OLD_PERIOD_SQL, start))
+            local pages, duration = db:rowexec(string.format(OLD_PERIOD_SQL, start, filter or ""))
             out[name .. "_pages"] = tonumber(pages) or 0
             out[name .. "_duration"] = tonumber(duration) or 0
         end
@@ -166,6 +161,43 @@ expose("statistics period and streak equivalence", function()
             for _k, field in ipairs(FIELDS) do
                 assert.are.equal(expected[field], stats[field], field)
             end
+        end)
+    end
+
+    it("matches the rescaled period scans without comic books", function()
+        seed_history(120)
+        ZenSpec.replace("readhistory", { hist = { { file = "/books/up.cbz", time = 1 } }, reload = function() end })
+        ZenSpec.replace("docsettings", {
+            findSidecarFile = function(_self, file) return file .. ".sdr" end,
+            openSettingsFile = function() return { data = { partial_md5_checksum = MD5[1] } } end,
+        })
+        local home = StatsDB.queryHomeStats(FIELDS, true)
+        local expected = old_periods(" AND id_book != 1")
+        assert.is_true(expected.year_pages > 0 and expected.year_pages < old_periods().year_pages)
+        for _k, field in ipairs(FIELDS) do
+            if field ~= "streak" then assert.are.equal(expected[field], home[field], field) end
+        end
+    end)
+
+    for _i, shift_on in ipairs({ false, true }) do
+        it("matches the rescaled daily series (shift " .. tostring(shift_on) .. ")", function()
+            stats_settings.calendar_use_day_time_shift = shift_on
+            stats_settings.calendar_day_start_hour = 4
+            seed_history(120)
+            local series = StatsDB.queryDailySeries(90)
+            local old = db:exec(string.format(OLD_SERIES_SQL, StatsDB.dayShift(), day_ts(100)))
+            local expected, read = {}, 0
+            for index = 1, #old[1] do
+                expected[old[1][index]] = { pages = tonumber(old[2][index]), duration = tonumber(old[3][index]),
+                    books = tonumber(old[4][index]) }
+            end
+            assert.are.equal(90, #series)
+            for _k, row in ipairs(series) do
+                local day = expected[row.date] or { pages = 0, duration = 0, books = 0 }
+                assert.are.same({ date = row.date, pages = day.pages, duration = day.duration, books = day.books }, row)
+                read = read + row.books
+            end
+            assert.is_true(read > 90)
         end)
     end
 

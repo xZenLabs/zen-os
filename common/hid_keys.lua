@@ -1,0 +1,468 @@
+-- Button mappings for HID input devices (Bluetooth remotes, gamepads, keyboards).
+-- config.hid_keys[address] = { { code, reader = <dispatcher actions>, library = ...,
+--     keys = { reader = <key name> }, entries = { library = <launcher entry> }, layout = <gamepad> } }
+local Device = require("device")
+local UIManager = require("ui/uimanager")
+local _ = require("gettext")
+local Pads = require("common/hid_pads")
+local logger = require("common/zen_logger").new("hid_keys")
+
+local M = {
+    SCREENS = { "reader", "library" },
+    -- Native key names: only handled where the device itself has keys.
+    KEYS = {
+        { "LPgFwd", _("Page forward") }, { "LPgBack", _("Page back") },
+        { "Up", _("Up") }, { "Down", _("Down") }, { "Left", _("Left") }, { "Right", _("Right") },
+        { "Press", _("Press") }, { "Back", _("Back") }, { "Menu", _("Menu") },
+    },
+    -- One-tap choices offered ahead of the full action list: { dispatcher action, value, label }.
+    -- No label: the dispatcher's own title, so Zen actions read "ZenOS: …" as everywhere else.
+    COMMON = {
+        reader = {
+            { "page_jmp", 1, _("Next page") }, { "page_jmp", -1, _("Previous page") },
+            { "next_chapter", true, _("Next chapter") }, { "prev_chapter", true, _("Previous chapter") },
+            { "zen_ui_show_toc", true }, { "zen_ui_show_book_switcher", true },
+            { "zen_ui_show_reader_controls", true }, { "zen_ui_show_page_browser", true },
+            { "toggle_bookmark", true, _("Toggle bookmark") },
+            { "zen_ui_show_home", true },
+        },
+        library = {
+            { "open_previous_document", true, _("Open previous document") },
+            { "zen_ui_show_home", true }, { "zen_ui_show_library", true }, { "zen_ui_show_stats", true },
+        },
+    },
+}
+for _k, presets in pairs(M.COMMON) do
+    presets[#presets + 1] = { "toggle_frontlight", true, _("Toggle frontlight") }
+    presets[#presets + 1] = { "night_mode", true, _("Toggle night mode") }
+    presets[#presets + 1] = { "full_refresh", true, _("Full screen refresh") }
+end
+local EV_KEY, EV_ABS = 1, 3
+-- A d-pad is a hat: an axis at -1, 0 or 1. Each direction reads as the kernel's BTN_DPAD_* key.
+local HAT = { [16] = { [-1] = 546, [1] = 547 }, [17] = { [-1] = 544, [1] = 545 } } -- ABS_HAT0X, ABS_HAT0Y
+local HAT_FLICKER = 0.1 -- seconds; a Switch Pro's held direction drops to rest and back many times a second
+local HAT_CLOCKS = 30 -- seconds; further apart, an event's stamp and our clock are not the same clock
+-- axis -> { key = direction last held, down, quiet = a flicker, at = when it came to rest,
+--     drawn = when KOReader had drawn what its last press did, false until then }
+local hats = {}
+local flickers = false -- a connected pad's d-pad does
+local EVIOCSMASK = 0x40104593 -- _IOW('E', 0x93, struct input_mask), Linux 4.4
+local RESCAN_GAPS = { 2, 3, 7 } -- seconds; a link after power-on can take the whole reconnect window
+local paths, addresses = {}, {} -- open HID nodes, oldest first; path -> address candidates, sysfs device
+local active = {} -- code -> binding; the newest connected device wins a clash
+local key_codes = {}
+local capture, capture_timer, swallow, rescan_timer
+local android = Device.isAndroid and Device:isAndroid()
+local held = {} -- Android: codes down
+local key_mask -- struct input_mask per bitmap, all kept referenced for the ioctl
+
+local function config()
+    local Manager = require("config/manager")
+    return Manager.get() or Manager.load()
+end
+
+local function store()
+    local cfg = config()
+    cfg.hid_keys = cfg.hid_keys or {}
+    return cfg.hid_keys
+end
+
+function M.supported()
+    return Device.input ~= nil and type(Device.input.registerEventAdjustHook) == "function"
+end
+
+function M.screen()
+    local ReaderUI = package.loaded["apps/reader/readerui"]
+    return ReaderUI and ReaderUI.instance and "reader" or "library"
+end
+
+-- KOReader reads evdev nodes itself. Elsewhere (PocketBook's InkView, Android) keys arrive without a
+-- device, and opening a node on PocketBook would restart the platform's input loop.
+local function evdev()
+    local input = Device.input
+    return input ~= nil and type(input.open) == "function" and not (input.input and input.input.is_ffi)
+end
+
+function M.refresh()
+    active, flickers = {}, false
+    local bindings, lists = store(), {}
+    if evdev() then
+        for _i, path in ipairs(paths) do
+            local pad = addresses[path]
+            local list = bindings[pad[1]] or bindings[pad[2]]
+            lists[#lists + 1] = list
+            flickers = flickers or Pads.FLICKERS[pad.layout] or false
+            -- A mapping made before the pad was known takes its names too.
+            for _j, binding in ipairs(pad.layout and list or {}) do binding.layout = pad.layout end
+        end
+    else -- no device to tell apart: every mapping applies, in a stable order
+        local known = {}
+        for address in pairs(bindings) do known[#known + 1] = address end
+        table.sort(known)
+        for _i, address in ipairs(known) do lists[#lists + 1] = bindings[address] end
+    end
+    for _i, list in ipairs(lists) do
+        for _j, binding in ipairs(list) do active[binding.code] = binding end
+    end
+end
+
+function M.save()
+    require("config/manager").save(config())
+    M.refresh()
+end
+
+function M.list(address)
+    return store()[address] or {}
+end
+
+-- Whether an open HID node belongs to this address: proof of HID where the stack hides the class.
+-- Then its gamepad layout, when it is a known one.
+function M.connected(address)
+    address = address:upper()
+    local found, layout = false
+    for _path, candidates in pairs(addresses) do
+        if candidates[1] == address or candidates[2] == address then
+            found, layout = true, layout or candidates.layout
+        end
+    end
+    return found, layout
+end
+
+-- The device's binding for a code; a new one is stored with its first assignment.
+function M.add(address, code)
+    local _found, layout = M.connected(address)
+    for _i, binding in ipairs(M.list(address)) do
+        if binding.code == code then return binding end
+    end
+    return { code = code, layout = layout }
+end
+
+-- "Cross" on a known gamepad, "Volume up" on Android, "Button 304" on anything else.
+function M.name(binding)
+    return Pads.name(binding.code, android and "android" or binding.layout)
+        or require("ffi/util").template(_("Button %1"), binding.code)
+end
+
+function M.remove(address, binding)
+    local bindings = store()
+    for index, candidate in ipairs(bindings[address] or {}) do
+        if candidate == binding then table.remove(bindings[address], index) break end
+    end
+    if bindings[address] and #bindings[address] == 0 then bindings[address] = nil end
+end
+
+-- Drops every mapping of a device.
+function M.clear(address)
+    store()[address] = nil
+end
+
+-- The common action a single-action assignment matches, nil for anything else.
+function M.preset(screen, actions)
+    if type(actions) ~= "table" or require("dispatcher"):_itemsCount(actions) ~= 1 then return nil end
+    for _i, preset in ipairs(M.COMMON[screen]) do
+        if actions[preset[1]] == preset[2] then return preset end
+    end
+end
+
+-- What a binding does on a screen, and its kind: "keys", "common", "actions" or the entry type.
+-- nil when unassigned.
+function M.label(binding, screen)
+    local key = binding.keys and binding.keys[screen]
+    if key then
+        for _i, entry in ipairs(M.KEYS) do
+            if entry[1] == key then return entry[2], "keys" end
+        end
+        return key, "keys"
+    end
+    local entry = binding.entries and binding.entries[screen]
+    if entry then return entry.label, entry.type end
+    local actions = binding[screen]
+    local Dispatcher = require("dispatcher")
+    if type(actions) ~= "table" or Dispatcher:_itemsCount(actions) == 0 then return nil end
+    local preset = M.preset(screen, actions)
+    return preset and preset[3] or Dispatcher:menuTextFunc(actions), preset and "common" or "actions"
+end
+
+local function key_code(name)
+    if key_codes[name] == nil then
+        key_codes[name] = false
+        for code, mapped in pairs(Device.input.event_map) do
+            if mapped == name and type(code) == "number" then
+                key_codes[name] = code
+                break
+            end
+        end
+    end
+    return key_codes[name]
+end
+
+-- A screen holds one assignment: dispatcher "actions", a native key ("keys") or a launcher
+-- entry ("entries"). Only a binding that does something stays stored.
+function M.assign(address, binding, screen, field, value)
+    binding[screen] = field == "actions" and value or nil
+    for _i, name in ipairs({ "keys", "entries" }) do
+        local slots = binding[name]
+        if name == field then
+            binding[name] = slots or {}
+            binding[name][screen] = value
+        elseif slots then
+            slots[screen] = nil
+            if next(slots) == nil then binding[name] = nil end
+        end
+    end
+    local used = false
+    for _i, name in ipairs(M.SCREENS) do used = used or M.label(binding, name) ~= nil end
+    local bindings = store()
+    for _i, stored in ipairs(bindings[address] or {}) do
+        if stored == binding then
+            if not used then M.remove(address, binding) end
+            return
+        end
+    end
+    if used then
+        bindings[address] = bindings[address] or {}
+        table.insert(bindings[address], binding)
+    end
+end
+
+-- Synthetic device events, the device's own battery reports (236) and touch/stylus tool buttons
+-- are never remote buttons.
+local function ignored(code)
+    return code == 0 or code == 236 or code >= 10000 or (code >= 320 and code <= 335)
+end
+
+-- Wall time: the clock evdev stamps a node's events with, unless a driver says otherwise.
+function M._now()
+    local time = require("ui/time")
+    return time.to_s(time.realtime())
+end
+
+-- Code 0 maps to nothing in event_map, so a neutralised event is dropped.
+local function hook(_input, ev)
+    local directions = ev.type == EV_ABS and HAT[ev.code]
+    if directions then -- back at rest, the axis releases the direction it held
+        local hat, key = hats[ev.code] or {}, directions[ev.value]
+        hats[ev.code] = hat
+        local at = ev.time and ev.time.sec + ev.time.usec / 1e6 -- the kernel's clock: events queue up behind a redraw
+        logger.dbg("hat", ev.code, ev.value, at and ("%.3f"):format(at % 1000)) -- KOReader's own event dump is filtered out
+        if key then -- the same direction straight back from rest is the hold going on: dropped with its release
+            local again = at ~= nil and key == hat.key and hat.at ~= nil
+            -- So is one from before the last press was drawn: a flickering pad's rests outlast any fixed gap.
+            local undrawn = flickers and (hat.drawn == false
+                or hat.drawn and at and hat.drawn > at and hat.drawn - at < HAT_CLOCKS)
+            hat.quiet = again and (at - hat.at < HAT_FLICKER or undrawn) or false
+            hat.key, hat.down = key, true
+            if flickers and not hat.quiet then
+                hat.drawn = false
+                UIManager:nextTick(function() -- a tick for the press to act, the next comes after its redraw
+                    UIManager:nextTick(function() hat.drawn = M._now() end)
+                end)
+            end
+        end
+        ev.type, ev.code, ev.value = EV_KEY, hat.down and not hat.quiet and hat.key or 0, key and 1 or 0
+        if not key then hat.down, hat.at = false, at end
+    end
+    if ev.type ~= EV_KEY or ignored(ev.code) then return end
+    local code, value = ev.code, ev.value
+    if android then -- a held key repeats as fresh presses there: ours act on the first only
+        if value == 1 and held[code] then value = 2 end
+        held[code] = value ~= 0 or nil
+    end
+    if swallow == code then
+        -- A fresh press means the release was lost; stop swallowing.
+        if value ~= 1 then
+            if value == 0 then swallow = nil end
+            ev.code = 0
+            return
+        end
+        swallow = nil
+    end
+    if capture then
+        if value ~= 1 then return end
+        local done = capture
+        M.stopCapture()
+        swallow = code
+        ev.code = 0
+        UIManager:nextTick(function() done(code) end)
+        return
+    end
+    local binding = active[code]
+    if not binding then return end
+    local screen = M.screen()
+    local key = binding.keys and binding.keys[screen]
+    if key then
+        ev.code = key_code(key) or 0 -- press, repeat and release all follow
+        return
+    end
+    local entry, actions = binding.entries and binding.entries[screen], binding[screen]
+    if not entry and (type(actions) ~= "table" or next(actions) == nil) then return end
+    ev.code = 0
+    if value ~= 1 then return end
+    UIManager:nextTick(function()
+        UIManager.event_hook:execute("InputEvent") -- no key reaches KOReader: keep auto-suspend informed
+        local ok, err = pcall(function()
+            if entry then return require("modules/menu/app_launcher/entry_action")(entry) end
+            require("dispatcher"):execute(actions)
+        end)
+        if not ok then logger.warn("action failed for button", code, tostring(err)) end
+    end)
+end
+
+-- The next button press calls done(code) once; done(nil) on timeout.
+function M.capture(done, seconds)
+    M.stopCapture()
+    capture = done
+    capture_timer = function()
+        capture, capture_timer = nil, nil
+        done(nil)
+    end
+    UIManager:scheduleIn(seconds or 10, capture_timer)
+end
+
+function M.stopCapture()
+    if capture_timer then UIManager:unschedule(capture_timer) end
+    capture, capture_timer = nil, nil
+end
+
+local function forget(path)
+    for index, open_path in ipairs(paths) do
+        if open_path == path then table.remove(paths, index) break end
+    end
+    addresses[path] = nil
+end
+
+-- Fluoride reports the address byte-reversed, BlueZ as is.
+function M._connect(path, uniq, sysfs, layout)
+    forget(path)
+    paths[#paths + 1] = path
+    addresses[path] = {
+        uniq, (uniq:gsub("(%x%x):(%x%x):(%x%x):(%x%x):(%x%x):(%x%x)", "%6:%5:%4:%3:%2:%1")),
+        sysfs = sysfs, layout = layout,
+    }
+    M.refresh()
+end
+
+-- The sysfs device behind a Bluetooth HID node: uhid (Fluoride, BLE on BlueZ), or the kernel's
+-- own HID under the adapter (classic on BlueZ), whose device id starts with bus 0005.
+local function hid_device(path)
+    local node = type(path) == "string" and path:match("/(event%d+)$")
+    local sysfs = node and require("ffi/util").realpath("/sys/class/input/" .. node)
+    if sysfs and (sysfs:find("/uhid/", 1, true) or sysfs:find("/0005:%x+:%x+%.%x+/")) then
+        return sysfs, node
+    end
+end
+
+local function attribute(node, name)
+    local file = io.open("/sys/class/input/" .. node .. "/device/" .. name)
+    local value = file and file:read("*l") or ""
+    if file then file:close() end
+    return value
+end
+
+-- Limits a node to its keys and d-pad. KOReader reads any X/Y axis as a touch position, so a gamepad's
+-- sticks would break the touchscreen; masked, the kernel drops them before they wake us.
+function M._keysOnly(fd)
+    local ffi = require("ffi")
+    if not key_mask then
+        pcall(ffi.cdef, "int ioctl(int, unsigned long, ...);")
+        local function mask(type, ...) -- type 0: the event types themselves
+            local codes = ffi.new("uint32_t[?]", select("#", ...), ...)
+            return { ffi.new("struct { uint32_t type, codes_size; uint64_t codes_ptr; }[1]",
+                { { type, ffi.sizeof(codes), ffi.cast("uintptr_t", codes) } }), codes }
+        end
+        key_mask = { mask(EV_ABS, 0x30000, 0), mask(0, 0xB) } -- the two hat axes; EV_SYN, EV_KEY, EV_ABS
+    end
+    for _i, entry in ipairs(key_mask) do
+        if ffi.C.ioctl(fd, EVIOCSMASK, entry[1]) ~= 0 then return false end
+    end
+    return true
+end
+
+-- KOReader only opens keyboards itself; a remote's node is opened here.
+-- The uevent beats udev creating the node, so a failed open is retried briefly.
+function M.onInsert(path, attempt)
+    local input = Device.input
+    local sysfs, node = hid_device(path)
+    if not (sysfs and evdev()) then return end
+    -- A device that went away leaves its dead fd mapped to the path, and open would be skipped.
+    if (input.opened_devices or {})[path] then pcall(input.close, input, path) end
+    local ok, err = pcall(input.open, input, path)
+    if not ok then
+        attempt = attempt or 1
+        if attempt < 5 then
+            UIManager:scheduleIn(0.5, function() M.onInsert(path, attempt + 1) end)
+        else
+            logger.warn("could not open", path, tostring(err))
+        end
+        return
+    end
+    local fd = (input.opened_devices or {})[path]
+    local masked = fd ~= nil and M._keysOnly(fd)
+    -- No mask on this kernel: a node with ABS_X or ABS_Y, its axis bitmap's lowest bits, stays closed.
+    if fd and not masked and tonumber(attribute(node, "capabilities/abs"):match("%x$") or "0", 16) % 4 > 0 then
+        pcall(input.close, input, path)
+        forget(path)
+        logger.warn("skipped", path, "its axes cannot be masked on this kernel")
+        return M.refresh()
+    end
+    -- The modalias lists the node's key codes: "…,k130,131,13A,ra0,1,…".
+    local keys = "," .. (attribute(node, "modalias"):match("k([%u%d,]*)") or "")
+    local layout = Pads.layout(sysfs, function(code) return keys:find((",%X,"):format(code), 1, true) ~= nil end)
+    logger.info("opened", path, masked and "keys only" or "unmasked", "layout=", tostring(layout))
+    M._connect(path, attribute(node, "uniq"):upper(), sysfs, layout)
+end
+
+function M.onRemove(path)
+    if not addresses[path] then return end
+    local input = Device.input
+    if (input.opened_devices or {})[path] then pcall(input.close, input, path) end
+    forget(path)
+    M.refresh()
+end
+
+-- Opens HID nodes that appeared and drops the ones that went. A reconnect reuses the node name
+-- with a new sysfs device, so that is what tells a stale node from a live one.
+function M.rescan()
+    local lfs = require("libs/libkoreader-lfs")
+    if not evdev() or lfs.attributes("/sys/class/input", "mode") ~= "directory" then return end
+    local present = {}
+    for node in lfs.dir("/sys/class/input") do
+        local path = "/dev/input/" .. node
+        local sysfs = hid_device(path)
+        if sysfs then
+            present[path] = true
+            if not (addresses[path] and addresses[path].sysfs == sysfs) then M.onInsert(path) end
+        end
+    end
+    for path in pairs(addresses) do
+        if not present[path] then M.onRemove(path) end
+    end
+end
+
+-- Kobo reports no hotplug for uhid nodes: look again once a link has had time to come up.
+function M.rescanSoon()
+    if not evdev() then return end
+    if rescan_timer then UIManager:unschedule(rescan_timer) end
+    local attempt = 1
+    rescan_timer = function()
+        M.rescan()
+        attempt = attempt + 1
+        if RESCAN_GAPS[attempt] then
+            UIManager:scheduleIn(RESCAN_GAPS[attempt], rescan_timer)
+        else
+            rescan_timer = nil
+        end
+    end
+    UIManager:scheduleIn(RESCAN_GAPS[1], rescan_timer)
+end
+
+function M.init()
+    local input = Device.input
+    if not M.supported() or input._zen_hid_keys_hook then return end
+    input._zen_hid_keys_hook = true
+    input:registerEventAdjustHook(hook)
+    M.rescan()
+    M.refresh()
+end
+
+return M

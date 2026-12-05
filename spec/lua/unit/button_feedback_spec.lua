@@ -358,6 +358,28 @@ describe("rounded button feedback", function()
         end
     end)
 
+    it("refreshes the area of a parent its icon callback closed", function()
+        screen.bb = Blitbuffer.new(80, 60, Blitbuffer.TYPE_BB8)
+        require("modules/global/patches/button_feedback")()
+        local shown, refreshes = true, {}
+        local parent = { dimen = { x = 0, y = 0, w = 80, h = 60 } }
+        UIManager.isWidgetShown = function(_self, widget) return widget == parent and shown end
+        UIManager.setDirty = function(_self, _widget, mode, region) refreshes[#refreshes + 1] = { mode, region } end
+        local icon = setmetatable({
+            dimen = { x = 10, y = 10, w = 32, h = 32 }, width = 16, height = 16,
+            padding_left = 8, padding_top = 8, show_parent = parent,
+            callback = function() end,
+        }, { __index = IconButton })
+
+        assert.is_true(icon:onTapIconButton())
+        assert.are.equal(2, #refreshes) -- highlight + restore only
+
+        icon.callback = function() shown = false end
+        refreshes = {}
+        assert.is_true(icon:onTapIconButton())
+        assert.are.same({ "ui", parent.dimen }, refreshes[3])
+    end)
+
     it("runs disabled-flash icon callbacks without touching the framebuffer or forcing a repaint", function()
         require("modules/global/patches/button_feedback")()
         Feedback.flash = function() error("disabled feedback must not flash") end

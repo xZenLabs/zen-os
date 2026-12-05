@@ -1,6 +1,7 @@
 local Settings = require("modules/menu/reader_controls/settings")
 local Profiles = require("modules/menu/reader_controls/profiles")
 local Themes = require("common/reader_themes")
+local DefaultSync = require("common/reader_default_sync")
 local UIManager = require("ui/uimanager")
 local ConfirmBox = require("ui/widget/confirmbox")
 local util = require("util")
@@ -14,28 +15,21 @@ local function show(title, items)
     }
 end
 
-function M.fontFamily(reader, anchor, refresh)
-    local font = reader.font
-    if not font.face_table or font.face_table.needs_refresh then font:setupFaceMenuTable() end
-    local buttons, faces, dialog, selected = {}, {}, nil, 1
-    for _i, face in ipairs(font.face_table) do
-        if face.menu_item_id then
-            if face.checked_func() then selected = #buttons + 1 end
-            local sample_face = face.font_func and face.font_func(24)
-            faces[#buttons + 1] = sample_face
-            buttons[#buttons + 1] = {{
-                text = (face.checked_func() and "✓ " or "") .. face.text_func(),
-                align = "left",
-                font_face = sample_face and sample_face.orig_font, font_size = 24, font_bold = false,
-                callback = function()
-                    UIManager:close(dialog)
-                    face.callback()
-                    font:onSaveSettings()
-                    refresh()
-                end,
-                hold_callback = function() if face.hold_callback then face.hold_callback(dialog) end end,
-            }}
-        end
+-- items: { text, face (shown in it), checked, callback, hold_callback(dialog) }
+function M.fontMenu(items, anchor)
+    local buttons, dialog, selected = {}, nil, 1
+    for i, item in ipairs(items) do
+        if item.checked then selected = i end
+        buttons[i] = {{
+            text = (item.checked and "✓ " or "") .. item.text,
+            align = "left",
+            font_face = item.face and item.face.orig_font, font_size = 24, font_bold = false,
+            callback = function()
+                UIManager:close(dialog)
+                item.callback()
+            end,
+            hold_callback = function() if item.hold_callback then item.hold_callback(dialog) end end,
+        }}
     end
     dialog = require("common/ui/zen_anchored_menu").new{
         title = _("Font family"), buttons = buttons,
@@ -43,9 +37,9 @@ function M.fontFamily(reader, anchor, refresh)
         anchor = function() return anchor end,
     }
     for i, row in ipairs(dialog.buttontable and dialog.buttontable.buttons_layout or {}) do
-        if faces[i] then
+        if items[i].face then
             row[1].label_widget:free()
-            row[1].label_widget.face = faces[i]
+            row[1].label_widget.face = items[i].face
         end
     end
     if #buttons > 6 and not dialog.cropping_widget then
@@ -64,9 +58,30 @@ function M.fontFamily(reader, anchor, refresh)
         group[3] = dialog.cropping_widget
         group:resetLayout()
     end
-    dialog.updateItems = function() UIManager:close(dialog); M.fontFamily(reader, anchor, refresh) end
     UIManager:show(dialog)
     if dialog.layout and dialog.layout[selected] then dialog:moveFocusTo(1, selected) end
+    return dialog
+end
+
+function M.fontFamily(reader, anchor, refresh)
+    local font = reader.font
+    if not font.face_table or font.face_table.needs_refresh then font:setupFaceMenuTable() end
+    local items = {}
+    for _i, face in ipairs(font.face_table) do
+        if face.menu_item_id then
+            items[#items + 1] = {
+                text = face.text_func(), face = face.font_func and face.font_func(24),
+                checked = face.checked_func(), hold_callback = face.hold_callback,
+                callback = function()
+                    face.callback()
+                    font:onSaveSettings()
+                    refresh()
+                end,
+            }
+        end
+    end
+    local dialog = M.fontMenu(items, anchor)
+    dialog.updateItems = function() UIManager:close(dialog); M.fontFamily(reader, anchor, refresh) end
     return dialog
 end
 
@@ -77,16 +92,25 @@ function M.defaults(reader, names)
     end
     local group = Settings.group(reader) == "copt" and _("Reflowable documents") or _("Fixed-layout documents")
     local function save(all, menu)
-        local descriptions = {}
+        local every_book, new_books = {}, {}
         for _i, row in ipairs(rows) do
             if all or selected[row.key] then
-                descriptions[#descriptions + 1] = row.label .. ": " .. row.display
+                local list = DefaultSync.tracks(row.key) and every_book or new_books
+                list[#list + 1] = row.label .. ": " .. row.display
             end
         end
-        if #descriptions == 0 then return end
+        local text = group
+        if #every_book > 0 then
+            text = text .. "\n\n" .. _("Applied to every book, replacing its saved settings:")
+                .. "\n" .. table.concat(every_book, "\n")
+        end
+        if #new_books > 0 then
+            text = text .. "\n\n" .. _("Only for books without their own setting:")
+                .. "\n" .. table.concat(new_books, "\n")
+        end
+        if text == group then return end
         UIManager:show(ConfirmBox:new{
-            text = group .. "\n\n" .. table.concat(descriptions, "\n") .. "\n\n"
-                .. _("Existing book settings take precedence over these defaults."),
+            text = text,
             ok_text = _("Save defaults"),
             ok_callback = function()
                 Settings.saveDefaults(reader, all or selected)

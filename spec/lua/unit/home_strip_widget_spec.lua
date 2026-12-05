@@ -478,6 +478,47 @@ describe("home strip widget", function()
         end
     end)
 
+    it("refits the series badge when the badge size changes with an explicit font size", function()
+        local config = {
+            browser_cover_badges = { badge_font_size = 10 },
+            browser_series_badge = { show_series_badge = true },
+        }
+        rawset(_G, "__ZEN_UI_PLUGIN", { config = config })
+        require("modules/filebrowser/patches/home/widgets/strip").build{
+            width = 600, height = 300, component_id = "strip",
+            module_cfg = { count = 3, interactive = false, show_badges = true },
+            data = { getBooksForStrip = function()
+                return {{ path = "/book.epub", status = "reading", percent = 0.45,
+                    pages = 120, series_index = 123 }}
+            end },
+        }
+        local cover
+        for _i, widget in ipairs(created) do
+            if widget.kind == "cover" then cover = widget; break end
+        end
+        assert.is_table(cover)
+        local function painted_series_size()
+            for _i, widget in ipairs(created) do
+                if widget.kind == "ui/widget/textwidget" and not widget.free_calls
+                        and (widget.text == "123" or widget.text == "#123") then
+                    return widget.face.size
+                end
+            end
+        end
+        local bb = { paintRect = function() end, paintRectRGB32 = function() end }
+
+        -- The larger circle holds "123" without the "#" at the requested size.
+        config.browser_cover_badges.badge_size = "extra_large"
+        cover:paintTo(bb, 0, 0)
+        assert.are.equal(10, painted_series_size())
+
+        -- Shrinking the badge keeps the requested size, so only the fit width can
+        -- tell the cached label that it no longer fits this circle.
+        config.browser_cover_badges.badge_size = "compact"
+        cover:paintTo(bb, 0, 0)
+        assert.are.equal(7, painted_series_size())
+    end)
+
     it("reduces the page size when the strip is too narrow for readable covers", function()
         local requested = {}
         local Strip = require("modules/filebrowser/patches/home/widgets/strip")
@@ -1013,6 +1054,38 @@ describe("home strip widget", function()
         assert.is_nil(sizes[icons.search])
         assert.matches("icons/quick_search.svg$", search_icon.file)
         assert.same({ 14, 14 }, { search_icon.width, search_icon.height })
+    end)
+
+    it("centres the page chevrons on their ink and leaves the search icon to its cell", function()
+        local painted = {}
+        package.loaded["common/utils"].paintBadgeText = function(bb, widget, cx, cy)
+            painted[#painted + 1] = { bb, widget.text, cx, cy }
+        end
+        require("modules/filebrowser/patches/home/widgets/strip_controls").build{
+            width = 600, height = 30,
+            controls = {
+                order = { "page_left", "recent", "search", "page_right" },
+                show_buttons = { page_left = true, recent = true, search = true, page_right = true },
+                labels = {}, custom_buttons = {},
+            },
+        }
+        local icons = require("common/inline_icon_map")
+        local cells = {}
+        for _i, widget in ipairs(created) do
+            local child = widget.kind == "ui/widget/container/centercontainer" and widget[1]
+            if child and (child.kind == "ui/widget/iconwidget" or child.text == icons.arrow_left
+                    or child.text == icons.arrow_right) then
+                cells[#cells + 1] = widget
+                widget:paintTo("bb", 100, 40)
+            end
+        end
+
+        assert.equals(3, #cells)
+        local left, right = cells[1].dimen, cells[3].dimen
+        assert.same({
+            { "bb", icons.arrow_left, 100 + left.w / 2, 40 + left.h / 2 },
+            { "bb", icons.arrow_right, 100 + right.w / 2, 40 + right.h / 2 },
+        }, painted)
     end)
 
     it("sizes dynamic tabs evenly between compact page controls", function()

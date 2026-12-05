@@ -21,6 +21,14 @@ function M.build(ctx)
     local items = {}
 
     table.insert(items, stats_settings.build(ctx))
+    table.insert(items, {
+        icon_glyph = icons.settings_stats,
+        text = _("Reading Wrapped"),
+        callback = function()
+            local ok, Wrapped = pcall(require, "common/reading_wrapped")
+            if ok then Wrapped.show() end
+        end,
+    })
     local zenpm_item = zenpm_installer.build_item(plugin)
     if zenpm_item then
         zenpm_item.icon_name = "zenpm"

@@ -12,20 +12,13 @@ local function apply_kindle_network_profile_guard()
     local _ = require("gettext")
     local orig_getNetworkList = NetworkMgr.getNetworkList
 
+    -- Upstream reads wifid replies unchecked and throws while wifid is not ready (e.g. after resume).
+    -- Any throw is a failed scan: callers already handle nil, err.
     NetworkMgr.getNetworkList = function(self, ...)
-        local results = { pcall(orig_getNetworkList, self, ...) }
-        if results[1] then
-            return results[2], results[3]
-        end
-
-        local err = tostring(results[2])
-        if err:find("device/kindle/device.lua", 1, true)
-                and (err:find("current_profile", 1, true) or err:find("saved_profiles", 1, true)) then
-            logger.warn("suppressed Kindle Wi-Fi profile scan crash", err)
-            return nil, _("Could not scan Wi-Fi networks. Please try again after waking the device.")
-        end
-
-        error(results[2])
+        local ok, list, err = pcall(orig_getNetworkList, self, ...)
+        if ok then return list, err end
+        logger.warn("suppressed Kindle Wi-Fi scan crash", tostring(list))
+        return nil, _("Could not scan Wi-Fi networks. Please try again after waking the device.")
     end
 end
 

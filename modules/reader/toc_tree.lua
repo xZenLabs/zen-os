@@ -74,4 +74,12 @@ function M.showsCounts(plugin)
     return cfg ~= nil and cfg.toc_show_page_counts == true
 end
 
+-- Configured TOC text size, else the reader's.
+function M.fontSize(plugin, ui)
+    local cfg = plugin and plugin.config and plugin.config.page_browser
+    local size = cfg and tonumber(cfg.toc_font_size)
+    if size and size >= 10 and size <= 40 then return size end
+    return require("common/reader_font").getInfo(ui, 18).size
+end
+
 return M

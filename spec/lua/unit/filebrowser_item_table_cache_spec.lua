@@ -23,6 +23,9 @@ describe("file browser item-table cache", function()
     local directory_reads
     local flat_directories
     local source_readable
+    local listing_keys
+    local calibre_files
+    local change_listeners
 
     local module_names = {
         "common/cover_utils",
@@ -38,7 +41,7 @@ describe("file browser item-table cache", function()
         "common/paths", "modules/filebrowser/patches/library_font", "common/utils",
         "gettext", "apps/filemanager/filemanager", "luasettings",
         "config/preset_store", "ui/uimanager", "version",
-        "common/shared_state",
+        "common/shared_state", "common/book_sources", "common/book_status",
     }
 
     local function new_filechooser_class()
@@ -76,6 +79,10 @@ describe("file browser item-table cache", function()
                     end
                 end
                 return source_items[path] or { { path = path } }, source_readable[path]
+            end,
+            -- Like KOReader's: shows the listing it builds.
+            refreshPath = function(self)
+                self.shown_items = self:genItemTableFromPath(self.path)
             end,
         }
     end
@@ -117,6 +124,9 @@ describe("file browser item-table cache", function()
         directory_reads = 0
         flat_directories = nil
         source_readable = {}
+        listing_keys = {}
+        calibre_files = {}
+        change_listeners = {}
         saved_modules = {}
         for _i, name in ipairs(module_names) do
             saved_modules[name] = package.loaded[name]
@@ -144,6 +154,16 @@ describe("file browser item-table cache", function()
         ZenSpec.replace("libs/libkoreader-lfs", {
             attributes = function(path, field)
                 attributes_calls = attributes_calls + 1
+                if path:match("metadata%.calibre$") then
+                    local file = calibre_files[path]
+                    if not file then return nil end
+                    local attr = {
+                        mode = "file", modification = file.modification,
+                        change = file.modification, size = file.size, ino = 1,
+                    }
+                    if field then return attr[field] end
+                    return attr
+                end
                 local mode = path:match("%.[^/]+$") and "file" or "directory"
                 local attr = {
                     mode = mode,
@@ -216,6 +236,10 @@ describe("file browser item-table cache", function()
             end,
         })
         ZenSpec.replace("version", { version = "test-koreader" })
+        ZenSpec.replace("common/book_sources", {
+            listingKey = function(path) return listing_keys[path] or "" end,
+            onChanged = function(listener) change_listeners[#change_listeners + 1] = listener end,
+        })
         _G.G_reader_settings = {
             readSetting = function(_, key, default)
                 if key == "collate" then return collate_mode end
@@ -364,6 +388,7 @@ describe("file browser item-table cache", function()
     it("rescans flat listings built in a directory's timestamp second", function()
         local scan_time = os.time()
         stub(os, "time", function() return scan_time end)
+        finally(function() os.time:revert() end)
         directory_mtime = scan_time
         flat_directories = { "/library", "/library/Nested" }
         local book = { path = "/library/Nested/Book.epub", is_file = true }
@@ -374,7 +399,9 @@ describe("file browser item-table cache", function()
         assert.are.same({}, chooser:genItemTableFromPath("/library"))
         run_scheduled()
         source_items["/library"] = { book }
-        scan_time = scan_time + 1
+        -- FAT32 keeps timestamps in 2 s steps, so the listing is trusted again
+        -- only once the clock is two seconds past the directory's timestamp.
+        scan_time = scan_time + 2
 
         chooser = apply_new_filechooser()
         assert.are.same({ book }, chooser:genItemTableFromPath("/library"))
@@ -431,6 +458,204 @@ describe("file browser item-table cache", function()
         chooser:genItemTableFromPath("/library/series")
 
         assert.are.equal(3, generated["/library/series"])
+    end)
+
+    it("refreshes a folder when the books a source adds to it change", function()
+        local chooser = setmetatable({ name = "filemanager" }, { __index = FileChooser })
+
+        listing_keys["/library"] = "cloud=v1"
+        chooser:genItemTableFromPath("/library")
+        chooser:genItemTableFromPath("/library")
+        listing_keys["/library"] = "cloud=v2"
+        chooser:genItemTableFromPath("/library")
+        chooser:genItemTableFromPath("/library/series")
+        listing_keys["/library"] = "cloud=v3"
+        chooser:genItemTableFromPath("/library/series")
+
+        assert.are.equal(2, generated["/library"])
+        assert.are.equal(1, generated["/library/series"])
+    end)
+
+    describe("when book sources change", function()
+        local chooser, redrawn, ticks
+
+        before_each(function()
+            chooser = setmetatable({ name = "filemanager", path = "/library" },
+                { __index = FileChooser })
+            redrawn = 0
+            chooser.refreshPath = function() redrawn = redrawn + 1 end
+            package.loaded["apps/filemanager/filemanager"].instance = { file_chooser = chooser }
+            ticks = {}
+            package.loaded["ui/uimanager"].nextTick = function(_self, callback)
+                ticks[#ticks + 1] = callback
+            end
+        end)
+
+        -- Builds and shows the listing (the class's refreshPath: the
+        -- chooser's own one counts redraws).
+        local function show()
+            FileChooser.refreshPath(chooser)
+        end
+
+        local function report(paths, kind)
+            assert.are.equal(1, #change_listeners)
+            change_listeners[1](paths, kind or "books")
+        end
+
+        local function run_ticks()
+            local pending = ticks
+            ticks = {}
+            for _i, callback in ipairs(pending) do callback() end
+        end
+
+        it("redraws the shown folder once after its books change", function()
+            report({ "/library/a.epub" })
+            report({ "/library/b.epub" })
+            assert.are.equal(0, redrawn)
+            assert.are.equal(1, #ticks)
+            run_ticks()
+            assert.are.equal(1, redrawn)
+
+            -- Books in a folder below it (counted, or shown in flat view).
+            report({ "/library/Author/c.epub" })
+            run_ticks()
+            assert.are.equal(2, redrawn)
+
+            -- Not for books in another folder.
+            report({ "/other/d.epub" })
+            run_ticks()
+            assert.are.equal(2, redrawn)
+        end)
+
+        it("redraws the folder a book went to from a source path with no folder", function()
+            report({ "cloud:123", "/library/title.epub" })
+            run_ticks()
+            assert.are.equal(1, redrawn)
+        end)
+
+        it("redraws when the sources' books in its listing change", function()
+            listing_keys["/library"] = "cloud=v1"
+            show()
+            report()
+            run_ticks()
+            assert.are.equal(0, redrawn)
+
+            listing_keys["/library"] = "cloud=v2"
+            report()
+            run_ticks()
+            assert.are.equal(1, redrawn)
+        end)
+
+        it("redraws when a listing nobody has seen yet acknowledged the change", function()
+            listing_keys["/library"] = "cloud=v1"
+            show()
+            listing_keys["/library"] = "cloud=v2"
+            report()
+            -- Home's queries and warming build the folder before the tick.
+            chooser:genItemTableFromPath("/library")
+            chooser:_zen_warm_item_table("/library")
+            run_ticks()
+            assert.are.equal(1, redrawn)
+        end)
+
+        it("redraws after a status change only when it lists sources' books", function()
+            report(nil, "status")
+            run_ticks()
+            assert.are.equal(0, redrawn)
+
+            listing_keys["/library"] = "cloud=v1"
+            show()
+            report(nil, "status")
+            run_ticks()
+            assert.are.equal(1, redrawn)
+        end)
+
+        it("redraws after a history change when sorted by last read", function()
+            report(nil, "history")
+            run_ticks()
+            assert.are.equal(0, redrawn)
+            collate_mode = "access"
+            report(nil, "history")
+            run_ticks()
+            assert.are.equal(1, redrawn)
+        end)
+
+        it("redraws after a history change when the folder's own sort is by last read", function()
+            local real = rawget(_G, "__ZEN_FOLDER_SORT")
+            finally(function() _G.__ZEN_FOLDER_SORT = real end)
+            _G.__ZEN_FOLDER_SORT = {
+                get = function(path) if path == "/library" then return { collate = "access" } end end,
+            }
+            report(nil, "history")
+            run_ticks()
+            assert.are.equal(1, redrawn)
+        end)
+
+        it("reads history times again after a history change", function()
+            local real = package.loaded["readhistory"]
+            finally(function() package.loaded["readhistory"] = real end)
+            package.loaded["readhistory"] = { hist = { { file = "/library/a.epub", time = 1 } } }
+            local HistoryIndex = package.loaded["common/history_index"]
+            local load, loads = HistoryIndex.load, 0
+            HistoryIndex.load = function(...) loads = loads + 1 return load(...) end
+            collate_mode = "access"
+            chooser:genItemTableFromPath("/library")
+            chooser:genItemTableFromPath("/library")
+            local before = loads
+            assert.is_true(before > 0)
+
+            -- The same history entries, one with a new time: only the report tells.
+            package.loaded["readhistory"].hist[1].time = 2
+            report(nil, "history")
+            chooser:genItemTableFromPath("/library")
+            assert.is_true(loads > before)
+        end)
+
+        it("reads history times again after a history change with no browser open", function()
+            local real = package.loaded["readhistory"]
+            finally(function() package.loaded["readhistory"] = real end)
+            package.loaded["readhistory"] = { hist = { { file = "/library/a.epub", time = 1 } } }
+            local HistoryIndex = package.loaded["common/history_index"]
+            local load, loads = HistoryIndex.load, 0
+            HistoryIndex.load = function(...) loads = loads + 1 return load(...) end
+            collate_mode = "access"
+            chooser:genItemTableFromPath("/library")
+            local before = loads
+            assert.is_true(before > 0)
+
+            local FileManager = package.loaded["apps/filemanager/filemanager"]
+            local instance = FileManager.instance
+            FileManager.instance = nil
+            package.loaded["readhistory"].hist[1].time = 2
+            report(nil, "history")
+            assert.are.equal(0, #ticks)
+
+            FileManager.instance = instance
+            chooser:genItemTableFromPath("/library")
+            assert.is_true(loads > before)
+        end)
+
+        it("leaves a browser that isn't shown alone", function()
+            package.loaded["apps/filemanager/filemanager"].instance = nil
+            report({ "/library/a.epub" })
+            assert.are.equal(0, #ticks)
+        end)
+    end)
+
+    it("rejects a persisted listing once its book source is gone", function()
+        listing_keys["/library"] = "cloud=v1"
+        local chooser = setmetatable({ name = "filemanager" }, { __index = FileChooser })
+        chooser:genItemTableFromPath("/library")
+        run_scheduled()
+
+        local same = apply_new_filechooser()
+        same:genItemTableFromPath("/library")
+        assert.are.equal(1, generated["/library"])
+
+        listing_keys["/library"] = nil
+        local removed = apply_new_filechooser()
+        removed:genItemTableFromPath("/library")
+        assert.are.equal(2, generated["/library"])
     end)
 
     it("promotes a folder when one of its descendant books is read", function()
@@ -518,6 +743,46 @@ describe("file browser item-table cache", function()
         assert.are.equal(0, directory_reads)
         assert.are.equal(0, attributes_calls)
         assert.are.equal(2, item.attr.access)
+    end)
+
+    it("resolves only paths that are there for last-read sorting", function()
+        -- Looking up a missing name (a library source's book, a deleted book
+        -- still in the history) is slow on a Kobo, and realpath() of one
+        -- fails, leaving the path as it was.
+        collate_mode = "access"
+        source_items["/library"] = {
+            { text = "real.epub", path = "/library/real.epub", attr = { mode = "file", modification = 1 } },
+        }
+        package.loaded["common/book_sources"].isLibraryBook = function(path)
+            return path == "/library/cloud.epub"
+        end
+        local lfs = package.loaded["libs/libkoreader-lfs"]
+        local stat = lfs.attributes
+        local stated = {}
+        lfs.attributes = function(path, field)
+            stated[path] = true
+            if path == "/library/deleted.epub" then return nil end
+            return stat(path, field)
+        end
+        local resolved = {}
+        package.loaded["ffi/util"].realpath = function(path)
+            resolved[#resolved + 1] = path
+            return "/real" .. path
+        end
+        local normalized
+        package.loaded["common/history_index"].load = function(normalize)
+            normalized = { normalize("/library/cloud.epub"), normalize("/library/deleted.epub"),
+                normalize("/library/real.epub") }
+            return history_times
+        end
+        local chooser = setmetatable({ name = "filemanager" }, { __index = FileChooser })
+
+        chooser:genItemTableFromPath("/library")
+
+        assert.are.same({ "/library/cloud.epub", "/library/deleted.epub", "/real/library/real.epub" }, normalized)
+        assert.are.same({ "/library/real.epub" }, resolved)
+        assert.is_nil(stated["/library/cloud.epub"], "a library source's book: no file system look-up")
+        assert.is_true(stated["/library/deleted.epub"])
     end)
 
     it("restores a scalar-only listing snapshot in a fresh cache instance", function()
@@ -903,5 +1168,138 @@ describe("file browser item-table cache", function()
         chooser:_zen_invalidate_item_table_path("/library")
         chooser:_zen_invalidate_item_table_path("/library/other")
         assert.are.equal(1, opens)
+    end)
+
+    it("rescans a normal listing whose folder changed in the scan's timestamp window", function()
+        local scan_time = 1000
+        stub(os, "time", function() return scan_time end)
+        finally(function() os.time:revert() end)
+        -- FAT32 rounds down to an even second, so a write just after the scan
+        -- can carry a timestamp one second before it.
+        directory_mtimes["/library"] = scan_time - 1
+        local chooser = setmetatable({ name = "filemanager" }, { __index = FileChooser })
+        chooser:genItemTableFromPath("/library")
+        chooser:genItemTableFromPath("/library")
+        assert.are.equal(2, generated["/library"])
+
+        scan_time = scan_time + 5
+        chooser:genItemTableFromPath("/library")
+        chooser:genItemTableFromPath("/library")
+        assert.are.equal(3, generated["/library"])
+    end)
+
+    it("rescans a normal listing whose child folder changed in the scan's timestamp window", function()
+        local scan_time = 1000
+        stub(os, "time", function() return scan_time end)
+        finally(function() os.time:revert() end)
+        directory_mtimes["/library"] = 1
+        directory_mtimes["/library/Author"] = scan_time
+        source_items["/library"] = {
+            { text = "Author/", path = "/library/Author", attr = { mode = "directory" } },
+        }
+        local chooser = setmetatable({ name = "filemanager" }, { __index = FileChooser })
+        chooser:genItemTableFromPath("/library")
+        chooser:genItemTableFromPath("/library")
+        assert.are.equal(1, generated["/library"])
+
+        fake_now = fake_now + 10
+        chooser:genItemTableFromPath("/library")
+        assert.are.equal(2, generated["/library"])
+    end)
+
+    it("keeps listings whose folders carry timestamps later than the scan", function()
+        local scan_time = 1000
+        stub(os, "time", function() return scan_time end)
+        finally(function() os.time:revert() end)
+        directory_mtime = scan_time + 3600
+        source_items["/library"] = {
+            { text = "Author/", path = "/library/Author", attr = { mode = "directory" } },
+        }
+        local chooser = setmetatable({ name = "filemanager" }, { __index = FileChooser })
+        chooser:genItemTableFromPath("/library")
+        fake_now = fake_now + 10
+        chooser:genItemTableFromPath("/library")
+        assert.are.equal(1, generated["/library"])
+    end)
+
+    it("rescans listings in and above a Calibre library when its book list changes", function()
+        setting_values["inbox_dir"] = "/library/Calibre/"
+        calibre_files["/other/Lib/metadata.calibre"] = { modification = 1, size = 10 }
+        local paths = { "/library", "/library/Calibre", "/library/Calibre/Author",
+            "/library/Calibrated", "/other/Lib/Author", "/other/Elsewhere" }
+        local chooser = setmetatable({ name = "filemanager" }, { __index = FileChooser })
+        local function generate_all()
+            fake_now = fake_now + 10
+            for _i, path in ipairs(paths) do chooser:genItemTableFromPath(path) end
+        end
+        generate_all()
+        generate_all()
+        assert.are.equal(1, generated["/library"])
+
+        -- Calibre's first book list in the inbox, then a re-sent book that
+        -- overwrites its file without touching any folder.
+        assert.is_false(chooser:_zen_item_table_calibre_changed("/library"))
+        calibre_files["/library/Calibre/.metadata.calibre"] = { modification = 1, size = 100 }
+        assert.is_true(chooser:_zen_item_table_calibre_changed("/library"))
+        assert.is_false(chooser:_zen_item_table_calibre_changed("/library/Calibrated"))
+        generate_all()
+        assert.is_false(chooser:_zen_item_table_calibre_changed("/library"))
+        calibre_files["/library/Calibre/.metadata.calibre"] = { modification = 1, size = 140 }
+        generate_all()
+        assert.are.equal(3, generated["/library"])
+        assert.are.equal(3, generated["/library/Calibre"])
+        assert.are.equal(3, generated["/library/Calibre/Author"])
+        assert.are.equal(1, generated["/library/Calibrated"])
+        assert.are.equal(1, generated["/other/Lib/Author"])
+
+        -- A library outside the inbox is found above the listing.
+        calibre_files["/other/Lib/metadata.calibre"] = { modification = 1, size = 20 }
+        generate_all()
+        assert.are.equal(2, generated["/other/Lib/Author"])
+        assert.are.equal(1, generated["/other/Elsewhere"])
+
+        -- Restored snapshots check the book list too.
+        run_scheduled()
+        calibre_files["/library/Calibre/.metadata.calibre"] = { modification = 1, size = 180 }
+        apply_new_filechooser():genItemTableFromPath("/library")
+        assert.are.equal(4, generated["/library"])
+    end)
+
+    it("rescans when the book list was saved in the scan's timestamp window", function()
+        local scan_time = 1000
+        stub(os, "time", function() return scan_time end)
+        finally(function() os.time:revert() end)
+        directory_mtime = 1
+        setting_values["inbox_dir"] = "/library"
+        calibre_files["/library/.metadata.calibre"] = { modification = scan_time, size = 10 }
+        local chooser = setmetatable({ name = "filemanager" }, { __index = FileChooser })
+        chooser:genItemTableFromPath("/library")
+        scan_time = scan_time + 5
+        chooser:genItemTableFromPath("/library")
+        assert.are.equal(2, generated["/library"])
+        chooser:genItemTableFromPath("/library")
+        assert.are.equal(2, generated["/library"])
+    end)
+
+    it("rebuilds a status-filtered listing after a status change", function()
+        local revision = 1
+        package.loaded["common/book_status"] = { revision = function() return revision end }
+        local chooser = setmetatable({
+            name = "filemanager", show_filter = { status = { reading = true } },
+        }, { __index = FileChooser })
+        chooser:genItemTableFromPath("/library")
+        chooser:genItemTableFromPath("/library")
+        assert.are.equal(1, generated["/library"])
+
+        revision = 2
+        chooser:genItemTableFromPath("/library")
+        assert.are.equal(2, generated["/library"])
+
+        -- Unfiltered listings ignore status changes.
+        chooser.show_filter = {}
+        chooser:genItemTableFromPath("/library")
+        revision = 3
+        chooser:genItemTableFromPath("/library")
+        assert.are.equal(3, generated["/library"])
     end)
 end)

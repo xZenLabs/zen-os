@@ -27,10 +27,36 @@ end)
 describe("common utils html font root", function()
     local utils = require("common/utils")
 
+    local lfs = require("libs/libkoreader-lfs")
+    local dir = lfs.dir
+    after_each(function() lfs.dir = dir end)
+
+    local function deny(denied)
+        lfs.dir = function(path)
+            if denied[path] then error("cannot open " .. path) end
+            return function() end, { close = function() end }
+        end
+    end
+
     it("roots absolute fonts at / and bundled relative fonts at the working directory", function()
-        assert.are.equal("/", utils.htmlFontRoot("/mnt/us/fonts/Book.ttf"))
-        assert.are.equal(".", utils.htmlFontRoot("./fonts/noto/NotoSerif-Regular.ttf"))
+        assert.are.same({ "/", "/mnt/us/fonts/Book.ttf" }, { utils.htmlFontRoot("/mnt/us/fonts/Book.ttf") })
+        assert.are.same({ ".", "./fonts/noto/NotoSerif-Regular.ttf" },
+            { utils.htmlFontRoot("./fonts/noto/NotoSerif-Regular.ttf") })
         assert.are.equal(".", utils.htmlFontRoot("fonts/noto/NotoSerif-Regular.ttf"))
+    end)
+
+    it("roots fonts at their own directory when / cannot be listed", function()
+        deny({ ["/"] = true })
+        local root, url = utils.htmlFontRoot("/system/fonts/Book.ttf")
+        assert.are.same({ "/system/fonts", "Book.ttf" }, { root, url })
+        assert.are.same({ root, "Book-Bold.ttf" }, { utils.htmlFontRoot("/system/fonts/Book-Bold.ttf", root) })
+        assert.are.same({ root, "/sdcard/fonts/Book-Italic.ttf" },
+            { utils.htmlFontRoot("/sdcard/fonts/Book-Italic.ttf", root) })
+    end)
+
+    it("returns no root when the font directory cannot be listed either", function()
+        deny({ ["/"] = true, ["/system/fonts"] = true })
+        assert.are.same({ nil, "/system/fonts/Book.ttf" }, { utils.htmlFontRoot("/system/fonts/Book.ttf") })
     end)
 end)
 
@@ -61,6 +87,19 @@ end)
 
 describe("common utils badge font sizing", function()
     local utils = require("common/utils")
+    local saved_device
+
+    local function stub_device(scale)
+        ZenSpec.replace("device", { screen = {
+            scaleBySize = function(_, value) return value * scale end,
+        } })
+    end
+
+    before_each(function()
+        saved_device = package.loaded["device"]
+        stub_device(1)
+    end)
+    after_each(function() package.loaded["device"] = saved_device end)
 
     it("scales the minimum font size with every badge size", function()
         for _i, preset in ipairs({
@@ -78,6 +117,84 @@ describe("common utils badge font sizing", function()
         assert.are.equal(8, utils.getBadgeFontSize(nil, 20, 0.24, 7))
         assert.are.equal(19, utils.getBadgeFontSize(nil, 80, 0.24, 7))
         assert.are.equal(8, utils.getBadgeFontSize(nil, 18, 0.45, 6))
+    end)
+
+    it("derives the same pixel size on a scaled screen", function()
+        stub_device(2)
+        -- Twice the pixels per unit: half the pre-scale size for the same badge box.
+        assert.are.equal(10, utils.getBadgeFontSize(nil, 80, 0.24, 7))
+    end)
+
+    describe("with an explicit badge font size", function()
+        it("honours an explicit badge font size", function()
+            stub_device(1)
+            local config = { browser_cover_badges = { badge_font_size = 14 } }
+            assert.are.equal(14, utils.getBadgeFontSize(config, 40, 0.24, 7))
+        end)
+
+        it("caps an explicit badge font size at the badge box", function()
+            stub_device(1)
+            local config = { browser_cover_badges = { badge_font_size = 30 } }
+            assert.are.equal(12, utils.getBadgeFontSize(config, 20, 0.24, 7))
+        end)
+
+        it("caps with the same pixel budget on a scaled screen", function()
+            stub_device(2)
+            local config = { browser_cover_badges = { badge_font_size = 30 } }
+            assert.are.equal(12, utils.getBadgeFontSize(config, 40, 0.24, 7))
+        end)
+
+        it("lets an explicit badge font size go below the derived minimum", function()
+            stub_device(1)
+            local config = { browser_cover_badges = { badge_font_size = 5 } }
+            assert.are.equal(5, utils.getBadgeFontSize(config, 40, 0.24, 7))
+        end)
+    end)
+end)
+
+describe("common utils badge text centring", function()
+    local utils = require("common/utils")
+    local saved_render
+
+    before_each(function() saved_render = package.loaded["ui/rendertext"] end)
+    after_each(function() package.loaded["ui/rendertext"] = saved_render end)
+
+    -- glyphs: { rows above the baseline, ink height } each, in a 30-row line box with its baseline at row 20.
+    local function paint_y(glyphs, cy)
+        ZenSpec.replace("ui/rendertext", {
+            getGlyphByIndex = function(_self, _face, index)
+                return { t = glyphs[index][1], bb = { getHeight = function() return glyphs[index][2] end } }
+            end,
+        })
+        local shaping = {}
+        for index = 1, #glyphs do shaping[index] = { glyph = index, font_num = 0, y_offset = 0 } end
+        local painted_y
+        utils.paintBadgeText({}, {
+            face = { getFallbackFont = function() return {} end },
+            _xtext = glyphs[1] and { shapeLine = function() return shaping end } or nil,
+            getSize = function() return { w = 10, h = 30 } end,
+            getBaseline = function() return 20 end,
+            paintTo = function(_self, _bb, _x, y) painted_y = y end,
+        }, 50, cy)
+        return painted_y
+    end
+
+    it("centres digits on their ink instead of the line box", function()
+        assert.are.equal(87, paint_y({ { 14, 14 } }, 100))
+        assert.are.equal(87, paint_y({ { 14, 14 } }, 100.5))
+    end)
+
+    it("keeps digits in place next to a lone descender", function()
+        assert.are.equal(87, paint_y({ { 14, 14 }, { 10, 15 } }, 100))
+    end)
+
+    it("uses the whole ink when every glyph floats above or dips below the baseline", function()
+        assert.are.equal(92, paint_y({ { 18, 12 } }, 100))
+        assert.are.equal(85, paint_y({ { 14, 18 } }, 100))
+    end)
+
+    it("falls back to the line box when the glyphs cannot be measured", function()
+        assert.are.equal(85, paint_y({}, 100))
     end)
 end)
 

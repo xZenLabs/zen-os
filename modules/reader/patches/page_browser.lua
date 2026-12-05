@@ -45,6 +45,7 @@ local function apply_page_browser()
             dimen = Geom:new{ w = w, h = ch }, chapter, overlap_offset = { x, top } }
         group[#group + 1] = CenterContainer:new{
             dimen = Geom:new{ w = w, h = ph }, progress, overlap_offset = { x, top + ch } }
+        return top + ch, ph -- progress line, for its tap zone
     end
 
     local function reset_thumbnail_cache(thumbnail)
