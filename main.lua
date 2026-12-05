@@ -1031,6 +1031,7 @@ function ZenUI:onSuspend()
     UIManager:unschedule(resume_clock_timer)
     require("common/clock_timer").pause()
     require("modules/menu/bluetooth/bluetooth").onSuspend()
+    require("common/hid_keys").stopRescan()
     local ok_incognito, Incognito = pcall(require, "modules/global/patches/incognito_mode")
     if ok_incognito and type(Incognito.onSuspend) == "function" then
         Incognito.onSuspend()

@@ -1,8 +1,9 @@
 describe("HID button mappings", function()
     local names = { "device", "ui/uimanager", "config/manager", "dispatcher", "common/zen_logger",
         "common/hid_keys", "common/hid_pads", "apps/reader/readerui", "ffi/util", "libs/libkoreader-lfs",
-        "modules/menu/app_launcher/entry_action", "modules/menu/bluetooth_adapters/kindle_hid" }
-    local originals, Keys, hook, config, ticks, executed, saved, activity
+        "modules/menu/app_launcher/entry_action", "modules/menu/bluetooth_adapters/kindle_hid",
+        "modules/menu/bluetooth/bluetooth" }
+    local originals, Keys, hook, config, ticks, executed, saved, activity, bluetooth
 
     local function press(code, value)
         local ev = { type = 1, code = code, value = value or 1 }
@@ -43,6 +44,14 @@ describe("HID button mappings", function()
         })
         ZenSpec.replace("common/zen_logger", {
             new = function() return { dbg = function() end, info = function() end, warn = function() end } end,
+        })
+        bluetooth = { reads = 0 } -- on: the radio; cached: what the facade last read
+        ZenSpec.replace("modules/menu/bluetooth/bluetooth", {
+            getCachedState = function() return bluetooth.cached end,
+            getState = function()
+                bluetooth.reads, bluetooth.cached = bluetooth.reads + 1, bluetooth.on
+                return bluetooth.on
+            end,
         })
         package.loaded["apps/reader/readerui"] = nil
         ZenSpec.unload("common/hid_keys")
@@ -245,6 +254,18 @@ describe("HID button mappings", function()
         Keys.onInsert("/dev/input/event2")
         drain()
         assert.are.equal(5, opens)
+
+        ZenSpec.replace("libs/libkoreader-lfs", {
+            attributes = function() return "directory" end,
+            dir = function()
+                local listed
+                return function()
+                    if not listed then listed = true; return "event2" end
+                end
+            end,
+        })
+        Keys.rescan()
+        assert.are.equal(5, opens) -- given up on: left alone until another device takes the node
     end)
 
     it("opens Bluetooth HID nodes from uhid and the kernel's HID, not USB ones", function()
@@ -473,5 +494,30 @@ describe("HID button mappings", function()
         Keys.rescan()
         assert.is_false(Keys.connected("AA:BB:CC:DD:EE:FF"))
         assert.are.equal(304, press(304))
+
+        -- No hotplug tells of a remote that links by itself: with Bluetooth on, a mapped one is watched for.
+        local function tick()
+            table.remove(scheduled, 1)[2]()
+            return scheduled[1] and scheduled[1][1]
+        end
+        bluetooth = { reads = 0, on = true }
+        Keys.rescanSoon()
+        assert.are.same({ 3, 7, 3, 3 }, { tick(), tick(), tick(), tick() })
+        assert.are.equal(1, bluetooth.reads) -- an unknown state is read once, as the watch begins
+        nodes.event2 = "c"
+        assert.are.equal(3, tick())
+        assert.are.equal(0, press(304))
+        require("ui/uimanager").unschedule = function() scheduled = {} end
+        Keys.stopRescan() -- going to sleep
+        assert.are.equal(0, #scheduled)
+        Keys.rescanSoon()
+        bluetooth.cached = false
+        assert.are.same({ 3, 7 }, { tick(), tick() })
+        assert.is_nil(tick()) -- Bluetooth off: nothing left to wait for
+        bluetooth.cached = true
+        Keys.clear("AA:BB:CC:DD:EE:FF")
+        Keys.rescanSoon()
+        assert.are.same({ 3, 7 }, { tick(), tick() })
+        assert.is_nil(tick()) -- nor with no button mapped
     end)
 end)

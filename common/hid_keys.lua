@@ -48,6 +48,7 @@ local hats = {}
 local flickers = false -- a connected pad's d-pad does
 local EVIOCSMASK = 0x40104593 -- _IOW('E', 0x93, struct input_mask), Linux 4.4
 local RESCAN_GAPS = { 2, 3, 7 } -- seconds; a link after power-on can take the whole reconnect window
+local WATCH = 3 -- seconds between looks for a mapped remote, which links by itself whenever it wakes
 local paths, addresses = {}, {} -- open HID nodes, oldest first; path -> address candidates, sysfs device
 local active = {} -- code -> binding; the newest connected device wins a clash
 local key_codes = {}
@@ -122,6 +123,7 @@ end
 function M.save()
     require("config/manager").save(config())
     M.refresh()
+    if not rescan_timer then M.rescanSoon() end -- a first mapping gives the watch a remote to wait for
 end
 
 function M.list(address)
@@ -344,6 +346,13 @@ local function forget(path)
     addresses[path] = nil
 end
 
+-- A node left closed: a rescan passes it by until another device takes its place.
+local function leave(path, sysfs)
+    forget(path)
+    addresses[path] = { sysfs = sysfs }
+    M.refresh()
+end
+
 -- Fluoride reports the address byte-reversed, BlueZ as is.
 function M._connect(path, uniq, sysfs, layout)
     forget(path)
@@ -406,6 +415,7 @@ function M.onInsert(path, attempt)
             UIManager:scheduleIn(0.5, function() M.onInsert(path, attempt + 1) end)
         else
             logger.warn("could not open", path, tostring(err))
+            leave(path, sysfs)
         end
         return
     end
@@ -414,9 +424,8 @@ function M.onInsert(path, attempt)
     -- No mask on this kernel: a node with ABS_X or ABS_Y, its axis bitmap's lowest bits, stays closed.
     if fd and not masked and tonumber(attribute(node, "capabilities/abs"):match("%x$") or "0", 16) % 4 > 0 then
         pcall(input.close, input, path)
-        forget(path)
         logger.warn("skipped", path, "its axes cannot be masked on this kernel")
-        return M.refresh()
+        return leave(path, sysfs)
     end
     -- The modalias lists the node's key codes: "…,k130,131,13A,ra0,1,…".
     local keys = "," .. (attribute(node, "modalias"):match("k([%u%d,]*)") or "")
@@ -452,21 +461,38 @@ function M.rescan()
     end
 end
 
--- Kobo reports no hotplug for uhid nodes: look again once a link has had time to come up.
+-- A mapped remote can still link: Bluetooth is on. settle: read a state nothing has cached yet.
+local function awaited(settle)
+    if next(store()) == nil then return false end
+    local Bluetooth = require("modules/menu/bluetooth/bluetooth")
+    local state = Bluetooth.getCachedState()
+    if state == nil and settle then state = Bluetooth.getState() end
+    return state == true
+end
+
+-- Kobo reports no hotplug for uhid nodes: look again once a link has had time to come up, then
+-- keep watch for as long as a mapped remote can still link.
 function M.rescanSoon()
     if not evdev() then return end
-    if rescan_timer then UIManager:unschedule(rescan_timer) end
+    M.stopRescan()
     local attempt = 1
     rescan_timer = function()
         M.rescan()
         attempt = attempt + 1
-        if RESCAN_GAPS[attempt] then
-            UIManager:scheduleIn(RESCAN_GAPS[attempt], rescan_timer)
+        local gap = RESCAN_GAPS[attempt] or awaited(attempt == #RESCAN_GAPS + 1) and WATCH
+        if gap then
+            UIManager:scheduleIn(gap, rescan_timer)
         else
             rescan_timer = nil
         end
     end
     UIManager:scheduleIn(RESCAN_GAPS[1], rescan_timer)
+end
+
+-- Going to sleep: the wake-up starts it again.
+function M.stopRescan()
+    if rescan_timer then UIManager:unschedule(rescan_timer) end
+    rescan_timer = nil
 end
 
 function M.init()
@@ -476,6 +502,7 @@ function M.init()
     input:registerEventAdjustHook(hook)
     M.rescan()
     M.refresh()
+    M.rescanSoon() -- Bluetooth may be on already, the remote still asleep
 end
 
 return M
