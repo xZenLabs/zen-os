@@ -48,9 +48,51 @@ local function apply_responsive_keyboard()
 
     if not VirtualKeyboard._zen_touch_qwerty then
         VirtualKeyboard._zen_touch_qwerty = true
+        -- Touch number fields get a phone keypad: digits, with numeric symbols behind the modifier.
+        local keypad_modifier = "⌥"
+        local keypad_digits = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" }
+        local keypad_symbols = { "=", ",", "-", "+", "*", "/", ".", "%", ":", "(", ")" }
+
+        local function keypad_field(keyboard)
+            local inputbox = keyboard.inputbox
+            return inputbox and inputbox.input_type == "number" and Device:isTouchDevice()
+        end
+
+        -- Three rows of three, then the modifier, the remaining keys and Backspace.
+        local function keypad(keyboard)
+            local layer = keyboard.keyboard_layer
+            local values = keyboard.symbolmode and keypad_symbols or keypad_digits
+            local last = { { label = keypad_modifier, bold = true } }
+            local rows = { {}, {}, {}, last }
+            for index = 1, 9 do
+                rows[math.ceil(index / 3)][(index - 1) % 3 + 1] = { [layer] = values[index] }
+            end
+            for index = 10, #values do
+                last[#last + 1] = { [layer] = values[index], width = 1 / (#values - 9) }
+            end
+            last[#last + 1] = { label = "\238\157\173" } -- Backspace
+            return rows
+        end
+
+        local original_init_layer = VirtualKeyboard.initLayer
+        function VirtualKeyboard:initLayer(layer, ...)
+            -- Number fields ask for the symbol layer; the keypad opens on its digits instead.
+            if layer and keypad_field(self) then
+                layer = 2
+                self.symbolmode_keys = { [keypad_modifier] = true }
+            end
+            return original_init_layer(self, layer, ...)
+        end
+
         local original_add_keys = VirtualKeyboard.addKeys
         function VirtualKeyboard:addKeys(...)
             local keys = self.KEYS
+            if keypad_field(self) then
+                self.KEYS = keypad(self)
+                original_add_keys(self, ...)
+                self.KEYS = keys
+                return
+            end
             local layouts = self.lang_to_keyboard_layout
             local english_layout = (layouts[self:getKeyboardLayout()] or layouts.en) == "en_keyboard"
             local standard_layout = keys and #keys == 5 and #keys[1] == 10

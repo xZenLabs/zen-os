@@ -82,7 +82,7 @@ describe("responsive keyboard patch", function()
                             type(key_chars) == "table" and key_chars.width or spec.width or 1
                     end
                 end
-                self._built_bottom_row = {
+                self._built_bottom_row = self.KEYS[5] and {
                     size = #self.KEYS[5],
                     first = self.KEYS[5][1],
                     second = self.KEYS[5][2],
@@ -99,6 +99,9 @@ describe("responsive keyboard patch", function()
         VirtualKeyboard = {
             addKeys = addKeys,
             addChar = addChar,
+            initLayer = function(self, layer)
+                if layer then self.keyboard_layer = layer end
+            end,
             onCloseWidget = function(self) self.closed = true end,
             lang_to_keyboard_layout = { en = "en_keyboard", es = "es_keyboard" },
         }
@@ -297,6 +300,56 @@ describe("responsive keyboard patch", function()
         assert.is_nil(keyboard._built_x_key_chars.alt_label)
         assert.are.equal("σ", keyboard._built_x_key_chars[3])
         assert.are.equal("ς", keyboard._built_x_key_chars[4])
+    end)
+
+    it("shows a phone keypad with a numeric symbol page in number fields", function()
+        local layout = require("ui/data/keyboardlayouts/en_keyboard")
+        local backspace = layout.keys[4][9].label
+        local keyboard = setmetatable({
+            KEYS = layout.keys,
+            symbolmode_keys = { ["123"] = true },
+            inputbox = { input_type = "number" },
+            getKeyboardLayout = function() return "en" end,
+        }, { __index = VirtualKeyboard })
+
+        -- Number fields ask for the symbol layer; the keypad opens on its digits.
+        keyboard:initLayer(4)
+        assert.are.equal(2, keyboard.keyboard_layer)
+        assert.are.same({ ["⌥"] = true }, keyboard.symbolmode_keys)
+        keyboard:addKeys()
+        assert.are.same({
+            { "1", "2", "3" },
+            { "4", "5", "6" },
+            { "7", "8", "9" },
+            { "⌥", "0", backspace },
+        }, keyboard._built_rows)
+        assert.are.same({ 1, 1, 1 }, keyboard._built_row_widths[4])
+        assert.are.equal(layout.keys, keyboard.KEYS)
+
+        keyboard.symbolmode = true
+        keyboard:initLayer()
+        keyboard:addKeys()
+        assert.are.same({
+            { "=", ",", "-" },
+            { "+", "*", "/" },
+            { ".", "%", ":" },
+            { "⌥", "(", ")", backspace },
+        }, keyboard._built_rows)
+        assert.are.same({ 1, 0.5, 0.5, 1 }, keyboard._built_row_widths[4])
+
+        keyboard.inputbox.input_type = nil
+        keyboard.keyboard_layer = 4
+        keyboard:addKeys()
+        assert.are.equal("[", keyboard._built_rows[1][1])
+        keyboard:initLayer(4)
+        assert.are.equal(4, keyboard.keyboard_layer)
+
+        keyboard.inputbox.input_type = "number"
+        is_touch_device = false
+        keyboard:addKeys()
+        assert.are.equal(10, #keyboard._built_rows[1])
+        keyboard:initLayer(4)
+        assert.are.equal(4, keyboard.keyboard_layer)
     end)
 
     it("requires two intentional spacebar taps for period and space", function()
