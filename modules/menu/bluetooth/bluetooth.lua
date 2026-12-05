@@ -5,9 +5,11 @@ local cached_state
 local request_serial = 0
 local changing = false
 local platform
+local resume_on = false -- the backend powered the radio off for a sleep
+local RESTORE_DELAY = 2 -- seconds awake first: a wake that goes straight back to sleep restores nothing
 
 -- Power backend: bluetooth_adapters/<platform> exposes readState/setPower
--- (+ optional isAvailable/onSuspend, conflict/resolveConflict).
+-- (+ optional isAvailable, conflict/resolveConflict, and onSuspend: true when it powered the radio off).
 local function backend()
     if not platform then
         local Device = require("device")
@@ -134,12 +136,25 @@ function M.toggle(complete)
     return M.setEnabled(not state, complete)
 end
 
+local function restore()
+    resume_on = false
+    logger.info("restoring Bluetooth after sleep")
+    M.setEnabled(true)
+end
+
 function M.onSuspend()
+    require("ui/uimanager"):unschedule(restore)
     local b = backend()
-    if b.onSuspend then b.onSuspend() end
+    -- A sleep that came before the restore ran still owes it.
+    resume_on = b.onSuspend ~= nil and b.onSuspend() == true or resume_on
     request_serial = request_serial + 1
     changing = false
     cached_state = nil
+end
+
+-- The radio a sleep powered off comes back on, and reconnects its paired devices.
+function M.onResume()
+    if resume_on then require("ui/uimanager"):scheduleIn(RESTORE_DELAY, restore) end
 end
 
 return M

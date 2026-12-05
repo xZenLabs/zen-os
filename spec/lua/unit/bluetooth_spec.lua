@@ -297,4 +297,45 @@ describe("Bluetooth state cache", function()
         assert.is_false(Bluetooth.isChanging())
         assert.is_false(Bluetooth.getCachedState())
     end)
+
+    it("turns the radio back on after a sleep that powered it off", function()
+        local Bluetooth = require("modules/menu/bluetooth/bluetooth")
+        local UIManager = package.loaded["ui/uimanager"]
+        local Kobo = package.loaded["modules/menu/bluetooth/kobo_bluetooth"]
+        local timers, requests, powered_off = {}, {}, true
+        UIManager.scheduleIn = function(_self, delay, callback)
+            assert.are.equal(2, delay)
+            timers[#timers + 1] = callback
+        end
+        UIManager.unschedule = function(_self, callback)
+            for index = #timers, 1, -1 do
+                if timers[index] == callback then table.remove(timers, index) end
+            end
+        end
+        Kobo.onSuspend = function() return powered_off end
+        Kobo.setEnabled = function(enabled, done)
+            requests[#requests + 1] = enabled
+            done(true)
+            return true
+        end
+
+        Bluetooth.onResume()
+        assert.are.equal(0, #timers) -- nothing owed
+
+        Bluetooth.onSuspend()
+        Bluetooth.onResume()
+        assert.are.equal(1, #timers)
+        powered_off = false
+        Bluetooth.onSuspend() -- asleep again before the restore ran
+        assert.are.equal(0, #timers)
+        Bluetooth.onResume()
+        timers[1]()
+        assert.are.same({ true }, requests)
+        assert.is_true(Bluetooth.getCachedState())
+
+        timers = {}
+        Bluetooth.onSuspend() -- left on by the backend, or turned off by hand since
+        Bluetooth.onResume()
+        assert.are.equal(0, #timers)
+    end)
 end)

@@ -431,6 +431,7 @@ function ZenUI:init()
 
         local pages_to_show
         local changelog_to_show
+        local skipped_changelog_text -- set when the update spans several changelog versions
         local function show_wrapped()
             _wrapped_checked = true
             local ok, Wrapped = pcall(require, "common/reading_wrapped")
@@ -468,6 +469,9 @@ function ZenUI:init()
                 pages_to_show = pages_mod.build_update_pages(current_ver)
                 changelog_to_show = pages_mod.CHANGELOGS and (
                     pages_mod.CHANGELOGS[current_ver] or pages_mod.CHANGELOGS[stable_ver])
+            end
+            if type(shown_ver) == "string" then
+                skipped_changelog_text = zen_updater.build_skipped_changelog_text(shown_ver, current_ver)
             end
         end
 
@@ -552,9 +556,11 @@ function ZenUI:init()
                     title       = _("ZenOS"),
                     title_icon  = true,
                     subtitle    = T(_("Updated to %1"), "v" .. current_ver),
-                    changelog   = (type(changelog_to_show) == "table" and #changelog_to_show > 0)
+                    changelog   = (not skipped_changelog_text
+                        and type(changelog_to_show) == "table" and #changelog_to_show > 0)
                         and changelog_to_show or nil,
-                    scroll_text = build_update_changelog_scroll_text(changelog_to_show),
+                    scroll_text = skipped_changelog_text
+                        or build_update_changelog_scroll_text(changelog_to_show),
                     on_close    = function()
                         logger.info("closed, pages_to_show=", pages_to_show and #pages_to_show or 0)
                         if pages_to_show and #pages_to_show > 0 then
@@ -962,6 +968,7 @@ function ZenUI:onResume()
     local UIManager = require("ui/uimanager")
     UIManager:unschedule(resume_clock_timer)
     UIManager:scheduleIn(2, resume_clock_timer)
+    require("modules/menu/bluetooth/bluetooth").onResume()
     require("common/hid_keys").rescanSoon()
 end
 

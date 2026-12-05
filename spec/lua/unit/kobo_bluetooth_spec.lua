@@ -129,6 +129,9 @@ describe("Kobo Bluetooth control", function()
         assert.is_true(all_commands:find(
             "/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF org.bluez.Device1.Connect", 1, true
         ) ~= nil)
+        -- Trusted again ahead of the connect, in the same background shell.
+        assert.is_true(all_commands:find("/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF org.freedesktop.DBus.Properties.Set"
+            .. " string:org.bluez.Device1 string:Trusted variant:boolean:true; ", 1, true) ~= nil)
         assert.is_nil(all_commands:find(
             "/org/bluez/hci0/dev_11_22_33_44_55_66 org.bluez.Device1.Connect", 1, true
         ))
@@ -211,7 +214,7 @@ describe("Kobo Bluetooth control", function()
         assert.are.equal("BluetoothStateChanged", events[1].name)
         assert.is_true(events[1].data.state)
 
-        bluetooth.onSuspend()
+        assert.is_true(bluetooth.onSuspend())
         assert.is_false(bluetooth.getState())
         owner = false
         assert.is_true(bluetooth.needsRebootOnExit())
@@ -257,6 +260,39 @@ describe("Kobo Bluetooth control", function()
         assert.is_true(logged("command result operation= mtk-manager-on success= true"))
         assert.is_true(logged("elapsed_ms= 0"))
         assert.is_true(logged("power confirmation failed requested= true observed= false"))
+    end)
+
+    it("powers Bluetooth off for a sleep whoever turned it on", function()
+        owner, powered = true, true -- up since Nickel, before this session
+        assert.is_true(bluetooth.onSuspend())
+        local all_commands = table.concat(commands, "\n")
+        assert.is_true(all_commands:find("variant:boolean:false", 1, true) ~= nil)
+        assert.is_true(all_commands:find("BluedroidManager1.Off", 1, true) ~= nil)
+        assert.is_false(bluetooth.getState())
+
+        local sent = #commands
+        assert.is_false(bluetooth.onSuspend()) -- off already: the wake-up owes nothing
+        assert.are.equal(sent, #commands)
+
+        device.model = "Kobo_io"
+        owner, powered = true, true
+        assert.is_true(bluetooth.onSuspend())
+        assert.is_true(commands[#commands]:find("killall bluetoothd", 1, true) ~= nil)
+
+        local enabled, turned_off = true, 0
+        ZenSpec.replace("pluginloader", { getPluginInstance = function()
+            return { kobo_bluetooth = {
+                isDeviceSupported = function() return true end,
+                isBluetoothEnabled = function() return enabled end,
+                turnBluetoothOff = function()
+                    turned_off = turned_off + 1
+                    enabled = false
+                end,
+            } }
+        end })
+        assert.is_true(bluetooth.onSuspend())
+        assert.is_false(bluetooth.onSuspend())
+        assert.are.equal(1, turned_off)
     end)
 
     it("remembers an initialized MTK Bluetooth service even when its radio is off", function()

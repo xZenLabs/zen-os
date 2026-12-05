@@ -8,7 +8,7 @@ function M.isSupported(Device)
 end
 
 function M.isAvailable() return Kobo.isAvailable() end
-function M.onSuspend() Kobo.onSuspend() end
+function M.onSuspend() return Kobo.onSuspend() end
 
 function M.readState()
     local state = Kobo.getState()

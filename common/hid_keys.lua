@@ -50,6 +50,7 @@ local EVIOCSMASK = 0x40104593 -- _IOW('E', 0x93, struct input_mask), Linux 4.4
 local RESCAN_GAPS = { 2, 3, 7 } -- seconds; a link after power-on can take the whole reconnect window
 local WATCH = 3 -- seconds between looks for a mapped remote, which links by itself whenever it wakes
 local paths, addresses = {}, {} -- open HID nodes, oldest first; path -> address candidates, sysfs device
+local own_nodes, own_keys = {}, {} -- the device's other input nodes, read once; the key codes they have
 local active = {} -- code -> binding; the newest connected device wins a clash
 local key_codes = {}
 local capture, capture_timer, swallow, rescan_timer
@@ -252,6 +253,16 @@ function M._now()
     return time.to_s(time.realtime())
 end
 
+-- An unassigned button must not act as one of the device's own keys: Kobo reads KEY_H as its sleep cover.
+-- Events carry no source: with a remote linked, a code none of the device's nodes has is the remote's.
+-- A keyboard's keys are text, and stay.
+local function drop_foreign(ev)
+    if paths[1] and Device.input.event_map[ev.code] and not own_keys[ev.code]
+            and not (Device.hasKeyboard and Device:hasKeyboard()) then
+        ev.code = 0
+    end
+end
+
 -- Code 0 maps to nothing in event_map, so a neutralised event is dropped.
 local function hook(_input, ev)
     local directions = ev.type == EV_ABS and HAT[ev.code]
@@ -302,7 +313,7 @@ local function hook(_input, ev)
         return
     end
     local binding = active[code]
-    if not binding then return end
+    if not binding then return drop_foreign(ev) end
     local screen = M.screen()
     local key = binding.keys and binding.keys[screen]
     if key then
@@ -310,7 +321,7 @@ local function hook(_input, ev)
         return
     end
     local entry, actions = binding.entries and binding.entries[screen], binding[screen]
-    if not entry and (type(actions) ~= "table" or next(actions) == nil) then return end
+    if not entry and (type(actions) ~= "table" or next(actions) == nil) then return drop_foreign(ev) end
     ev.code = 0
     if value ~= 1 then return end
     UIManager:nextTick(function()
@@ -454,6 +465,11 @@ function M.rescan()
         if sysfs then
             present[path] = true
             if not (addresses[path] and addresses[path].sysfs == sysfs) then M.onInsert(path) end
+        elseif node:find("^event%d+$") and not own_nodes[node] then
+            own_nodes[node] = true
+            for code in (attribute(node, "modalias"):match("k([%u%d,]*)") or ""):gmatch("%x+") do
+                own_keys[tonumber(code, 16)] = true
+            end
         end
     end
     for path in pairs(addresses) do

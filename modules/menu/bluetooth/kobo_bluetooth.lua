@@ -222,9 +222,13 @@ local function reconnect_paired(device_kind, attempted, poll)
         if device.paired and not device.connected and not attempted[device.path] then
             attempted[device.path] = true
             local command = dbus(device_kind, device.path, "org.bluez.Device1.Connect")
+            -- A restarted service reads trust back false, and an untrusted remote cannot relink by itself.
+            if not device.trusted then
+                command = Bluez.actionCommand(destination(device_kind), "trust", device.path) .. "; " .. command
+            end
             logger.info("connect command path=", device.path, "command=", command,
                 "reply=asynchronous-process-output")
-            local ok, reason, code = os.execute(command .. " 2>&1 &")
+            local ok, reason, code = os.execute("(" .. command .. ") 2>&1 &")
             local success = succeeded(ok, code)
             launched = launched + (success and 1 or 0)
             local log = success and logger.info or logger.warn
@@ -683,6 +687,7 @@ function M.setEnabled(enabled, complete)
     return finish()
 end
 
+-- true: the radio was powered off for the sleep, and the wake-up owes it back.
 function M.onSuspend()
     logger.info("suspend cleanup pending=", tostring(pending ~= nil),
         "discovery_active=", tostring(discovery_kind ~= nil), "owned=", tostring(owned))
@@ -693,12 +698,15 @@ function M.onSuspend()
         logger.info("cancelled pending MTK power request; disabling temporary Wi-Fi")
         require("ui/network/manager"):disableWifi(nil, false)
     end
-    if owned then
-        cached_at = nil
+    -- Never on through a sleep, whoever turned it on: Nickel before this session, or kobo.koplugin.
+    cached_at = nil
+    local on = M.getState() == true
+    if on or owned then
         logger.info("suspend cleanup powering Bluetooth off")
-        M.setEnabled(false)
+        on = M.setEnabled(false) and on
     end
     logger.info("suspend cleanup complete owned=", tostring(owned))
+    return on
 end
 
 return M

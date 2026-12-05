@@ -447,6 +447,55 @@ describe("HID button mappings", function()
             "Button 304", "Button 545" }, found)
     end)
 
+    it("drops an unassigned button while a remote is linked, unless the device has that key", function()
+        local device = require("device")
+        ZenSpec.replace("libs/libkoreader-lfs", {
+            attributes = function() return "directory" end,
+            dir = function()
+                local list, index = { "input0", "event0", "event1" }, 0
+                return function()
+                    index = index + 1
+                    return list[index]
+                end
+            end,
+        })
+        ZenSpec.replace("ffi/util", { realpath = function(path)
+            return "/sys/devices/platform/keys/input/" .. path:match("[^/]+$")
+        end })
+        local real_open, reads = io.open, 0
+        local open_stub = stub(io, "open", function(path, ...)
+            local node = path:match("/(event%d)/device/modalias$")
+            if not node then return real_open(path, ...) end
+            reads = reads + 1
+            local alias = node == "event0" and "input:b0019v0000p0000e0000-e0,1,k74,ramlsfw" -- KEY_POWER
+                or "input:b0018v0000p0000e0000-e0,1,3,k14A,ra0,1,mlsfw"
+            return { read = function() return alias end, close = function() end }
+        end)
+        finally(function() open_stub:revert() end)
+        Keys.rescan()
+        Keys.rescan()
+        assert.are.equal(2, reads) -- each of the device's nodes is read once
+        local map = device.input.event_map
+        map[35], map[36], map[116] = "SleepCover", "J", "Power"
+
+        assert.are.equal(35, press(35)) -- no remote linked: only the device can have sent it
+        Keys._connect("/dev/input/event3", "AA:BB:CC:DD:EE:FF", "sysfs")
+        assert.are.equal(0, press(35)) -- KEY_H: Kobo's sleep cover
+        assert.are.equal(0, press(35, 0))
+        assert.are.equal(116, press(116)) -- the device's own power key
+        assert.are.equal(304, press(304)) -- nothing the device would act on
+
+        local binding = Keys.add("AA:BB:CC:DD:EE:FF", 35)
+        Keys.assign("AA:BB:CC:DD:EE:FF", binding, "reader", "actions", { page_jmp = 1 })
+        Keys.save()
+        assert.are.equal(0, press(35)) -- mapped in the reader only: nothing in the library either
+        run_ticks()
+        assert.are.same({}, executed)
+
+        device.hasKeyboard = function() return true end -- a keyboard's keys are text
+        assert.are.equal(36, press(36))
+    end)
+
     it("rescans for reconnected and vanished remotes", function()
         local input, opens, nodes, scheduled = require("device").input, 0, { event2 = "a" }, {}
         input.open = function() opens = opens + 1 end
