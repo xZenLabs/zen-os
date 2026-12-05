@@ -58,5 +58,6 @@ Most patches not made for ZenOS will cause trouble, so remove them. These plugin
 | Reader Menu Redesign | Disable |
 | Shortcuts Toolbar | Disable |
 | Neo QuickSettings | Disable |
+| Kindle HID Passthrough | Choose it or Zen Bluetooth |
 
-ZenOS disables most of these for you on first launch and asks to restart.
+ZenOS disables most of these for you on first launch and asks to restart. With Kindle HID Passthrough installed, it asks which one should handle Bluetooth: choosing Zen Bluetooth uninstalls the passthrough and restarts the Kindle, after which you set up your devices in **Zen Settings > General > Bluetooth**.

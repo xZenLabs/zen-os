@@ -1,8 +1,9 @@
 -- incompatible_plugins_check.lua
 -- Detects incompatible plugins and user patches.
--- Two categories:
+-- Three categories:
 --   MANUAL_BLOCK  -- ZenOS cannot auto-fix these. User is informed and init is halted.
 --   AUTO_DISABLE  -- ZenOS disables plugins/patches and prompts restart.
+--   USER_CHOICE   -- Kindle HID Passthrough: the user keeps it or Bluetooth in ZenOS, asked once.
 
 -- Returns the plugin directory for an already-loaded sentinel module.
 local function get_dir_from_loaded(sentinel)
@@ -204,6 +205,30 @@ local AUTO_DISABLE_PATCHES = {
     "2-statusbar-cycle-presets.lua",
 }
 
+-- Set once the user picks Kindle HID Passthrough over Bluetooth in ZenOS.
+local KEEP_PASSTHROUGH = "zen_keep_kindle_hid_passthrough"
+
+-- Zen Bluetooth runs the passthrough's uninstaller and restarts the Kindle; a failed removal asks again.
+local function offer_bluetooth_choice()
+    local UIManager = require("ui/uimanager")
+    local _ = require("gettext")
+    UIManager:show(require("ui/widget/confirmbox"):new{
+        text = _("Kindle HID Passthrough is installed and conflicts with Bluetooth in ZenOS. Which one should handle your Bluetooth devices?")
+            .. "\n\n" .. _("Zen Bluetooth uninstalls Kindle HID Passthrough and restarts the Kindle. Remotes and controllers will need pairing again."),
+        dismissable = false,
+        ok_text = _("Zen Bluetooth"),
+        cancel_text = _("HID Passthrough"),
+        ok_callback = function()
+            require("modules/menu/bluetooth_adapters/kindle").removeConflict(offer_bluetooth_choice)
+        end,
+        cancel_callback = function()
+            G_reader_settings:saveSetting(KEEP_PASSTHROUGH, true)
+            G_reader_settings:flush()
+            UIManager:broadcastEvent(require("ui/event"):new("Restart"))
+        end,
+    })
+end
+
 local function apply_incompatible_plugins_check()
     local logger = require("common/zen_logger").new("incompatible_plugins_check")
 
@@ -306,13 +331,34 @@ local function apply_incompatible_plugins_check()
         needs_restart = true
     end
 
+    -- Kindle HID Passthrough holds the radio whether or not its daemon or KOReader plugin is
+    -- enabled, and is not ours to disable: any trace of it counts until the user has chosen.
+    local keep_passthrough = G_reader_settings:isTrue(KEEP_PASSTHROUGH)
+    local choose_bluetooth = false
+    if require("modules/menu/bluetooth_adapters/kindle_hid").passthrough() then
+        incompatibility_detected = true
+        choose_bluetooth = not keep_passthrough
+        logger.dbg("Compatibility state", "Kindle HID Passthrough", "| kept=" .. tostring(keep_passthrough))
+    elseif keep_passthrough then
+        G_reader_settings:delSetting(KEEP_PASSTHROUGH) -- gone: a later install asks again
+    end
+
     if incompatibility_detected then
         logger.warn("Incompatible plugins or patches detected")
     else
         logger.info("No incompatible plugins or patches detected")
     end
 
-    if not needs_restart then return false end
+    if not needs_restart then
+        -- Asked only once nothing else waits on a restart; init halts until the choice restarts.
+        if choose_bluetooth then
+            require("ui/uimanager"):scheduleIn(0.5, function()
+                pcall(function() require("common/i18n").install() end) -- main.lua skips it on a halt
+                offer_bluetooth_choice()
+            end)
+        end
+        return choose_bluetooth
+    end
 
     G_reader_settings:saveSetting("plugins_disabled", disabled_list)
     G_reader_settings:flush()

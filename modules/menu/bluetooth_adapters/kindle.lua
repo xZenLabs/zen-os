@@ -102,26 +102,38 @@ end
 M.conflict = Hid.passthrough
 M.isAvailable = Hid.passthrough -- btfd may be down with it: the Bluetooth entries stay, to reach the offer
 
--- Offers its uninstaller and the restart that brings the stock stack back. proceed: runs on "Not now".
-function M.resolveConflict(proceed)
-    local ConfirmBox = require("ui/widget/confirmbox")
+-- Runs its uninstaller, then the restart that brings the stock stack back. failed: runs once
+-- the failure notice is dismissed.
+function M.removeConflict(failed)
     local InfoMessage = require("ui/widget/infomessage")
-    UIManager:show(ConfirmBox:new{
+    local notice = InfoMessage:new{ text = _("Uninstalling…") }
+    UIManager:show(notice)
+    UIManager:tickAfterNext(function() -- the notice paints before the uninstaller blocks
+        local ok = Hid.removePassthrough()
+        UIManager:close(notice)
+        if not ok then
+            return UIManager:show(InfoMessage:new{
+                text = _("Could not uninstall Kindle HID Passthrough. Remove it with its own installer, then restart the Kindle."),
+                dismiss_callback = failed,
+            })
+        end
+        UIManager:show(require("ui/widget/confirmbox"):new{
+            text = _("Kindle HID Passthrough was uninstalled. After the restart, set up your Bluetooth devices in Zen Settings > General > Bluetooth."),
+            dismissable = false,
+            no_ok_button = true,
+            cancel_text = _("Restart Kindle"),
+            cancel_callback = Hid.reboot,
+        })
+    end)
+end
+
+-- Offers the removal. proceed: runs on "Not now".
+function M.resolveConflict(proceed)
+    UIManager:show(require("ui/widget/confirmbox"):new{
         text = _("Kindle HID Passthrough is installed and conflicts with Bluetooth in ZenOS. Uninstall it and restart the Kindle? Remotes and controllers will need pairing again."),
         ok_text = _("Uninstall and restart"),
         cancel_text = _("Not now"),
-        ok_callback = function()
-            local notice = InfoMessage:new{ text = _("Uninstalling…") }
-            UIManager:show(notice)
-            UIManager:tickAfterNext(function() -- the notice paints before the uninstaller blocks
-                local ok = Hid.removePassthrough()
-                UIManager:close(notice)
-                if ok then return Hid.reboot() end
-                UIManager:show(InfoMessage:new{
-                    text = _("Could not uninstall Kindle HID Passthrough. Remove it with its own installer, then restart the Kindle."),
-                })
-            end)
-        end,
+        ok_callback = function() M.removeConflict() end,
         cancel_callback = proceed,
     })
 end

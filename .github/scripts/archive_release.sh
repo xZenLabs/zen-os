@@ -32,6 +32,16 @@ sums_json() {
     jq -Rn '[inputs | capture("^(?<sha256>[0-9a-f]{64})  (?<name>.+)$")]' "$1"
 }
 
+# ia only retries S3 503s; --checksum makes a rerun skip what already landed.
+ia_upload() {
+    local n=1
+    until ia upload "$@" --retries 10 --checksum --verify --no-derive; do
+        (( n++ < 3 )) || return 1
+        echo "::warning::ia upload failed; retrying ($n/3)"
+        sleep 60
+    done
+}
+
 upload() { # <id> <dir> <key:value>...
     local id=$1 dir=$2 m f
     shift 2
@@ -43,8 +53,8 @@ upload() { # <id> <dir> <key:value>...
     local meta=(--metadata="mediatype:software" --metadata="collection:$COLLECTION") payload=()
     for m in "$@"; do meta+=(--metadata="$m"); done
     for f in "$dir"/*; do [[ ${f##*/} == SHA256SUMS ]] || payload+=("$f"); done
-    ia upload "$id" "${payload[@]}" "${meta[@]}" --retries 10 --checksum --verify --no-derive
-    ia upload "$id" "$dir/SHA256SUMS" --retries 10 --checksum --verify --no-derive
+    ia_upload "$id" "${payload[@]}" "${meta[@]}"
+    ia_upload "$id" "$dir/SHA256SUMS"
 }
 
 ZEN_ID="$PREFIX-release-$TAG"
