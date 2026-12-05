@@ -196,6 +196,9 @@ describe("frontlight bar", function()
         bar:handleEvent(gesture("pan", 203, 300, "east"))
         assert.are.equal(18, powerd.intensity)
         assert.are.equal(0, powerd.broadcasts)
+        DeviceListener:onShowIntensity() -- re-show mid-drag must not arm the timeout
+        assert.is_nil(timers[bar.close])
+        assert.are.equal(0, powerd.broadcasts)
 
         local release = gesture("pan_release", 203, 300)
         bar:handleEvent(release)

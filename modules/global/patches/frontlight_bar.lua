@@ -198,7 +198,7 @@ local function show(mode)
         shown = bar
         UIManager:show(bar)
     end
-    bar:restartTimer()
+    if not bar.slider._dragging then bar:restartTimer() end -- drag end restarts it
 end
 
 local M = {}
