@@ -68,7 +68,11 @@ describe("incompatible plugin and patch check", function()
         "ui/widget/confirmbox",
         "ui/widget/infomessage",
         "ui/event",
+        "common/i18n",
+        "modules/menu/bluetooth_adapters/kindle",
+        "modules/menu/bluetooth_adapters/kindle_hid",
     }
+    local passthrough
 
     before_each(function()
         original_modules = {}
@@ -116,8 +120,10 @@ describe("incompatible plugin and patch check", function()
             saveSetting = function(self, key, value)
                 self.saves = self.saves + 1
                 self.saved_key = key
-                self.disabled = value
+                if key == "plugins_disabled" then self.disabled = value else self[key] = value end
             end,
+            isTrue = function(self, key) return self[key] == true end,
+            delSetting = function(self, key) self[key] = nil end,
             flush = function(self) self.flushes = self.flushes + 1 end,
         }
         _G.G_reader_settings = settings
@@ -154,6 +160,10 @@ describe("incompatible plugin and patch check", function()
             broadcastEvent = function() end,
         }
         ZenSpec.replace("ui/uimanager", UIManager)
+        passthrough = false
+        ZenSpec.replace("modules/menu/bluetooth_adapters/kindle_hid", {
+            passthrough = function() return passthrough end,
+        })
         ZenSpec.unload("modules/filebrowser/patches/incompatible_plugins_check")
     end)
 
@@ -407,5 +417,66 @@ describe("incompatible plugin and patch check", function()
         os.remove(config_path)
         lfs.rmdir(zen_dir)
         assert(ok, err)
+    end)
+
+    describe("Kindle HID Passthrough", function()
+        local function check()
+            ZenSpec.unload("modules/filebrowser/patches/incompatible_plugins_check")
+            return require("modules/filebrowser/patches/incompatible_plugins_check")()
+        end
+
+        before_each(function()
+            passthrough = true -- any trace of it, enabled or not
+            ZenSpec.replace("userpatch", { execution_status = {} })
+        end)
+
+        it("halts startup on a choice between it and Zen Bluetooth", function()
+            local events, removals, catalogs = {}, {}, 0
+            ZenSpec.replace("common/i18n", { install = function() catalogs = catalogs + 1 end })
+            UIManager.broadcastEvent = function(_self, event) events[#events + 1] = event.name end
+            ZenSpec.replace("modules/menu/bluetooth_adapters/kindle", {
+                removeConflict = function(failed) removals[#removals + 1] = failed end,
+            })
+
+            assert.is_true(check())
+            assert.are.equal("Incompatible plugins or patches detected", logs.warn[1][1])
+            assert.are.equal(0, settings.flushes)
+            UIManager.scheduled[1].callback()
+            local offer = UIManager.shown[1]
+            assert.are.equal(1, catalogs) -- translated, though ZenOS itself stays unloaded
+            assert.are.same({ "Zen Bluetooth", "HID Passthrough", false },
+                { offer.ok_text, offer.cancel_text, offer.dismissable })
+
+            offer.ok_callback() -- its uninstall flow; a failed removal asks again
+            removals[1]()
+            assert.are.equal(offer.text, UIManager.shown[2].text)
+            assert.are.same({}, events)
+
+            offer.cancel_callback()
+            assert.is_true(settings.zen_keep_kindle_hid_passthrough)
+            assert.are.same({ 1, "Restart" }, { settings.flushes, events[1] })
+        end)
+
+        it("waits for the plugins it disables to restart first", function()
+            package.loaded["sui_core"] = { loaded = true }
+            assert.is_true(check())
+            UIManager.scheduled[1].callback()
+            assert.are.equal("Incompatible plugins and patches have been disabled:\nSimple UI",
+                UIManager.shown[1].text)
+            assert.are.equal(1, #UIManager.scheduled)
+        end)
+
+        it("stays kept until it is gone, then asks again", function()
+            settings.zen_keep_kindle_hid_passthrough = true
+            assert.is_false(check())
+            assert.are.same({}, UIManager.scheduled)
+            assert.is_true(settings.zen_keep_kindle_hid_passthrough)
+
+            passthrough = false
+            assert.is_false(check())
+            assert.is_nil(settings.zen_keep_kindle_hid_passthrough)
+            passthrough = true
+            assert.is_true(check())
+        end)
     end)
 end)

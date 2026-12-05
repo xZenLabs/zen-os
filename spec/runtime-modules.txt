@@ -206,6 +206,7 @@ modules/global/global.lua|integration
 modules/global/patches/brightness_schedule.lua|integration
 modules/global/patches/cloud_storage_home.lua|integration
 modules/global/patches/connection_alerts.lua|unit
+modules/global/patches/frontlight_bar.lua|unit
 modules/global/patches/incognito_mode.lua|integration
 modules/global/patches/kindle_autosuspend_resume.lua|unit
 modules/global/patches/kindle_battery_capacity.lua|unit

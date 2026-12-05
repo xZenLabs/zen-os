@@ -58,5 +58,6 @@ Most patches not made for ZenOS will cause trouble, so remove them. These plugin
 | Reader Menu Redesign | Disable |
 | Shortcuts Toolbar | Disable |
 | Neo QuickSettings | Disable |
+| Kindle HID Passthrough | Choose it or Zen Bluetooth (11th generation Kindles and newer) |
 
-ZenOS disables most of these for you on first launch and asks to restart.
+ZenOS disables most of these for you on first launch and asks to restart. With Kindle HID Passthrough installed on an 11th generation or newer Kindle (Paperwhite 5 and later), it asks which one should handle Bluetooth: choosing Zen Bluetooth uninstalls the passthrough and restarts the Kindle, after which you set up your devices in **Zen Settings > General > Bluetooth**. Older Kindles are never asked: ZenOS cannot pair remotes there. Wherever the passthrough stays installed, it manages your devices and their buttons, and button mapping in ZenOS is off.

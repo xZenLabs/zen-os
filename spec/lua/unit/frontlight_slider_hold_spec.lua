@@ -1,4 +1,5 @@
 describe("frontlight slider", function()
+    local setFrontlightIntensity = require("common/utils").setFrontlightIntensity
     local dirty_calls
     local replaced_modules = {
         "ffi/blitbuffer",
@@ -97,6 +98,7 @@ describe("frontlight slider", function()
         ZenSpec.replace("common/ui/zen_slider", slider_class)
         ZenSpec.replace("common/utils", {
             resolveIcon = function(_dir, name) return "/icons/zen/selected/" .. name .. ".svg" end,
+            setFrontlightIntensity = setFrontlightIntensity,
             withoutFrontlightBroadcast = function(powerd, fn)
                 local state_changed = rawget(powerd, "stateChanged")
                 powerd.stateChanged = function() end

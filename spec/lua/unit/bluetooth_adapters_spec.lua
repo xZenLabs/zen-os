@@ -432,9 +432,15 @@ describe("Bluetooth device adapters", function()
         assert.is_true(shown[2].closed) -- the "Uninstalling…" notice
         assert.is_truthy(shown[3].text:find("Could not uninstall", 1, true))
         assert.are.same({ 1, 0 }, { removed, rebooted })
+        local again = function() end
+        Kindle.removeConflict(again) -- the startup offer comes back once the failure is dismissed
+        assert.are.equal(again, shown[5].dismiss_callback)
         gone = true
         shown[1].ok_callback()
-        assert.are.same({ 2, 1, 4 }, { removed, rebooted, #shown })
+        assert.is_truthy(shown[7].text:find("General > Bluetooth", 1, true)) -- where devices get set up after it
+        assert.are.same({ 3, 0, false }, { removed, rebooted, shown[7].dismissable })
+        shown[7].cancel_callback()
+        assert.are.same({ 1, 7 }, { rebooted, #shown })
     end)
 
     it("confirms a Kindle HID connect from its input node and fails unconfirmed", function()

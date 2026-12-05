@@ -67,8 +67,20 @@ local function store()
     return cfg.hid_keys
 end
 
+-- Kindle HID Passthrough maps its devices' buttons itself: with it installed, no node is opened or
+-- read here. Checked once: it comes and goes with a restart.
+local passthrough
+local function managed_elsewhere()
+    if passthrough == nil then
+        passthrough = Device.isKindle and Device:isKindle()
+            and require("modules/menu/bluetooth_adapters/kindle_hid").passthroughInstalled() or false
+    end
+    return passthrough
+end
+
 function M.supported()
     return Device.input ~= nil and type(Device.input.registerEventAdjustHook) == "function"
+        and not managed_elsewhere()
 end
 
 function M.screen()
@@ -81,6 +93,7 @@ end
 local function evdev()
     local input = Device.input
     return input ~= nil and type(input.open) == "function" and not (input.input and input.input.is_ffi)
+        and not managed_elsewhere()
 end
 
 function M.refresh()

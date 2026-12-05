@@ -12,6 +12,7 @@
 --       on_change  = function(v) ... end,
 --       on_drag_start = function() ... end,
 --       on_drag_end   = function() ... end,
+--       grab_anywhere = true,  -- taps and drags need not start near the knob
 --   }
 --
 -- API:
@@ -159,8 +160,9 @@ end
 
 --- Refresh live drag repaints. DU can't render accent shades. Never dither: on Kaleido it
 --- promotes to GLRC16 with a FULL update, flashing the whole region black.
-function ZenSlider.refreshDrag(region, colored)
-    UIManager:setDirty(nil, colored and "ui" or "fast", region)
+--- Pass `widget` to have it repainted too (cheap for small standalone widgets).
+function ZenSlider.refreshDrag(region, colored, widget)
+    UIManager:setDirty(widget, colored and "ui" or "fast", region)
 end
 
 --- Returns true if pos (Geom point) is inside the slider widget area.
@@ -252,7 +254,7 @@ end
 -- beginning of a drag and should not trigger a navigation jump.
 function ZenSlider:handleTap(ges)
     if not self.dimen or not ges.pos:intersectWith(self.dimen) then return false end
-    if self:_isNearKnob(ges.pos.x) then return false end
+    if not self.grab_anywhere and self:_isNearKnob(ges.pos.x) then return false end
     self:applyPosition(ges.pos.x)
     return true
 end
@@ -272,7 +274,7 @@ function ZenSlider:handlePan(ges)
     if not (self.dimen and ges.pos:intersectWith(self.dimen)) then return false end
     local dir = ges.direction
     if dir == "north" or dir == "south" then return false end
-    if not self:_isNearKnob(ges.pos.x) then return false end
+    if not (self.grab_anywhere or self:_isNearKnob(ges.pos.x)) then return false end
     if self.on_drag_start then self.on_drag_start() end
     self._dragging = true
     self.hide_knob = true
@@ -312,7 +314,7 @@ function ZenSlider:handleSwipe(ges, show_parent, dirty_dimen)
     if not isHorizontalish(ges.direction) then return false end
     if not self._dragging then
         if not (self.dimen and ges.pos:intersectWith(self.dimen)) then return false end
-        if not self:_isNearKnob(ges.pos.x) then return false end
+        if not (self.grab_anywhere or self:_isNearKnob(ges.pos.x)) then return false end
     end
     local was_dragging = self._dragging
     if not was_dragging and self.on_drag_start then self.on_drag_start() end

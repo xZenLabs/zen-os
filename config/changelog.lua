@@ -481,4 +481,8 @@ return {
         "Fix: page arrows sat too high in the book strip controls",
         "Fix: crash on Kindle when a Wi-Fi scan ran right after waking the device",
     },
+    ["4.4.1"] = {
+        "Kindle: choose between Kindle HID Passthrough and Zen Bluetooth on startup when the passthrough is installed",
+        "Brightness and warmth gestures show a slider at the top that you can tap or drag",
+    }
 }
