@@ -77,8 +77,8 @@ describe("Kobo Bluetooth control", function()
             commands[#commands + 1] = command
             if command:find("BluedroidManager1.On", 1, true)
                     or command:find("bluetoothd", 1, true) then owner = true end
-            if command:find("variant:boolean:true", 1, true) then powered = true end
-            if command:find("variant:boolean:false", 1, true) then powered = false end
+            if command:find("Powered variant:boolean:true", 1, true) then powered = true end
+            if command:find("Powered variant:boolean:false", 1, true) then powered = false end
             return 0
         end)
         ZenSpec.unload("modules/menu/bluetooth/kobo_bluetooth")
@@ -118,7 +118,6 @@ describe("Kobo Bluetooth control", function()
         scheduled[1].callback()
         assert.are.equal(1, prevented)
         assert.are.equal(0, allowed)
-        assert.is_true(table.concat(commands, "\n"):find("Adapter1.StartDiscovery", 1, true) ~= nil)
         assert.is_nil(table.concat(commands, "\n"):find("org.bluez.Device1.Connect", 1, true))
 
         managed_objects = discovered_devices
@@ -126,9 +125,9 @@ describe("Kobo Bluetooth control", function()
         scheduled[2].callback()
 
         local all_commands = table.concat(commands, "\n")
-        assert.is_true(all_commands:find(
-            "/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF org.bluez.Device1.Connect", 1, true
-        ) ~= nil)
+        -- The request waits longer than the stack's own attempt takes.
+        assert.is_true(all_commands:find("--reply-timeout=25000 --dest=com.kobo.mtk.bluedroid"
+            .. " /org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF org.bluez.Device1.Connect", 1, true) ~= nil)
         -- Trusted again ahead of the connect, in the same background shell.
         assert.is_true(all_commands:find("/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF org.freedesktop.DBus.Properties.Set"
             .. " string:org.bluez.Device1 string:Trusted variant:boolean:true; ", 1, true) ~= nil)
@@ -139,10 +138,42 @@ describe("Kobo Bluetooth control", function()
             "/org/bluez/hci0/dev_77_88_99_AA_BB_CC org.bluez.Device1.Connect", 1, true
         ))
 
-        for _i = 3, 10 do scheduled[_i].callback() end
+        -- The scan waits for the connect: one made while it runs tends to time out.
+        scheduled[3].callback()
+        assert.is_nil(table.concat(commands, "\n"):find("Adapter1.StartDiscovery", 1, true))
+        scheduled[4].callback()
+        assert.is_true(commands[#commands]:find("Adapter1.StartDiscovery", 1, true) ~= nil)
+        for _i = 5, 10 do scheduled[_i].callback() end
         assert.is_true(table.concat(commands, "\n"):find("Adapter1.StopDiscovery", 1, true) ~= nil)
         assert.are.equal(1, allowed)
         assert.is_true(bluetooth.getState())
+    end)
+
+    it("runs an MTK connect in the background, long enough for a passkey to be typed", function()
+        assert.is_true(bluetooth.pairsOnConnect())
+        local output
+        open_stub:revert()
+        open_stub = stub(io, "open", function(path)
+            if path:find("com.kobo.mtk.bluedroid.service", 1, true) then return { close = function() end } end
+            if path == "/tmp/zenos-bluetooth-action" and output then
+                return { read = function() return output end, close = function() end }
+            end
+        end)
+        local remove_stub = stub(os, "remove")
+        local finished = bluetooth.startAction("connect", { path = "/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF" })
+        local command = commands[#commands]
+        assert.is_true(command:find("--reply-timeout=45000 --dest=com.kobo.mtk.bluedroid"
+            .. " /org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF org.bluez.Device1.Connect > ", 1, true) ~= nil)
+        assert.are.equal("&", command:sub(-1))
+        assert.is_nil(finished()) -- still running
+        output = "method return sender=:1.2 -> dest=:1.3 reply_serial=2\n"
+        assert.is_true(finished())
+        output = "Error org.bluez.Error.Failed: connection timeout\n"
+        assert.are.same({ false, "Bluetooth connect failed." }, { finished() })
+        assert.is_nil(bluetooth.startAction("connect", { path = "/etc/passwd" })) -- not a device's path
+        remove_stub:revert()
+        device.model = "Kobo_io"
+        assert.is_false(bluetooth.pairsOnConnect())
     end)
 
     it("lists and manages BlueZ devices without trusting a supplied path", function()
@@ -192,6 +223,55 @@ describe("Kobo Bluetooth control", function()
         bluetooth.startScan(function(ok) results[#results + 1] = ok end)
         scheduled[2].callback()
         assert.are.same({ false, true }, results)
+
+        -- Ended early for a pairing or a connect, a scan counts as run; with none, nothing happens.
+        bluetooth.finishScan()
+        assert.are.same({ false, true }, results)
+        bluetooth.startScan(function(ok) results[#results + 1] = ok end)
+        bluetooth.finishScan()
+        assert.are.same({ false, true, true }, results)
+        assert.is_true(commands[#commands]:find("Adapter1.StopDiscovery", 1, true) ~= nil)
+    end)
+
+    it("reads a bonded MTK device's transport and name from the stack's store, and claims none otherwise", function()
+        open_stub:revert()
+        open_stub = stub(io, "open", function(path)
+            if path == "/data/misc/bluedroid/bt_config.conf" then
+                return {
+                    read = function()
+                        return "[Adapter]\nName = Kobo\n\n[aa:bb:cc:dd:ee:ff]\nName = Pad\nDevClass = 1288\n"
+                            .. "DevType = 2\n\n[11:22:33:44:55:66]\nDevType = 1\n"
+                    end,
+                    close = function() end,
+                }
+            end
+            if path:find("com.kobo.mtk.bluedroid.service", 1, true) then return { close = function() end } end
+        end)
+        managed_objects = [[
+ object path "/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF"
+  string "Address"
+   variant string "AA:BB:CC:DD:EE:FF"
+  string "Class"
+   variant uint32 1288
+ object path "/org/bluez/hci0/dev_11_22_33_44_55_66"
+  string "Address"
+   variant string "11:22:33:44:55:66"
+  string "Class"
+   variant uint32 1288
+ object path "/org/bluez/hci0/dev_77_88_99_AA_BB_CC"
+  string "Address"
+   variant string "77:88:99:AA:BB:CC"
+  string "Class"
+   variant uint32 1288
+]]
+        local devices = bluetooth.getDeviceList()
+        assert.is_true(devices[1].le)
+        assert.is_false(devices[2].le)
+        assert.is_nil(devices[3].le) -- never bonded: its class says nothing here
+        assert.is_true(devices[3].hid)
+        -- and the name a device paired afresh reads back without
+        assert.are.same({ "Pad", "11:22:33:44:55:66", "77:88:99:AA:BB:CC" },
+            { devices[1].name, devices[2].name, devices[3].name })
     end)
 
     it("powers MTK Bluetooth after waking Wi-Fi, then restores Wi-Fi and suspends safely", function()
@@ -206,7 +286,9 @@ describe("Kobo Bluetooth control", function()
 
         scheduled[1].callback()
         assert.is_true(commands[1]:find("BluedroidManager1.On", 1, true) ~= nil)
-        assert.is_true(commands[2]:find("variant:boolean:true", 1, true) ~= nil)
+        assert.is_true(commands[2]:find("Powered variant:boolean:true", 1, true) ~= nil)
+        -- fresh from power-on the adapter takes no incoming link: setting this makes it connectable
+        assert.is_true(commands[3]:find("Discoverable variant:boolean:false", 1, true) ~= nil)
         assert.is_true(bluetooth.getState())
         assert.is_true(bluetooth.needsRebootOnExit())
         assert.are.equal(1, wifi_disabled)
@@ -220,7 +302,45 @@ describe("Kobo Bluetooth control", function()
         assert.is_true(bluetooth.needsRebootOnExit())
         assert.are.equal(1, allowed)
         assert.is_false(events[2].data.state)
-        assert.is_true(table.concat(commands, "\n"):find("Adapter1.StopDiscovery", 1, true) ~= nil)
+        assert.is_nil(table.concat(commands, "\n"):find("Discovery", 1, true)) -- the scan had yet to start
+    end)
+
+    it("waits for the Wi-Fi KOReader is restoring after a wake-up, and leaves it on", function()
+        local NetworkMgr, wifi_on = require("ui/network/manager"), false
+        NetworkMgr.isWifiOn = function() return wifi_on end
+        NetworkMgr.pending_connectivity_check = true
+        assert.is_true(bluetooth.setEnabled(true))
+        scheduled[1].callback()
+        assert.are.equal(0, #commands) -- still coming up
+        wifi_on = true
+        scheduled[2].callback()
+        assert.is_true(commands[1]:find("BluedroidManager1.On", 1, true) ~= nil)
+        assert.is_true(bluetooth.getState())
+        assert.are.same({ 0, 0 }, { wifi_restored, wifi_disabled })
+
+        -- Its association goes first: no connect and no scan until it settles, or 15 s are up.
+        managed_objects = ' object path "/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF"\n  string "Paired"\n'
+            .. '   variant boolean true\n  string "Connected"\n   variant boolean false\n'
+        for _i = 1, 14 do scheduled[#scheduled].callback() end
+        assert.is_nil(table.concat(commands, "\n"):find("Device1.Connect", 1, true))
+        scheduled[#scheduled].callback()
+        assert.is_true(commands[#commands]:find("Device1.Connect", 1, true) ~= nil)
+
+        -- A sleep that cuts the wait short still owes the radio to the next wake-up.
+        powered, wifi_on = false, false
+        ZenSpec.unload("modules/menu/bluetooth/kobo_bluetooth")
+        bluetooth = require("modules/menu/bluetooth/kobo_bluetooth")
+        assert.is_true(bluetooth.setEnabled(true))
+        assert.is_true(bluetooth.onSuspend())
+        assert.is_false(bluetooth.getState())
+
+        -- A restore that gave up: Bluetooth comes on regardless.
+        local sent = #commands
+        assert.is_true(bluetooth.setEnabled(true))
+        NetworkMgr.pending_connectivity_check = false
+        scheduled[#scheduled].callback()
+        assert.is_true(commands[sent + 1]:find("BluedroidManager1.On", 1, true) ~= nil)
+        assert.are.same({ 0, 1 }, { wifi_restored, wifi_disabled }) -- the one from the sleep
     end)
 
     it("logs why the power state is unreadable, each command's duration and a failed confirmation", function()
@@ -273,6 +393,19 @@ describe("Kobo Bluetooth control", function()
         local sent = #commands
         assert.is_false(bluetooth.onSuspend()) -- off already: the wake-up owes nothing
         assert.are.equal(sent, #commands)
+
+        -- The service can die switching off: the radio was on, and is still owed.
+        owner, powered = true, true
+        execute_stub:revert()
+        execute_stub = stub(os, "execute", function(command)
+            commands[#commands + 1] = command
+            if command:find("BluedroidManager1.Off", 1, true) then
+                owner, powered = false, false
+                return 256
+            end
+            return 0
+        end)
+        assert.is_true(bluetooth.onSuspend())
 
         device.model = "Kobo_io"
         owner, powered = true, true
@@ -390,8 +523,8 @@ describe("Kobo Bluetooth control", function()
                 return chip_powered and not fail_attach and 0 or 1
             end
             if command:find("setsid /libexec/bluetooth/bluetoothd", 1, true) then owner = true end
-            if command:find("variant:boolean:true", 1, true) then powered = true end
-            if command:find("variant:boolean:false", 1, true) then powered = false end
+            if command:find("Powered variant:boolean:true", 1, true) then powered = true end
+            if command:find("Powered variant:boolean:false", 1, true) then powered = false end
             return 0
         end)
 

@@ -121,14 +121,15 @@ function M.setEnabled(enabled, complete)
 end
 
 function M.toggle(complete)
+    local b = backend()
+    -- Something else holds the radio, whatever state the stock stack reports: the backend says what,
+    -- and offers the way out.
+    if b.conflict and b.conflict() then
+        b.resolveConflict()
+        return false
+    end
     local state = M.getState()
     if state == nil then
-        local b = backend()
-        -- Something else holds the radio: the backend says what, and offers the way out.
-        if b.conflict and b.conflict() then
-            b.resolveConflict()
-            return false
-        end
         logger.warn("toggle refused: power state unavailable")
         if complete then complete(false, "Bluetooth is unavailable.") end
         return false

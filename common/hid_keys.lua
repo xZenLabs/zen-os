@@ -37,7 +37,7 @@ for _k, presets in pairs(M.COMMON) do
     presets[#presets + 1] = { "night_mode", true, _("Toggle night mode") }
     presets[#presets + 1] = { "full_refresh", true, _("Full screen refresh") }
 end
-local EV_KEY, EV_ABS = 1, 3
+local EV_SYN, EV_KEY, EV_ABS, EV_MSC, MSC_SCAN = 0, 1, 3, 4, 4
 -- A d-pad is a hat: an axis at -1, 0 or 1. Each direction reads as the kernel's BTN_DPAD_* key.
 local HAT = { [16] = { [-1] = 546, [1] = 547 }, [17] = { [-1] = 544, [1] = 545 } } -- ABS_HAT0X, ABS_HAT0Y
 local HAT_FLICKER = 0.1 -- seconds; a Switch Pro's held direction drops to rest and back many times a second
@@ -51,12 +51,14 @@ local RESCAN_GAPS = { 2, 3, 7 } -- seconds; a link after power-on can take the w
 local WATCH = 3 -- seconds between looks for a mapped remote, which links by itself whenever it wakes
 local paths, addresses = {}, {} -- open HID nodes, oldest first; path -> address candidates, sysfs device
 local own_nodes, own_keys = {}, {} -- the device's other input nodes, read once; the key codes they have
+local scanned, remote_down = false, {} -- a scan code leads this report; the device's codes a remote holds down
 local active = {} -- code -> binding; the newest connected device wins a clash
 local key_codes = {}
 local capture, capture_timer, swallow, rescan_timer
 local android = Device.isAndroid and Device:isAndroid()
 local held = {} -- Android: codes down
 local key_mask -- struct input_mask per bitmap, all kept referenced for the ioctl
+local WORD_BITS = require("ffi").abi("64bit") and 64 or 32 -- sysfs prints a bitmap in the reader's longs
 
 local function config()
     local Manager = require("config/manager")
@@ -254,11 +256,9 @@ function M._now()
 end
 
 -- An unassigned button must not act as one of the device's own keys: Kobo reads KEY_H as its sleep cover.
--- Events carry no source: with a remote linked, a code none of the device's nodes has is the remote's.
 -- A keyboard's keys are text, and stay.
 local function drop_foreign(ev)
-    if paths[1] and Device.input.event_map[ev.code] and not own_keys[ev.code]
-            and not (Device.hasKeyboard and Device:hasKeyboard()) then
+    if paths[1] and Device.input.event_map[ev.code] and not (Device.hasKeyboard and Device:hasKeyboard()) then
         ev.code = 0
     end
 end
@@ -288,8 +288,18 @@ local function hook(_input, ev)
         ev.type, ev.code, ev.value = EV_KEY, hat.down and not hat.quiet and hat.key or 0, key and 1 or 0
         if not key then hat.down, hat.at = false, at end
     end
-    if ev.type ~= EV_KEY or ignored(ev.code) then return end
+    if ev.type ~= EV_KEY then
+        -- Events carry no source, a report comes whole: HID leads each press and release with a scan code.
+        scanned = ev.type == EV_MSC and ev.code == MSC_SCAN or ev.type ~= EV_SYN and scanned
+        return
+    end
+    if ignored(ev.code) then return end
     local code, value = ev.code, ev.value
+    if own_keys[code] then -- with no scan code it is the device's own key, whatever a remote maps that code to
+        local remote = scanned or value == 2 and remote_down[code]
+        remote_down[code] = remote and value ~= 0 or nil
+        if not remote then return end
+    end
     if android then -- a held key repeats as fresh presses there: ours act on the first only
         if value == 1 and held[code] then value = 2 end
         held[code] = value ~= 0 or nil
@@ -403,7 +413,7 @@ function M._keysOnly(fd)
             return { ffi.new("struct { uint32_t type, codes_size; uint64_t codes_ptr; }[1]",
                 { { type, ffi.sizeof(codes), ffi.cast("uintptr_t", codes) } }), codes }
         end
-        key_mask = { mask(EV_ABS, 0x30000, 0), mask(0, 0xB) } -- the two hat axes; EV_SYN, EV_KEY, EV_ABS
+        key_mask = { mask(EV_ABS, 0x30000, 0), mask(0, 0x1B) } -- the two hat axes; EV_SYN, EV_KEY, EV_ABS, EV_MSC
     end
     for _i, entry in ipairs(key_mask) do
         if ffi.C.ioctl(fd, EVIOCSMASK, entry[1]) ~= 0 then return false end
@@ -467,8 +477,19 @@ function M.rescan()
             if not (addresses[path] and addresses[path].sysfs == sysfs) then M.onInsert(path) end
         elseif node:find("^event%d+$") and not own_nodes[node] then
             own_nodes[node] = true
-            for code in (attribute(node, "modalias"):match("k([%u%d,]*)") or ""):gmatch("%x+") do
-                own_keys[tonumber(code, 16)] = true
+            -- Its key bitmap: hex words of the reader's long, the highest first. The modalias would
+            -- not do: it leaves out every key below KEY_MUTE, and Kobo's sleep cover is KEY_H.
+            local bit, words = require("bit"), {}
+            for word in attribute(node, "capabilities/key"):gmatch("%x+") do table.insert(words, 1, word) end
+            for index, word in ipairs(words) do
+                for place = 0, #word - 1 do
+                    local digit = tonumber(word:sub(-place - 1, -place - 1), 16)
+                    for flag = 0, 3 do
+                        if bit.band(digit, bit.lshift(1, flag)) ~= 0 then
+                            own_keys[(index - 1) * WORD_BITS + place * 4 + flag] = true
+                        end
+                    end
+                end
             end
         end
     end

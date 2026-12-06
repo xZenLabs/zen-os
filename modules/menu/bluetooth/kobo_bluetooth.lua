@@ -21,6 +21,12 @@ local cached_state, cached_at
 local last_state_log
 local last_availability_log
 local last_plugin_source
+local DISCOVERY_AFTER = 4 -- reconnect polls: a connect made while a scan runs tends to time out, even to a device that is on
+local CONNECT_REPLY = 25000 -- ms, in the background: MTK gives a connect some 15 s, and the request must outlast it
+local WIFI_WAIT = 15 -- seconds for the Wi-Fi KOReader is restoring to come up
+local MTK_BONDS = "/data/misc/bluedroid/bt_config.conf"
+local ACTION_REPLY = 45000 -- ms: a connect that pairs gives a passkey 30 s to be typed
+local ACTION_OUTPUT = "/tmp/zenos-bluetooth-action"
 
 local function supported_plugin(plugin, source)
     local bluetooth = type(plugin) == "table" and plugin.kobo_bluetooth
@@ -161,13 +167,13 @@ local function destination(device_kind)
     return device_kind == "mtk" and MTK_SERVICE or "org.bluez"
 end
 
-local function dbus(device_kind, path, method, args)
-    return Bluez.command(destination(device_kind), path, method, args)
+local function dbus(device_kind, path, method, args, timeout)
+    return Bluez.command(destination(device_kind), path, method, args, timeout)
 end
 
-local function property(device_kind, value)
+local function property(device_kind, value, name)
     return dbus(device_kind, ADAPTER, PROPERTIES .. "." .. (value == nil and "Get" or "Set"),
-        " string:org.bluez.Adapter1 string:Powered"
+        " string:org.bluez.Adapter1 string:" .. (name or "Powered")
         .. (value == nil and "" or " variant:boolean:" .. tostring(value)))
 end
 
@@ -221,8 +227,8 @@ local function reconnect_paired(device_kind, attempted, poll)
             "trusted=", tostring(device.trusted), "rssi=", tostring(device.rssi))
         if device.paired and not device.connected and not attempted[device.path] then
             attempted[device.path] = true
-            local command = dbus(device_kind, device.path, "org.bluez.Device1.Connect")
-            -- A restarted service reads trust back false, and an untrusted remote cannot relink by itself.
+            local command = dbus(device_kind, device.path, "org.bluez.Device1.Connect", nil, CONNECT_REPLY)
+            -- Trust reads back false after each power-on, and an untrusted remote cannot relink by itself.
             if not device.trusted then
                 command = Bluez.actionCommand(destination(device_kind), "trust", device.path) .. "; " .. command
             end
@@ -253,18 +259,16 @@ local function release_standby(reason)
 end
 
 local function stop_discovery()
-    local device_kind = discovery_kind
-    if not device_kind then
+    local device_kind, poll = discovery_kind, discovery_poll
+    discovery_kind, discovery_poll = nil, nil
+    if poll then require("ui/uimanager"):unschedule(poll) end
+    if not device_kind then -- no scan yet, or none at all
         release_standby()
         return true
     end
-    local UIManager = require("ui/uimanager")
-    local poll = discovery_poll
     local cancelled = manager_scanning and manager_scan_done
-    discovery_kind, discovery_poll = nil, nil
     manager_scanning = false
     manager_scan_done = nil
-    if poll then UIManager:unschedule(poll) end
     local stop_command = dbus(device_kind, ADAPTER, "org.bluez.Adapter1.StopDiscovery")
     local success = command_ok(stop_command, "discovery-stop")
     if not success then success = command_ok(stop_command, "discovery-stop-retry") end
@@ -285,7 +289,22 @@ function M.getDeviceList()
         logger.warn("device list unreadable reply=", compact(output))
         return nil, "Could not read Bluetooth devices."
     end
-    return Bluez.parseDevices(output)
+    local devices = Bluez.parseDevices(output)
+    if device_kind == "mtk" then
+        -- MTK gives every device a class and no address type: only its store of bonded devices
+        -- tells the transport (DevType 2 is LE-only). That also has the name, which a device
+        -- paired afresh reads back without.
+        local file = io.open(MTK_BONDS, "r")
+        local bonds = file and file:read("*a") or ""
+        if file then file:close() end
+        for _i, device in ipairs(devices) do
+            local bond = bonds:match("%[" .. device.address:lower() .. "%]([^%[]*)") or ""
+            local dev_type = bond:match("DevType = (%d+)")
+            device.le = dev_type and dev_type == "2"
+            device.name = Bluez.name(device.address, device.name, bond:match("Name = ([^\r\n]+)"))
+        end
+    end
+    return devices
 end
 
 function M.startScan(done)
@@ -315,6 +334,11 @@ function M.stopScan()
     if manager_scanning then stop_discovery() end
 end
 
+-- Ends the manager's scan early, as if it had run its course: a scan starves a new link.
+function M.finishScan()
+    if manager_scanning then discovery_poll() end
+end
+
 function M.deviceAction(action, device)
     local device_kind = kind()
     if not device_kind then return false, "Bluetooth device management is unavailable on this Kobo." end
@@ -327,45 +351,86 @@ function M.deviceAction(action, device)
     return true
 end
 
+-- MTK pairs as it connects. A pairing of its own leaves a link with no HID that drops within
+-- seconds, which a keyboard takes for a pairing that failed.
+function M.pairsOnConnect()
+    return kind() == "mtk"
+end
+
+-- A device action in the background, for one that outlasts a blocking call: a connect that pairs
+-- waits on a passkey. Returns a function: nil while the action runs, then whether it worked.
+function M.startAction(action, device)
+    local device_kind = kind()
+    if not device_kind then return nil, "Bluetooth device management is unavailable on this Kobo." end
+    local command, err = Bluez.actionCommand(destination(device_kind), action, device and device.path, ACTION_REPLY)
+    if not command then return nil, err end
+    os.remove(ACTION_OUTPUT)
+    logger.info("action launch action=", action, "path=", device.path)
+    -- Renamed into place: never read half-written.
+    os.execute("(" .. command .. " > " .. ACTION_OUTPUT .. ".tmp 2>&1; mv " .. ACTION_OUTPUT .. ".tmp "
+        .. ACTION_OUTPUT .. ") &")
+    return function()
+        local file = io.open(ACTION_OUTPUT, "r")
+        if not file then return nil end
+        local output = file:read("*a") or ""
+        file:close()
+        os.remove(ACTION_OUTPUT)
+        if output:find("method return", 1, true) or Bluez.settled(output) then return true end
+        logger.warn("action failed action=", action, "output=", compact(output))
+        return false, "Bluetooth " .. action .. " failed."
+    end
+end
+
+-- Wi-Fi KOReader is bringing up itself, as a wake-up does.
+local function wifi_restoring()
+    local NetworkMgr = require("ui/network/manager")
+    return NetworkMgr.pending_connection or NetworkMgr.pending_connectivity_check
+end
+
+-- Paired devices are asked to connect first; the scan, which finds the rest, comes after.
 local function start_reconnect(device_kind)
     stop_discovery()
     local UIManager = require("ui/uimanager")
     UIManager:preventStandby()
     standby_locked = true
     logger.info("standby prevented during reconnect")
-    local attempted = {}
-    if not command_ok(dbus(device_kind, ADAPTER, "org.bluez.Adapter1.StartDiscovery"),
-            "discovery-start") then
-        logger.warn("Bluetooth discovery failed", device_kind)
-        reconnect_paired(device_kind, attempted, 0)
-        release_standby("reconnect-failed")
-        return
-    end
-
-    logger.info("Bluetooth discovery started", device_kind)
-    log_adapter(device_kind, "after-discovery-start")
-    discovery_kind = device_kind
-    local polls = 0
-    discovery_poll = function()
-        if discovery_kind ~= device_kind then
-            logger.info("discovery poll skipped reason=stale kind=", device_kind)
+    local attempted, polls, held = {}, 0, 0
+    local function poll()
+        if discovery_poll ~= poll then
+            logger.info("reconnect poll skipped reason=stale kind=", device_kind)
             return
         end
+        -- Wi-Fi goes first: a connect or a scan starves its association, at times until it gives up.
+        if held < WIFI_WAIT and wifi_restoring() then
+            held = held + 1
+            if held == 1 then logger.info("reconnect held for the Wi-Fi restore") end
+            return UIManager:scheduleIn(1, poll)
+        end
         polls = polls + 1
-        logger.info("discovery poll start poll=", polls, "max=10 kind=", device_kind)
+        logger.info("reconnect poll start poll=", polls, "max=10 kind=", device_kind)
         reconnect_paired(device_kind, attempted, polls)
+        if polls == DISCOVERY_AFTER then
+            if not command_ok(dbus(device_kind, ADAPTER, "org.bluez.Adapter1.StartDiscovery"),
+                    "discovery-start") then
+                logger.warn("Bluetooth discovery failed", device_kind)
+                return stop_discovery()
+            end
+            discovery_kind = device_kind
+            logger.info("Bluetooth discovery started", device_kind)
+            log_adapter(device_kind, "after-discovery-start")
+        end
         if polls < 10 then
-            logger.info("discovery poll scheduled next_poll=", polls + 1, "delay_s=1")
-            UIManager:scheduleIn(1, discovery_poll)
+            UIManager:scheduleIn(1, poll)
         else
             local attempted_count = 0
             for _path in pairs(attempted) do attempted_count = attempted_count + 1 end
-            logger.info("discovery window complete polls=", polls,
+            logger.info("reconnect window complete polls=", polls,
                 "connects_attempted=", attempted_count)
             stop_discovery()
         end
     end
-    discovery_poll()
+    discovery_poll = poll
+    poll()
 end
 
 local function read_state(device_kind, verbose)
@@ -413,8 +478,13 @@ local function power(device_kind, enabled)
             end
             return false
         end
-        return enabled or command_ok(dbus("mtk", "/", "com.kobo.bluetooth.BluedroidManager1.Off"),
-            "mtk-manager-off")
+        if not enabled then
+            return command_ok(dbus("mtk", "/", "com.kobo.bluetooth.BluedroidManager1.Off"), "mtk-manager-off")
+        end
+        -- Fresh from power-on the adapter answers no remote that calls in, so one switched back on
+        -- could never reconnect. Setting this, even to false, makes it connectable.
+        command_ok(property("mtk", false, "Discoverable"), "mtk-adapter-connectable")
+        return true
     end
 
     if device_kind == "sage" then
@@ -668,15 +738,24 @@ function M.setEnabled(enabled, complete)
     if device_kind == "mtk" and enabled then
         local NetworkMgr = require("ui/network/manager")
         local wifi_on = NetworkMgr:isWifiOn()
-        logger.info("MTK Wi-Fi prerequisite wifi_on=", tostring(wifi_on))
+        -- Wi-Fi KOReader is bringing up itself is the user's: waited for, and left on.
+        local theirs, waited = wifi_restoring(), 0
+        logger.info("MTK Wi-Fi prerequisite wifi_on=", tostring(wifi_on), "restoring=", tostring(theirs))
         if not wifi_on then
-            logger.info("MTK Wi-Fi restore requested delay_s=1")
-            NetworkMgr:restoreWifiAsync()
+            if not theirs then
+                logger.info("MTK Wi-Fi restore requested delay_s=1")
+                NetworkMgr:restoreWifiAsync()
+            end
             pending = function()
+                waited = waited + 1
+                if theirs and waited < WIFI_WAIT and wifi_restoring() and not NetworkMgr:isWifiOn() then
+                    return UIManager:scheduleIn(1, pending)
+                end
                 logger.info("MTK Wi-Fi delay complete; starting Bluetooth power sequence wifi_on=",
-                    tostring(NetworkMgr:isWifiOn()))
+                    tostring(NetworkMgr:isWifiOn()), "waited_s=", waited)
                 pending = nil
                 finish()
+                if theirs then return end
                 logger.info("MTK temporary Wi-Fi disable requested")
                 NetworkMgr:disableWifi(nil, false)
             end
@@ -692,6 +771,7 @@ function M.onSuspend()
     logger.info("suspend cleanup pending=", tostring(pending ~= nil),
         "discovery_active=", tostring(discovery_kind ~= nil), "owned=", tostring(owned))
     stop_discovery()
+    local owed = pending ~= nil -- a power-on the sleep cut short
     if pending then
         require("ui/uimanager"):unschedule(pending)
         pending = nil
@@ -703,10 +783,10 @@ function M.onSuspend()
     local on = M.getState() == true
     if on or owned then
         logger.info("suspend cleanup powering Bluetooth off")
-        on = M.setEnabled(false) and on
+        M.setEnabled(false) -- owed back even when the service dies switching off
     end
     logger.info("suspend cleanup complete owned=", tostring(owned))
-    return on
+    return on or owed
 end
 
 return M

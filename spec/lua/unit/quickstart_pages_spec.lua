@@ -438,4 +438,24 @@ describe("Quickstart pages", function()
         assert.are.equal(1, navbar_refreshes)
         assert.are.equal(1, home_rebuilds)
     end)
+
+    it("checks Search instead of Favorites in the shipped navbar tabs", function()
+        local navbar = require("config/defaults").navbar
+
+        assert.is_true(navbar.show_tabs.search)
+        assert.is_false(navbar.show_tabs.favorites)
+        assert.are.same({ "books", "authors", "series", "languages", "home", "continue", "search" }, navbar.tab_order)
+    end)
+
+    it("keeps the navbar tab order in step with the chosen tabs", function()
+        local page, config = install_page("Navbar Tabs", false)
+        config.navbar.tab_order = { "books", "authors", "home", "continue", "search" }
+
+        page.on_apply({ home = true, search = true, history = true, stats = true })
+
+        assert.are.same({ "books", "home", "search", "history", "stats" }, config.navbar.tab_order)
+        assert.is_true(config.navbar.show_tabs.history)
+        assert.is_false(config.navbar.show_tabs.authors)
+        assert.is_false(config.navbar.show_tabs.continue)
+    end)
 end)

@@ -452,10 +452,12 @@ local function apply_reader_top_status_bar()
         end
     end
 
+    local header_bold = false -- cfg.bold of the header being built
+
     local function textWidget(text, face, fgcolor, max_width)
         return ColorTextWidget:new{
-            text = text, face = face, fgcolor = fgcolor, invert_night_mode = false, padding = 0,
-            max_width = max_width,
+            text = text, face = face, bold = header_bold, fgcolor = fgcolor, invert_night_mode = false,
+            padding = 0, max_width = max_width,
         }
     end
 
@@ -473,7 +475,7 @@ local function apply_reader_top_status_bar()
                 widgets[#widgets + 1] = iconWidget(entry.file, entry.size, fgcolor)
             elseif entry.color and entry.icon ~= "" then
                 widgets[#widgets + 1] = ColorTextWidget:new{
-                    text = entry.icon, face = face, fgcolor = entry.color, padding = 0,
+                    text = entry.icon, face = face, bold = header_bold, fgcolor = entry.color, padding = 0,
                 }
                 if entry.label and entry.label ~= "" then
                     widgets[#widgets + 1] = textWidget(entry.label, face, fgcolor)
@@ -702,6 +704,7 @@ local function apply_reader_top_status_bar()
         local screen_width = Screen:getWidth()
         local cfg = zen_plugin and zen_plugin.config and zen_plugin.config.reader_top_status_bar
         local face = ReaderStatusBar.getHeaderFace(cfg)
+        header_bold = type(cfg) == "table" and cfg.bold == true
         local fgcolor = header_text_color()
 
         local top_pad = Size.padding.small
@@ -748,7 +751,7 @@ local function apply_reader_top_status_bar()
         local right_texts = collectItemTexts(right_order, doc_ctx)
         local values = {}
         local sig = { screen_width, left_pad, right_pad, top_pad, tostring(align_margins), tostring(face),
-            colorKey(fgcolor), tostring(Screen.night_mode), left_sep, center_sep, right_sep }
+            tostring(header_bold), colorKey(fgcolor), tostring(Screen.night_mode), left_sep, center_sep, right_sep }
         for _i, slot in ipairs(SLOTS) do
             for _j, key in ipairs(orders[slot]) do
                 if TRACKED_SET[key] then values[key] = false end

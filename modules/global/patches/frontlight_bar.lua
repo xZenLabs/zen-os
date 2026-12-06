@@ -48,6 +48,9 @@ local SLIDER_GESTURES = {
 
 local shown -- the one visible bar
 
+-- Contact down, drags and lifts carry no action: the bar outlives them.
+local function passive(ges) return ges == "touch" or ges:find("pan$") or ges:find("release$") end
+
 -- Toast: input and the repeated dispatch event still reach the UI below.
 local Bar = WidgetContainer:extend{ toast = true }
 
@@ -159,9 +162,10 @@ end
 function Bar:handleEvent(event)
     local handler = event.handler
     if handler == "onGesture" then
-        if self:touch(event.args[1]) then
+        local ges = event.args[1]
+        if self:touch(ges) then
             event.handler = "onZenFrontlightBarTouch" -- toasts can't stop propagation: defuse it instead
-        else
+        elseif not passive(ges.ges) then
             self:closeSoon()
         end
     elseif handler == "onKeyPress" or handler == "onKeyRepeat" then

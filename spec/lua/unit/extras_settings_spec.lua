@@ -33,6 +33,11 @@ describe("Extras settings", function()
         local repaints = 0
         replace("ui/uimanager", { setDirty = function() repaints = repaints + 1 end })
         replace("modules/settings/sections/extras_settings", false)
+        local original_settings = _G.G_reader_settings
+        local settings = ZenSpec.memorySettings({ plugins_disabled = { opds = "plugins/opds.koplugin/", other = true } })
+        local flushes = 0
+        settings.flush = function() flushes = flushes + 1 end
+        _G.G_reader_settings = settings
         local ok, err = pcall(function()
             local saved, updates, restart_prompts = 0, 0, 0
             local config = { features = {}, opds = { large_covers = true } }
@@ -64,9 +69,13 @@ describe("Extras settings", function()
             opds.checkmark_callback(menu)
             assert.is_false(config.features.zen_opds)
             assert.is_false(opds.checked_func())
+            assert.is_truthy(settings.data.plugins_disabled.opds)
+            assert.are.equal(0, flushes)
             opds.checkmark_callback(menu)
             assert.is_true(config.features.zen_opds)
             assert.is_true(opds.checked_func())
+            assert.are.same({ other = true }, settings.data.plugins_disabled)
+            assert.are.equal(1, flushes)
             assert.are.equal(2, saved)
             assert.are.equal(2, updates)
             assert.are.equal(2, restart_prompts)
@@ -157,6 +166,7 @@ describe("Extras settings", function()
             assert.are.equal(updates_before + 2, updates)
         end)
         for name, original in pairs(originals) do package.loaded[name] = original.value end
+        _G.G_reader_settings = original_settings
         assert.is_true(ok, err)
     end)
 end)

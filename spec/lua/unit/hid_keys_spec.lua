@@ -447,7 +447,7 @@ describe("HID button mappings", function()
             "Button 304", "Button 545" }, found)
     end)
 
-    it("drops an unassigned button while a remote is linked, unless the device has that key", function()
+    it("tells a remote's button from the device's own key of the same code by its scan code", function()
         local device = require("device")
         ZenSpec.replace("libs/libkoreader-lfs", {
             attributes = function() return "directory" end,
@@ -464,12 +464,15 @@ describe("HID button mappings", function()
         end })
         local real_open, reads = io.open, 0
         local open_stub = stub(io, "open", function(path, ...)
-            local node = path:match("/(event%d)/device/modalias$")
+            local node = path:match("/(event%d)/device/capabilities/key$")
             if not node then return real_open(path, ...) end
             reads = reads + 1
-            local alias = node == "event0" and "input:b0019v0000p0000e0000-e0,1,k74,ramlsfw" -- KEY_POWER
-                or "input:b0018v0000p0000e0000-e0,1,3,k14A,ra0,1,mlsfw"
-            return { read = function() return alias end, close = function() end }
+            -- KEY_H (35) and KEY_POWER (116), then a touchscreen's BTN_TOUCH (330), as sysfs prints
+            -- them: in words of the reader's long. A modalias would list neither of the first two.
+            local wide = require("ffi").abi("64bit")
+            local keys = node == "event0" and (wide and "10000000000000 800000000" or "100000 0 8 0")
+                or (wide and "400 0 0 0 0 0" or "400 0 0 0 0 0 0 0 0 0 0")
+            return { read = function() return keys end, close = function() end }
         end)
         finally(function() open_stub:revert() end)
         Keys.rescan()
@@ -478,19 +481,32 @@ describe("HID button mappings", function()
         local map = device.input.event_map
         map[35], map[36], map[116] = "SleepCover", "J", "Power"
 
-        assert.are.equal(35, press(35)) -- no remote linked: only the device can have sent it
+        local function remote(code, value) -- hid-input leads each press and release with a scan code
+            hook(nil, { type = 4, code = 4, value = 0x70000 + code })
+            local sent = press(code, value)
+            hook(nil, { type = 0, code = 0, value = 0 })
+            return sent
+        end
+
+        assert.are.equal(36, press(36)) -- no remote linked: only the device can have sent it
         Keys._connect("/dev/input/event3", "AA:BB:CC:DD:EE:FF", "sysfs")
-        assert.are.equal(0, press(35)) -- KEY_H: Kobo's sleep cover
-        assert.are.equal(0, press(35, 0))
-        assert.are.equal(116, press(116)) -- the device's own power key
+        assert.are.equal(0, press(36)) -- none of the device's nodes has it: the remote's
+        assert.are.same({ 0, 0 }, { remote(35), remote(35, 0) }) -- KEY_H is Kobo's sleep cover
+        assert.are.same({ 0, 0 }, { remote(116), remote(116, 0) })
+        assert.are.same({ 35, 35, 116 }, { press(35), press(35, 0), press(116) }) -- the cover and power key themselves
         assert.are.equal(304, press(304)) -- nothing the device would act on
 
         local binding = Keys.add("AA:BB:CC:DD:EE:FF", 35)
-        Keys.assign("AA:BB:CC:DD:EE:FF", binding, "reader", "actions", { page_jmp = 1 })
+        Keys.assign("AA:BB:CC:DD:EE:FF", binding, "reader", "actions", { page_jmp = -1 })
         Keys.save()
-        assert.are.equal(0, press(35)) -- mapped in the reader only: nothing in the library either
+        assert.are.equal(0, remote(35)) -- mapped in the reader only: nothing in the library either
         run_ticks()
         assert.are.same({}, executed)
+        package.loaded["apps/reader/readerui"] = { instance = {} }
+        assert.are.same({ 0, 0, 0 }, { remote(35), press(35, 2), remote(35, 0) }) -- a repeat has no scan code
+        assert.are.same({ 35, 35 }, { press(35), press(35, 0) }) -- the cover closes: not the remote's page turn
+        run_ticks()
+        assert.are.equal(1, #executed)
 
         device.hasKeyboard = function() return true end -- a keyboard's keys are text
         assert.are.equal(36, press(36))

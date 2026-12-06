@@ -4,8 +4,8 @@ local DEVICE_PATH = "^" .. M.ADAPTER .. "/dev_[%x_]+$"
 local METHODS = { pair = "Pair", connect = "Connect", disconnect = "Disconnect" }
 local HID_UUIDS = { ["00001124"] = true, ["00001812"] = true } -- HID, HID over GATT
 
-function M.command(destination, path, method, args)
-    return "dbus-send --system --print-reply --reply-timeout=10000 --dest="
+function M.command(destination, path, method, args, timeout)
+    return "dbus-send --system --print-reply --reply-timeout=" .. (timeout or 10000) .. " --dest="
         .. destination .. " " .. path .. " " .. method .. (args or "")
 end
 
@@ -14,7 +14,7 @@ function M.devicePath(address)
 end
 
 -- nil plus a reason for an unknown action or a path that is not a device's.
-function M.actionCommand(destination, action, path)
+function M.actionCommand(destination, action, path, timeout)
     if type(path) ~= "string" or not path:match(DEVICE_PATH) then return nil, "Invalid Bluetooth device." end
     if action == "forget" then
         return M.command(destination, M.ADAPTER, "org.bluez.Adapter1.RemoveDevice", " objpath:" .. path)
@@ -22,7 +22,7 @@ function M.actionCommand(destination, action, path)
         return M.command(destination, path, "org.freedesktop.DBus.Properties.Set",
             " string:org.bluez.Device1 string:Trusted variant:boolean:true")
     elseif METHODS[action] then
-        return M.command(destination, path, "org.bluez.Device1." .. METHODS[action])
+        return M.command(destination, path, "org.bluez.Device1." .. METHODS[action], nil, timeout)
     end
     return nil, "Unsupported Bluetooth action."
 end

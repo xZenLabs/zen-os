@@ -486,6 +486,10 @@ return {
         "Brightness and warmth gestures show a slider at the top that you can tap or drag",
     },
     ["4.4.2"] = {
-        "Fix Kobo bluetooth on wake HID device"
+        "Kobo bluetooth fixes with HID/BTLE device",
+        "Enable OPDS plugin when ZenOPDS is enabled",
+        "New device default settings adjustments",
+        "Show all previous release notes up to current version when updating",
+        "Fix: crash in font pickers with symbol fonts",
     }
 }

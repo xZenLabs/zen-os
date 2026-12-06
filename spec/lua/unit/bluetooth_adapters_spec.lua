@@ -9,6 +9,7 @@ describe("Bluetooth device adapters", function()
             "modules/menu/bluetooth_adapters/kobo",
             "device", "liblipclua", "modules/menu/bluetooth/bluetooth",
             "modules/menu/bluetooth/kobo_bluetooth", "modules/menu/bluetooth_switcher",
+            "modules/menu/bluetooth/kobo_agent",
             "modules/menu/bluetooth/bluez", "common/hid_keys",
             "modules/menu/bluetooth_adapters/kindle_hid", "common/restart", "ui/event",
             "ui/widget/confirmbox", "ui/widget/infomessage",
@@ -411,7 +412,7 @@ describe("Bluetooth device adapters", function()
     end)
 
     it("uninstalls Kindle HID Passthrough on request and restarts only once it is gone", function()
-        local shown, removed, rebooted, declined, gone = {}, 0, 0, 0, false
+        local shown, removed, rebooted, declined, gone, supported = {}, 0, 0, 0, false, false
         local UIManager = package.loaded["ui/uimanager"]
         UIManager.show = function(_self, widget) shown[#shown + 1] = widget end
         UIManager.close = function(_self, widget) widget.closed = true end
@@ -419,12 +420,18 @@ describe("Bluetooth device adapters", function()
         ZenSpec.replace("ui/widget/confirmbox", { new = function(_self, spec) return spec end })
         ZenSpec.replace("ui/widget/infomessage", { new = function(_self, spec) return spec end })
         ZenSpec.replace("modules/menu/bluetooth_adapters/kindle_hid", {
-            passthrough = function() return true end,
+            passthroughInstalled = function() return true end,
+            isSupported = function() return supported end,
             removePassthrough = function() removed = removed + 1; return gone end,
             reboot = function() rebooted = rebooted + 1 end,
         })
         local Kindle = require("modules/menu/bluetooth_adapters/kindle")
         assert.is_true(Kindle.conflict() and Kindle.isAvailable())
+        Kindle.resolveConflict(function() declined = declined + 1 end)
+        -- No HID support of ours to stand in for it: it keeps Bluetooth, nothing to offer or open.
+        assert.is_truthy(table.remove(shown).text:find("handles Bluetooth", 1, true))
+        assert.are.same({ 0, 0 }, { #shown, declined })
+        supported = true
         Kindle.resolveConflict(function() declined = declined + 1 end)
         shown[1].cancel_callback()
         assert.are.same({ 1, 0 }, { declined, removed })
@@ -522,6 +529,8 @@ describe("Bluetooth device adapters", function()
     it("trusts a Kobo device before pairing it, as the MTK service demands", function()
         local actions = {}
         ZenSpec.replace("modules/menu/bluetooth/kobo_bluetooth", {
+            finishScan = function() end,
+            pairsOnConnect = function() return false end,
             deviceAction = function(action)
                 if action == "pair" and actions[#actions] ~= "trust" then return false, "Bluetooth pair failed." end
                 actions[#actions + 1] = action
@@ -537,6 +546,51 @@ describe("Bluetooth device adapters", function()
             { address = "11:22:33:44:55:66" }, function(ok) result = ok end)
         assert.are.same({ "trust", "pair" }, actions)
         assert.is_true(result)
+    end)
+
+    it("pairs an MTK device as it connects, in the background, relaying the passkey it asks for", function()
+        local log, outcome, linked = {}, nil, false
+        ZenSpec.replace("modules/menu/bluetooth/kobo_agent", {
+            start = function() log[#log + 1] = "agent" end,
+            poll = function(on_code) if on_code then on_code("123456") end end,
+            stop = function() log[#log + 1] = "agent off" end,
+        })
+        ZenSpec.replace("modules/menu/bluetooth/kobo_bluetooth", {
+            finishScan = function() log[#log + 1] = "scan off" end,
+            stopScan = function() end,
+            pairsOnConnect = function() return true end,
+            deviceAction = function(action) log[#log + 1] = action; return true end,
+            startAction = function(action, device)
+                if not device.path then return nil, "Invalid Bluetooth device." end
+                log[#log + 1] = action .. " launched"
+                return function() return outcome, outcome == false and "Bluetooth connect failed." or nil end
+            end,
+            getDeviceList = function() return {{ address = "11:22:33:44:55:66", connected = linked }} end,
+        })
+        ZenSpec.unload("modules/menu/bluetooth_adapters/kobo")
+        local adapter = require("modules/menu/bluetooth_adapters/kobo").new()
+        local device, results, codes = { address = "11:22:33:44:55:66", path = "/dev" }, {}, {}
+        local function record(ok, err) results[#results + 1] = { ok, err } end
+        adapter.onPasskey = function(code) codes[#codes + 1] = code end
+        adapter.pair(device, record)
+        -- the agent is there ahead of the connect that will ask for the passkey
+        assert.are.same({ "scan off", "trust", "agent", "connect launched" }, log)
+        assert.are.same({ "123456" }, codes)
+        assert.are.same({}, results) -- the passkey is being typed: nothing blocks meanwhile
+        assert.are.equal(0.5, scheduled[#scheduled].delay)
+        outcome, linked = true, true
+        scheduled[#scheduled].callback()
+        assert.are.equal("agent off", log[#log])
+        assert.are.same({ { true } }, results)
+
+        outcome = false
+        adapter.connect(device, record) -- a plain connect goes the same way, without the trust
+        assert.are.same({ false, "Bluetooth connect failed." }, results[2])
+        adapter.connect({ address = device.address }, record)
+        assert.are.same({ false, "Invalid Bluetooth device." }, results[3])
+        assert.are.equal("agent off", log[#log])
+        adapter.close()
+        assert.are.equal("agent off", log[#log])
     end)
 
     it("bounds state verification and cancels pending callbacks", function()

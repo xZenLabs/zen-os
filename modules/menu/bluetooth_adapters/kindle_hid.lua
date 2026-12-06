@@ -112,6 +112,7 @@ local function with_root(what, change, undo)
 end
 
 -- ACE stack + uhid only: the system changes white-screen older (BSA) Kindles.
+-- Not every ACE firmware ships the CLI: a PW5 on 5.19.2 has uhid but no ace_bt_cli.
 function M.isSupported()
     return exists(CLI) and exists("/dev/uhid")
 end

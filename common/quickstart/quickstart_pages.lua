@@ -837,9 +837,18 @@ function M.build_install_pages(ctx)
                 if type(config.navbar.show_tabs) ~= "table" then config.navbar.show_tabs = {} end
                 local tabs = { "home", "continue", "history", "favorites", "collections",
                                "authors", "series", "to_be_read", "search", "stats" }
+                -- The navbar only shows tabs listed in tab_order.
+                local order, listed = {}, {}
+                for _i, id in ipairs(tabs) do listed[id] = true end
+                for _i, id in ipairs(type(config.navbar.tab_order) == "table" and config.navbar.tab_order or {}) do
+                    if not listed[id] or sel[id] == true then order[#order + 1] = id end
+                    listed[id] = nil
+                end
                 for _i, id in ipairs(tabs) do
                     config.navbar.show_tabs[id] = sel[id] == true
+                    if listed[id] and sel[id] == true then order[#order + 1] = id end
                 end
+                config.navbar.tab_order = order
                 save_and_apply("navbar")
             end,
         },

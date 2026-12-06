@@ -98,9 +98,9 @@ function M.isSupported(Device)
     return Device.isKindle and Device:isKindle()
 end
 
--- Kindle HID Passthrough stops the stock stack this adapter drives.
-M.conflict = Hid.passthrough
-M.isAvailable = Hid.passthrough -- btfd may be down with it: the Bluetooth entries stay, to reach the offer
+-- Kindle HID Passthrough stops the stock stack this adapter drives, on any Kindle.
+M.conflict = Hid.passthroughInstalled
+M.isAvailable = M.conflict -- btfd may be down with it: the Bluetooth entries stay, to reach the offer
 
 -- Runs its uninstaller, then the restart that brings the stock stack back. failed: runs once
 -- the failure notice is dismissed.
@@ -127,8 +127,14 @@ function M.removeConflict(failed)
     end)
 end
 
--- Offers the removal. proceed: runs on "Not now".
+-- Offers the removal where our own HID support can stand in for it; elsewhere it keeps Bluetooth.
+-- proceed: runs on "Not now".
 function M.resolveConflict(proceed)
+    if not Hid.isSupported() then
+        return UIManager:show(require("ui/widget/infomessage"):new{
+            text = _("Kindle HID Passthrough handles Bluetooth on this Kindle while it is installed. Pair your devices and map their buttons in it."),
+        })
+    end
     UIManager:show(require("ui/widget/confirmbox"):new{
         text = _("Kindle HID Passthrough is installed and conflicts with Bluetooth in ZenOS. Uninstall it and restart the Kindle? Remotes and controllers will need pairing again."),
         ok_text = _("Uninstall and restart"),
