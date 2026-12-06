@@ -229,6 +229,38 @@ describe("book source badges", function()
         bb:free()
     end)
 
+    it("draws an icon again after an icon pack scan replaced packs", function()
+        local listener
+        ZenSpec.replace("common/icon_packs", {
+            onPacksActivated = function(key, fn)
+                if key == "source_badge" then listener = fn end
+            end,
+        })
+        ZenSpec.unload("common/source_badge")
+        SourceBadge = require("common/source_badge")
+        assert.is_function(listener)
+
+        local r = SourceBadge.radius(200, 300, {})
+        local inset = math.floor(r * 0.40)
+        local cx, cy = 200 - r - inset, 300 - r - inset
+        local function centre()
+            local bb = Blitbuffer.new(200, 300, Blitbuffer.TYPE_BB8)
+            bb:fill(Blitbuffer.COLOR_WHITE)
+            SourceBadge.paint(bb, { icon = icon_path }, 0, 0, 200, 300, {})
+            local value = bb:getPixel(cx, cy):getColor8().a
+            bb:free()
+            return value
+        end
+        assert.are.equal(0xFF, centre()) -- the square, in white
+        -- A pack installed over another: a blank icon at the same path.
+        local f = assert(io.open(icon_path, "w"))
+        f:write([[<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"/>]])
+        f:close()
+        assert.are.equal(0xFF, centre()) -- still the old icon, drawn before
+        listener({ { id = "pack" } })
+        assert.are.equal(0x00, centre()) -- the circle alone
+    end)
+
     it("paints a PNG icon at its own proportions", function()
         -- A black bar 6 wide and 24 high on a transparent background.
         local png_base = os.tmpname()

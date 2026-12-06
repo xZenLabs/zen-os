@@ -229,4 +229,13 @@ function M.clear()
     masks, mask_count = {}, 0
 end
 
+-- A pack installed over another keeps its icons' paths: drop the icons
+-- drawn from the old files.
+do
+    local ok, IconPacks = pcall(require, "common/icon_packs")
+    if ok and type(IconPacks) == "table" and type(IconPacks.onPacksActivated) == "function" then
+        IconPacks.onPacksActivated("source_badge", function() M.clear() end)
+    end
+end
+
 return M

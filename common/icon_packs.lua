@@ -18,8 +18,9 @@ local custom_icon_paths = {}
 local dark_icon_cache = setmetatable({}, { __mode = "k" })
 local active_config
 local active_pack_dir
-local last_scan = { packs = {}, errors = {}, installed = {} }
+local last_scan = { packs = {}, errors = {}, installed = {}, activated = {} }
 local scanned = false
+local activation_listeners = {} -- key -> function(activated), see onPacksActivated
 local test_icons_root
 local rename_path = os.rename
 -- Bounded memo of icon lookups (resolve misses included; dirs are static until restart).
@@ -523,10 +524,10 @@ local function install_zip(zip_path)
     end
     remove_tree(stage)
     if had_destination and not remove_tree(backup) then
-        return nil, "pack installed but its backup could not be removed"
+        return nil, "pack installed but its backup could not be removed", valid
     end
     if not os.remove(zip_path) then
-        return nil, "pack installed but its ZIP could not be removed"
+        return nil, "pack installed but its ZIP could not be removed", valid
     end
     return valid
 end
@@ -558,7 +559,9 @@ end
 
 function M.scan()
     scanned = true
-    local result = { packs = {}, errors = {}, installed = {} }
+    -- activated: packs whose folder was replaced, installed included (a
+    -- failed cleanup afterwards leaves it out of installed, not activated).
+    local result = { packs = {}, errors = {}, installed = {}, activated = {} }
     if not make_path(packs_root()) then
         result.errors[1] = { file = packs_root(), message = "could not create icon pack folder" }
         last_scan = result
@@ -578,7 +581,10 @@ function M.scan()
     end
     table.sort(zip_names)
     for _i, name in ipairs(zip_names) do
-        local installed, err = install_zip(packs_root() .. "/" .. name)
+        local installed, err, activated = install_zip(packs_root() .. "/" .. name)
+        if installed or activated then
+            result.activated[#result.activated + 1] = installed or activated
+        end
         if installed then
             result.installed[#result.installed + 1] = installed
             logger.info("Installed icon pack", installed.id, "from", name)
@@ -589,7 +595,22 @@ function M.scan()
     end
     result.packs = scan_pack_folders(result.errors)
     last_scan = result
+    if #result.activated > 0 then
+        for key, listener in pairs(activation_listeners) do
+            local ok, err = pcall(listener, result.activated)
+            if not ok then logger.warn("icon pack activation listener failed", key, err) end
+        end
+    end
     return result
+end
+
+--- listener(activated) is called after any scan (scan(), getLastScan()'s
+-- deferred one, the boot scan) that installed or replaced packs, with the
+-- packs as in scan().activated: their icons may have changed at the same
+-- paths, so caches of drawn icons should be dropped. One listener per key;
+-- registering a key again replaces it, nil removes it.
+function M.onPacksActivated(key, listener)
+    activation_listeners[key] = type(listener) == "function" and listener or nil
 end
 
 -- Full scans only run at boot for pending ZIPs or interrupted installs.
@@ -689,7 +710,7 @@ end
 function M._setIconsRootForTests(path)
     test_icons_root = path
     active_pack_dir = nil
-    last_scan = { packs = {}, errors = {}, installed = {} }
+    last_scan = { packs = {}, errors = {}, installed = {}, activated = {} }
 end
 
 function M._setRenameForTests(rename)
@@ -712,7 +733,7 @@ function M._resetForTests()
     active_config = nil
     scanned = false
     active_pack_dir = nil
-    last_scan = { packs = {}, errors = {}, installed = {} }
+    last_scan = { packs = {}, errors = {}, installed = {}, activated = {} }
     test_icons_root = nil
     rename_path = os.rename
     Archiver = nil

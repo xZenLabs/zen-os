@@ -190,6 +190,8 @@ describe("ZenOS icon packs", function()
 
         assert.are.equal(1, #scan.installed)
         assert.are.equal("sample", scan.installed[1].id)
+        assert.are.equal(1, #scan.activated)
+        assert.are.equal("sample", scan.activated[1].id)
         assert.is_nil(lfs.attributes(zip_path, "mode"))
         assert.are.equal("new", read_file(packs_root .. "/sample/home.svg"))
     end)
@@ -217,8 +219,48 @@ describe("ZenOS icon packs", function()
         local scan = IconPacks.scan()
 
         assert.are.equal(1, #scan.errors)
+        assert.are.equal(0, #scan.activated)
         assert.are.equal("old", read_file(installed .. "/home.svg"))
         assert.are.equal("file", lfs.attributes(zip_path, "mode"))
+    end)
+
+    it("reports a pack as activated when removing its ZIP fails afterwards", function()
+        local installed = make_pack("kept-zip", "home", "old")
+        local zip_path = make_zip("kept-zip.zip", "kept-zip", { ["home.svg"] = "new" })
+        local orig_remove = os.remove
+        os.remove = function(path)
+            if path == zip_path then return nil end
+            return orig_remove(path)
+        end
+
+        local ok, scan = pcall(IconPacks.scan)
+        os.remove = orig_remove
+
+        assert.is_true(ok, scan)
+        assert.are.equal(0, #scan.installed)
+        assert.are.equal(1, #scan.errors)
+        assert.are.equal(1, #scan.activated)
+        assert.are.equal("kept-zip", scan.activated[1].id)
+        assert.are.equal("new", read_file(installed .. "/home.svg"))
+    end)
+
+    it("tells listeners about packs a deferred scan replaced, once", function()
+        make_pack("deferred", "home", "old")
+        make_zip("deferred.zip", "deferred", { ["home.svg"] = "new" })
+        local calls = {}
+        IconPacks.onPacksActivated("spec", function(activated) calls[#calls + 1] = activated end)
+        local ok, err = pcall(function()
+            -- No scan yet: getLastScan() runs one (as the settings menu does).
+            IconPacks.getLastScan()
+            assert.are.equal(1, #calls)
+            assert.are.equal(1, #calls[1])
+            assert.are.equal("deferred", calls[1][1].id)
+            -- The pack picker's scan after it finds no ZIP to install.
+            IconPacks.scan()
+            assert.are.equal(1, #calls)
+        end)
+        IconPacks.onPacksActivated("spec", nil)
+        assert(ok, err)
     end)
 
     it("rejects traversal entries without touching the installed pack", function()
