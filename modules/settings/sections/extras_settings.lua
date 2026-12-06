@@ -228,6 +228,14 @@ function M.build(ctx)
 
     local function build_pack_items()
         local scan = IconPacks.scan()
+        if #(scan.installed or {}) > 0 then
+            -- A pack installed over one keeps its icons' paths: drop the
+            -- source badges drawn from the old files.
+            local SourceBadge = package.loaded["common/source_badge"]
+            if type(SourceBadge) == "table" and type(SourceBadge.clear) == "function" then
+                SourceBadge.clear()
+            end
+        end
         local pack_items = {
             {
                 text = _("Loose icons in /koreader/icons"),
