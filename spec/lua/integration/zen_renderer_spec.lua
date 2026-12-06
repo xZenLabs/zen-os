@@ -1251,6 +1251,120 @@ describe("Zen renderer", function()
         end
     end)
 
+    -- Replaces common/badge_icon with one whose pack has pack_icons (name ->
+    -- path; "/broken.svg" can't be drawn) and that records what it paints.
+    local function fake_badge_icon(pack_icons, icon_paints)
+        local real = package.loaded["common/badge_icon"]
+        finally(function() package.loaded["common/badge_icon"] = real end)
+        ZenSpec.replace("common/badge_icon", {
+            paintPack = function(_bb, name, cx, cy, size)
+                local icon = pack_icons[name]
+                if not icon then return false end
+                icon_paints[#icon_paints + 1] = { name = name, icon = icon, cx = cx, cy = cy, size = size }
+                return icon ~= "/broken.svg"
+            end,
+        })
+    end
+
+    it("draws the favorite badge from the icon pack's favorite_badge when it has one", function()
+        _G.__ZEN_UI_PLUGIN.config.browser_cover_badges = { show_favorite_badge = true }
+        local pack_icons, icon_paints = {}, {}
+        fake_badge_icon(pack_icons, icon_paints)
+        require("modules/filebrowser/patches/zen_renderer")()
+        local item = setmetatable({
+            _zen_cover_frame = { dimen = { x = 0, y = 0, w = 100, h = 150 }, bordersize = 1 },
+            _zen_effective_status = "new",
+            _zen_is_fav = true,
+            _zen_is_book = true,
+            filepath = "/book.epub",
+        }, { __index = MosaicMenu._zen_mosaic_item_class })
+        local bb = {
+            paintRectRGB32 = function() end,
+            paintRect = function() end,
+            paintRoundedRect = function() end,
+        }
+        local function star_painted()
+            return table.concat(painted_text, " "):find("☆") ~= nil
+        end
+
+        -- No pack icon: the star.
+        item:paintTo(bb, 0, 0)
+        assert.is_true(star_painted())
+        assert.are.same({}, icon_paints)
+
+        -- The pack's icon, in the star's place, top-left.
+        pack_icons.favorite_badge = "/pack/favorite_badge.svg"
+        painted_text = {}
+        item:paintTo(bb, 0, 0)
+        assert.is_false(star_painted())
+        assert.are.equal(1, #icon_paints)
+        assert.are.equal("/pack/favorite_badge.svg", icon_paints[1].icon)
+        assert.is_true(icon_paints[1].cx < 50 and icon_paints[1].cy < 75)
+        assert.is_true(icon_paints[1].size > 0)
+
+        -- An icon that can't be drawn: the star after all.
+        pack_icons.favorite_badge = "/broken.svg"
+        painted_text = {}
+        item:paintTo(bb, 0, 0)
+        assert.is_true(star_painted())
+    end)
+
+    it("draws the read status badge from the icon pack's status icons when it has them", function()
+        _G.__ZEN_UI_PLUGIN.config.browser_cover_badges = { show_mosaic_progress = true }
+        local pack_icons, icon_paints, checks = {}, {}, 0
+        local utils = require("common/utils")
+        local real_check = utils.paintBadgeCheck
+        finally(function() utils.paintBadgeCheck = real_check end)
+        utils.paintBadgeCheck = function() checks = checks + 1 end
+        fake_badge_icon(pack_icons, icon_paints)
+        require("modules/filebrowser/patches/zen_renderer")()
+        local item = setmetatable({
+            _zen_cover_frame = { dimen = { x = 0, y = 0, w = 100, h = 150 }, bordersize = 1 },
+            _zen_is_book = true,
+            filepath = "/book.epub",
+        }, { __index = MosaicMenu._zen_mosaic_item_class })
+        local bb = {
+            paintRectRGB32 = function() end,
+            paintRect = function() end,
+            paintRoundedRect = function() end,
+        }
+        local icons = require("common/inline_icon_map")
+        local function paint(status, percent)
+            item._zen_effective_status, item.percent_finished = status, percent
+            painted_text = {}
+            for k in pairs(icon_paints) do icon_paints[k] = nil end
+            item:paintTo(bb, 0, 0)
+            return table.concat(painted_text, " ")
+        end
+
+        -- Without pack icons: ZenOS's own.
+        paint("complete")
+        assert.are.equal(1, checks)
+        assert.is_truthy(paint("tbr"):find(icons.tbr, 1, true))
+        assert.is_truthy(paint("abandoned"):find(icons.on_hold, 1, true))
+
+        pack_icons.complete_badge = "/pack/complete_badge.svg"
+        pack_icons.tbr_badge = "/pack/tbr_badge.svg"
+        pack_icons.on_hold_badge = "/pack/on_hold_badge.png"
+        paint("complete")
+        assert.are.equal(1, checks)
+        assert.are.equal("complete_badge", icon_paints[1].name)
+        -- In the top-right badge.
+        assert.is_true(icon_paints[1].cx > 50 and icon_paints[1].cy < 40 and icon_paints[1].size > 0)
+        assert.is_nil(paint("tbr"):find(icons.tbr, 1, true))
+        assert.are.equal("tbr_badge", icon_paints[1].name)
+        assert.is_nil(paint("abandoned"):find(icons.on_hold, 1, true))
+        assert.are.equal("on_hold_badge", icon_paints[1].name)
+        -- The percentage stays text.
+        assert.is_truthy(paint("reading", 0.5):find("50%", 1, true))
+        assert.are.same({}, icon_paints)
+
+        -- An icon that can't be drawn: ZenOS's own after all.
+        pack_icons.complete_badge = "/broken.svg"
+        paint("complete")
+        assert.are.equal(2, checks)
+    end)
+
     it("resolves metadata during update and performs no metadata reads during paint", function()
         local metadata_allowed = true
         local calls = {

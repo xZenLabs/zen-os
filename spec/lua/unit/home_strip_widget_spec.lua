@@ -519,6 +519,90 @@ describe("home strip widget", function()
         assert.are.equal(7, painted_series_size())
     end)
 
+    describe("icon pack badge icons", function()
+        local pack_icons, icon_paints
+        local bb = { paintRect = function() end, paintRectRGB32 = function() end }
+        local function strip_cover(cover_badges, status)
+            local real = package.loaded["common/badge_icon"]
+            finally(function() package.loaded["common/badge_icon"] = real end)
+            pack_icons, icon_paints = {}, {}
+            ZenSpec.replace("common/badge_icon", {
+                paintPack = function(_bb, name, cx, cy, size)
+                    local icon = pack_icons[name]
+                    if not icon then return false end
+                    icon_paints[#icon_paints + 1] = { name = name, icon = icon, cx = cx, cy = cy, size = size }
+                    return icon ~= "/broken.svg"
+                end,
+            })
+            ZenSpec.unload("modules/filebrowser/patches/home/widgets/strip_common")
+            ZenSpec.unload("modules/filebrowser/patches/home/widgets/strip")
+            rawset(_G, "__ZEN_UI_PLUGIN", { config = { browser_cover_badges = cover_badges } })
+            require("modules/filebrowser/patches/home/widgets/strip").build{
+                width = 600, height = 300, component_id = "strip",
+                module_cfg = { count = 3, interactive = false, show_badges = true },
+                data = { getBooksForStrip = function()
+                    return {{ path = "/book.epub", status = status or "reading", percent = 0.45, is_fav = true }}
+                end },
+            }
+            for _i, widget in ipairs(created) do
+                if widget.kind == "cover" then return widget end
+            end
+        end
+
+        it("draw the favorite badge from the icon pack's favorite_badge when it has one", function()
+            local cover = strip_cover({ show_favorite_badge = true })
+            cover:paintTo(bb, 0, 0)
+            assert.are.same({}, icon_paints)
+            assert.is_true(has_text("☆"))
+
+            created = {}
+            cover = strip_cover({ show_favorite_badge = true })
+            pack_icons.favorite_badge = "/pack/favorite_badge.svg"
+            cover:paintTo(bb, 0, 0)
+            assert.are.equal(1, #icon_paints)
+            assert.are.equal("/pack/favorite_badge.svg", icon_paints[1].icon)
+            assert.is_true(icon_paints[1].size > 0)
+            assert.is_false(has_text("☆"))
+
+            -- An icon that can't be drawn: the star after all.
+            pack_icons.favorite_badge = "/broken.svg"
+            cover:paintTo(bb, 0, 0)
+            assert.is_true(has_text("☆"))
+        end)
+
+        it("draw the read status badge from the icon pack's status icons when it has them", function()
+            local icons = require("common/inline_icon_map")
+            for _i, case in ipairs({
+                { status = "complete", name = "complete_badge" },
+                { status = "tbr", name = "tbr_badge", glyph = icons.tbr },
+                { status = "abandoned", name = "on_hold_badge", glyph = icons.on_hold },
+            }) do
+                created = {}
+                local cover = strip_cover({ show_mosaic_progress = true }, case.status)
+                cover:paintTo(bb, 0, 0)
+                assert.are.same({}, icon_paints)
+                if case.glyph then assert.is_true(has_text(case.glyph)) end
+
+                created = {}
+                cover = strip_cover({ show_mosaic_progress = true }, case.status)
+                pack_icons[case.name] = "/pack/" .. case.name .. ".svg"
+                cover:paintTo(bb, 0, 0)
+                assert.are.equal(1, #icon_paints)
+                assert.are.equal(case.name, icon_paints[1].name)
+                assert.is_true(icon_paints[1].size > 0)
+                if case.glyph then assert.is_false(has_text(case.glyph)) end
+            end
+        end)
+
+        it("keep the percentage as text", function()
+            local cover = strip_cover({ show_mosaic_progress = true }, "reading")
+            pack_icons.complete_badge = "/pack/complete_badge.svg"
+            cover:paintTo(bb, 0, 0)
+            assert.are.same({}, icon_paints)
+            assert.is_true(has_text("45%"))
+        end)
+    end)
+
     it("reduces the page size when the strip is too narrow for readable covers", function()
         local requested = {}
         local Strip = require("modules/filebrowser/patches/home/widgets/strip")

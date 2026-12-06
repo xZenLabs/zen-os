@@ -48,6 +48,7 @@ local function apply_zen_renderer()
     local book_status = require("common/book_status")
     local library_font = require("modules/filebrowser/patches/library_font")
     local utils = require("common/utils")
+    local BadgeIcon = require("common/badge_icon")
     local now = require("common/zen_logger").now
     local METADATA_TTL_S = 30
     local background_check_second, background_config_path, background_enabled
@@ -714,11 +715,19 @@ local function apply_zen_renderer()
         bb:paintRect(x - 2, y - 2, width + 4, border, Blitbuffer.COLOR_BLACK)
 
         local rect_h = math.floor(height * 30 / 42)
+        local padding = math.floor(width * 0.12)
+        local icon_w = width - 2 * padding
+        local icon_h = rect_h - 2 * math.floor(rect_h * 0.15)
+        local square = math.min(icon_w, icon_h)
+        -- An icon pack's icon for the status, if it has one, in the
+        -- badge's square part; otherwise ZenOS's own.
+        local pack_name = do_check and "complete_badge" or (do_tbr and "tbr_badge")
+            or (do_pause and "on_hold_badge") or nil
+        if pack_name and BadgeIcon.paintPack(bb, pack_name, x + width / 2, y + rect_h / 2,
+                square, foreground) then
+            return
+        end
         if do_check then
-            local padding = math.floor(width * 0.12)
-            local icon_w = width - 2 * padding
-            local icon_h = rect_h - 2 * math.floor(rect_h * 0.15)
-            local square = math.min(icon_w, icon_h)
             paint_check(bb, x + padding + math.floor((icon_w - square) / 2),
                 y + math.floor(rect_h * 0.15) + math.floor((icon_h - square) / 2), square, square, foreground)
             return
@@ -746,6 +755,10 @@ local function apply_zen_renderer()
         local y = frame.dimen.y + radius + inset
         paint_circle(bb, x, y, radius + 2, foreground)
         paint_circle(bb, x, y, radius, color)
+        -- An icon pack's favorite_badge icon, if it has one, or the star.
+        if BadgeIcon.paintPack(bb, "favorite_badge", x, y, math.floor(radius * 1.45), foreground) then
+            return
+        end
         utils.paintBadgeText(bb, badge_text(item, "_zen_favorite_badge", icons.favorite,
             utils.getBadgeFontSize(config, radius * 2, 0.45, 6), foreground), x, y + 0.5)
     end
