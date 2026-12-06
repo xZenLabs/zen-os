@@ -469,6 +469,28 @@ describe("ZenOS icon packs", function()
         assert(ok, err)
     end)
 
+    it("maps the session's pack again when a scan replaces it, not a pack picked since", function()
+        local selected = make_pack("selected", "home", "old")
+        make_pack("other", "home", "other")
+        local config = { features = { custom_icons_enabled = true }, custom_icons = { active_pack = "selected" } }
+        IconPacks.initialize(config)
+        assert.is_nil(IconPacks.custom("library"))
+        -- Another pack picked, applying after a restart.
+        config.custom_icons.active_pack = "other"
+
+        make_zip("other.zip", "other", { ["home.svg"] = "other", ["library.svg"] = "other" })
+        IconPacks.scan()
+        assert.is_nil(IconPacks.custom("library"))
+        assert.are.equal(selected .. "/home.svg", IconPacks.custom("home"))
+
+        make_zip("selected.zip", "selected", { ["home.svg"] = "new", ["library.svg"] = "new" })
+        IconPacks.scan()
+        assert.are.equal(selected .. "/library.svg", IconPacks.custom("library"))
+        assert.is_true(IconPacks.isPackIcon(selected .. "/library.svg"))
+        assert.are.equal(selected .. "/home.svg", IconPacks.custom("home"))
+        assert.are.equal(selected, IconPacks.getActivePackDirectory())
+    end)
+
     it("gives custom icons by name, without falling back to bundled ones", function()
         local selected = make_pack("selected", "home", "selected")
         write_file(selected .. "/source.badge.cloud.svg", "badge")

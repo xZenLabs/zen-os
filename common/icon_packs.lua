@@ -18,6 +18,9 @@ local custom_icon_paths = {}
 local dark_icon_cache = setmetatable({}, { __mode = "k" })
 local active_config
 local active_pack_dir
+-- The pack this session's icons come from (picked when the map was built;
+-- picking another applies after a restart), or nil.
+local session_pack_id
 local last_scan = { packs = {}, errors = {}, installed = {}, activated = {} }
 local scanned = false
 local activation_listeners = {} -- key -> function(activated), see onPacksActivated
@@ -225,6 +228,7 @@ end
 local function build_resolved_map(config)
     active_config = config
     active_pack_dir = nil
+    session_pack_id = nil
     resolved_icons = {}
     custom_icon_paths = {}
     lookup_cache, lookup_count = {}, 0
@@ -234,6 +238,7 @@ local function build_resolved_map(config)
     local custom = type(config) == "table" and config.custom_icons
     local pack_id = type(custom) == "table" and custom.active_pack or ""
     if enabled and is_safe_id(pack_id) then
+        session_pack_id = pack_id
         local path = packs_root() .. "/" .. pack_id
         local map = load_active_pack(path, pack_id)
         if map then active_pack_dir, resolved_icons = path, map end
@@ -595,6 +600,21 @@ function M.scan()
     end
     result.packs = scan_pack_folders(result.errors)
     last_scan = result
+    -- The session's pack replaced: map its icons again (names added or
+    -- gone), still from that pack whatever is picked now.
+    for _i, pack in ipairs(result.activated) do
+        if session_pack_id and pack.id == session_pack_id then
+            local path = packs_root() .. "/" .. session_pack_id
+            local map = load_active_pack(path, session_pack_id)
+            if map then
+                active_pack_dir, resolved_icons = path, map
+                custom_icon_paths = {}
+                for _name, icon in pairs(map) do custom_icon_paths[icon] = true end
+                lookup_cache, lookup_count = {}, 0
+            end
+            break
+        end
+    end
     if #result.activated > 0 then
         for key, listener in pairs(activation_listeners) do
             local ok, err = pcall(listener, result.activated)
@@ -733,6 +753,7 @@ function M._resetForTests()
     active_config = nil
     scanned = false
     active_pack_dir = nil
+    session_pack_id = nil
     last_scan = { packs = {}, errors = {}, installed = {}, activated = {} }
     test_icons_root = nil
     rename_path = os.rename
