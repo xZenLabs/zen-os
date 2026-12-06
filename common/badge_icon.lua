@@ -47,7 +47,8 @@ end
 -- other image (a PNG) at its own proportions (KOReader stretches an image
 -- to the size it's asked for). A PNG's size comes from its header, so it's
 -- decoded once, straight to the size drawn; any other image is decoded
--- once and the decoded image scaled.
+-- once and the decoded image scaled. Also returns true when the pixels are
+-- straight alpha (NanoSVG) rather than premultiplied (MuPDF).
 local function render(icon, size)
     local RenderImage = require("ui/renderimage")
     if icon:lower():sub(-4) == ".svg" then
@@ -79,7 +80,7 @@ local function mask(icon, size)
     local key = icon .. "|" .. size
     local cached = masks[key]
     if cached ~= nil then return cached or nil end
-    local ok, src = pcall(render, icon, size)
+    local ok, src, straight = pcall(render, icon, size)
     local result = false
     if ok and src then
         local w, h = src:getWidth(), src:getHeight()
@@ -88,8 +89,15 @@ local function mask(icon, size)
             for x = 0, w - 1 do
                 local c = src:getPixel(x, y)
                 -- Dark, opaque pixels are ink: works for an icon drawn on a
-                -- transparent background and for one on white.
-                local ink = math.floor(c:getAlpha() * (255 - c:getColor8().a) / 255 + 0.5)
+                -- transparent background and for one on white. Premultiplied
+                -- pixels already hold grey × alpha, so ink is alpha - grey.
+                local alpha, grey = c:getAlpha(), c:getColor8().a
+                local ink
+                if straight then
+                    ink = math.floor(alpha * (255 - grey) / 255 + 0.5)
+                else
+                    ink = math.max(0, alpha - grey)
+                end
                 out:setPixel(x, y, Blitbuffer.Color8(ink))
             end
         end

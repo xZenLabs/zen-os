@@ -11,6 +11,10 @@ describe("badge icons", function()
     -- A black bar 6 wide and 24 high on a transparent background.
     local BAR_PNG = "\137\80\78\71\13\10\26\10\0\0\0\13\73\72\68\82\0\0\0\6\0\0\0\24\8\6\0\0\0\217\16\140\163\0\0\0\21\73\68\65\84\120\218\99\96\96\96\248\143\3\143\74\140\74\144\43\1\0\76\57\143\113\130\0\155\185\0\0\0\0\73\69\78\68\174\66\96\130"
 
+    -- Three pixels: opaque black, translucent white, translucent grey
+    -- (128, 128, 128 at alpha 128).
+    local TRANSLUCENT_PNG = "\137\80\78\71\13\10\26\10\0\0\0\13\73\72\68\82\0\0\0\3\0\0\0\1\8\6\0\0\0\27\224\20\180\0\0\0\17\73\68\65\84\120\218\99\96\96\96\248\15\4\13\32\0\0\37\111\6\125\13\238\15\148\0\0\0\0\73\69\78\68\174\66\96\130"
+
     before_each(function()
         warnings = {}
         -- Drawing loads ui/renderimage and more with the fake device below:
@@ -105,6 +109,28 @@ describe("badge icons", function()
         -- ... and not stretched to a square: white either side of it.
         assert.are.equal(0xFF, bb:getPixel(38, 50):getColor8().a)
         assert.are.equal(0xFF, bb:getPixel(62, 50):getColor8().a)
+        bb:free()
+    end)
+
+    it("reads ink from a PNG's premultiplied pixels", function()
+        local png_base = os.tmpname()
+        local png_path = png_base .. ".png"
+        local f = assert(io.open(png_path, "wb"))
+        f:write(TRANSLUCENT_PNG)
+        f:close()
+        local bb = white_bb(100, 100)
+        -- Drawn at its own size: the three pixels land at x = 49, 50, 51.
+        local ok = BadgeIcon.paint(bb, png_path, 50, 50, 3, Blitbuffer.COLOR_BLACK)
+        os.remove(png_path)
+        os.remove(png_base)
+        assert.is_true(ok)
+        -- Opaque black is full ink.
+        assert.are.equal(0x00, bb:getPixel(49, 50):getColor8().a)
+        -- Translucent white is no ink at all.
+        assert.are.equal(0xFF, bb:getPixel(50, 50):getColor8().a)
+        -- Translucent mid grey is half its alpha in ink: about 64 of 255.
+        local grey = bb:getPixel(51, 50):getColor8().a
+        assert.is_true(math.abs(grey - (255 - 64)) <= 3, "got " .. grey)
         bb:free()
     end)
 

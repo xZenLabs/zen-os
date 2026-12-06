@@ -530,6 +530,7 @@ local function install_zip(zip_path)
         remove_tree(stage)
         return nil, "could not activate the extracted pack"
     end
+    valid.path = destination
     remove_tree(stage)
     if had_destination and not remove_tree(backup) then
         return nil, "pack installed but its backup could not be removed", valid
