@@ -165,8 +165,8 @@
 --       -- small for it at full size. Asked each time a cover is painted, so keep
 --       -- it cheap; call statusChanged() when badges change. If it raises an
 --       -- error, it's logged once and not asked again until then.
---       -- name (optional; letters, digits, "_" and "-") lets an icon pack
---       -- replace the icon: a pack's "<source id>.badge.<name>.svg" (or .png) is
+--       -- name (optional; letters, digits, "_" and "-", starting with a
+--       -- letter or digit) lets an icon pack replace the icon: a pack's "<source id>.badge.<name>.svg" (or .png) is
 --       -- drawn in its place (e.g. "athenaeum.badge.cloud.svg").
 --       badge = function(path) return { icon = "/path/to/cloud.svg", name = "cloud" } end,
 --   })
