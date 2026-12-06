@@ -5,6 +5,7 @@ local logger = require("common/zen_logger").new("bluetooth_kindle_hid")
 
 local M = {}
 local CLI = "/usr/bin/ace_bt_cli"
+local CLI_MODULE = "/usr/lib/libace_bt_cli_module.so" -- its commands; 5.19 firmware ships only this
 local SNOOP = "/mnt/us/bt_snoop_log" -- BtSnoopFileName in bt_stack.conf
 local BT_CONFIG = "/var/local/zbluetooth/bt_config.conf"
 local DMCC = "/usr/bin/dmcc.sh"
@@ -56,10 +57,16 @@ local function run(command)
     return ok == true or ok == 0 or code == 0
 end
 
+-- The stock CLI, or KOReader's luajit hosting its module where the firmware dropped the binary.
+local function cli_command()
+    if exists(CLI) or not exists(CLI_MODULE) then return CLI end
+    return './luajit "' .. require("common/plugin_root") .. '/modules/menu/bluetooth_adapters/kindle_ace_cli.lua"'
+end
+
 -- ace_bt_cli spins on stdin EOF: always send exit, bound it with timeout.
 -- Wait for the pipeline and cleanup before another capture can use HCI or SNOOP.
 local function cli(command, after)
-    os.execute("( ( echo " .. command .. "; sleep 1; echo exit ) | timeout 5 " .. CLI
+    os.execute("( ( echo " .. command .. "; sleep 1; echo exit ) | timeout 5 " .. cli_command()
         .. "; " .. (after or ":") .. " ) >/dev/null 2>&1")
 end
 
@@ -112,9 +119,8 @@ local function with_root(what, change, undo)
 end
 
 -- ACE stack + uhid only: the system changes white-screen older (BSA) Kindles.
--- Not every ACE firmware ships the CLI: a PW5 on 5.19.2 has uhid but no ace_bt_cli.
 function M.isSupported()
-    return exists(CLI) and exists("/dev/uhid")
+    return (exists(CLI) or exists(CLI_MODULE)) and exists("/dev/uhid")
 end
 
 function M.isSetUp()
@@ -288,7 +294,7 @@ local LE_SCAN = [[
 d=$(mktemp -d) || exit 1
 trap "rm -rf \"$d\"" EXIT; trap exit PIPE
 mkfifo "$d/in" || exit 1
-timeout 16 ]] .. CLI .. [[ < "$d/in" > "$d/out" 2>&1 &
+timeout 16 %s < "$d/in" > "$d/out" 2>&1 &
 exec 3> "$d/in"
 echo "ble regble" >&3; sleep 1
 echo "ble registerbeacon" >&3; sleep 2
@@ -305,7 +311,7 @@ wait
 function M.startCapture()
     os.remove(SNOOP)
     cli("enableHCI")
-    os.execute("sh -c '" .. LE_SCAN .. "' >/dev/null 2>&1 &")
+    os.execute("sh -c '" .. LE_SCAN:format(cli_command()) .. "' >/dev/null 2>&1 &")
 end
 
 function M.finishCapture()

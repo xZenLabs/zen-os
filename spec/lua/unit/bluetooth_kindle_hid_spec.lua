@@ -218,6 +218,24 @@ describe("Kindle HID discovery capture", function()
             assert.are.same({}, commands)
         end)
 
+        it("runs the CLI's module in KOReader's luajit where the firmware dropped the binary", function()
+            local MODULE = "/usr/lib/libace_bt_cli_module.so"
+            local host = './luajit "' .. require("common/plugin_root")
+                .. '/modules/menu/bluetooth_adapters/kindle_ace_cli.lua"'
+            files["/usr/bin/ace_bt_cli"] = nil
+            assert.is_false(Hid.isSupported())
+            files[MODULE] = "" -- firmware 5.19
+            assert.is_true(Hid.isSupported())
+            Hid.startCapture()
+            assert.is_true(ran("echo enableHCI; sleep 1; echo exit ) | timeout 5 " .. host .. ";"))
+            assert.is_true(ran("timeout 16 " .. host .. ' < "$d/in"'))
+
+            files["/usr/bin/ace_bt_cli"], commands = "", {} -- the stock binary wins where both exist
+            Hid.startCapture()
+            assert.is_true(ran("timeout 5 /usr/bin/ace_bt_cli;"))
+            assert.is_false(ran("luajit"))
+        end)
+
         describe("Kindle HID Passthrough", function()
             local DIR, BOOT_JOB = "/mnt/us/kindle_hid_passthrough", "/etc/upstart/hid-passthrough.conf"
             local DAEMON, UNINSTALLER = DIR .. "/kindle-hid-passthrough", DIR .. "/scripts/install.sh"
