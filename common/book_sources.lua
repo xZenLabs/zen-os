@@ -57,10 +57,18 @@
 --       -- isExtractingInBackground() true while fetching (or CoverBrowser
 --       -- stops polling), and call changed({ path, ... }) as covers arrive.
 --       library = true,
---       -- Optional: true for paths this source owns. Needed for open and
---       -- showContextMenu, and for its books to stay in the reading history
---       -- views (Home, book switcher) and To Be Read when their file is
---       -- missing.
+--       -- Optional: true for paths this source owns: books it is in charge of,
+--       -- not every book it knows something about. For an owned path, ZenOS
+--       -- sends taps to open() and long-presses to showContextMenu() (asked of
+--       -- the first source that owns it, and only of that one), counts the book
+--       -- as present without a file (in Home's reading history, the book
+--       -- switcher and To Be Read), lists it in its folder when the source is a
+--       -- library source and books() gives it, and offers none of its own file actions (archiving;
+--       -- with no file there, selecting it for file operations either). So claim
+--       -- only books the source handles itself, such as those with no file yet:
+--       -- claiming local files takes their taps, long-presses and file actions
+--       -- away from KOReader and ZenOS. bookInfo, status and badge are not tied
+--       -- to owns(): any path may be asked, owned or not (see them).
 --       owns = function(path) return ... end,
 --       -- Optional: open a book. Return true when handled; ZenOS then skips
 --       -- its own opening (and marking the book as reading) and its
@@ -80,10 +88,15 @@
 --       showContextMenu = function(menu, item, after_change) return true end,
 --       -- Optional: drop cached books (db_bookinfo.invalidate()).
 --       invalidate = function() end,
---       -- Optional: CoverBrowser metadata for a book this source owns, in
---       -- the shape BookInfoManager:getBookInfo() returns (title, authors,
---       -- cover_fetched, has_cover, cover_bb when get_cover...). Return nil
---       -- for other paths. Answers getBookInfo() and getDocProps() for
+--       -- Optional: CoverBrowser metadata for a book, in the shape
+--       -- BookInfoManager:getBookInfo() returns (title, authors, cover_fetched,
+--       -- has_cover, cover_bb when get_cover...), or nil. Any path may be asked,
+--       -- owned or not; the first source, in registration order, that gives a
+--       -- table is used. A table replaces CoverBrowser's own metadata for that
+--       -- book, and ZenOS's metadata editor then keeps its edits in the sidecar
+--       -- instead of the book file, so answer only for books whose metadata the
+--       -- source should give (usually those it owns) and return nil for other
+--       -- paths. Answers getBookInfo() and getDocProps() for
 --       -- the whole UI, so keep it cheap and don't block: without the
 --       -- cover yet, return the metadata and call changed({ path }) once
 --       -- the cover arrives. Calls to getBookInfo() for the same path from
@@ -116,8 +129,11 @@
 --       -- shown in book details when this device has no rating for the
 --       -- book; return a table with only rating for a book with no status.
 --       -- Read-only: ZenOS never writes it back, and a sidecar on this
---       -- device wins. Asked for every book without a sidecar, so keep it
---       -- cheap (return nil early for paths it doesn't own), and call
+--       -- device wins. Asked for every book without a sidecar, owned or not, and
+--       -- the first source, in registration order, that answers is used: a
+--       -- source may answer for books it doesn't own (e.g. a catalog plugin's
+--       -- downloaded books not opened on this device yet). Keep it cheap (return
+--       -- nil early for paths it has nothing to say about), and call
 --       -- statusChanged() when statuses change.
 --       status = function(path) return { status = "complete" } end,
 --       -- Optional: books read elsewhere (e.g. on another device), as
@@ -129,6 +145,30 @@
 --       -- call statusChanged() when it changes. "Remove from history"
 --       -- hides an entry until the source gives it a later time.
 --       history = function() return { ... } end,
+--       -- Optional: a badge for a book's cover, as { icon = absolute path of an
+--       -- SVG or PNG file }, or nil for no badge. Any path may be asked, not
+--       -- only those owns() claims, and a source may badge a book it doesn't own
+--       -- (e.g. a catalog plugin marking which local files are or aren't in its
+--       -- catalog): ZenOS never asks owns() here. Each path shows one badge,
+--       -- from the first source, in registration order, that gives one, so a
+--       -- source that badges books it doesn't own may hide a badge from a source
+--       -- registered after it, or lose its own to one registered before. Return
+--       -- nil for paths it has nothing to say about. ZenOS paints the icon's
+--       -- dark shapes in its badge colours, in a circle in the cover's
+--       -- bottom-right corner, wherever it draws the book's cover: the library
+--       -- and group views (mosaic and list), Home's strips (when they show
+--       -- badges) and featured book, and the book switcher; not on group or
+--       -- folder covers, which show several books (or none). When ZenOS's series
+--       -- number is in that corner, the badge moves left of it. It never covers
+--       -- ZenOS's own badges (the series number, the page count): on a cover too
+--       -- small for it beside them, it's left out, as it is on list covers too
+--       -- small for it at full size. Asked each time a cover is painted, so keep
+--       -- it cheap; call statusChanged() when badges change. If it raises an
+--       -- error, it's logged once and not asked again until then.
+--       -- name (optional; letters, digits, "_" and "-", starting with a
+--       -- letter or digit) lets an icon pack replace the icon: a pack's "<source id>.badge.<name>.svg" (or .png) is
+--       -- drawn in its place (e.g. "athenaeum.badge.cloud.svg").
+--       badge = function(path) return { icon = "/path/to/cloud.svg", name = "cloud" } end,
 --   })
 --
 -- Call changed() when a source's books change, so cached groupings are
@@ -159,6 +199,11 @@ local status_revision = 0
 local builtins_loaded = false
 local home -- ZenOS's Home page module, once it has loaded (see setHome)
 local change_listeners = {} -- see onChanged
+-- Sources whose badge() failed: not asked again (it runs on every cover
+-- paint, so each failure would log once per cover per repaint) until the
+-- source is registered again or calls statusChanged().
+local badge_failed = {} -- id -> true
+local badge_name_warned = {} -- id -> true: its badge names can't be used
 
 local function load_builtins()
     if builtins_loaded then return end
@@ -193,6 +238,7 @@ function M.register(id, source)
     load_builtins() -- built-in sources come first
     if not sources[id] then order[#order + 1] = id end
     sources[id] = source
+    badge_failed[id] = nil
     M.changed()
     return true
 end
@@ -200,6 +246,7 @@ end
 function M.unregister(id)
     if not sources[id] then return end
     sources[id] = nil
+    badge_failed[id] = nil
     for i, other in ipairs(order) do
         if other == id then table.remove(order, i) break end
     end
@@ -258,6 +305,7 @@ end
 -- unchanged. Open views are refreshed.
 function M.statusChanged()
     status_revision = status_revision + 1
+    badge_failed = {} -- a source's badges changed: ask the ones that failed again
     notify(nil, "status")
 end
 
@@ -393,7 +441,8 @@ local function owner(path)
 end
 
 --- True when a source owns this path (its book counts as present even
--- without a file).
+-- without a file, taps and long-presses go to the source, and ZenOS's
+-- file actions leave it alone; see owns in the contract above).
 function M.owns(path)
     return owner(path) ~= nil
 end
@@ -884,6 +933,46 @@ end
 function M.status(path)
     local known = known_status(path)
     if known and (known.status or known.percent_finished) then return known end
+end
+
+--- The cover badge from the first source that gives one for this path:
+-- { icon = path of an SVG or PNG file, name = icon pack name or nil }, or nil
+-- (see common/source_badge.lua). Every source with badge() is asked,
+-- whether or not it owns the path.
+-- A source whose badge() fails is logged once and skipped until it's
+-- registered again or calls statusChanged().
+function M.badge(path)
+    if type(path) ~= "string" or path == "" then return nil end
+    for _i, id in ipairs(order) do
+        local source = sources[id]
+        if type(source.badge) == "function" and not badge_failed[id] then
+            local ok, result = pcall(source.badge, path)
+            if not ok then
+                badge_failed[id] = true
+                logger.warn("book source failed; its badges are off until it reports a change",
+                    id, "badge", result)
+            elseif type(result) == "table" and type(result.icon) == "string" and result.icon ~= "" then
+                local badge = { icon = result.icon }
+                -- The name an icon pack replaces it by: the source's id,
+                -- "badge" and the source's name for it, so a source can't
+                -- take another's names or ZenOS's own.
+                -- The whole name must be one an icon pack can have (see
+                -- common/icon_packs.lua): a source id with other characters,
+                -- or too long a name, can't be replaced.
+                if type(result.name) == "string" and result.name:match("^[%w][%w_-]*$") then
+                    local name = id .. ".badge." .. result.name
+                    if name:match("^[%w][%w._-]*$") and #name <= 128 then
+                        badge.name = name
+                    elseif not badge_name_warned[id] then
+                        badge_name_warned[id] = true
+                        logger.warn("book source's badges can't be replaced by icon packs:"
+                            .. " not a valid icon name", name)
+                    end
+                end
+                return badge
+            end
+        end
+    end
 end
 
 --- Star rating (1..5) from the first source that knows the book, or nil.
