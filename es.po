@@ -343,7 +343,7 @@ msgstr "%2 libros. A estas alturas, ya no puedes parar."
 #. Context: { 10, { _("You're working through %1's backlist like it's a quest."), _("Their publisher should send you a card.") } }, { math.huge, { _("%2 books. You're not a reader of %1. You're an archive."), _("At this point %1 should name a charac...
 #: reading_wrapped.lua:126
 msgid "%2 books. You're not a reader of %1. You're an archive."
-msgstr "%2 libros. De tanto leer sobre %1, ya podrías dar clases."
+msgstr "%2 libros. De tanto leer a %1, ya podrías dar clases."
 
 #. Type: message
 #. Context: { 500, { _("%2 solid days of reading. Sleep is for people with fewer books."), _("At this point the library owes you a key.") } }, { math.huge, { _("%2 days, non-stop, nose in a book. Legendary."), _("You didn't read this year. You lived...
@@ -391,7 +391,7 @@ msgstr "El %2% de tu año lector lo dedicaste a un solo autor. Se llama %1."
 #. Context: { 75, { _("%2% of your reading year was %1. The other shelves are sulking."), _("Your comfort zone has a name. It's %1.") } }, { math.huge, { _("%2% of your year was %1. That's not a genre. That's a lifestyle."), _("Other genres exist. Y...
 #: reading_wrapped.lua:133
 msgid "%2% of your year was %1. That's not a genre. That's a lifestyle."
-msgstr "El %2% de tu año lo dedicaste a %1. Eso no es un genero, ¡es un estilo de vida!"
+msgstr "El %2% de tu año lo dedicaste a %1. Eso no es un género, ¡es un estilo de vida!"
 
 #. Type: status
 #. Context: Mensaje de estado en la biblioteca de libros.
@@ -1055,7 +1055,7 @@ msgstr "Apariencia"
 #. Context: if #every_book > 0 then text = text .. "\n\n" .. _("Applied to every book, replacing its saved settings:") .. "\n" .. table.concat(every_book, "\n")
 #: menus.lua:104
 msgid "Applied to every book, replacing its saved settings:"
-msgstr "Se aplica a todos los libros y sustituye la configuración de fuente guardada en cada uno."
+msgstr "Se aplica a todos los libros y sustituye su configuración guardada:"
 
 #. Type: description
 #. Context: title = _("Reading Font"), description = _("Applies to every book, replacing the font each book had saved."), embed = function(opts)
@@ -3935,7 +3935,7 @@ msgstr "¿Olvidar dispositivo Bluetooth %1?"
 #. Context: UIManager:show(ConfirmBox:new{ text = T(_("Forget the saved button mappings for %1 as well?"), device.name), ok_text = _("Forget"),
 #: bluetooth_switcher.lua:192
 msgid "Forget the saved button mappings for %1 as well?"
-msgstr "¿Olvidaste también las asignaciones de botones guardadas para %1?"
+msgstr "¿Olvidar también las asignaciones de botones guardadas para %1?"
 
 #. Type: dialog
 #. Context: Texto de un diálogo en el menú de redes Wi-Fi y los diálogos de conexión.
