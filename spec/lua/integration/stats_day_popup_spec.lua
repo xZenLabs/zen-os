@@ -12,6 +12,7 @@ describe("stats day popup page buttons", function()
     function Widget:new(values)
         local widget = self:extend(values)
         widget.ges_events = {}
+        widget.key_events = {} -- InputContainer:_init provides both
         if widget.init then widget:init() end
         return widget
     end

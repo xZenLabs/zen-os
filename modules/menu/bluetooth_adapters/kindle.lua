@@ -240,13 +240,18 @@ function M.setPower(enabled, request)
         return accepted
     end
 
+    -- Mode 6 is the Settings switch. Mode 1 is VoiceView's: on 5.19 it starts a wizard that holds
+    -- discovery for minutes and pairs with whatever is in range.
     local function request_power()
-        local btenable = set_property("BTenable", enabled and "1:1" or "0:1")
+        local btenable = set_property("BTenable", enabled and "1:6" or "0:6")
+        -- 5.17 tracks each mode apart: a radio an older ZenOS switched on only goes off in mode 1.
+        if btenable and not enabled then set_property("BTenable", "0:1") end
         local accepted = btenable or set_property("BTflightMode", enabled and 0 or 1, true)
         log_state("immediately after power request")
         if accepted then
             request.verify({ 0.5, 0.5, 1, 2, 4, 8, 8 }, btenable and function()
-                logger.info("BTenable state unchanged; trying BTflightMode")
+                logger.info("BTenable state unchanged; trying mode 1 and BTflightMode")
+                if enabled then set_property("BTenable", "1:1") end -- firmware without mode 6
                 return set_property("BTflightMode", enabled and 0 or 1, true)
             end, function()
                 logger.warn("power confirmation exhausted:", "request=", request_id,

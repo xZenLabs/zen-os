@@ -290,18 +290,24 @@ end
 -- Scans only once the beacon client is registered: an unregistered request is
 -- queued under a dead session and then scans until btmanagerd restarts.
 -- A CLI that exits early breaks the pipe; ash skips the EXIT trap unless PIPE is trapped too.
+-- The stock discovery is stopped last: 5.19's btfd ignores its own cancel, runs on resolving
+-- names, and refuses the next scan's inquiry meanwhile. Stopping an idle one stalls the CLI 5 s;
+-- the stock CLI drops an exit sent in the same write, then spins on the closed pipe.
 local LE_SCAN = [[
 d=$(mktemp -d) || exit 1
 trap "rm -rf \"$d\"" EXIT; trap exit PIPE
 mkfifo "$d/in" || exit 1
-timeout 16 %s < "$d/in" > "$d/out" 2>&1 &
+timeout 20 %s < "$d/in" > "$d/out" 2>&1 &
 exec 3> "$d/in"
 echo "ble regble" >&3; sleep 1
 echo "ble registerbeacon" >&3; sleep 2
 if grep -q "Beacon Client Registered Success" "$d/out"; then
     echo "ble startdefbeaconscan" >&3; sleep 8
     echo "ble stopbeaconscan" >&3; sleep 1
+else
+    sleep 9
 fi
+echo "classic stopscan" >&3; sleep 1
 echo exit >&3; exec 3>&-
 wait
 ]]

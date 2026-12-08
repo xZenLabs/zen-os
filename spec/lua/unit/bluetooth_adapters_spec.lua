@@ -224,7 +224,7 @@ describe("Bluetooth device adapters", function()
                     if property == "BTenable" then
                         assert.is_false(scanning)
                         assert.is_false(connected)
-                        powered = value == "1:1"
+                        powered = value == "1:6"
                     end
                 end,
                 close = function() end,

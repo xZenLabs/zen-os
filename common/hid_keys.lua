@@ -9,7 +9,7 @@ local logger = require("common/zen_logger").new("hid_keys")
 
 local M = {
     SCREENS = { "reader", "library" },
-    -- Native key names: only handled where the device itself has keys.
+    -- Native key names: only handled where the device itself has keys, whichever those are.
     KEYS = {
         { "LPgFwd", _("Page forward") }, { "LPgBack", _("Page back") },
         { "Up", _("Up") }, { "Down", _("Down") }, { "Left", _("Left") }, { "Right", _("Right") },
@@ -53,7 +53,9 @@ local paths, addresses = {}, {} -- open HID nodes, oldest first; path -> address
 local own_nodes, own_keys = {}, {} -- the device's other input nodes, read once; the key codes they have
 local scanned, remote_down = false, {} -- a scan code leads this report; the device's codes a remote holds down
 local active = {} -- code -> binding; the newest connected device wins a clash
+local shown = setmetatable({}, { __mode = "v" }) -- code -> what its last press opened; let go once closed
 local key_codes = {}
+local SPARE = 0x300 -- past KEY_MAX: no kernel sends it, so it can stand for a key the device lacks
 local capture, capture_timer, swallow, rescan_timer
 local android = Device.isAndroid and Device:isAndroid()
 local held = {} -- Android: codes down
@@ -202,13 +204,17 @@ function M.label(binding, screen)
 end
 
 local function key_code(name)
-    if key_codes[name] == nil then
-        key_codes[name] = false
-        for code, mapped in pairs(Device.input.event_map) do
+    if not key_codes[name] then
+        local map, spare = Device.input.event_map, SPARE
+        for code, mapped in pairs(map) do
             if mapped == name and type(code) == "number" then
                 key_codes[name] = code
                 break
             end
+        end
+        if not key_codes[name] then -- a Kobo has no Back: KOReader is taught the key under a spare code
+            while map[spare] do spare = spare + 1 end
+            map[spare], key_codes[name] = name, spare
         end
     end
     return key_codes[name]
@@ -261,6 +267,53 @@ local function drop_foreign(ev)
     if paths[1] and Device.input.event_map[ev.code] and not (Device.hasKeyboard and Device:hasKeyboard()) then
         ev.code = 0
     end
+end
+
+local function root(widget)
+    local ReaderUI, FileManager = package.loaded["apps/reader/readerui"], package.loaded["apps/filemanager/filemanager"]
+    return widget == (ReaderUI and ReaderUI.instance) or widget == (FileManager and FileManager.instance)
+end
+
+-- Whether a widget is up over the reader or the library.
+local function up(widget)
+    local stack = UIManager._window_stack or {}
+    for index = #stack, 1, -1 do
+        local found = stack[index].widget
+        if found == widget then return true end
+        if root(found) then return false end
+    end
+    return false
+end
+
+-- What is open over the reader or the library: the uppermost widget that stays until closed.
+-- Not a navbar tab, which is a place to be.
+local function overlay()
+    local stack = UIManager._window_stack or {}
+    local index = #stack
+    while index > 0 and (stack[index].widget.toast or stack[index].widget.timeout) do index = index - 1 end
+    local widget = index > 0 and stack[index].widget
+    if widget and not (root(widget) or widget._zen_navbar_tab_id) then return widget end
+end
+
+-- Runs a press. A button's second press closes what its first opened, with anything opened over
+-- it since. back: KOReader's Back action only reaches the reader or the library, so here it
+-- closes what is open over them.
+local function run(code, action, back)
+    local widget = shown[code]
+    shown[code] = nil
+    widget = widget and up(widget) and widget or back and overlay()
+    if widget then
+        require("common/utils").closeWidgetsAbove(widget)
+        local handled = widget:handleEvent(require("ui/event"):new("Close")) -- its own way out, as the Back key takes
+        -- Still up: it has no such way, or Back took a menu up one level, which is all Back is for.
+        if up(widget) and not (back and handled) then UIManager:close(widget) end
+        return
+    end
+    local old = {}
+    for _i, window in ipairs(UIManager._window_stack or {}) do old[window.widget] = true end
+    action()
+    widget = overlay()
+    if widget and not old[widget] then shown[code] = widget end
 end
 
 -- Code 0 maps to nothing in event_map, so a neutralised event is dropped.
@@ -327,7 +380,7 @@ local function hook(_input, ev)
     local screen = M.screen()
     local key = binding.keys and binding.keys[screen]
     if key then
-        ev.code = key_code(key) or 0 -- press, repeat and release all follow
+        ev.code = key_code(key) -- press, repeat and release all follow
         return
     end
     local entry, actions = binding.entries and binding.entries[screen], binding[screen]
@@ -336,10 +389,10 @@ local function hook(_input, ev)
     if value ~= 1 then return end
     UIManager:nextTick(function()
         UIManager.event_hook:execute("InputEvent") -- no key reaches KOReader: keep auto-suspend informed
-        local ok, err = pcall(function()
+        local ok, err = pcall(run, code, function()
             if entry then return require("modules/menu/app_launcher/entry_action")(entry) end
             require("dispatcher"):execute(actions)
-        end)
+        end, not entry and (actions.back or actions.fm_back))
         if not ok then logger.warn("action failed for button", code, tostring(err)) end
     end)
 end

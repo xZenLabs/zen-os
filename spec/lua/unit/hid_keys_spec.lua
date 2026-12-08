@@ -2,7 +2,7 @@ describe("HID button mappings", function()
     local names = { "device", "ui/uimanager", "config/manager", "dispatcher", "common/zen_logger",
         "common/hid_keys", "common/hid_pads", "apps/reader/readerui", "ffi/util", "libs/libkoreader-lfs",
         "modules/menu/app_launcher/entry_action", "modules/menu/bluetooth_adapters/kindle_hid",
-        "modules/menu/bluetooth/bluetooth" }
+        "modules/menu/bluetooth/bluetooth", "common/utils", "ui/event" }
     local originals, Keys, hook, config, ticks, executed, saved, activity, bluetooth
 
     local function press(code, value)
@@ -187,6 +187,18 @@ describe("HID button mappings", function()
         assert.are.equal(304, press(304))
     end)
 
+    it("teaches KOReader a native key the device itself lacks", function()
+        local map = require("device").input.event_map
+        map[768] = "Eraser" -- taken: the next free code is used
+        for index, name in ipairs({ "Back", "Menu", "LPgFwd" }) do
+            Keys.assign("AA:BB:CC:DD:EE:FF", Keys.add("AA:BB:CC:DD:EE:FF", 303 + index), "library", "keys", name)
+        end
+        Keys.save()
+        Keys._connect("/dev/input/event2", "AA:BB:CC:DD:EE:FF")
+        assert.are.same({ 769, 769, 770, 193 }, { press(304), press(304, 0), press(305), press(306) })
+        assert.are.same({ "Back", "Menu" }, { map[769], map[770] })
+    end)
+
     it("keeps one assignment per screen and launches entries", function()
         local launched = {}
         ZenSpec.replace("modules/menu/app_launcher/entry_action", function(entry) launched[#launched + 1] = entry end)
@@ -222,6 +234,113 @@ describe("HID button mappings", function()
         assert.is_nil(config.hid_keys[address])
         Keys.save()
         assert.are.equal(304, press(304))
+    end)
+
+    it("closes on a second press what the first press opened", function()
+        local UIManager, reader, opens, closed = require("ui/uimanager"), { name = "reader" }, nil, {}
+        local function names()
+            local list = {}
+            for _i, window in ipairs(UIManager._window_stack) do list[#list + 1] = window.widget.name end
+            return list
+        end
+        UIManager._window_stack = { { widget = reader } }
+        UIManager.close = function(_self, widget)
+            for index, window in ipairs(UIManager._window_stack) do
+                if window.widget == widget then table.remove(UIManager._window_stack, index) break end
+            end
+        end
+        ZenSpec.replace("ui/event", { new = function(_self, name) return name end })
+        ZenSpec.replace("common/utils", { closeWidgetsAbove = function(anchor)
+            local stack = UIManager._window_stack
+            while stack[#stack].widget ~= anchor do UIManager:close(stack[#stack].widget) end
+        end })
+        require("dispatcher").execute = function(_self, actions)
+            executed[#executed + 1] = actions
+            if opens then table.insert(UIManager._window_stack, { widget = opens }) end
+        end
+        local function widget(fields) -- closes itself on Back, unless it has no such handler
+            fields.handleEvent = function(self, event)
+                closed[#closed + 1] = event
+                if fields.deaf then return false end
+                UIManager:close(self)
+                return true
+            end
+            return fields
+        end
+        local function tap()
+            press(304)
+            run_ticks()
+            return names()
+        end
+        package.loaded["apps/reader/readerui"] = { instance = reader }
+        Keys.assign("AA:BB:CC:DD:EE:FF", Keys.add("AA:BB:CC:DD:EE:FF", 304), "reader", "actions",
+            { zen_ui_show_toc = true })
+        Keys.save()
+        Keys._connect("/dev/input/event2", "AA:BB:CC:DD:EE:FF")
+
+        opens = widget({ name = "toc" })
+        assert.are.same({ "reader", "toc" }, tap())
+        assert.are.same({ "reader" }, tap()) -- its own Close, and the action is not run again
+        assert.are.same({ 1, 1 }, { #executed, #closed })
+        assert.are.same({ "reader", "toc" }, tap())
+        UIManager:close(opens) -- closed by hand: the next press opens it afresh
+        assert.are.same({ "reader", "toc" }, tap())
+
+        table.insert(UIManager._window_stack, { widget = { name = "dialog" } })
+        opens.deaf = true -- no Close handler: closed outright, with what was opened over it
+        assert.are.same({ "reader" }, tap())
+        assert.are.equal(3, #executed)
+
+        -- What comes and goes by itself, a navbar tab, and an action that opens nothing are run every time.
+        for _i, fields in ipairs({ { toast = true }, { timeout = 2 }, { _zen_navbar_tab_id = "stats" }, false }) do
+            opens = fields and widget(fields)
+            UIManager._window_stack = { { widget = reader } }
+            local before = #executed
+            tap()
+            tap()
+            assert.are.equal(before + 2, #executed)
+            assert.are.equal(reader, UIManager._window_stack[1].widget)
+        end
+
+        -- KOReader's Back never reaches what is open over the reader: here it closes the uppermost,
+        -- whichever button opened it. With nothing open it is KOReader's own.
+        Keys.assign("AA:BB:CC:DD:EE:FF", Keys.add("AA:BB:CC:DD:EE:FF", 305), "reader", "actions", { back = true })
+        Keys.save()
+        local function back()
+            press(305)
+            run_ticks()
+            return names()
+        end
+        UIManager._window_stack = { { widget = reader } }
+        opens = widget({ name = "toc" })
+        tap()
+        opens = nil
+        table.insert(UIManager._window_stack, { widget = widget({ name = "dialog" }) })
+        table.insert(UIManager._window_stack, { widget = { name = "notice", timeout = 2 } })
+        local before = #executed
+        assert.are.same({ "reader", "toc" }, back())
+        assert.are.same({ "reader" }, back())
+        assert.are.equal(before, #executed)
+        assert.are.same({ "reader" }, back())
+        assert.are.same({ back = true }, executed[before + 1])
+        local menu = { name = "menu", handleEvent = function() return true end } -- up one level, still open
+        table.insert(UIManager._window_stack, { widget = menu })
+        assert.are.same({ "reader", "menu" }, back())
+        UIManager:close(menu)
+        assert.are.equal(before + 1, #executed)
+        table.insert(UIManager._window_stack, { widget = widget({ name = "stats", _zen_navbar_tab_id = "stats" }) })
+        assert.are.same({ "reader", "stats" }, back()) -- a navbar tab is not closed
+        assert.are.equal(before + 2, #executed)
+
+        -- Left under another book's reader, it is not that book's to close.
+        opens = widget({ name = "toc" })
+        UIManager._window_stack = { { widget = reader } }
+        tap()
+        local other = { name = "other" }
+        package.loaded["apps/reader/readerui"].instance = other
+        table.insert(UIManager._window_stack, { widget = other })
+        opens = nil
+        assert.are.same({ "reader", "toc", "other" }, tap())
     end)
 
     it("retries opening a hotplugged node until udev has created it, then gives up", function()

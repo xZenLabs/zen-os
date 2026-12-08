@@ -109,12 +109,12 @@ describe("Bluetooth state cache", function()
                     return 0
                 end,
                 set_string_property = function(_self, _service, property, value)
-                    if value == "0:1" then assert.is_true(cancelled) end
+                    if value == "0:6" then assert.is_true(cancelled) end
                     requests[#requests + 1] = { property, value }
                     if not request_ok or (property == "BTenable" and not btenable_ok) then
                         error("LIPC request failed")
                     end
-                    if property == "BTenable" then state = value == "1:1" end
+                    if property == "BTenable" then state = value == "1:6" end
                     return {} -- liblipclua may return a handle rather than a status code.
                 end,
                 close = function() end,
@@ -125,12 +125,12 @@ describe("Bluetooth state cache", function()
         local no_shell = stub(os, "execute", function() error("unexpected shell fallback") end)
         assert.is_true(Bluetooth.setEnabled(false, function(ok) results[#results + 1] = ok end))
         assert.is_true(cancelled)
-        assert.are.same({ { "BTenable", "0:1" } }, requests)
+        assert.are.same({ { "BTenable", "0:6" }, { "BTenable", "0:1" } }, requests)
         assert.are.same({ true }, results)
         assert.are.equal(0, #scheduled)
         assert.is_false(Bluetooth.getState())
         assert.is_true(Bluetooth.setEnabled(true, function(ok) results[#results + 1] = ok end))
-        assert.are.same({ { "BTenable", "0:1" }, { "BTenable", "1:1" } }, requests)
+        assert.are.same({ { "BTenable", "0:6" }, { "BTenable", "0:1" }, { "BTenable", "1:6" } }, requests)
         assert.are.same({ true, true }, results)
         assert.is_true(Bluetooth.getState())
         no_shell:revert()
@@ -139,8 +139,8 @@ describe("Bluetooth state cache", function()
         local enable_shell = stub(os, "execute", function() return 1 end)
         assert.is_true(Bluetooth.setEnabled(false, function(ok) results[#results + 1] = ok end))
         enable_shell:revert()
-        assert.are.same({ { "BTenable", "0:1" }, { "BTenable", "1:1" },
-            { "BTenable", "0:1" }, { "BTflightMode", 1 } }, requests)
+        assert.are.same({ { "BTenable", "0:6" }, { "BTenable", "0:1" }, { "BTenable", "1:6" },
+            { "BTenable", "0:6" }, { "BTflightMode", 1 } }, requests)
         assert.are.same({ true, true, true }, results)
         assert.is_false(Bluetooth.getState())
 
@@ -155,7 +155,7 @@ describe("Bluetooth state cache", function()
         local accepted = Bluetooth.setEnabled(false, function(ok) results[#results + 1] = ok end)
         assert.is_false(accepted)
         assert.are.equal(2, #shell_requests)
-        assert.is_truthy(shell_requests[1]:find("BTenable 0:1", 1, true))
+        assert.is_truthy(shell_requests[1]:find("BTenable 0:6", 1, true))
         assert.is_truthy(shell_requests[2]:find("BTflightMode 1", 1, true))
         assert.are.same({ true, true, true, false }, results)
         assert.is_true(Bluetooth.getState())
@@ -199,7 +199,7 @@ describe("Bluetooth state cache", function()
         local shell_stub = stub(os, "execute", function() return 1 end)
         local results = {}
         Bluetooth.setEnabled(false, function(ok) results[#results + 1] = ok end)
-        assert.are.same({ { "BTenable", "0:1" } }, requests)
+        assert.are.same({ { "BTenable", "0:6" }, { "BTenable", "0:1" } }, requests)
         for _i = 1, 5 do
             local callback = table.remove(scheduled, 1)
             assert.is_function(callback)
@@ -210,13 +210,13 @@ describe("Bluetooth state cache", function()
         table.remove(scheduled, 1)()
         assert.are.same({ true }, results)
         assert.are.same({ 0.5, 0.5, 1, 2, 4, 8 }, delays)
-        assert.are.same({ { "BTenable", "0:1" }, { "BTflightMode", 1 } }, requests)
+        assert.are.same({ { "BTenable", "0:6" }, { "BTenable", "0:1" }, { "BTflightMode", 1 } }, requests)
         assert.are.equal(0, #scheduled)
 
         Bluetooth.setEnabled(true, function(ok) results[#results + 1] = ok end)
         for _i = 1, 3 do table.remove(scheduled, 1)() end
-        assert.are.same({ { "BTenable", "0:1" }, { "BTflightMode", 1 },
-            { "BTenable", "1:1" }, { "BTflightMode", 0 } }, requests)
+        assert.are.same({ { "BTenable", "0:6" }, { "BTenable", "0:1" }, { "BTflightMode", 1 },
+            { "BTenable", "1:6" }, { "BTenable", "1:1" }, { "BTflightMode", 0 } }, requests)
         radio_state = 1
         table.remove(scheduled, 1)()
         assert.are.same({ true, true }, results)

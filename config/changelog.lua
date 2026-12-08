@@ -487,6 +487,7 @@ return {
     },
     ["4.4.2"] = {
         "Kobo bluetooth fixes with HID/BTLE device",
+        "Kindle 5.19.x bluetooth fixes",
         "Enable OPDS plugin when ZenOPDS is enabled",
         "New device default settings adjustments",
         "Show all previous release notes up to current version when updating",

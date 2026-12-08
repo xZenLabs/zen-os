@@ -104,6 +104,22 @@ describe("Kindle HID discovery capture", function()
         assert.equals("", left)
     end)
 
+    it("stops the stock discovery as the scan's last command", function()
+        local commands = {}
+        local execute_stub = stub(os, "execute", function(command)
+            commands[#commands + 1] = command
+            return 0
+        end)
+        local remove_stub = stub(os, "remove")
+        local ok, err = pcall(Hid.startCapture)
+        remove_stub:revert()
+        execute_stub:revert()
+        assert.is_true(ok, tostring(err))
+        assert.is_truthy(commands[1]:find("enableHCI", 1, true))
+        -- It can stall the CLI for 5 s, and the stock CLI loses an exit that arrives with it.
+        assert.is_truthy(commands[2]:find('\necho "classic stopscan" >&3; sleep 1\necho exit >&3', 1, true))
+    end)
+
     describe("one-time system setup", function()
         local lfs = require("libs/libkoreader-lfs")
         local RULES, HELPER = "/etc/udev/rules.d/99-bt-keyboard.rules", "/usr/local/bin/dev_is_keyboard.sh"
@@ -228,7 +244,7 @@ describe("Kindle HID discovery capture", function()
             assert.is_true(Hid.isSupported())
             Hid.startCapture()
             assert.is_true(ran("echo enableHCI; sleep 1; echo exit ) | timeout 5 " .. host .. ";"))
-            assert.is_true(ran("timeout 16 " .. host .. ' < "$d/in"'))
+            assert.is_true(ran("timeout 20 " .. host .. ' < "$d/in"'))
 
             files["/usr/bin/ace_bt_cli"], commands = "", {} -- the stock binary wins where both exist
             Hid.startCapture()
