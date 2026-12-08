@@ -492,6 +492,7 @@ return {
         "New device default settings adjustments",
         "Show all previous release notes up to current version when updating",
         "Fix: crash in font pickers with symbol fonts",
+        "Fix: Tailscale plugin control button",
         "Update pt_BR translations"
     }
 }

@@ -399,6 +399,49 @@ describe("quick settings plugin controls", function()
         assert.are.same({ "wifi_on", "tailscale_on", "tailscale_off", "wifi_off" }, actions)
     end)
 
+    it("refreshes and turns Wi-Fi off when Tailscale ignores the callback", function()
+        _G.__ZEN_UI_PLUGIN.config.quick_settings.tailscale_toggle_wifi = true
+        tailscale.running = true
+        tailscale.onToggleTailscale = function(self)
+            actions[#actions + 1] = "tailscale_off"
+            self.running = false
+            return true
+        end
+        _G.__ZEN_UI_QUICK_SETTINGS.activate("tailscale")
+        assert.are.same({ "tailscale_off", "wifi_off" }, actions)
+
+        local updates = 0
+        NetworkMgr.wifi_on = true
+        NetworkMgr.connected = true
+        _G.__ZEN_UI_QUICK_SETTINGS.activate("tailscale", {
+            item_table = { panel = true },
+            updateItems = function() updates = updates + 1 end,
+        })
+        assert.are.equal(1, updates)
+    end)
+
+    it("keeps Wi-Fi on when a signed-out Tailscale daemon connects", function()
+        _G.__ZEN_UI_PLUGIN.config.quick_settings.tailscale_toggle_wifi = true
+        tailscale.running = true
+        tailscale.onToggleTailscale = function()
+            actions[#actions + 1] = "tailscale_connect"
+            return true
+        end
+        _G.__ZEN_UI_QUICK_SETTINGS.activate("tailscale")
+        assert.are.same({ "tailscale_connect" }, actions)
+    end)
+
+    it("turns Wi-Fi off when an older Tailscale daemon is still exiting", function()
+        _G.__ZEN_UI_PLUGIN.config.quick_settings.tailscale_toggle_wifi = true
+        tailscale.running = true
+        tailscale.onToggleTailscale = function(_self, callback)
+            actions[#actions + 1] = "tailscale_off"
+            callback()
+        end
+        _G.__ZEN_UI_QUICK_SETTINGS.activate("tailscale")
+        assert.are.same({ "tailscale_off", "wifi_off" }, actions)
+    end)
+
     it("offers the off-by-default linked Wi-Fi setting without a hold action", function()
         local items = _G.__ZEN_UI_QUICK_SETTINGS.getSettingsItems("tailscale")
         assert.are.equal("Toggle Wi-Fi with Tailscale", items[1].text)

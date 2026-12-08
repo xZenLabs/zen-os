@@ -934,14 +934,16 @@ local function apply_quick_settings()
                 local was_running = isTailscaleRunning(plugin)
                 local function refresh() refreshQuickSettings(touch_menu) end
                 local function toggle()
-                    plugin:onToggleTailscale(function()
-                        if was_running and config.tailscale_toggle_wifi == true
-                                and NetworkMgr:isWifiOn() then
-                            NetworkMgr:toggleWifiOff(refresh, true)
-                        else
-                            refresh()
-                        end
-                    end)
+                    -- Plugin < 1.3 calls back without waiting for the daemon to exit; 1.5+ waits, no callback.
+                    local called_back = false
+                    plugin:onToggleTailscale(function() called_back = true end)
+                    if was_running and config.tailscale_toggle_wifi == true
+                            and NetworkMgr:isWifiOn()
+                            and (called_back or not isTailscaleRunning(plugin)) then
+                        NetworkMgr:toggleWifiOff(refresh, true)
+                    else
+                        refresh()
+                    end
                 end
                 if was_running or isWifiConnected() then
                     toggle()
