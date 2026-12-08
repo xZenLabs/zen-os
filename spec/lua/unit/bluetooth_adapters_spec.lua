@@ -327,6 +327,52 @@ describe("Bluetooth device adapters", function()
         assert.is_false(devices[2].connected)
     end)
 
+    it("releases Kindle audio once a HID device is the only link", function()
+        local remote, speaker = "AA:BB:CC:DD:EE:01", "AA:BB:CC:DD:EE:02"
+        local state, connected, affected = 1, {{ bd_address = remote, is_connected = 1 }}, true
+        ZenSpec.replace("modules/menu/bluetooth_adapters/kindle_hid", {
+            radioNeedsAudio = function() return affected end,
+            isSupported = function() return true end,
+            bonded = function() return {} end, -- just paired: not in the bond store yet
+        })
+        ZenSpec.replace("common/hid_keys", { connected = function(address) return address == remote end })
+        ZenSpec.replace("libopenlipclua", { open_no_name = function()
+            return {
+                new_hasharray = function() return { destroy = function() end } end,
+                access_hash_property = function(_self, _service, property)
+                    if property ~= "ListConnected" then return nil end
+                    return { to_table = function() return connected end, destroy = function() end }
+                end,
+                close = function() end,
+            }
+        end })
+        execute_stub = stub(os, "execute", function(command) commands[#commands + 1] = command; return 0 end)
+        local Kindle = require("modules/menu/bluetooth_adapters/kindle")
+        Kindle.readState = function() return state end
+        local function run() table.remove(scheduled, 1).callback() end
+
+        Kindle.releaseAudio()
+        run() -- btfd has not seen the link yet
+        assert.are.same({ 0, 1 }, { #commands, #scheduled })
+        state = 2
+        run()
+        assert.are.same({ "lipc-send-event com.lab126.btfd BTstateChanged -i 1 >/dev/null 2>&1" }, commands)
+
+        connected[2] = { bd_address = speaker, is_connected = 1 }
+        Kindle.releaseAudio()
+        run()
+        assert.are.equal(1, #commands) -- a speaker keeps its audio
+
+        state = 1
+        Kindle.releaseAudio()
+        run(); run(); run()
+        assert.are.same({ 1, 0 }, { #commands, #scheduled }) -- never linked: gives up
+
+        affected = false
+        Kindle.releaseAudio()
+        assert.are.equal(0, #scheduled)
+    end)
+
     it("keeps captured HID metadata for devices btfd also discovered", function()
         local address = "AA:BB:CC:DD:EE:FF"
         ZenSpec.replace("libopenlipclua", { open_no_name = function()

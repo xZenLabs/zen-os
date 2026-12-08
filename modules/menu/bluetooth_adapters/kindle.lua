@@ -205,6 +205,34 @@ function M.readState()
     return cached_value, source
 end
 
+-- 5.19's audiomgrd takes any linked device for headphones and, with nothing to play, reopens its
+-- mixer 10 times a second. Bluetooth went off some 16 s into each HID link there. It drops the
+-- device on this event; btfd and the link are unaffected.
+local release_attempts
+local function release_audio()
+    release_attempts = release_attempts + 1
+    if M.readState() ~= 2 then -- btfd can learn of the link after the input node is up
+        if release_attempts < 3 then UIManager:scheduleIn(3, release_audio) end
+        return
+    end
+    local Keys = require("common/hid_keys")
+    local devices = M.new().getDeviceList(true)
+    local audio = devices == nil
+    for _i, device in ipairs(devices or {}) do
+        audio = audio or (device.connected and not device.hid and not Keys.connected(device.address))
+    end
+    if not audio then os.execute("lipc-send-event " .. SERVICE .. " BTstateChanged -i 1 >/dev/null 2>&1") end
+    logger.info("HID link: audio", audio and "kept, other device connected or unknown" or "released")
+end
+
+-- A HID device linked.
+function M.releaseAudio()
+    if not Hid.radioNeedsAudio() then return end
+    release_attempts = 0
+    UIManager:unschedule(release_audio)
+    UIManager:scheduleIn(3, release_audio)
+end
+
 -- request: { id, done, verify, logState } from bluetooth.setEnabled.
 function M.setPower(enabled, request)
     local request_id, done = request.id, request.done

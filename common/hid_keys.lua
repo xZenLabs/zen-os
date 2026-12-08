@@ -506,6 +506,9 @@ function M.onInsert(path, attempt)
     local layout = Pads.layout(sysfs, function(code) return keys:find((",%X,"):format(code), 1, true) ~= nil end)
     logger.info("opened", path, masked and "keys only" or "unmasked", "layout=", tostring(layout))
     M._connect(path, attribute(node, "uniq"):upper(), sysfs, layout)
+    if Device.isKindle and Device:isKindle() then
+        require("modules/menu/bluetooth_adapters/kindle").releaseAudio()
+    end
 end
 
 function M.onRemove(path)

@@ -120,6 +120,19 @@ describe("Kindle HID discovery capture", function()
         assert.is_truthy(commands[2]:find('\necho "classic stopscan" >&3; sleep 1\necho exit >&3', 1, true))
     end)
 
+    it("knows the firmware whose radio goes off with the audio daemon", function()
+        local version
+        local open_stub = stub(io, "open", function()
+            return version and { read = function() return version end, close = function() end }
+        end)
+        finally(function() open_stub:revert() end)
+        assert.is_false(Hid.radioNeedsAudio())
+        version = "Kindle 5.17.1.0.3 (4277540023)"
+        assert.is_false(Hid.radioNeedsAudio())
+        version = "Kindle 5.19.5 (~~otaVersion~~)"
+        assert.is_true(Hid.radioNeedsAudio())
+    end)
+
     describe("one-time system setup", function()
         local lfs = require("libs/libkoreader-lfs")
         local RULES, HELPER = "/etc/udev/rules.d/99-bt-keyboard.rules", "/usr/local/bin/dev_is_keyboard.sh"
