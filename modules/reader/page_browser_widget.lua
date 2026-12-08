@@ -606,6 +606,9 @@ return function(ctx)
             self._zen_nb_rows_override = 3
         end
         _orig_init(self)
+        -- The native page browser mirrors the whole widget when the document's page progression
+        -- differs from the UI layout; our own slider and chevrons follow the same snapshot.
+        self._zen_ui_mirrored = BD.mirroredUILayout()
         pad_header(self)
         if self._zen_status_row then
             self._zen_status_clock_bound = true
@@ -1165,9 +1168,10 @@ return function(ctx)
         if self._zen_layout_mode == "carousel" then
             thumb_span = self.grid_item_width or math.floor(grid_w * 2 / 3)
         else
-            local outer_margin = (self.grid[1] and self.grid[1].overlap_offset
-                                  and self.grid[1].overlap_offset[1]) or 0
-            thumb_span = math.max(1, grid_w - 2 * outer_margin)
+            -- The rows already span grid_w. grid[1]'s offset is the *rightmost* column in a
+            -- mirrored layout, so subtracting it collapsed the slider to width 0 (knob parked
+            -- at the centre of the screen in grid mode).
+            thumb_span = grid_w
         end
         local slider_w = math.floor(math.min(thumb_span * 0.95,
             grid_w * 0.76 - zen_icon_size - zen_icon_pad_v * 2 - Screen:scaleBySize(16)))
@@ -1387,6 +1391,7 @@ return function(ctx)
                 value       = cp,
                 value_min   = 1,
                 value_max   = math.max(nb_pages, 1),
+                is_rtl      = self._zen_ui_mirrored,
                 on_change   = function(v)
                     -- Set scrubbing BEFORE updateFocusPage so that any
                     -- showTile callbacks it triggers are already suppressed,
@@ -1478,8 +1483,15 @@ return function(ctx)
             if pbw.ui.search then pbw.ui.search._zen_page_browser = pbw end -- cleared in onClose
             pbw.ui:handleEvent(Event:new("ShowFulltextSearchInput"))
         end)
-        local skip_left_btn = make_button(resolve_stock_icon("chevron.left"), function() pbw:onScrollPageUp() end)
-        local skip_right_btn = make_button(resolve_stock_icon("chevron.right"), function() pbw:onScrollPageDown() end)
+        -- The page browser is laid out mirrored for a right-to-left book, so the chevrons follow
+        -- the finger (left advances, right goes back) instead of the page number.
+        local rtl_pages = pbw._zen_ui_mirrored
+        local skip_left_btn = make_button(resolve_stock_icon("chevron.left"), function()
+            if rtl_pages then pbw:onScrollPageDown() else pbw:onScrollPageUp() end
+        end)
+        local skip_right_btn = make_button(resolve_stock_icon("chevron.right"), function()
+            if rtl_pages then pbw:onScrollPageUp() else pbw:onScrollPageDown() end
+        end)
         -- Chapter-skip: jump to nearest TOC boundary before/after focus_page
         local function skip_to_prev_chapter()
             if not pbw.ui or not pbw.ui.toc or not pbw.ui.toc.toc then return end
@@ -1509,8 +1521,8 @@ return function(ctx)
         self._zen_search_button = search_button
         self._zen_btn_skip_left = skip_left_btn
         self._zen_btn_skip_right = skip_right_btn
-        skip_left_btn.hold_callback = skip_to_prev_chapter
-        skip_right_btn.hold_callback = skip_to_next_chapter
+        skip_left_btn.hold_callback = rtl_pages and skip_to_next_chapter or skip_to_prev_chapter
+        skip_right_btn.hold_callback = rtl_pages and skip_to_prev_chapter or skip_to_next_chapter
         local button_size = layout_button:getSize()
         local row_h = button_size.h
         local panel_y = self.dimen.h - zen_panel_h
@@ -2095,11 +2107,14 @@ return function(ctx)
             self._zen_placeholders_painted = false
         end
         local direction = ges.direction
+        -- A right-to-left book (Japanese vertical text, manga) progresses to the left, so the same
+        -- finger movement means the opposite here.
+        local rtl_pages = self._zen_ui_mirrored
         if direction == "west" then
-            self:onScrollPageDown()
+            if rtl_pages then self:onScrollPageUp() else self:onScrollPageDown() end
             return true
         elseif direction == "east" then
-            self:onScrollPageUp()
+            if rtl_pages then self:onScrollPageDown() else self:onScrollPageUp() end
             return true
         end
         return true  -- swallow remaining north/south and anything else
