@@ -13,6 +13,7 @@
 --       on_drag_start = function() ... end,
 --       on_drag_end   = function() ... end,
 --       grab_anywhere = true,  -- taps and drags need not start near the knob
+--       is_rtl     = true,     -- mirror the axis: low value at the right
 --   }
 --
 -- API:
@@ -104,11 +105,15 @@ function ZenSlider:_valueToX(v)
     local x0, x1 = self:_trackBounds()
     local range   = self.value_max - self.value_min
     if range == 0 then return x0 end
-    return x0 + (v - self.value_min) / range * (x1 - x0)
+    local frac    = (v - self.value_min) / range
+    -- Right-to-left book: page 1 sits at the right end, so the axis is mirrored.
+    if self.is_rtl then frac = 1 - frac end
+    return x0 + frac * (x1 - x0)
 end
 
 function ZenSlider:_xToValue(local_x)
     local x0, x1 = self:_trackBounds()
+    if self.is_rtl then local_x = x0 + x1 - local_x end
     local frac    = (local_x - x0) / math.max(1, x1 - x0)
     frac          = math.max(0, math.min(1, frac))
     return math.max(self.value_min,
@@ -214,7 +219,8 @@ function ZenSlider:paintTo(bb, x, y)
     local frac   = range > 0 and (self._value - self.value_min) / range or 0
     local fill_w = Math.round(frac * w)
     if fill_w > 0 then
-        paintPill(bb, x, fill_y, fill_w, fh, self.fill_color)
+        -- RTL: the read part grows from the right edge towards the left.
+        paintPill(bb, self.is_rtl and (x + w - fill_w) or x, fill_y, fill_w, fh, self.fill_color)
     end
 
     if self.default_value ~= nil then
