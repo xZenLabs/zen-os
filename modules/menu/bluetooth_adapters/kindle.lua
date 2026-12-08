@@ -233,6 +233,28 @@ function M.releaseAudio()
     UIManager:scheduleIn(3, release_audio)
 end
 
+-- A HID link ended. If the radio went off with it unasked, log why: the daemons' last syslog lines
+-- (audiomgrd apart, it can flood them) and their crash output.
+local DROPOUT = [[
+grep -E 'btfd|btmanagerd|ACEBT' /var/log/messages | grep -v audiomgrd | tail -n 50
+grep audiomgrd /var/log/messages | tail -n 15
+ls -l /tmp/btmanagerd.err /tmp/btfd-acs.err
+tail -n 10 /tmp/btmanagerd.err; tail -n 10 /tmp/btfd-acs.err]]
+local function log_dropout()
+    if power_changing() or M.readState() ~= 0 then return end
+    local out = io.popen("{ " .. DROPOUT .. "\n} 2>&1", "r")
+    if not out then return end
+    local text = out:read("*a"):gsub("%x%x:%x%x:%x%x:%x%x:%x%x:%x%x", "<address>")
+    out:close()
+    logger.warn("Bluetooth went off during a HID link:\n" .. text)
+end
+
+function M.onHidRemoved()
+    if power_changing() or not Hid.radioNeedsAudio() then return end
+    UIManager:unschedule(log_dropout)
+    UIManager:scheduleIn(3, log_dropout)
+end
+
 -- request: { id, done, verify, logState } from bluetooth.setEnabled.
 function M.setPower(enabled, request)
     local request_id, done = request.id, request.done

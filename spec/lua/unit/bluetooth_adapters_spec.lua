@@ -373,6 +373,25 @@ describe("Bluetooth device adapters", function()
         assert.are.equal(0, #scheduled)
     end)
 
+    it("logs the Kindle daemons' last words when the radio goes off under a HID link", function()
+        ZenSpec.replace("modules/menu/bluetooth_adapters/kindle_hid", { radioNeedsAudio = function() return true end })
+        local Kindle = require("modules/menu/bluetooth_adapters/kindle")
+        local state, reads = 1, 0
+        Kindle.readState = function() return state end
+        local popen = stub(io, "popen", function()
+            reads = reads + 1
+            return { read = function() return "btfd: AA:BB:CC:DD:EE:01 gone" end, close = function() end }
+        end)
+        Kindle.onHidRemoved()
+        table.remove(scheduled, 1).callback()
+        assert.are.equal(0, reads) -- the remote just went to sleep
+        state = 0
+        Kindle.onHidRemoved()
+        table.remove(scheduled, 1).callback()
+        popen:revert()
+        assert.are.equal(1, reads)
+    end)
+
     it("keeps captured HID metadata for devices btfd also discovered", function()
         local address = "AA:BB:CC:DD:EE:FF"
         ZenSpec.replace("libopenlipclua", { open_no_name = function()

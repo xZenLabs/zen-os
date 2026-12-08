@@ -5,7 +5,7 @@ local logger = require("common/zen_logger").new("bluetooth_kindle_hid")
 
 local M = {}
 local CLI = "/usr/bin/ace_bt_cli"
-local CLI_MODULE = "/usr/lib/libace_bt_cli_module.so" -- its commands; 5.19 firmware ships only this
+local ACE = "/usr/lib/libace_bt.so" -- what it drives; 5.19 firmware ships this without the CLI
 local SNOOP = "/mnt/us/bt_snoop_log" -- BtSnoopFileName in bt_stack.conf
 local BT_CONFIG = "/var/local/zbluetooth/bt_config.conf"
 local DMCC = "/usr/bin/dmcc.sh"
@@ -57,9 +57,9 @@ local function run(command)
     return ok == true or ok == 0 or code == 0
 end
 
--- The stock CLI, or KOReader's luajit hosting its module where the firmware dropped the binary.
+-- The stock CLI, or our stand-in under KOReader's luajit where the firmware dropped it.
 local function cli_command()
-    if exists(CLI) or not exists(CLI_MODULE) then return CLI end
+    if exists(CLI) or not exists(ACE) then return CLI end
     return './luajit "' .. require("common/plugin_root") .. '/modules/menu/bluetooth_adapters/kindle_ace_cli.lua"'
 end
 
@@ -120,7 +120,7 @@ end
 
 -- ACE stack + uhid only: the system changes white-screen older (BSA) Kindles.
 function M.isSupported()
-    return (exists(CLI) or exists(CLI_MODULE)) and exists("/dev/uhid")
+    return (exists(CLI) or exists(ACE)) and exists("/dev/uhid")
 end
 
 -- From 5.19 on, btfd switches the radio off when audiomgrd dies (see releaseAudio in kindle.lua).

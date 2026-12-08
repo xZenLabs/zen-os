@@ -247,13 +247,12 @@ describe("Kindle HID discovery capture", function()
             assert.are.same({}, commands)
         end)
 
-        it("runs the CLI's module in KOReader's luajit where the firmware dropped the binary", function()
-            local MODULE = "/usr/lib/libace_bt_cli_module.so"
+        it("runs the CLI's stand-in in KOReader's luajit where the firmware dropped the binary", function()
             local host = './luajit "' .. require("common/plugin_root")
                 .. '/modules/menu/bluetooth_adapters/kindle_ace_cli.lua"'
             files["/usr/bin/ace_bt_cli"] = nil
             assert.is_false(Hid.isSupported())
-            files[MODULE] = "" -- firmware 5.19
+            files["/usr/lib/libace_bt.so"] = "" -- firmware 5.19, with or without the CLI's module
             assert.is_true(Hid.isSupported())
             Hid.startCapture()
             assert.is_true(ran("echo enableHCI; sleep 1; echo exit ) | timeout 5 " .. host .. ";"))

@@ -517,6 +517,9 @@ function M.onRemove(path)
     if (input.opened_devices or {})[path] then pcall(input.close, input, path) end
     forget(path)
     M.refresh()
+    if Device.isKindle and Device:isKindle() then
+        require("modules/menu/bluetooth_adapters/kindle").onHidRemoved()
+    end
 end
 
 -- Opens HID nodes that appeared and drops the ones that went. A reconnect reuses the node name

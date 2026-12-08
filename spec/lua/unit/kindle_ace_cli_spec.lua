@@ -55,4 +55,61 @@ describe("Kindle ACE Bluetooth CLI host", function()
         assert.are.same({ "unknown command: ble nosuch", "unknown command: bogus", "unknown command: " }, printed)
         assert.are.equal(0, exited)
     end)
+
+    -- Firmware without the module: the host calls the library itself. status: what the beacon
+    -- registration calls back with, nil for no callback.
+    local function run_direct(lines, status)
+        local calls, pending = {}, 0
+        local C = {
+            stdout = {}, setvbuf = function() end, usleep = function() end, getpid = "getpid",
+            setgid = function(id) calls[#calls + 1] = "gid:" .. id; return 0 end,
+            setuid = function(id) calls[#calls + 1] = "uid:" .. id; return 0 end,
+        }
+        function C.alarm(seconds)
+            local left = pending
+            pending = seconds
+            return left
+        end
+        local ace = setmetatable({
+            aceBT_openSession = function(_type, _callbacks, out) out[0] = "session"; return 0 end,
+            aceBT_RegisterBeaconClient = function(_session, callbacks)
+                if status then callbacks[5](status) end
+                return 0
+            end,
+            aceBT_startBeaconScanWithDefaultParams = function(_session, _manufacturer, out) out[0] = "scan" end,
+        }, { __index = function(_self, name)
+            return function(target) calls[#calls + 1] = name:gsub("aceBT_", "") .. ":" .. target end
+        end })
+        local ffi, print_original = package.loaded.ffi, print
+        package.loaded.ffi = {
+            cdef = function() end, C = C,
+            load = function(path) return path == "/usr/lib/libace_bt.so" and ace or error("no module") end,
+            cast = function(_type, target) return target end,
+            new = function(_type, ...) return { ... } end,
+        }
+        local i = 0
+        local lines_stub = stub(io, "lines", function() return function() i = i + 1; return lines[i] end end)
+        local exit_stub = stub(os, "exit", function() end)
+        _G.print = function(text) calls[#calls + 1] = text end -- luacheck: ignore
+        local ok, err = pcall(dofile, HOST)
+        _G.print = print_original -- luacheck: ignore
+        exit_stub:revert()
+        lines_stub:revert()
+        package.loaded.ffi = ffi
+        assert.is_true(ok, tostring(err))
+        return calls
+    end
+
+    it("drives the library itself where the firmware dropped the module too", function()
+        assert.are.same({
+            "gid:1003", "uid:1003", "enableHCI:session", "bleRegister:session", "Beacon Client Registered Success",
+            "stopBeaconScan:scan", "stopDeviceDiscovery:session", "disableHCI:session", "unknown command: pair",
+        }, run_direct({
+            "enableHCI", "ble regble", "ble registerbeacon", "ble stopbeaconscan", "ble startdefbeaconscan",
+            "ble stopbeaconscan", "classic stopscan", "disableHCI", "pair", "exit",
+        }, 0))
+        -- A failed or unanswered registration must not read as one: the scan would never stop.
+        assert.are.same({ "gid:1003", "uid:1003" }, run_direct({ "ble registerbeacon", "exit" }, 5))
+        assert.are.same({ "gid:1003", "uid:1003" }, run_direct({ "ble registerbeacon", "exit" }))
+    end)
 end)
