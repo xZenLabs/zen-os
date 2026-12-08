@@ -104,7 +104,8 @@ end
 function ZenSlider:_valueToX(v)
     local x0, x1 = self:_trackBounds()
     local range   = self.value_max - self.value_min
-    if range == 0 then return x0 end
+    -- Zero range: the single value is both min and max, keep it at the RTL end.
+    if range == 0 then return self.is_rtl and x1 or x0 end
     local frac    = (v - self.value_min) / range
     -- Right-to-left book: page 1 sits at the right end, so the axis is mirrored.
     if self.is_rtl then frac = 1 - frac end
