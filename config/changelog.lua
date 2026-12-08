@@ -492,5 +492,6 @@ return {
         "New device default settings adjustments",
         "Show all previous release notes up to current version when updating",
         "Fix: crash in font pickers with symbol fonts",
+        "Update pt_BR translations"
     }
 }

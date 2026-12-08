@@ -58,7 +58,7 @@ msgstr "%1 livros"
 #. Context: { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A strong stack.") } }, { 13, { _("%1 books this year. Textbook consistency."), _("%1 books a year keeps the algorithm away.") } }, { 26, { _("...
 #: reading_wrapped.lua:95
 msgid "%1 books a year keeps the algorithm away."
-msgstr "%1 livros por ano mantêm o algoritmo longe."
+msgstr "%1 livros ao ano mantém o algoritmo afastado."
 
 #. Type: message
 #. Context: { 51, { _("%1 books. Who needs weekends?"), _("Your ereader called. It wants a raise.") } }, { 101, { _("%1 books in one year. Do you… sleep?"), _("At this pace, publishers should be scared of you.") } }, { math.huge, { _("%1 books. We c...
@@ -244,7 +244,7 @@ msgstr "%1 páginas. Tem gente que corre maratonas. Você lê."
 #. Context: { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.huge, { _("%1 pages. The paper industry sends its regards."), _("%1 pages. Some people run marathons. You read them."...
 #: reading_wrapped.lua:89
 msgid "%1 pages. The paper industry sends its regards."
-msgstr "%1 páginas. A indústria do papel manda lembranças."
+msgstr "%1 páginas. A indústria papeleira manda lembranças."
 
 #. Type: message
 #. Context: Mensagem no editor de metadados dos livros.
@@ -328,7 +328,7 @@ msgstr "%1 min"
 #. Context: { 3, { _("Two by %1. Once is curiosity. Twice is a pattern."), _("Came back for seconds. Fair.") } }, { 5, { _("Starting a collection, are we?"), _("%2 books in. You're committed now.") } }, { 10, { _("You're working through %1's backlis...
 #: reading_wrapped.lua:124
 msgid "%2 books in. You're committed now."
-msgstr "Já são %2 livros. Agora não tem mais volta."
+msgstr "Já são %2 livros. Já virou compromisso."
 
 #. Type: message
 #. Context: { 10, { _("You're working through %1's backlist like it's a quest."), _("Their publisher should send you a card.") } }, { math.huge, { _("%2 books. You're not a reader of %1. You're an archive."), _("At this point %1 should name a charac...
@@ -604,7 +604,7 @@ msgstr "Um pouco de tudo, mas %1 levou a melhor por pouco."
 #. Context: Mensagem nos menus e diálogos da pasta de livros arquivados.
 #: archive_actions.lua:248
 msgid "A book with that name already exists in the archive."
-msgstr "Já existe um livro com esse nome no arquivo."
+msgstr "Já existe um livro com esse nome no arquivamento."
 
 #. Type: message
 #. Context: Mensagem nos menus e diálogos da pasta de livros arquivados.
@@ -700,7 +700,7 @@ msgstr "Um breve resumo do que deu errado"
 #. Context: { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house.") } }, { 5000, { _("Thousands of pages. Your thumb deserves a medal."), _("A small library's worth of page turns.") } }, { 10000, {...
 #: reading_wrapped.lua:87
 msgid "A small library's worth of page turns."
-msgstr "Páginas viradas suficientes para encher uma pequena biblioteca."
+msgstr "O equivalente ao virar de páginas em uma pequena biblioteca."
 
 #. Type: message
 #. Context: { 2, { _("One book. Chosen carefully, loved completely."), _("Quality over quantity. Very dignified.") } }, { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A strong stack.") } }, { 13, { _("...
@@ -1036,13 +1036,13 @@ msgstr "Aplicar"
 #. Context: Texto de um botão no menu do estado de leitura de um livro. Rótulo nos menus e diálogos da pasta de livros arquivados. Rótulo na barra de navegação da biblioteca. Também usado em outras partes do ZenOS.
 #: archive_actions.lua:164 archive_actions.lua:207 archive_actions.lua:211 archive_actions.lua:255 navbar.lua:249 end_book_data.lua:31 book_status.lua:199 library_settings.lua:1314 navbar_settings.lua:195
 msgid "Archive"
-msgstr "Arquivo"
+msgstr "Arquivamento"
 
 #. Type: dialog
 #. Context: Texto de um diálogo na barra de navegação da biblioteca.
 #: navbar.lua:1265
 msgid "Archive folder not found: %1"
-msgstr "Pasta de arquivo não encontrada: %1"
+msgstr "Pasta de arquivamento não encontrada: %1"
 
 #. Type: message
 #. Context: Mensagem nos menus e diálogos da pasta de livros arquivados.
@@ -1492,7 +1492,7 @@ msgstr "Info. do livro"
 #. Context: Indicação de estado nos menus e diálogos da pasta de livros arquivados.
 #: archive_actions.lua:215 archive_actions.lua:269
 msgid "Book moved to archive."
-msgstr "Livro foi transferido para o arquivo."
+msgstr "Livro foi transferido para o arquivamento."
 
 #. Type: message
 #. Context: Mensagem nos menus e diálogos da pasta de livros arquivados.
@@ -2254,7 +2254,7 @@ msgstr "Não foi possível desconectar da rede Wi-Fi."
 #. Context: Texto de um diálogo no menu de redes Wi-Fi e nos diálogos de conexão.
 #: network_switcher.lua:320 network_switcher.lua:328
 msgid "Could not forget the Wi-Fi network."
-msgstr "Não podíamos esquecer a rede Wi-Fi."
+msgstr "Não foi possível esquecer a rede Wi-Fi."
 
 #. Type: error
 #. Context: Mensagem de erro nas telas de atualização do ZenOS.
@@ -2374,7 +2374,7 @@ msgstr "Capa"
 #. Context: Título no aviso sobre o plugin CoverBrowser necessário.
 #: coverbrowser_check.lua:51
 msgid "CoverBrowser plugin is not enabled, some features will not work correctly."
-msgstr "O plugin CoverBrowser não está ativado; alguns recursos podem não funcionar corretamente."
+msgstr "O plugin Navegador de Capa não está ativado; alguns recursos podem não funcionar corretamente."
 
 #. Type: setting
 #. Context: Nome de uma configuração nas configurações de aparência e funcionamento da biblioteca.
@@ -2524,7 +2524,7 @@ msgstr "Ícones personalizados"
 #. Context: Nome de uma configuração nas configurações de organização e widgets da página inicial.
 #: home_settings.lua:2482
 msgid "Custom quotes"
-msgstr "Cotações personalizadas"
+msgstr "Citações personalizadas"
 
 #. Type: title
 #. Context: Título nas configurações da barra de status da biblioteca.
@@ -2758,7 +2758,7 @@ msgstr "Tamanho de fonte padrão:"
 #. Context: Nome de uma configuração nas configurações de organização e widgets da página inicial.
 #: home_settings.lua:2480
 msgid "Default quotes"
-msgstr "Cotações padrão"
+msgstr "Citações padrão"
 
 #. Type: label
 #. Context: Rótulo no menu de redes Wi-Fi e nos diálogos de conexão.
@@ -2800,7 +2800,7 @@ msgstr "Excluir catálogo OPDS?"
 #. Context: Texto de um diálogo nas configurações de ações programadas do dispositivo e da tela de repouso. Texto de um diálogo nas configurações de aparência e funcionamento da tela de leitura. Texto de um diálogo nas configurações de organização e widgets da página inicial.
 #: global_settings.lua:349 reader_settings.lua:1372 home_settings.lua:2102
 msgid "Delete preset?"
-msgstr "Excluir preset?"
+msgstr "Excluir predefinição?"
 
 #. Type: action
 #. Context: menu = dialog(pbw, _("Select"), { {{ text = _("Delete selected") .. " (" .. #records .. ")", icon = delete_icon, enabled = #records > 0, callback = launch(function() confirm_delete(pbw, records, _("Delete the selected items?")) end) }},
@@ -3244,7 +3244,7 @@ msgstr "Fim do livro"
 #. Context: { 500, { _("A solid start. Every page is a small win."), _("Pages add up. So does the habit.") } }, { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house.") } }, { 5000, { _("Thousands o...
 #: reading_wrapped.lua:86
 msgid "Enough pages to prop open every door in the house."
-msgstr "Páginas suficientes para calçar todas as portas da casa."
+msgstr "Há páginas suficientes para manter todas as portas da casa abertas."
 
 #. Type: message
 #. Context: { 5, { _("Picky. Only the good stuff made the cut."), _("Something in here stopped you cold. Good lines do that.") } }, { 25, { _("You came for the story and left with receipts."), _("Enough quotes to win any argument about this book.")...
@@ -3334,7 +3334,7 @@ msgstr "Leitor noturno"
 #. Context: _("Stories end, readers don't. Charge up, pick the next one, and we'll see you here next year."), _("Every page you turned this year was time well spent. Same time next year?"), }
 #: reading_wrapped.lua:171
 msgid "Every page you turned this year was time well spent. Same time next year?"
-msgstr "Cada página que você virou este ano valeu a pena. Repetimos ano que vem?"
+msgstr "Cada página que você virou esse ano foi tempo bem gasto. Nos vemos novamente no ano que vem?"
 
 #. Type: label
 #. Context: Rótulo no editor de metadados dos livros.
@@ -3394,7 +3394,7 @@ msgstr "Extra grande"
 #. Context: Mensagem nas configurações avançadas.
 #: advanced_settings.lua:21
 msgid "Extract and cache book metadata and cover images for books in the current directory. Requires CoverBrowser plugin."
-msgstr "Extrair e armazenar metadados e capas de livros no diretório atual. Requer o plugin CoverBrowser."
+msgstr "Extrair e armazenar metadados e capas de livros no diretório atual. Requer o plugin Navegador de Capa."
 
 #. Type: setting
 #. Context: Nome de uma configuração nas configurações avançadas.
@@ -3430,7 +3430,7 @@ msgstr "Não foi possível remover a capa da pasta."
 #. Context: Indicação de estado nos menus e diálogos da pasta de livros arquivados.
 #: archive_actions.lua:262
 msgid "Failed to move book to archive."
-msgstr "Falha ao mover o livro para o arquivo."
+msgstr "Não foi possível mover o livro para o arquivamento."
 
 #. Type: message
 #. Context: Mensagem nos menus e diálogos da pasta de livros arquivados.
@@ -3448,7 +3448,7 @@ msgstr "Não foi possível definir a capa da pasta."
 #. Context: Texto de um diálogo no formulário de relato de erros.
 #: zen_bugreporter.lua:426
 msgid "Failed to submit report: "
-msgstr "Falha ao enviar o relatório: "
+msgstr "Não foi possível enviar o relatório: "
 
 #. Type: title
 #. Context: local share = percent(author.duration) add(with_covers({ title = _("Favorite author"), icon = icon("tab_authors"), stat = author.name, stat_label = T(_("%1 of reading time"), fmt_time(author.duration)),
@@ -3586,7 +3586,7 @@ msgstr "Nome"
 #. Context: { 5000, { _("Thousands of pages. Your thumb deserves a medal."), _("A small library's worth of page turns.") } }, { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.hug...
 #: reading_wrapped.lua:88
 msgid "Five figures are in sight. Keep turning."
-msgstr "Cinco dígitos à vista. Continue virando."
+msgstr "Cinco dígitos estão à vista. Continue virando."
 
 #. Type: label
 #. Context: Rótulo na interface do ZenOS.
@@ -3610,7 +3610,7 @@ msgstr "Atualização completa a cada mudança de página em CBZ"
 #. Context: Mensagem nas configurações avançadas.
 #: advanced_settings.lua:39
 msgid "Flash the screen in the library when a page is not full of books to prevent ghosting."
-msgstr "Piscar a tela na biblioteca quando uma página não estiver cheia de livros para evitar imagens residuais."
+msgstr "Piscar a tela na biblioteca quando uma página não estiver cheia de livros para evitar ghosting."
 
 #. Type: setting
 #. Context: Nome de uma configuração nas configurações dos botões do painel de configurações rápidas.
@@ -3706,13 +3706,13 @@ msgstr "Fonte, margens, contraste, espaçamento entre linhas, etc. - testados em
 #. Context: Reader tab controls, defaults, profiles, and themes.
 #: settings.lua:265
 msgid "Font-family fonts"
-msgstr "Fontes de font-family"
+msgstr "Fontes de família de fontes"
 
 #. Type: setting
 #. Context: { text = _("Footnote options"), enabled_func = function()
 #: reader_settings.lua:1675
 msgid "Footnote options"
-msgstr "Opções das notas"
+msgstr "Opções das notas de rodapé"
 
 #. Type: setting
 #. Context: table.insert(items, { text = _("Footnotes and pinned pages"), icon_name = "pin",
@@ -3964,7 +3964,7 @@ msgstr "Esconder fragmentos não lineares"
 #. Context: if opt[1] == value then return string.format("%s %s", _("Hide on tap") .. ":", opt[2]) end
 #: reader_settings.lua:1871
 msgid "Hide on tap"
-msgstr "Esconda-se na torneira"
+msgstr "Esconder ao toque"
 
 #. Type: setting
 #. Context: Nome de uma configuração nas configurações de organização e widgets da página inicial.
@@ -4078,7 +4078,7 @@ msgstr "Pasta inicial"
 #. Context: Nome de uma configuração nas configurações de organização e widgets da página inicial.
 #: home_settings.lua:2051 home_settings.lua:2129
 msgid "Home page preset"
-msgstr "Predefinição do painel"
+msgstr "Predefinição da página inicial"
 
 #. Type: title
 #. Context: Título nas configurações da barra de navegação.
@@ -4450,7 +4450,7 @@ msgstr "Paisagem"
 #. Context: Título nas configurações de aparência e funcionamento da biblioteca.
 #: library_settings.lua:864
 msgid "Landscape mosaic mode"
-msgstr "Modo mosaico paisagem"
+msgstr "Modo mosaico em paisagem"
 
 #. Type: setting
 #. Context: Nome de uma configuração nas configurações de aparência e funcionamento da biblioteca. Rótulo no editor de metadados dos livros.
@@ -4822,7 +4822,7 @@ msgstr "Tamanho máximo da fonte:"
 #. Context: Título nas configurações de organização e widgets da página inicial.
 #: home_settings.lua:2546
 msgid "Maximum quote font size"
-msgstr "Tamanho máximo da fonte da cotação"
+msgstr "Tamanho máximo da fonte de citação"
 
 #. Type: setting
 #. Context: Nome de uma configuração nas configurações da barra de navegação. Rótulo nas abas de navegação e nos botões de configurações rápidas. Rótulo na barra de navegação da biblioteca.
@@ -5146,7 +5146,7 @@ msgstr "Nova nota"
 #. Context: Nome de uma configuração nas configurações de organização e widgets da página inicial.
 #: home_settings.lua:2494
 msgid "New quote"
-msgstr "Nova cotação"
+msgstr "Nova citação"
 
 #. Type: setting
 #. Context: Nome de uma configuração nas configurações da barra de navegação. Rótulo nas abas de navegação e nos botões de configurações rápidas. Rótulo na barra de navegação da biblioteca.
@@ -5446,7 +5446,7 @@ msgstr "Ainda não há estatísticas de leitura."
 #. Context: local ALL_DAY = { label = _("All-day reader"), icon = "timer", range = _("spread across the day"), quips = { _("Any time is reading time. Any place is a library."), _("No schedule. Just books, whenever.") } } local ALL_DAY_SHARE = 0.30
 #: reading_wrapped.lua:186
 msgid "No schedule. Just books, whenever."
-msgstr "Sem horário fixo. Só livros, quando der."
+msgstr "Sem um horário fixo. Só livros, quando quer."
 
 #. Type: dialog
 #. Context: Texto de um diálogo no menu de ações de gestos e atalhos. Mensagem na tela de leitura.
@@ -5464,7 +5464,7 @@ msgstr "Nenhuma etiqueta encontrada"
 #. Context: Mensagem na interface do ZenOS. Mensagem nos grupos da biblioteca por autores, séries e etiquetas.
 #: cover_utils.lua:149 group_view.lua:436
 msgid "No TBR books found"
-msgstr "Nenhum livro TBR encontrado"
+msgstr "Nenhum livro para ser lido encontrado"
 
 #. Type: error
 #. Context: Subtítulo nas telas de atualização do ZenOS.
@@ -5518,7 +5518,7 @@ msgstr "Normal"
 #. Context: Mensagem nas configurações de organização e widgets da página inicial.
 #: home_settings.lua:563
 msgid "Not enough Home space: %1/%2 units used; this widget needs %3."
-msgstr "Espaço insuficiente na casa: unidades %1/%2 usadas; este widget precisa de %3."
+msgstr "Espaço insuficiente em Início: unidades %1/%2 usadas; este widget precisa de %3."
 
 #. Type: message
 #. Context: Mensagem nas configurações da tela de fim do livro. Mensagem nas configurações de organização e widgets da página inicial.
@@ -5626,7 +5626,7 @@ msgstr "Em espera"
 #. Context: Nome de uma configuração nas configurações de organização e widgets da página inicial.
 #: home_settings.lua:2507
 msgid "On Home refresh"
-msgstr "Na atualização inicial"
+msgstr "Atualização em Início"
 
 #. Type: message
 #. Context: local SERIES_QUIPS = { -- books from the series this year; %1 series { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time ha...
@@ -5908,7 +5908,7 @@ msgstr "sobrescrever arquivos existentes"
 #. Context: Mensagem na interface do ZenOS.
 #: utils.lua:399 view.lua:411 view.lua:429
 msgid "p."
-msgstr "p."
+msgstr "pág."
 
 #. Type: unit
 #. Context: Reader tab controls, defaults, profiles, and themes.
@@ -6046,7 +6046,7 @@ msgstr "Pareado"
 #. Context: Nome de uma configuração nas configurações avançadas.
 #: advanced_settings.lua:38
 msgid "Partial pages refresh"
-msgstr "Atualização de páginas parciais"
+msgstr "Atualização parcial de páginas"
 
 #. Type: label
 #. Context: Rótulo no menu de redes Wi-Fi e nos diálogos de conexão.
@@ -6208,7 +6208,7 @@ msgstr "Retrato"
 #. Context: Título nas configurações de aparência e funcionamento da biblioteca.
 #: library_settings.lua:864
 msgid "Portrait mosaic mode"
-msgstr "Modo mosaico retrato"
+msgstr "Modo mosaico em retrato"
 
 #. Type: setting
 #. Context: Texto de ajuda no editor de metadados dos livros.
@@ -6226,7 +6226,7 @@ msgstr "Prefira capas grandes"
 #. Context: Título nas configurações de ações programadas do dispositivo e da tela de repouso. Título nas configurações de aparência e funcionamento da tela de leitura. Título nas configurações de organização e widgets da página inicial.
 #: global_settings.lua:298 reader_settings.lua:1408 home_settings.lua:2049 home_settings.lua:2127
 msgid "Preset name"
-msgstr "Nome do preset"
+msgstr "Nome da predefinição"
 
 #. Type: setting
 #. Context: Nome de uma configuração nas configurações de ações programadas do dispositivo e da tela de repouso. Nome de uma configuração nas configurações de organização e widgets da página inicial.
@@ -6340,7 +6340,7 @@ msgstr "Roxo"
 #. Context: Nome de uma configuração no painel de configurações rápidas.
 #: quick_settings.lua:1071
 msgid "Puzzle"
-msgstr "Puzzle"
+msgstr "Quebra-cabeça"
 
 #. Type: message
 #. Context: local BOOK_QUIPS = { -- %1 books { 2, { _("One book. Chosen carefully, loved completely."), _("Quality over quantity. Very dignified.") } }, { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A...
@@ -6394,13 +6394,13 @@ msgstr "Fechar KOReader"
 #. Context: Título nas configurações de organização e widgets da página inicial.
 #: home_settings.lua:2572
 msgid "Quote font size"
-msgstr "Citação do tamanho da fonte"
+msgstr "Tamanho da fonte de citação"
 
 #. Type: setting
 #. Context: Nome de uma configuração nas configurações de organização e widgets da página inicial.
 #: home_settings.lua:2490
 msgid "Quote sources"
-msgstr "Fontes de cotação"
+msgstr "Fontes de citação"
 
 #. Type: label
 #. Context: Rótulo na página inicial e em seus widgets.
@@ -6598,7 +6598,7 @@ msgstr "Tendência de leitura"
 #. Context: add{ title = _("Reading Wrapped"), icon = icon("zen_ui"), stat = year, stat_label = _("Your year in books") }
 #: reading_wrapped.lua:333 reading_wrapped.lua:462 about_settings.lua:172
 msgid "Reading Wrapped"
-msgstr "Retrospectiva de leitura"
+msgstr "Retrospectiva de Leitura"
 
 #. Type: setting
 #. Context: Nome de uma configuração nas configurações de organização e widgets da página inicial. Rótulo nas abas de navegação e nos botões de configurações rápidas.
@@ -6694,7 +6694,7 @@ msgstr "Remover padrão"
 #. Context: Rótulo nos menus e diálogos da pasta de livros arquivados.
 #: archive_actions.lua:185 archive_actions.lua:195
 msgid "Remove from archive"
-msgstr "Remover do arquivo"
+msgstr "Remover do arquivamento"
 
 #. Type: label
 #. Context: Rótulo no menu de contexto de livros e pastas.
@@ -6736,7 +6736,7 @@ msgstr "Remover página fixada?"
 #. Context: Mensagem nos menus e diálogos da pasta de livros arquivados.
 #: archive_actions.lua:195
 msgid "Remove this book from archive?"
-msgstr "Remover este livro do arquivo?"
+msgstr "Remover este livro do arquivamento?"
 
 #. Type: dialog
 #. Context: Texto de um diálogo no menu de contexto de livros e pastas.
@@ -6952,7 +6952,7 @@ msgstr "Ordem inversa"
 #. Context: Título no menu do estado de leitura de um livro.
 #: book_status.lua:158
 msgid "Review"
-msgstr "Resenha"
+msgstr "Revisão"
 
 #. Type: setting
 #. Context: Nome de uma configuração nas configurações de organização e widgets da página inicial.
@@ -7030,7 +7030,7 @@ msgstr "Salvar tudo"
 #. Context: Nome de uma configuração nas configurações de organização e widgets da página inicial.
 #: home_settings.lua:2121
 msgid "Save current home page as preset"
-msgstr "Salvar painel atual como predefinição"
+msgstr "Salvar página inicial atual como predefinição"
 
 #. Type: label
 #. Context: Reader tab controls, defaults, profiles, and themes.
@@ -7042,7 +7042,7 @@ msgstr "Salvar configurações de leitura atuais"
 #. Context: Nome de uma configuração nas configurações de ações programadas do dispositivo e da tela de repouso. Nome de uma configuração nas configurações de aparência e funcionamento da tela de leitura.
 #: global_settings.lua:292 reader_settings.lua:1402
 msgid "Save current settings as preset"
-msgstr "Salvar configurações atuais como preset"
+msgstr "Salvar configurações atuais como predefinição"
 
 #. Type: button
 #. Context: Reader tab controls, defaults, profiles, and themes.
@@ -7330,13 +7330,13 @@ msgstr "Definir"
 #. Context: Mensagem nos menus e diálogos da pasta de livros arquivados.
 #: archive_actions.lua:192
 msgid "Set a HOME folder in File Manager first."
-msgstr "Primeiro, defina uma pasta HOME no Gerenciador de Arquivos."
+msgstr "Primeiro, defina uma pasta INICIAL no Gerenciador de Arquivos."
 
 #. Type: setting
 #. Context: end, extra_text = absolute and _("Set a relative font size instead") or _("Set an absolute font size instead"),
 #: pin_settings.lua:39
 msgid "Set a relative font size instead"
-msgstr "Definir um tamanho relativo"
+msgstr "Definir um tamanho de fonte relativo"
 
 #. Type: dialog
 #. Context: Texto de um diálogo nas configurações avançadas.
@@ -7348,19 +7348,19 @@ msgstr "Definir todos os gestos como passagem? O canto superior direito no leito
 #. Context: extra_text = absolute and _("Set a relative font size instead") or _("Set an absolute font size instead"), extra_callback = function() UIManager:close(spin); show(not absolute) end,
 #: pin_settings.lua:40
 msgid "Set an absolute font size instead"
-msgstr "Definir um tamanho absoluto"
+msgstr "Definir um tamanho de fonte absoluto"
 
 #. Type: message
 #. Context: Mensagem nos menus e diálogos da pasta de livros arquivados.
 #: archive_actions.lua:236
 msgid "Set an archive folder with Move to archive first."
-msgstr "Defina uma pasta de arquivo com a opção \"Mover para o arquivo\" primeiro."
+msgstr "Defina uma pasta de arquivamento com a opção \"Mover para o arquivamento\" primeiro."
 
 #. Type: button
 #. Context: Texto de um botão nos menus e diálogos da pasta de livros arquivados.
 #: archive_actions.lua:170
 msgid "Set archive folder"
-msgstr "Defina a pasta de arquivo"
+msgstr "Defina a pasta de arquivamento"
 
 #. Type: button
 #. Context: Rótulo no navegador de catálogos de livros on-line.
@@ -7462,7 +7462,7 @@ msgstr "Mostrar"
 #. Context: Mensagem nas configurações de aparência e funcionamento da tela de leitura.
 #: reader_settings.lua:1505
 msgid "Show a button for the Assistant plugin, if installed."
-msgstr "Mostrar um botão para o plugin Assistant, se estiver instalado."
+msgstr "Mostrar um botão para o plugin Assistente de IA, se estiver instalado."
 
 #. Type: setting
 #. Context: Nome de uma configuração nas configurações de aparência e funcionamento da tela de leitura.
@@ -7492,7 +7492,7 @@ msgstr "Mostrar autor"
 #. Context: Nome de uma configuração nas configurações de aparência e funcionamento da biblioteca.
 #: library_settings.lua:802
 msgid "Show author below cover (mosaic)"
-msgstr "Show author below cover (mosaic)"
+msgstr "Mostrar autor abaixo da capa (mosaico)"
 
 #. Type: setting
 #. Context: Nome de uma configuração nas configurações de organização e widgets da página inicial.
@@ -7690,7 +7690,7 @@ msgstr "Mostrar título"
 #. Context: Nome de uma configuração nas configurações de aparência e funcionamento da biblioteca.
 #: library_settings.lua:786
 msgid "Show title below cover (mosaic)"
-msgstr "Show title below cover (mosaic)"
+msgstr "Mostrar título abaixo da capa (mosaico)"
 
 #. Type: setting
 #. Context: Nome de uma configuração nas configurações de aparência da interface. Nome de uma configuração nas configurações da barra de navegação.
@@ -7942,7 +7942,7 @@ msgstr "Quadrado"
 #. Context: Nome de uma configuração nas telas de atualização do ZenOS.
 #: zen_updater.lua:1845
 msgid "Stable"
-msgstr "Stable"
+msgstr "Estável"
 
 #. Type: setting
 #. Context: Nome de uma configuração nas configurações de aparência e funcionamento da biblioteca.
@@ -8206,7 +8206,7 @@ msgstr "etiquetas"
 #. Context: Título nas configurações dos botões do painel de configurações rápidas. Nome de uma configuração no painel de configurações rápidas.
 #: quick_settings.lua:923 menu_settings.lua:114 menu_settings.lua:669 menu_settings.lua:671
 msgid "Tailscale"
-msgstr "Escala traseira"
+msgstr "Tailscale"
 
 #. Type: description
 #. Context: Texto de ajuda no guia de configuração.
@@ -8272,7 +8272,7 @@ msgstr "Uma maratona de séries, só que com diálogos melhores."
 #. Context: { 20, { _("A long weekend's worth of reading. Not bad at all."), _("That's a full binge-watch session, but with better dialogue.") } }, { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead...
 #: reading_wrapped.lua:77
 msgid "That's a lot of pages turned instead of doom-scrolled."
-msgstr "É muita página virada em vez de ficar rolando o feed sem parar."
+msgstr "Isso representa muitas páginas viradas ao invés de doomscrolling."
 
 #. Type: message
 #. Context: { 100, { _("%2 full days of your life, spent entirely on purpose."), _("Your screen time report would be jealous.") } }, { 250, { _("You could have watched every Lord of the Rings extended cut… %3 times. You chose books."), _("That's a t...
@@ -8458,7 +8458,7 @@ msgstr "Este livro"
 #. Context: Mensagem nos menus e diálogos da pasta de livros arquivados.
 #: archive_actions.lua:240
 msgid "This book is already in the archive."
-msgstr "Este livro já está no arquivo."
+msgstr "Este livro já está no arquivamento."
 
 #. Type: message
 #. Context: if require("libs/libkoreader-lfs").attributes(record.file, "mode") ~= "file" then message(_("This book is no longer available.")); return end
@@ -9904,7 +9904,7 @@ msgstr "Navegador de páginas Zen"
 #. Context: Nome de uma configuração nas configurações de aparência e funcionamento da tela de leitura.
 #: reader_settings.lua:1284
 msgid "Zen Presets"
-msgstr "Zen Presets"
+msgstr "Predefinições Zen"
 
 #. Type: setting
 #. Context: Nome de uma configuração nas configurações de aparência e funcionamento da tela de leitura.
