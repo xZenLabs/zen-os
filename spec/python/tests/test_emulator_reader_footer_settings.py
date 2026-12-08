@@ -175,6 +175,37 @@ def test_progress_bar_only_footer_tap_toggles_both_ways(settings) -> None:
             stop(process)
 
 
+@pytest.mark.parametrize("all_at_once", [True, False])
+def test_first_tap_after_opening_hidden_restores_both_bars(all_at_once) -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-bars-hidden-") as temporary:
+        root = Path(temporary)
+        home, library = root / "home", root / "library"
+        home.mkdir()
+        library.mkdir()
+        book = library / "hidden.epub"
+        _write_reader_epub(book)
+        socket = root / "driver.sock"
+        process = launch(runtime, home, socket, library)
+        try:
+            wait_for_socket(socket)
+            driver = ZenDriver(socket)
+            assert driver.open_book(book)["ok"]
+            driver.command("reference_action", action="footer_state",
+                           settings={"lock_tap": False, "all_at_once": all_at_once})
+            assert not driver.command("reference_action", action="footer_tap")["references"]["footer_visible"]
+            assert driver.command("reference_action", action="close_book")["ok"]
+            assert driver.open_book(book)["ok"]
+            state = driver.command("reference_action", action="footer_state")["references"]
+            assert not state["footer_visible"] and not state["header_painted"], state
+            driver.command("reference_action", action="footer_tap")
+            # The header paints after the tap; read it on the next command.
+            state = driver.command("reference_action", action="footer_state")["references"]
+            assert state["footer_visible"] and state["header_painted"], state
+        finally:
+            stop(process)
+
+
 def test_preset_footer_tap_hides_then_restores_item_repeatedly() -> None:
     runtime = Path(os.environ["KOREADER_DIR"])
     with tempfile.TemporaryDirectory(prefix="zen-footer-cycle-") as temporary:

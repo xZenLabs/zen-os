@@ -493,6 +493,7 @@ return {
         "Show all previous release notes up to current version when updating",
         "Fix: crash in font pickers with symbol fonts",
         "Fix: Tailscale plugin control button",
+        "Fix: Reader top status bar not reappearing when hidden with bottom on startup",
         "Update pt_BR translations"
     }
 }

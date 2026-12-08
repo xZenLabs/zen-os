@@ -970,6 +970,24 @@ describe("reader top status bar refresh", function()
         assert.are.equal(1, #dirty_calls)
     end)
 
+    it("refreshes the header on the first toggle after opening with both bars hidden", function()
+        for _i, all_at_once in ipairs({ true, false }) do
+            local view = make_view()
+            view.dialog = view.ui
+            local footer = { view = view, mode = 0, mode_list = { off = 0 }, settings = {} }
+            -- Stock init applies the mode before view.footer is set, or not at all with all_at_once.
+            if not all_at_once then ReaderFooter.applyFooterMode(footer) end
+            view.footer = footer
+            ReaderView.paintTo(view, require("device").screen.bb, 0, 0)
+            assert.are.equal(0, #dirty_calls)
+
+            footer.mode = 1
+            ReaderFooter.applyFooterMode(footer)
+            assert.are.equal(1, #dirty_calls)
+            assert.same({ x = 0, y = 0, w = 600, h = 20 }, dirty_calls[1].region)
+        end
+    end)
+
     it("refreshes autonomously without exposing a setting", function()
         _G.__ZEN_UI_PLUGIN.config.reader_top_status_bar.auto_refresh = false
         make_view()

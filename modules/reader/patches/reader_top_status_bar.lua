@@ -58,8 +58,7 @@ local function apply_reader_top_status_bar()
     end
 
     -- Bottom bar toggled off (tap/gesture) while it has something to show.
-    local function footer_toggled_off(view)
-        local footer = view.footer
+    local function footer_toggled_off(footer)
         if not (footer and footer.mode_list) or footer.mode ~= footer.mode_list.off then return false end
         if footer.has_no_mode and footer.settings.disable_progress_bar then return false end
         if ReaderStatusBar.getTapHide(zen_plugin) == "bottom" then return false end
@@ -68,7 +67,7 @@ local function apply_reader_top_status_bar()
     end
 
     local function should_show(view)
-        if not is_enabled() or not view or footer_toggled_off(view)
+        if not is_enabled() or not view or footer_toggled_off(view.footer)
                 or ReaderStatusBar.isTopBarTapHidden(zen_plugin, view.footer) then return false end
         if view.render_mode ~= nil then
             local cfg = zen_plugin and zen_plugin.config and zen_plugin.config.reader_top_status_bar
@@ -1228,7 +1227,7 @@ local function apply_reader_top_status_bar()
             -- Callers set self.mode before calling, so compare with the last applied state.
             local view = self.view
             local was_off = self._zen_top_bar_footer_off
-            self._zen_top_bar_footer_off = view and footer_toggled_off(view)
+            self._zen_top_bar_footer_off = view and footer_toggled_off(self) -- view.footer is unset during init
             -- Callers only refresh the footer rect; refresh the header with it.
             if was_off ~= nil and is_enabled() and self._zen_top_bar_footer_off ~= was_off then
                 local h = getReservedHeaderHeight()
@@ -1260,6 +1259,10 @@ local function apply_reader_top_status_bar()
     ReaderView.paintTo = function(self, bb, x, y)
         _ReaderView_paintTo_orig(self, bb, x, y)
         if bb ~= Screen.bb then return end -- offscreen renders, e.g. page-browser thumbnails
+        local footer = self.footer
+        if footer and footer._zen_top_bar_footer_off == nil then -- all_at_once init skips applyFooterMode
+            footer._zen_top_bar_footer_off = footer_toggled_off(footer)
+        end
         local cfg2 = zen_plugin and zen_plugin.config and zen_plugin.config.reader_top_status_bar
         if not should_show(self) then
             if _autoRefresh then

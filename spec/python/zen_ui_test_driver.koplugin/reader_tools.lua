@@ -1558,6 +1558,7 @@ function M.reference_action(params)
         local plugin = require("pluginloader"):getPluginInstance("zenos")
         return { ok = true, references = { footer_visible = ui.view.footer_visible, has_no_mode = footer.has_no_mode,
             mode_name = footer.mode_index[footer.mode],
+            header_painted = ui.view._zen_header_dimen ~= nil,
             bar = footer.progress_bar.dimen and { x = footer.progress_bar.dimen.x, w = footer.progress_bar.dimen.w },
             pin = footer._zen_pin_dimen and { x = footer._zen_pin_dimen.x, w = footer._zen_pin_dimen.w },
             margins = { require("common/reader_status_bar").getHorizontalMargins(ui.document, 0, plugin) },
