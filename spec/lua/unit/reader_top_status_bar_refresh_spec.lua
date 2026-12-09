@@ -537,6 +537,21 @@ describe("reader top status bar refresh", function()
         assert.same({ { missing, 14 }, { "cfont", 14 }, { "cfont", 14 } }, calls)
     end)
 
+    it("loads a bundled header font saved on another device from this install", function()
+        local Font = require("ui/font")
+        local requested
+        Font.getFace = function(_self, name)
+            requested = requested or name
+            return {}
+        end
+        local bundled = "fonts/hyperreadable/Hyperreadable-SemiBold.ttf"
+        require("common/reader_status_bar").getHeaderFace({
+            font_face = "/mnt/onboard/.adds/koreader/plugins/zenos.koplugin/" .. bundled,
+            font_size = 15,
+        })
+        assert.are.equal(require("common/library_font_path").resolve(bundled), requested)
+    end)
+
     local function make_typeset(view_mode)
         local document = {}
         local typeset = setmetatable({

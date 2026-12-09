@@ -80,6 +80,15 @@ local function keep(list, line, limit)
     end
 end
 
+-- Reporters abbreviate it as often as they name it: "BT", "BTLE", "BTHID", "BLE", "HID".
+local BLUETOOTH_WORDS = { "bluetooth", "%f[%a]bt%f[%A]", "%f[%a]bt[lh]", "%f[%a]ble%f[%A]", "%f[%a]hid%f[%A]" }
+local function mentions_bluetooth(text)
+    for _i, word in ipairs(BLUETOOTH_WORDS) do
+        if text:find(word) then return true end
+    end
+    return false
+end
+
 --- Filter unrelated radio logs before bounding the tail and retaining earlier diagnostics.
 local function read_file_content(path, include_wifi, include_bluetooth)
     local f = io.open(path, "rb")
@@ -397,7 +406,7 @@ function M._do_submit(ctx, bug_title, description, github_username)
         if data_dir then
             local report_text = (bug_title .. "\n" .. description):lower()
             crash_log_full, bluetooth_log = read_file_content(data_dir .. "/crash.log",
-                report_text:find("wi[%s%-]*fi") ~= nil, report_text:find("bluetooth", 1, true) ~= nil)
+                report_text:find("wi[%s%-]*fi") ~= nil, mentions_bluetooth(report_text))
         end
         if crash_log_full then
             crash_log_full = ZenLogger.redactNetworkLog(crash_log_full)

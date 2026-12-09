@@ -47,6 +47,14 @@ local function cancel_timeout()
     timeout_callback = nil
 end
 
+-- plugin.ui covers a cold start into a book: plugins init before ReaderUI.instance is set.
+local function in_book()
+    local ReaderUI = package.loaded["apps/reader/readerui"]
+    if ReaderUI and ReaderUI.instance then return true end
+    local ui = plugin_ref and plugin_ref.ui
+    return type(ui) == "table" and ui.document ~= nil
+end
+
 local reconcile_timeout
 
 local function timeout_expired()
@@ -58,6 +66,8 @@ local function timeout_expired()
         if reconcile_timeout(nil, false) then save_config() end
         return
     end
+    -- Ending mid-book would let it flush its sidecar; the past timeout_at waits for the library.
+    if in_book() then return end
     local ok_dispatch, DispatchAction = pcall(require, "common/dispatch_action")
     if ok_dispatch and type(DispatchAction.setIncognitoMode) == "function" then
         DispatchAction.setIncognitoMode(plugin_ref, false, { timed_out = true })
@@ -98,6 +108,11 @@ reconcile_timeout = function(plugin, reset_deadline)
         UIManager:scheduleIn(deadline - now_ts, timeout_callback)
     end
     return changed
+end
+
+local function resync_timeout(plugin)
+    plugin_ref = plugin or plugin_ref
+    if reconcile_timeout(plugin_ref, false) then save_config(plugin_ref) end
 end
 
 local function get_statistics_instance()
@@ -178,7 +193,16 @@ local function apply_incognito_mode()
     end
 
     patch_statistics(is_incognito)
-    if reconcile_timeout(plugin_ref, false) then save_config(plugin_ref) end
+    -- A timeout that lapsed in a book fires once the library is up.
+    require("common/on_require").whenLoaded("apps/reader/readerui", function()
+        local ReaderUI = package.loaded["apps/reader/readerui"]
+        local orig_showFileManager = ReaderUI.showFileManager
+        ReaderUI.showFileManager = function(...)
+            if is_incognito() then require("ui/uimanager"):nextTick(resync_timeout) end
+            return orig_showFileManager(...)
+        end
+    end)
+    resync_timeout(plugin_ref)
 end
 
 local function before_enable(plugin)
@@ -273,11 +297,7 @@ function M.onSuspend()
     cancel_timeout()
 end
 
-function M.onResume(plugin)
-    plugin_ref = plugin or plugin_ref
-    if reconcile_timeout(plugin_ref, false) then save_config(plugin_ref) end
-end
-
+M.onResume = resync_timeout
 M.apply = apply_incognito_mode
 M.beforeEnable = before_enable
 M.afterEnable = after_enable

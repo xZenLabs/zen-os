@@ -494,6 +494,7 @@ return {
         "Fix: crash in font pickers with symbol fonts",
         "Fix: Tailscale plugin control button",
         "Fix: Reader top status bar not reappearing when hidden with bottom on startup",
+        "Fix: Incognito mode timing out inside a book; it now ends when you return to the library",
         "Update pt_BR translations"
     }
 }

@@ -313,6 +313,11 @@ describe("bug reporter labels", function()
             { "BLUETOOTH failed", "", false, true },
             { "Connection failed", "Bluetooth will not connect", false, true },
             { "Wi-Fi failed", "Bluetooth also failed", true, true },
+            { "BT drops", "", false, true }, -- reporters rarely spell it out
+            { "Not working", "BTLE devices disconnect", false, true },
+            { "Not working", "My BLE page turner", false, true },
+            { "Scan is empty", "a BTHID device, not shown", false, true },
+            { "Crash", "btw the table of contents is blank", false, false },
         }) do
             for _j, fallback in ipairs({ false, true }) do
                 payloads = {}

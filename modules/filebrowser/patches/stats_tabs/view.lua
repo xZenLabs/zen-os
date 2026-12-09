@@ -406,7 +406,7 @@ function StatsTabsView:page2(bb)
         local tx = X + 122
         local tw = W - 122 - 230
         self:text(bb, b.title, 31, tx, by + 4, tw, { bold = true })
-        self:subline(bb, b, T(_("since %1"), day_month(b.first)), tx, by + 46, tw)
+        self:subline(bb, b, T(_("since %1"), day_month(b.first - S.shift)), tx, by + 46, tw)
         -- progress bar like the home screen: light track, accent fill
         self:rrect(bb, tx, by + 92, tw, 14, G(204), 7)
         if b.pct > 0 then self:rrect(bb, tx, by + 92, math.max(14, tw * b.pct), 14, ac, 7) end
@@ -429,7 +429,7 @@ function StatsTabsView:page2(bb)
             local tx = X + 114
             local tw = W - 114 - 230
             self:text(bb, b.title, 31, tx, by + 12, tw, { bold = true })
-            self:subline(bb, b, day_month(b.last), tx, by + 56, tw)
+            self:subline(bb, b, day_month(b.last - S.shift), tx, by + 56, tw)
             self:text(bb, b.pages .. " " .. _("p."), 36, X + W - 264, by + 12, 240, { align = "right", bold = true })
             self:text(bb, hm(b.dur), 24, X + W - 264, by + 60, 240, { align = "right", fg = MID })
             if i < #S.recent then self:rect(bb, X + 26, by + frow - 2, W - 52, 2, SOFT) end

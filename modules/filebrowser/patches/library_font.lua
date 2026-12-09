@@ -117,7 +117,7 @@ function M.resolveStyleFont(font_face, default_name)
     if type(font_face) ~= "string" or font_face == "" or font_face == "default" then
         return default_name or M.getFontName()
     end
-    return LibraryFontPath.resolve(LibraryFontPath.toConfig(font_face))
+    return LibraryFontPath.localize(font_face)
 end
 
 local unloadable = {}

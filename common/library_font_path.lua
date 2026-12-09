@@ -48,6 +48,11 @@ function M.toConfig(font_face)
     return font_face
 end
 
+-- Bundled font stored by another install or device -> this one's path.
+function M.localize(font_face)
+    return M.resolve(M.toConfig(font_face))
+end
+
 local function copy_file(src, dst)
     local fin = io.open(src, "rb")
     if not fin then return false end
