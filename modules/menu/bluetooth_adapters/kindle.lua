@@ -206,13 +206,16 @@ function M.readState()
 end
 
 -- 5.19's audiomgrd takes any linked device for headphones and, with nothing to play, reopens its
--- mixer 10 times a second. Bluetooth went off some 16 s into each HID link there. It drops the
--- device on this event; btfd and the link are unaffected.
+-- mixer 10 times a second. It dies some 15 s into each HID link there, and 5.19.5's btfd switches
+-- the radio off when it does. It drops the device on this event; btfd and the link are unaffected.
+-- The signal goes out bare: lipc-send-event must own the source name, which btfd holds while it runs.
+local RELEASE = "dbus-send --system --type=signal /default " .. SERVICE .. ".BTstateChanged int32:1 >/dev/null 2>&1"
 local release_attempts
 local function release_audio()
     release_attempts = release_attempts + 1
+    cached_at = nil -- a link just changed the state
     if M.readState() ~= 2 then -- btfd can learn of the link after the input node is up
-        if release_attempts < 3 then UIManager:scheduleIn(3, release_audio) end
+        if release_attempts < 4 then UIManager:scheduleIn(2, release_audio) end
         return
     end
     local Keys = require("common/hid_keys")
@@ -221,8 +224,9 @@ local function release_audio()
     for _i, device in ipairs(devices or {}) do
         audio = audio or (device.connected and not device.hid and not Keys.connected(device.address))
     end
-    if not audio then os.execute("lipc-send-event " .. SERVICE .. " BTstateChanged -i 1 >/dev/null 2>&1") end
-    logger.info("HID link: audio", audio and "kept, other device connected or unknown" or "released")
+    if audio then return logger.info("HID link: audio kept, other device connected or unknown") end
+    local status = os.execute(RELEASE)
+    logger.info("HID link: audio release", status == 0 and "sent" or "failed: " .. tostring(status))
 end
 
 -- A HID device linked.
@@ -230,18 +234,24 @@ function M.releaseAudio()
     if not Hid.radioNeedsAudio() then return end
     release_attempts = 0
     UIManager:unschedule(release_audio)
-    UIManager:scheduleIn(3, release_audio)
+    UIManager:scheduleIn(1, release_audio) -- early: audiomgrd has some 15 s
 end
 
--- A HID link ended. If the radio went off with it unasked, log why: the daemons' last syslog lines
--- (audiomgrd apart, it can flood them) and their crash output.
+-- A HID link ended. If the radio went off with it unasked, log why: what btfd did, whether
+-- audiomgrd took the release and how it died, its last lines, and the daemons' crash output.
 local DROPOUT = [[
-grep -E 'btfd|btmanagerd|ACEBT' /var/log/messages | grep -v audiomgrd | tail -n 50
-grep audiomgrd /var/log/messages | tail -n 15
-ls -l /tmp/btmanagerd.err /tmp/btfd-acs.err
-tail -n 10 /tmp/btmanagerd.err; tail -n 10 /tmp/btfd-acs.err]]
+grep btfd-acsv2 /var/log/messages | grep -v ipc_server_handler | tail -n 30
+grep -E 'audiomgrd.*(VBNM|[Ff]eed|Disconnected|Change output)|dump-stack|init: audiomgrd' /var/log/messages | tail -n 20
+grep 'audiomgrd\[' /var/log/messages | tail -n 40
+for f in /tmp/btmanagerd.err /tmp/btfd-acs.err /tmp/audiomgrd.err; do ls -l $f; tail -n 10 $f; done]]
+local dropout_looks
 local function log_dropout()
-    if power_changing() or M.readState() ~= 0 then return end
+    if power_changing() then return end
+    dropout_looks = dropout_looks + 1
+    if M.readState() ~= 0 then -- the radio can outlive the link by some seconds
+        if dropout_looks < 2 then UIManager:scheduleIn(10, log_dropout) end
+        return
+    end
     local out = io.popen("{ " .. DROPOUT .. "\n} 2>&1", "r")
     if not out then return end
     local text = out:read("*a"):gsub("%x%x:%x%x:%x%x:%x%x:%x%x:%x%x", "<address>")
@@ -251,6 +261,7 @@ end
 
 function M.onHidRemoved()
     if power_changing() or not Hid.radioNeedsAudio() then return end
+    dropout_looks = 0
     UIManager:unschedule(log_dropout)
     UIManager:scheduleIn(3, log_dropout)
 end

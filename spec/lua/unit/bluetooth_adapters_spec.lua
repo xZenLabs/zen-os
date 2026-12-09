@@ -356,7 +356,9 @@ describe("Bluetooth device adapters", function()
         assert.are.same({ 0, 1 }, { #commands, #scheduled })
         state = 2
         run()
-        assert.are.same({ "lipc-send-event com.lab126.btfd BTstateChanged -i 1 >/dev/null 2>&1" }, commands)
+        -- not lipc-send-event: it cannot take btfd's name while btfd runs
+        assert.are.same({ "dbus-send --system --type=signal /default com.lab126.btfd.BTstateChanged int32:1"
+            .. " >/dev/null 2>&1" }, commands)
 
         connected[2] = { bd_address = speaker, is_connected = 1 }
         Kindle.releaseAudio()
@@ -365,7 +367,7 @@ describe("Bluetooth device adapters", function()
 
         state = 1
         Kindle.releaseAudio()
-        run(); run(); run()
+        run(); run(); run(); run()
         assert.are.same({ 1, 0 }, { #commands, #scheduled }) -- never linked: gives up
 
         affected = false
@@ -378,18 +380,21 @@ describe("Bluetooth device adapters", function()
         local Kindle = require("modules/menu/bluetooth_adapters/kindle")
         local state, reads = 1, 0
         Kindle.readState = function() return state end
-        local popen = stub(io, "popen", function()
-            reads = reads + 1
+        local captured
+        local popen = stub(io, "popen", function(command)
+            reads, captured = reads + 1, command
             return { read = function() return "btfd: AA:BB:CC:DD:EE:01 gone" end, close = function() end }
         end)
         Kindle.onHidRemoved()
         table.remove(scheduled, 1).callback()
         assert.are.equal(0, reads) -- the remote just went to sleep
+        assert.are.same({ 1, 10 }, { #scheduled, scheduled[1].delay }) -- or the radio outlives it: one more look
         state = 0
         Kindle.onHidRemoved()
         table.remove(scheduled, 1).callback()
         popen:revert()
         assert.are.equal(1, reads)
+        assert.is_truthy(captured:find("/tmp/audiomgrd.err", 1, true)) -- where audiomgrd's abort message goes
     end)
 
     it("keeps captured HID metadata for devices btfd also discovered", function()

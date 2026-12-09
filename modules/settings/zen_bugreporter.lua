@@ -110,6 +110,7 @@ local function read_file_content(path, include_wifi, include_bluetooth)
         -- Adapter feature tags come from their source basename.
         local bluetooth = lower:find("bluetooth", 1, true) or lower:find("org.bluez", 1, true)
             or (not network and lower:find("zenos: [kindle]", 1, true))
+            or line:find("^%d%d%d%d%d%d:%d%d%d%d%d%d%.%d+ ") -- Kindle syslog lines of a dropout capture
         -- A remote's buttons: Bluetooth diagnostics in a Bluetooth report, never filtered out of another.
         local diagnostic = bluetooth or include_bluetooth and lower:find("zenos: [hid_", 1, true)
         if network_dump and line:match("^[%d/%.%-]+%-%d%d:%d%d:%d%d%s") then
