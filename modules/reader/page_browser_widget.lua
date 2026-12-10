@@ -2267,7 +2267,8 @@ return function(ctx)
             return selected_widget:onHorizontalKey(dx)
         end
         if dx ~= 0 and selected_id:sub(1, 7) ~= "footer:" then
-            if BD.mirroredUILayout() then dx = -dx end
+            -- Follow the same direction the grid was laid out in, not the UI mirror flag.
+            if content_rtl(self) then dx = -dx end
         end
         local row = selected_row
         if not row then return true end
