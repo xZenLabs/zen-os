@@ -507,7 +507,7 @@ function M.onInsert(path, attempt)
     logger.info("opened", path, masked and "keys only" or "unmasked", "layout=", tostring(layout))
     M._connect(path, attribute(node, "uniq"):upper(), sysfs, layout)
     if Device.isKindle and Device:isKindle() then
-        require("modules/menu/bluetooth_adapters/kindle").releaseAudio()
+        require("modules/menu/bluetooth_adapters/kindle").onHidLinked()
     end
 end
 

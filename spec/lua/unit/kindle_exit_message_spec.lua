@@ -5,7 +5,9 @@ describe("Kindle exit message", function()
         "ui/widget/imagewidget", "common/plugin_root", "common/utils",
         "util",
         "common/zen_logger", "modules/global/patches/kindle_exit_message",
+        "modules/menu/bluetooth_adapters/kindle",
     }
+    local audio_restores
 
     before_each(function()
         originals = {}
@@ -77,6 +79,10 @@ describe("Kindle exit message", function()
         ZenSpec.replace("common/zen_logger", { new = function()
             return { warn = function() events[#events + 1] = "warning" end }
         end })
+        audio_restores = 0
+        ZenSpec.replace("modules/menu/bluetooth_adapters/kindle", {
+            restoreAudio = function() audio_restores = audio_restores + 1 end,
+        })
         ZenSpec.unload("modules/global/patches/kindle_exit_message")
     end)
 
@@ -172,6 +178,7 @@ describe("Kindle exit message", function()
         UIManager._entered_poweroff_stage = true
         Device:exit()
         assert.are.same({ "exit", "close", "exit", "close", "exit", "close", "exit", "close", "exit", "close" }, events)
+        assert.are.equal(0, audio_restores) -- a restart keeps audiomgrd stopped for the radio it left on
     end)
 
     it("skips the message when the Kindle framework is still running", function()
@@ -181,6 +188,7 @@ describe("Kindle exit message", function()
         framework = nil
         Device:exit()
         assert.are.same({ "exit", "close", "exit", "close" }, events)
+        assert.are.equal(2, audio_restores) -- the Kindle's audio is back either way
     end)
 
     it("continues device teardown if rendering fails", function()

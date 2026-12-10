@@ -327,52 +327,112 @@ describe("Bluetooth device adapters", function()
         assert.is_false(devices[2].connected)
     end)
 
-    it("releases Kindle audio once a HID device is the only link", function()
-        local remote, speaker = "AA:BB:CC:DD:EE:01", "AA:BB:CC:DD:EE:02"
-        local state, connected, affected = 1, {{ bd_address = remote, is_connected = 1 }}, true
-        ZenSpec.replace("modules/menu/bluetooth_adapters/kindle_hid", {
-            radioNeedsAudio = function() return affected end,
-            isSupported = function() return true end,
-            bonded = function() return {} end, -- just paired: not in the bond store yet
-        })
-        ZenSpec.replace("common/hid_keys", { connected = function(address) return address == remote end })
-        ZenSpec.replace("libopenlipclua", { open_no_name = function()
-            return {
-                new_hasharray = function() return { destroy = function() end } end,
-                access_hash_property = function(_self, _service, property)
-                    if property ~= "ListConnected" then return nil end
-                    return { to_table = function() return connected end, destroy = function() end }
+    describe("Kindle audiomgrd, which dies on a HID link from 5.19 on", function()
+        local mark, old_btfd = "/tmp/zenos-audiomgrd-stopped", "/usr/lib/libacsbtfdlib.so"
+        local STOP = "stop audiomgrd >/dev/null 2>&1 && touch " .. mark
+        local START = "rm " .. mark .. " && start audiomgrd >/dev/null 2>&1"
+        local files, sets, verified, Kindle
+
+        before_each(function()
+            files, sets = { [mark] = false, [old_btfd] = false }, {}
+            originals["libs/libkoreader-lfs"] = package.loaded["libs/libkoreader-lfs"] or false
+            local real = require("libs/libkoreader-lfs")
+            ZenSpec.replace("libs/libkoreader-lfs", setmetatable({ attributes = function(path, ...)
+                if files[path] ~= nil then return files[path] or nil end
+                return real.attributes(path, ...)
+            end }, { __index = real }))
+            ZenSpec.replace("modules/menu/bluetooth_adapters/kindle_hid", {
+                radioNeedsAudio = function() return true end,
+                isSupported = function() return false end,
+            })
+            ZenSpec.replace("libopenlipclua", { open_no_name = function()
+                return {
+                    new_hasharray = function() return { destroy = function() end } end,
+                    access_hash_property = function()
+                        return { to_table = function() return {} end, destroy = function() end }
+                    end,
+                    close = function() end,
+                }
+            end })
+            local function set(_self, _service, property, value) sets[#sets + 1] = property .. "=" .. value end
+            ZenSpec.replace("liblipclua", { init = function()
+                return {
+                    get_int_property = function() return 0 end,
+                    set_string_property = set, set_int_property = set,
+                    close = function() end,
+                }
+            end })
+            execute_stub = stub(os, "execute", function(command)
+                commands[#commands + 1] = command
+                if command == STOP then files[mark] = "file" elseif command == START then files[mark] = false end
+                return 0
+            end)
+            Kindle = require("modules/menu/bluetooth_adapters/kindle")
+        end)
+
+        local function power(enabled)
+            verified = nil
+            return Kindle.setPower(enabled, {
+                id = 1, done = function() end, logState = function() return 0 end,
+                verify = function(delays, fallback) verified = { delays = delays, fallback = fallback } end,
+            })
+        end
+
+        it("is stopped before 5.19.5's btfd turns the radio on, which it switches off when audiomgrd stops", function()
+            assert.is_true(power(true))
+            assert.are.same({ STOP }, commands)
+            assert.are.same({ {}, 1 }, { sets, scheduled[1].delay }) -- btfd clears every intent on the stop first
+            scheduled[1].callback()
+            assert.are.same({ "BTenable=1:6" }, sets)
+            assert.are.equal(13, verified.delays[3]) -- btfd waits 10 s for audiomgrd
+
+            sets = {}
+            power(true)
+            assert.are.same({ 1, 1, 13 }, { #commands, #scheduled, verified.delays[3] }) -- still stopped
+            assert.are.same({ "BTenable=1:6" }, sets)
+
+            power(false)
+            assert.are.same({ START, false }, { commands[2], files[mark] }) -- the Kindle's audio is back
+            Kindle.restoreAudio()
+            assert.are.equal(2, #commands) -- not ours to start
+        end)
+
+        it("is started again for the session if the radio does not come on without it", function()
+            power(true)
+            scheduled[1].callback()
+            sets = {}
+            verified.fallback()
+            assert.are.same({ { STOP, START }, { "BTenable=1:6" } }, { commands, sets }) -- never mode 1
+            power(true)
+            Kindle.onHidLinked()
+            assert.are.same({ 2, 1 }, { #commands, verified.delays[3] }) -- no stop and start on every link
+        end)
+
+        it("keeps running where older btfd needs it and outlives its crash", function()
+            files[old_btfd] = "file"
+            power(true)
+            verified.fallback()
+            assert.are.same({ {}, 0, 1 }, { commands, #scheduled, verified.delays[3] })
+            assert.are.same({ "BTenable=1:6", "BTenable=1:1", "BTflightMode=0" }, sets)
+        end)
+
+        it("is stopped through a Bluetooth restart when a HID device links while it runs", function()
+            local requested = {}
+            ZenSpec.replace("modules/menu/bluetooth/bluetooth", {
+                isChanging = function() return false end,
+                setEnabled = function(enabled, complete)
+                    requested[#requested + 1] = enabled
+                    if complete then complete(true) end
                 end,
-                close = function() end,
-            }
-        end })
-        execute_stub = stub(os, "execute", function(command) commands[#commands + 1] = command; return 0 end)
-        local Kindle = require("modules/menu/bluetooth_adapters/kindle")
-        Kindle.readState = function() return state end
-        local function run() table.remove(scheduled, 1).callback() end
-
-        Kindle.releaseAudio()
-        run() -- btfd has not seen the link yet
-        assert.are.same({ 0, 1 }, { #commands, #scheduled })
-        state = 2
-        run()
-        -- not lipc-send-event: it cannot take btfd's name while btfd runs
-        assert.are.same({ "dbus-send --system --type=signal /default com.lab126.btfd.BTstateChanged int32:1"
-            .. " >/dev/null 2>&1" }, commands)
-
-        connected[2] = { bd_address = speaker, is_connected = 1 }
-        Kindle.releaseAudio()
-        run()
-        assert.are.equal(1, #commands) -- a speaker keeps its audio
-
-        state = 1
-        Kindle.releaseAudio()
-        run(); run(); run(); run()
-        assert.are.same({ 1, 0 }, { #commands, #scheduled }) -- never linked: gives up
-
-        affected = false
-        Kindle.releaseAudio()
-        assert.are.equal(0, #scheduled)
+            })
+            Kindle.onHidLinked()
+            assert.are.same({ false, true }, requested) -- off first: the stop then finds the radio off
+            files[mark] = "file"
+            Kindle.onHidLinked()
+            files[mark], files[old_btfd] = false, "file"
+            Kindle.onHidLinked()
+            assert.are.same({ false, true }, requested)
+        end)
     end)
 
     it("logs the Kindle daemons' last words when the radio goes off under a HID link", function()

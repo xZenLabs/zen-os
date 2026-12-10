@@ -123,7 +123,7 @@ function M.isSupported()
     return (exists(CLI) or exists(ACE)) and exists("/dev/uhid")
 end
 
--- From 5.19 on, btfd switches the radio off when audiomgrd dies (see releaseAudio in kindle.lua).
+-- From 5.19 on, audiomgrd dies on a HID link (see holds_audio in kindle.lua).
 function M.radioNeedsAudio()
     local major, minor = (read("/etc/prettyversion.txt") or ""):match("Kindle (%d+)%.(%d+)")
     return major ~= nil and tonumber(major) * 100 + tonumber(minor) >= 519
