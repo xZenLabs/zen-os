@@ -47,6 +47,15 @@ return function(ctx)
     local LineWidget      = require("ui/widget/linewidget")
     local _               = require("gettext")
 
+    -- Where the thumbnails start and which way a swipe advances depends on the *document*
+    -- direction. Newer tategumi builds expose it as `PageBrowserWidget.content_mirrored` (the
+    -- widget no longer mirrors the whole UI); stock KOReader and older builds only flip
+    -- `Bidi.mirroredUILayout()`. Prefer the explicit field, fall back to Bidi.
+    local function content_rtl(pbw)
+        if pbw.content_mirrored ~= nil then return pbw.content_mirrored end
+        return BD.mirroredUILayout()
+    end
+
     local function is_content_tab(tab)
         return tab == "toc" or tab == "book_details" or tab == "book_switcher" or tab == "bookmarks"
             or tab == "highlights" or tab == "annotations" or tab == "pins"
@@ -459,7 +468,7 @@ return function(ctx)
             center_x,
             center_x + item_w + gap,
         }
-        if BD.mirroredUILayout() then
+        if content_rtl(pbw) then
             offsets[1], offsets[3] = offsets[3], offsets[1]
         end
 
@@ -1165,9 +1174,10 @@ return function(ctx)
         if self._zen_layout_mode == "carousel" then
             thumb_span = self.grid_item_width or math.floor(grid_w * 2 / 3)
         else
-            local outer_margin = (self.grid[1] and self.grid[1].overlap_offset
-                                  and self.grid[1].overlap_offset[1]) or 0
-            thumb_span = math.max(1, grid_w - 2 * outer_margin)
+            -- The rows already span grid_w. grid[1]'s offset is the *rightmost* column in a
+            -- mirrored layout, so subtracting it collapsed the slider to width 0 (knob parked
+            -- at the centre of the screen in grid mode).
+            thumb_span = grid_w
         end
         local slider_w = math.floor(math.min(thumb_span * 0.95,
             grid_w * 0.76 - zen_icon_size - zen_icon_pad_v * 2 - Screen:scaleBySize(16)))
@@ -1387,6 +1397,7 @@ return function(ctx)
                 value       = cp,
                 value_min   = 1,
                 value_max   = math.max(nb_pages, 1),
+                is_rtl      = content_rtl(self),
                 on_change   = function(v)
                     -- Set scrubbing BEFORE updateFocusPage so that any
                     -- showTile callbacks it triggers are already suppressed,
@@ -1478,8 +1489,15 @@ return function(ctx)
             if pbw.ui.search then pbw.ui.search._zen_page_browser = pbw end -- cleared in onClose
             pbw.ui:handleEvent(Event:new("ShowFulltextSearchInput"))
         end)
-        local skip_left_btn = make_button(resolve_stock_icon("chevron.left"), function() pbw:onScrollPageUp() end)
-        local skip_right_btn = make_button(resolve_stock_icon("chevron.right"), function() pbw:onScrollPageDown() end)
+        -- A right-to-left book runs the other way, so the chevrons follow the finger (left
+        -- advances, right goes back) instead of the page number. Ask at press time: the view's
+        -- direction flags are not final while the layout is being built.
+        local skip_left_btn = make_button(resolve_stock_icon("chevron.left"), function()
+            if content_rtl(pbw) then pbw:onScrollPageDown() else pbw:onScrollPageUp() end
+        end)
+        local skip_right_btn = make_button(resolve_stock_icon("chevron.right"), function()
+            if content_rtl(pbw) then pbw:onScrollPageUp() else pbw:onScrollPageDown() end
+        end)
         -- Chapter-skip: jump to nearest TOC boundary before/after focus_page
         local function skip_to_prev_chapter()
             if not pbw.ui or not pbw.ui.toc or not pbw.ui.toc.toc then return end
@@ -1509,8 +1527,12 @@ return function(ctx)
         self._zen_search_button = search_button
         self._zen_btn_skip_left = skip_left_btn
         self._zen_btn_skip_right = skip_right_btn
-        skip_left_btn.hold_callback = skip_to_prev_chapter
-        skip_right_btn.hold_callback = skip_to_next_chapter
+        skip_left_btn.hold_callback = function()
+            if content_rtl(pbw) then skip_to_next_chapter() else skip_to_prev_chapter() end
+        end
+        skip_right_btn.hold_callback = function()
+            if content_rtl(pbw) then skip_to_prev_chapter() else skip_to_next_chapter() end
+        end
         local button_size = layout_button:getSize()
         local row_h = button_size.h
         local panel_y = self.dimen.h - zen_panel_h
@@ -1692,6 +1714,7 @@ return function(ctx)
         local cp    = math.max(1, math.min(np, fp))
 
         if self._zen_slider then
+            self._zen_slider.is_rtl = content_rtl(self)
             self._zen_slider:setValue(cp)
         end
         if self._zen_chap_label then
@@ -2095,11 +2118,14 @@ return function(ctx)
             self._zen_placeholders_painted = false
         end
         local direction = ges.direction
+        -- A right-to-left book (Japanese vertical text, manga) progresses to the left, so the same
+        -- finger movement means the opposite here.
+        local rtl_pages = content_rtl(self)
         if direction == "west" then
-            self:onScrollPageDown()
+            if rtl_pages then self:onScrollPageUp() else self:onScrollPageDown() end
             return true
         elseif direction == "east" then
-            self:onScrollPageUp()
+            if rtl_pages then self:onScrollPageDown() else self:onScrollPageUp() end
             return true
         end
         return true  -- swallow remaining north/south and anything else
@@ -2241,7 +2267,8 @@ return function(ctx)
             return selected_widget:onHorizontalKey(dx)
         end
         if dx ~= 0 and selected_id:sub(1, 7) ~= "footer:" then
-            if BD.mirroredUILayout() then dx = -dx end
+            -- Follow the same direction the grid was laid out in, not the UI mirror flag.
+            if content_rtl(self) then dx = -dx end
         end
         local row = selected_row
         if not row then return true end
