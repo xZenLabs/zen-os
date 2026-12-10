@@ -170,7 +170,7 @@ function M.build(ctx)
         { id = "kindle",      text = _("Kindle Library") },
         { id = "manga",       text = _("Manga")         },
         { id = "news",        text = _("News")          },
-        { id = "continue",    text = _("Continue")      },
+        { id = "continue",    text = _("Continue Reading") },
         { id = "history",     text = _("History")       },
         { id = "favorites",   text = _("Favorites")     },
         { id = "collections", text = _("Collections")   },

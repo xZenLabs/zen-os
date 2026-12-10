@@ -822,7 +822,7 @@ function M.build_install_pages(ctx)
             max_selections = 7,
             choices        = {
                 { id = "home",        text = _("Home"),        checked = show_tabs["home"]        ~= false },
-                { id = "continue",    text = _("Continue"),    checked = show_tabs["continue"]    == true },
+                { id = "continue",    text = _("Continue Reading"), checked = show_tabs["continue"] == true },
                 { id = "history",     text = _("History"),     checked = show_tabs["history"]     == true },
                 { id = "favorites",   text = _("Favorites"),   checked = show_tabs["favorites"]   == true },
                 { id = "collections", text = _("Collections"), checked = show_tabs["collections"] == true },
@@ -909,12 +909,6 @@ function M.build_install_pages(ctx)
                 elseif sel["24h"] then
                     G_reader_settings:makeFalse("twelve_hour_clock")
                 end
-                -- TimeFormatChanged is reader-only; file manager status bar needs a direct refresh.
-                local ok_fm, FileManager = pcall(require, "apps/filemanager/filemanager")
-                local fm = ok_fm and FileManager and FileManager.instance
-                if fm and type(fm._updateStatusBar) == "function" then
-                    fm:_updateStatusBar()
-                end
             end,
         },
 
@@ -982,17 +976,9 @@ function M.build_install_pages(ctx)
     do
         local current_home = paths.getConfiguredHomeDir()
         if not current_home or current_home == "" then
-            -- Detect the device's primary storage root for path suggestions.
-            local base_storage = "/"
-            pcall(function()
-                local Dev = require("device")
-                if     Dev.isKobo       and Dev:isKobo()       then base_storage = "/mnt/onboard"
-                elseif Dev.isKindle     and Dev:isKindle()     then base_storage = "/mnt/base-us"
-                elseif Dev.isPocketBook and Dev:isPocketBook() then base_storage = "/mnt/ext1"
-                elseif Dev.isAndroid    and Dev:isAndroid()    then base_storage = "/sdcard"
-                end
-            end)
-            local books_dir = base_storage .. "/books"
+            -- KOReader's storage root for the device (/mnt/us on Kindle, /mnt/onboard on Kobo).
+            local base_storage = paths.getHomeDir() or "/"
+            local books_dir = (base_storage .. "/books"):gsub("^//", "/")
             -- Insert at second-to-last position (before finale).
             table.insert(pages, #pages, {
                 title       = _("Home Folder"),
@@ -1005,7 +991,8 @@ function M.build_install_pages(ctx)
                 },
                 on_apply = function(sel)
                     if sel["skip"] then return end
-                    local function apply_sort_defaults()
+                    local function set_home(dir)
+                        G_reader_settings:saveSetting("home_dir", dir)
                         G_reader_settings:saveSetting("collate", "access")
                         G_reader_settings:saveSetting("collate_mixed", true)
                     end
@@ -1013,12 +1000,14 @@ function M.build_install_pages(ctx)
                         local ok_lfs, lfs = pcall(require, "libs/libkoreader-lfs")
                         if not ok_lfs then return end
                         if lfs.attributes(books_dir, "mode") ~= "directory" then
-                            lfs.mkdir(books_dir)
+                            local made, err = lfs.mkdir(books_dir)
+                            if not made then
+                                require("common/zen_logger").new("quickstart_pages")
+                                    .warn("cannot create home folder", books_dir, err)
+                                return
+                            end
                         end
-                        if lfs.attributes(books_dir, "mode") == "directory" then
-                            G_reader_settings:saveSetting("home_dir", books_dir)
-                            apply_sort_defaults()
-                        end
+                        set_home(books_dir)
                     elseif sel["choose"] then
                         local ok_ui, UIMan = pcall(require, "ui/uimanager")
                         if not ok_ui then return end
@@ -1030,8 +1019,8 @@ function M.build_install_pages(ctx)
                                 path             = base_storage,
                                 onConfirm        = function(chosen_path)
                                     if chosen_path and chosen_path ~= "" then
-                                        G_reader_settings:saveSetting("home_dir", chosen_path)
-                                        apply_sort_defaults()
+                                        set_home(chosen_path)
+                                        G_reader_settings:flush() -- picked after the guide has closed
                                     end
                                 end,
                             })
@@ -1091,6 +1080,23 @@ function M.build_install_pages(ctx)
     end
 
     return pages
+end
+
+-- Once the install guide closes: saves its choices and redraws what they change.
+function M.finish(plugin)
+    local config = plugin.config
+    if type(config._meta) ~= "table" then config._meta = {} end
+    config._meta.quickstart_completed = true
+    config._meta.quickstart_menu_tour_pending = true
+    config._meta.quickstart_reader_tour_pending = true
+    plugin:saveConfig()
+    G_reader_settings:flush() -- KOReader writes its own settings only on exit or sleep
+    -- Pages behind the guide (Home) kept the old tabs and clock; both wait while Settings is open.
+    local settings_apply = require("modules/settings/zen_settings_apply")
+    settings_apply.refresh_navbar_on_menu_close()
+    settings_apply.defer_until_settings_close("quickstart_clock", function()
+        require("ui/uimanager"):broadcastEvent(require("ui/event"):new("TimeFormatChanged"))
+    end)
 end
 
 -- ---------------------------------------------------------------------------

@@ -1508,6 +1508,7 @@ local function apply_status_bar()
     chainHook("onNetworkDisconnected", { "wifi" })
     chainHook("onNetworkStateChanged", { "wifi" })
     chainHook("onBluetoothStateChanged", { "bluetooth" })
+    chainHook("onTimeFormatChanged", { "time" })
 
     -- Charging events arrive in pairs during USB negotiation (NotCharging -> Charging)
     -- within a few seconds of each other.  A synchronous rebuild per-event causes

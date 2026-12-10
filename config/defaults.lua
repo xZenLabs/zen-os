@@ -162,7 +162,7 @@ local defaults = {
             kindle = false,
             manga = false,
             news = false,
-            continue = true,
+            continue = false,
             history = false,
             favorites = false,
             collections = false,
@@ -178,7 +178,7 @@ local defaults = {
             menu = false,
         },
         tab_order = {
-            "books", "authors", "series", "languages", "home", "continue", "search",
+            "books", "authors", "series", "languages", "home", "search",
         },
         show_icons = true,
         show_labels = true,
