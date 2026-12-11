@@ -701,7 +701,10 @@ return function(ctx)
         local mirrored_before = BD.mirroredUILayout()
         _orig_init(self)
         active_pbw = self
-        self._zen_ui_mirror_owned = BD.mirroredUILayout() and not mirrored_before
+        -- Own the flag when the native init changed it at all: an RTL UI with a LTR document
+        -- inverts the other way round. A BookMap-owned inversion is a no-op here, so the flags
+        -- stay equal and are left alone.
+        self._zen_ui_mirror_owned = BD.mirroredUILayout() ~= mirrored_before
         hook_touchmenu()
         pad_header(self)
         if self._zen_status_row then
