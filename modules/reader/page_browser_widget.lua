@@ -585,6 +585,83 @@ return function(ctx)
         end
     end
 
+    -- ----------------------------------------------------------------
+    -- Bidi isolation. The native page browser calls Bidi.invert() for a right-to-left book,
+    -- which mirrors the whole process UI, so anything shown on top of it (the pull-down panel,
+    -- dialogs) came out mirrored as well.
+    --
+    -- Anything shown over the page browser drops the mirror; the page browser puts it back the
+    -- next time it is the topmost widget and gets painted. Nothing is re-inverted on close: a
+    -- close can be the reader going away, which used to leave the whole UI mirrored.
+    local ui_mirror_suspended = false
+    local active_pbw
+
+    local function ui_topmost_widget()
+        local stack = UIManager._window_stack
+        local entry = stack and stack[#stack]
+        return entry and entry.widget
+    end
+
+    -- True when *we* are the ones keeping the UI mirrored, i.e. the page browser's init inverted it.
+    local function mirror_owned()
+        return active_pbw and active_pbw._zen_ui_mirror_owned
+    end
+
+    local function suspend_ui_mirror()
+        if mirror_owned() and not ui_mirror_suspended then
+            BD.resetInvert()
+            ui_mirror_suspended = true
+        end
+    end
+
+    -- The pull-down panel is built (and caches its offsets) in TouchMenu:init, i.e. before
+    -- UIManager:show, so dropping the mirror at show time is too late for it.
+    local TouchMenu = require("ui/widget/touchmenu")
+    local _tm_init = TouchMenu.init
+    TouchMenu.init = function(self, ...)
+        suspend_ui_mirror()
+        return _tm_init(self, ...)
+    end
+
+    local _zen_ui_show = UIManager.show
+    UIManager.show = function(self, widget, ...)
+        if widget ~= active_pbw then suspend_ui_mirror() end
+        return _zen_ui_show(self, widget, ...)
+    end
+
+    local _zen_ui_close = UIManager.close
+    UIManager.close = function(self, widget, ...)
+        local result = _zen_ui_close(self, widget, ...)
+        if widget == active_pbw then
+            if mirror_owned() then BD.resetInvert() end
+            active_pbw = nil
+            ui_mirror_suspended = false
+        elseif ui_mirror_suspended and active_pbw then
+            -- Give whatever the overlay was opening a chance to stack up first (a panel closes
+            -- right before its settings page is shown). Only then restore, and repaint the page
+            -- browser in full: a partial refresh leaves its right side blank.
+            local pbw = active_pbw
+            UIManager:nextTick(function()
+                if ui_mirror_suspended and active_pbw == pbw and ui_topmost_widget() == pbw then
+                    BD.invert()
+                    ui_mirror_suspended = false
+                    UIManager:setDirty(pbw, "ui")
+                end
+            end)
+        end
+        return result
+    end
+
+    local _orig_paintTo = PageBrowserWidget.paintTo
+    PageBrowserWidget.paintTo = function(self, bb, x, y)
+        if ui_mirror_suspended and active_pbw == self and self._zen_ui_mirror_owned
+            and ui_topmost_widget() == self then
+            BD.invert()
+            ui_mirror_suspended = false
+        end
+        return _orig_paintTo(self, bb, x, y)
+    end
+
     local _orig_init = PageBrowserWidget.init
     PageBrowserWidget.init = function(self)
         local resume = self.ui and self.ui._zen_page_browser_resume
@@ -614,7 +691,10 @@ return function(ctx)
             self._zen_nb_cols_override = 3
             self._zen_nb_rows_override = 3
         end
+        local mirrored_before = BD.mirroredUILayout()
         _orig_init(self)
+        active_pbw = self
+        self._zen_ui_mirror_owned = BD.mirroredUILayout() and not mirrored_before
         pad_header(self)
         if self._zen_status_row then
             self._zen_status_clock_bound = true
@@ -2376,6 +2456,10 @@ return function(ctx)
 
     local _orig_onClose = PageBrowserWidget.onClose
     PageBrowserWidget.onClose = function(self, ...)
+        if active_pbw == self then
+            active_pbw = nil
+            ui_mirror_suspended = false
+        end
         if not self._zen_closed and self.ui then
             local state = self._zen_controls_state and {}
             for key, value in pairs(self._zen_controls_state or {}) do
@@ -2408,7 +2492,11 @@ return function(ctx)
         for _i, name in ipairs({ "_zen_deferred_update", "_zen_scrub_dirty_func", "_zen_post_scrub_clear" }) do
             if self[name] then UIManager:unschedule(self[name]) end
         end
-        return _orig_onClose(self, ...)
+        local result = _orig_onClose(self, ...)
+        -- The native widget only restores Bidi in one of its close paths; do it here too so the
+        -- launcher and the settings never inherit the page browser's mirror.
+        BD.resetInvert()
+        return result
     end
 
     local _orig_onKeyPress = PageBrowserWidget.onKeyPress
