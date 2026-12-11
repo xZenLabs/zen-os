@@ -497,6 +497,7 @@ return {
         "Fix: Tailscale control showed as on when it was not connected",
         "Fix: Reader top status bar not reappearing when hidden with bottom on startup",
         "Fix: Incognito mode timing out inside a book; it now ends when you return to the library",
+        "Fix: Reader controls button labels stayed in the setup language after changing language",
         "Update pt_BR translations"
     }
 }

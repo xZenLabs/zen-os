@@ -27,7 +27,7 @@ describe("reader controls buttons", function()
         local config = {}
         local cfg = Buttons.ensure(config)
         table.remove(cfg.entries, 2)
-        cfg.entries[3].label = "Layout"
+        cfg.entries[3].label, cfg.entries[3].label_auto = "Layout", false
         Buttons.setIcon(cfg.entries[3], "info")
         local copy = require("util").tableDeepCopy(config)
         local restored = Buttons.ensure(copy)
@@ -225,9 +225,9 @@ describe("reader controls buttons", function()
     it("preserves existing menu buttons and their customizations during migration", function()
         local custom = { id = "al_1", type = "action", label = "Custom", action = {} }
         local browser = { id = "reader_page_browser", type = "reader_control", control = "page_browser",
-            label = "Browse", icon_override = "info", enabled = true }
+            label = "Browse", label_auto = false, icon_override = "info", enabled = true }
         local vocab = { id = "reader_vocabulary", type = "reader_control", control = "vocabulary",
-            label = "Words", icon_override = "bookmark", enabled = false }
+            label = "Words", label_auto = false, icon_override = "bookmark", enabled = false }
         local config = { reader_controls = { entries = { custom, browser, vocab }, buttons_initialized = true,
             annotations_merged = true, contrast_split = true, book_switcher_added = true } }
         local cfg = Buttons.ensure(config)
@@ -278,7 +278,7 @@ describe("reader controls buttons", function()
 
     it("splits a legacy Font button once while preserving its fixed-layout preferences", function()
         local font = { id = "reader_font", type = "reader_control", control = "font",
-            label = "Appearance", icon_override = "custom_color", enabled = false }
+            label = "Appearance", label_auto = false, icon_override = "custom_color", enabled = false }
         local custom = { id = "al_1", type = "action", label = "Custom", action = {} }
         local config = { reader_controls = { entries = { custom, font },
             buttons_initialized = true, annotations_merged = true, menu_buttons_added = true, book_switcher_added = true } }
@@ -372,11 +372,46 @@ describe("reader controls buttons", function()
         assert.are.equal("book_switcher", cfg.entries[2].control)
         assert.are_not.equal(false, cfg.entries[2].enabled)
         cfg.book_switcher_added = nil
-        cfg.entries[2].label, cfg.entries[2].enabled = "Recent", false
+        cfg.entries[2].label, cfg.entries[2].label_auto, cfg.entries[2].enabled = "Recent", false, false
         assert.are.equal(2, #Buttons.ensure(config).entries)
         assert.are.equal("Recent", cfg.entries[2].label)
         assert.is_false(cfg.entries[2].enabled)
         table.remove(cfg.entries, 2)
         assert.are.same({ custom }, Buttons.ensure(require("util").tableDeepCopy(config)).entries)
+    end)
+
+    describe("after a language change", function()
+        local gettext, language
+        before_each(function()
+            gettext, language = package.loaded["gettext"], "de"
+            ZenSpec.replace("gettext", function(text) return language .. ":" .. text end)
+            ZenSpec.unload("modules/menu/reader_controls/buttons")
+            Buttons = require("modules/menu/reader_controls/buttons")
+        end)
+        after_each(function() package.loaded["gettext"] = gettext end)
+
+        it("shows built-in labels in the current language and keeps renamed and custom buttons", function()
+            local config = { reader_controls = { entries = {
+                { id = "al_1", type = "action", label = "Eigene", action = {} } } } }
+            local entries = Buttons.ensure(config).entries
+            entries[4].label, entries[4].label_auto = "Layout", false
+            language = "en"
+            local restored = require("util").tableDeepCopy(config)
+            assert.are.equal("en:Font", Buttons.visible(restored, "copt")[2].label)
+            entries = Buttons.ensure(restored).entries
+            for i, entry in ipairs(entries) do
+                if i == 4 then assert.are.equal("Layout", entry.label)
+                elseif i == 15 then assert.are.equal("Eigene", entry.label)
+                else assert.are.equal("en:", entry.label:sub(1, 3)) end
+            end
+        end)
+
+        it("does not copy an untouched Font label onto Contrast when splitting them", function()
+            local config = { reader_controls = { entries = {
+                { id = "reader_font", type = "reader_control", control = "font", label = "de:Font" },
+            }, buttons_initialized = true, annotations_merged = true, menu_buttons_added = true, book_switcher_added = true } }
+            language = "en"
+            assert.are.equal("en:Contrast", Buttons.ensure(config).entries[2].label)
+        end)
     end)
 end)

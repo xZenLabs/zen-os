@@ -50,6 +50,12 @@ function M.defaults()
     return buttons
 end
 
+function M.defaultLabels()
+    local labels = {}
+    for _i, entry in ipairs(M.defaults()) do labels[entry.control] = entry.label end
+    return labels
+end
+
 function M.icon(entry)
     if entry.type == "reader_control" then return entry.icon_override or ICONS[entry.control] end
     return entry.icon
@@ -105,7 +111,7 @@ function M.ensure(config)
                 if entry.control == "contrast" then
                     entry.enabled = font and font.enabled
                     if not font then entry.enabled = false end
-                    if font and font.label ~= _("Font") then entry.label = font.label end
+                    if font and font.label_auto == false then entry.label, entry.label_auto = font.label, false end
                     if font then entry.icon_override = font.icon_override end
                     table.insert(cfg.entries, position or 1, entry)
                     break
@@ -153,8 +159,13 @@ function M.ensure(config)
         if book_info then table.insert(cfg.entries, 1, book_info) end
         cfg.book_info_actions = true
     end
+    local labels = M.defaultLabels()
     for _i, entry in ipairs(cfg.entries) do
-        if entry.type == "reader_control" and entry.control == "profiles" and entry.enabled == nil then entry.enabled = false end
+        if entry.type == "reader_control" then
+            if entry.control == "profiles" and entry.enabled == nil then entry.enabled = false end
+            -- Saved labels are in the language they were created in; only renames are kept.
+            if entry.label_auto ~= false then entry.label = labels[entry.control] or entry.label end
+        end
     end
     return cfg
 end
