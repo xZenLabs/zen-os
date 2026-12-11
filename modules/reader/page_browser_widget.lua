@@ -630,6 +630,31 @@ return function(ctx)
         end
     end
 
+    -- While an overlay is open the mirror is dropped, but the page browser may still be asked to
+    -- lay itself out (a dialog's callback calls update() before the deferred restore). Run those
+    -- passes with the mirror the layout was built for, then put the suspended state back.
+    local function with_owned_mirror(fn)
+        local pbw = active_pbw
+        if not (pbw and pbw._zen_ui_mirror_owned and ui_mirror_suspended) then
+            return fn()
+        end
+        BD.invert()
+        local ok, result = pcall(fn)
+        BD.resetInvert()
+        if not ok then error(result) end
+        return result
+    end
+
+    for _i, name in ipairs({ "update", "updateLayout" }) do
+        local orig = PageBrowserWidget[name]
+        if type(orig) == "function" then
+            PageBrowserWidget[name] = function(self, ...)
+                local args, n = { ... }, select("#", ...)
+                return with_owned_mirror(function() return orig(self, unpack(args, 1, n)) end)
+            end
+        end
+    end
+
     local _zen_ui_show = UIManager.show
     UIManager.show = function(self, widget, ...)
         if widget ~= active_pbw then suspend_ui_mirror() end
