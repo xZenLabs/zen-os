@@ -615,12 +615,19 @@ return function(ctx)
     end
 
     -- The pull-down panel is built (and caches its offsets) in TouchMenu:init, i.e. before
-    -- UIManager:show, so dropping the mirror at show time is too late for it.
-    local TouchMenu = require("ui/widget/touchmenu")
-    local _tm_init = TouchMenu.init
-    TouchMenu.init = function(self, ...)
-        suspend_ui_mirror()
-        return _tm_init(self, ...)
+    -- UIManager:show, so dropping the mirror at show time is too late for it. Hook it lazily:
+    -- requiring touchmenu while the plugin is being loaded can hit a circular require.
+    local touchmenu_hooked = false
+    local function hook_touchmenu()
+        if touchmenu_hooked then return end
+        touchmenu_hooked = true
+        local ok, TouchMenu = pcall(require, "ui/widget/touchmenu")
+        if not ok or type(TouchMenu) ~= "table" or type(TouchMenu.init) ~= "function" then return end
+        local tm_init = TouchMenu.init
+        TouchMenu.init = function(self, ...)
+            suspend_ui_mirror()
+            return tm_init(self, ...)
+        end
     end
 
     local _zen_ui_show = UIManager.show
@@ -695,6 +702,7 @@ return function(ctx)
         _orig_init(self)
         active_pbw = self
         self._zen_ui_mirror_owned = BD.mirroredUILayout() and not mirrored_before
+        hook_touchmenu()
         pad_header(self)
         if self._zen_status_row then
             self._zen_status_clock_bound = true
