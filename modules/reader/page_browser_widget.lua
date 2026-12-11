@@ -2494,8 +2494,9 @@ return function(ctx)
         end
         local result = _orig_onClose(self, ...)
         -- The native widget only restores Bidi in one of its close paths; do it here too so the
-        -- launcher and the settings never inherit the page browser's mirror.
-        BD.resetInvert()
+        -- launcher and the settings never inherit the page browser's mirror. Only when this
+        -- browser owns the inversion: opened from BookMap, the inversion belongs to BookMap.
+        if self._zen_ui_mirror_owned then BD.resetInvert() end
         return result
     end
 
