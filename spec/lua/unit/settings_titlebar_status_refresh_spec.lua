@@ -288,6 +288,8 @@ describe("settings title bar", function()
         end
         assert.is_false(tap_range:match({ ges = "tap", pos = Geom:new{ x = 68, y = 9 } }))
         assert.is_false(tap_range:match({ ges = "tap", pos = Geom:new{ x = 68, y = 65 + pad } }))
+        -- The top-menu guard reads the same target.
+        assert.is_true(title_bar:backHitbox():contains(Geom:new{ x = 110, y = 10, w = 0, h = 0 }))
         assert.is_true(title_bar.ges_events.HoldBackTitle[1]:match({
             ges = "hold", pos = Geom:new{ x = 68, y = 40 },
         }))

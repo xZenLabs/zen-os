@@ -20,17 +20,19 @@ local function header_controls(title_bar)
     }
 end
 
+local function contains(dimen, pos)
+    return dimen ~= nil
+        and pos.x >= dimen.x and pos.x < dimen.x + dimen.w
+        and pos.y >= dimen.y and pos.y < dimen.y + dimen.h
+end
+
 function M.isInsideHeaderControl(title_bar, pos)
     if not (title_bar and pos and pos.x and pos.y) then return false end
+    -- Back is wider than its arrow: the title and the strip above it go back too.
+    if title_bar.backHitbox and contains(title_bar:backHitbox(), pos) then return true end
     local controls = header_controls(title_bar)
     for control_index = 1, 6 do
-        local control = controls[control_index]
-        local dimen = visible_dimen(control)
-        if dimen
-                and pos.x >= dimen.x and pos.x < dimen.x + dimen.w
-                and pos.y >= dimen.y and pos.y < dimen.y + dimen.h then
-            return true
-        end
+        if contains(visible_dimen(controls[control_index]), pos) then return true end
     end
     return false
 end

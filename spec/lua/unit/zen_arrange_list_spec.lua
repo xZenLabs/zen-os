@@ -336,6 +336,74 @@ describe("Zen arrange list settings resume", function()
             { "Nested", false } }, bars)
     end)
 
+    it("offers Done on every list in the stack while done_visible_func holds", function()
+        local sort = package.loaded["ui/widget/sortwidget"]
+        local original_new = sort.new
+        sort.new = function(self, options)
+            local picker = original_new(self, options)
+            picker.title_bar = { free = function() end }
+            picker[1] = { { { {} } } }
+            return picker
+        end
+        package.loaded["common/ui/icon_menu_item"].getSettingsRowHeight = function() return 10 end
+        local bars = {}
+        package.loaded["common/ui/zen_settings_titlebar"].new = function(_self, opts)
+            local bar = { getHeight = function() return 0 end }
+            function bar:setAction(action) self.action = action end
+            bars[#bars + 1] = bar
+            return bar
+        end
+        local late = { text = "Late", sub_item_table = { { text = "Leaf" } } }
+        local nested = { text = "Nested", sub_item_table = { late } }
+        local items = { { text = "Plain", sub_item_table = { nested } } }
+        local function open(widget, item)
+            widget.getFocusItem = function() return { item = item } end
+            widget:onZenArrangeOpenSubmenu()
+            return shown_widgets[#shown_widgets]
+        end
+        local function done_count()
+            local count = 0
+            for _i, bar in ipairs(bars) do
+                if bar.action and bar.action.text:find("Done", 1, true) then count = count + 1 end
+            end
+            return count
+        end
+
+        local visible = false
+        local root = ArrangeList.show{
+            allow_arrange = false, item_table = items, done_visible_func = function() return visible end,
+        }
+        local deepest = open(open(root, items[1]), nested)
+        assert.are.equal(0, done_count())
+
+        visible = true
+        deepest._zen_menu_proxy:updateItems()
+        assert.are.equal(3, done_count())
+
+        open(deepest, late) -- opened after the pick: Done from the start
+        assert.are.equal(4, #shown_widgets)
+        assert.is_truthy(bars[4].action.text:find("Done", 1, true))
+
+        bars[4].action.callback()
+        for _i, widget in ipairs(shown_widgets) do assert.is_true(widget.closed) end
+    end)
+
+    it("keeps a tap in the header from reaching the rows", function()
+        local sort = package.loaded["ui/widget/sortwidget"]
+        local original_new, passed = sort.new, {}
+        sort.new = function(self, options)
+            local picker = original_new(self, options)
+            picker.handleEvent = function(_picker, event) passed[#passed + 1] = event.handler end -- the rows
+            return picker
+        end
+        package.loaded["modules/global/patches/menu_top_swipe"].handleTap = function() end
+        local root = ArrangeList.show{ allow_arrange = false, item_table = { { text = "First" } } }
+
+        assert.is_true(root:handleEvent({ handler = "onTap", args = { nil, { ges = "tap", pos = { x = 50, y = 9 } } } }))
+        root:handleEvent({ handler = "onSwipe", args = {} })
+        assert.are.same({ "onSwipe" }, passed)
+    end)
+
     it("shows help on root and nested widget setting holds without toggling", function()
         ZenSpec.unload("common/arrange_state")
         ZenSpec.unload("common/ui/zen_arrange_list")

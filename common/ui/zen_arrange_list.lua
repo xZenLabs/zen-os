@@ -34,6 +34,7 @@ local pager = require("common/ui/zen_pager")
 local utils = require("common/utils")
 local ArrangeState = require("common/arrange_state")
 local DispatcherMenu = require("common/dispatcher_menu")
+local icons = require("common/inline_icon_map")
 
 local M = {}
 local show_submenu
@@ -702,6 +703,9 @@ local function install_top_menu_gestures(sort_widget)
                 local handled = TopMenu.handleTap(self.title_bar, gesture)
                 if handled ~= nil then return handled end
             end
+        elseif event.handler == "onTap" then -- the header band's tap: the rows would take it as theirs
+            self:onTap(nil, event.args[2])
+            return true
         end
         return original_handle_event(self, event)
     end
@@ -811,6 +815,20 @@ repopulate = function(sort_widget)
     UIManager:setDirty(sort_widget, "ui")
 end
 
+-- Show a Done action that closes the whole stack while done_visible_func is true.
+local function sync_done_action(sort_widget)
+    local visible = sort_widget._zen_done_visible_func
+    local title_bar = sort_widget.title_bar
+    if not (visible and title_bar and type(title_bar.setAction) == "function") then return end
+    title_bar:setAction(visible() and {
+        text = icons.check .. "  " .. _("Done"),
+        callback = function()
+            sort_widget._zen_menu_proxy:closeMenu()
+            return true
+        end,
+    } or title_bar._zen_arrange_default_action)
+end
+
 local function install_titlebar_focus(sort_widget)
     if not (sort_widget and sort_widget.layout) then return end
     local title_bar = sort_widget.title_bar
@@ -918,6 +936,7 @@ local function open_submenu_for_item(sort_widget, item, resume_path, resume_in_b
         end
     end, {
         close_arrange = sort_widget._zen_arrange_close_all,
+        done_visible_func = sort_widget._zen_done_visible_func,
         hide_close = item._zen_arrange_no_close or sort_widget._zen_menu_proxy._zen_hide_close,
         menu_mode = sort_widget._zen_menu_mode,
         refresh_func = type(item.sub_item_table_func) == "function" and function()
@@ -1507,6 +1526,7 @@ show_submenu = function(title, items, refresh, opts)
     sort_widget:_populateItems()
     sort_widget.sort_disabled = true
     sort_widget._zen_arrange_close_all = opts.close_arrange
+    sort_widget._zen_done_visible_func = opts.done_visible_func
     sort_widget._zen_menu_mode = opts.menu_mode == true
     sort_widget._zen_plugin = opts.plugin
     sort_widget._zen_menu_proxy = menu_proxy
@@ -1596,9 +1616,11 @@ show_submenu = function(title, items, refresh, opts)
         sync_pagination_footer(self)
         apply_icon_rows(self)
         install_submenu_tap_handlers(self)
+        sync_done_action(self)
         install_titlebar_focus(self)
         return result
     end
+    sync_done_action(sort_widget)
     install_titlebar_focus(sort_widget)
 
     if resume_item then
@@ -1823,6 +1845,7 @@ function M.show(opts)
         end,
     }
     sort_widget._zen_menu_proxy = menu_proxy
+    sort_widget._zen_done_visible_func = opts.done_visible_func
     menu_callback_complete = menu_mode and function(item)
         complete_menu_callback(item, function()
             sort_widget:_zen_arrange_refresh()
@@ -1965,9 +1988,11 @@ function M.show(opts)
         apply_icon_rows(self)
         install_arrange_handle_layout(self)
         install_root_tap_handlers(self)
+        sync_done_action(self)
         install_titlebar_focus(self)
         return result
     end
+    sync_done_action(sort_widget)
     install_titlebar_focus(sort_widget)
 
     if resume_item then
