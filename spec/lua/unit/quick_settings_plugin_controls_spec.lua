@@ -5,6 +5,7 @@ describe("quick settings plugin controls", function()
     local original_open_launcher
     local original_launcher_preview
     local tailscale
+    local scheduled
     local zenfm
     local destination_entries
     local hosted_menu
@@ -186,9 +187,16 @@ describe("quick settings plugin controls", function()
         ZenSpec.replace("ui/network/manager", NetworkMgr)
         ZenSpec.replace("ui/widget/confirmbox", no_op)
         ZenSpec.replace("ui/widget/textwidget", Widget)
+        scheduled = {}
         ZenSpec.replace("ui/uimanager", {
             broadcastEvent = function() end,
             nextTick = function(_self, callback) callback() end,
+            scheduleIn = function(_self, _delay, callback) scheduled[#scheduled + 1] = callback end,
+            unschedule = function(_self, callback)
+                for index = #scheduled, 1, -1 do
+                    if scheduled[index] == callback then table.remove(scheduled, index) end
+                end
+            end,
         })
         ZenSpec.replace("common/ui/button_feedback", { flash = function() end })
         ZenSpec.replace("modules/filebrowser/patches/library_font", {
@@ -354,10 +362,25 @@ describe("quick settings plugin controls", function()
         _G.__ZEN_UI_BUILD_APP_LAUNCHER_PREVIEW = original_launcher_preview
     end)
 
+    -- Plugin 1.5+: the daemon outlives the connection and the toggle follows its backend state.
+    local function use_backend_state(state)
+        tailscale.running = true
+        tailscale.state = state
+        tailscale.getCachedBackendState = function(self) return self.state end
+        tailscale.onToggleTailscale = function(self)
+            local connected = self.state == "Running"
+            actions[#actions + 1] = connected and "tailscale_off" or "tailscale_on"
+            self.running = not connected
+            self.state = not connected and "Starting" or nil
+            return true
+        end
+    end
+
     it("uses the plugin's toggle and running state", function()
         local updates = 0
         local touch_menu = {
             item_table = { panel = true },
+            _zen_panel_refs = {},
             updateItems = function() updates = updates + 1 end,
         }
 
@@ -367,6 +390,70 @@ describe("quick settings plugin controls", function()
         assert.is_equal(1, tailscale.toggle_calls)
         assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.isActive("tailscale"))
         assert.is_equal(1, updates)
+    end)
+
+    it("shows Tailscale as on only while its daemon is connected", function()
+        for _i, state in ipairs({ "Stopped", "NoState", "NeedsLogin", "Starting" }) do
+            use_backend_state(state)
+            assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.isActive("tailscale"), state)
+        end
+        use_backend_state("Running")
+        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.isActive("tailscale"))
+        tailscale.running = false
+        assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.isActive("tailscale"))
+    end)
+
+    for _i, linked in ipairs({ false, true }) do
+        it("waits for Wi-Fi before connecting an idle daemon with linked=" .. tostring(linked), function()
+            _G.__ZEN_UI_PLUGIN.config.quick_settings.tailscale_toggle_wifi = linked
+            use_backend_state("Stopped")
+            NetworkMgr.wifi_on, NetworkMgr.connected = false, false
+
+            _G.__ZEN_UI_QUICK_SETTINGS.activate("tailscale")
+            assert.are.same(linked and { "wifi_on" } or {}, actions)
+
+            NetworkMgr.connected = true
+            local resume = linked and NetworkMgr.wifi_on_callback or NetworkMgr.connected_callback
+            resume()
+            assert.are.equal("tailscale_on", actions[#actions])
+        end)
+    end
+
+    it("turns linked Wi-Fi off after disconnecting a connected daemon", function()
+        _G.__ZEN_UI_PLUGIN.config.quick_settings.tailscale_toggle_wifi = true
+        use_backend_state("Running")
+        _G.__ZEN_UI_QUICK_SETTINGS.activate("tailscale")
+        assert.are.same({ "tailscale_off", "wifi_off" }, actions)
+    end)
+
+    it("refreshes the open panel again once Tailscale finishes connecting", function()
+        use_backend_state("Stopped")
+        local drawn = {}
+        local touch_menu = {
+            item_table = { panel = true },
+            _zen_panel_refs = {},
+            updateItems = function()
+                drawn[#drawn + 1] = _G.__ZEN_UI_QUICK_SETTINGS.isActive("tailscale")
+            end,
+        }
+        _G.__ZEN_UI_QUICK_SETTINGS.activate("tailscale", touch_menu)
+        assert.are.same({ false }, drawn)
+        assert.are.equal(1, #scheduled)
+
+        tailscale.state = "Running"
+        table.remove(scheduled)()
+        assert.are.same({ false, true }, drawn)
+
+        _G.__ZEN_UI_QUICK_SETTINGS.activate("tailscale", touch_menu)
+        assert.are.same({ false, true, false }, drawn)
+        assert.are.equal(0, #scheduled)
+    end)
+
+    it("does not poll Tailscale when no panel is open", function()
+        use_backend_state("Stopped")
+        _G.__ZEN_UI_QUICK_SETTINGS.activate("tailscale")
+        assert.are.same({ "tailscale_on" }, actions)
+        assert.are.equal(0, #scheduled)
     end)
 
     it("prompts for Wi-Fi and waits for a connection before starting Tailscale", function()
@@ -415,6 +502,7 @@ describe("quick settings plugin controls", function()
         NetworkMgr.connected = true
         _G.__ZEN_UI_QUICK_SETTINGS.activate("tailscale", {
             item_table = { panel = true },
+            _zen_panel_refs = {},
             updateItems = function() updates = updates + 1 end,
         })
         assert.are.equal(1, updates)

@@ -33,7 +33,7 @@ Each custom button gets a suggested icon, and you can change its icon and label.
 - **Screenshot**: hold to set a countdown timer (0–10s).
 - **Incognito**: set a timeout so it turns itself off.
 - **Rotate**: cycle or jump to a fixed rotation.
-- **Tailscale**: optionally toggles Wi-Fi along with it.
+- **Tailscale**: works with [koreader-tailscale](https://github.com/victoria-riley-barnett/koreader-tailscale). Lights up only while you're connected, and can toggle Wi-Fi along with it.
 - **Sliders**: hold the minus button to jump to zero.
 
 ## Reader actions

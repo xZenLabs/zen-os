@@ -388,6 +388,7 @@ local function apply_quick_settings()
         return getLoadedPlugin(candidate)
     end
 
+    -- Target: https://github.com/victoria-riley-barnett/koreader-tailscale
     local tailscale_plugin = {
         slots = { "tailscale" },
         key = "tailscale",
@@ -405,6 +406,14 @@ local function apply_quick_settings()
         if not (plugin and isCallable(plugin.isRunning)) then return false end
         local ok, running = pcall(plugin.isRunning, plugin)
         return ok and running == true
+    end
+
+    -- Plugin 1.3+ autostarts the daemon even when the node is off; its toggle acts on the backend state.
+    local function isTailscaleConnected(plugin)
+        if not isTailscaleRunning(plugin) then return false end
+        if not isCallable(plugin.getCachedBackendState) then return true end
+        local ok, state = pcall(plugin.getCachedBackendState, plugin)
+        return ok and state == "Running"
     end
 
     local zenfm_plugin = {
@@ -515,32 +524,39 @@ local function apply_quick_settings()
         if network and type(network.ssid) == "string" and network.ssid ~= "" then return network.ssid end
     end
 
-    -- One SSID poll chain per menu; Network* events refresh the panel in between.
-    local WIFI_POLL_DELAY, WIFI_POLL_TRIES = 2, 23
-    local function refreshWifiQuickSettings(touch_menu)
+    -- Refreshes now, then again once pending() clears. One poll chain per menu and key.
+    local POLL_DELAY, POLL_TRIES = 2, 23
+    local function refreshWhilePending(touch_menu, key, pending)
         local function panel_open()
             return touch_menu._zen_panel_refs and touch_menu.item_table and touch_menu.item_table.panel
         end
         if not (touch_menu and panel_open()) then return end
-        if touch_menu._zen_wifi_poll then UIManager:unschedule(touch_menu._zen_wifi_poll) end
-        touch_menu._zen_wifi_poll = nil
+        if touch_menu[key] then UIManager:unschedule(touch_menu[key]) end
+        touch_menu[key] = nil
         refreshQuickSettings(touch_menu)
-        local remaining = WIFI_POLL_TRIES
+        local remaining = POLL_TRIES
         local function poll()
-            touch_menu._zen_wifi_poll = nil
+            touch_menu[key] = nil
             if not panel_open() then return end
             remaining = remaining - 1
-            if remaining > 0 and NetworkMgr:isWifiOn() and not getWifiName() then
-                touch_menu._zen_wifi_poll = poll
-                UIManager:scheduleIn(WIFI_POLL_DELAY, poll)
+            if remaining > 0 and pending() then
+                touch_menu[key] = poll
+                UIManager:scheduleIn(POLL_DELAY, poll)
                 return
             end
             refreshQuickSettings(touch_menu)
         end
-        if NetworkMgr:isWifiOn() and not getWifiName() then
-            touch_menu._zen_wifi_poll = poll
-            UIManager:scheduleIn(WIFI_POLL_DELAY, poll)
+        if pending() then
+            touch_menu[key] = poll
+            UIManager:scheduleIn(POLL_DELAY, poll)
         end
+    end
+
+    -- Waits for the SSID; Network* events refresh the panel in between.
+    local function refreshWifiQuickSettings(touch_menu)
+        refreshWhilePending(touch_menu, "_zen_wifi_poll", function()
+            return NetworkMgr:isWifiOn() and not getWifiName()
+        end)
     end
 
     local function isWifiDimmed()
@@ -923,7 +939,7 @@ local function apply_quick_settings()
             label = _("Tailscale"),
             visible_func = function() return getTailscalePlugin() ~= nil end,
             active_func = function()
-                return isTailscaleRunning(getTailscalePlugin())
+                return isTailscaleConnected(getTailscalePlugin())
             end,
             callback = function(touch_menu)
                 local plugin = getTailscalePlugin()
@@ -931,13 +947,17 @@ local function apply_quick_settings()
                     showUnavailable()
                     return
                 end
-                local was_running = isTailscaleRunning(plugin)
-                local function refresh() refreshQuickSettings(touch_menu) end
+                local was_connected = isTailscaleConnected(plugin)
+                local function refresh()
+                    refreshWhilePending(touch_menu, "_zen_tailscale_poll", function()
+                        return isTailscaleRunning(plugin) and not isTailscaleConnected(plugin)
+                    end)
+                end
                 local function toggle()
                     -- Plugin < 1.3 calls back without waiting for the daemon to exit; 1.5+ waits, no callback.
                     local called_back = false
                     plugin:onToggleTailscale(function() called_back = true end)
-                    if was_running and config.tailscale_toggle_wifi == true
+                    if was_connected and config.tailscale_toggle_wifi == true
                             and NetworkMgr:isWifiOn()
                             and (called_back or not isTailscaleRunning(plugin)) then
                         NetworkMgr:toggleWifiOff(refresh, true)
@@ -945,7 +965,7 @@ local function apply_quick_settings()
                         refresh()
                     end
                 end
-                if was_running or isWifiConnected() then
+                if was_connected or isWifiConnected() then
                     toggle()
                 elseif config.tailscale_toggle_wifi == true then
                     NetworkMgr:toggleWifiOn(toggle, false, true)
@@ -1456,7 +1476,6 @@ local function apply_quick_settings()
                 closeMenu = function() end,
                 updateItems = function() end,
                 item_table = { panel = true },
-                _zen_panel_refs = true,
             }
             if def.disabled_func and def.disabled_func() then return false end
             def.callback(host)
