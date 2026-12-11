@@ -17,12 +17,12 @@ describe("Kindle ACE Bluetooth CLI host", function()
             [0] = command("init"), command("enableHCI"), command("pair"),
             { name = "ble", flags = 0, target = ble }, {},
         } }
-        local loaded
+        local loads = {}
         local ffi = package.loaded.ffi
         package.loaded.ffi = {
             cdef = function() end,
             C = { stdout = {}, setvbuf = function(_stream, _buffer, mode) calls[#calls + 1] = "setvbuf:" .. mode end },
-            load = function(path) loaded = path; return module end,
+            load = function(path, global) loads[#loads + 1] = path .. (global and " global" or ""); return module end,
             string = function(text) return text end,
             cast = function(_type, target) return target end,
             new = function() return {} end,
@@ -40,7 +40,8 @@ describe("Kindle ACE Bluetooth CLI host", function()
         lines_stub:revert()
         package.loaded.ffi = ffi
         assert.is_true(ok, tostring(err))
-        assert.are.equal("/usr/lib/libace_bt_cli_module.so", loaded)
+        -- 5.20's module leaves libace_bt to its host: loaded first, for the module to resolve against.
+        assert.are.same({ "/usr/lib/libace_bt.so global", "/usr/lib/libace_bt_cli_module.so" }, loads)
         return calls, printed, exited
     end
 

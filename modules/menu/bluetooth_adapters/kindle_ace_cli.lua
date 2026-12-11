@@ -1,4 +1,4 @@
--- Stands in for /usr/bin/ace_bt_cli where the firmware dropped it (5.19): hosts its commands where
+-- Stands in for /usr/bin/ace_bt_cli where the firmware dropped it (5.19+): hosts its commands where
 -- they ship as a module, else (Paperwhite 5) makes the same library calls itself. Run by KOReader's
 -- luajit, never required: init makes the process the bluetooth user. One command per stdin line;
 -- "exit" ends it.
@@ -24,11 +24,11 @@ int aceBT_stopBeaconScan(void *scan);
 int aceBT_stopDeviceDiscovery(void *session);
 ]]
 ffi.C.setvbuf(ffi.C.stdout, nil, 2, 0) -- unbuffered: the caller greps the output while this runs
+local ace = ffi.load("/usr/lib/libace_bt.so", true) -- global: 5.20's module no longer links it itself
 local hosted, module = pcall(ffi.load, "/usr/lib/libace_bt_cli_module.so")
 
 -- The stack calls back on its own threads, where Lua must not run: every callback is a libc function.
 local function direct()
-    local ace = ffi.load("/usr/lib/libace_bt.so")
     local session, scan = ffi.new("void *[1]"), ffi.new("void *[1]")
     local function address(fn) return ffi.cast("uintptr_t", ffi.cast("void *", fn)) end
     local noop, alarm = address(ffi.C.getpid), address(ffi.C.alarm)
