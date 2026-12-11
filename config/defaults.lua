@@ -147,6 +147,7 @@ local defaults = {
         open_library_enabled = true,
         hardcover_auto_match = true,
         epub_backup = false,
+        comic_info = true,
     },
     developer = {
         allow_modal_drag = false,

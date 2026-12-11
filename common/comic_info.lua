@@ -58,6 +58,26 @@ function M.read(file)
     return ok and xml and M.parse(xml) or nil
 end
 
+-- Cached comics keep the metadata they were read with; drop them so they re-index.
+function M.resetCache()
+    return pcall(function()
+        local manager = require("bookinfomanager")
+        require("common/docprops_cache").withDB(function(db)
+            db:exec("DELETE FROM doc_props_cache WHERE cache_key LIKE '%.cbz%'")
+        end)
+        local FileChooser = package.loaded["ui/widget/filechooser"]
+        if FileChooser and FileChooser._zen_clear_item_table_cache then
+            local FileManager = package.loaded["apps/filemanager/filemanager"]
+            local fm = FileManager and FileManager.instance
+            FileChooser._zen_clear_item_table_cache(fm and fm.file_chooser or FileChooser)
+        end
+        manager:terminateBackgroundJobs() -- a running batch still has the old setting
+        manager:openDbConnection()
+        -- has_meta can't narrow this: KOReader sets it on every indexed book.
+        manager.db_conn:exec("DELETE FROM bookinfo WHERE filename LIKE '%.cbz'")
+    end)
+end
+
 function M.install(plugin)
     require("common/on_require").whenLoaded("document/pdfdocument", function()
         local PdfDocument = require("document/pdfdocument")
@@ -67,21 +87,18 @@ function M.install(plugin)
         local orig_getDocumentProps = PdfDocument.getDocumentProps
         function PdfDocument:getDocumentProps()
             local props = orig_getDocumentProps(self)
-            if type(self.file) == "string" and self.file:lower():sub(-4) == ".cbz" then
+            if type(self.file) == "string" and self.file:lower():sub(-4) == ".cbz"
+                    and plugin.config.metadata.comic_info ~= false then
                 for key, value in pairs(M.read(self.file) or {}) do props[key] = value end
             end
             return props
         end
     end)
 
-    -- Rows cached before ComicInfo support hold no metadata; drop them once so they re-index.
+    -- Comics cached before ComicInfo support hold no metadata.
     local meta = plugin and plugin.config and plugin.config._meta
     if not meta or meta.comic_info_cache_migrated then return end
-    local ok_bim, manager = pcall(require, "bookinfomanager")
-    if ok_bim and pcall(function()
-        manager:openDbConnection()
-        manager.db_conn:exec("DELETE FROM bookinfo WHERE filename LIKE '%.cbz' AND has_meta IS NULL")
-    end) then
+    if M.resetCache() then
         meta.comic_info_cache_migrated = true
         plugin:saveConfig()
     end

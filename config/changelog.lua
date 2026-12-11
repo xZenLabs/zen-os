@@ -490,6 +490,7 @@ return {
         "Kindle 5.19.x bluetooth fixes",
         "Enable OPDS plugin when ZenOPDS is enabled",
         "New device default settings adjustments",
+        "Add option to ignore ComicInfo.xml in CBZ files, e.g. when Komga manages the metadata (Library > Books > Metadata)",
         "Show all previous release notes up to current version when updating",
         "Fix: crash in font pickers with symbol fonts",
         "Fix: Tailscale plugin control button",

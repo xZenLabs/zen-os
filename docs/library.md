@@ -82,6 +82,8 @@ Hold a book and choose **Edit > Edit metadata**, or tap **Edit** on its Book det
 
 EPUBs get the metadata written into the file. Turn on **Keep an EPUB metadata backup** if you want a **Restore** button. Other formats (like PDF) stay untouched; changes are saved in KOReader's sidecar.
 
+CBZ comics get their title, authors, series, tags, and description from the ComicInfo.xml inside the file. Turn off **Read ComicInfo.xml from CBZ files** if another plugin manages that metadata, such as a Komga client. Metadata you edit yourself takes priority over ComicInfo.xml.
+
 **Where:** Zen Settings > Library > Books > Metadata
 
 ### Provider keys
