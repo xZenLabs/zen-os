@@ -3,6 +3,7 @@ common/auto_font_sizes.lua|unit
 common/archive_actions.lua|unit
 common/battery_stats.lua|unit
 common/author_sort.lua|unit
+common/badge_icon.lua|unit
 common/book_open_tap.lua|unit
 _meta.lua|load
 main.lua|integration

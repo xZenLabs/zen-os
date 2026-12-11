@@ -30,6 +30,7 @@ local ButtonModel = require("common/nav_button_model")
 local _ = require("gettext")
 local logger = require("common/zen_logger").new("home_strip")
 local icons = require("common/inline_icon_map")
+local BadgeIcon = require("common/badge_icon")
 
 local M = {}
 M.CONTROLS_HEIGHT = 30
@@ -382,7 +383,10 @@ local function apply_strip_cover_decorations(frame, book, config, show_badges)
             local cy     = y + border + r + inset
             paintCircle(bb, cx, cy, r + 2, outline)
             paintCircle(bb, cx, cy, r,     badge_col)
-            utils.paintBadgeText(bb, get_fav_mark(r * 2, is_dark), cx, cy + 0.5)
+            -- An icon pack's favorite_badge icon, if it has one, or the star.
+            if not BadgeIcon.paintPack(bb, "favorite_badge", cx, cy, math.floor(r * 1.45), badge_fg) then
+                utils.paintBadgeText(bb, get_fav_mark(r * 2, is_dark), cx, cy + 0.5)
+            end
         end
 
         -- progress/status: top-right pentagon
@@ -410,12 +414,18 @@ local function apply_strip_cover_decorations(frame, book, config, show_badges)
             local icon_y = bdg_y + pad_y
             local icon_w = bw - 2 * pad_x
             local icon_h = rect_h - 2 * pad_y
+            -- An icon pack's icon for the status, if it has one, in the
+            -- badge's square part; otherwise ZenOS's own.
+            local pack_name = do_check and "complete_badge" or (do_tbr and "tbr_badge")
+                or (do_pause and "on_hold_badge") or nil
+            local pack_painted = pack_name ~= nil and BadgeIcon.paintPack(bb, pack_name,
+                bdg_x + bw / 2, bdg_y + rect_h / 2, math.min(icon_w, icon_h), badge_fg)
 
-            if do_check then
+            if do_check and not pack_painted then
                 local sq   = math.min(icon_w, icon_h)
                 paintCheck(bb, icon_x + math.floor((icon_w-sq)/2),
                                icon_y + math.floor((icon_h-sq)/2), sq, sq, badge_fg)
-            elseif do_tbr or do_pause then
+            elseif (do_tbr or do_pause) and not pack_painted then
                 local fs = utils.getBadgeFontSize(config, base_sz, 0.40, 7)
                 local icon = do_tbr and icons.tbr or icons.on_hold
                 if not _cached_pause_tw or _cached_pause_icon ~= icon
@@ -432,7 +442,7 @@ local function apply_strip_cover_decorations(frame, book, config, show_badges)
                     _cached_pause_dark = is_dark
                 end
                 utils.paintBadgeText(bb, _cached_pause_tw, bdg_x + bw / 2, bdg_y + rect_h / 2)
-            else
+            elseif do_pct then
                 local pct_str = math.floor(100 * pct) .. "%"
                 local fs = utils.getBadgeFontSize(config, base_sz, 0.24, 7)
                 if not _cached_pct_tw or _cached_pct_str ~= pct_str or _cached_pct_fs ~= fs or _cached_pct_dark ~= is_dark then
