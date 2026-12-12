@@ -488,6 +488,7 @@ return {
     ["4.4.2"] = {
         "Kobo bluetooth fixes with HID/BTLE device",
         "Kindle 5.19+ bluetooth fixes",
+        "Add Vivid color mode for color e-ink (General > Color)",
         "Enable OPDS plugin when ZenOPDS is enabled",
         "New device default settings adjustments",
         "Add option to ignore ComicInfo.xml in CBZ files, e.g. when Komga manages the metadata (Library > Books > Metadata)",

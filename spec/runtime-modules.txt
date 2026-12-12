@@ -18,6 +18,7 @@ common/brand_migration.lua|unit
 common/clock_schedule.lua|unit
 common/comic_info.lua|unit
 common/clock_timer.lua|unit
+common/color_style.lua|unit
 common/constants.lua|unit
 common/cover_decode_cache.lua|unit
 common/cover_render_cache.lua|unit

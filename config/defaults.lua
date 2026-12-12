@@ -79,6 +79,7 @@ local defaults = {
     },
     kindle = {
         hide_library_folder = false,
+        vivid_colors = true, -- Colorsoft: load the stock Vivid color table
     },
     custom_icons = {
         active_pack = "",

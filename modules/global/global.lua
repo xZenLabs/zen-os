@@ -149,6 +149,10 @@ function M.init(logger, plugin)
         run_patch(logger, plugin, "kindle_network_profile_guard", kindle_network_profile_guard_fn)
     end
 
+    run_patch(logger, plugin, "color_style", function()
+        require("common/color_style").init(plugin.config)
+    end)
+
     -- Lockdown mode runs last so it wraps any reader-layer patches (e.g. margin_hold_guard).
     local lockdown_mode_fn = load_patch("lockdown_mode")
     if lockdown_mode_fn then
