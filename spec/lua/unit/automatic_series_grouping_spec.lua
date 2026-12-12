@@ -625,6 +625,55 @@ describe("automatic series grouping patch", function()
         assert.are.equal(unopened, fc.item_table[4])
     end)
 
+    describe("author collates", function()
+        local function by_author(mode)
+            local author_sort = require("common/author_sort")
+            return function(a, b)
+                local aa, ba = a.doc_props.authors, b.doc_props.authors
+                if aa ~= ba then return author_sort.less(aa, ba, mode) end
+                return a.text < b.text
+            end
+        end
+
+        local function listing(mode, reverse)
+            local function book(path, title, authors, series)
+                local entry = item(path, title)
+                metadata[path] = { authors = authors, series = series, series_index = 1 }
+                return entry
+            end
+            local folder = { text = "Folder/", path = "/library/Folder", attr = { mode = "directory" } }
+            local first = book("/library/Saga-1.epub", "Saga 1", "Zoe Adams", "Saga")
+            local second = book("/library/Saga-2.epub", "Saga 2", "Zoe Adams", "Saga")
+            local before = book("/library/Before.epub", "Before", "Ann Baker")
+            local after = book("/library/After.epub", "After", "Yan Young")
+            local fc = chooser()
+            fc.getCollate = function() return { can_collate_mixed = false }, mode end
+            local less = by_author(mode)
+            fc.getSortingFunction = function()
+                return reverse and function(a, b) return less(b, a) end or less
+            end
+            FileChooser.switchItemTable(fc, nil, { after, folder, second, before, first })
+            local texts = {}
+            for _i, entry in ipairs(fc.item_table) do texts[#texts + 1] = entry.text end
+            return texts
+        end
+
+        it("ranks a series group among its author's books by first name", function()
+            -- Ann, Yan, Zoe
+            assert.are.same({ "Folder/", "Before", "After", "Saga" }, listing("authors"))
+        end)
+
+        it("ranks a series group among its author's books by last name", function()
+            -- Zoe Adams, Ann Baker, Yan Young
+            assert.are.same({ "Folder/", "Saga", "Before", "After" }, listing("authors_last"))
+        end)
+
+        it("keeps the group in place when the order is reversed", function()
+            assert.are.same({ "Folder/", "Saga", "After", "Before" }, listing("authors", true))
+            assert.are.same({ "Folder/", "After", "Before", "Saga" }, listing("authors_last", true))
+        end)
+    end)
+
     it("sorts series groups with the folder's own sort override", function()
         local function progress(path, title, sort_percent)
             local book = item(path, title)

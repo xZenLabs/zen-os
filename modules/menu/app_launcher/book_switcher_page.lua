@@ -430,7 +430,7 @@ function M.build(opts)
             local ButtonDialog = require("ui/widget/buttondialog")
             local dialog
             dialog = ButtonDialog:new{
-                buttons = {{
+                buttons = require("common/ui/library_button_font")({{
                     {
                         text = icons.delete .. "  " .. _("Remove"),
                         align = "left",
@@ -439,7 +439,7 @@ function M.build(opts)
                             opts.remove_book(book.path)
                         end,
                     },
-                }},
+                }}),
             }
             UIManager:show(dialog)
         end

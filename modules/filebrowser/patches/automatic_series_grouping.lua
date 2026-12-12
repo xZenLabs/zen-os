@@ -383,6 +383,7 @@ local function apply_automatic_series_grouping()
         local needs_doc_props_sort = collate_id == "title"
             or collate_id == "title_natural"
             or collate_id == "authors"
+            or collate_id == "authors_last"
             or collate_id == "series"
             or collate_id == "keywords"
 
@@ -438,6 +439,7 @@ local function apply_automatic_series_grouping()
                                     series = series_name,
                                     series_index = 0,
                                     display_title = series_name,
+                                    authors = doc_props.authors,
                                 },
                                 suffix = item.suffix,
                             }
@@ -529,22 +531,24 @@ local function apply_automatic_series_grouping()
             local dirs = {}
             local files = {}
             local up_item
-            -- Progress collates can't mix folders, but a series group carries the
-            -- progress of its leading book, so rank it among the books.
+            -- Progress and author collates can't mix folders, but a series group carries
+            -- its leading book's progress and author, so rank it among the books.
             local groups_with_files = has_group and sort_func
-                and type(collate_id) == "string" and collate_id:find("^percent_") ~= nil
+                and (collate_id == "authors" or collate_id == "authors_last"
+                    or (type(collate_id) == "string" and collate_id:find("^percent_") ~= nil))
 
             for _i, item in ipairs(processed_list) do
                 if item.is_go_up then
                     up_item = item
-                elseif groups_with_files and item.is_series_group then
-                    table.insert(files, item)
-                elseif is_directory(item) then
-                    if needs_doc_props_sort then ensure_sort_doc_props(item) end
-                    table.insert(dirs, item)
                 else
                     if needs_doc_props_sort then ensure_sort_doc_props(item) end
-                    table.insert(files, item)
+                    if groups_with_files and item.is_series_group then
+                        table.insert(files, item)
+                    elseif is_directory(item) then
+                        table.insert(dirs, item)
+                    else
+                        table.insert(files, item)
+                    end
                 end
             end
 

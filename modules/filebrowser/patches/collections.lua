@@ -2,7 +2,6 @@ local logger = require("common/zen_logger").new("collections")
 local icons  = require("common/inline_icon_map")
 local submenu_arrow = icons.arrow_right
 local Cover  = require("common/cover_utils")
-local library_font = require("modules/filebrowser/patches/library_font")
 local Background = require("common/ui/background")
 local SharedState = require("common/shared_state")
 local _ = require("gettext")
@@ -86,26 +85,7 @@ local function apply_collections()
         if type(zen_plugin.saveConfig) == "function" then zen_plugin:saveConfig() end
     end
 
-    local function apply_button_group_font(button_rows, nominal_size)
-        if type(button_rows) ~= "table" then return button_rows end
-        local size = library_font.scaleValue(nominal_size or 20)
-        for _i, row in ipairs(button_rows) do
-            if type(row) == "table" then
-                for _j, btn in ipairs(row) do
-                    if type(btn) == "table" and type(btn.text) == "string" then
-                        local face = btn.font_face or btn.text_font_face or library_font.getFontName()
-                        local fsize = btn.font_size or btn.text_font_size or size
-                        btn.font_face = face
-                        btn.font_size = fsize
-                        -- Keep legacy aliases for compatibility with non-ButtonTable paths.
-                        btn.text_font_face = face
-                        btn.text_font_size = fsize
-                    end
-                end
-            end
-        end
-        return button_rows
-    end
+    local apply_button_group_font = require("common/ui/library_button_font")
 
     ---------------------------------------------------------------------------
     -- Display mode setup
@@ -268,7 +248,8 @@ local function apply_collections()
             { key = "title",    text = icons.title .. "  " .. _("Title")         },
             { key = "title_natural", text = icons.title .. "  " .. _("Title natural") },
             { key = "strcoll",  text = icons.filename .. "  " .. _("Filename") },
-            { key = "authors",  text = icons.authors .. "  " .. _("Authors")       },
+            { key = "authors",  text = icons.authors .. "  " .. _("Authors") .. ": " .. _("First name") },
+            { key = "authors_last", text = icons.authors .. "  " .. _("Authors") .. ": " .. _("Last name") },
             { key = "series",   text = icons.series .. "  " .. _("Series")        },
             { key = "access",   text = icons.history .. "  " .. _("Recently read") },
             { key = "keywords", text = icons.keywords .. "  " .. _("Keywords")      },

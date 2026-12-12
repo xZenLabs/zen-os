@@ -829,6 +829,36 @@ describe("folder cover context-menu integration", function()
         assert.are.equal(4, #scheduled) -- mono panels skip the cover flash
     end)
 
+    it("scales the sort order dialog with the library font", function()
+        local shown
+        local ButtonDialog = widget_class()
+        function ButtonDialog:new(options) return options end
+        local chooser = { path = "/library", showFileDialog = function() end }
+        local fm = { file_chooser = chooser }
+        local FileManager = { instance = fm, setupLayout = function() end, moveFile = function() end }
+        install_stubs({
+            ButtonDialog = ButtonDialog,
+            FileChooser = { show_filter = {}, show_file = function() return true end },
+            FileManager = FileManager,
+            Files = { isManaged = function() return false end },
+            UIManager = { show = function(_self, widget) shown = widget end },
+        })
+        replace("modules/filebrowser/patches/library_font", {
+            scaleValue = function(value) return value * 2 end,
+            getFontName = function() return "library" end,
+        })
+        apply_patch()
+        FileManager.setupLayout(fm)
+
+        chooser:showSortOrderDialog({ on_select = function() end })
+
+        assert.are.equal(2, #shown.buttons)
+        for _i, row in ipairs(shown.buttons) do
+            assert.are.equal(40, row[1].font_size)
+            assert.are.equal("library", row[1].font_face)
+        end
+    end)
+
     it("shows a Home manga context menu with chapter metadata and fullscreen series artwork", function()
         local shown, details_file, details_options = {}, nil, nil
         local cover = {}

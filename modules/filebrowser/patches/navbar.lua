@@ -2259,7 +2259,10 @@ local function apply_navbar()
 
     local function createNavBar(layout)
         layout = layout or prepareNavBar()
-        if not layout then return nil end
+        if not layout then
+            _G.__ZEN_UI_NAVBAR_HEIGHT = 0
+            return nil
+        end
         local visible_tabs, screen_w, inner_w = layout.visible_tabs, layout.screen_w, layout.inner_w
         local num_tabs, label_max_w = layout.num_tabs, layout.label_max_w
         local shared_font_size = layout.shared_font_size
@@ -3023,17 +3026,20 @@ local function apply_navbar()
             menu.page_info_text.hold_input = nil
         end
 
-        -- Temporarily highlight the view's tab
-        local saved_active = active_tab
-        active_tab = view_tab_id
-        local navbar = createNavBar()
-        active_tab = saved_active
-
-        if not navbar then return end
+        local onStandaloneTap
+        -- Highlights the view's tab; nil while no tab is visible.
+        local function buildStandaloneNavBar()
+            local saved_active = active_tab
+            active_tab = view_tab_id
+            local nb = createNavBar()
+            active_tab = saved_active
+            if nb then nb.onTapNavBar = onStandaloneTap end
+            return nb
+        end
         menu._zen_standalone_navbar_injected = true
 
         -- Override tap handler for standalone view context
-        navbar.onTapNavBar = function(self_nb, _, ges)
+        onStandaloneTap = function(self_nb, _, ges)
             local tapped_id = self_nb:getTappedTabId(ges.pos)
             if not tapped_id then return false end
 
@@ -3109,6 +3115,7 @@ local function apply_navbar()
 
             return true
         end
+        local navbar = buildStandaloneNavBar()
 
         -- Expand dimen to full screen so gestures and repaints cover the navbar area
         menu.dimen.h = Screen:getHeight()
@@ -3123,10 +3130,10 @@ local function apply_navbar()
         local body_widget = menu[1]
         local vg_children = { align = "left" }
         table.insert(vg_children, body_widget)
-        table.insert(vg_children, navbar)
+        if navbar then table.insert(vg_children, navbar) end
 
         local vg = VerticalGroup:new(vg_children)
-        menu._zen_navbar_height = navbar:getSize().h
+        menu._zen_navbar_height = navbar and navbar:getSize().h or 0
         local function resizeStandaloneBody(navbar_h)
             local screen_w = Screen:getWidth()
             local screen_h = Screen:getHeight()
@@ -3177,13 +3184,9 @@ local function apply_navbar()
         resizeStandaloneBody(menu._zen_navbar_height)
         local reopenStandaloneAfterResize
         menu._zen_reinject_navbar = function()
-            local saved_active_local = active_tab
-            active_tab = view_tab_id
-            local new_nb = createNavBar()
-            active_tab = saved_active_local
-            if not new_nb then return end
+            local new_nb = buildStandaloneNavBar()
             menu._zen_navbar_refresh_pending = nil
-            local new_h = new_nb:getSize().h
+            local new_h = new_nb and new_nb:getSize().h or 0
             local old_h = menu._zen_navbar_height or new_h
             if new_h ~= old_h and menu.name == "home" then
                 local Home = get_shared("home")
@@ -4264,6 +4267,18 @@ local function apply_navbar()
         end
         if has_standalone_navbar then
             if standalone_result == "reopened" then
+                -- A same-tab parent exposed by the reopen is still stale.
+                local prev = top_widget
+                repeat
+                    top = stack[#stack]
+                    local widget = top and top.widget
+                    if widget == prev
+                        or not (widget and type(widget._zen_reinject_navbar) == "function")
+                        or widget._zen_navbar_height == _G.__ZEN_UI_NAVBAR_HEIGHT then
+                        break
+                    end
+                    prev = widget
+                until widget:_zen_reinject_navbar() ~= "reopened"
                 return
             end
             local fm = not skip_fm and FileManager.instance

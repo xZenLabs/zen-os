@@ -367,6 +367,10 @@ describe("file browser guard patches", function()
             close = function() end,
         })
         ZenSpec.replace("common/inline_icon_map", { delete = "delete-icon" })
+        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+            scaleValue = function(value) return value * 2 end,
+            getFontName = function() return "library" end,
+        })
         ZenSpec.replace("bookinfomanager", {
             getSetting = function(_, key)
                 if key == "filemanager_display_mode" then return "mosaic_image" end
@@ -466,6 +470,8 @@ describe("file browser guard patches", function()
 
         assert.is_true(menu.onZenKindleBlankHold())
         assert.are.equal("Display mode", shown.title)
+        assert.are.equal(40, shown.buttons[3][1].font_size)
+        assert.are.equal("library", shown.buttons[3][1].font_face)
         shown.buttons[3][1].callback()
         assert.are.equal("list_image_filename", saved_mode)
         assert.is_true(reopened)

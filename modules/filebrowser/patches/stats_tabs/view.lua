@@ -192,7 +192,7 @@ end
 
 --- Section: title above a rounded box. The box starts SECTION_H below y.
 function StatsTabsView:card(bb, x, y, w, h, title)
-    if title then self:text(bb, title, 32, x + 12, y, w - 24, { bold = true, h = SECTION_H - 6 }) end
+    if title then self:text(bb, title, 36, x + 12, y, w - 24, { bold = true, h = SECTION_H - 6 }) end
     self:rbox(bb, x, y + SECTION_H, w, h - SECTION_H, 3, 20)
 end
 
@@ -204,7 +204,7 @@ function StatsTabsView:tabs(bb)
         selected = self.page,
         width = self:p(DESIGN_W - 64),
         cell_height = self:p(TAB_H),
-        font_size = math.max(12, math.floor(28 * self.k / (Screen:scaleBySize(1000) / 1000) + 0.5)),
+        font_size = math.max(12, math.floor(36 * self.k / (Screen:scaleBySize(1000) / 1000) + 0.5)),
     }
     if self.wallpaper then Background.clearWhiteBackgrounds(bar) end
     bar:paintTo(bb, self:p(32), self:p(TAB_Y))
@@ -236,9 +236,9 @@ function StatsTabsView:page1(bb)
     }
     for i, c in ipairs(cols) do
         local cx = X + 20 + (i - 1) * cw
-        self:text(bb, c[1], 26, cx, by + 20, cw, { align = "center", bold = true, h = 36 })
+        self:text(bb, c[1], 32, cx, by + 20, cw, { align = "center", bold = true, h = 36 })
         self:text(bb, c[2], 100, cx, by + 52, cw, { align = "center", bold = true, h = 116 })
-        self:text(bb, c[3], 28, cx, by + 170, cw, { align = "center", fg = MID, h = 40 })
+        self:text(bb, c[3], 32, cx, by + 170, cw, { align = "center", fg = MID, h = 40 })
         if i > 1 then self:vdiv(bb, cx, by + 24, 180) end
     end
     y = y + h + 22
@@ -254,7 +254,7 @@ function StatsTabsView:page1(bb)
     }
     for i, c in ipairs(sp) do
         local cx = X + 20 + (i - 1) * cw
-        self:text(bb, c[1], 26, cx, by + 18, cw, { align = "center", bold = true, h = 36 })
+        self:text(bb, c[1], 32, cx, by + 18, cw, { align = "center", bold = true, h = 36 })
         self:text(bb, c[2] and dec(c[2]) or "–", 72, cx, by + 62, cw, { align = "center", bold = true, h = 90 })
         if i > 1 then self:vdiv(bb, cx, by + 24, 122) end
     end
@@ -278,9 +278,9 @@ function StatsTabsView:page1(bb)
     local c1, c2r, c3r = X + 30, X + 30 + 820, X + W - 30
     local v1, v2 = X + 600, X + 860
     local head_h = 60
-    self:text(bb, _("Period"), 26, c1, by + 8, 400, { bold = true, h = head_h - 8 })
-    self:text(bb, _("Pages"), 26, c2r - 240, by + 8, 240, { align = "right", bold = true, h = head_h - 8 })
-    self:text(bb, _("Reading time"), 26, c3r - 320, by + 8, 320, { align = "right", bold = true, h = head_h - 8 })
+    self:text(bb, _("Period"), 32, c1, by + 8, 400, { bold = true, h = head_h - 8 })
+    self:text(bb, _("Pages"), 32, c2r - 240, by + 8, 240, { align = "right", bold = true, h = head_h - 8 })
+    self:text(bb, _("Reading time"), 32, c3r - 320, by + 8, 320, { align = "right", bold = true, h = head_h - 8 })
     local row_h = math.floor((h - SECTION_H - head_h - 8) / (#rows + 1))
     local ry = by + head_h
     local min_u = " " .. _("min")
@@ -288,15 +288,15 @@ function StatsTabsView:page1(bb)
         -- "28 h 14" bold, "min" small and grey
         local m = math.floor((tonumber(sec) or 0) / 60 + 0.5)
         local num = m >= 60 and string.format("%d h %02d", math.floor(m / 60), m % 60) or tostring(m)
-        local uw = self:measure(min_u, 24)
-        self:text(bb, min_u, 24, c3r - uw, ry2 + 6, uw, { fg = MID, h = row_h })
+        local uw = self:measure(min_u, 30)
+        self:text(bb, min_u, 30, c3r - uw, ry2 + 6, uw, { fg = MID, h = row_h })
         self:text(bb, sec and num or "–", bold_total and 42 or 40, c3r - uw - 300, ry2, 300,
             { align = "right", bold = true, h = row_h })
     end
     for i, r in ipairs(rows) do
         if i > 1 then self:rect(bb, X + 30, ry, W - 60, 2, SOFT) end
         local w1 = self:text(bb, r[1], 36, c1, ry, 520, { h = row_h })
-        if r[2] then self:text(bb, r[2], 26, c1 + w1 + 10, ry + 4, 300, { fg = MID, h = row_h }) end
+        if r[2] then self:text(bb, r[2], 30, c1 + w1 + 10, ry + 4, 300, { fg = MID, h = row_h }) end
         self:text(bb, r[3], 40, c2r - 240, ry, 240, { align = "right", bold = true, h = row_h })
         time_cell(r[4], ry)
         self:vdiv(bb, v1, ry + 18, row_h - 36)
@@ -308,7 +308,7 @@ function StatsTabsView:page1(bb)
     if S.first_ym then
         local fy, fm = S.first_ym:match("^(%d+)-(%d+)$")
         if fy then
-            self:text(bb, "(" .. T(_("since %1"), monthShort(tonumber(fm)) .. " " .. fy) .. ")", 26,
+            self:text(bb, "(" .. T(_("since %1"), monthShort(tonumber(fm)) .. " " .. fy) .. ")", 30,
                 c1 + w1 + 10, ry + 4, 300, { fg = MID, h = row_h })
         end
     end
@@ -356,14 +356,14 @@ function StatsTabsView:bars(bb, x, y, w, h, values, labels, opts)
     for i, v in ipairs(values) do
         local cx = x + (i - 0.5) * slot
         if v > 0 and mx > 0 then
-            local bh = math.max(6, (h - 40) * v / mx)
+            local bh = math.max(6, (h - 46) * v / mx)
             local color = v == mx and ac or Blitbuffer.COLOR_BLACK
             self:rrect(bb, cx - bw / 2, base - bh, bw, bh, color, 8)
             -- Only the top corners are round: the lower half is square down into the baseline.
             self:rect(bb, cx - bw / 2, base - bh / 2, bw, bh / 2 + 2, color)
-            self:text(bb, tostring(v), 25, cx - slot / 2, base - bh - 36, slot, { align = "center" })
+            self:text(bb, tostring(v), 30, cx - slot / 2, base - bh - 42, slot, { align = "center" })
         end
-        self:text(bb, labels[i], opts.small and 23 or 26, cx - slot / 2, base + 8, slot,
+        self:text(bb, labels[i], opts.small and 28 or 32, cx - slot / 2, base + 8, slot,
             { align = "center", fg = MID })
     end
     self:rect(bb, x, base, w, 3, Blitbuffer.COLOR_BLACK)
@@ -376,12 +376,12 @@ function StatsTabsView:subline(bb, b, rest, tx, y, tw)
     if b.omni_all then tag = T(_("%1 books"), b.omni_all)
     elseif b.omni_k then tag, who = T(_("Book %1 of %2"), b.omni_k, b.omni_n), b.omni_name end
     if tag then
-        local w = self:measure(tag, 21) + 22
+        local w = self:measure(tag, 24) + 22
         self:rbox(bb, tx, y + 1, w, 32, 2, 16)
-        self:text(bb, tag, 21, tx, y + 1, w, { align = "center", h = 32 })
+        self:text(bb, tag, 24, tx, y + 1, w, { align = "center", h = 32 })
         tx, tw = tx + w + 12, tw - w - 12
     end
-    self:text(bb, (who ~= "" and who .. " · " or "") .. rest, 25, tx, y, tw, { fg = MID })
+    self:text(bb, (who ~= "" and who .. " · " or "") .. rest, 29, tx, y, tw, { fg = MID })
 end
 
 local function day_month(ts)
@@ -405,14 +405,14 @@ function StatsTabsView:page2(bb)
         self:cover(bb, b, X + 24, by + 6, 74, 108)
         local tx = X + 122
         local tw = W - 122 - 230
-        self:text(bb, b.title, 31, tx, by + 4, tw, { bold = true })
-        self:subline(bb, b, T(_("since %1"), day_month(b.first - S.shift)), tx, by + 46, tw)
+        self:text(bb, b.title, 34, tx, by + 4, tw, { bold = true })
+        self:subline(bb, b, T(_("since %1"), day_month(b.first - S.shift)), tx, by + 50, tw)
         -- progress bar like the home screen: light track, accent fill
         self:rrect(bb, tx, by + 92, tw, 14, G(204), 7)
         if b.pct > 0 then self:rrect(bb, tx, by + 92, math.max(14, tw * b.pct), 14, ac, 7) end
         self:text(bb, math.floor(b.pct * 100 + 0.5) .. " %", 38, X + W - 224, by + 10, 200,
             { align = "right", bold = true })
-        self:text(bb, b.cur .. " / " .. b.total .. " " .. _("p."), 24, X + W - 264, by + 66, 240,
+        self:text(bb, b.cur .. " / " .. b.total .. " " .. _("p."), 28, X + W - 264, by + 64, 240,
             { align = "right", fg = MID })
         if i < #S.reading then self:rect(bb, X + 26, by + row - 2, W - 52, 2, SOFT) end
     end
@@ -428,10 +428,10 @@ function StatsTabsView:page2(bb)
             self:cover(bb, b, X + 24, by + 6, 66, 96)
             local tx = X + 114
             local tw = W - 114 - 230
-            self:text(bb, b.title, 31, tx, by + 12, tw, { bold = true })
-            self:subline(bb, b, day_month(b.last - S.shift), tx, by + 56, tw)
+            self:text(bb, b.title, 34, tx, by + 12, tw, { bold = true })
+            self:subline(bb, b, day_month(b.last - S.shift), tx, by + 60, tw)
             self:text(bb, b.pages .. " " .. _("p."), 36, X + W - 264, by + 12, 240, { align = "right", bold = true })
-            self:text(bb, hm(b.dur), 24, X + W - 264, by + 60, 240, { align = "right", fg = MID })
+            self:text(bb, hm(b.dur), 28, X + W - 264, by + 62, 240, { align = "right", fg = MID })
             if i < #S.recent then self:rect(bb, X + 26, by + frow - 2, W - 52, 2, SOFT) end
         end
         y = y + h + GAP
@@ -450,18 +450,18 @@ function StatsTabsView:page2(bb)
         vals[i] = math.floor(S.weekday[k] + 0.5)
         labels[i] = wday(k % 7 + 1)
     end
-    self:bars(bb, X + 20, y + SECTION_H + 44, wl - 40, h - SECTION_H - 44 - 92, vals, labels)
-    self:text(bb, _("Avg. minutes, last 3 months"), 24, X + 10, y + h - 50, wl - 20, { align = "center", fg = MID })
+    self:bars(bb, X + 20, y + SECTION_H + 44, wl - 40, h - SECTION_H - 44 - 104, vals, labels)
+    self:text(bb, _("Avg. minutes, last 3 months"), 30, X + 10, y + h - 54, wl - 20, { align = "center", fg = MID })
     self:card(bb, x2, y, wr, h, _("Per book"))
     local cy = y + SECTION_H
     self:text(bb, S.fin_avg_days and tostring(S.fin_avg_days) or "–", 64, x2, cy + 8, wr,
         { align = "center", bold = true, h = 76 })
-    self:text(bb, _("Reading days per book on average"), 23, x2 + 10, cy + 84, wr - 20,
+    self:text(bb, _("Reading days per book on average"), 26, x2 + 10, cy + 84, wr - 20,
         { align = "center", fg = MID, h = 32 })
     self:rect(bb, x2 + 30, cy + 126, wr - 60, 2, SOFT)
     self:text(bb, S.fin_avg_sec and hm(S.fin_avg_sec) or "–", 48, x2, cy + 138, wr,
         { align = "center", bold = true, h = 60 })
-    self:text(bb, _("Average reading time"), 23, x2 + 10, cy + 200, wr - 20, { align = "center", fg = MID, h = 32 })
+    self:text(bb, _("Average reading time"), 26, x2 + 10, cy + 200, wr - 20, { align = "center", fg = MID, h = 32 })
     y = y + h + GAP
     local h2 = BOTTOM - 20 - y
 
@@ -482,8 +482,8 @@ function StatsTabsView:page2(bb)
         labels[#labels + 1] = monthShort(list[i][2])
         total_with = total_with + v
     end
-    self:bars(bb, X + 30, y + SECTION_H + 40, W - 60, h2 - SECTION_H - 40 - 96, vals, labels, { small = true })
-    self:text(bb, T(_("Last 12 months · %1 books finished"), total_with), 27, X, y + h2 - 44, W,
+    self:bars(bb, X + 30, y + SECTION_H + 40, W - 60, h2 - SECTION_H - 40 - 104, vals, labels, { small = true })
+    self:text(bb, T(_("Last 12 months · %1 books finished"), total_with), 32, X, y + h2 - 54, W,
         { align = "center", fg = MID })
 end
 
@@ -537,9 +537,9 @@ function StatsTabsView:page3(bb)
     -- legend: one dot = 1 hour, half dot = started hour
     local sy = ny + 90
     self:hourDots(bb, gx + 4, sy + 9, 40, 3600)
-    local lw1 = self:text(bb, _("= 1 hour"), 26, gx + 30, sy, 300, { fg = MID, h = 36 })
+    local lw1 = self:text(bb, _("= 1 hour"), 30, gx + 30, sy, 300, { fg = MID, h = 36 })
     self:hourDots(bb, gx + 30 + lw1 + 26, sy + 9, 40, 1800)
-    self:text(bb, _("= started hour"), 26, gx + 30 + lw1 + 52, sy, 400, { fg = MID, h = 36 })
+    self:text(bb, _("= started hour"), 30, gx + 30 + lw1 + 52, sy, 400, { fg = MID, h = 36 })
 
     -- weekdays
     local gap = 8
@@ -547,7 +547,7 @@ function StatsTabsView:page3(bb)
     local dy = sy + 44
     for i = 1, 7 do
         local k = self.monday_first and (i % 7 + 1) or i
-        self:text(bb, wday(k), 25, gx + (i - 1) * (cw + gap), dy, cw,
+        self:text(bb, wday(k), 30, gx + (i - 1) * (cw + gap), dy, cw,
             { align = "center", fg = MID, bold = true, h = 34 })
     end
     local top = dy + 42
@@ -579,7 +579,7 @@ function StatsTabsView:page3(bb)
             local dw = self:text(bb, tostring(d), 32, cx + 10, cy + 4, 60,
                 { bold = true, fg = c.sec >= 60 and Blitbuffer.COLOR_BLACK or FUTURE })
             if c.sec >= 60 then
-                self:text(bb, math.floor(c.sec / 60 + 0.5) .. " " .. min_u, 26, cx + 10 + dw + 4, cy + 6,
+                self:text(bb, math.floor(c.sec / 60 + 0.5) .. " " .. min_u, 28, cx + 10 + dw + 4, cy + 6,
                     cw - dw - 20, { align = "right", h = 40 })
                 self:hourDots(bb, cx + 12, cy + 56, cw - 24, c.sec)
             end
@@ -611,7 +611,7 @@ function StatsTabsView:page3(bb)
         local yy = ly + row * 46
         self:rbox(bb, lx, yy, 36, 36, 2, 8)
         self:text(bb, l[1], 22, lx, yy, 36, { align = "center", bold = true, h = 36 })
-        self:text(bb, l[2], 25, lx + 50, yy, gw / 2 - 70, { h = 36 })
+        self:text(bb, l[2], 29, lx + 50, yy, gw / 2 - 70, { h = 36 })
     end
 
     -- totals box
@@ -625,7 +625,7 @@ function StatsTabsView:page3(bb)
     }
     for i, f in ipairs(figs) do
         local fx = X + (i - 1) * fw
-        self:text(bb, f[1], 26, fx, fy + 12, fw, { align = "center", bold = true, h = 36 })
+        self:text(bb, f[1], 32, fx, fy + 12, fw, { align = "center", bold = true, h = 36 })
         local big, small
         if f[4] then
             local m = math.floor(f[4] / 60 + 0.5)
@@ -635,10 +635,10 @@ function StatsTabsView:page3(bb)
             big, small = f[2], f[3]
         end
         local bw = self:measure(big, 52, true)
-        local sw = small and self:measure(small, 26) or 0
+        local sw = small and self:measure(small, 30) or 0
         local sx = fx + (fw - bw - sw) / 2
         self:text(bb, big, 52, sx, fy + 50, bw + 4, { bold = true, h = 66 })
-        if small then self:text(bb, small, 26, sx + bw, fy + 64, sw + 4, { fg = MID, h = 50 }) end
+        if small then self:text(bb, small, 30, sx + bw, fy + 62, sw + 4, { fg = MID, h = 50 }) end
         if i > 1 then self:vdiv(bb, fx, fy + 20, totals_h - 40) end
     end
 end
@@ -659,7 +659,7 @@ function StatsTabsView:skeleton(bb)
         self:card(bb, X, y, W, h, section[1])
         local top = y + SECTION_H + 40
         if i == 1 then
-            self:text(bb, _("Calculating statistics…"), 28, X, top - 16, W, { align = "center", fg = MID, h = 40 })
+            self:text(bb, _("Calculating statistics…"), 32, X, top - 16, W, { align = "center", fg = MID, h = 40 })
             top = top + 56
         end
         local n = 0

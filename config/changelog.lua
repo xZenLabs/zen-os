@@ -487,17 +487,23 @@ return {
     },
     ["4.4.2"] = {
         "Kobo bluetooth fixes with HID/BTLE device",
-        "Kindle 5.19.x bluetooth fixes",
+        "Kindle 5.19+ bluetooth fixes",
         "Enable OPDS plugin when ZenOPDS is enabled",
         "New device default settings adjustments",
         "Add option to ignore ComicInfo.xml in CBZ files, e.g. when Komga manages the metadata (Library > Books > Metadata)",
         "Show all previous release notes up to current version when updating",
+        "Sort books by author first or last name in the library, folder, and collection sort menus",
+        "Series groups sort among their author's books when sorting by author",
+        "Navbar can be hidden by turning off every tab (Navbar > Tabs)",
+        "Library font and size apply to sort, display mode, Stats, and OPDS menus",
+        "Add book count and progress sort to library",
         "Fix: crash in font pickers with symbol fonts",
         "Fix: Tailscale plugin control button",
         "Fix: Tailscale control showed as on when it was not connected",
         "Fix: Reader top status bar not reappearing when hidden with bottom on startup",
         "Fix: Incognito mode timing out inside a book; it now ends when you return to the library",
         "Fix: Reader controls button labels stayed in the setup language after changing language",
-        "Update pt_BR translations"
+        "Update pt_BR translations",
+        "Update Spanish translations"
     }
 }

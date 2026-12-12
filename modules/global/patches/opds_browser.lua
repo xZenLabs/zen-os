@@ -47,6 +47,8 @@ local function apply_opds()
     local CoverCache      = require("common/opds_cover_cache")
     local WifiWait        = require("common/wifi_wait")
     local icons           = require("common/inline_icon_map")
+    local apply_button_font = require("common/ui/library_button_font")
+    local library_font    = require("modules/filebrowser/patches/library_font")
     local lfs             = require("libs/libkoreader-lfs")
     local utils           = require("common/utils")
     local Screen          = Device.screen
@@ -576,6 +578,8 @@ local function apply_opds()
     end
 
     -- Mosaic title strip: read at apply time; mirrors mosaic_title_strip.lua logic.
+    local STRIP_TITLE_FONT  = library_font.scaleValue(16)
+    local STRIP_AUTHOR_FONT = library_font.scaleValue(13)
     local _strip_show_title, _strip_show_author, _strip_h
     do
         _strip_h = 0
@@ -586,8 +590,6 @@ local function apply_opds()
         _strip_show_title  = sc and sc.show_title  == true or false
         _strip_show_author = sc and sc.show_author == true or false
         if _strip_show_title or _strip_show_author then
-            local TITLE_FONT  = 16
-            local AUTHOR_FONT = 13
             local _PAD        = Screen:scaleBySize(3)
             local _GAP        = Screen:scaleBySize(2)
             local function measure_h(fsz, bold)
@@ -596,9 +598,9 @@ local function apply_opds()
                 local h = tw:getSize().h; tw:free(); return h
             end
             _strip_h = _PAD
-            if _strip_show_title  then _strip_h = _strip_h + measure_h(TITLE_FONT, true) end
+            if _strip_show_title  then _strip_h = _strip_h + measure_h(STRIP_TITLE_FONT, true) end
             if _strip_show_title and _strip_show_author then _strip_h = _strip_h + _GAP end
-            if _strip_show_author then _strip_h = _strip_h + measure_h(AUTHOR_FONT, false) end
+            if _strip_show_author then _strip_h = _strip_h + measure_h(STRIP_AUTHOR_FONT, false) end
             _strip_h = _strip_h + _PAD
         end
     end
@@ -652,8 +654,12 @@ local function apply_opds()
     -- Proportional font size matching browser_list_item_layout's _fontSize formula.
     local function opds_fontSize(nominal, max_size, dimen_h)
         local sf = Screen:scaleBySize(1000000) * (1/1000000)
-        local fs = math.floor(nominal * dimen_h * (1/64) / sf)
-        if max_size and fs >= max_size then return max_size end
+        local scale = library_font.getScale(18)
+        local fs = math.floor(nominal * dimen_h * (1/64) / sf * scale)
+        if max_size then
+            local max_scaled = math.max(1, math.floor(max_size * scale + 0.5))
+            if fs >= max_scaled then return max_scaled end
+        end
         return fs
     end
 
@@ -792,21 +798,30 @@ local function apply_opds()
         local title = entry.title or entry.text or ""
         local fs_title = opds_fontSize(18, 21, self.item_h)
         local fs_meta  = opds_fontSize(14, 18, self.item_h)
-        table.insert(text_group, TextBoxWidget:new{
+        local wtitle = TextBoxWidget:new{
             text = title, face = Font:getFace("cfont", fs_title),
             width = text_w, bold = true, alignment = "left",
-        })
-        if entry.author and entry.author ~= "" then
+            height = text_h, height_adjust = true, height_overflow_show_ellipsis = true,
+        }
+        table.insert(text_group, wtitle)
+        -- Large library fonts: the title wins, metadata that no longer fits is dropped.
+        local free_h = text_h - wtitle:getSize().h
+        local function add_meta(widget)
+            local h = Size.padding.tiny + widget:getSize().h
+            if h > free_h then widget:free(); return end
+            free_h = free_h - h
             table.insert(text_group, VSpan:new{ width = Size.padding.tiny })
-            table.insert(text_group, TextBoxWidget:new{
+            table.insert(text_group, widget)
+        end
+        if entry.author and entry.author ~= "" then
+            add_meta(TextBoxWidget:new{
                 text = entry.author, face = Font:getFace("cfont", fs_meta),
                 width = text_w, alignment = "left",
             })
         end
         if entry.mandatory and tostring(entry.mandatory) ~= "" then
-            table.insert(text_group, VSpan:new{ width = Size.padding.tiny })
-            table.insert(text_group, TextWidget:new{
-                text = tostring(entry.mandatory), face = Font:getFace("cfont", 12),
+            add_meta(TextWidget:new{
+                text = tostring(entry.mandatory), face = Font:getFace("cfont", library_font.scaleValue(12)),
                 max_width = text_w, fgcolor = Blitbuffer.COLOR_DARK_GRAY,
             })
         end
@@ -910,15 +925,13 @@ local function apply_opds()
         self._zen_cover_widget = cover_inner
         local inner
         if self.strip_h > 0 then
-            local TITLE_FONT  = 16
-            local AUTHOR_FONT = 13
             local PAD_H       = Screen:scaleBySize(6)
             local text_w      = self.cell_w - 2 * PAD_H
             local strip_group = VGroup:new{ align = "center" }
             if self.show_title then
                 table.insert(strip_group, TextWidget:new{
                     text = BD.auto(entry.title or entry.text or ""),
-                    face = Font:getFace("cfont", TITLE_FONT),
+                    face = Font:getFace("cfont", STRIP_TITLE_FONT),
                     bold = true, padding = 0,
                     max_width = text_w, truncate_with_ellipsis = true,
                 })
@@ -926,7 +939,7 @@ local function apply_opds()
             if self.show_author and entry.author and entry.author ~= "" then
                 table.insert(strip_group, TextWidget:new{
                     text = BD.auto(entry.author),
-                    face = Font:getFace("cfont", AUTHOR_FONT),
+                    face = Font:getFace("cfont", STRIP_AUTHOR_FONT),
                     bold = false, padding = 0,
                     max_width = text_w, truncate_with_ellipsis = true,
                 })
@@ -1828,7 +1841,7 @@ local function apply_opds()
         local ButtonDialog = require("ui/widget/buttondialog")
         local dialog
         dialog = ButtonDialog:new{
-            buttons = {
+            buttons = apply_button_font({
                 {{ text = _("Add catalog"), align = "left",
                     callback = function()
                         UIManager:close(dialog); self:addEditCatalog()
@@ -1854,7 +1867,7 @@ local function apply_opds()
                     callback = function() self:setSyncDir() end }},
                 {{ text = _("Set file types to sync"), align = "left",
                     callback = function() self:setSyncFiletypes() end }},
-            },
+            }),
             shrink_unneeded_width = true,
             anchor = function()
                 return self.title_bar._zen_opds_action_button.image.dimen
@@ -1916,7 +1929,7 @@ local function apply_opds()
         end
 
         dialog = ButtonDialog:new{
-            buttons = buttons,
+            buttons = apply_button_font(buttons),
             shrink_unneeded_width = true,
             anchor = function()
                 return self.title_bar._zen_opds_action_button.image.dimen
@@ -2002,7 +2015,7 @@ local function apply_opds()
         local dialog
         dialog = ButtonDialog:new{
             _added_widgets = { header },
-            buttons = {
+            buttons = apply_button_font({
                 {{ text = icons.sync .. "  " .. _("Sync"), align = "left",
                     callback = function()
                         UIManager:close(dialog)
@@ -2050,7 +2063,7 @@ local function apply_opds()
                             end,
                         })
                     end }},
-            },
+            }),
         }
         UIManager:show(dialog)
         return true
@@ -2332,7 +2345,7 @@ local function apply_opds()
 
         self.download_dialog = ButtonDialog:new{
             _added_widgets = { header },
-            buttons        = buttons,
+            buttons        = apply_button_font(buttons),
         }
         UIManager:show(self.download_dialog)
     end

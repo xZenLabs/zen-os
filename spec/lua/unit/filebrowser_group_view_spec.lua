@@ -37,6 +37,7 @@ describe("file browser group views", function()
         "common/shared_state",
         "modules/filebrowser/patches/standalone_page",
         "modules/filebrowser/patches/kindle_virtual_library",
+        "modules/filebrowser/patches/library_font",
         "common/db_bookinfo",
         "common/tbr_index",
         "bookinfomanager",
@@ -105,6 +106,10 @@ describe("file browser group views", function()
             fileTime = function(index, path) return index[path] end,
         })
         ZenSpec.replace("common/inline_icon_map", { filename = "filename", arrow_right = ">" })
+        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+            scaleValue = function(value) return value * 2 end,
+            getFontName = function() return "library" end,
+        })
         ZenSpec.replace("common/language_name", {
             get = function(language)
                 return language == "en" and "English" or language
@@ -584,6 +589,43 @@ describe("file browser group views", function()
         assert.is_table(tbr_order_options)
     end)
 
+    it("scales sort, order, and display dialogs with the library font", function()
+        install_group_view({
+            authors = { { author = "Ada", files = { "/ada.epub" } } },
+            series = { { series = "Earthsea", items = {} } },
+            tbr = { "/a.epub" },
+        })
+        package.loaded.device.isTouchDevice = function() return true end
+
+        local function assert_library_font(title)
+            local dialog = dialogs[#dialogs]
+            assert.are.equal(title, dialog.title)
+            for _i, row in ipairs(dialog.buttons) do
+                assert.are.equal(40, row[1].font_size)
+                assert.are.equal("library", row[1].font_face)
+            end
+        end
+
+        api.showAuthorsView()
+        assert(find_menu("authors")):onZenGroupBlankHold()
+        file_dialog_args._zen_sort_cb()
+        assert_library_font("Sort authors")
+        file_dialog_args._zen_display_cb()
+        assert_library_font("Display mode")
+
+        api.showSeriesView()
+        assert(find_menu("series")):onZenGroupBlankHold()
+        file_dialog_args._zen_sort_cb()
+        assert_library_font("Sort series")
+
+        api.showTBRView()
+        assert(find_menu("to_be_read")):onZenTBRBlankHold()
+        file_dialog_args._zen_sort_cb()
+        assert_library_font("Sort books by")
+        dialogs[#dialogs].buttons[6][1].callback()
+        assert_library_font("Sort order")
+    end)
+
     it("names the group metadata when a detail page has no books", function()
         install_group_view({
             authors = { { author = "Ada", files = {} } },
@@ -630,7 +672,7 @@ describe("file browser group views", function()
         assert.is_truthy(author_dialog.buttons[1][1].text:find("\u{EBBA}", 1, true))
         assert.is_truthy(author_dialog.buttons[1][1].text:find("First name", 1, true))
         assert.is_truthy(author_dialog.buttons[2][1].text:find("Last name", 1, true))
-        assert.is_truthy(author_dialog.buttons[3][1].text:find("Book count", 1, true))
+        assert.is_truthy(author_dialog.buttons[3][1].text:find("\u{EBBD}  Book count", 1, true))
         assert.are.equal(">", author_dialog.buttons[4][1].text:sub(-1))
         author_dialog.buttons[2][1].callback()
 
@@ -909,7 +951,7 @@ describe("file browser group views", function()
         assert.are.equal(4, #sort_dialog.buttons)
         assert.is_truthy(sort_dialog.buttons[1][1].text:find("Title", 1, true))
         assert.is_truthy(sort_dialog.buttons[2][1].text:find("Title natural", 1, true))
-        assert.is_truthy(sort_dialog.buttons[3][1].text:find("Book count", 1, true))
+        assert.is_truthy(sort_dialog.buttons[3][1].text:find("\u{EBBD}  Book count", 1, true))
         assert.is_truthy(sort_dialog.buttons[4][1].text:find("Order", 1, true))
     end)
 

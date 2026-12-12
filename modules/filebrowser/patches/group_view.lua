@@ -3,6 +3,7 @@ local author_sort = require("common/author_sort")
 local book_status = require("common/book_status")
 local HistoryIndex = require("common/history_index")
 local icons = require("common/inline_icon_map")
+local apply_button_group_font = require("common/ui/library_button_font")
 local submenu_arrow = icons.arrow_right
 local LanguageName = require("common/language_name")
 local MetadataIndexer = require("common/metadata_indexer")
@@ -625,11 +626,11 @@ local function showDisplayModeDialog(menu, tab_id, group_name)
     view_dialog = ButtonDialog:new{
         title       = _("Display mode"),
         title_align = "center",
-        buttons     = {
+        buttons     = apply_button_group_font({
             viewBtn(_("Mosaic"),          icons.view_mosaic, "mosaic_image"),
             viewBtn(_("List (detailed)"), icons.view_list, "list_image_meta"),
             viewBtn(_("List (basic)"),    icons.view_basic, "list_image_filename"),
-        },
+        }),
     }
     UIManager:show(view_dialog)
 end
@@ -681,7 +682,7 @@ local function showGroupSortDialog(tab_id, menu)
         sort_dialog = ButtonDialog:new{
             title = title,
             title_align = "center",
-            buttons = buttons,
+            buttons = apply_button_group_font(buttons),
         }
         UIManager:show(sort_dialog)
         return
@@ -694,7 +695,7 @@ local function showGroupSortDialog(tab_id, menu)
     local options = {
         { key = "title", text = icons.font .. "  " .. _("Title") },
         { key = "title_natural", text = icons.title .. "  " .. _("Title natural") },
-        { key = "count", text = icons.file_count .. "  " .. _("Book count") },
+        { key = "count", text = icons.sort_numeric .. "  " .. _("Book count") },
     }
     for _i, option in ipairs(options) do
         local active = current == option.key
@@ -727,7 +728,7 @@ local function showGroupSortDialog(tab_id, menu)
     sort_dialog = ButtonDialog:new{
         title = title,
         title_align = "center",
-        buttons = buttons,
+        buttons = apply_button_group_font(buttons),
     }
     UIManager:show(sort_dialog)
 end
@@ -992,7 +993,7 @@ local function showDetailSortDialog(group_name, tab_id, menu, files, reload_file
             order_dialog = ButtonDialog:new{
                 title       = _("Sort order"),
                 title_align = "center",
-                buttons     = order_buttons,
+                buttons     = apply_button_group_font(order_buttons),
             }
             UIManager:show(order_dialog)
         end,
@@ -1001,7 +1002,7 @@ local function showDetailSortDialog(group_name, tab_id, menu, files, reload_file
     sort_dialog = ButtonDialog:new{
         title       = _("Sort books by"),
         title_align = "center",
-        buttons     = sort_buttons,
+        buttons     = apply_button_group_font(sort_buttons),
     }
     UIManager:show(sort_dialog)
 end
