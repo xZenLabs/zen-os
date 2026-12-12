@@ -1024,7 +1024,7 @@ msgstr "應用於每本書，取代其已儲存的設定："
 #. Context: title = _("Reading Font"), description = _("Applies to every book, replacing the font each book had saved."), embed = function(opts)
 #: quickstart_pages.lua:630
 msgid "Applies to every book, replacing the font each book had saved."
-msgstr "適用於每本書，替換每本書原有的字型。"
+msgstr "適用於每本書，取代每本書原有的字型。"
 
 #. Type: button
 #. Context: ZenOS 介面中的按鈕文字。
@@ -1498,7 +1498,7 @@ msgstr "本書已歸檔。"
 #. Context: 管理指定封存資料夾內書籍的選單及對話框中向使用者顯示的提示訊息。
 #: archive_actions.lua:199
 msgid "Book moved to library."
-msgstr "書籍已移至圖書館。"
+msgstr "書籍已移至書庫。"
 
 #. Type: title
 #. Context: viewer = require("ui/widget/textviewer"):new{ title = record.kind == "note" and _("Book note") or record.title, show_menu = false,
@@ -1672,7 +1672,7 @@ msgstr "作者：%1"
 #. Context: if i == 1 then self:text(bb, _("Calculating statistics…"), 32, X, top - 16, W, { align = "center", fg = MID, h = 40 }) top = top + 56
 #: view.lua:662
 msgid "Calculating statistics…"
-msgstr "計算統計數據…"
+msgstr "計算統計資料…"
 
 #. Type: setting
 #. Context: 快速設定面板中的設定項目名稱。
@@ -2008,7 +2008,7 @@ msgstr "雲端儲存"
 #. Context: if #pts < 2 then text(bb, _("Collecting data… The chart fills after a few hours of use."), face(16), px, py, pw, ph, { align = "center", fg = GREY })
 #: battery_page.lua:443
 msgid "Collecting data… The chart fills after a few hours of use."
-msgstr "正在收集數據…圖表在使用幾個小時後就會填滿。"
+msgstr "正在收集資料…使用幾小時後圖表就會逐步填滿。"
 
 #. Type: setting
 #. Context: 首頁版面與小工具設定中的設定項目名稱。導覽分頁及快速設定按鈕中用來標示項目或資訊的文字。初始設定導覽中可供選擇的選項。此文字也用於 ZenOS 的其他位置。
@@ -3802,7 +3802,7 @@ msgstr "充飽電後可持續使用。"
 #. Context: presets[#presets + 1] = { "night_mode", true, _("Toggle night mode") } presets[#presets + 1] = { "full_refresh", true, _("Full screen refresh") } end
 #: hid_keys.lua:38
 msgid "Full screen refresh"
-msgstr "全螢幕刷新"
+msgstr "全螢幕重新整理"
 
 #. Type: setting
 #. Context: 書庫的顯示與操作設定中的設定項目名稱。
@@ -3964,7 +3964,7 @@ msgstr "在 CBZ/PDF 檔案中隱藏"
 #. Context: 首頁版面與小工具設定以及導覽列設定中的設定項目名稱。
 #: home_settings.lua:1239 navbar_settings.lua:1236
 msgid "Hide Kindle Library folder"
-msgstr "隱藏 Kindle 圖書館資料夾"
+msgstr "隱藏 Kindle 書庫資料夾"
 
 #. Type: setting
 #. Context: 書庫的顯示與操作設定中的設定項目名稱。
@@ -4438,7 +4438,7 @@ msgstr "Kindle HID Passthrough 已卸載。重新啟動後，請在 Zen 設定 >
 #. Context: 導覽列設定中的設定項目名稱。導覽分頁及快速設定按鈕以及書籍與資料夾的操作選單中用來標示項目或資訊的文字。此文字也用於 ZenOS 的其他位置。
 #: nav_button_model.lua:16 context_menu_file_dialog.lua:521 context_menu_file_dialog.lua:967 kindle_virtual_library.lua:429 kindle_virtual_library.lua:476 navbar.lua:259 navbar_settings.lua:170
 msgid "Kindle Library"
-msgstr "Kindle圖書館"
+msgstr "Kindle 書庫"
 
 #. Type: setting
 #. Context: Zen 設定主選單以及關於應用程式與裝置的設定中的設定項目名稱。
@@ -6640,7 +6640,7 @@ msgstr "閱讀統計"
 #. Context: 首頁及其小工具中用來標示項目或資訊的文字。
 #: stats_triplet.lua:186
 msgid "Reading stats"
-msgstr "閱讀統計數據"
+msgstr "閱讀統計資料"
 
 #. Type: label
 #. Context: { T(_("Finished in %1"), S.year), int(S.fin_this_year), _("books") }, { _("Reading time"), int(S.total_sec / 3600), _("hours, all time") }, }
@@ -8314,7 +8314,7 @@ msgstr "文字大小"
 #. Context: title = _("Interface Font Size"), description = _("Text size for your library, menus and book details."), embed = function(opts)
 #: quickstart_pages.lua:587
 msgid "Text size for your library, menus and book details."
-msgstr "圖書館、菜單和圖書詳情的文字大小。"
+msgstr "書庫、選單與書籍詳細資訊的文字大小。"
 
 #. Type: setting
 #. Context: 首頁版面與小工具設定中的設定項目名稱。
@@ -9586,7 +9586,7 @@ msgstr "啟用後，可設定在書籍上點一下或兩下時要執行的動作
 #. Context: 額外功能與整合設定中向使用者顯示的提示訊息。
 #: extras_settings.lua:210
 msgid "When enabled, loose icons or a selected ZenOS icon pack override supported icons. Missing icons fall back to ZenOS, then KOReader."
-msgstr "啟用後，獨立圖示或選取的 ZenOS 圖示包會取代支援的圖示。缺少的圖示將依序回退到 ZenOS 和 KOReader。"
+msgstr "啟用後，獨立圖示或選取的 ZenOS 圖示包會取代支援的圖示。缺少的圖示將依序改用 ZenOS 與 KOReader 的圖示。"
 
 #. Type: message
 #. Context: 裝置排程與休眠畫面設定中向使用者顯示的提示訊息。
