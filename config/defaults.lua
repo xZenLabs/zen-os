@@ -81,6 +81,9 @@ local defaults = {
         hide_library_folder = false,
         vivid_colors = true, -- Colorsoft: load the stock Vivid color table
     },
+    kobo = {
+        vivid_colors = false, -- color Kobos: make G2 the driver's default CFA mode
+    },
     custom_icons = {
         active_pack = "",
         invert_with_dark_mode = true,

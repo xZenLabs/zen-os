@@ -1,7 +1,7 @@
 describe("Color style", function()
     local lfs = require("libs/libkoreader-lfs")
-    local module_names = { "device", "ui/uimanager", "common/color_style", "ffi" }
-    local originals, original_settings, dir, Device, dirty, exits
+    local module_names = { "device", "ui/uimanager", "common/color_style" }
+    local originals, dir, Device, dirty, exits
 
     local function path(name) return dir .. "/" .. name end
 
@@ -19,14 +19,14 @@ describe("Color style", function()
         return line
     end
 
-    -- A fresh module, as after a KOReader start, pointed at the fake table files.
+    -- A fresh module, as after a KOReader start, pointed at the fake kernel files.
     local function start()
         ZenSpec.unload("common/color_style")
         local ColorStyle = require("common/color_style")
-        ColorStyle.clut_param = path("param")
-        ColorStyle.clut_standard = path("standard")
-        ColorStyle.clut_vivid = path("vivid")
-        ColorStyle.clut_stash = path("stash")
+        ColorStyle.stash = path("stash")
+        ColorStyle.kindle.param = path("param")
+        ColorStyle.kindle.vivid = path("vivid")
+        ColorStyle.kobo.param = path("param")
         return ColorStyle
     end
 
@@ -41,11 +41,10 @@ describe("Color style", function()
     before_each(function()
         originals = {}
         for _i, name in ipairs(module_names) do originals[name] = package.loaded[name] or false end
-        original_settings = rawget(_G, "G_reader_settings")
         dir = os.tmpname()
         os.remove(dir)
         assert(lfs.mkdir(dir))
-        for _i, name in ipairs({ "factory", "standard", "vivid" }) do write(name, "table") end
+        for _i, name in ipairs({ "factory", "vivid" }) do write(name, "table") end
         write("param", path("factory") .. "\n")
         dirty, exits = {}, 0
         ZenSpec.replace("ui/uimanager", {
@@ -55,9 +54,8 @@ describe("Color style", function()
     end)
 
     after_each(function()
-        for _i, name in ipairs({ "factory", "standard", "vivid", "param", "stash" }) do os.remove(path(name)) end
+        for _i, name in ipairs({ "factory", "vivid", "param", "stash" }) do os.remove(path(name)) end
         os.remove(dir)
-        _G.G_reader_settings = original_settings
         for _i, name in ipairs(module_names) do package.loaded[name] = originals[name] or nil end
     end)
 
@@ -101,16 +99,20 @@ describe("Color style", function()
         assert.is_true(ColorStyle.setVivid(config, true))
         assert.are.equal(path("vivid"), read("param"))
         assert.is_true(config.kindle.vivid_colors)
-        assert.are.same({ { n = 4, "all", "full" }, { n = 4, "all", "full" } }, dirty)
+        assert.are.same({ { n = 2, "all", "full" }, { n = 2, "all", "full" } }, dirty)
     end)
 
-    it("shows standard while off even when the stock setting was already Vivid", function()
+    it("leaves the device's own choice alone while off", function()
         write("param", path("vivid") .. "\n")
         local ColorStyle = start()
-        ColorStyle.init({ kindle = { vivid_colors = false } })
-        assert.are.equal(path("standard"), read("param"))
-        Device:exit()
+        local config = { kindle = { vivid_colors = false } }
+        ColorStyle.init(config)
         assert.are.equal(path("vivid"), read("param"))
+        assert.is_nil(read("stash"))
+        assert.is_true(ColorStyle.setVivid(config, true))
+        assert.is_true(ColorStyle.setVivid(config, false))
+        assert.are.equal(path("vivid"), read("param"))
+        assert.is_nil(read("stash"))
     end)
 
     it("keeps the setting when the table cannot be loaded", function()
@@ -141,45 +143,55 @@ describe("Color style", function()
     end)
 
     describe("on Kobo", function()
-        local screen
-
-        local function kobo_device(kaleido)
-            screen = { CFA_PROCESSING_FLAG = 0 }
-            ZenSpec.replace("device", {
+        local function kobo_device(color)
+            Device = {
                 isKobo = function() return true end,
-                hasKaleidoWfm = function() return kaleido end,
-                screen = screen,
-            })
-            _G.G_reader_settings = ZenSpec.memorySettings()
-            -- The Kobo header cannot be declared next to the Kindle one other specs load.
-            ZenSpec.replace("ffi", { C = { HWTCON_FLAG_CFA_EINK_G2 = 0x600 } })
+                hasColorScreen = function() return color end,
+                exit = function() exits = exits + 1 end,
+            }
+            ZenSpec.replace("device", Device)
+            write("param", "EINK_NORMAL\n")
         end
 
-        it("moves KOReader's CFA flag and its setting together, with a dithered repaint", function()
+        it("stays off by default and never touches the driver's CFA mode", function()
             kobo_device(true)
             local ColorStyle = start()
             assert.is_true(ColorStyle.isSupported())
-            assert.is_true(ColorStyle.isVivid({}))
-            assert.is_true(ColorStyle.setVivid({}, false))
-            assert.are.equal(0, screen.CFA_PROCESSING_FLAG)
-            assert.is_true(G_reader_settings:isTrue("no_cfa_post_processing"))
             assert.is_false(ColorStyle.isVivid({}))
-            assert.is_true(ColorStyle.setVivid({}, true))
-            assert.are.equal(0x600, screen.CFA_PROCESSING_FLAG)
-            assert.is_nil(G_reader_settings:readSetting("no_cfa_post_processing"))
-            assert.are.same({ n = 4, "all", "full", nil, true }, dirty[2])
+            ColorStyle.init({})
+            Device:exit()
+            assert.are.equal("EINK_NORMAL", read("param"))
+            assert.is_nil(read("stash"))
+            assert.are.equal(1, exits)
         end)
 
-        it("is unsupported without Kaleido waveforms", function()
+        it("makes G2 the driver's default mode while on and restores the mode it found", function()
+            kobo_device(true)
+            write("param", "EINK_AIE_S4\n")
+            local ColorStyle = start()
+            local config = {}
+            ColorStyle.init(config)
+            assert.is_true(ColorStyle.setVivid(config, true))
+            assert.are.equal("EINK_G2", read("param"))
+            assert.is_true(config.kobo.vivid_colors)
+            assert.is_true(ColorStyle.isVivid(config))
+            assert.are.same({ { n = 2, "all", "full" } }, dirty)
+            Device:exit()
+            assert.are.equal("EINK_AIE_S4", read("param"))
+
+            ColorStyle = start()
+            ColorStyle.init(config)
+            assert.are.equal("EINK_G2", read("param"))
+            assert.is_true(ColorStyle.setVivid(config, false))
+            assert.are.equal("EINK_AIE_S4", read("param"))
+            assert.is_false(config.kobo.vivid_colors)
+        end)
+
+        it("is unsupported on a grayscale Kobo and where the driver has no CFA mode", function()
             kobo_device(false)
             assert.is_false(start().isSupported())
-        end)
-
-        it("is unsupported when KOReader does not declare the G2 flag", function()
             kobo_device(true)
-            ZenSpec.replace("ffi", { C = setmetatable({}, {
-                __index = function() error("missing declaration") end,
-            }) })
+            os.remove(path("param"))
             assert.is_false(start().isSupported())
         end)
     end)

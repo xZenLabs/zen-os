@@ -4,11 +4,18 @@ local UIManager = require("ui/uimanager")
 local lfs = require("libs/libkoreader-lfs")
 
 local M = {
-    -- Kindle: the stock Color Style setting writes one of these table paths to the cfa module.
-    clut_param = "/sys/module/cfa/parameters/clut",
-    clut_standard = "/etc/clut/clut_standard.bin.gz",
-    clut_vivid = "/etc/clut/clut_vibrant.bin.gz",
-    clut_stash = "/tmp/zenos-cfa-clut", -- table loaded before ZenOS changed it; like the param, gone on reboot
+    stash = "/tmp/zenos-cfa-clut", -- value found before ZenOS changed it; like the kernel state, gone on reboot
+    -- Kindle: the stock Color Style setting writes a color table's path to the cfa module.
+    kindle = {
+        param = "/sys/module/cfa/parameters/clut",
+        vivid = "/etc/clut/clut_vibrant.bin.gz",
+        files = true, -- values are paths that must exist
+    },
+    -- Kobo: the driver's default CFA mode, for refreshes that name none (KOReader names G2 on images only).
+    kobo = {
+        param = "/sys/class/graphics/fb0/device/cfa_mode",
+        vivid = "EINK_G2",
+    },
 }
 
 local function is_file(path)
@@ -30,86 +37,40 @@ local function write_line(path, line)
     return file:close() == true and written ~= nil
 end
 
-local function load_table(path)
-    if read_line(M.clut_param) == path then return true end
-    return is_file(path) and write_line(M.clut_param, path) and read_line(M.clut_param) == path
-end
-
-local kindle = {}
-
-function kindle.supported()
-    return Device.isKindle and Device:isKindle()
-        and is_file(M.clut_param) and is_file(M.clut_standard) and is_file(M.clut_vivid)
-end
-
-function kindle.get(config)
-    return type(config.kindle) == "table" and config.kindle.vivid_colors == true
-end
-
-local function apply_kindle(on)
-    local original = read_line(M.clut_stash)
-    if not original then
-        original = read_line(M.clut_param)
-        if not (original and write_line(M.clut_stash, original)) then return false end
-    end
-    -- The stock setting may already be Vivid: off still means standard while KOReader runs.
-    return load_table(on and M.clut_vivid or original ~= M.clut_vivid and original or M.clut_standard)
-end
-
-function kindle.set(config, on)
-    if not apply_kindle(on) then return false end
-    if type(config.kindle) ~= "table" then config.kindle = {} end
-    config.kindle.vivid_colors = on
-    return true
-end
-
-function kindle.init(config)
-    apply_kindle(kindle.get(config))
-    local orig_exit = Device.exit
-    Device.exit = function(self, ...)
-        -- The table is kernel state: hand the stock UI back the one it had.
-        local original = read_line(M.clut_stash)
-        if original and load_table(original) then os.remove(M.clut_stash) end
-        return orig_exit(self, ...)
-    end
-end
-
-local kobo = { dither = true } -- G2 only rides on the color waveforms, which need a dithered refresh
-
--- Declared by the Kobo framebuffer's own header; nil where KOReader lacks it.
-local function cfa_g2()
-    local ok, flag = pcall(function() return require("ffi").C.HWTCON_FLAG_CFA_EINK_G2 end)
-    return ok and flag or nil
-end
-
-function kobo.supported()
-    return Device.isKobo and Device:isKobo()
-        and Device.hasKaleidoWfm and Device:hasKaleidoWfm()
-        and Device.screen.CFA_PROCESSING_FLAG ~= nil and cfa_g2() ~= nil
-end
-
-function kobo.get()
-    return not G_reader_settings:isTrue("no_cfa_post_processing")
-end
-
-function kobo.set(_config, on)
-    -- KOReader's own key, so its developer option agrees and it applies the choice at startup.
-    if on then
-        G_reader_settings:delSetting("no_cfa_post_processing")
-    else
-        G_reader_settings:saveSetting("no_cfa_post_processing", true)
-    end
-    Device.screen.CFA_PROCESSING_FLAG = on and cfa_g2() or 0
-    return true
-end
-
-local backend
+local backend, group -- backend is false where the device has no such setting
 
 local function get_backend()
     if backend == nil then
-        backend = kindle.supported() and kindle or kobo.supported() and kobo or false
+        group = Device.isKindle and Device:isKindle() and "kindle"
+            or Device.isKobo and Device:isKobo() and Device:hasColorScreen() and "kobo"
+        local b = group and M[group]
+        backend = b and is_file(b.param) and (not b.files or is_file(b.vivid)) and b or false
     end
     return backend
+end
+
+local function set_param(value)
+    if read_line(backend.param) == value then return true end
+    return (not backend.files or is_file(value)) and write_line(backend.param, value)
+        and read_line(backend.param) == value
+end
+
+-- Off never overrides the device: it only hands back what ZenOS replaced.
+local function restore()
+    local original = read_line(M.stash)
+    if not original then return true end
+    if not set_param(original) then return false end
+    os.remove(M.stash)
+    return true
+end
+
+local function apply(on)
+    if not on then return restore() end
+    if not read_line(M.stash) then
+        local original = read_line(backend.param)
+        if not (original and write_line(M.stash, original)) then return false end
+    end
+    return set_param(backend.vivid)
 end
 
 function M.isSupported()
@@ -117,20 +78,25 @@ function M.isSupported()
 end
 
 function M.isVivid(config)
-    local b = get_backend()
-    return b and b.get(config) or false
+    return get_backend() and type(config[group]) == "table" and config[group].vivid_colors == true or false
 end
 
 function M.setVivid(config, on)
-    local b = get_backend()
-    if not (b and b.set(config, on)) then return false end
-    UIManager:setDirty("all", "full", nil, b.dither)
+    if not (get_backend() and apply(on)) then return false end
+    if type(config[group]) ~= "table" then config[group] = {} end
+    config[group].vivid_colors = on
+    UIManager:setDirty("all", "full")
     return true
 end
 
 function M.init(config)
-    local b = get_backend()
-    if b and b.init then b.init(config) end
+    if not get_backend() then return end
+    apply(M.isVivid(config))
+    local orig_exit = Device.exit
+    Device.exit = function(self, ...)
+        restore() -- kernel state: the stock UI gets back what it had
+        return orig_exit(self, ...)
+    end
 end
 
 return M
