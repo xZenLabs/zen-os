@@ -386,17 +386,23 @@ describe("network switcher", function()
             broadcastEvent = function(_self, event) events[#events + 1] = event.name end,
             tickAfterNext = function(_self, action) scan_task = action end,
             nextTick = function(_self, action) action() end,
-            scheduleIn = function(_self, delay, action)
+            scheduleIn = function(_self, delay, action, ...)
                 if delay == 3 then
                     follow_up_checks[#follow_up_checks + 1] = action
                     return
                 end
                 assert.is_true(delay == 0.25 or delay == 5 / 8)
-                scheduled[#scheduled + 1] = action
+                local args = { n = select("#", ...), ... }
+                scheduled[#scheduled + 1] = args.n == 0 and action or setmetatable({ action = action }, {
+                    __call = function() return action(unpack(args, 1, args.n)) end,
+                })
             end,
             unschedule = function(_self, action)
                 for i = #scheduled, 1, -1 do
-                    if scheduled[i] == action then table.remove(scheduled, i) end
+                    local task = scheduled[i]
+                    if task == action or type(task) == "table" and task.action == action then
+                        table.remove(scheduled, i)
+                    end
                 end
             end,
         })
@@ -756,6 +762,29 @@ describe("network switcher", function()
         complete_connection()
         assert.are.equal(3, changed)
         assert.are.equal("Turning on Wi-Fi…", network_menu.item_table[1].text)
+    end)
+
+    it("leaves Kindle Wi-Fi off when a disconnect lands while the switcher waits for the network name", function()
+        local name_ready, turned_on = true, 0
+        NetworkMgr.current_ssid = "Home"
+        NetworkMgr.getCurrentNetwork = function(self) return { ssid = name_ready and self.current_ssid or "" } end
+        NetworkMgr.turnOnWifi = function(self)
+            turned_on = turned_on + 1
+            self.wifi_on = true
+            return true
+        end
+        require("modules/menu/network_switcher").open(nil, true)
+        scan_task()
+        assert.are.equal("Home", network_menu.item_table[1].text)
+
+        name_ready = false -- wifid dropped the profile, the address lingers
+        network_menu:onNetworkDisconnected()
+        assert.are.equal("Connected", network_menu.item_table[1].text)
+        assert.are.equal(1, #scheduled)
+        NetworkMgr:turnOffWifi()
+        table.remove(scheduled, 1)()
+        assert.are.same({ 0, false, 0 }, { turned_on, NetworkMgr.wifi_on, kindle_scans })
+        assert.are.equal("Off", network_menu.item_table[1].text)
     end)
 
     it("updates an open Kobo switcher when Wi-Fi restores externally", function()

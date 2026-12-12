@@ -123,11 +123,15 @@ function M.isSupported()
     return (exists(CLI) or exists(ACE)) and exists("/dev/uhid")
 end
 
--- From 5.19 on, audiomgrd dies on a HID link (see holds_audio in kindle.lua).
-function M.radioNeedsAudio()
+local function firmware() -- 519 for 5.19.x
     local major, minor = (read("/etc/prettyversion.txt") or ""):match("Kindle (%d+)%.(%d+)")
-    return major ~= nil and tonumber(major) * 100 + tonumber(minor) >= 519
+    return major and tonumber(major) * 100 + tonumber(minor) or 0
 end
+
+-- From 5.19 on, btfd's radio depends on audiomgrd (see holds_audio in kindle.lua).
+function M.radioNeedsAudio() return firmware() >= 519 end
+-- 5.19's audiomgrd dies on a HID link; 5.20's rewrite (audiomgrdv2) outlives it.
+function M.audioDiesOnHid() return firmware() == 519 end
 
 function M.isSetUp()
     local stale, dmcc, markers = pending()

@@ -7,6 +7,7 @@ local logger = require("common/zen_logger").new("bluetooth_kindle")
 
 local M = {}
 local SERVICE = "com.lab126.btfd"
+local LEGACY_BTFD = lfs.attributes("/usr/lib/libacsbtfdlib.so", "mode") ~= nil -- before 5.19.5
 local UNSUPPORTED = "Bluetooth device management is not supported by this Kindle firmware."
 local next_scan_id = 0
 
@@ -186,7 +187,16 @@ local function power_changing()
     return type(facade) == "table" and facade.isChanging and facade.isChanging()
 end
 
-function M.onSuspend() cached_at = nil end
+-- btfd powers the radio off for a suspend. 5.19.5+ brings it back some seconds after the wake;
+-- the older one only restores its own modes, never our mode 6, so we ask for it back.
+M.radioReturnsOnWake = not LEGACY_BTFD
+M.sleepOffDeferred = true -- at powerd's readyToSuspend, not as the screensaver shows
+function M.onSuspend()
+    cached_at = nil
+    return LEGACY_BTFD and (M.readState() or 0) ~= 0
+end
+-- Wi-Fi off writes cmd wirelessEnable 0, airplane mode, which can power the radio off too.
+M.wifiOffPowersOff = true
 
 function M.readState()
     local now = os.time()
@@ -217,7 +227,7 @@ end
 local AUDIO_STOPPED = "/tmp/zenos-audiomgrd-stopped" -- we stopped it; a reboot starts it again
 local audio_kept -- the radio did not come on without it: no more tries this session
 local function holds_audio()
-    return not audio_kept and Hid.radioNeedsAudio() and not lfs.attributes("/usr/lib/libacsbtfdlib.so", "mode")
+    return not audio_kept and Hid.audioDiesOnHid() and not LEGACY_BTFD
 end
 local function audio_stopped() return lfs.attributes(AUDIO_STOPPED, "mode") ~= nil end
 
@@ -232,6 +242,8 @@ function M.restoreAudio()
     if not audio_stopped() then return end
     logger.info("audiomgrd start:", tostring(run("rm " .. AUDIO_STOPPED .. " && start audiomgrd >/dev/null 2>&1")))
 end
+-- An older ZenOS stopped it on firmware that needs no stop, and a restart keeps that.
+if audio_stopped() and not holds_audio() then M.restoreAudio() end
 
 -- A HID device linked while audiomgrd runs, as after a restart with the radio on: it would die
 -- some 15 s in and take the radio with it. Off and on again stops it once, on our terms.
@@ -265,7 +277,8 @@ local function log_dropout()
 end
 
 function M.onHidRemoved()
-    if power_changing() or not Hid.radioNeedsAudio() then return end
+    -- btfd powers the radio off for every suspend: nothing to explain behind the sleep screen.
+    if power_changing() or not Hid.radioNeedsAudio() or require("device").screen_saver_mode then return end
     dropout_looks = 0
     UIManager:unschedule(log_dropout)
     UIManager:scheduleIn(3, log_dropout)
@@ -322,7 +335,8 @@ function M.setPower(enabled, request)
                 audio_kept = true
                 M.restoreAudio()
                 return set_property("BTenable", "1:6")
-            end or btenable and function()
+            -- 5.19.5+ btfd always has mode 6, and airplane mode there is cmd's to end.
+            end or btenable and not (enabled and Hid.radioNeedsAudio() and not LEGACY_BTFD) and function()
                 logger.info("BTenable state unchanged; trying mode 1 and BTflightMode")
                 if enabled then set_property("BTenable", "1:1") end -- firmware without mode 6
                 return set_property("BTflightMode", enabled and 0 or 1, true)

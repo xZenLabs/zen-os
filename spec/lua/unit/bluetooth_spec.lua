@@ -10,6 +10,7 @@ describe("Bluetooth state cache", function()
             "modules/menu/bluetooth_switcher", "modules/menu/bluetooth_adapters/kindle",
             "modules/menu/bluetooth_adapters/kobo", "modules/menu/bluetooth_adapters/pocketbook",
             "modules/menu/bluetooth_adapters/common", "ui/uimanager", "ui/event", "liblipclua", "libopenlipclua",
+            "libs/libkoreader-lfs",
         }) do
             originals[name] = package.loaded[name] or false
         end
@@ -170,6 +171,137 @@ describe("Bluetooth state cache", function()
         assert.is_false(Bluetooth.setEnabled(false, function(ok) results[#results + 1] = ok end))
         assert.is_false(results[#results])
         execute_stub:revert()
+    end)
+
+    -- A Kindle read through the same LIPC stubs as the power tests, on a clock the test moves: the
+    -- adapter caches reads for 2 s.
+    local function kindle_radio(scheduled, requests, broadcasts)
+        ZenSpec.replace("device", { isKindle = function() return true end })
+        ZenSpec.replace("ui/uimanager", {
+            broadcastEvent = function(_self, event) broadcasts[#broadcasts + 1] = event.name end,
+            forceRePaint = function() end,
+            unschedule = function(_self, callback)
+                for index = #scheduled, 1, -1 do
+                    if scheduled[index] == callback then table.remove(scheduled, index) end
+                end
+            end,
+            scheduleIn = function(_self, _delay, callback) scheduled[#scheduled + 1] = callback end,
+        })
+        ZenSpec.replace("liblipclua", { init = function()
+            return {
+                get_int_property = function() return state and 1 or 0 end,
+                set_string_property = function(_self, _service, property, value)
+                    requests[#requests + 1] = { property, value }
+                    if property == "BTenable" then state = value == "1:6" end
+                    return {}
+                end,
+                close = function() end,
+            }
+        end })
+        local clock = { now = 1000 }
+        local time_stub = stub(os, "time", function() return clock.now end)
+        local shell_stub = stub(os, "execute", function() error("unexpected shell fallback") end)
+        finally(function()
+            time_stub:revert()
+            shell_stub:revert()
+        end)
+        return require("modules/menu/bluetooth/bluetooth"), clock
+    end
+
+    it("turns the Kindle radio back on when switching Wi-Fi off took it down", function()
+        local scheduled, requests, broadcasts = {}, {}, {}
+        state = true
+        local Bluetooth, clock = kindle_radio(scheduled, requests, broadcasts)
+        local function run_scheduled()
+            while #scheduled > 0 do
+                clock.now = clock.now + 1
+                table.remove(scheduled, 1)()
+            end
+        end
+        local function switch_wifi_off(radio_off, reports_late)
+            for index = #requests, 1, -1 do requests[index] = nil end
+            clock.now = clock.now + 3
+            Bluetooth.onNetworkDisconnecting()
+            if radio_off and not reports_late then state = false end
+            if not reports_late then clock.now = clock.now + 3 end
+            Bluetooth.onNetworkDisconnected()
+            if radio_off and reports_late then state = false end
+            run_scheduled()
+            return requests
+        end
+
+        assert.are.same({ { "BTenable", "1:6" } }, switch_wifi_off(true))
+        assert.is_true(Bluetooth.getState())
+        -- A direct switch-off reports back before the radio is down.
+        assert.are.same({ { "BTenable", "1:6" } }, switch_wifi_off(true, true))
+        assert.are.same({}, switch_wifi_off(false)) -- the radio stayed on
+        state = false
+        assert.are.same({}, switch_wifi_off(false)) -- off before Wi-Fi went: stays off
+    end)
+
+    it("shows the Kindle radio again once btfd brings it back after a wake", function()
+        local scheduled, requests, broadcasts = {}, {}, {}
+        state = true
+        local Bluetooth, clock = kindle_radio(scheduled, requests, broadcasts)
+
+        Bluetooth.onSuspend()
+        state = false -- btfd powered it off for the suspend
+        Bluetooth.onResume()
+        assert.are.equal(1, #scheduled)
+        clock.now = clock.now + 3
+        assert.is_false(Bluetooth.getState()) -- the toggle, read inside btfd's restore wait
+        clock.now = clock.now + 3
+        table.remove(scheduled, 1)()
+        assert.are.same({}, broadcasts)
+        state = true -- restored
+        clock.now = clock.now + 3
+        table.remove(scheduled, 1)()
+        assert.are.same({ "BluetoothStateChanged" }, broadcasts)
+        assert.is_true(Bluetooth.getCachedState())
+        assert.are.equal(0, #scheduled)
+
+        state = false
+        clock.now = clock.now + 3
+        Bluetooth.onSuspend() -- off at sleep: nothing to watch for
+        Bluetooth.onResume()
+        assert.are.equal(0, #scheduled)
+        assert.are.same({}, requests)
+    end)
+
+    it("turns the radio back on after a wake where the older Kindle btfd leaves it off", function()
+        local lfs = require("libs/libkoreader-lfs")
+        ZenSpec.replace("libs/libkoreader-lfs", setmetatable({
+            attributes = function(path, ...)
+                if path == "/usr/lib/libacsbtfdlib.so" then return "file" end
+                return lfs.attributes(path, ...)
+            end,
+        }, { __index = lfs }))
+        local scheduled, requests, broadcasts = {}, {}, {}
+        state = true
+        local Bluetooth, clock = kindle_radio(scheduled, requests, broadcasts)
+
+        Bluetooth.onSuspend()
+        state = false -- btfd powered it off for the suspend
+        Bluetooth.onResume()
+        assert.are.equal(1, #scheduled) -- the restore: no wait for btfd
+        clock.now = clock.now + 3
+        table.remove(scheduled, 1)()
+        assert.are.same({ { "BTenable", "1:6" } }, requests)
+        assert.is_true(Bluetooth.getState())
+
+        requests[1] = nil
+        clock.now = clock.now + 3
+        Bluetooth.onSuspend() -- woken before btfd powered it off
+        Bluetooth.onResume()
+        clock.now = clock.now + 3
+        table.remove(scheduled, 1)()
+        assert.are.same({}, requests)
+
+        state = false
+        clock.now = clock.now + 3
+        Bluetooth.onSuspend() -- off at sleep: stays off
+        Bluetooth.onResume()
+        assert.are.equal(0, #scheduled)
     end)
 
     it("keeps verifying delayed Kindle power changes if BTflightMode fallback fails", function()

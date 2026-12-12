@@ -314,7 +314,11 @@ function M.open(on_connected, settings_subpage, plugin)
         end
         local kobo_removed
         if adapter then
+            -- Forgetting the current network switches Wi-Fi off first.
+            local disconnecting = network.connected
+            if disconnecting then UIManager:broadcastEvent(Event:new("NetworkDisconnecting")) end
             local deleted, delete_error = adapter.forgetNetwork(network)
+            if disconnecting then UIManager:broadcastEvent(Event:new("NetworkDisconnected")) end
             if not deleted then
                 logger.warn("could not forget Wi-Fi profile", "error_present=", delete_error ~= nil)
                 show_status(_("Could not forget the Wi-Fi network."))
@@ -1008,10 +1012,11 @@ function M.open(on_connected, settings_subpage, plugin)
                     render_networks()
                 else
                     if refresh_attempts == 0 then show_status(_("Connected")) end
-                    -- Kindle can report an address before wifid publishes the SSID.
+                    -- Kindle can report an address before wifid publishes the SSID, and keeps it
+                    -- briefly after a disconnect: the recheck never powers Wi-Fi back on to scan.
                     if adapter and refresh_attempts < NETWORK_NAME_RETRIES then
                         refresh_attempts = refresh_attempts + 1
-                        UIManager:scheduleIn(5 / NETWORK_NAME_RETRIES, refresh_networks)
+                        UIManager:scheduleIn(5 / NETWORK_NAME_RETRIES, refresh_networks, true)
                     end
                 end
                 return

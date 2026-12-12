@@ -1053,9 +1053,15 @@ function ZenUI:onNetworkConnected()
     zen_updater.on_network_connected()
 end
 
+function ZenUI:onNetworkDisconnecting()
+    if self._zenos_brand_inert then return end
+    require("modules/menu/bluetooth/bluetooth").onNetworkDisconnecting()
+end
+
 function ZenUI:onNetworkDisconnected()
     if self._zenos_brand_inert then return end
     BatteryStats.wifiChanged()
+    require("modules/menu/bluetooth/bluetooth").onNetworkDisconnected()
 end
 
 -- ZenOS's non-blocking Wi-Fi reports switching on / off without a connection

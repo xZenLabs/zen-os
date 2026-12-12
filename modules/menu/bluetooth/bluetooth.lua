@@ -7,9 +7,17 @@ local changing = false
 local platform
 local resume_on = false -- the backend powered the radio off for a sleep
 local RESTORE_DELAY = 2 -- seconds awake first: a wake that goes straight back to sleep restores nothing
+local wifi_off_at -- os.time() Wi-Fi started going off with the radio on
+local WIFI_OFF_WINDOW = 30 -- seconds a Wi-Fi switch-off may take to report back
+local radio_at_sleep = false -- on as the device went to sleep, where the firmware brings it back
+local watch -- radio_after_wifi_off or radio_after_wake while one is scheduled
+local looks = 0 -- reads left for it
 
 -- Power backend: bluetooth_adapters/<platform> exposes readState/setPower
--- (+ optional isAvailable, conflict/resolveConflict, and onSuspend: true when it powered the radio off).
+-- (+ optional isAvailable, conflict/resolveConflict, onSuspend: true when the radio goes off for
+-- the sleep and stays off, sleepOffDeferred: that only happens once the device really suspends,
+-- wifiOffPowersOff: switching Wi-Fi off takes the radio down with it, and radioReturnsOnWake: the
+-- firmware powers it off for a sleep and back on some seconds after the wake).
 local function backend()
     if not platform then
         local Device = require("device")
@@ -59,12 +67,46 @@ function M.isChanging()
     return changing
 end
 
+local function stop_watch()
+    if watch then require("ui/uimanager"):unschedule(watch) end
+    watch, looks = nil, 0
+end
+
+local function look_again(delay, callback)
+    looks = looks - 1
+    if looks <= 0 then return end
+    watch = callback
+    require("ui/uimanager"):scheduleIn(delay, callback)
+end
+
+-- The radio went off with Wi-Fi: it comes back on. Still on after a few looks: it stayed.
+local function radio_after_wifi_off()
+    watch = nil
+    if changing then return end
+    if M.getState() == false then
+        logger.info("Wi-Fi off powered the radio off: turning it back on")
+        return M.setEnabled(true)
+    end
+    look_again(1, radio_after_wifi_off)
+end
+
+-- The radio comes back some seconds after the wake: whatever read it meanwhile shows it again.
+local function radio_after_wake()
+    watch = nil
+    if changing then return end
+    if M.getState() ~= true then return look_again(2, radio_after_wake) end
+    logger.info("radio back on after the wake")
+    require("ui/uimanager"):broadcastEvent(require("ui/event"):new("BluetoothStateChanged"))
+end
+
 function M.setEnabled(enabled, complete)
     request_serial = request_serial + 1
     local request_id = request_serial
     logger.info("power request:", "request=", request_id, "requested=", tostring(enabled))
     local UIManager = require("ui/uimanager")
     local Event = require("ui/event")
+    wifi_off_at = nil -- the latest request decides
+    stop_watch()
     changing = true
     UIManager:broadcastEvent(Event:new("BluetoothStateChanged"))
     UIManager:forceRePaint()
@@ -139,15 +181,33 @@ end
 
 local function restore()
     resume_on = false
+    if backend().sleepOffDeferred and M.getState() == true then return end -- a short sleep: it never went off
     logger.info("restoring Bluetooth after sleep")
     M.setEnabled(true)
 end
 
+-- Kindle Wi-Fi off is airplane mode, and btfd powers the radio off with it.
+function M.onNetworkDisconnecting()
+    wifi_off_at = backend().wifiOffPowersOff and not changing and M.getState() and os.time() or nil
+end
+
+function M.onNetworkDisconnected()
+    local since = wifi_off_at
+    wifi_off_at = nil
+    if not since or os.time() - since > WIFI_OFF_WINDOW then return end
+    stop_watch()
+    looks = 5 -- a direct switch-off reports back before the radio is down
+    radio_after_wifi_off()
+end
+
 function M.onSuspend()
     require("ui/uimanager"):unschedule(restore)
+    stop_watch()
+    wifi_off_at = nil
     local b = backend()
     -- A sleep that came before the restore ran still owes it.
     resume_on = b.onSuspend ~= nil and b.onSuspend() == true or resume_on
+    radio_at_sleep = b.radioReturnsOnWake == true and M.getState() == true
     request_serial = request_serial + 1
     changing = false
     cached_state = nil
@@ -155,7 +215,13 @@ end
 
 -- The radio a sleep powered off comes back on, and reconnects its paired devices.
 function M.onResume()
-    if resume_on then require("ui/uimanager"):scheduleIn(RESTORE_DELAY, restore) end
+    local UIManager = require("ui/uimanager")
+    if resume_on then UIManager:scheduleIn(RESTORE_DELAY, restore) end
+    if radio_at_sleep then
+        looks = 10 -- 2 s apart: 5.20 brings it back 12 s in while audiomgrd is stopped
+        watch = radio_after_wake
+        UIManager:scheduleIn(2, radio_after_wake)
+    end
 end
 
 return M

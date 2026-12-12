@@ -327,7 +327,7 @@ describe("Bluetooth device adapters", function()
         assert.is_false(devices[2].connected)
     end)
 
-    describe("Kindle audiomgrd, which dies on a HID link from 5.19 on", function()
+    describe("Kindle audiomgrd, which dies on a HID link on 5.19", function()
         local mark, old_btfd = "/tmp/zenos-audiomgrd-stopped", "/usr/lib/libacsbtfdlib.so"
         local STOP = "stop audiomgrd >/dev/null 2>&1 && touch " .. mark
         local START = "rm " .. mark .. " && start audiomgrd >/dev/null 2>&1"
@@ -343,6 +343,7 @@ describe("Bluetooth device adapters", function()
             end }, { __index = real }))
             ZenSpec.replace("modules/menu/bluetooth_adapters/kindle_hid", {
                 radioNeedsAudio = function() return true end,
+                audioDiesOnHid = function() return true end,
                 isSupported = function() return false end,
             })
             ZenSpec.replace("libopenlipclua", { open_no_name = function()
@@ -369,6 +370,12 @@ describe("Bluetooth device adapters", function()
             end)
             Kindle = require("modules/menu/bluetooth_adapters/kindle")
         end)
+
+        local function on_older_btfd() -- the adapter reads the firmware once, as it loads
+            files[old_btfd] = "file"
+            ZenSpec.unload("modules/menu/bluetooth_adapters/kindle")
+            Kindle = require("modules/menu/bluetooth_adapters/kindle")
+        end
 
         local function power(enabled)
             verified = nil
@@ -408,8 +415,25 @@ describe("Bluetooth device adapters", function()
             assert.are.same({ 2, 1 }, { #commands, verified.delays[3] }) -- no stop and start on every link
         end)
 
+        it("runs again on 5.20, which outlives a HID link, where an older ZenOS stopped it", function()
+            files[mark] = "file"
+            ZenSpec.unload("modules/menu/bluetooth_adapters/kindle")
+            Kindle = require("modules/menu/bluetooth_adapters/kindle")
+            assert.are.same({}, commands) -- 5.19 keeps it stopped
+            ZenSpec.replace("modules/menu/bluetooth_adapters/kindle_hid", {
+                radioNeedsAudio = function() return true end,
+                audioDiesOnHid = function() return false end,
+            })
+            ZenSpec.unload("modules/menu/bluetooth_adapters/kindle")
+            Kindle = require("modules/menu/bluetooth_adapters/kindle")
+            assert.are.same({ START }, commands) -- or btfd waits 10 s for it on every wake
+            power(true)
+            assert.are.same({ { START }, { "BTenable=1:6" }, 0.5 }, { commands, sets, verified.delays[1] })
+            assert.is_falsy(verified.fallback) -- never VoiceView's mode 1, nor out of cmd's airplane mode
+        end)
+
         it("keeps running where older btfd needs it and outlives its crash", function()
-            files[old_btfd] = "file"
+            on_older_btfd()
             power(true)
             verified.fallback()
             assert.are.same({ {}, 0, 1 }, { commands, #scheduled, verified.delays[3] })
@@ -429,7 +453,8 @@ describe("Bluetooth device adapters", function()
             assert.are.same({ false, true }, requested) -- off first: the stop then finds the radio off
             files[mark] = "file"
             Kindle.onHidLinked()
-            files[mark], files[old_btfd] = false, "file"
+            files[mark] = false
+            on_older_btfd()
             Kindle.onHidLinked()
             assert.are.same({ false, true }, requested)
         end)
@@ -437,6 +462,8 @@ describe("Bluetooth device adapters", function()
 
     it("logs the Kindle daemons' last words when the radio goes off under a HID link", function()
         ZenSpec.replace("modules/menu/bluetooth_adapters/kindle_hid", { radioNeedsAudio = function() return true end })
+        local Device = { screen_saver_mode = false }
+        ZenSpec.replace("device", Device)
         local Kindle = require("modules/menu/bluetooth_adapters/kindle")
         local state, reads = 1, 0
         Kindle.readState = function() return state end
@@ -452,9 +479,14 @@ describe("Bluetooth device adapters", function()
         state = 0
         Kindle.onHidRemoved()
         table.remove(scheduled, 1).callback()
-        popen:revert()
         assert.are.equal(1, reads)
         assert.is_truthy(captured:find("/tmp/audiomgrd.err", 1, true)) -- where audiomgrd's abort message goes
+
+        scheduled = {}
+        Device.screen_saver_mode = true -- btfd's own power-off for the suspend
+        Kindle.onHidRemoved()
+        popen:revert()
+        assert.are.same({ 0, 1 }, { #scheduled, reads })
     end)
 
     it("keeps captured HID metadata for devices btfd also discovered", function()
