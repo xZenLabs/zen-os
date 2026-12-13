@@ -402,6 +402,24 @@ describe("navbar settings", function()
         assert.are.equal(0, #shown)
     end)
 
+    it("lets the last enabled tab be hidden and explains the hidden navbar", function()
+        build_navbar().sub_item_table[1].callback()
+
+        find_arrange_item("home").callback(touch_menu)
+        assert.are.equal(0, #shown)
+        find_arrange_item("books").callback(touch_menu)
+
+        assert.is_false(config.navbar.show_tabs.books)
+        assert.are.equal(2, saved)
+        assert.are.equal(1, #shown)
+        assert.are.equal("Navbar hidden. Enable a tab to show it again.", shown[1].text)
+
+        find_arrange_item("books").callback(touch_menu)
+        assert.is_true(config.navbar.show_tabs.books)
+        assert.are.equal(3, saved)
+        assert.are.equal(1, #shown)
+    end)
+
     it("keeps the default when its built-in tab is deleted from the navbar", function()
         local navbar = build_navbar()
         navbar.sub_item_table[1].callback()

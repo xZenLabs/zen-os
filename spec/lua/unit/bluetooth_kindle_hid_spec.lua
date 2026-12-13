@@ -104,6 +104,38 @@ describe("Kindle HID discovery capture", function()
         assert.equals("", left)
     end)
 
+    it("stops the stock discovery as the scan's last command", function()
+        local commands = {}
+        local execute_stub = stub(os, "execute", function(command)
+            commands[#commands + 1] = command
+            return 0
+        end)
+        local remove_stub = stub(os, "remove")
+        local ok, err = pcall(Hid.startCapture)
+        remove_stub:revert()
+        execute_stub:revert()
+        assert.is_true(ok, tostring(err))
+        assert.is_truthy(commands[1]:find("enableHCI", 1, true))
+        -- It can stall the CLI for 5 s, and the stock CLI loses an exit that arrives with it.
+        assert.is_truthy(commands[2]:find('\necho "classic stopscan" >&3; sleep 1\necho exit >&3', 1, true))
+    end)
+
+    it("knows the firmware whose radio needs the audio daemon, and where that daemon dies on a HID link", function()
+        local version
+        local open_stub = stub(io, "open", function()
+            return version and { read = function() return version end, close = function() end }
+        end)
+        finally(function() open_stub:revert() end)
+        local function read() return { Hid.radioNeedsAudio(), Hid.audioDiesOnHid() } end
+        assert.are.same({ false, false }, read())
+        version = "Kindle 5.17.1.0.3 (4277540023)"
+        assert.are.same({ false, false }, read())
+        version = "Kindle 5.19.5 (~~otaVersion~~)"
+        assert.are.same({ true, true }, read())
+        version = "Kindle 5.20.1.0.2 (~~otaVersion~~)"
+        assert.are.same({ true, false }, read())
+    end)
+
     describe("one-time system setup", function()
         local lfs = require("libs/libkoreader-lfs")
         local RULES, HELPER = "/etc/udev/rules.d/99-bt-keyboard.rules", "/usr/local/bin/dev_is_keyboard.sh"
@@ -216,6 +248,23 @@ describe("Kindle HID discovery capture", function()
             assert.is_false(Hid.isSupported())
             assert.is_false(Hid.setup())
             assert.are.same({}, commands)
+        end)
+
+        it("runs the CLI's stand-in in KOReader's luajit where the firmware dropped the binary", function()
+            local host = './luajit "' .. require("common/plugin_root")
+                .. '/modules/menu/bluetooth_adapters/kindle_ace_cli.lua"'
+            files["/usr/bin/ace_bt_cli"] = nil
+            assert.is_false(Hid.isSupported())
+            files["/usr/lib/libace_bt.so"] = "" -- firmware 5.19, with or without the CLI's module
+            assert.is_true(Hid.isSupported())
+            Hid.startCapture()
+            assert.is_true(ran("echo enableHCI; sleep 1; echo exit ) | timeout 5 " .. host .. ";"))
+            assert.is_true(ran("timeout 20 " .. host .. ' < "$d/in"'))
+
+            files["/usr/bin/ace_bt_cli"], commands = "", {} -- the stock binary wins where both exist
+            Hid.startCapture()
+            assert.is_true(ran("timeout 5 /usr/bin/ace_bt_cli;"))
+            assert.is_false(ran("luajit"))
         end)
 
         describe("Kindle HID Passthrough", function()

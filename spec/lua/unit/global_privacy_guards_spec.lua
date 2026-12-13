@@ -1,14 +1,46 @@
 describe("incognito mode guards", function()
     local original_plugin
+    local original_reader_ui
 
     before_each(function()
         original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+        original_reader_ui = package.loaded["apps/reader/readerui"]
         ZenSpec.unload("modules/global/patches/incognito_mode")
+        -- Preloaded so apply patches it now, leaving no on_require hook behind.
+        ZenSpec.replace("apps/reader/readerui", { showFileManager = function() end })
     end)
 
     after_each(function()
         _G.__ZEN_UI_PLUGIN = original_plugin
+        package.loaded["apps/reader/readerui"] = original_reader_ui
     end)
+
+    -- Fakes the scheduler and the dispatch action a timeout ends through.
+    local function stub_timeout(plugin)
+        local env = { schedules = 0, ticks = {}, unscheduled = 0, saves = 0 }
+        ZenSpec.replace("readhistory", { addItem = function() end })
+        ZenSpec.replace("docsettings", { flush = function() end })
+        ZenSpec.replace("pluginloader", {
+            loadPlugins = function() return {} end,
+            getPluginInstance = function() return nil end,
+        })
+        ZenSpec.replace("ui/uimanager", {
+            scheduleIn = function(_self, delay, callback)
+                env.schedules = env.schedules + 1
+                env.delay, env.callback = delay, callback
+            end,
+            nextTick = function(_self, callback) env.ticks[#env.ticks + 1] = callback end,
+            unschedule = function() env.unscheduled = env.unscheduled + 1 end,
+        })
+        ZenSpec.replace("common/dispatch_action", {
+            setIncognitoMode = function(_plugin, enabled, opts)
+                env.expired = { enabled = enabled, timed_out = opts and opts.timed_out }
+            end,
+        })
+        plugin.saveConfig = function() env.saves = env.saves + 1 end
+        _G.__ZEN_UI_PLUGIN = plugin
+        return env
+    end
 
     it("suppresses history and sidecar writes only while enabled", function()
         local history_calls = 0
@@ -89,58 +121,83 @@ describe("incognito mode guards", function()
     end)
 
     it("persists and resumes the configured timeout", function()
-        local scheduled_callback
-        local scheduled_delay
-        local unscheduled = 0
-        local expired
-        local saves = 0
-        ZenSpec.replace("readhistory", { addItem = function() end })
-        ZenSpec.replace("docsettings", { flush = function() end })
-        ZenSpec.replace("pluginloader", {
-            loadPlugins = function() return {} end,
-            getPluginInstance = function() return nil end,
-        })
-        ZenSpec.replace("ui/uimanager", {
-            scheduleIn = function(_, delay, callback)
-                scheduled_delay = delay
-                scheduled_callback = callback
-            end,
-            unschedule = function() unscheduled = unscheduled + 1 end,
-        })
-        ZenSpec.replace("common/dispatch_action", {
-            setIncognitoMode = function(_plugin, enabled, opts)
-                expired = { enabled = enabled, timed_out = opts and opts.timed_out }
-            end,
-        })
         local plugin = {
             config = {
                 features = { incognito_mode = false },
                 incognito = { timeout_minutes = 5 },
             },
-            saveConfig = function() saves = saves + 1 end,
         }
-        _G.__ZEN_UI_PLUGIN = plugin
+        local env = stub_timeout(plugin)
 
         local Incognito = require("modules/global/patches/incognito_mode")
         Incognito.apply()
         plugin.config.features.incognito_mode = true
         Incognito.afterEnable(plugin)
-        assert.are.equal(300, scheduled_delay)
+        assert.are.equal(300, env.delay)
         assert.is_not_nil(plugin.config.incognito.timeout_at)
 
         Incognito.onSuspend()
-        assert.are.equal(1, unscheduled)
+        assert.are.equal(1, env.unscheduled)
         Incognito.onResume(plugin)
-        assert.is_true(scheduled_delay > 0 and scheduled_delay <= 300)
+        assert.is_true(env.delay > 0 and env.delay <= 300)
 
         assert.is_true(Incognito.setTimeoutMinutes(plugin, 15))
         assert.are.equal(15, plugin.config.incognito.timeout_minutes)
-        assert.are.equal(900, scheduled_delay)
-        assert.are.equal(1, saves)
+        assert.are.equal(900, env.delay)
+        assert.are.equal(1, env.saves)
 
         plugin.config.incognito.timeout_at = os.time() - 1
-        scheduled_callback()
-        assert.are.same({ enabled = false, timed_out = true }, expired)
+        env.callback()
+        assert.are.same({ enabled = false, timed_out = true }, env.expired)
+    end)
+
+    it("holds a timeout that lapses in a book until the library is shown", function()
+        local ReaderUI = package.loaded["apps/reader/readerui"]
+        local library_shown = 0
+        ReaderUI.showFileManager = function() library_shown = library_shown + 1 end
+        ReaderUI.instance = {}
+        local plugin = {
+            config = {
+                features = { incognito_mode = true },
+                incognito = { timeout_minutes = 5, timeout_at = os.time() + 60 },
+            },
+        }
+        local env = stub_timeout(plugin)
+
+        local Incognito = require("modules/global/patches/incognito_mode")
+        Incognito.apply()
+        assert.are.equal(1, env.schedules)
+
+        plugin.config.incognito.timeout_at = os.time() - 1
+        env.callback()
+        Incognito.onSuspend()
+        Incognito.onResume(plugin)
+        assert.is_nil(env.expired)
+        assert.are.equal(1, env.schedules) -- no polling while the book stays open
+        assert.is_not_nil(plugin.config.incognito.timeout_at)
+
+        ReaderUI.instance = nil
+        ReaderUI:showFileManager()
+        assert.are.equal(1, library_shown)
+        assert.is_nil(env.expired)
+        assert.are.equal(1, #env.ticks)
+        env.ticks[1]()
+        assert.are.same({ enabled = false, timed_out = true }, env.expired)
+    end)
+
+    it("holds a lapsed timeout on a cold start into a book", function()
+        local plugin = {
+            config = {
+                features = { incognito_mode = true },
+                incognito = { timeout_minutes = 5, timeout_at = os.time() - 1 },
+            },
+            ui = { document = {} },
+        }
+        local env = stub_timeout(plugin)
+
+        require("modules/global/patches/incognito_mode").apply()
+        assert.is_nil(env.expired)
+        assert.are.equal(0, env.schedules)
     end)
 end)
 

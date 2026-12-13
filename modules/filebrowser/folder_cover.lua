@@ -23,6 +23,7 @@ local count_entries
 
 local METADATA_COLLATES = {
     authors = true,
+    authors_last = true,
     keywords = true,
     series = true,
     title = true,

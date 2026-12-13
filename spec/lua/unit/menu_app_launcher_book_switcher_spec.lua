@@ -419,6 +419,7 @@ describe("app launcher book switcher page", function()
         replace("ui/widget/buttondialog", widget_class("dialog"))
         replace("modules/filebrowser/patches/library_font", {
             getFace = function(size) return { size = size } end,
+            getFontName = function() return "library" end,
             scaleValue = function(value) return value end,
         })
         replace("modules/filebrowser/patches/home/widgets/cover_common", {
@@ -492,6 +493,8 @@ describe("app launcher book switcher page", function()
         assert.are.equal(1, #dialog.buttons[1])
         assert.are.equal("\u{E855}  Remove", dialog.buttons[1][1].text)
         assert.are.equal("left", dialog.buttons[1][1].align)
+        assert.are.equal(20, dialog.buttons[1][1].font_size)
+        assert.are.equal("library", dialog.buttons[1][1].font_face)
         assert.is_nil(removed)
         dialog.buttons[1][1].callback()
         assert.are.equal(dialog, closed)

@@ -49,7 +49,7 @@ M._has_update       = false
 M._latest_ver       = nil   -- latest version string without leading "v"
 M._dl_url           = nil   -- download URL for the selected plugin asset
 M._latest_sha256    = nil   -- expected SHA-256 digest for the selected plugin asset
-M._latest_notes     = nil   -- markdown changelog body for the selected latest release
+M._update_notes     = nil   -- {version, notes} per release newer than the installed one, newest first
 M._last_error       = nil   -- last update-check error message for UI
 M._banner_loaded    = false -- true after init_banner() has run
 M._wakeup_timer     = nil   -- pending UIManager scheduled function (for unschedule)
@@ -98,6 +98,17 @@ end
 
 local function semver_eq(a, b)
     return (not semver_gt(a, b)) and (not semver_gt(b, a))
+end
+
+--- Entries newer than version `from` and no newer than `to`, in the order given.
+local function entries_between(entries, from, to)
+    local between = {}
+    for _i, entry in ipairs(entries) do
+        if semver_gt(entry.version, from) and not semver_gt(entry.version, to) then
+            between[#between + 1] = entry
+        end
+    end
+    return between
 end
 
 local function shell_result_ok(rc, how, code)
@@ -682,7 +693,7 @@ local function clear_release_details()
     M._latest_ver = nil
     M._dl_url     = nil
     M._latest_sha256 = nil
-    M._latest_notes = nil
+    M._update_notes = nil
 end
 
 local function reset_release_state()
@@ -795,7 +806,10 @@ local function do_network_check(attempts)
     M._latest_ver = selected.version
     M._dl_url     = selected.url
     M._latest_sha256 = selected.sha256
-    M._latest_notes = selected.notes
+    M._update_notes = {}
+    for _i, entry in ipairs(entries_between(channel_entries, current, selected.version)) do
+        M._update_notes[_i] = { version = entry.version, notes = entry.notes }
+    end
     M._has_update = semver_gt(selected.tag, current)
     M._last_error = nil
     logger.dbg("latest=", M._latest_ver, "has_update=", tostring(M._has_update))
@@ -843,8 +857,9 @@ local function load_bundled_changelog_entries(channel)
     return filtered
 end
 
+--- Renders the first `count` entries (default: all); also returns whether more remain.
 local function build_changelog_text(entries, count)
-    local shown = math.min(count, #entries)
+    local shown = math.min(count or #entries, #entries)
     local blocks = {}
     for _i = 1, shown do
         local entry = entries[_i]
@@ -857,19 +872,6 @@ local function build_changelog_text(entries, count)
         text = MarkdownText.PTF_HEADER .. text
     end
     return text, shown < #entries
-end
-
-local function build_single_release_scroll_text(notes, version)
-    local text = render_release_text({
-        version = type(version) == "string" and version or "",
-        notes = normalize_release_notes(notes),
-    })
-    if text == "" then
-        text = _("No changelog provided.")
-    else
-        text = MarkdownText.PTF_HEADER .. text
-    end
-    return text
 end
 
 local function call_device_bool(name)
@@ -928,11 +930,11 @@ local function network_check_async(trap_widget, setup_fn, on_done, on_cancelled,
         local started = time.now()
         local co = coroutine.running()
         if setup_fn then setup_fn(co) end
-        local completed, net_ok, has_upd, latest_ver, dl_url, latest_sha256, latest_notes, last_error =
+        local completed, net_ok, has_upd, latest_ver, dl_url, latest_sha256, update_notes, last_error =
             dismissable_or_in_process(Trapper, function()
                 local function check()
                     local ok = do_network_check(attempts)
-                    return ok, M._has_update, M._latest_ver, M._dl_url, M._latest_sha256, M._latest_notes, M._last_error
+                    return ok, M._has_update, M._latest_ver, M._dl_url, M._latest_sha256, M._update_notes, M._last_error
                 end
                 if quiet then return run_without_updater_logs(check) end
                 return check()
@@ -948,7 +950,7 @@ local function network_check_async(trap_widget, setup_fn, on_done, on_cancelled,
             M._latest_ver = latest_ver
             M._dl_url     = dl_url
             M._latest_sha256 = latest_sha256
-            M._latest_notes = latest_notes
+            M._update_notes = update_notes
         end
         -- On the subprocess path, do_network_check() mutates child state, so
         -- copy the returned status back into the parent.
@@ -1661,7 +1663,7 @@ local function refresh_release(screen, on_update)
     )
 end
 
---- Show the update found by a live check with its changelog; "Update now" installs it.
+--- Show the update found by a live check with the changelog of every release it brings; "Update now" installs it.
 local function show_update_screen(plugin)
     local UIManager = require("ui/uimanager")
     local ZenScreen = require("common/ui/zen_screen")
@@ -1672,7 +1674,7 @@ local function show_update_screen(plugin)
     local plugins_dir = plugin_root:match("^(.*)/[^/]+$") or plugin_root
 
     local ver_label   = M._latest_ver and ("v" .. M._latest_ver) or _("latest")
-    local changelog_text = build_single_release_scroll_text(M._latest_notes, M._latest_ver)
+    local changelog_text = build_changelog_text(M._update_notes or {})
 
     local screen = ZenScreen:new{
         title        = _("ZenOS"),
@@ -1798,6 +1800,14 @@ function M.build_changelog_item()
     }
 end
 
+--- Bundled changelog of every version after `from` up to `to`, as scroll text;
+--- nil unless that spans several versions.
+function M.build_skipped_changelog_text(from, to)
+    local entries = entries_between(load_bundled_changelog_entries(get_channel()), from, semver_base(to))
+    if #entries < 2 then return nil end
+    return (build_changelog_text(entries))
+end
+
 --- Returns the active update channel: "stable" (default) or "beta".
 function M.get_channel()
     return get_channel()
@@ -1832,7 +1842,7 @@ function M.set_channel(ch)
     M._latest_ver = nil
     M._dl_url     = nil
     M._latest_sha256 = nil
-    M._latest_notes = nil
+    M._update_notes = nil
     updater[UP_KEY_TIME] = 0
     save_updater_config(cfg)
 end

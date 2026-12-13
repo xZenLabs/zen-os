@@ -584,6 +584,39 @@ describe("reader interaction patches", function()
         assert.is_nil(menu._zen_page_browser_parent)
     end)
 
+    it("styles the open book's list when KOReader shows it through BookmarkBrowser", function()
+        install_bookmark_button_stub()
+        ZenSpec.replace("apps/reader/modules/readerbookmark", { onShowBookmark = function() end })
+        local BookmarkBrowser = {
+            show = function(self)
+                self.bm_list = {
+                    font_size = 20,
+                    item_table = { { mandatory_dim = true } },
+                    updateItems = function() end,
+                    title_bar = {
+                        width = 600,
+                        button_padding = 5,
+                        left_button = { callback = function() end },
+                        right_button = { width = 32, callback = function() end },
+                    },
+                }
+            end,
+        }
+        ZenSpec.replace("ui/widget/bookmarkbrowser", BookmarkBrowser)
+        apply_patch("modules/reader/patches/bookmarks")
+
+        local ui = { font = { font_face = "ReaderFont" }, document = { configurable = { font_size = 23 } } }
+        local single, library = { is_single = true, ui = ui }, { ui = ui }
+        BookmarkBrowser.show(single)
+        BookmarkBrowser.show(library)
+
+        assert.is_nil(single.bm_list.item_table[1].mandatory_dim)
+        assert.is_nil(single.bm_list.title_bar.left_button)
+        assert.are.equal("/icons/close_light.svg", single.bm_list.title_bar.right_button.file)
+        assert.is_true(library.bm_list.item_table[1].mandatory_dim)
+        assert.is_nil(library.bm_list.title_bar.menu_button)
+    end)
+
     it("focuses bookmark header actions and routes hardware arrows to the list", function()
         local focus_moves, press_calls = 0, 0
         local focus_rect

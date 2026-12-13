@@ -37,6 +37,7 @@ return {
     sort         = "\u{EBBE}",
     sort_asc     = "\u{F15D}",
     sort_desc    = "\u{F15E}",
+    sort_numeric = "\u{EBBD}",
     clear        = "\u{E23C}",
 
     -- favourites

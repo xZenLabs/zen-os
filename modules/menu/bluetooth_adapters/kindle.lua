@@ -1,11 +1,13 @@
 local Common = require("modules/menu/bluetooth_adapters/common")
 local Hid = require("modules/menu/bluetooth_adapters/kindle_hid")
 local UIManager = require("ui/uimanager")
+local lfs = require("libs/libkoreader-lfs")
 local _ = require("gettext")
 local logger = require("common/zen_logger").new("bluetooth_kindle")
 
 local M = {}
 local SERVICE = "com.lab126.btfd"
+local LEGACY_BTFD = lfs.attributes("/usr/lib/libacsbtfdlib.so", "mode") ~= nil -- before 5.19.5
 local UNSUPPORTED = "Bluetooth device management is not supported by this Kindle firmware."
 local next_scan_id = 0
 
@@ -98,9 +100,9 @@ function M.isSupported(Device)
     return Device.isKindle and Device:isKindle()
 end
 
--- Kindle HID Passthrough stops the stock stack this adapter drives.
-M.conflict = Hid.passthrough
-M.isAvailable = Hid.passthrough -- btfd may be down with it: the Bluetooth entries stay, to reach the offer
+-- Kindle HID Passthrough stops the stock stack this adapter drives, on any Kindle.
+M.conflict = Hid.passthroughInstalled
+M.isAvailable = M.conflict -- btfd may be down with it: the Bluetooth entries stay, to reach the offer
 
 -- Runs its uninstaller, then the restart that brings the stock stack back. failed: runs once
 -- the failure notice is dismissed.
@@ -127,8 +129,14 @@ function M.removeConflict(failed)
     end)
 end
 
--- Offers the removal. proceed: runs on "Not now".
+-- Offers the removal where our own HID support can stand in for it; elsewhere it keeps Bluetooth.
+-- proceed: runs on "Not now".
 function M.resolveConflict(proceed)
+    if not Hid.isSupported() then
+        return UIManager:show(require("ui/widget/infomessage"):new{
+            text = _("Kindle HID Passthrough handles Bluetooth on this Kindle while it is installed. Pair your devices and map their buttons in it."),
+        })
+    end
     UIManager:show(require("ui/widget/confirmbox"):new{
         text = _("Kindle HID Passthrough is installed and conflicts with Bluetooth in ZenOS. Uninstall it and restart the Kindle? Remotes and controllers will need pairing again."),
         ok_text = _("Uninstall and restart"),
@@ -179,7 +187,16 @@ local function power_changing()
     return type(facade) == "table" and facade.isChanging and facade.isChanging()
 end
 
-function M.onSuspend() cached_at = nil end
+-- btfd powers the radio off for a suspend. 5.19.5+ brings it back some seconds after the wake;
+-- the older one only restores its own modes, never our mode 6, so we ask for it back.
+M.radioReturnsOnWake = not LEGACY_BTFD
+M.sleepOffDeferred = true -- at powerd's readyToSuspend, not as the screensaver shows
+function M.onSuspend()
+    cached_at = nil
+    return LEGACY_BTFD and (M.readState() or 0) ~= 0
+end
+-- Wi-Fi off writes cmd wirelessEnable 0, airplane mode, which can power the radio off too.
+M.wifiOffPowersOff = true
 
 function M.readState()
     local now = os.time()
@@ -197,6 +214,74 @@ function M.readState()
     end
     cached_value, cached_source, cached_at = type(value) == "number" and value or nil, source, now
     return cached_value, source
+end
+
+local function run(command)
+    local ok, _r, code = os.execute(command)
+    return ok == true or ok == 0 or code == 0, code
+end
+
+-- 5.19's audiomgrd takes any linked device for headphones and dies on one without A2DP. 5.19.5's
+-- btfd switches the radio off whenever audiomgrd stops, and turns it on without it after a 10 s
+-- wait. Older btfd (libacsbtfdlib) refuses to, and outlives the crash.
+local AUDIO_STOPPED = "/tmp/zenos-audiomgrd-stopped" -- we stopped it; a reboot starts it again
+local audio_kept -- the radio did not come on without it: no more tries this session
+local function holds_audio()
+    return not audio_kept and Hid.audioDiesOnHid() and not LEGACY_BTFD
+end
+local function audio_stopped() return lfs.attributes(AUDIO_STOPPED, "mode") ~= nil end
+
+local function stop_audio()
+    local ok = run("stop audiomgrd >/dev/null 2>&1 && touch " .. AUDIO_STOPPED)
+    logger.info("audiomgrd stop:", tostring(ok))
+    return ok
+end
+
+-- Only the one we stopped. Also on a real exit, so the Kindle's own audio works again.
+function M.restoreAudio()
+    if not audio_stopped() then return end
+    logger.info("audiomgrd start:", tostring(run("rm " .. AUDIO_STOPPED .. " && start audiomgrd >/dev/null 2>&1")))
+end
+-- An older ZenOS stopped it on firmware that needs no stop, and a restart keeps that.
+if audio_stopped() and not holds_audio() then M.restoreAudio() end
+
+-- A HID device linked while audiomgrd runs, as after a restart with the radio on: it would die
+-- some 15 s in and take the radio with it. Off and on again stops it once, on our terms.
+function M.onHidLinked()
+    if power_changing() or audio_stopped() or not holds_audio() then return end
+    logger.info("HID link with audiomgrd running: restarting Bluetooth without it")
+    local Bluetooth = require("modules/menu/bluetooth/bluetooth")
+    Bluetooth.setEnabled(false, function(ok) if ok then Bluetooth.setEnabled(true) end end)
+end
+
+-- A HID link ended. If the radio went off with it unasked, log why: what btfd did, whether
+-- audiomgrd died on it, its last lines, and the daemons' crash output.
+local DROPOUT = [[
+grep btfd-acsv2 /var/log/messages | grep -v ipc_server_handler | tail -n 30
+grep -E 'audiomgrd.*(VBNM|[Ff]eed|Disconnected|Change output)|dump-stack|init: audiomgrd' /var/log/messages | tail -n 20
+grep 'audiomgrd\[' /var/log/messages | tail -n 40
+for f in /tmp/btmanagerd.err /tmp/btfd-acs.err /tmp/audiomgrd.err; do ls -l $f; tail -n 10 $f; done]]
+local dropout_looks
+local function log_dropout()
+    if power_changing() then return end
+    dropout_looks = dropout_looks + 1
+    if M.readState() ~= 0 then -- the radio can outlive the link by some seconds
+        if dropout_looks < 2 then UIManager:scheduleIn(10, log_dropout) end
+        return
+    end
+    local out = io.popen("{ " .. DROPOUT .. "\n} 2>&1", "r")
+    if not out then return end
+    local text = out:read("*a"):gsub("%x%x:%x%x:%x%x:%x%x:%x%x:%x%x", "<address>")
+    out:close()
+    logger.warn("Bluetooth went off during a HID link:\n" .. text)
+end
+
+function M.onHidRemoved()
+    -- btfd powers the radio off for every suspend: nothing to explain behind the sleep screen.
+    if power_changing() or not Hid.radioNeedsAudio() or require("device").screen_saver_mode then return end
+    dropout_looks = 0
+    UIManager:unschedule(log_dropout)
+    UIManager:scheduleIn(3, log_dropout)
 end
 
 -- request: { id, done, verify, logState } from bluetooth.setEnabled.
@@ -223,9 +308,9 @@ function M.setPower(enabled, request)
             return ok
         end)
         if not accepted then
-            local ok, _r, code = os.execute("lipc-set-prop " .. (numeric and "-i " or "-s ") .. SERVICE
+            local code
+            accepted, code = run("lipc-set-prop " .. (numeric and "-i " or "-s ") .. SERVICE
                 .. " " .. property .. " " .. value .. " >/dev/null 2>&1")
-            accepted = ok == true or ok == 0 or code == 0
             logger.info(property .. " command fallback:", "request=", request_id,
                 tostring(accepted), "exit=", tostring(code))
         end
@@ -234,13 +319,26 @@ function M.setPower(enabled, request)
         return accepted
     end
 
-    local function request_power()
-        local btenable = set_property("BTenable", enabled and "1:1" or "0:1")
+    -- Mode 6 is the Settings switch. Mode 1 is VoiceView's: on 5.19 it starts a wizard that holds
+    -- discovery for minutes and pairs with whatever is in range. held: audiomgrd is stopped, so
+    -- btfd waits 10 s for it first.
+    local function request_power(held)
+        local btenable = set_property("BTenable", enabled and "1:6" or "0:6")
+        -- 5.17 tracks each mode apart: a radio an older ZenOS switched on only goes off in mode 1.
+        if btenable and not enabled then set_property("BTenable", "0:1") end
         local accepted = btenable or set_property("BTflightMode", enabled and 0 or 1, true)
         log_state("immediately after power request")
         if accepted then
-            request.verify({ 0.5, 0.5, 1, 2, 4, 8, 8 }, btenable and function()
-                logger.info("BTenable state unchanged; trying BTflightMode")
+            if not enabled then M.restoreAudio() end
+            request.verify(held and { 1, 1, 13, 2, 4, 8, 8 } or { 0.5, 0.5, 1, 2, 4, 8, 8 }, held and function()
+                logger.info("BTenable state unchanged without audiomgrd; starting it")
+                audio_kept = true
+                M.restoreAudio()
+                return set_property("BTenable", "1:6")
+            -- 5.19.5+ btfd always has mode 6, and airplane mode there is cmd's to end.
+            end or btenable and not (enabled and Hid.radioNeedsAudio() and not LEGACY_BTFD) and function()
+                logger.info("BTenable state unchanged; trying mode 1 and BTflightMode")
+                if enabled then set_property("BTenable", "1:1") end -- firmware without mode 6
                 return set_property("BTflightMode", enabled and 0 or 1, true)
             end, function()
                 logger.warn("power confirmation exhausted:", "request=", request_id,
@@ -252,7 +350,14 @@ function M.setPower(enabled, request)
         end
         return accepted
     end
-    if enabled then return request_power() end
+    if enabled then
+        if not holds_audio() then return request_power() end
+        if audio_stopped() then return request_power(true) end
+        if not stop_audio() then return request_power() end
+        -- btfd answers the stop by clearing every intent: it must come before ours.
+        UIManager:scheduleIn(1, function() request_power(true) end)
+        return true
+    end
 
     local adapter = M.new()
     local devices, err = adapter.getDeviceList()

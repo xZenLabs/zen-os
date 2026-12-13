@@ -58,11 +58,13 @@ function Data.monthsBack(y, m, n)
     return math.floor(idx / 12), idx % 12 + 1
 end
 
-function Data.compute(fetch, meta, now, legacy)
+--- shift: KOReader's day start in seconds; reading before it counts for the previous day.
+function Data.compute(fetch, meta, now, legacy, shift)
     now = now or os.time()
-    local T = os.date("*t", now)
+    shift = shift or 0
+    local T = os.date("*t", now - shift)
     local S = {
-        now = now, year = T.year, month = T.month, day = T.day,
+        now = now, shift = shift, year = T.year, month = T.month, day = T.day,
         ym = ymKey(T.year, T.month),
         months = {}, days = {}, finished_by_month = {},
         books = {}, by_id = {},
@@ -201,9 +203,9 @@ function Data.compute(fetch, meta, now, legacy)
         local id, s, d = r[1], num(r[2]), num(r[3])
         if d > 0 and id then
             if s >= day_end then
-                local t = os.date("*t", s)
-                cur_day = dayKey(s)
-                day_end = os.time({ year = t.year, month = t.month, day = t.day + 1, hour = 0 })
+                local t = os.date("*t", s - shift)
+                cur_day = dayKey(s - shift)
+                day_end = os.time({ year = t.year, month = t.month, day = t.day + 1, hour = 0 }) + shift
                 day_groups = {}
             end
             local tp, page = num(r[5]), r[4]
@@ -335,7 +337,7 @@ function Data.compute(fetch, meta, now, legacy)
     -- omnibus volumes: the pages of each work, by position
     for id, info in pairs(omni_by_id) do
         local whole = S.by_id[id]
-        local pg = fetch("select total_pages, strftime('%Y-%m-%d', start_time, 'unixepoch', 'localtime'), page "
+        local pg = fetch("select total_pages, strftime('%Y-%m-%d', start_time - " .. shift .. ", 'unixepoch', 'localtime'), page "
             .. "from page_stat_data where duration > 0 and id_book = " .. tonumber(id) .. " group by 1, 2, 3")
         for _i, r in ipairs(pg) do
             local tp = num(r[1])
@@ -396,7 +398,7 @@ function Data.compute(fetch, meta, now, legacy)
                 local k = ymKey(fd.year, fd.month)
                 S.finished_by_month[k] = (S.finished_by_month[k] or 0) + 1
             elseif b and b.dur >= MIN_BOOK_SECONDS then
-                local fd = os.date("*t", b.last)
+                local fd = os.date("*t", b.last - shift)
                 local k = ymKey(fd.year, fd.month)
                 S.finished_by_month[k] = (S.finished_by_month[k] or 0) + 1
                 fin_n = fin_n + 1
@@ -521,7 +523,7 @@ function Data.compute(fetch, meta, now, legacy)
         if k < S.ym then full_sec = full_sec + mo.sec; full_pages = full_pages + mo.pages; full_n = full_n + 1 end
     end
     S.full_months = full_n
-    local today = S.days[dayKey(now)]
+    local today = S.days[dayKey(now - shift)]
     S.today_pages = today and today.pages or 0
     S.today_sec = today and today.sec or 0
     S.monthly_pages = full_n > 0 and full_pages / full_n or nil

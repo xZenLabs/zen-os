@@ -14,6 +14,7 @@ describe("Quickstart pages", function()
         "common/quickstart/font_page",
         "common/reader_font",
         "document/credocument",
+        "libs/libkoreader-lfs",
         "modules/filebrowser/patches/library_font",
         "modules/menu/reader_controls/menus",
         "modules/settings/sections/interface_settings",
@@ -437,5 +438,68 @@ describe("Quickstart pages", function()
         assert.are.same({ config }, saved_configs)
         assert.are.equal(1, navbar_refreshes)
         assert.are.equal(1, home_rebuilds)
+    end)
+
+    it("ships Search without Favorites or Continue in the navbar tabs", function()
+        local navbar = require("config/defaults").navbar
+
+        assert.is_true(navbar.show_tabs.search)
+        assert.is_false(navbar.show_tabs.favorites)
+        assert.is_false(navbar.show_tabs.continue)
+        assert.are.same({ "books", "authors", "series", "languages", "home", "search" }, navbar.tab_order)
+    end)
+
+    it("makes a books folder under the device storage root the home folder", function()
+        local made = {}
+        package.loaded["common/paths"].getHomeDir = function() return "/mnt/us" end
+        ZenSpec.replace("libs/libkoreader-lfs", {
+            attributes = function() return nil end,
+            mkdir = function(path) made[#made + 1] = path; return true end,
+        })
+
+        install_page("Home Folder", false).on_apply({ books = true })
+
+        assert.are.same({ "/mnt/us/books" }, made)
+        assert.are.equal("/mnt/us/books", G_reader_settings:readSetting("home_dir"))
+    end)
+
+    it("leaves the home folder unset when the books folder cannot be made", function()
+        ZenSpec.replace("libs/libkoreader-lfs", {
+            attributes = function() return nil end,
+            mkdir = function() return nil, "Permission denied" end,
+        })
+
+        install_page("Home Folder", false).on_apply({ books = true })
+
+        assert.is_nil(G_reader_settings:readSetting("home_dir"))
+    end)
+
+    it("writes the guide's choices to disk and redraws the pages behind it", function()
+        local saves, flushes, deferred, events = 0, 0, {}, {}
+        G_reader_settings.flush = function() flushes = flushes + 1 end
+        package.loaded["modules/settings/zen_settings_apply"].defer_until_settings_close =
+            function(key, callback) deferred[key] = callback end
+        package.loaded["ui/uimanager"].broadcastEvent = function(_self, event) events[#events + 1] = event.handler end
+        local plugin = { config = {}, saveConfig = function() saves = saves + 1 end }
+
+        require("common/quickstart/quickstart_pages").finish(plugin)
+
+        assert.are.same({ quickstart_completed = true, quickstart_menu_tour_pending = true,
+            quickstart_reader_tour_pending = true }, plugin.config._meta)
+        assert.are.same({ 1, 1, 1 }, { saves, flushes, navbar_refreshes })
+        deferred.quickstart_clock()
+        assert.are.same({ "onTimeFormatChanged" }, events)
+    end)
+
+    it("keeps the navbar tab order in step with the chosen tabs", function()
+        local page, config = install_page("Navbar Tabs", false)
+        config.navbar.tab_order = { "books", "authors", "home", "continue", "search" }
+
+        page.on_apply({ home = true, search = true, history = true, stats = true })
+
+        assert.are.same({ "books", "home", "search", "history", "stats" }, config.navbar.tab_order)
+        assert.is_true(config.navbar.show_tabs.history)
+        assert.is_false(config.navbar.show_tabs.authors)
+        assert.is_false(config.navbar.show_tabs.continue)
     end)
 end)

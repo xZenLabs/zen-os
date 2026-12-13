@@ -537,6 +537,21 @@ describe("reader top status bar refresh", function()
         assert.same({ { missing, 14 }, { "cfont", 14 }, { "cfont", 14 } }, calls)
     end)
 
+    it("loads a bundled header font saved on another device from this install", function()
+        local Font = require("ui/font")
+        local requested
+        Font.getFace = function(_self, name)
+            requested = requested or name
+            return {}
+        end
+        local bundled = "fonts/hyperreadable/Hyperreadable-SemiBold.ttf"
+        require("common/reader_status_bar").getHeaderFace({
+            font_face = "/mnt/onboard/.adds/koreader/plugins/zenos.koplugin/" .. bundled,
+            font_size = 15,
+        })
+        assert.are.equal(require("common/library_font_path").resolve(bundled), requested)
+    end)
+
     local function make_typeset(view_mode)
         local document = {}
         local typeset = setmetatable({
@@ -968,6 +983,24 @@ describe("reader top status bar refresh", function()
         footer.mode = 2
         ReaderFooter.applyFooterMode(footer)
         assert.are.equal(1, #dirty_calls)
+    end)
+
+    it("refreshes the header on the first toggle after opening with both bars hidden", function()
+        for _i, all_at_once in ipairs({ true, false }) do
+            local view = make_view()
+            view.dialog = view.ui
+            local footer = { view = view, mode = 0, mode_list = { off = 0 }, settings = {} }
+            -- Stock init applies the mode before view.footer is set, or not at all with all_at_once.
+            if not all_at_once then ReaderFooter.applyFooterMode(footer) end
+            view.footer = footer
+            ReaderView.paintTo(view, require("device").screen.bb, 0, 0)
+            assert.are.equal(0, #dirty_calls)
+
+            footer.mode = 1
+            ReaderFooter.applyFooterMode(footer)
+            assert.are.equal(1, #dirty_calls)
+            assert.same({ x = 0, y = 0, w = 600, h = 20 }, dirty_calls[1].region)
+        end
     end)
 
     it("refreshes autonomously without exposing a setting", function()

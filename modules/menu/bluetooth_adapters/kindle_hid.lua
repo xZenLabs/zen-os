@@ -5,6 +5,7 @@ local logger = require("common/zen_logger").new("bluetooth_kindle_hid")
 
 local M = {}
 local CLI = "/usr/bin/ace_bt_cli"
+local ACE = "/usr/lib/libace_bt.so" -- what it drives; 5.19 firmware ships this without the CLI
 local SNOOP = "/mnt/us/bt_snoop_log" -- BtSnoopFileName in bt_stack.conf
 local BT_CONFIG = "/var/local/zbluetooth/bt_config.conf"
 local DMCC = "/usr/bin/dmcc.sh"
@@ -56,10 +57,16 @@ local function run(command)
     return ok == true or ok == 0 or code == 0
 end
 
+-- The stock CLI, or our stand-in under KOReader's luajit where the firmware dropped it.
+local function cli_command()
+    if exists(CLI) or not exists(ACE) then return CLI end
+    return './luajit "' .. require("common/plugin_root") .. '/modules/menu/bluetooth_adapters/kindle_ace_cli.lua"'
+end
+
 -- ace_bt_cli spins on stdin EOF: always send exit, bound it with timeout.
 -- Wait for the pipeline and cleanup before another capture can use HCI or SNOOP.
 local function cli(command, after)
-    os.execute("( ( echo " .. command .. "; sleep 1; echo exit ) | timeout 5 " .. CLI
+    os.execute("( ( echo " .. command .. "; sleep 1; echo exit ) | timeout 5 " .. cli_command()
         .. "; " .. (after or ":") .. " ) >/dev/null 2>&1")
 end
 
@@ -113,8 +120,18 @@ end
 
 -- ACE stack + uhid only: the system changes white-screen older (BSA) Kindles.
 function M.isSupported()
-    return exists(CLI) and exists("/dev/uhid")
+    return (exists(CLI) or exists(ACE)) and exists("/dev/uhid")
 end
+
+local function firmware() -- 519 for 5.19.x
+    local major, minor = (read("/etc/prettyversion.txt") or ""):match("Kindle (%d+)%.(%d+)")
+    return major and tonumber(major) * 100 + tonumber(minor) or 0
+end
+
+-- From 5.19 on, btfd's radio depends on audiomgrd (see holds_audio in kindle.lua).
+function M.radioNeedsAudio() return firmware() >= 519 end
+-- 5.19's audiomgrd dies on a HID link; 5.20's rewrite (audiomgrdv2) outlives it.
+function M.audioDiesOnHid() return firmware() == 519 end
 
 function M.isSetUp()
     local stale, dmcc, markers = pending()
@@ -283,18 +300,24 @@ end
 -- Scans only once the beacon client is registered: an unregistered request is
 -- queued under a dead session and then scans until btmanagerd restarts.
 -- A CLI that exits early breaks the pipe; ash skips the EXIT trap unless PIPE is trapped too.
+-- The stock discovery is stopped last: 5.19's btfd ignores its own cancel, runs on resolving
+-- names, and refuses the next scan's inquiry meanwhile. Stopping an idle one stalls the CLI 5 s;
+-- the stock CLI drops an exit sent in the same write, then spins on the closed pipe.
 local LE_SCAN = [[
 d=$(mktemp -d) || exit 1
 trap "rm -rf \"$d\"" EXIT; trap exit PIPE
 mkfifo "$d/in" || exit 1
-timeout 16 ]] .. CLI .. [[ < "$d/in" > "$d/out" 2>&1 &
+timeout 20 %s < "$d/in" > "$d/out" 2>&1 &
 exec 3> "$d/in"
 echo "ble regble" >&3; sleep 1
 echo "ble registerbeacon" >&3; sleep 2
 if grep -q "Beacon Client Registered Success" "$d/out"; then
     echo "ble startdefbeaconscan" >&3; sleep 8
     echo "ble stopbeaconscan" >&3; sleep 1
+else
+    sleep 9
 fi
+echo "classic stopscan" >&3; sleep 1
 echo exit >&3; exec 3>&-
 wait
 ]]
@@ -304,7 +327,7 @@ wait
 function M.startCapture()
     os.remove(SNOOP)
     cli("enableHCI")
-    os.execute("sh -c '" .. LE_SCAN .. "' >/dev/null 2>&1 &")
+    os.execute("sh -c '" .. LE_SCAN:format(cli_command()) .. "' >/dev/null 2>&1 &")
 end
 
 function M.finishCapture()

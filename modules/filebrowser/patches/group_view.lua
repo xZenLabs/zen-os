@@ -3,6 +3,7 @@ local author_sort = require("common/author_sort")
 local book_status = require("common/book_status")
 local HistoryIndex = require("common/history_index")
 local icons = require("common/inline_icon_map")
+local apply_button_group_font = require("common/ui/library_button_font")
 local submenu_arrow = icons.arrow_right
 local LanguageName = require("common/language_name")
 local MetadataIndexer = require("common/metadata_indexer")
@@ -222,13 +223,14 @@ end
 local function get_group_collate(tab_id)
     local cfg = load_zen_config()
     local group_collate = cfg and cfg.group_view and cfg.group_view.group_collate
-    return group_collate and group_collate[tab_id] == "title_natural"
-        and "title_natural" or "title"
+    local stored = group_collate and group_collate[tab_id]
+    if stored == "title_natural" or stored == "count" then return stored end
+    return "title"
 end
 
 local function set_group_collate(tab_id, collate)
     if tab_id ~= "series" and tab_id ~= "languages" and tab_id ~= "tags" then return end
-    if collate ~= "title" and collate ~= "title_natural" then return end
+    if collate ~= "title" and collate ~= "title_natural" and collate ~= "count" then return end
     local cfg = load_zen_config()
     if type(cfg) ~= "table" then return end
     if type(cfg.group_view) ~= "table" then cfg.group_view = {} end
@@ -468,14 +470,26 @@ local function build_group_item_table(groups, data_type)
     if #items > 1 then
         if data_type == "authors" then
             local collate = get_authors_collate()
-            local compare = author_sort.comparator(collate)
-            table.sort(items, function(a, b)
-                return compare(a._zen_author, b._zen_author)
-            end)
+            if collate == "count" then
+                local compare = author_sort.comparator("authors")
+                table.sort(items, function(a, b)
+                    return author_sort.countLess(#a._zen_files, #b._zen_files,
+                        function() return compare(a._zen_author, b._zen_author) end)
+                end)
+            else
+                local compare = author_sort.comparator(collate)
+                table.sort(items, function(a, b)
+                    return compare(a._zen_author, b._zen_author)
+                end)
+            end
         elseif data_type == "series" or data_type == "languages" or data_type == "tags" then
-            local natural = get_group_collate(data_type) == "title_natural"
-            local compare = title_sort.comparator(natural)
+            local collate = get_group_collate(data_type)
+            local compare = title_sort.comparator(collate == "title_natural")
             table.sort(items, function(a, b)
+                if collate == "count" then
+                    return author_sort.countLess(#a._zen_files, #b._zen_files,
+                        function() return compare(a.text, b.text) end)
+                end
                 return compare(a.text, b.text)
             end)
         end
@@ -612,11 +626,11 @@ local function showDisplayModeDialog(menu, tab_id, group_name)
     view_dialog = ButtonDialog:new{
         title       = _("Display mode"),
         title_align = "center",
-        buttons     = {
+        buttons     = apply_button_group_font({
             viewBtn(_("Mosaic"),          icons.view_mosaic, "mosaic_image"),
             viewBtn(_("List (detailed)"), icons.view_list, "list_image_meta"),
             viewBtn(_("List (basic)"),    icons.view_basic, "list_image_filename"),
-        },
+        }),
     }
     UIManager:show(view_dialog)
 end
@@ -668,7 +682,7 @@ local function showGroupSortDialog(tab_id, menu)
         sort_dialog = ButtonDialog:new{
             title = title,
             title_align = "center",
-            buttons = buttons,
+            buttons = apply_button_group_font(buttons),
         }
         UIManager:show(sort_dialog)
         return
@@ -681,6 +695,7 @@ local function showGroupSortDialog(tab_id, menu)
     local options = {
         { key = "title", text = icons.font .. "  " .. _("Title") },
         { key = "title_natural", text = icons.title .. "  " .. _("Title natural") },
+        { key = "count", text = icons.sort_numeric .. "  " .. _("Book count") },
     }
     for _i, option in ipairs(options) do
         local active = current == option.key
@@ -713,7 +728,7 @@ local function showGroupSortDialog(tab_id, menu)
     sort_dialog = ButtonDialog:new{
         title = title,
         title_align = "center",
-        buttons = buttons,
+        buttons = apply_button_group_font(buttons),
     }
     UIManager:show(sort_dialog)
 end
@@ -978,7 +993,7 @@ local function showDetailSortDialog(group_name, tab_id, menu, files, reload_file
             order_dialog = ButtonDialog:new{
                 title       = _("Sort order"),
                 title_align = "center",
-                buttons     = order_buttons,
+                buttons     = apply_button_group_font(order_buttons),
             }
             UIManager:show(order_dialog)
         end,
@@ -987,7 +1002,7 @@ local function showDetailSortDialog(group_name, tab_id, menu, files, reload_file
     sort_dialog = ButtonDialog:new{
         title       = _("Sort books by"),
         title_align = "center",
-        buttons     = sort_buttons,
+        buttons     = apply_button_group_font(sort_buttons),
     }
     UIManager:show(sort_dialog)
 end

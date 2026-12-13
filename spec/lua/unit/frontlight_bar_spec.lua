@@ -189,6 +189,29 @@ describe("frontlight bar", function()
         assert.is_nil(timers[bar.close])
     end)
 
+    it("stays open through the events around a repeated light gesture", function()
+        local bar = show_bar()
+        for _i = 1, 2 do
+            for _k, kind in ipairs({ "touch", "pan", "pan" }) do
+                bar:handleEvent(gesture(kind, 20, 400))
+                assert.are.equal(0, #ticks)
+            end
+            bar:handleEvent(gesture("swipe", 20, 400, "north"))
+            DeviceListener:onShowIntensity()
+            run_ticks()
+        end
+        for _i, kind in ipairs({ "touch", "hold_pan", "hold_release", "pan_release", "two_finger_pan" }) do
+            bar:handleEvent(gesture(kind, 300, 500))
+        end
+        run_ticks()
+        assert.same({}, closed)
+        assert.are.equal(1, #shown)
+
+        bar:handleEvent(gesture("swipe", 300, 500, "west"))
+        run_ticks()
+        assert.same({ bar }, closed)
+    end)
+
     it("writes silently while dragging and broadcasts once on release", function()
         local bar = show_bar()
         bar:handleEvent(gesture("pan", 161, 40, "east"))

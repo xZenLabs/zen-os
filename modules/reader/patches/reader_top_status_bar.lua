@@ -58,8 +58,7 @@ local function apply_reader_top_status_bar()
     end
 
     -- Bottom bar toggled off (tap/gesture) while it has something to show.
-    local function footer_toggled_off(view)
-        local footer = view.footer
+    local function footer_toggled_off(footer)
         if not (footer and footer.mode_list) or footer.mode ~= footer.mode_list.off then return false end
         if footer.has_no_mode and footer.settings.disable_progress_bar then return false end
         if ReaderStatusBar.getTapHide(zen_plugin) == "bottom" then return false end
@@ -68,7 +67,7 @@ local function apply_reader_top_status_bar()
     end
 
     local function should_show(view)
-        if not is_enabled() or not view or footer_toggled_off(view)
+        if not is_enabled() or not view or footer_toggled_off(view.footer)
                 or ReaderStatusBar.isTopBarTapHidden(zen_plugin, view.footer) then return false end
         if view.render_mode ~= nil then
             local cfg = zen_plugin and zen_plugin.config and zen_plugin.config.reader_top_status_bar
@@ -452,10 +451,12 @@ local function apply_reader_top_status_bar()
         end
     end
 
+    local header_bold = false -- cfg.bold of the header being built
+
     local function textWidget(text, face, fgcolor, max_width)
         return ColorTextWidget:new{
-            text = text, face = face, fgcolor = fgcolor, invert_night_mode = false, padding = 0,
-            max_width = max_width,
+            text = text, face = face, bold = header_bold, fgcolor = fgcolor, invert_night_mode = false,
+            padding = 0, max_width = max_width,
         }
     end
 
@@ -473,7 +474,7 @@ local function apply_reader_top_status_bar()
                 widgets[#widgets + 1] = iconWidget(entry.file, entry.size, fgcolor)
             elseif entry.color and entry.icon ~= "" then
                 widgets[#widgets + 1] = ColorTextWidget:new{
-                    text = entry.icon, face = face, fgcolor = entry.color, padding = 0,
+                    text = entry.icon, face = face, bold = header_bold, fgcolor = entry.color, padding = 0,
                 }
                 if entry.label and entry.label ~= "" then
                     widgets[#widgets + 1] = textWidget(entry.label, face, fgcolor)
@@ -702,6 +703,7 @@ local function apply_reader_top_status_bar()
         local screen_width = Screen:getWidth()
         local cfg = zen_plugin and zen_plugin.config and zen_plugin.config.reader_top_status_bar
         local face = ReaderStatusBar.getHeaderFace(cfg)
+        header_bold = type(cfg) == "table" and cfg.bold == true
         local fgcolor = header_text_color()
 
         local top_pad = Size.padding.small
@@ -748,7 +750,7 @@ local function apply_reader_top_status_bar()
         local right_texts = collectItemTexts(right_order, doc_ctx)
         local values = {}
         local sig = { screen_width, left_pad, right_pad, top_pad, tostring(align_margins), tostring(face),
-            colorKey(fgcolor), tostring(Screen.night_mode), left_sep, center_sep, right_sep }
+            tostring(header_bold), colorKey(fgcolor), tostring(Screen.night_mode), left_sep, center_sep, right_sep }
         for _i, slot in ipairs(SLOTS) do
             for _j, key in ipairs(orders[slot]) do
                 if TRACKED_SET[key] then values[key] = false end
@@ -1225,7 +1227,7 @@ local function apply_reader_top_status_bar()
             -- Callers set self.mode before calling, so compare with the last applied state.
             local view = self.view
             local was_off = self._zen_top_bar_footer_off
-            self._zen_top_bar_footer_off = view and footer_toggled_off(view)
+            self._zen_top_bar_footer_off = view and footer_toggled_off(self) -- view.footer is unset during init
             -- Callers only refresh the footer rect; refresh the header with it.
             if was_off ~= nil and is_enabled() and self._zen_top_bar_footer_off ~= was_off then
                 local h = getReservedHeaderHeight()
@@ -1257,6 +1259,10 @@ local function apply_reader_top_status_bar()
     ReaderView.paintTo = function(self, bb, x, y)
         _ReaderView_paintTo_orig(self, bb, x, y)
         if bb ~= Screen.bb then return end -- offscreen renders, e.g. page-browser thumbnails
+        local footer = self.footer
+        if footer and footer._zen_top_bar_footer_off == nil then -- all_at_once init skips applyFooterMode
+            footer._zen_top_bar_footer_off = footer_toggled_off(footer)
+        end
         local cfg2 = zen_plugin and zen_plugin.config and zen_plugin.config.reader_top_status_bar
         if not should_show(self) then
             if _autoRefresh then

@@ -201,7 +201,9 @@ local function apply_cover_preload()
         if home_covers_filemanager(menu) then return "hidden_under_home" end
     end
 
-    local METADATA_COLLATES = { title = true, authors = true, series = true, keywords = true }
+    local METADATA_COLLATES = {
+        title = true, authors = true, authors_last = true, series = true, keywords = true,
+    }
 
     -- Polling may re-cache pre-extraction metadata while the child is running.
     local function reconcile_completed_extraction()

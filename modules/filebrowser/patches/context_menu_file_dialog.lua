@@ -1690,10 +1690,13 @@ return function(ctx, self_fc, item)
             { key = "title", text = icons.font .. "  " .. _("Title") },
             { key = "title_natural", text = icons.title .. "  " .. _("Title natural") },
             { key = "strcoll", text = icons.filename .. "  " .. _("Filename") },
-            { key = "authors", text = icons.authors .. "  " .. _("Authors") },
+            { key = "authors", text = icons.authors .. "  " .. _("Authors") .. ": " .. _("First name") },
+            { key = "authors_last", text = icons.authors .. "  " .. _("Authors") .. ": " .. _("Last name") },
             { key = "series", text = icons.series .. "  " .. _("Series") },
             { key = "access", text = icons.history .. "  " .. _("Recently read") },
             { key = "date_added", text = icons.calendar .. "  " .. _("Date added") },
+            -- KOReader's percent_natural: in progress (highest first), on hold, unopened, finished.
+            { key = "percent_natural", text = icons.reading .. "  " .. _("Progress") },
         }
 
         if is_primary_home then

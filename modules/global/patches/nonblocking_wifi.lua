@@ -381,9 +381,16 @@ local function apply_nonblocking_wifi()
     NetworkMgr._abortWifiConnection = function(self, after)
         after = after or connection_failure
         cancel()
+        -- No disconnect events here, yet Kindle Wi-Fi off still takes Bluetooth down.
+        local Bluetooth = require("modules/menu/bluetooth/bluetooth")
+        Bluetooth.onNetworkDisconnecting()
+        local function done(...)
+            Bluetooth.onNetworkDisconnected()
+            if after then return after(...) end
+        end
         return background(self, "turnOffWifi", function()
             return abortWifiConnection(self)
-        end, false, after, after)
+        end, false, done, done)
     end
     local connectivityCheck = NetworkMgr.connectivityCheck
     NetworkMgr.connectivityCheck = function(self, iter, ...)

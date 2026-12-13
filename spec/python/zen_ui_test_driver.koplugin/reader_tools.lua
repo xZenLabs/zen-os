@@ -83,9 +83,11 @@ end
 
 local function bookmark_menu()
     local ui = reader()
-    local bookmark = ui and ui.bookmark
-    local container = bookmark and bookmark.bookmark_menu
-    return container and container[1], container
+    local container = ui and ui.bookmark and ui.bookmark.bookmark_menu
+    if container then return container[1], container end
+    -- KOReader 2026.12+ shows BookmarkBrowser.bm_list directly; only a styled list counts.
+    local menu = find_widget(function(widget) return widget._zen_bm_patched end)
+    return menu, menu
 end
 
 local function open_launcher_page(page)
@@ -1558,6 +1560,7 @@ function M.reference_action(params)
         local plugin = require("pluginloader"):getPluginInstance("zenos")
         return { ok = true, references = { footer_visible = ui.view.footer_visible, has_no_mode = footer.has_no_mode,
             mode_name = footer.mode_index[footer.mode],
+            header_painted = ui.view._zen_header_dimen ~= nil,
             bar = footer.progress_bar.dimen and { x = footer.progress_bar.dimen.x, w = footer.progress_bar.dimen.w },
             pin = footer._zen_pin_dimen and { x = footer._zen_pin_dimen.x, w = footer._zen_pin_dimen.w },
             margins = { require("common/reader_status_bar").getHorizontalMargins(ui.document, 0, plugin) },

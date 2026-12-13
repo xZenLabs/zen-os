@@ -15,7 +15,7 @@ function M.getHeaderFace(cfg)
     local face = faces[key]
     if face == nil then
         if face_count >= 16 then faces, face_count = {}, 0 end
-        face = Font:getFace(font_name, font_size) or false
+        face = Font:getFace(require("common/library_font_path").localize(font_name), font_size) or false
         faces[key], face_count = face, face_count + 1
     end
     return face or Font:getFace("cfont", font_size)

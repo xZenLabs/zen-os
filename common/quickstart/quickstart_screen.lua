@@ -754,6 +754,7 @@ function QuickstartScreen:_onTap(ges)
         for i = 1, self._total do
             local dx = L.dot_start_x + (i - 1) * (L.dot_r * 2 + L.dot_gap)
             if p.x >= dx and p.x < dx + L.dot_r * 2 then
+                if i > self._page_idx then self:_applyCurrentPage() end
                 self:setPage(i)
                 return true
             end

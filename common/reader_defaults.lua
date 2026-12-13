@@ -255,6 +255,7 @@ function M.apply(settings, config)
     if use_bundled_fonts then
         config.reader_top_status_bar.font_face = LibraryFontPath.resolve(STATUS_FONT)
     end
+    config.reader_top_status_bar.bold = preset.footer.text_font_bold -- match the bottom bar
     config.reader_top_status_bar.left_order = {}
     config.reader_top_status_bar.center_order = { "time" }
     config.reader_top_status_bar.right_order = { "pin" }

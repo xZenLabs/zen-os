@@ -586,6 +586,36 @@ describe("app launcher settings", function()
         assert.are.equal(0, saves)
     end)
 
+    it("keeps the default reader label automatic unless it is renamed", function()
+        local dialog
+        ZenSpec.replace("ui/widget/inputdialog", { new = function(_self, opts)
+            opts.getInputText = function() return opts.input end
+            opts.onShowKeyboard = function() end
+            dialog = opts
+            return opts
+        end })
+        package.loaded["ui/uimanager"].show = function() end
+        package.loaded["ui/uimanager"].close = function() end
+        local Buttons = require("modules/menu/reader_controls/buttons")
+        local config = { features = {} }
+        require("modules/settings/sections/reader_controls_settings").build{
+            config = config, save_and_apply = function() end,
+        }.sub_item_table[1].callback()
+        local row = shown_options.item_table[2]
+        local item = row.sub_item_table_func()[1]
+        local function set(text)
+            item.callback()
+            dialog.input = text or dialog.input
+            dialog.buttons[1][2].callback()
+            -- Pretend the label was saved under another language.
+            row.orig_entry.label = "saved " .. row.orig_entry.label
+            return Buttons.ensure(config).entries[2].label
+        end
+        assert.are.equal("Font", set())
+        assert.are.equal("saved Type", set("Type"))
+        assert.are.equal("Font", set("Font"))
+    end)
+
     it("still deletes user-added reader buttons after confirmation", function()
         ZenSpec.replace("modules/menu/app_launcher/store", {})
         ZenSpec.unload("modules/menu/app_launcher/model")

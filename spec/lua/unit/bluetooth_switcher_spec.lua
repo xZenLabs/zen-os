@@ -174,6 +174,7 @@ describe("Bluetooth switcher", function()
         local listed = {}
         for _i, row in ipairs(menu.item_table) do listed[#listed + 1] = row.text end
         assert.are.same({ bonded, remote, "Headphones" }, listed)
+        assert.are.equal("Available · HID", menu.item_table[2]._zen_settings_breadcrumb) -- no transport claimed
         assert.are.same({
             "scan result listed= 3 unnamed hidden= 1",
             "unnamed device address= " .. stranger .. " type= BTLE rssi= -70 properties= AddressType=random RSSI=-70",
@@ -234,6 +235,39 @@ describe("Bluetooth switcher", function()
         menu:onMenuHold(menu.item_table[1])
         shown[#shown].buttons[2][1].callback()
         assert.are.equal("Updating…", menu.item_table[1]._zen_settings_breadcrumb)
+    end)
+
+    it("shows the passkey a device wants typed until its pairing ends", function()
+        local pending, closed_widgets = nil, {}
+        package.loaded["ui/uimanager"].close = function(_self, widget) closed_widgets[#closed_widgets + 1] = widget end
+        adapter.pair = function(_device, done) pending = done end
+        require("modules/menu/bluetooth_switcher").open()
+        menu.item_table[3].callback()
+        adapter.onPasskey("123456")
+        local notice = shown[#shown]
+        assert.are.equal("Type 123456 on the device, then press Enter.", notice.text)
+        adapter.onPasskey("654321") -- a second attempt's code replaces the first
+        assert.are.same({ notice }, closed_widgets)
+        pending(false, "Bluetooth connect failed.")
+        assert.are.equal(shown[#shown], closed_widgets[2])
+    end)
+
+    it("keeps the name of a device whose stack stops giving it once paired", function()
+        require("modules/menu/bluetooth_switcher").open()
+        adapter.scan_done(true)
+        local row = menu.item_table[3]
+        assert.are.equal("Headphones", row.text)
+        local list = adapter.getDeviceList
+        adapter.getDeviceList = function(...)
+            local devices = list(...)
+            for _i, device in ipairs(devices) do
+                if device.address == row.device.address then device.name = device.address end
+            end
+            return devices
+        end
+        menu:onMenuSelect(row, { x = 0.95 }) -- pairs, connects, and reads the list again
+        assert.are.equal("Headphones", menu.item_table[1].text)
+        assert.are.equal("Headphones", menu.item_table[1].device.name) -- what button mapping is titled with
     end)
 
     it("shows a failed connection beneath its device without replacing the list", function()

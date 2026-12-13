@@ -64,11 +64,11 @@ local function title_back_range(title_bar)
 end
 
 -- Tap target spans header top to divider so near-misses don't fall through to the top menu.
-local function title_back_hitbox(title_bar)
-    local range = title_back_range(title_bar)
+function ZenSettingsTitleBar:backHitbox()
+    local range = title_back_range(self)
     if not range then return end
     local pad = TitleStyle.VERTICAL_PADDING
-    local header = title_bar.dimen
+    local header = self.dimen
     local top = header and header.y and math.min(header.y, range.y - pad) or range.y - pad
     return Geom:new{ x = range.x, y = top, w = range.w, h = range.y + range.h + pad - top }
 end
@@ -383,13 +383,13 @@ function ZenSettingsTitleBar:init()
     self.ges_events.TapBackTitle = {
         GestureRange:new{
             ges = "tap",
-            range = function() return title_back_hitbox(self) end,
+            range = function() return self:backHitbox() end,
         },
     }
     self.ges_events.HoldBackTitle = {
         GestureRange:new{
             ges = "hold",
-            range = function() return title_back_hitbox(self) end,
+            range = function() return self:backHitbox() end,
         },
     }
 

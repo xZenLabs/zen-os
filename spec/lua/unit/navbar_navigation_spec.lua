@@ -2599,6 +2599,180 @@ describe("file browser navbar navigation", function()
         assert.are.equal(2, page_refreshes)
     end)
 
+    describe("with no visible tabs", function()
+        local function set_tabs(enabled)
+            local navbar_config = _G.__ZEN_UI_PLUGIN.config.navbar
+            for id in pairs(navbar_config.show_tabs) do navbar_config.show_tabs[id] = false end
+            for _i, id in ipairs(enabled) do navbar_config.show_tabs[id] = true end
+        end
+
+        local function open_stats(fm)
+            local stats_page = {
+                name = "stats",
+                dimen = { w = 800, h = 600 },
+                inner_dimen = { w = 800, h = 600 },
+                border_size = 0,
+                close_callback = function() calls[#calls + 1] = "stats_closed" end,
+                updateItems = function() end,
+                { dimen = { w = 800, h = 580 } },
+            }
+            ZenSpec.replace("modules/filebrowser/patches/stats_page", {
+                create = function() return stats_page, true end,
+            })
+            assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("stats"))
+            UIManager._window_stack = { { widget = fm }, { widget = stats_page } }
+            return stats_page
+        end
+
+        it("removes the navbar from a standalone view and restores it when a tab returns", function()
+            local fm = make_instance()
+            fm[1] = { fm.file_chooser }
+            set_tabs({ "authors", "stats" })
+            _G.__ZEN_UI_PLUGIN.config.navbar.tab_order = { "authors", "stats" }
+            local stats_page = open_stats(fm)
+            assert.is_not_nil(stats_page[1][1][2])
+            assert.is_true(stats_page.height < 600)
+
+            set_tabs({})
+            _G.__ZEN_UI_REINJECT_NAVBARS()
+
+            assert.is_nil(stats_page[1][1][2])
+            assert.are.equal(0, stats_page._zen_navbar_height)
+            assert.are.equal(0, _G.__ZEN_UI_NAVBAR_HEIGHT)
+            assert.are.equal(600, stats_page.height)
+
+            set_tabs({ "authors", "stats" })
+            _G.__ZEN_UI_REINJECT_NAVBARS()
+
+            assert.is_not_nil(stats_page[1][1][2])
+            assert.is_true(stats_page._zen_navbar_height > 0)
+            assert.is_true(stats_page.height < 600)
+        end)
+
+        it("reopens a group view full height when the last tab is hidden", function()
+            local fm = make_instance()
+            fm[1] = { fm.file_chooser }
+            set_tabs({ "authors", "books" })
+            _G.__ZEN_UI_PLUGIN.config.navbar.tab_order = { "authors", "books" }
+            local authors_menu = {
+                name = "authors",
+                dimen = { w = 800, h = 600 },
+                inner_dimen = { w = 800, h = 600 },
+                border_size = 0,
+                close_callback = function()
+                    calls[#calls + 1] = "authors_closed"
+                    table.remove(UIManager._window_stack)
+                end,
+                updateItems = function() end,
+                { dimen = { w = 800, h = 580 } },
+            }
+            shared.group_view.showAuthorsView = function(inject)
+                calls[#calls + 1] = "authors"
+                inject(authors_menu, "authors")
+            end
+            assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("authors"))
+            UIManager._window_stack = { { widget = fm }, { widget = authors_menu } }
+            calls = {}
+
+            set_tabs({})
+            _G.__ZEN_UI_REINJECT_NAVBARS()
+
+            assert.are.same({ "authors_closed", "authors" }, calls)
+            assert.are.equal(0, _G.__ZEN_UI_NAVBAR_HEIGHT)
+        end)
+
+        it("refreshes the parent view a reopened detail view exposes", function()
+            local fm = make_instance()
+            fm[1] = { fm.file_chooser }
+            set_tabs({ "authors", "books" })
+            _G.__ZEN_UI_PLUGIN.config.navbar.tab_order = { "authors", "books" }
+            local function make_view(name)
+                local view = {
+                    name = name,
+                    dimen = { w = 800, h = 600 },
+                    inner_dimen = { w = 800, h = 600 },
+                    border_size = 0,
+                    updateItems = function() end,
+                    { dimen = { w = 800, h = 580 } },
+                }
+                view.close_callback = function()
+                    calls[#calls + 1] = name .. "_closed"
+                    for i = #UIManager._window_stack, 1, -1 do
+                        if UIManager._window_stack[i].widget == view then table.remove(UIManager._window_stack, i) end
+                    end
+                end
+                return view
+            end
+            local parent, detail = make_view("authors"), make_view("authors_detail")
+            local inject
+            shared.group_view.showAuthorsView = function(fn)
+                inject = fn
+                calls[#calls + 1] = "authors"
+                fn(parent, "authors")
+            end
+            assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("authors"))
+            inject(detail, "authors")
+            UIManager._window_stack = { { widget = fm }, { widget = parent }, { widget = detail } }
+            assert.is_true(parent._zen_navbar_height > 0)
+            calls = {}
+
+            set_tabs({})
+            _G.__ZEN_UI_REINJECT_NAVBARS()
+
+            assert.are.same({ "authors_detail_closed", "authors_closed", "authors" }, calls)
+            assert.are.equal(0, _G.__ZEN_UI_NAVBAR_HEIGHT)
+        end)
+
+        it("reopens Home full height when the last tab is hidden", function()
+            local fm = make_instance()
+            fm[1] = { fm.file_chooser }
+            set_tabs({ "home", "books" })
+            _G.__ZEN_UI_PLUGIN.config.navbar.tab_order = { "home", "books" }
+            local home_menu
+            home_show_callback = function(inject)
+                home_menu = {
+                    name = "home",
+                    dimen = { w = 800, h = 600 },
+                    inner_dimen = { w = 800, h = 600 },
+                    { dimen = { w = 800, h = 560 }, resetLayout = function() end },
+                }
+                inject(home_menu, "home")
+            end
+            assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+            UIManager._window_stack = { { widget = fm }, { widget = home_menu } }
+            calls = {}
+
+            set_tabs({})
+            _G.__ZEN_UI_REINJECT_NAVBARS()
+
+            assert.are.same({ "home" }, calls)
+            assert.are.equal(0, _G.__ZEN_UI_NAVBAR_HEIGHT)
+            assert.are.equal(0, home_menu._zen_navbar_height)
+        end)
+
+        it("gives a view opened without tabs a standalone navbar once a tab is enabled", function()
+            local fm = make_instance()
+            fm[1] = { fm.file_chooser }
+            set_tabs({})
+            _G.__ZEN_UI_PLUGIN.config.navbar.tab_order = { "authors", "books" }
+            local stats_page = open_stats(fm)
+
+            assert.is_nil(stats_page[1][1][2])
+            assert.are.equal(0, stats_page._zen_navbar_height)
+            assert.are.equal(0, _G.__ZEN_UI_NAVBAR_HEIGHT)
+            assert.is_function(stats_page._zen_reinject_navbar)
+
+            set_tabs({ "authors", "books" })
+            _G.__ZEN_UI_REINJECT_NAVBARS()
+            local navbar = stats_page[1][1][2]
+            assert.is_not_nil(navbar)
+            calls = {}
+
+            assert.is_true(navbar:onTapNavBar(nil, { pos = { x = 100, y = 1 } }))
+            assert.are.same({ "stats_closed", "authors" }, calls)
+        end)
+    end)
+
     it("keeps navigation working when optional library providers fail", function()
         _G.__ZEN_UI_RAKUYOMI = { openLibraryView = function() error("manga plugin did not load") end }
         ZenSpec.replace("modules/filebrowser/patches/kindle_virtual_library", { isAvailable = function()

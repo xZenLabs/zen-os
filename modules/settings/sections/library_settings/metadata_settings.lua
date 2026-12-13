@@ -201,6 +201,17 @@ function M.build(ctx)
                     save(touchmenu_instance)
                 end,
             },
+            {
+                text = _("Read ComicInfo.xml from CBZ files"),
+                help_text = _("Turn off if another plugin, such as Komga, manages your comics' metadata."),
+                checked_func = function() return metadata.comic_info ~= false end,
+                callback = function(touchmenu_instance)
+                    metadata.comic_info = metadata.comic_info == false
+                    save(touchmenu_instance)
+                    require("common/comic_info").resetCache()
+                    require("modules/settings/zen_settings_apply").prompt_restart()
+                end,
+            },
         },
     }
     return IconItem.decorate(item, icons.edit)

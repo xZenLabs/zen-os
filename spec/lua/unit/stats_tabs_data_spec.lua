@@ -26,10 +26,11 @@ describe("stats tabs data", function()
             end
             -- the pages of an omnibus volume: { total_pages, day, page }
             local id = assert(tonumber(sql:match("id_book = (%d+)")), sql)
+            local shift = assert(tonumber(sql:match("start_time %- (%d+)")), sql)
             local seen, out = {}, {}
             for _i, r in ipairs(stats) do
                 if r[3] > 0 and r[1] == id then
-                    local day = os.date("%Y-%m-%d", r[2])
+                    local day = os.date("%Y-%m-%d", r[2] - shift)
                     local key = table.concat({ r[5], day, r[4] }, "|")
                     if not seen[key] then
                         seen[key] = true
@@ -103,6 +104,24 @@ describe("stats tabs data", function()
             { title = "Short Read", duration = 10 * 60, pages = 10 },
         }, Data.dayBooks(S, 2026, 10, 13))
         assert.are.same({}, Data.dayBooks(S, 2026, 10, 14))
+    end)
+
+    it("counts reading before KOReader's day start for the previous day", function()
+        -- day starts at 04:00, so 02:00 on 1 December is still 30 November
+        local now = os.time{ year = 2026, month = 12, day = 1, hour = 2 }
+        local day_start = os.time{ year = 2026, month = 11, day = 30, hour = 4 }
+        local books = { { 1, "Night Book", "Author A", 100, "aaa" } }
+        local stats = { { 1, day_start - 1, 60, 1, 100 }, { 1, day_start, 60, 2, 100 } }
+        for p = 3, 12 do stats[#stats + 1] = { 1, now - 3600 + p * 60, 60, p, 100 } end
+        local meta = { { file = "/books/a.epub", md5 = "aaa", status = "complete", title = "Night Book" } }
+        local S = Data.compute(make_fetch(books, stats), meta, now, nil, 4 * 3600)
+        assert.are.same({ 2026, 11, 30 }, { S.year, S.month, S.day })
+        assert.are.same({ 60, 660 }, { S.days["2026-11-29"].sec, S.days["2026-11-30"].sec })
+        assert.is_nil(S.days["2026-12-01"])
+        assert.are.same({ 660, 11 }, { S.today_sec, S.today_pages })
+        assert.are.same({ ["2026-11"] = 1 }, S.finished_by_month)
+        assert.is_true(Data.calendar(S, 2026, 11, true).cells[30].today)
+        assert.are.same({ { title = "Night Book", duration = 660, pages = 11 } }, Data.dayBooks(S, 2026, 11, 30))
     end)
 
     it("steps back through months across the year", function()

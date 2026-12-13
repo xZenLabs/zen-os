@@ -552,7 +552,64 @@ describe("updater repository redirects", function()
         local updater = require("modules/settings/zen_updater")
 
         assert.are.equal("ok", updater.check_for_update())
-        assert.are.equal("## What's changed\n- A fix", updater._latest_notes)
+        assert.are.same({ { version = "999.0.0", notes = "## What's changed\n- A fix" } }, updater._update_notes)
+    end)
+
+    it("lists every release newer than the installed one on the update screen", function()
+        local lfs = require("lfs")
+        local dir = os.tmpname()
+        os.remove(dir)
+        local root = dir .. "/zenos.koplugin"
+        assert(lfs.mkdir(dir))
+        assert(lfs.mkdir(root))
+        local meta = assert(io.open(root .. "/_meta.lua", "w"))
+        meta:write('return { version = "2.0.0" }')
+        meta:close()
+        ZenSpec.replace("common/plugin_root", root)
+        local releases = {}
+        for day, tag in ipairs({ "v1.0.0", "v2.0.0", "v3.0.0", "v4.0.0-beta1", "v4.0.0" }) do
+            table.insert(releases, 1, string.format([[{
+                "tag_name":"%s",
+                "prerelease":%s,
+                "body":"- Notes for %s",
+                "published_at":"2026-07-0%dT00:00:00Z",
+                "assets":[{
+                    "name":"%s",
+                    "browser_download_url":"https://github.com/xZenLabs/zen-os/releases/download/%s/%s",
+                    "digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }]
+            }]], tag, tostring(tag:find("beta", 1, true) ~= nil), tag, day, asset_name, tag, asset_name))
+        end
+        release_body = "[" .. table.concat(releases, ",") .. "]"
+        ZenSpec.unload("modules/settings/zen_updater")
+
+        require("modules/settings/zen_updater").run_update({})
+        scheduled[1].callback()
+
+        assert.are.equal("Update available: v4.0.0", shown_screen.subtitle)
+        local text = shown_screen.scroll_text
+        local newest = text:find("\u{2022} Notes for v4.0.0\n", 1, true)
+        assert.is_truthy(newest)
+        assert.is_true(text:find("\u{2022} Notes for v3.0.0", 1, true) > newest)
+        for _i, absent in ipairs({ "v4.0.0-beta1", "v2.0.0", "v1.0.0" }) do
+            assert.is_nil(text:find(absent, 1, true))
+        end
+        os.remove(root .. "/_meta.lua")
+        os.remove(root)
+        os.remove(dir)
+    end)
+
+    it("builds post-update text only when the update spans several changelog versions", function()
+        local updater = require("modules/settings/zen_updater")
+
+        local text = updater.build_skipped_changelog_text("3.0.0", "6.0.0-beta2")
+        local newest = text:find("v6.0.0", 1, true)
+        assert.is_truthy(newest)
+        assert.is_true(text:find("\u{2022} Fifth", 1, true) > newest)
+        assert.is_truthy(text:find("v4.0.0", 1, true))
+        assert.is_nil(text:find("v3.0.0", 1, true))
+        assert.is_nil(updater.build_skipped_changelog_text("5.0.0", "6.0.0"))
+        assert.is_nil(updater.build_skipped_changelog_text("6.0.0", "5.0.0")) -- downgrade
     end)
 
     it("clears the update marker after a version change is acknowledged", function()

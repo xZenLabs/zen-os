@@ -42,6 +42,7 @@ local function open(on_changed, settings_subpage, plugin)
     local scan_warning
     local operation_error
     local devices, unnamed = {}, {} -- unnamed: left out of the list
+    local names = {} -- address -> the last name seen: a stack can stop giving one once it has paired the device
     local menu, render, show_actions, start, offer_mapping, offer_unmapping
     IconItem.installMenuPatch()
 
@@ -72,6 +73,8 @@ local function open(on_changed, settings_subpage, plugin)
         end
         devices, unnamed = {}, {}
         for _i, device in ipairs(list) do
+            if device.name ~= device.address then names[device.address] = device.name end
+            device.name = names[device.address] or device.name
             -- Never announced a name and not an input device: a stranger's phone, watch or beacon.
             local known = device.paired or device.connected or device.hid or device.name ~= device.address
             local target = known and devices or unnamed
@@ -89,6 +92,17 @@ local function open(on_changed, settings_subpage, plugin)
         render(selected_address)
         return true
     end
+    -- A device that wants a passkey typed at it, as a keyboard does: shown until the operation ends.
+    local passkey_notice
+    local function close_passkey()
+        if passkey_notice then UIManager:close(passkey_notice) end
+        passkey_notice = nil
+    end
+    adapter.onPasskey = function(code)
+        close_passkey()
+        passkey_notice = InfoMessage:new{ text = T(_("Type %1 on the device, then press Enter."), code) }
+        UIManager:show(passkey_notice)
+    end
     local function operate(action, device, follow_connect)
         if closed or busy then return end
         busy = true
@@ -97,6 +111,7 @@ local function open(on_changed, settings_subpage, plugin)
         operation_error = nil
         render(device.address)
         adapter[action](device, function(ok, err)
+            close_passkey()
             if closed then return end
             busy = false
             busy_device = nil
@@ -121,10 +136,11 @@ local function open(on_changed, settings_subpage, plugin)
             end
         end)
     end
-    -- Transport and class where the adapter knows them: "BT", "BTLE", "BT HID", "BTLE HID".
+    -- Transport and class where the adapter knows them: "BT", "BTLE", "HID", "BT HID", "BTLE HID".
     local function kind(device)
-        if device.le == nil and not device.hid then return nil end
-        return (device.le and "BTLE" or "BT") .. (device.hid and " HID" or "")
+        local transport = device.le and "BTLE" or device.le == false and "BT" or nil
+        if transport and device.hid then return transport .. " HID" end
+        return transport or device.hid and "HID" or nil
     end
     local function show_info(device)
         local status = device.connected and _("Connected")

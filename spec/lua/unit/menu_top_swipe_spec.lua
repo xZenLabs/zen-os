@@ -196,6 +196,21 @@ describe("top menu tap handling", function()
         assert.is_true(TopMenu.isInsideHeaderControl(title_bar, point(904, 108)))
     end)
 
+    it("leaves the whole back target to the title bar", function()
+        local title_bar = {
+            back_button = { dimen = { x = 20, y = 40, w = 44, h = 44 } },
+            backHitbox = function() return { x = 20, y = 0, w = 200, h = 96 } end,
+        }
+
+        -- Title text and the strip above the arrow, both inside the top-menu band.
+        assert.is_true(TopMenu.isInsideHeaderControl(title_bar, point(150, 30)))
+        assert.is_true(TopMenu.isInsideHeaderControl(title_bar, point(40, 2)))
+        assert.is_false(TopMenu.isInsideHeaderControl(title_bar, point(240, 30)))
+        title_bar.backHitbox = function() end -- back hidden
+        title_bar.back_button.skip_paint = true
+        assert.is_false(TopMenu.isInsideHeaderControl(title_bar, point(150, 30)))
+    end)
+
     it("opens the KOReader menu from an unoccupied top-center tap", function()
         local title_bar = {
             action_button = { dimen = { x = 800, y = 50, w = 40, h = 40 } },

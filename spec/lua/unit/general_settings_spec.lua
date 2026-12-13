@@ -1,11 +1,21 @@
 describe("General settings", function()
     local wifi_on, bluetooth_available, bluetooth_on, bluetooth_cached
     local toggle_wifi, open_wifi, open_bluetooth, bluetooth_toggles, events, shown
-    local open_battery, original_device
+    local open_battery, original_device, original_color_style, color_supported, vivid, saves
 
     before_each(function()
         original_device = package.loaded["device"] or false
+        original_color_style = package.loaded["common/color_style"] or false
         ZenSpec.replace("device", {})
+        color_supported, vivid, saves = false, true, 0
+        ZenSpec.replace("common/color_style", {
+            isSupported = function() return color_supported end,
+            isVivid = function() return vivid end,
+            setVivid = function(_config, on)
+                vivid = on
+                return true
+            end,
+        })
         wifi_on, bluetooth_available, bluetooth_on, bluetooth_cached = false, false, false, nil
         toggle_wifi, open_wifi, open_bluetooth, bluetooth_toggles, events = nil, nil, nil, 0, 0
         shown, open_battery = nil, nil
@@ -55,6 +65,7 @@ describe("General settings", function()
 
     after_each(function()
         package.loaded["device"] = original_device or nil
+        package.loaded["common/color_style"] = original_color_style or nil
         ZenSpec.unload("modules/settings/sections/general_settings")
     end)
 
@@ -71,6 +82,28 @@ describe("General settings", function()
         assert.are.equal("wifi_on", items[1].icon_glyph)
         assert.are.equal("Advanced option", items[5].sub_item_table[1].text)
         assert.are.equal("Update option", items[6].sub_item_table[1].text)
+    end)
+
+    it("offers Vivid colors under Color only where the screen supports it", function()
+        local plugin = { saveConfig = function() saves = saves + 1 end }
+        local build = require("modules/settings/sections/general_settings").build
+        for _i, item in ipairs(build({ plugin = plugin, config = {} }, {})) do
+            assert.are_not.equal("Color", item.text)
+        end
+        color_supported = true
+        local color = build({ plugin = plugin, config = {} }, {})[2]
+        assert.are.equal("Color", color.text)
+        local toggle = color.sub_item_table[1]
+        assert.are.equal("Vivid colors", toggle.text)
+        assert.is_true(toggle.checked_func())
+        toggle.callback()
+        assert.is_false(toggle.checked_func())
+        assert.are.equal(1, saves)
+        -- A switch the screen refused is not saved.
+        package.loaded["common/color_style"].setVivid = function() return false end
+        toggle.callback()
+        assert.is_false(toggle.checked_func())
+        assert.are.equal(1, saves)
     end)
 
     it("opens the battery page from the Battery row", function()

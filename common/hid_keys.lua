@@ -9,7 +9,7 @@ local logger = require("common/zen_logger").new("hid_keys")
 
 local M = {
     SCREENS = { "reader", "library" },
-    -- Native key names: only handled where the device itself has keys.
+    -- Native key names: only handled where the device itself has keys, whichever those are.
     KEYS = {
         { "LPgFwd", _("Page forward") }, { "LPgBack", _("Page back") },
         { "Up", _("Up") }, { "Down", _("Down") }, { "Left", _("Left") }, { "Right", _("Right") },
@@ -37,7 +37,7 @@ for _k, presets in pairs(M.COMMON) do
     presets[#presets + 1] = { "night_mode", true, _("Toggle night mode") }
     presets[#presets + 1] = { "full_refresh", true, _("Full screen refresh") }
 end
-local EV_KEY, EV_ABS = 1, 3
+local EV_SYN, EV_KEY, EV_ABS, EV_MSC, MSC_SCAN = 0, 1, 3, 4, 4
 -- A d-pad is a hat: an axis at -1, 0 or 1. Each direction reads as the kernel's BTN_DPAD_* key.
 local HAT = { [16] = { [-1] = 546, [1] = 547 }, [17] = { [-1] = 544, [1] = 545 } } -- ABS_HAT0X, ABS_HAT0Y
 local HAT_FLICKER = 0.1 -- seconds; a Switch Pro's held direction drops to rest and back many times a second
@@ -48,13 +48,19 @@ local hats = {}
 local flickers = false -- a connected pad's d-pad does
 local EVIOCSMASK = 0x40104593 -- _IOW('E', 0x93, struct input_mask), Linux 4.4
 local RESCAN_GAPS = { 2, 3, 7 } -- seconds; a link after power-on can take the whole reconnect window
+local WATCH = 3 -- seconds between looks for a mapped remote, which links by itself whenever it wakes
 local paths, addresses = {}, {} -- open HID nodes, oldest first; path -> address candidates, sysfs device
+local own_nodes, own_keys = {}, {} -- the device's other input nodes, read once; the key codes they have
+local scanned, remote_down = false, {} -- a scan code leads this report; the device's codes a remote holds down
 local active = {} -- code -> binding; the newest connected device wins a clash
+local shown = setmetatable({}, { __mode = "v" }) -- code -> what its last press opened; let go once closed
 local key_codes = {}
+local SPARE = 0x300 -- past KEY_MAX: no kernel sends it, so it can stand for a key the device lacks
 local capture, capture_timer, swallow, rescan_timer
 local android = Device.isAndroid and Device:isAndroid()
 local held = {} -- Android: codes down
 local key_mask -- struct input_mask per bitmap, all kept referenced for the ioctl
+local WORD_BITS = require("ffi").abi("64bit") and 64 or 32 -- sysfs prints a bitmap in the reader's longs
 
 local function config()
     local Manager = require("config/manager")
@@ -122,6 +128,7 @@ end
 function M.save()
     require("config/manager").save(config())
     M.refresh()
+    if not rescan_timer then M.rescanSoon() end -- a first mapping gives the watch a remote to wait for
 end
 
 function M.list(address)
@@ -197,13 +204,17 @@ function M.label(binding, screen)
 end
 
 local function key_code(name)
-    if key_codes[name] == nil then
-        key_codes[name] = false
-        for code, mapped in pairs(Device.input.event_map) do
+    if not key_codes[name] then
+        local map, spare = Device.input.event_map, SPARE
+        for code, mapped in pairs(map) do
             if mapped == name and type(code) == "number" then
                 key_codes[name] = code
                 break
             end
+        end
+        if not key_codes[name] then -- a Kobo has no Back: KOReader is taught the key under a spare code
+            while map[spare] do spare = spare + 1 end
+            map[spare], key_codes[name] = name, spare
         end
     end
     return key_codes[name]
@@ -250,6 +261,61 @@ function M._now()
     return time.to_s(time.realtime())
 end
 
+-- An unassigned button must not act as one of the device's own keys: Kobo reads KEY_H as its sleep cover.
+-- A keyboard's keys are text, and stay.
+local function drop_foreign(ev)
+    if paths[1] and Device.input.event_map[ev.code] and not (Device.hasKeyboard and Device:hasKeyboard()) then
+        ev.code = 0
+    end
+end
+
+local function root(widget)
+    local ReaderUI, FileManager = package.loaded["apps/reader/readerui"], package.loaded["apps/filemanager/filemanager"]
+    return widget == (ReaderUI and ReaderUI.instance) or widget == (FileManager and FileManager.instance)
+end
+
+-- Whether a widget is up over the reader or the library.
+local function up(widget)
+    local stack = UIManager._window_stack or {}
+    for index = #stack, 1, -1 do
+        local found = stack[index].widget
+        if found == widget then return true end
+        if root(found) then return false end
+    end
+    return false
+end
+
+-- What is open over the reader or the library: the uppermost widget that stays until closed.
+-- Not a navbar tab, which is a place to be.
+local function overlay()
+    local stack = UIManager._window_stack or {}
+    local index = #stack
+    while index > 0 and (stack[index].widget.toast or stack[index].widget.timeout) do index = index - 1 end
+    local widget = index > 0 and stack[index].widget
+    if widget and not (root(widget) or widget._zen_navbar_tab_id) then return widget end
+end
+
+-- Runs a press. A button's second press closes what its first opened, with anything opened over
+-- it since. back: KOReader's Back action only reaches the reader or the library, so here it
+-- closes what is open over them.
+local function run(code, action, back)
+    local widget = shown[code]
+    shown[code] = nil
+    widget = widget and up(widget) and widget or back and overlay()
+    if widget then
+        require("common/utils").closeWidgetsAbove(widget)
+        local handled = widget:handleEvent(require("ui/event"):new("Close")) -- its own way out, as the Back key takes
+        -- Still up: it has no such way, or Back took a menu up one level, which is all Back is for.
+        if up(widget) and not (back and handled) then UIManager:close(widget) end
+        return
+    end
+    local old = {}
+    for _i, window in ipairs(UIManager._window_stack or {}) do old[window.widget] = true end
+    action()
+    widget = overlay()
+    if widget and not old[widget] then shown[code] = widget end
+end
+
 -- Code 0 maps to nothing in event_map, so a neutralised event is dropped.
 local function hook(_input, ev)
     local directions = ev.type == EV_ABS and HAT[ev.code]
@@ -275,8 +341,18 @@ local function hook(_input, ev)
         ev.type, ev.code, ev.value = EV_KEY, hat.down and not hat.quiet and hat.key or 0, key and 1 or 0
         if not key then hat.down, hat.at = false, at end
     end
-    if ev.type ~= EV_KEY or ignored(ev.code) then return end
+    if ev.type ~= EV_KEY then
+        -- Events carry no source, a report comes whole: HID leads each press and release with a scan code.
+        scanned = ev.type == EV_MSC and ev.code == MSC_SCAN or ev.type ~= EV_SYN and scanned
+        return
+    end
+    if ignored(ev.code) then return end
     local code, value = ev.code, ev.value
+    if own_keys[code] then -- with no scan code it is the device's own key, whatever a remote maps that code to
+        local remote = scanned or value == 2 and remote_down[code]
+        remote_down[code] = remote and value ~= 0 or nil
+        if not remote then return end
+    end
     if android then -- a held key repeats as fresh presses there: ours act on the first only
         if value == 1 and held[code] then value = 2 end
         held[code] = value ~= 0 or nil
@@ -300,23 +376,23 @@ local function hook(_input, ev)
         return
     end
     local binding = active[code]
-    if not binding then return end
+    if not binding then return drop_foreign(ev) end
     local screen = M.screen()
     local key = binding.keys and binding.keys[screen]
     if key then
-        ev.code = key_code(key) or 0 -- press, repeat and release all follow
+        ev.code = key_code(key) -- press, repeat and release all follow
         return
     end
     local entry, actions = binding.entries and binding.entries[screen], binding[screen]
-    if not entry and (type(actions) ~= "table" or next(actions) == nil) then return end
+    if not entry and (type(actions) ~= "table" or next(actions) == nil) then return drop_foreign(ev) end
     ev.code = 0
     if value ~= 1 then return end
     UIManager:nextTick(function()
         UIManager.event_hook:execute("InputEvent") -- no key reaches KOReader: keep auto-suspend informed
-        local ok, err = pcall(function()
+        local ok, err = pcall(run, code, function()
             if entry then return require("modules/menu/app_launcher/entry_action")(entry) end
             require("dispatcher"):execute(actions)
-        end)
+        end, not entry and (actions.back or actions.fm_back))
         if not ok then logger.warn("action failed for button", code, tostring(err)) end
     end)
 end
@@ -342,6 +418,13 @@ local function forget(path)
         if open_path == path then table.remove(paths, index) break end
     end
     addresses[path] = nil
+end
+
+-- A node left closed: a rescan passes it by until another device takes its place.
+local function leave(path, sysfs)
+    forget(path)
+    addresses[path] = { sysfs = sysfs }
+    M.refresh()
 end
 
 -- Fluoride reports the address byte-reversed, BlueZ as is.
@@ -383,7 +466,7 @@ function M._keysOnly(fd)
             return { ffi.new("struct { uint32_t type, codes_size; uint64_t codes_ptr; }[1]",
                 { { type, ffi.sizeof(codes), ffi.cast("uintptr_t", codes) } }), codes }
         end
-        key_mask = { mask(EV_ABS, 0x30000, 0), mask(0, 0xB) } -- the two hat axes; EV_SYN, EV_KEY, EV_ABS
+        key_mask = { mask(EV_ABS, 0x30000, 0), mask(0, 0x1B) } -- the two hat axes; EV_SYN, EV_KEY, EV_ABS, EV_MSC
     end
     for _i, entry in ipairs(key_mask) do
         if ffi.C.ioctl(fd, EVIOCSMASK, entry[1]) ~= 0 then return false end
@@ -406,6 +489,7 @@ function M.onInsert(path, attempt)
             UIManager:scheduleIn(0.5, function() M.onInsert(path, attempt + 1) end)
         else
             logger.warn("could not open", path, tostring(err))
+            leave(path, sysfs)
         end
         return
     end
@@ -414,15 +498,17 @@ function M.onInsert(path, attempt)
     -- No mask on this kernel: a node with ABS_X or ABS_Y, its axis bitmap's lowest bits, stays closed.
     if fd and not masked and tonumber(attribute(node, "capabilities/abs"):match("%x$") or "0", 16) % 4 > 0 then
         pcall(input.close, input, path)
-        forget(path)
         logger.warn("skipped", path, "its axes cannot be masked on this kernel")
-        return M.refresh()
+        return leave(path, sysfs)
     end
     -- The modalias lists the node's key codes: "…,k130,131,13A,ra0,1,…".
     local keys = "," .. (attribute(node, "modalias"):match("k([%u%d,]*)") or "")
     local layout = Pads.layout(sysfs, function(code) return keys:find((",%X,"):format(code), 1, true) ~= nil end)
     logger.info("opened", path, masked and "keys only" or "unmasked", "layout=", tostring(layout))
     M._connect(path, attribute(node, "uniq"):upper(), sysfs, layout)
+    if Device.isKindle and Device:isKindle() then
+        require("modules/menu/bluetooth_adapters/kindle").onHidLinked()
+    end
 end
 
 function M.onRemove(path)
@@ -431,6 +517,9 @@ function M.onRemove(path)
     if (input.opened_devices or {})[path] then pcall(input.close, input, path) end
     forget(path)
     M.refresh()
+    if Device.isKindle and Device:isKindle() then
+        require("modules/menu/bluetooth_adapters/kindle").onHidRemoved()
+    end
 end
 
 -- Opens HID nodes that appeared and drops the ones that went. A reconnect reuses the node name
@@ -445,6 +534,22 @@ function M.rescan()
         if sysfs then
             present[path] = true
             if not (addresses[path] and addresses[path].sysfs == sysfs) then M.onInsert(path) end
+        elseif node:find("^event%d+$") and not own_nodes[node] then
+            own_nodes[node] = true
+            -- Its key bitmap: hex words of the reader's long, the highest first. The modalias would
+            -- not do: it leaves out every key below KEY_MUTE, and Kobo's sleep cover is KEY_H.
+            local bit, words = require("bit"), {}
+            for word in attribute(node, "capabilities/key"):gmatch("%x+") do table.insert(words, 1, word) end
+            for index, word in ipairs(words) do
+                for place = 0, #word - 1 do
+                    local digit = tonumber(word:sub(-place - 1, -place - 1), 16)
+                    for flag = 0, 3 do
+                        if bit.band(digit, bit.lshift(1, flag)) ~= 0 then
+                            own_keys[(index - 1) * WORD_BITS + place * 4 + flag] = true
+                        end
+                    end
+                end
+            end
         end
     end
     for path in pairs(addresses) do
@@ -452,21 +557,38 @@ function M.rescan()
     end
 end
 
--- Kobo reports no hotplug for uhid nodes: look again once a link has had time to come up.
+-- A mapped remote can still link: Bluetooth is on. settle: read a state nothing has cached yet.
+local function awaited(settle)
+    if next(store()) == nil then return false end
+    local Bluetooth = require("modules/menu/bluetooth/bluetooth")
+    local state = Bluetooth.getCachedState()
+    if state == nil and settle then state = Bluetooth.getState() end
+    return state == true
+end
+
+-- Kobo reports no hotplug for uhid nodes: look again once a link has had time to come up, then
+-- keep watch for as long as a mapped remote can still link.
 function M.rescanSoon()
     if not evdev() then return end
-    if rescan_timer then UIManager:unschedule(rescan_timer) end
+    M.stopRescan()
     local attempt = 1
     rescan_timer = function()
         M.rescan()
         attempt = attempt + 1
-        if RESCAN_GAPS[attempt] then
-            UIManager:scheduleIn(RESCAN_GAPS[attempt], rescan_timer)
+        local gap = RESCAN_GAPS[attempt] or awaited(attempt == #RESCAN_GAPS + 1) and WATCH
+        if gap then
+            UIManager:scheduleIn(gap, rescan_timer)
         else
             rescan_timer = nil
         end
     end
     UIManager:scheduleIn(RESCAN_GAPS[1], rescan_timer)
+end
+
+-- Going to sleep: the wake-up starts it again.
+function M.stopRescan()
+    if rescan_timer then UIManager:unschedule(rescan_timer) end
+    rescan_timer = nil
 end
 
 function M.init()
@@ -476,6 +598,7 @@ function M.init()
     input:registerEventAdjustHook(hook)
     M.rescan()
     M.refresh()
+    M.rescanSoon() -- Bluetooth may be on already, the remote still asleep
 end
 
 return M

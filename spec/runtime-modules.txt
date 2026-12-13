@@ -9,6 +9,7 @@ main.lua|integration
 common/book_status.lua|unit
 modules/menu/bluetooth/bluetooth.lua|unit
 modules/menu/bluetooth/kobo_bluetooth.lua|unit
+modules/menu/bluetooth/kobo_agent.lua|unit
 modules/menu/bluetooth/bluez.lua|unit
 common/book_walker.lua|unit
 common/book_sources.lua|unit
@@ -17,6 +18,7 @@ common/brand_migration.lua|unit
 common/clock_schedule.lua|unit
 common/comic_info.lua|unit
 common/clock_timer.lua|unit
+common/color_style.lua|unit
 common/constants.lua|unit
 common/cover_decode_cache.lua|unit
 common/cover_render_cache.lua|unit
@@ -99,6 +101,7 @@ common/ui/zen_button.lua|unit
 common/ui/zen_action_button.lua|unit
 common/ui/zen_tab_bar.lua|unit
 common/ui/zen_anchored_menu.lua|unit
+common/ui/library_button_font.lua|unit
 common/ui/slider_step_button.lua|unit
 common/ui/zen_dialog.lua|unit
 common/ui/zen_icon_button.lua|unit
@@ -226,6 +229,7 @@ modules/global/patches/opds_browser.lua|integration
 modules/global/patches/responsive_keyboard.lua|unit
 modules/global/patches/rounded_scrollbars.lua|unit
 modules/global/patches/raw_rounded_fill.lua|unit
+modules/global/patches/glyph_fallback.lua|unit
 modules/global/patches/warmth_schedule.lua|integration
 modules/menu/app_launcher/action_filter.lua|integration
 modules/menu/app_launcher/menu_host.lua|integration
@@ -243,6 +247,7 @@ modules/menu/network_switcher.lua|unit
 modules/menu/bluetooth_adapters/common.lua|unit
 modules/menu/bluetooth_adapters/kindle.lua|unit
 modules/menu/bluetooth_adapters/kindle_hid.lua|unit
+modules/menu/bluetooth_adapters/kindle_ace_cli.lua|unit
 modules/menu/bluetooth_adapters/kobo.lua|unit
 modules/menu/bluetooth_adapters/pocketbook.lua|unit
 modules/menu/bluetooth_keys.lua|unit

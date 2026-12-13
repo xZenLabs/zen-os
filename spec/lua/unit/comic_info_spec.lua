@@ -71,24 +71,28 @@ describe("comic info", function()
     end)
 
     describe("document hook", function()
-        local saved, meta, saves, statements
+        local saved, meta, metadata, saves, statements, terminated
 
         before_each(function()
-            saved = { package.loaded["document/pdfdocument"], package.loaded["bookinfomanager"] }
-            meta, saves, statements = {}, 0, {}
+            saved = { package.loaded["document/pdfdocument"], package.loaded["bookinfomanager"],
+                package.loaded["common/docprops_cache"] }
+            meta, metadata, saves, statements, terminated = {}, { comic_info = true }, 0, {}, 0
             ZenSpec.replace("document/pdfdocument", {
                 getDocumentProps = function() return { title = "", author = "" } end,
             })
+            local db = { exec = function(_self, sql) statements[#statements + 1] = sql end }
             ZenSpec.replace("bookinfomanager", {
-                openDbConnection = function(self)
-                    self.db_conn = { exec = function(_self, sql) statements[#statements + 1] = sql end }
-                end,
+                terminateBackgroundJobs = function() terminated = terminated + 1 end,
+                openDbConnection = function(self) self.db_conn = db end,
             })
-            ComicInfo.install({ config = { _meta = meta }, saveConfig = function() saves = saves + 1 end })
+            ZenSpec.replace("common/docprops_cache", { withDB = function(callback) return callback(db) end })
+            ComicInfo.install({ config = { _meta = meta, metadata = metadata },
+                saveConfig = function() saves = saves + 1 end })
         end)
 
         after_each(function()
             package.loaded["document/pdfdocument"], package.loaded["bookinfomanager"] = saved[1], saved[2]
+            package.loaded["common/docprops_cache"] = saved[3]
         end)
 
         it("fills cbz properties and leaves other documents and subclasses alone", function()
@@ -109,14 +113,31 @@ describe("comic info", function()
             assert.are.same({ title = "Own" }, Subclass.getDocumentProps({ file = tagged }))
         end)
 
-        it("drops metadata-less cbz cache rows once", function()
-            assert.are.equal(1, #statements)
-            assert.matches("DELETE FROM bookinfo WHERE filename LIKE '%.cbz' AND has_meta IS NULL", statements[1], 1, true)
+        it("ignores ComicInfo.xml while the setting is off", function()
+            local document = { file = make_cbz("tagged.cbz", { { "ComicInfo.xml", XML } }) }
+            local PdfDocument = require("document/pdfdocument")
+            metadata.comic_info = false
+            assert.are.same({ title = "", author = "" }, PdfDocument.getDocumentProps(document))
+            metadata.comic_info = true
+            assert.are.equal("Romance Dawn & Beyond", PdfDocument.getDocumentProps(document).title)
+        end)
+
+        it("drops cached comics once on upgrade, then only on request", function()
+            local expected = {
+                "DELETE FROM doc_props_cache WHERE cache_key LIKE '%.cbz%'",
+                "DELETE FROM bookinfo WHERE filename LIKE '%.cbz'",
+            }
+            assert.are.same(expected, statements)
+            assert.are.equal(1, terminated)
             assert.is_true(meta.comic_info_cache_migrated)
             assert.are.equal(1, saves)
             ComicInfo.install({ config = { _meta = meta }, saveConfig = function() saves = saves + 1 end })
-            assert.are.equal(1, #statements)
+            assert.are.equal(2, #statements)
             assert.are.equal(1, saves)
+
+            statements = {}
+            assert.is_true(ComicInfo.resetCache())
+            assert.are.same(expected, statements)
         end)
     end)
 end)

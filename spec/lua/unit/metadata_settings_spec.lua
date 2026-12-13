@@ -35,6 +35,7 @@ describe("metadata settings", function()
             "config/google_books_key", "gettext",
             "ui/widget/confirmbox", "ui/widget/infomessage", "ui/widget/inputdialog",
             "modules/settings/sections/library_settings/metadata_settings",
+            "common/comic_info", "modules/settings/zen_settings_apply",
         }) do
             saved[name] = package.loaded[name] or false
         end
@@ -156,7 +157,7 @@ describe("metadata settings", function()
             plugin = { saveConfig = function() save_count = save_count + 1 end },
         }
 
-        assert.are.equal(3, #menu.sub_item_table)
+        assert.are.equal(4, #menu.sub_item_table)
         assert.are.equal("Sources", menu.sub_item_table[1].text)
         local providers = menu.sub_item_table[1].sub_item_table
         assert.are.equal(3, #providers)
@@ -183,5 +184,28 @@ describe("metadata settings", function()
         assert.is_false(config.metadata.hardcover_auto_match)
         assert.is_true(config.metadata.epub_backup)
         assert.are.equal(5, save_count)
+    end)
+
+    it("saves the ComicInfo setting before re-indexing comics and asking to restart", function()
+        local calls = {}
+        ZenSpec.replace("common/comic_info", {
+            resetCache = function() calls[#calls + 1] = "reset" end,
+        })
+        ZenSpec.replace("modules/settings/zen_settings_apply", {
+            prompt_restart = function() calls[#calls + 1] = "restart" end,
+        })
+        local config = {}
+        local item = Settings.build{
+            config = config,
+            plugin = { saveConfig = function() calls[#calls + 1] = tostring(config.metadata.comic_info) end },
+        }.sub_item_table[4]
+
+        assert.are.equal("Read ComicInfo.xml from CBZ files", item.text)
+        assert.is_true(item.checked_func())
+        item.callback()
+        assert.is_false(item.checked_func())
+        item.callback()
+        assert.is_true(item.checked_func())
+        assert.are.same({ "false", "reset", "restart", "true", "reset", "restart" }, calls)
     end)
 end)

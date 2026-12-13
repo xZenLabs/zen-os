@@ -26,6 +26,7 @@ describe("OPDS header", function()
         "ui/widget/buttondialog", "ui/widget/confirmbox", "ui/widget/container/leftcontainer",
         "ui/widget/notification", "opdspse", "ui/widget/textviewer", "socket.url", "util",
         "ui/widget/iconwidget", "common/ui/glyph_icons",
+        "modules/filebrowser/patches/library_font",
     }
 
     local function get_upvalue(fn, target)
@@ -191,6 +192,14 @@ describe("OPDS header", function()
         }) do
             ZenSpec.replace(name, Base)
         end
+        local Text = widget_class()
+        function Text:new(values)
+            values.getSize = function() return { w = 10, h = 10 } end
+            values.free = function() end
+            return values
+        end
+        ZenSpec.replace("ui/widget/textboxwidget", Text)
+        ZenSpec.replace("ui/widget/textwidget", Text)
         ZenSpec.unload("common/ui/glyph_icons")
         ZenSpec.replace("ui/font", { getFace = function() return {} end })
         ZenSpec.replace("ui/geometry", Base)
@@ -198,7 +207,7 @@ describe("OPDS header", function()
         ZenSpec.replace("ui/widget/container/inputcontainer", Base)
         ZenSpec.replace("ui/widget/menu", Menu)
         ZenSpec.replace("ui/size", {
-            padding = { small = 4, default = 4, button = 4 },
+            padding = { tiny = 1, small = 4, default = 4, button = 4 },
             margin = { default = 4 }, border = { window = 1 }, line = { medium = 1 },
         })
         ZenSpec.replace("ui/uimanager", {
@@ -296,6 +305,11 @@ describe("OPDS header", function()
             resolveLocalIcon = function(dir, name) return dir .. name .. ".svg" end,
         }, { __index = dofile(ZenSpec.root .. "/common/utils.lua") }))
         ZenSpec.replace("common/plugin_root", "/zen-ui")
+        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+            scaleValue = function(value) return value * 2 end,
+            getScale = function() return 2 end,
+            getFontName = function() return "library" end,
+        })
         ZenSpec.replace("common/tbr_index", {
             getInventoryPaths = function() return inventory_paths end,
         })
@@ -812,6 +826,8 @@ describe("OPDS header", function()
 
         for _i, item in ipairs(items) do
             browser:showDownloads(item)
+            assert.are.equal(40, browser.download_dialog.buttons[1][1].font_size)
+            assert.are.equal("library", browser.download_dialog.buttons[1][1].font_face)
             browser.download_dialog.buttons[1][1].callback()
         end
         assert.are.same({}, shown)
@@ -863,6 +879,44 @@ describe("OPDS header", function()
         end
         children[2](2, 11)
         assert.are.equal("err:network unreachable", written)
+    end)
+
+    it("scales the catalog, facet, and catalog entry menus with the library font", function()
+        local Base = package.loaded["ui/widget/container/framecontainer"]
+        for _i, name in ipairs({
+            "ui/widget/buttondialog", "ui/widget/container/leftcontainer", "ui/widget/confirmbox",
+        }) do
+            ZenSpec.replace(name, Base)
+        end
+        ZenSpec.replace("socket.url", { absolute = function(_base, href) return href end })
+        local dialog
+        package.loaded["ui/uimanager"].show = function(_self, widget) dialog = widget end
+        package.loaded["ffi/util"].orderedPairs = pairs
+
+        local function assert_library_font()
+            local scaled = 0
+            for _i, row in ipairs(dialog.buttons) do
+                if row[1] then
+                    assert.are.equal(40, row[1].font_size)
+                    assert.are.equal("library", row[1].font_face)
+                    scaled = scaled + 1
+                end
+            end
+            assert.is_true(scaled > 0)
+        end
+
+        local browser = setmetatable({}, { __index = Browser })
+        browser:init()
+        browser:showOPDSMenu()
+        assert_library_font()
+
+        assert.is_true(browser:onMenuHold({ idx = 2, text = "Catalog", url = "/catalog" }))
+        assert_library_font()
+
+        browser.paths = { { url = "/feed" } }
+        browser.facet_groups = { Sort = { { title = "Newest", href = "/newest" } } }
+        browser:showFacetMenu()
+        assert_library_font()
     end)
 
     it("retries the default catalog quietly while the network cannot resolve hosts", function()
@@ -983,6 +1037,53 @@ describe("OPDS header", function()
                 assert.are.equal(3, pixels[100 * 1000 + 71])
             end
         end
+    end)
+
+    it("sizes list row and mosaic strip text with the library font scale", function()
+        local sizes = {}
+        package.loaded["ui/font"].getFace = function(_self, _name, size)
+            sizes[#sizes + 1] = size
+            return {}
+        end
+        local entry = { title = "Title", author = "Author", mandatory = "3" }
+
+        local row = get_upvalue(Browser.updateItems, "OPDSItem"):new{
+            entry = entry, cover_w = 40, cover_h = 60, item_w = 400, item_h = 64,
+        }
+        row:init()
+        assert.are.same({ 36, 28, 24 }, sizes) -- title, author, count at twice the stock size
+
+        sizes = {}
+        package.loaded["ui/bidi"].auto = function(value) return value end
+        local cell = get_upvalue(Browser.updateItems, "OPDSMosaicItem"):new{
+            entry = entry, cover_w = 100, cover_h = 150, cell_w = 140, cell_h = 200,
+            strip_h = 20, show_title = true, show_author = true,
+        }
+        cell:init()
+        assert.are.same({ 32, 26 }, sizes)
+    end)
+
+    it("drops list row metadata that no longer fits under the title", function()
+        local function texts(widget, found)
+            if type(widget) ~= "table" then return found end
+            if widget.text then found[#found + 1] = widget.text end
+            for _i, child in ipairs(widget) do texts(child, found) end
+            return found
+        end
+        local OPDSItem = get_upvalue(Browser.updateItems, "OPDSItem")
+        local function row_texts(item_h)
+            local row = OPDSItem:new{
+                entry = { title = "Title", author = "Author", mandatory = "3" },
+                cover_w = 20, cover_h = 30, item_w = 400, item_h = item_h,
+            }
+            row:init()
+            return texts(row[1], {})
+        end
+
+        -- Stub lines are 10 high with a 1 gap; rows keep 6 of padding on each side.
+        assert.are.same({ "Title", "Author", "3" }, row_texts(44))
+        assert.are.same({ "Title", "Author" }, row_texts(43))
+        assert.are.same({ "Title" }, row_texts(32))
     end)
 
     it("paints a top-right circle and finished check only for downloaded covers in both layouts", function()

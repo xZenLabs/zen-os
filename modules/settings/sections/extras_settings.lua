@@ -14,6 +14,15 @@ local IconItem = require("common/ui/icon_menu_item")
 
 local M = {}
 
+-- Zen OPDS turns itself off at startup while KOReader's OPDS plugin is disabled.
+local function enable_koreader_opds()
+    local disabled = G_reader_settings:readSetting("plugins_disabled")
+    if type(disabled) ~= "table" or not disabled.opds then return end
+    disabled.opds = nil
+    G_reader_settings:saveSetting("plugins_disabled", disabled)
+    G_reader_settings:flush()
+end
+
 function M.build(ctx)
     local config = ctx.config
     local plugin = ctx.plugin
@@ -93,6 +102,7 @@ function M.build(ctx)
             end,
             callback = function(touchmenu_instance)
                 config.features.zen_opds = config.features.zen_opds == false
+                if config.features.zen_opds then enable_koreader_opds() end
                 plugin:saveConfig()
                 if touchmenu_instance then touchmenu_instance:updateItems() end
                 settings_apply.prompt_restart()

@@ -184,4 +184,23 @@ describe("Quickstart embedded color picker", function()
         assert.are.equal(1, closed)
         assert.are.equal(0, applied)
     end)
+
+    it("applies a page's choice when a dot jumps forward, not back", function()
+        local chosen = {}
+        local widget = Screen:new{ pages = {
+            { title = "Time Format", choice_type = "radio", choices = { { id = "12h", checked = true } },
+                on_apply = function(sel) chosen[#chosen + 1] = sel["12h"] end },
+            { title = "Next" },
+        } }
+        local L = widget._L
+        local function tap_dot(i)
+            widget:_onTap({ pos = { x = L.dot_start_x + (i - 1) * (L.dot_r * 2 + L.dot_gap) + 1, y = L.dot_y + 1 } })
+        end
+
+        tap_dot(2)
+        assert.are.same({ true }, chosen)
+        tap_dot(1)
+        assert.are.same({ true }, chosen)
+        assert.are.equal(1, widget._page_idx)
+    end)
 end)

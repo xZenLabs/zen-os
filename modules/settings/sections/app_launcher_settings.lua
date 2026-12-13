@@ -210,7 +210,10 @@ function M.build(ctx)
                         local label = trim(dialog:getInputText())
                         if label ~= "" then
                             entry.label = label
-                            if entry.type ~= "break" then entry.label_auto = false end
+                            if entry.type ~= "break" then
+                                entry.label_auto = entry.type == "reader_control"
+                                    and label == ReaderButtons.defaultLabels()[entry.control]
+                            end
                             if not is_draft_entry(entry) then
                                 save_app_launcher()
                             end

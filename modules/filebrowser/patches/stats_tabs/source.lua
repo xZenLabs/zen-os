@@ -66,7 +66,7 @@ function M.load(opts)
         local ok_o, res = pcall(Books.detectOmnibus, meta)
         if not ok_o then logger.warn("omnibus detection failed:", res) end
     end
-    local ok, S = pcall(Data.compute, fetch, meta, os.time(), load_legacy())
+    local ok, S = pcall(Data.compute, fetch, meta, os.time(), load_legacy(), StatsDB.dayShift())
     close()
     if not ok then
         logger.warn("compute failed:", S)

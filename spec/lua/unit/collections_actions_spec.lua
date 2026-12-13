@@ -202,7 +202,7 @@ describe("ZenOS collection actions", function()
         file_dialog_args._zen_sort_cb()
 
         assert.are.equal("Sort collection by", shown_dialog.title)
-        assert.are.equal(">", shown_dialog.buttons[8][1].text:sub(-1))
+        assert.are.equal(">", shown_dialog.buttons[9][1].text:sub(-1))
         local filename_button
         for _i, row in ipairs(shown_dialog.buttons) do
             local button = row[1]
@@ -216,6 +216,20 @@ describe("ZenOS collection actions", function()
 
         assert.are.equal("strcoll", package.loaded.readcollection.coll_settings.Reading.collate)
         assert.are.equal(1, collection_writes)
+    end)
+
+    it("offers and saves last-name author sorting for collections", function()
+        assert.is_true(collection_manager.coll_list:onMenuHold({ name = "Reading" }))
+        file_dialog_args._zen_sort_cb()
+        for _i, row in ipairs(shown_dialog.buttons) do
+            local button = row[1]
+            if button and button.text and button.text:find("Last name", 1, true) then
+                button.callback()
+                break
+            end
+        end
+
+        assert.are.equal("authors_last", package.loaded.readcollection.coll_settings.Reading.collate)
     end)
 
     it("applies every collection sort method in forward and reverse order", function()

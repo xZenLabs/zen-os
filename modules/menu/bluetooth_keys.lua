@@ -23,6 +23,7 @@ function M.show(device, plugin, capture)
         library = { _("Library"), icons.settings_library, "filemanager" },
     }
     local root_menu
+    local picked = false -- a pick on the current button's screen shows Done
 
     -- Hold-on-back returns to the settings root from any depth: every list here closes with it.
     local function show_list(opts)
@@ -52,6 +53,7 @@ function M.show(device, plugin, capture)
     local function screen_row(binding, screen)
         local function assign(touch_menu, field, value)
             Keys.assign(device.address, binding, screen, field, value)
+            picked = true
             save()
             if touch_menu and touch_menu.updateItems then touch_menu:updateItems() end
         end
@@ -155,6 +157,7 @@ function M.show(device, plugin, capture)
     end
 
     local function show_binding(binding)
+        picked = false
         local items = {}
         for _i, screen in ipairs(Keys.SCREENS) do items[#items + 1] = screen_row(binding, screen) end
         items[#items + 1] = IconItem.decorate({
@@ -165,7 +168,11 @@ function M.show(device, plugin, capture)
                 if touch_menu and touch_menu.closeMenu then touch_menu:closeMenu() end
             end,
         }, icons.delete)
-        show_list{ title = Keys.name(binding), item_table = items }
+        show_list{
+            title = Keys.name(binding),
+            item_table = items,
+            done_visible_func = function() return picked end,
+        }
     end
 
     local function listen()

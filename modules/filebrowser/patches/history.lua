@@ -123,11 +123,11 @@ local function apply_history()
         view_dialog = ButtonDialog_hm:new{
             title       = _("Display mode"),
             title_align = "center",
-            buttons     = {
+            buttons     = require("common/ui/library_button_font")({
                 viewBtn(_("Mosaic"),          icons.view_mosaic, "mosaic_image"),
                 viewBtn(_("List (detailed)"), icons.view_list, "list_image_meta"),
                 viewBtn(_("List (basic)"),    icons.view_basic, "list_image_filename"),
-            },
+            }),
         }
         UIManager_hm:show(view_dialog)
         return true

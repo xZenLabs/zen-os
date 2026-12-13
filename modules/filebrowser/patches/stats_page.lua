@@ -25,6 +25,7 @@ local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
 local VerticalSpan = require("ui/widget/verticalspan")
 local Background = require("common/ui/background")
+local apply_button_font = require("common/ui/library_button_font")
 local StandalonePage = require("modules/filebrowser/patches/standalone_page")
 local SharedState = require("common/shared_state")
 local StatsDB = require("common/db_stats")
@@ -1535,6 +1536,15 @@ function StatsPage.create(createStatusRow, repaintTitleBar, zen_plugin)
         end
     end
 
+    local function showBlockDialog(title, buttons)
+        menu._zen_block_dlg = ButtonDialog:new{
+            title = title,
+            title_align = "center",
+            buttons = apply_button_font(buttons),
+        }
+        UIManager:show(menu._zen_block_dlg)
+    end
+
     local function showRangeMenu(block_idx)
         closeConfigDialog()
         local buttons = {}
@@ -1552,12 +1562,7 @@ function StatsPage.create(createStatusRow, repaintTitleBar, zen_plugin)
                 end,
             }}
         end
-        menu._zen_block_dlg = ButtonDialog:new{
-            title = _("Graph range"),
-            title_align = "center",
-            buttons = buttons,
-        }
-        UIManager:show(menu._zen_block_dlg)
+        showBlockDialog(_("Graph range"), buttons)
     end
 
     local function showMetricMenu(block_idx)
@@ -1582,12 +1587,7 @@ function StatsPage.create(createStatusRow, repaintTitleBar, zen_plugin)
                 end,
             }}
         end
-        menu._zen_block_dlg = ButtonDialog:new{
-            title = _("Graph metric"),
-            title_align = "center",
-            buttons = buttons,
-        }
-        UIManager:show(menu._zen_block_dlg)
+        showBlockDialog(_("Graph metric"), buttons)
     end
 
     local function showCalendarMonthMenu(block_idx)
@@ -1631,12 +1631,7 @@ function StatsPage.create(createStatusRow, repaintTitleBar, zen_plugin)
             guard = guard + 1
         end
 
-        menu._zen_block_dlg = ButtonDialog:new{
-            title = _("Months"),
-            title_align = "center",
-            buttons = buttons,
-        }
-        UIManager:show(menu._zen_block_dlg)
+        showBlockDialog(_("Months"), buttons)
     end
 
     local function showBlockMenu(block_idx)
@@ -1680,12 +1675,7 @@ function StatsPage.create(createStatusRow, repaintTitleBar, zen_plugin)
         end
         if #buttons == 0 then return false end
 
-        menu._zen_block_dlg = ButtonDialog:new{
-            title = _("Customize widget"),
-            title_align = "center",
-            buttons = buttons,
-        }
-        UIManager:show(menu._zen_block_dlg)
+        showBlockDialog(_("Customize widget"), buttons)
     end
 
     if not menu.ges_events then menu.ges_events = {} end

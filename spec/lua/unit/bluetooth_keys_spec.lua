@@ -133,4 +133,22 @@ describe("Bluetooth button mapping", function()
         assert.are.equal("hint", pickers[2].note)
         assert.is_nil(pickers[3].note)
     end)
+
+    it("offers Done on a button's screens only once something has been picked there", function()
+        bindings[1], bindings[2] = { code = 304 }, { code = 305 }
+        rawset(_G, "__ZEN_UI_QUICK_SETTINGS", { getItems = function()
+            return { { id = "wifi", label = "Wi-Fi" } }
+        end })
+        local Mapping = require("modules/menu/bluetooth_keys")
+        Mapping.show(device, {})
+        lists[1].item_table[2].callback()
+        local done_visible = lists[2].done_visible_func
+        assert.is_false(done_visible())
+        lists[2].item_table[1].sub_item_table[2].callback({})
+        pickers[1].on_select(pickers[1].items[1])
+        assert.is_true(done_visible())
+
+        lists[1].item_table[3].callback()
+        assert.is_false(lists[3].done_visible_func())
+    end)
 end)

@@ -1,8 +1,9 @@
 describe("HID button mappings", function()
     local names = { "device", "ui/uimanager", "config/manager", "dispatcher", "common/zen_logger",
         "common/hid_keys", "common/hid_pads", "apps/reader/readerui", "ffi/util", "libs/libkoreader-lfs",
-        "modules/menu/app_launcher/entry_action", "modules/menu/bluetooth_adapters/kindle_hid" }
-    local originals, Keys, hook, config, ticks, executed, saved, activity
+        "modules/menu/app_launcher/entry_action", "modules/menu/bluetooth_adapters/kindle_hid",
+        "modules/menu/bluetooth/bluetooth", "common/utils", "ui/event" }
+    local originals, Keys, hook, config, ticks, executed, saved, activity, bluetooth
 
     local function press(code, value)
         local ev = { type = 1, code = code, value = value or 1 }
@@ -43,6 +44,14 @@ describe("HID button mappings", function()
         })
         ZenSpec.replace("common/zen_logger", {
             new = function() return { dbg = function() end, info = function() end, warn = function() end } end,
+        })
+        bluetooth = { reads = 0 } -- on: the radio; cached: what the facade last read
+        ZenSpec.replace("modules/menu/bluetooth/bluetooth", {
+            getCachedState = function() return bluetooth.cached end,
+            getState = function()
+                bluetooth.reads, bluetooth.cached = bluetooth.reads + 1, bluetooth.on
+                return bluetooth.on
+            end,
         })
         package.loaded["apps/reader/readerui"] = nil
         ZenSpec.unload("common/hid_keys")
@@ -178,6 +187,18 @@ describe("HID button mappings", function()
         assert.are.equal(304, press(304))
     end)
 
+    it("teaches KOReader a native key the device itself lacks", function()
+        local map = require("device").input.event_map
+        map[768] = "Eraser" -- taken: the next free code is used
+        for index, name in ipairs({ "Back", "Menu", "LPgFwd" }) do
+            Keys.assign("AA:BB:CC:DD:EE:FF", Keys.add("AA:BB:CC:DD:EE:FF", 303 + index), "library", "keys", name)
+        end
+        Keys.save()
+        Keys._connect("/dev/input/event2", "AA:BB:CC:DD:EE:FF")
+        assert.are.same({ 769, 769, 770, 193 }, { press(304), press(304, 0), press(305), press(306) })
+        assert.are.same({ "Back", "Menu" }, { map[769], map[770] })
+    end)
+
     it("keeps one assignment per screen and launches entries", function()
         local launched = {}
         ZenSpec.replace("modules/menu/app_launcher/entry_action", function(entry) launched[#launched + 1] = entry end)
@@ -215,6 +236,113 @@ describe("HID button mappings", function()
         assert.are.equal(304, press(304))
     end)
 
+    it("closes on a second press what the first press opened", function()
+        local UIManager, reader, opens, closed = require("ui/uimanager"), { name = "reader" }, nil, {}
+        local function names()
+            local list = {}
+            for _i, window in ipairs(UIManager._window_stack) do list[#list + 1] = window.widget.name end
+            return list
+        end
+        UIManager._window_stack = { { widget = reader } }
+        UIManager.close = function(_self, widget)
+            for index, window in ipairs(UIManager._window_stack) do
+                if window.widget == widget then table.remove(UIManager._window_stack, index) break end
+            end
+        end
+        ZenSpec.replace("ui/event", { new = function(_self, name) return name end })
+        ZenSpec.replace("common/utils", { closeWidgetsAbove = function(anchor)
+            local stack = UIManager._window_stack
+            while stack[#stack].widget ~= anchor do UIManager:close(stack[#stack].widget) end
+        end })
+        require("dispatcher").execute = function(_self, actions)
+            executed[#executed + 1] = actions
+            if opens then table.insert(UIManager._window_stack, { widget = opens }) end
+        end
+        local function widget(fields) -- closes itself on Back, unless it has no such handler
+            fields.handleEvent = function(self, event)
+                closed[#closed + 1] = event
+                if fields.deaf then return false end
+                UIManager:close(self)
+                return true
+            end
+            return fields
+        end
+        local function tap()
+            press(304)
+            run_ticks()
+            return names()
+        end
+        package.loaded["apps/reader/readerui"] = { instance = reader }
+        Keys.assign("AA:BB:CC:DD:EE:FF", Keys.add("AA:BB:CC:DD:EE:FF", 304), "reader", "actions",
+            { zen_ui_show_toc = true })
+        Keys.save()
+        Keys._connect("/dev/input/event2", "AA:BB:CC:DD:EE:FF")
+
+        opens = widget({ name = "toc" })
+        assert.are.same({ "reader", "toc" }, tap())
+        assert.are.same({ "reader" }, tap()) -- its own Close, and the action is not run again
+        assert.are.same({ 1, 1 }, { #executed, #closed })
+        assert.are.same({ "reader", "toc" }, tap())
+        UIManager:close(opens) -- closed by hand: the next press opens it afresh
+        assert.are.same({ "reader", "toc" }, tap())
+
+        table.insert(UIManager._window_stack, { widget = { name = "dialog" } })
+        opens.deaf = true -- no Close handler: closed outright, with what was opened over it
+        assert.are.same({ "reader" }, tap())
+        assert.are.equal(3, #executed)
+
+        -- What comes and goes by itself, a navbar tab, and an action that opens nothing are run every time.
+        for _i, fields in ipairs({ { toast = true }, { timeout = 2 }, { _zen_navbar_tab_id = "stats" }, false }) do
+            opens = fields and widget(fields)
+            UIManager._window_stack = { { widget = reader } }
+            local before = #executed
+            tap()
+            tap()
+            assert.are.equal(before + 2, #executed)
+            assert.are.equal(reader, UIManager._window_stack[1].widget)
+        end
+
+        -- KOReader's Back never reaches what is open over the reader: here it closes the uppermost,
+        -- whichever button opened it. With nothing open it is KOReader's own.
+        Keys.assign("AA:BB:CC:DD:EE:FF", Keys.add("AA:BB:CC:DD:EE:FF", 305), "reader", "actions", { back = true })
+        Keys.save()
+        local function back()
+            press(305)
+            run_ticks()
+            return names()
+        end
+        UIManager._window_stack = { { widget = reader } }
+        opens = widget({ name = "toc" })
+        tap()
+        opens = nil
+        table.insert(UIManager._window_stack, { widget = widget({ name = "dialog" }) })
+        table.insert(UIManager._window_stack, { widget = { name = "notice", timeout = 2 } })
+        local before = #executed
+        assert.are.same({ "reader", "toc" }, back())
+        assert.are.same({ "reader" }, back())
+        assert.are.equal(before, #executed)
+        assert.are.same({ "reader" }, back())
+        assert.are.same({ back = true }, executed[before + 1])
+        local menu = { name = "menu", handleEvent = function() return true end } -- up one level, still open
+        table.insert(UIManager._window_stack, { widget = menu })
+        assert.are.same({ "reader", "menu" }, back())
+        UIManager:close(menu)
+        assert.are.equal(before + 1, #executed)
+        table.insert(UIManager._window_stack, { widget = widget({ name = "stats", _zen_navbar_tab_id = "stats" }) })
+        assert.are.same({ "reader", "stats" }, back()) -- a navbar tab is not closed
+        assert.are.equal(before + 2, #executed)
+
+        -- Left under another book's reader, it is not that book's to close.
+        opens = widget({ name = "toc" })
+        UIManager._window_stack = { { widget = reader } }
+        tap()
+        local other = { name = "other" }
+        package.loaded["apps/reader/readerui"].instance = other
+        table.insert(UIManager._window_stack, { widget = other })
+        opens = nil
+        assert.are.same({ "reader", "toc", "other" }, tap())
+    end)
+
     it("retries opening a hotplugged node until udev has created it, then gives up", function()
         local input, opens, scheduled, missing = require("device").input, 0, {}, 2
         require("ui/uimanager").scheduleIn = function(_self, delay, fn) scheduled[#scheduled + 1] = { delay, fn } end
@@ -245,6 +373,18 @@ describe("HID button mappings", function()
         Keys.onInsert("/dev/input/event2")
         drain()
         assert.are.equal(5, opens)
+
+        ZenSpec.replace("libs/libkoreader-lfs", {
+            attributes = function() return "directory" end,
+            dir = function()
+                local listed
+                return function()
+                    if not listed then listed = true; return "event2" end
+                end
+            end,
+        })
+        Keys.rescan()
+        assert.are.equal(5, opens) -- given up on: left alone until another device takes the node
     end)
 
     it("opens Bluetooth HID nodes from uhid and the kernel's HID, not USB ones", function()
@@ -426,6 +566,71 @@ describe("HID button mappings", function()
             "Button 304", "Button 545" }, found)
     end)
 
+    it("tells a remote's button from the device's own key of the same code by its scan code", function()
+        local device = require("device")
+        ZenSpec.replace("libs/libkoreader-lfs", {
+            attributes = function() return "directory" end,
+            dir = function()
+                local list, index = { "input0", "event0", "event1" }, 0
+                return function()
+                    index = index + 1
+                    return list[index]
+                end
+            end,
+        })
+        ZenSpec.replace("ffi/util", { realpath = function(path)
+            return "/sys/devices/platform/keys/input/" .. path:match("[^/]+$")
+        end })
+        local real_open, reads = io.open, 0
+        local open_stub = stub(io, "open", function(path, ...)
+            local node = path:match("/(event%d)/device/capabilities/key$")
+            if not node then return real_open(path, ...) end
+            reads = reads + 1
+            -- KEY_H (35) and KEY_POWER (116), then a touchscreen's BTN_TOUCH (330), as sysfs prints
+            -- them: in words of the reader's long. A modalias would list neither of the first two.
+            local wide = require("ffi").abi("64bit")
+            local keys = node == "event0" and (wide and "10000000000000 800000000" or "100000 0 8 0")
+                or (wide and "400 0 0 0 0 0" or "400 0 0 0 0 0 0 0 0 0 0")
+            return { read = function() return keys end, close = function() end }
+        end)
+        finally(function() open_stub:revert() end)
+        Keys.rescan()
+        Keys.rescan()
+        assert.are.equal(2, reads) -- each of the device's nodes is read once
+        local map = device.input.event_map
+        map[35], map[36], map[116] = "SleepCover", "J", "Power"
+
+        local function remote(code, value) -- hid-input leads each press and release with a scan code
+            hook(nil, { type = 4, code = 4, value = 0x70000 + code })
+            local sent = press(code, value)
+            hook(nil, { type = 0, code = 0, value = 0 })
+            return sent
+        end
+
+        assert.are.equal(36, press(36)) -- no remote linked: only the device can have sent it
+        Keys._connect("/dev/input/event3", "AA:BB:CC:DD:EE:FF", "sysfs")
+        assert.are.equal(0, press(36)) -- none of the device's nodes has it: the remote's
+        assert.are.same({ 0, 0 }, { remote(35), remote(35, 0) }) -- KEY_H is Kobo's sleep cover
+        assert.are.same({ 0, 0 }, { remote(116), remote(116, 0) })
+        assert.are.same({ 35, 35, 116 }, { press(35), press(35, 0), press(116) }) -- the cover and power key themselves
+        assert.are.equal(304, press(304)) -- nothing the device would act on
+
+        local binding = Keys.add("AA:BB:CC:DD:EE:FF", 35)
+        Keys.assign("AA:BB:CC:DD:EE:FF", binding, "reader", "actions", { page_jmp = -1 })
+        Keys.save()
+        assert.are.equal(0, remote(35)) -- mapped in the reader only: nothing in the library either
+        run_ticks()
+        assert.are.same({}, executed)
+        package.loaded["apps/reader/readerui"] = { instance = {} }
+        assert.are.same({ 0, 0, 0 }, { remote(35), press(35, 2), remote(35, 0) }) -- a repeat has no scan code
+        assert.are.same({ 35, 35 }, { press(35), press(35, 0) }) -- the cover closes: not the remote's page turn
+        run_ticks()
+        assert.are.equal(1, #executed)
+
+        device.hasKeyboard = function() return true end -- a keyboard's keys are text
+        assert.are.equal(36, press(36))
+    end)
+
     it("rescans for reconnected and vanished remotes", function()
         local input, opens, nodes, scheduled = require("device").input, 0, { event2 = "a" }, {}
         input.open = function() opens = opens + 1 end
@@ -473,5 +678,30 @@ describe("HID button mappings", function()
         Keys.rescan()
         assert.is_false(Keys.connected("AA:BB:CC:DD:EE:FF"))
         assert.are.equal(304, press(304))
+
+        -- No hotplug tells of a remote that links by itself: with Bluetooth on, a mapped one is watched for.
+        local function tick()
+            table.remove(scheduled, 1)[2]()
+            return scheduled[1] and scheduled[1][1]
+        end
+        bluetooth = { reads = 0, on = true }
+        Keys.rescanSoon()
+        assert.are.same({ 3, 7, 3, 3 }, { tick(), tick(), tick(), tick() })
+        assert.are.equal(1, bluetooth.reads) -- an unknown state is read once, as the watch begins
+        nodes.event2 = "c"
+        assert.are.equal(3, tick())
+        assert.are.equal(0, press(304))
+        require("ui/uimanager").unschedule = function() scheduled = {} end
+        Keys.stopRescan() -- going to sleep
+        assert.are.equal(0, #scheduled)
+        Keys.rescanSoon()
+        bluetooth.cached = false
+        assert.are.same({ 3, 7 }, { tick(), tick() })
+        assert.is_nil(tick()) -- Bluetooth off: nothing left to wait for
+        bluetooth.cached = true
+        Keys.clear("AA:BB:CC:DD:EE:FF")
+        Keys.rescanSoon()
+        assert.are.same({ 3, 7 }, { tick(), tick() })
+        assert.is_nil(tick()) -- nor with no button mapped
     end)
 end)

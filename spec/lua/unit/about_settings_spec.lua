@@ -1,6 +1,7 @@
 describe("About settings", function()
     local quickstart_spec
     local scheduled
+    local finished
     local tour_starts
     local language_item, time_item
     local original_util
@@ -9,6 +10,7 @@ describe("About settings", function()
     before_each(function()
         quickstart_spec = nil
         scheduled = {}
+        finished = {}
         tour_starts = 0
         language_item = { text = "Language", sub_item_table = {} }
         time_item = { text = "Time and date", sub_item_table = {} }
@@ -67,6 +69,7 @@ describe("About settings", function()
         })
         ZenSpec.replace("common/quickstart/quickstart_pages", {
             build_install_pages = function() return { { title = "Setup" } } end,
+            finish = function(plugin) finished[#finished + 1] = plugin end,
         })
         ZenSpec.replace("common/quickstart/menu_tour", {
             start = function() tour_starts = tour_starts + 1 end,
@@ -81,13 +84,9 @@ describe("About settings", function()
     end)
 
     it("starts the menu coach after a manually launched Setup Guide closes", function()
-        local config = { _meta = {} }
-        local saves = 0
-        local plugin = {
-            saveConfig = function() saves = saves + 1 end,
-        }
+        local plugin = {}
         local items = require("modules/settings/sections/about_settings").build({
-            config = config,
+            config = { _meta = {} },
             plugin = plugin,
         })
 
@@ -95,10 +94,7 @@ describe("About settings", function()
         assert.is_table(quickstart_spec)
         quickstart_spec.on_close()
 
-        assert.is_true(config._meta.quickstart_completed)
-        assert.is_true(config._meta.quickstart_menu_tour_pending)
-        assert.is_true(config._meta.quickstart_reader_tour_pending)
-        assert.are.equal(1, saves)
+        assert.are.same({ plugin }, finished)
         assert.are.equal(1, #scheduled)
         assert.are.equal(0.35, scheduled[1].delay)
 

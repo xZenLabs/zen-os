@@ -304,11 +304,11 @@ local function show_display_mode(menu)
     dialog = ButtonDialog:new{
         title = _("Display mode"),
         title_align = "center",
-        buttons = {
+        buttons = require("common/ui/library_button_font")({
             button(_("Mosaic"), icons.view_mosaic, "mosaic_image"),
             button(_("List (detailed)"), icons.view_list, "list_image_meta"),
             button(_("List (basic)"), icons.view_basic, "list_image_filename"),
-        },
+        }),
     }
     UIManager:show(dialog)
     return true

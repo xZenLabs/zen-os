@@ -40,25 +40,7 @@ local function apply_context_menu()
         return archive_actions.contextRow(fm, file, is_file)
     end
 
-    local function apply_button_group_font(button_rows, nominal_size)
-        if type(button_rows) ~= "table" then return button_rows end
-        local size = library_font.scaleValue(nominal_size or 20)
-        for _i, row in ipairs(button_rows) do
-            if type(row) == "table" then
-                for _j, btn in ipairs(row) do
-                    if type(btn) == "table" and type(btn.text) == "string" then
-                        local face = btn.font_face or btn.text_font_face or library_font.getFontName()
-                        local fsize = btn.font_size or btn.text_font_size or size
-                        btn.font_face = face
-                        btn.font_size = fsize
-                        btn.text_font_face = face
-                        btn.text_font_size = fsize
-                    end
-                end
-            end
-        end
-        return button_rows
-    end
+    local apply_button_group_font = require("common/ui/library_button_font")
 
     local function new_context_menu_dialog(options)
         local dialog = ButtonDialog:new(options)
@@ -901,7 +883,7 @@ local function apply_context_menu()
             order_dialog = new_context_menu_dialog{
                 title       = opts.title or _("Sort order"),
                 title_align = "center",
-                buttons     = {
+                buttons     = apply_button_group_font({
                     {{
                         text     = icons.sort_asc .. "  " .. forward_text .. (not cur_rev and "  " .. icons.check or ""),
                         align    = "left",
@@ -920,7 +902,7 @@ local function apply_context_menu()
                             opts.on_select(true)
                         end,
                     }},
-                },
+                }),
             }
             UIManager_sod:show(order_dialog)
         end

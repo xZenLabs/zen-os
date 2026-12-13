@@ -79,6 +79,10 @@ local defaults = {
     },
     kindle = {
         hide_library_folder = false,
+        vivid_colors = true, -- Colorsoft: load the stock Vivid color table
+    },
+    kobo = {
+        vivid_colors = false, -- color Kobos: make G2 the driver's default CFA mode
     },
     custom_icons = {
         active_pack = "",
@@ -147,6 +151,7 @@ local defaults = {
         open_library_enabled = true,
         hardcover_auto_match = true,
         epub_backup = false,
+        comic_info = true,
     },
     developer = {
         allow_modal_drag = false,
@@ -162,14 +167,15 @@ local defaults = {
             kindle = false,
             manga = false,
             news = false,
-            continue = true,
+            continue = false,
             history = false,
-            favorites = true,
+            favorites = false,
             collections = false,
             authors = true,
             series = true,
             languages = false,
             home = true,
+            search = true,
             stats = false,
             exit = false,
             page_left = false,
@@ -177,7 +183,7 @@ local defaults = {
             menu = false,
         },
         tab_order = {
-            "books", "authors", "series", "languages", "home", "continue", "favorites",
+            "books", "authors", "series", "languages", "home", "search",
         },
         show_icons = true,
         show_labels = true,
@@ -372,6 +378,7 @@ local defaults = {
     reader_top_status_bar = {
         font_face = "default",
         font_size = 14,
+        bold = false,
         left_order       = {},
         center_order     = { "time" },
         right_order      = { "pin" },

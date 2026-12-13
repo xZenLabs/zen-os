@@ -159,15 +159,8 @@ local function apply_bookmarks()
         end
     end
 
-    local _orig_onShowBookmark = ReaderBookmark.onShowBookmark
-
-    ReaderBookmark.onShowBookmark = function(self, ...)
-        _orig_onShowBookmark(self, ...)
-
-        local bm_menu = self.bookmark_menu and self.bookmark_menu[1]
-        if not bm_menu then return end
-
-        local bookmarks_font_size = get_bookmarks_font_size(self.ui, bm_menu.font_size or 18)
+    local function style_bookmark_list(bm_menu, ui)
+        local bookmarks_font_size = get_bookmarks_font_size(ui, bm_menu.font_size or 18)
         local menu_faces = { smallinfofont = true, infont = true }
         local first_item = bm_menu.item_group and bm_menu.item_group[1]
         local item_class = first_item and getmetatable(first_item)
@@ -295,13 +288,31 @@ local function apply_bookmarks()
 
         install_hardware_focus(bm_menu)
 
-        -- Apply immediately to items already built by onShowBookmark.
+        -- Apply immediately to items the stock list already built.
         for _i, item in ipairs(bm_menu.item_table) do
             item.mandatory_dim = nil
         end
         bm_menu:updateItems(1, true)
         focus_header_button(bm_menu)
     end
+
+    local _orig_onShowBookmark = ReaderBookmark.onShowBookmark
+    ReaderBookmark.onShowBookmark = function(self, ...)
+        _orig_onShowBookmark(self, ...)
+        local bm_menu = self.bookmark_menu and self.bookmark_menu[1]
+        if bm_menu then style_bookmark_list(bm_menu, self.ui) end
+    end
+
+    -- KOReader 2026.12+ shows the open book's list as BookmarkBrowser.bm_list (is_single).
+    require("common/on_require").whenLoaded("ui/widget/bookmarkbrowser", function()
+        local BookmarkBrowser = require("ui/widget/bookmarkbrowser")
+        local orig_show = BookmarkBrowser.show
+        BookmarkBrowser.show = function(self, ...)
+            local result = orig_show(self, ...)
+            if self.is_single and self.bm_list then style_bookmark_list(self.bm_list, self.ui) end
+            return result
+        end
+    end)
 end
 
 return apply_bookmarks

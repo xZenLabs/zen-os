@@ -170,7 +170,7 @@ function M.build(ctx)
         { id = "kindle",      text = _("Kindle Library") },
         { id = "manga",       text = _("Manga")         },
         { id = "news",        text = _("News")          },
-        { id = "continue",    text = _("Continue")      },
+        { id = "continue",    text = _("Continue Reading") },
         { id = "history",     text = _("History")       },
         { id = "favorites",   text = _("Favorites")     },
         { id = "collections", text = _("Collections")   },
@@ -273,11 +273,10 @@ function M.build(ctx)
 
     local function toggleNavbarTab(id)
         if config.navbar.show_tabs[id] == true then
-            if countEnabledTabs() <= 1 then
-                showTabLimitMessage(_("At least one tab must be visible"))
-                return false
-            end
             config.navbar.show_tabs[id] = false
+            if countEnabledTabs() == 0 then
+                showTabLimitMessage(_("Navbar hidden. Enable a tab to show it again."))
+            end
         else
             if countEnabledTabs() >= navbar_max_tabs then
                 showTabLimitMessage(_("Maximum 7 tabs allowed"))

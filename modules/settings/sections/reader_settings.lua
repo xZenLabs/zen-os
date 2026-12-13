@@ -698,6 +698,17 @@ function M.build(ctx)
                         end,
                     },
                     {
+                        text = _("Bold"),
+                        checked_func = function()
+                            return type(config.reader_top_status_bar) == "table" and config.reader_top_status_bar.bold == true
+                        end,
+                        callback = function()
+                            if type(config.reader_top_status_bar) ~= "table" then config.reader_top_status_bar = {} end
+                            config.reader_top_status_bar.bold = config.reader_top_status_bar.bold ~= true
+                            save_clock()
+                        end,
+                    },
+                    {
                         text = _("Use default font"),
                         callback = function(touchmenu_instance)
                             if type(config.reader_top_status_bar) ~= "table" then config.reader_top_status_bar = {} end
