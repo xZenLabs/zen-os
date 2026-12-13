@@ -83,9 +83,11 @@ end
 
 local function bookmark_menu()
     local ui = reader()
-    local bookmark = ui and ui.bookmark
-    local container = bookmark and bookmark.bookmark_menu
-    return container and container[1], container
+    local container = ui and ui.bookmark and ui.bookmark.bookmark_menu
+    if container then return container[1], container end
+    -- KOReader 2026.12+ shows BookmarkBrowser.bm_list directly; only a styled list counts.
+    local menu = find_widget(function(widget) return widget._zen_bm_patched end)
+    return menu, menu
 end
 
 local function open_launcher_page(page)
