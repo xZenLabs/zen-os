@@ -506,6 +506,7 @@ return {
         "Fix: Incognito mode timing out inside a book; it now ends when you return to the library",
         "Fix: Reader controls button labels stayed in the setup language after changing language",
         "Update pt_BR translations",
-        "Update Spanish translations"
+        "Update Spanish translations",
+        "Polish Traditional Chinese (Taiwan) UI terminology"
     }
 }
