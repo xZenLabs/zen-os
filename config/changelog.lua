@@ -498,6 +498,7 @@ return {
         "Navbar can be hidden by turning off every tab (Navbar > Tabs)",
         "Library font and size apply to sort, display mode, Stats, and OPDS menus",
         "Add book count and progress sort to library",
+        "RTL in page browser when book/comic is RTL",
         "Fix: crash in font pickers with symbol fonts",
         "Fix: Tailscale plugin control button",
         "Fix: Tailscale control showed as on when it was not connected",
