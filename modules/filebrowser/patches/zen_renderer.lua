@@ -792,9 +792,10 @@ local function apply_zen_renderer()
     --- Whether the bottom row of badges, moved up by lift, stays clear of the
     -- badges along the cover's top edge, which reach top_reach down from it (0:
     -- there are none). Measured by its tallest badge, the series number's
-    -- circle, outline included. Always true when the row isn't moved.
-    local function bottom_row_fits(frame, config, lift, top_reach)
-        if lift == 0 then return true end
+    -- circle, outline included. Always true when the row isn't moved and
+    -- there are no top badges.
+    local function bottom_row_clears(frame, config, lift, top_reach)
+        if lift == 0 and top_reach == 0 then return true end
         local radius = math.floor(badge_size(frame, config) / 2)
         return frame.dimen.h - 2 * radius - utils.getBadgeInset(radius) - lift - 2 >= top_reach
     end
@@ -911,10 +912,12 @@ local function apply_zen_renderer()
             local progress_reach = paint_progress_badge(self, bb, config) or 0
             -- Above the progress bar, when it's shown; left out when the cover
             -- is too short for the row between the bar and the top badges.
+            -- Without the bar, only the source badge makes way for them.
             local frame = self._zen_cover_frame
             local lift = bottom_row_lift(self, config)
-            local row_fits = bottom_row_fits(frame, config, lift,
+            local row_clears = bottom_row_clears(frame, config, lift,
                 math.max(favorite_reach, progress_reach))
+            local row_fits = lift == 0 or row_clears
             local pages_reach
             if row_fits and self._zen_page_label then
                 pages_reach = paint_page_badge(self, bb, self._zen_page_label, config, lift)
@@ -922,7 +925,7 @@ local function apply_zen_renderer()
             if row_fits and self._zen_series_label then
                 paint_series_badge(self, bb, self._zen_series_label, config, lift)
             end
-            local source_badge = row_fits and frame and frame.dimen
+            local source_badge = row_clears and frame and frame.dimen
                 and SourceBadge.get(self.filepath)
             if source_badge then
                 -- Left of the series number, clear of the page count; left

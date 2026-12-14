@@ -1562,9 +1562,28 @@ describe("Zen renderer", function()
         badges.show_mosaic_progress = false
         assert.are.equal(bare + 23, shortest())
 
-        -- Without the bar the row isn't moved, so it still shows.
+        -- Without the bar the row isn't moved, so ZenOS's badges still show,
+        -- but the source badge only where it's clear of the top badges.
         badges.show_native_progress_bar = false
-        assert.is_true(row_shows(bare))
+        local function shortest_with_source()
+            for height = 1, 150 do
+                item._zen_cover_frame.dimen.h = height
+                text_at = {}
+                source_paints = 0
+                item:paintTo(bb, 0, 0)
+                assert.is_not_nil(text_at["#2"])
+                assert.is_not_nil(text_at["120 p."])
+                if source_paints > 0 then return height end
+            end
+        end
+        -- The 20px series circle, its 4px inset and 2px outline.
+        assert.are.equal(26 + 23, shortest_with_source())
+        badges.show_mosaic_progress = true
+        assert.are.equal(26 + 26, shortest_with_source())
+        badges.show_favorite_badge = false
+        assert.are.equal(26 + 26, shortest_with_source())
+        badges.show_mosaic_progress = false
+        assert.are.equal(1, shortest_with_source())
     end)
 
     it("resolves metadata during update and performs no metadata reads during paint", function()
