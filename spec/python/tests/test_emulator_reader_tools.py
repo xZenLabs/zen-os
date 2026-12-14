@@ -724,7 +724,7 @@ def test_page_browser_status_bar_is_fixed_across_tabs_and_respects_settings(inte
             assert driver.command("activate_reader_control", name="page_browser_more")["activated"]
             assert driver.command("activate_reader_control", name="page_browser_reader_settings")["activated"]
             settings = driver.command("settings_page_state")["settings"]
-            assert settings["labels"] == ["Top status bar", "Tabs"]
+            assert settings["labels"] == ["Top status bar", "Tabs", "Edit hidden flows"]
             assert settings["items"][0]["checked"] is (page_enabled is not False)
             assert settings["items"][0]["enabled"] is interface_enabled
             if interface_enabled:
@@ -1032,7 +1032,7 @@ def test_page_browser_settings_subsections_and_themes(document_type: str, width:
             assert driver.command("activate_reader_control", name="page_browser_reader_settings")["activated"]
             assert driver.command("page_browser_state").get("page_browser") is None
             settings = _wait_command(driver, "settings_page_state", lambda result: result.get("ok"))["settings"]
-            assert settings["labels"] == ["Top status bar", "Tabs"]
+            assert settings["labels"] == ["Top status bar", "Tabs", "Edit hidden flows"]
             assert driver.command("close_settings_page")["ok"]
         finally:
             stop(process)
