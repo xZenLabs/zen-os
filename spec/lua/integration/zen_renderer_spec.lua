@@ -1505,6 +1505,68 @@ describe("Zen renderer", function()
         assert.are.equal(0, source_lifts[4])
     end)
 
+    it("leaves out the raised badge row when it would cover the top badges", function()
+        local badges = { show_native_progress_bar = true, badge_size = "compact" }
+        _G.__ZEN_UI_PLUGIN.config.browser_cover_badges = badges
+        _G.__ZEN_UI_PLUGIN.config.browser_page_count = { show_page_count = true }
+        _G.__ZEN_UI_PLUGIN.config.browser_series_badge = { show_series_badge = true }
+        local source_paints = 0
+        local real_source_badge = package.loaded["common/source_badge"]
+        finally(function() package.loaded["common/source_badge"] = real_source_badge end)
+        ZenSpec.replace("common/source_badge", {
+            get = function() return { icon = "/cloud.svg" } end,
+            shift = function() return 0 end,
+            paint = function() source_paints = source_paints + 1 end,
+        })
+        require("modules/filebrowser/patches/zen_renderer")()
+        local item = setmetatable({
+            _zen_cover_frame = { dimen = { x = 0, y = 0, w = 100, h = 150 }, bordersize = 1 },
+            _zen_effective_status = "reading",
+            percent_finished = 0.5,
+            _zen_page_label = "120 p.",
+            _zen_series_label = "#2",
+            _zen_is_fav = true,
+            _zen_is_book = true,
+            entry = { file = "/cloud.epub" },
+            filepath = "/cloud.epub",
+        }, { __index = MosaicMenu._zen_mosaic_item_class })
+        local bb = {
+            paintRectRGB32 = function() end,
+            paintRect = function() end,
+            paintRoundedRect = function() end,
+        }
+        local function row_shows(height)
+            item._zen_cover_frame.dimen.h = height
+            text_at = {}
+            source_paints = 0
+            item:paintTo(bb, 0, 0)
+            local shows = text_at["#2"] ~= nil
+            assert.are.equal(shows, text_at["120 p."] ~= nil)
+            assert.are.equal(shows and 1 or 0, source_paints)
+            return shows
+        end
+        -- The shortest cover that still shows the row.
+        local function shortest()
+            for height = 1, 150 do
+                if row_shows(height) then return height end
+            end
+        end
+
+        -- The row needs as much more height as the top badges take up: 20px
+        -- badges here, so 26px for the read status and 23px for the favorite.
+        local bare = shortest()
+        badges.show_mosaic_progress = true
+        assert.are.equal(bare + 26, shortest())
+        badges.show_favorite_badge = true
+        assert.are.equal(bare + 26, shortest())
+        badges.show_mosaic_progress = false
+        assert.are.equal(bare + 23, shortest())
+
+        -- Without the bar the row isn't moved, so it still shows.
+        badges.show_native_progress_bar = false
+        assert.is_true(row_shows(bare))
+    end)
+
     it("resolves metadata during update and performs no metadata reads during paint", function()
         local metadata_allowed = true
         local calls = {
