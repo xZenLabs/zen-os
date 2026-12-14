@@ -1436,7 +1436,9 @@ describe("Zen renderer", function()
         local real_source_badge = package.loaded["common/source_badge"]
         finally(function() package.loaded["common/source_badge"] = real_source_badge end)
         ZenSpec.replace("common/source_badge", {
-            get = function() return { icon = "/cloud.svg" } end,
+            get = function(path)
+                return path == "/cloud.epub" and { icon = "/cloud.svg" } or nil
+            end,
             shift = function() return 0 end,
             paint = function(_bb, _badge, _x, _y, _w, _h, _config, _shift, lift)
                 source_lifts[#source_lifts + 1] = lift
@@ -1450,7 +1452,7 @@ describe("Zen renderer", function()
             _zen_page_label = "120 p.",
             _zen_series_label = "#2",
             _zen_is_book = true,
-            entry = { path = "/cloud.epub" },
+            entry = { file = "/cloud.epub" }, -- no path, as some lists give
             filepath = "/cloud.epub",
         }, { __index = MosaicMenu._zen_mosaic_item_class })
         local bb = {
@@ -1483,6 +1485,24 @@ describe("Zen renderer", function()
         item:paintTo(bb, 0, 0)
         assert.are.equal(pages_low, text_at["120 p."].y)
         assert.are.equal(0, source_lifts[3])
+
+        -- A cover too short for the row above the bar: the bar alone, no
+        -- badges past the cover's top edge.
+        item._zen_effective_status = "reading"
+        item._zen_cover_frame.dimen.h = 30
+        text_at = {}
+        item:paintTo(bb, 0, 0)
+        assert.are.equal(2, native_progress_paints)
+        assert.is_nil(text_at["120 p."])
+        assert.is_nil(text_at["#2"])
+        assert.are.equal(3, #source_lifts)
+
+        -- Without the bar the row isn't moved, so it still shows.
+        _G.__ZEN_UI_PLUGIN.config.browser_cover_badges.show_native_progress_bar = false
+        item:paintTo(bb, 0, 0)
+        assert.is_not_nil(text_at["120 p."])
+        assert.is_not_nil(text_at["#2"])
+        assert.are.equal(0, source_lifts[4])
     end)
 
     it("resolves metadata during update and performs no metadata reads during paint", function()

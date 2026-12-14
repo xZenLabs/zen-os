@@ -782,6 +782,15 @@ local function apply_zen_renderer()
         return badge_size(frame, config) - margin + 2
     end
 
+    --- Whether the bottom row of badges, moved up by lift, stays within the
+    -- cover's top edge. Measured by its tallest badge, the series number's
+    -- circle, outline included. Always true when the row isn't moved.
+    local function bottom_row_fits(frame, config, lift)
+        if lift == 0 then return true end
+        local radius = math.floor(badge_size(frame, config) / 2)
+        return frame.dimen.h - 2 * radius - utils.getBadgeInset(radius) - lift - 2 >= 0
+    end
+
     local function paint_native_progress(item, bb, config)
         if not shows_native_progress(item, config) then return end
         local frame = item._zen_cover_frame
@@ -892,17 +901,20 @@ local function apply_zen_renderer()
             paint_favorite_badge(self, bb, config)
             paint_native_progress(self, bb, config)
             paint_progress_badge(self, bb, config)
-            -- Above the progress bar, when it's shown.
+            -- Above the progress bar, when it's shown; left out when the cover
+            -- is too short for the row there.
+            local frame = self._zen_cover_frame
             local lift = bottom_row_lift(self, config)
+            local row_fits = bottom_row_fits(frame, config, lift)
             local pages_reach
-            if self._zen_page_label then
+            if row_fits and self._zen_page_label then
                 pages_reach = paint_page_badge(self, bb, self._zen_page_label, config, lift)
             end
-            if self._zen_series_label then
+            if row_fits and self._zen_series_label then
                 paint_series_badge(self, bb, self._zen_series_label, config, lift)
             end
-            local frame = self._zen_cover_frame
-            local source_badge = frame and frame.dimen and SourceBadge.get(self.entry and self.entry.path)
+            local source_badge = row_fits and frame and frame.dimen
+                and SourceBadge.get(self.filepath)
             if source_badge then
                 -- Left of the series number, clear of the page count; left
                 -- out when there's no room.
