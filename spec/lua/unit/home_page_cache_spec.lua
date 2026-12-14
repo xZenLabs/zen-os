@@ -920,6 +920,26 @@ describe("home data and book caches", function()
             provider:getBooksForStrip("recently_read", 4, "default", "strip")[1].path)
     end)
 
+    it("keeps a book source's progress without a sidecar, and unknown apart from 0%", function()
+        local known
+        require("common/book_status").getFileStatusData = function() return known end
+        local Home = get_home_module(require("modules/filebrowser/patches/home_page"))
+        local build_data_provider = get_build_data_provider(Home)
+        local path = "/library/alpha.epub"
+        local function get_percent(percent_finished)
+            known = { status = "complete", percent_finished = percent_finished }
+            Home.invalidateBookCache(path, true)
+            local provider = build_data_provider({ browser_cover_badges = {} }, {
+                rows = { order = {}, enabled = {} }, modules = {},
+            })
+            return provider:getBook(path).percent
+        end
+
+        assert.are.equal(0.4, get_percent(0.4))
+        assert.are.equal(0, get_percent(0))
+        assert.is_nil(get_percent(nil))
+    end)
+
     it("shows books a book source says were read elsewhere in Home's history", function()
         local cloud_path = "/storage/emulated/0/cloud-2.epub"
         history_items[1] = { file = "/library/alpha.epub", time = 100 }

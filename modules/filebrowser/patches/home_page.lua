@@ -1524,7 +1524,7 @@ local function build_data_provider(cfg, dcfg, strip_page_state)
             has_real_cover = has_real_cover,
             is_cover_pending = metadata_only and cover_pending or nil,
             bookinfo = bookinfo_without_cover(book_info),
-            percent = pct or 0,
+            percent = pct, -- nil when unknown, which isn't 0%
             percent_finished = pct,
             status = display_status,
             pages = pages,
