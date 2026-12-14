@@ -1,0 +1,10 @@
+#!/bin/sh
+# CI's LuaCheck gate. Enable once per clone: git config core.hooksPath .githooks
+mkdir -p spec/.cache
+for bin in .luarocks/bin/luacheck luacheck luacheck.bat; do
+    if [ -x "$bin" ] || command -v "$bin" >/dev/null 2>&1; then
+        exec "$bin" -q --cache spec/.cache/luacheck _meta.lua main.lua common config modules
+    fi
+done
+echo "luacheck not found: luarocks install luacheck (or bypass once with --no-verify)" >&2
+exit 1

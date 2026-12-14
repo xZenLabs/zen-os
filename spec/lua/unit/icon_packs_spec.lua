@@ -231,13 +231,13 @@ describe("ZenOS icon packs", function()
         local installed = make_pack("kept-zip", "home", "old")
         local zip_path = make_zip("kept-zip.zip", "kept-zip", { ["home.svg"] = "new" })
         local orig_remove = os.remove
-        os.remove = function(path)
+        local remove_stub = stub(os, "remove", function(path)
             if path == zip_path then return nil end
             return orig_remove(path)
-        end
+        end)
 
         local ok, scan = pcall(IconPacks.scan)
-        os.remove = orig_remove
+        remove_stub:revert()
 
         assert.is_true(ok, scan)
         assert.are.equal(0, #scan.installed)

@@ -122,6 +122,12 @@ Run lint checks from the plugin root:
 luacheck -q _meta.lua main.lua common config modules
 ```
 
+To run it automatically before every commit and push (macOS, Linux and Git for Windows), enable the repo's hooks once per clone:
+
+```sh
+git config core.hooksPath .githooks
+```
+
 The project config is in `.luacheckrc` and is aligned with KOReader's baseline (for globals like `G_reader_settings` and `G_defaults`).
 
 ### Making a change

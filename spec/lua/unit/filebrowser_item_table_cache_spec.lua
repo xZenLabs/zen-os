@@ -387,8 +387,8 @@ describe("file browser item-table cache", function()
 
     it("rescans flat listings built in a directory's timestamp second", function()
         local scan_time = os.time()
-        stub(os, "time", function() return scan_time end)
-        finally(function() os.time:revert() end)
+        local time_stub = stub(os, "time", function() return scan_time end)
+        finally(function() time_stub:revert() end)
         directory_mtime = scan_time
         flat_directories = { "/library", "/library/Nested" }
         local book = { path = "/library/Nested/Book.epub", is_file = true }
@@ -1172,8 +1172,8 @@ describe("file browser item-table cache", function()
 
     it("rescans a normal listing whose folder changed in the scan's timestamp window", function()
         local scan_time = 1000
-        stub(os, "time", function() return scan_time end)
-        finally(function() os.time:revert() end)
+        local time_stub = stub(os, "time", function() return scan_time end)
+        finally(function() time_stub:revert() end)
         -- FAT32 rounds down to an even second, so a write just after the scan
         -- can carry a timestamp one second before it.
         directory_mtimes["/library"] = scan_time - 1
@@ -1190,8 +1190,8 @@ describe("file browser item-table cache", function()
 
     it("rescans a normal listing whose child folder changed in the scan's timestamp window", function()
         local scan_time = 1000
-        stub(os, "time", function() return scan_time end)
-        finally(function() os.time:revert() end)
+        local time_stub = stub(os, "time", function() return scan_time end)
+        finally(function() time_stub:revert() end)
         directory_mtimes["/library"] = 1
         directory_mtimes["/library/Author"] = scan_time
         source_items["/library"] = {
@@ -1209,8 +1209,8 @@ describe("file browser item-table cache", function()
 
     it("keeps listings whose folders carry timestamps later than the scan", function()
         local scan_time = 1000
-        stub(os, "time", function() return scan_time end)
-        finally(function() os.time:revert() end)
+        local time_stub = stub(os, "time", function() return scan_time end)
+        finally(function() time_stub:revert() end)
         directory_mtime = scan_time + 3600
         source_items["/library"] = {
             { text = "Author/", path = "/library/Author", attr = { mode = "directory" } },
@@ -1267,8 +1267,8 @@ describe("file browser item-table cache", function()
 
     it("rescans when the book list was saved in the scan's timestamp window", function()
         local scan_time = 1000
-        stub(os, "time", function() return scan_time end)
-        finally(function() os.time:revert() end)
+        local time_stub = stub(os, "time", function() return scan_time end)
+        finally(function() time_stub:revert() end)
         directory_mtime = 1
         setting_values["inbox_dir"] = "/library"
         calibre_files["/library/.metadata.calibre"] = { modification = scan_time, size = 10 }

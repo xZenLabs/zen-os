@@ -142,7 +142,6 @@ describe("General settings", function()
     end)
 
     it("keeps the Settings context when Kindle reconnect needs network selection", function()
-        local original_device = package.loaded["device"]
         local original_adapter = package.loaded["modules/menu/network_adapters/kindle"]
         local original_network_setting = package.loaded["ui/widget/networksetting"]
         local switcher_stub = package.loaded["modules/menu/network_switcher"]
@@ -183,7 +182,6 @@ describe("General settings", function()
         ZenSpec.replace("modules/menu/network_switcher", switcher_stub)
         package.loaded["modules/menu/network_adapters/kindle"] = original_adapter
         package.loaded["ui/widget/networksetting"] = original_network_setting
-        package.loaded["device"] = original_device
     end)
 
     it("shows Bluetooth only when available and keeps its power control", function()

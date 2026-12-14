@@ -420,7 +420,7 @@ describe("reader references", function()
         assert.equals("root:/book.ttf", font_root)
         assert.matches("font-family: ZenPinFont; line-height: 2.000", css, 1, true)
         ZenSpec.replace("ui/font", { getFace = function() return nil end })
-        html, css = PinSettings.content(ui, 9, settings, bb.COLOR_WHITE, bb.COLOR_BLACK)
+        css = select(2, PinSettings.content(ui, 9, settings, bb.COLOR_WHITE, bb.COLOR_BLACK))
         assert.matches("line-height: 1.800", css, 1, true)
     end)
 

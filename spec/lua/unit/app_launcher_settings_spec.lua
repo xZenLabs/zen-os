@@ -695,7 +695,7 @@ describe("app launcher settings", function()
         assert.is_false(rows.font.checked_func())
 
         table.remove(config.reader_controls.entries, 2)
-        rows = open()
+        open()
         for _i, item in ipairs(shown_options.add_item_table) do
             if item.text == "Font" then item.callback() end
         end

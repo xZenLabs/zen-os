@@ -393,10 +393,10 @@ describe("Bluetooth state cache", function()
     end)
 
     it("offers the backend's way out of a conflict instead of reporting Bluetooth unavailable", function()
-        local conflict, offered, reasons, state = true, 0, {}, nil
+        local conflict, offered, reasons, radio_state = true, 0, {}, nil
         ZenSpec.replace("device", { isKindle = function() return true end })
         ZenSpec.replace("modules/menu/bluetooth_adapters/kindle", {
-            readState = function() return state end,
+            readState = function() return radio_state end,
             setPower = function() error("radio requested") end,
             conflict = function() return conflict end,
             isAvailable = function() return conflict end,
@@ -409,10 +409,10 @@ describe("Bluetooth state cache", function()
         assert.is_true(Bluetooth.isAvailable()) -- the entry stays up to reach the offer
         assert.is_false(toggle())
         assert.are.same({ 1, {} }, { offered, reasons })
-        state = 0 -- the stock stack still answers, for a radio it no longer has
+        radio_state = 0 -- the stock stack still answers, for a radio it no longer has
         assert.is_false(toggle())
         assert.are.same({ 2, {} }, { offered, reasons })
-        conflict, state = false, nil
+        conflict, radio_state = false, nil
         assert.is_false(Bluetooth.isAvailable())
         assert.is_false(toggle())
         assert.are.same({ 2, { "Bluetooth is unavailable." } }, { offered, reasons })

@@ -621,8 +621,8 @@ function M.scan()
     end
     if #result.activated > 0 then
         for key, listener in pairs(activation_listeners) do
-            local ok, err = pcall(listener, result.activated)
-            if not ok then logger.warn("icon pack activation listener failed", key, err) end
+            local called, listener_err = pcall(listener, result.activated)
+            if not called then logger.warn("icon pack activation listener failed", key, listener_err) end
         end
     end
     return result
