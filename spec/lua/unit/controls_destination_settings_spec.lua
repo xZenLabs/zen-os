@@ -250,6 +250,50 @@ describe("Controls destination settings", function()
         assert.are.equal(3, saves)
     end)
 
+    it("changes and resets the icon of any built-in control", function()
+        local original_controls = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
+        finally(function() rawset(_G, "__ZEN_UI_QUICK_SETTINGS", original_controls) end)
+        rawset(_G, "__ZEN_UI_QUICK_SETTINGS", {
+            defaultIcon = function(id) return id == "wifi" and "/tmp/zen-ui/icons/quick_wifi.svg" or nil end,
+        })
+        ZenSpec.replace("ui/widget/confirmbox", {
+            new = function(_self, options) return options end,
+        })
+        config.quick_settings.button_order = { "wifi" }
+        config.quick_settings.show_buttons.wifi = true
+        local saves = 0
+        local section = require("modules/settings/sections/menu_settings").build({
+            config = config,
+            plugin = {},
+            save_and_apply = function() saves = saves + 1 end,
+        })
+        section.sub_item_table[1].callback()
+
+        local wifi
+        for _i, item in ipairs(arrange_options.item_table) do
+            if item.orig_item == "wifi" then wifi = item end
+        end
+        local icon = wifi.sub_item_table_func()[1]
+        assert.are.equal("Icon: quick_wifi", icon.text_func())
+        icon.callback({ updateItems = function() end })
+        assert.are.equal("quick_wifi", icon_picker_current)
+        icon_picker_callback("appbar.settings")
+        assert.are.equal("appbar.settings", config.quick_settings.wifi_icon)
+        assert.are.equal("Icon: appbar.settings", icon.text_func())
+        icon.callback({ updateItems = function() end })
+        assert.are.equal("appbar.settings", icon_picker_current)
+
+        local reset
+        for _i, item in ipairs(section.sub_item_table) do
+            if item.text == "Reset to defaults" then reset = item end
+        end
+        reset.callback()
+        shown_widget.ok_callback()
+        assert.is_nil(config.quick_settings.wifi_icon)
+        assert.are.equal("Icon: quick_wifi", icon.text_func())
+        assert.are.equal(2, saves)
+    end)
+
     it("configures linked Wi-Fi from the Tailscale control submenu", function()
         config.quick_settings.button_order = { "tailscale" }
         config.quick_settings.show_buttons.tailscale = true
@@ -343,7 +387,9 @@ describe("Controls destination settings", function()
         section.sub_item_table[1].callback()
         assert.are.equal("library_home", arrange_options.item_table[1].orig_item)
         assert.are.equal("Home", arrange_options.item_table[1].text)
-        assert.are.equal("Reader action", arrange_options.item_table[1].sub_item_table_func()[1].text)
+        local home_items = arrange_options.item_table[1].sub_item_table_func()
+        assert.are.equal("Icon: Default", home_items[1].text_func())
+        assert.are.equal("Reader action", home_items[2].text)
         assert.is_nil(arrange_options.item_table[1].checked_func)
         assert.is_nil(arrange_options.item_table[1].callback)
         setting.callback()

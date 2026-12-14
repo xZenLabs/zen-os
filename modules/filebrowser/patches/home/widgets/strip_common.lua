@@ -301,7 +301,7 @@ local function apply_strip_cover_decorations(frame, book, config, show_badges)
     if type(orig_paintTo) ~= "function" then return end
 
     -- per-item cache (lives on closure, one per cover widget)
-    local _cached_pct_tw, _cached_pct_str, _cached_pct_fs, _cached_pct_dark
+    local _cached_pct_tw, _cached_pct_str, _cached_pct_fs, _cached_pct_max_w, _cached_pct_dark
     local _cached_pause_tw, _cached_pause_icon, _cached_pause_fs, _cached_pause_dark
     local _cached_pages_tw, _cached_pages_str, _cached_pages_fs, _cached_pages_dark
     local _cached_series_tw, _cached_series_idx, _cached_series_fs, _cached_series_inner_w,
@@ -445,11 +445,14 @@ local function apply_strip_cover_decorations(frame, book, config, show_badges)
             elseif do_pct then
                 local pct_str = math.floor(100 * pct) .. "%"
                 local fs = utils.getBadgeFontSize(config, base_sz, 0.24, 7)
-                if not _cached_pct_tw or _cached_pct_str ~= pct_str or _cached_pct_fs ~= fs or _cached_pct_dark ~= is_dark then
+                local max_w = utils.getBadgeLabelWidth(bw)
+                if not _cached_pct_tw or _cached_pct_str ~= pct_str or _cached_pct_fs ~= fs
+                        or _cached_pct_max_w ~= max_w or _cached_pct_dark ~= is_dark then
                     WidgetResources.free(_cached_pct_tw)
-                    _cached_pct_tw   = TextWidget:new{ text=pct_str, face=Font:getFace("cfont",fs), bold=true, fgcolor=badge_fg, padding=0 }
+                    _cached_pct_tw   = utils.newBadgeText(pct_str, fs, badge_fg, max_w)
                     _cached_pct_str  = pct_str
                     _cached_pct_fs   = fs
+                    _cached_pct_max_w = max_w
                     _cached_pct_dark = is_dark
                 end
                 utils.paintBadgeText(bb, _cached_pct_tw, bdg_x + bw / 2, bdg_y + rect_h / 2)
@@ -500,30 +503,11 @@ local function apply_strip_cover_decorations(frame, book, config, show_badges)
                 if not _cached_series_tw or _cached_series_idx ~= series_idx or _cached_series_fs ~= fs
                         or _cached_series_inner_w ~= inner_w or _cached_series_dark ~= is_dark then
                     WidgetResources.free(_cached_series_tw)
-                    local function make_tw(label, sz)
-                        return TextWidget:new{ text=label, face=Font:getFace("cfont",sz), bold=true, fgcolor=badge_fg, padding=0 }
-                    end
-                    local tw = make_tw(idx_str, fs)
+                    -- Drop the "#" before shrinking the font.
+                    local tw = utils.newBadgeText(idx_str, fs, badge_fg)
                     if tw:getSize().w > inner_w then
                         WidgetResources.free(tw)
-                        -- Drop the reference: the widest label is gone, and leaving it
-                        -- here would hand the cache a freed widget if no size fits.
-                        tw = nil
-                        local no_hash = idx_str:sub(1,1) == "#" and idx_str:sub(2) or idx_str
-                        local tw2 = make_tw(no_hash, fs)
-                        if tw2:getSize().w <= inner_w then
-                            tw = tw2
-                        else
-                            WidgetResources.free(tw2)
-                            local sz = fs
-                            while sz > 7 do
-                                local t = make_tw(no_hash, sz)
-                                if t:getSize().w <= inner_w then tw = t; break end
-                                WidgetResources.free(t)
-                                sz = sz - 1
-                            end
-                            if not tw then tw = make_tw(no_hash, 7) end
-                        end
+                        tw = utils.newBadgeText(idx_str:sub(2), fs, badge_fg, inner_w)
                     end
                     _cached_series_tw   = tw
                     _cached_series_idx  = series_idx

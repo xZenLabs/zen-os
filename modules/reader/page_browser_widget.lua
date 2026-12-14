@@ -390,6 +390,14 @@ return function(ctx)
         return visible_page_raw(self, self.focus_page or self.cur_page or 1)
     end
 
+    -- Opt-in, and only with KOReader's custom hidden flows and their edit mode on for this book.
+    local function editing_hidden_flows(pbw)
+        local cfg = _plugin_ref and _plugin_ref.config.page_browser
+        local handmade = pbw.ui and pbw.ui.handmade
+        return cfg and cfg.edit_hidden_flows and handmade
+            and handmade:isHandmadeHiddenFlowsEnabled() and handmade:isHandmadeHiddenFlowsEditEnabled()
+    end
+
     local function update_visible_pages(pbw)
         local document = pbw.ui and pbw.ui.document
         if not document then return false end
@@ -400,9 +408,11 @@ return function(ctx)
 
         local raw_focus = visible_page_raw(pbw, pbw.focus_page or pbw.cur_page or 1)
         local raw_current = visible_page_raw(pbw, pbw.cur_page or raw_focus)
+        -- While editing, hidden pages stay in the grid (hatched natively) so a flow can be ended.
         local has_hidden_flows = type(document.hasHiddenFlows) == "function"
             and document:hasHiddenFlows()
             and type(document.getPageFlow) == "function"
+            and not editing_hidden_flows(pbw)
 
         if not has_hidden_flows then
             pbw._zen_visible_pages = nil
@@ -2251,11 +2261,12 @@ return function(ctx)
         local Labels = require("common/ui/button_labels")
         local settings = self._zen_plugin.config.highlight_lookup or {}
         local labels = settings.show_labels == true
+        local function icon(name)
+            return utils.resolveIcon(_icons_dir, name) or utils.resolveLocalIcon(_icons_dir, name)
+        end
         local pinned = References.isPinned(self.ui, page)
-        local pin_icon = pinned and "pin_remove" or "pin"
         local bookmarked = self.ui.bookmark:isPageBookmarked(
             self.ui.rolling and self.ui.document:getPageXPointer(page) or page)
-        local bookmark_icon = bookmarked and "bookmark_remove" or "bookmark"
         local page_dimen = self._zen_full_page_preview and self._zen_full_page_preview.dimen
         if not page_dimen then
             for idx = 1, self.nb_grid_items or 0 do
@@ -2274,21 +2285,29 @@ return function(ctx)
             UIManager:setDirty(self, "ui")
         end
         local buttons = {{
-            { id = "bookmark", icon = utils.resolveIcon(_icons_dir, bookmark_icon)
-                    or utils.resolveLocalIcon(_icons_dir, bookmark_icon),
+            { id = "bookmark", icon = icon(bookmarked and "bookmark_remove" or "bookmark"),
                 text = labels and _("Toggle page bookmark") or nil,
                 callback = function()
                     self.ui.bookmark:toggleBookmark(page)
                     refresh()
                 end },
-            { id = "pin", icon = utils.resolveIcon(_icons_dir, pin_icon)
-                    or utils.resolveLocalIcon(_icons_dir, pin_icon),
+            { id = "pin", icon = icon(pinned and "pin_remove" or "pin"),
                 text = labels and (pinned and _("Remove pin") or _("Pin")) or nil,
                 callback = function()
                     References.setPin(self.ui, page, pinned)
                     refresh()
                 end },
         }}
+        if editing_hidden_flows(self) then
+            local hidden = self.ui.handmade:isInHiddenFlow(page)
+            table.insert(buttons[1], { id = "hidden_flow",
+                icon = icon(hidden and "settings_eye_outline" or "settings_eye_off"),
+                text = labels and (hidden and _("Restart regular flow here") or _("Start hidden flow here")) or nil,
+                callback = function()
+                    self.ui.handmade:toggleHiddenFlow(page)
+                    refresh()
+                end })
+        end
         if labels then buttons = Labels.prepare(buttons) end
         require("modules/reader/highlight_menu_items").compact(buttons)
         dialog = require("ui/widget/buttondialog"):new{

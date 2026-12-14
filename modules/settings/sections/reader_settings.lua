@@ -1635,6 +1635,17 @@ function M.build(ctx)
                 require("modules/reader/page_browser_tabs").show(config, plugin,
                     require("apps/reader/readerui").instance)
             end,
+        }, {
+            text = _("Edit hidden flows"),
+            help_text = _("Long-press a page to start a hidden flow or restart the regular flow. Hidden pages stay visible while editing. Needs Custom hidden flows and its Edit mode enabled for the book."),
+            checked_func = function()
+                return config.page_browser ~= nil and config.page_browser.edit_hidden_flows == true
+            end,
+            callback = function()
+                config.page_browser = config.page_browser or {}
+                config.page_browser.edit_hidden_flows = not config.page_browser.edit_hidden_flows
+                plugin:saveConfig()
+            end,
         }},
     }, icons.page_browser))
 

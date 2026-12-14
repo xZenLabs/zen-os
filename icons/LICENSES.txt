@@ -42,3 +42,7 @@ All `settings_*.svg` icons are from [Material Design Icons](https://github.com/T
 by Pictogrammers, licensed under [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 Each file is named after its original MDI icon (e.g. `settings_cog.svg` is `mdi:cog`).
 Changes: fixed black fill and 24px dimensions.
+
+`quick_tailscale.svg` is the Tailscale logo from [Simple Icons](https://simpleicons.org/?q=tailscale),
+released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Tailscale is a trademark of Tailscale Inc.
+Changes: removed metadata.

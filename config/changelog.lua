@@ -507,6 +507,12 @@ return {
         "Fix: Reader controls button labels stayed in the setup language after changing language",
         "Update pt_BR translations",
         "Update Spanish translations",
-        "Polish Traditional Chinese (Taiwan) UI terminology"
-    }
+        "Polish Traditional Chinese (Taiwan) UI terminology",
+    },
+    ["4.5.0"] = {
+        "Edit custom hidden flows by holding a page in the page browser (Reader > Page Browser > Edit hidden flows)",
+        "Change the icon of any Controls button, and Tailscale uses its own logo (Controls > Buttons)",
+        "Hold Rotate in Controls or the Launcher to rotate once by a different amount",
+        "Fix: 100% progress text overlapping the cover badge border",
+    },
 }

@@ -516,6 +516,30 @@ function M.paintBadgeText(bb, widget, cx, cy)
     widget:paintTo(bb, math.floor(cx - size.w / 2), math.ceil(cy - widget._zen_ink_row - 0.5))
 end
 
+--- Widest label that clears the edges of a progress badge `badge_w` px wide.
+--- At the derived font, two digits fill up to ~0.935 of it and "100%" ~1.14.
+function M.getBadgeLabelWidth(badge_w)
+    return math.floor(badge_w * 0.94)
+end
+
+--- Bold badge label at font `size`, shrunk (not below 7) until at most `max_w` wide.
+function M.newBadgeText(text, size, color, max_w)
+    local Font = require("ui/font")
+    local TextWidget = require("ui/widget/textwidget")
+    while true do
+        local widget = TextWidget:new{
+            text = text,
+            face = Font:getFace("cfont", size),
+            bold = true,
+            fgcolor = color,
+            padding = 0,
+        }
+        if not max_w or size <= 7 or widget:getSize().w <= max_w then return widget end
+        widget:free()
+        size = size - 1
+    end
+end
+
 local function badge_line_painter(bb, width, height, color)
     local thickness = math.max(2, math.floor(math.min(width, height) / 8))
     return function(x0, y0, x1, y1)

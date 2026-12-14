@@ -66,7 +66,7 @@ Any extra icon you include can also be picked as a Navbar or Launcher icon.
 - **Highlight menu**: `font.svg`, `paint_palette.svg`, `edit.svg`, `trash.svg`, `more_vertical.svg`
 - **Pins and return**: `pin.svg`, `pin_remove.svg`, `return.svg`
 - **Bookmarks**: `bookmark.svg`, `bookmark_remove.svg`, `bookmark_outline.svg`
-- **Controls**: `airplane.svg`, `brightness.svg`, `warmth.svg`, `network.svg`, `quick_battery.svg`
+- **Controls**: `airplane.svg`, `brightness.svg`, `warmth.svg`, `quick_tailscale.svg`, `quick_battery.svg`
 - **Stats**: `book_open.svg`, `calendar.svg`, `flame.svg`
 - **Update badge**: `zen_ui_update.svg`
 - **Plugin tabs**: `bookshelf.svg`, `bookorbit.tab.svg`

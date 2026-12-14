@@ -28,7 +28,8 @@
     if not zen_plugin or type(zen_plugin.config) ~= "table" then
         return
     end
-    require("modules/menu/patches/touch_menu_panel").install(zen_plugin)
+    local Panel = require("modules/menu/patches/touch_menu_panel")
+    Panel.install(zen_plugin)
 
     local Screen = Device.screen
     local function is_tab_enabled()
@@ -37,6 +38,8 @@
             and not utils.controlReplacesMenuTab(zen_plugin.config, "launcher")
     end
 
+    -- Controls whose hold action also runs from their Launcher tile.
+    local TILE_HOLDS = { zenfm = true, rotate = true }
     local DEFAULT_ENTRY_ICON = "lightning"
     local DEFAULT_FOLDER_ICON = "folder_open"
 
@@ -267,7 +270,7 @@
         local menu_height = touch_menu.height
             and math.min(touch_menu.height, screen_h)
             or screen_h
-        local bar_h = (touch_menu.bar and touch_menu.bar:getSize().h) or 0
+        local bar_h = touch_menu.bar and Panel.showsTabBar(touch_menu) and touch_menu.bar:getSize().h or 0
         local footer_h = (touch_menu.footer and touch_menu.footer:getSize().h) or 0
         local footer_margin_h = (touch_menu.footer_top_margin and touch_menu.footer_top_margin:getSize().h) or 0
         local panel_height = math.max(1, menu_height - bar_h - footer_h - footer_margin_h - status_height)
@@ -428,7 +431,7 @@
                     callback = cell.callback and function()
                         cell.callback()
                     end or nil,
-                    hold_callback = not dim and (quick_setting_id == "zenfm"
+                    hold_callback = not dim and (TILE_HOLDS[quick_setting_id]
                         and controls and type(controls.hold) == "function"
                         and function()
                             return controls.hold(quick_setting_id, touch_menu)

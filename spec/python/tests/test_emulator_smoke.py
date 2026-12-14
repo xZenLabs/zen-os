@@ -929,6 +929,51 @@ def test_clean_emulator_renders_fixture_library_and_reader_goldens() -> None:
             stop(process)
 
 
+@pytest.mark.parametrize("in_reader", [False, True])
+@pytest.mark.parametrize("settings_in_controls", [False, True])
+def test_lone_controls_tab_hides_the_tab_row(settings_in_controls: bool, in_reader: bool) -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-ui-lone-controls-") as temporary:
+        root = Path(temporary)
+        ko_home, library = root / "home", root / "library"
+        ko_home.mkdir()
+        library.mkdir()
+        book = next(iter(stage_epub_library(library).values())).resolve()
+        socket_path = root / "driver.sock"
+        process = launch(runtime, ko_home, socket_path, library, zen_config_source="""return {
+  updater = { update_auto_check = false },
+  features = { zen_mode = true, quick_settings = true, app_launcher = true },
+  quick_settings = {
+    button_order = { 'launcher', 'library_home', 'zen_settings' },
+    show_buttons = { launcher = true, library_home = true, zen_settings = SETTINGS_IN_CONTROLS },
+  },
+}
+""".replace("SETTINGS_IN_CONTROLS", str(settings_in_controls).lower()))
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+            if in_reader:
+                assert driver.command("open_book", path=str(book))["ok"] is True
+                _wait_command(driver, "reader_state",
+                              lambda result: result.get("reader", {}).get("file") == str(book), timeout=30)
+            layout = driver.command("menu_tab_layout")
+            assert layout["ok"] is True
+            assert sorted(layout["tabs"]) == (["quicksettings"] if settings_in_controls else ["quicksettings", "zen_ui"])
+            assert layout["active_tab"] == "quicksettings"
+            assert layout["tab_bar_visible"] is not settings_in_controls
+            assert {"launcher", "library_home"} <= set(layout["button_ids"])
+            assert layout["frame_width"] >= layout["screen_width"]
+            context = "reader" if in_reader else "library"
+            driver.screenshot(_artifact_path(f"lone-controls-{context}-{str(settings_in_controls).lower()}.png"))
+            launcher = driver.command("menu_tab_layout", button_id="launcher")
+            assert launcher["panel_id"] == "app_launcher"
+            assert launcher["tab_bar_visible"] is not settings_in_controls
+            assert launcher["frame_width"] >= launcher["screen_width"]
+            driver.screenshot(_artifact_path(f"lone-controls-{context}-{str(settings_in_controls).lower()}-launcher.png"))
+        finally:
+            stop(process)
+
+
 @pytest.mark.parametrize("tab_id", ["quicksettings", "app_launcher"])
 def test_panel_minute_refresh_updates_only_the_clock(tab_id: str) -> None:
     runtime = Path(os.environ["KOREADER_DIR"])

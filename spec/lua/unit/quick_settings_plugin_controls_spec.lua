@@ -78,6 +78,8 @@ describe("quick settings plugin controls", function()
         "apps/reader/readerui",
         "pluginloader",
         "utils/flight_utilities",
+        "ui/widget/buttondialog",
+        "common/ui/library_button_font",
     }
 
     local function apply_launcher(plugin)
@@ -145,13 +147,17 @@ describe("quick settings plugin controls", function()
         ZenSpec.replace("ffi/util", { template = function(text) return text end, strcoll = function(a, b) return a < b end })
         ZenSpec.replace("ui/widget/container/centercontainer", Widget)
         ZenSpec.replace("device", {
-            screen = { scaleBySize = function(_self, value) return value end },
+            screen = {
+                scaleBySize = function(_self, value) return value end,
+                DEVICE_ROTATED_UPRIGHT = 0, DEVICE_ROTATED_CLOCKWISE = 1,
+                DEVICE_ROTATED_UPSIDE_DOWN = 2, DEVICE_ROTATED_COUNTER_CLOCKWISE = 3,
+            },
             hasFrontlight = function() return false end,
             hasNaturalLight = function() return false end,
             hasGSensor = function() return true end,
             getPowerDevice = function() end,
         })
-        ZenSpec.replace("ui/event", { new = function(_self, name) return { name = name } end })
+        ZenSpec.replace("ui/event", { new = function(_self, name, ...) return { name = name, args = { ... } } end })
         ZenSpec.replace("ui/font", { sizemap = { xx_smallinfofont = 18, ffont = 24 } })
         ZenSpec.replace("ui/widget/container/framecontainer", Widget)
         ZenSpec.replace("ui/geometry", Widget)
@@ -280,7 +286,10 @@ describe("quick settings plugin controls", function()
             end,
         })
         ZenSpec.replace("common/plugin_root", "/tmp/zen-ui")
-        ZenSpec.replace("modules/menu/patches/touch_menu_panel", { install = function() end })
+        ZenSpec.replace("modules/menu/patches/touch_menu_panel", {
+            install = function() end,
+            showsTabBar = function() return true end,
+        })
         ZenSpec.replace("ui/widget/touchmenu", {
             init = function() end,
             switchMenuTab = function() end,
@@ -577,10 +586,10 @@ describe("quick settings plugin controls", function()
         assert.are.equal(zen_icon, zen.widget[1][1].file)
     end)
 
-    it("resolves airplane, network, and battery controls from the selected pack", function()
+    it("resolves airplane, Tailscale, and battery controls from the selected pack", function()
         local utils = require("common/utils")
         local resolve = utils.resolveIcon
-        local names = { airplane = true, network = true, quick_battery = true }
+        local names = { airplane = true, quick_tailscale = true, quick_battery = true }
         utils.resolveIcon = function(icons_dir, name)
             if names[name] then return "/icons/zen/selected/" .. name .. ".svg" end
             return resolve(icons_dir, name)
@@ -589,7 +598,7 @@ describe("quick settings plugin controls", function()
         local controls = {}
         for _i, item in ipairs(_G.__ZEN_UI_QUICK_SETTINGS.getItems()) do controls[item.id] = item end
         assert.are.equal("/icons/zen/selected/airplane.svg", controls.airplanemode.icon)
-        assert.are.equal("/icons/zen/selected/network.svg", controls.tailscale.icon)
+        assert.are.equal("/icons/zen/selected/quick_tailscale.svg", controls.tailscale.icon)
         assert.are.equal("/icons/zen/selected/quick_battery.svg", controls.battery_stats.icon)
     end)
 
@@ -808,6 +817,22 @@ describe("quick settings plugin controls", function()
         assert.are.equal("/tmp/zen-ui/icons/settings.svg", settings.icon)
         assert.are.equal("Apps", launcher.label)
         assert.are.equal("/tmp/zen-ui/icons/grid.svg", launcher.icon)
+    end)
+
+    it("applies and reverts icon overrides on any built-in control", function()
+        local config = _G.__ZEN_UI_PLUGIN.config.quick_settings
+        local function wifi_icon()
+            for _i, item in ipairs(_G.__ZEN_UI_QUICK_SETTINGS.getItems()) do
+                if item.id == "wifi" then return item.icon end
+            end
+        end
+
+        assert.are.equal("quick_wifi", wifi_icon())
+        config.wifi_icon = "atom"
+        assert.are.equal("/tmp/zen-ui/icons/atom.svg", wifi_icon())
+        config.wifi_icon = nil
+        assert.are.equal("quick_wifi", wifi_icon())
+        assert.are.equal("quick_wifi", _G.__ZEN_UI_QUICK_SETTINGS.defaultIcon("wifi"))
     end)
 
     it("renders Settings icon changes and resets without a restart", function()
@@ -1327,7 +1352,7 @@ describe("quick settings plugin controls", function()
         cfg.columns = 0
     end)
 
-    it("runs a plugin's menu hold callback from its Controls and Launcher buttons", function()
+    it("runs plugin menu and rotate holds from Controls and Launcher buttons", function()
         local plugin = _G.__ZEN_UI_PLUGIN
         local target, holds = { key = "marked", method = "__menu_callback" }, {}
         local PluginScan = require("modules/menu/app_launcher/plugin_scan")
@@ -1350,6 +1375,7 @@ describe("quick settings plugin controls", function()
         local cfg = { entries = {
             { type = "plugin", label = "Marked", plugin = target },
             { type = "folder", label = "Folder", children = {} },
+            { type = "quick_setting", label = "Rotate", quick_setting_id = "rotate" },
         } }
         local Model = require("modules/menu/app_launcher/model")
         Model.ensure = function() return cfg end
@@ -1372,12 +1398,53 @@ describe("quick settings plugin controls", function()
         local tiles = launcher._zen_panel_refs.buttons
         assert.is_true(tiles[1].hold_callback())
         assert.is_nil(tiles[2].hold_callback)
+        local picker
+        require("ui/uimanager").show = function(_self, widget) picker = widget end
+        ZenSpec.replace("ui/widget/buttondialog", { new = function(_self, values) return values end })
+        ZenSpec.replace("common/ui/library_button_font", function(rows) return rows end)
+        assert.is_true(tiles[3].hold_callback())
+        assert.are.equal(4, #picker.buttons)
 
         assert.are.equal(2, #holds)
         assert.are.equal(target, holds[1].plugin)
         assert.are.equal(controls, holds[1].menu)
         assert.are.equal(target, holds[2].plugin)
         assert.are.equal(launcher, holds[2].menu)
+    end)
+
+    it("rotates once by a held choice without changing the tap action", function()
+        local Screen = require("device").screen
+        local UIManager = require("ui/uimanager")
+        local config = _G.__ZEN_UI_PLUGIN.config.quick_settings
+        local shown, closed, closes, modes = nil, nil, 0, {}
+        Screen.getRotationMode = function() return Screen.DEVICE_ROTATED_UPRIGHT end
+        UIManager.show = function(_self, widget) shown = widget end
+        UIManager.close = function(_self, widget) closed = widget end
+        UIManager.broadcastEvent = function(_self, event)
+            assert.are.equal("SetRotationMode", event.name)
+            modes[#modes + 1] = event.args[1]
+        end
+        ZenSpec.replace("ui/widget/buttondialog", { new = function(_self, values) return values end })
+        ZenSpec.replace("common/ui/library_button_font", function(rows) return rows end)
+        config.rotate_action = "90"
+        local saves = save_calls
+        local touch_menu = { closeMenu = function() closes = closes + 1 end }
+
+        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.hold("rotate", touch_menu))
+        local labels = {}
+        assert.are.equal("Rotate", shown.title)
+        for _i, row in ipairs(shown.buttons) do labels[_i] = #row == 1 and row[1].text end
+        assert.are.same({ "Cycle", "90°", "180°", "270°" }, labels)
+
+        shown.buttons[3][1].callback()
+        assert.are.equal(shown, closed)
+        assert.are.equal(1, closes)
+        assert.are.same({ Screen.DEVICE_ROTATED_UPSIDE_DOWN }, modes)
+        assert.are.equal("90", config.rotate_action)
+        assert.are.equal(saves, save_calls)
+
+        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("rotate", touch_menu))
+        assert.are.same({ Screen.DEVICE_ROTATED_UPSIDE_DOWN, Screen.DEVICE_ROTATED_CLOCKWISE }, modes)
     end)
 
     it("opens ZenFM settings on hold with a toggle and timeout submenu", function()

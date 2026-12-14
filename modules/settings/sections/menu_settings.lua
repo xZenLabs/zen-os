@@ -57,19 +57,9 @@ function M.build(ctx)
         return type(label) == "string" and label ~= "" and label or _("Autorotate")
     end
 
-    local function getAutorotateIcon()
-        local icon = config.quick_settings.gyro_icon
-        return type(icon) == "string" and icon ~= "" and icon or "quick_rotate"
-    end
-
     local function getZenSettingsLabel()
         local label = config.quick_settings.zen_settings_label
         return type(label) == "string" and label ~= "" and label or _("Settings")
-    end
-
-    local function getZenSettingsIcon()
-        local icon = config.quick_settings.zen_settings_icon
-        return type(icon) == "string" and icon ~= "" and icon or "zen_ui"
     end
 
     local function getLauncherLabel()
@@ -77,9 +67,16 @@ function M.build(ctx)
         return type(label) == "string" and label ~= "" and label or _("Launcher")
     end
 
-    local function getLauncherIcon()
-        local icon = config.quick_settings.launcher_icon
-        return type(icon) == "string" and icon ~= "" and icon or "app_launcher"
+    -- Picker name of a control's icon: its override, else the built-in default.
+    local function getControlIcon(id)
+        local icon = config.quick_settings[id .. "_icon"]
+        if type(icon) ~= "string" or icon == "" then
+            local controls = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
+            icon = controls and controls.defaultIcon and controls.defaultIcon(id)
+        end
+        if type(icon) ~= "string" then return nil end
+        -- Paths become picker names; plain names may contain dots (appbar.settings).
+        return icon:find("/", 1, true) and icon:match("([^/]+)%.%w+$") or icon
     end
 
     local quick_button_items = {
@@ -1049,32 +1046,31 @@ function M.build(ctx)
     end
 
     build_control_sub_items = function(id)
-        local items = {}
+        local items = id == "rotate" and buildRotateButtonSubItems()
+            or id == "screenshot" and buildScreenshotButtonSubItems()
+            or id == "incognito" and require("modules/global/patches/incognito_mode").timeoutMenuItems(zen_plugin)
+            or id == "tailscale" and buildTailscaleButtonSubItems()
+            or {}
+        items[#items + 1] = IconItem.decorate({
+            text_func = function()
+                local icon = getControlIcon(id)
+                return T(_("Icon: %1"), icon and icon_utils.getIconDisplayName(icon) or _("Default"))
+            end,
+            keep_menu_open = true,
+            callback = function(touch_menu)
+                showIconPickerDialog({ icon = getControlIcon(id) }, function(name)
+                    config.quick_settings[id .. "_icon"] = name
+                    save_and_apply_quick_settings()
+                    if touch_menu and touch_menu.updateItems then touch_menu:updateItems(1) end
+                end)
+            end,
+        }, icons.icon)
         if id == "gyro" or id == "zen_settings" or id == "launcher" then
             local is_zen_settings = id == "zen_settings"
             local is_launcher = id == "launcher"
             local get_label = is_zen_settings and getZenSettingsLabel
                 or is_launcher and getLauncherLabel or getAutorotateLabel
-            local get_icon = is_zen_settings and getZenSettingsIcon
-                or is_launcher and getLauncherIcon or getAutorotateIcon
-            local label_key = is_zen_settings and "zen_settings_label"
-                or is_launcher and "launcher_label" or "gyro_label"
-            local icon_key = is_zen_settings and "zen_settings_icon"
-                or is_launcher and "launcher_icon" or "gyro_icon"
-            items[#items + 1] = IconItem.decorate({
-                text_func = function()
-                    return T(_("Icon: %1"),
-                        icon_utils.getIconDisplayName(get_icon()))
-                end,
-                keep_menu_open = true,
-                callback = function(touch_menu)
-                    showIconPickerDialog({ icon = get_icon() }, function(name)
-                        config.quick_settings[icon_key] = name
-                        save_and_apply_quick_settings()
-                        if touch_menu and touch_menu.updateItems then touch_menu:updateItems(1) end
-                    end)
-                end,
-            }, icons.icon)
+            local label_key = id .. "_label"
             items[#items + 1] = IconItem.decorate({
                 text_func = function()
                     return _("Label") .. ": " .. get_label()
@@ -1108,14 +1104,6 @@ function M.build(ctx)
                     UIManager:show(dialog)
                 end,
             }, icons.label)
-        elseif id == "rotate" then
-            items = buildRotateButtonSubItems()
-        elseif id == "screenshot" then
-            items = buildScreenshotButtonSubItems()
-        elseif id == "incognito" then
-            items = require("modules/global/patches/incognito_mode").timeoutMenuItems(zen_plugin)
-        elseif id == "tailscale" then
-            items = buildTailscaleButtonSubItems()
         end
         items[#items + 1] = readerActionItem(id)
         if id ~= "zen_settings" then
@@ -1161,6 +1149,10 @@ function M.build(ctx)
                 new_order[#new_order + 1] = cb.id
             end
         end
+        -- Old show_buttons lists every built-in id (the patch fills it); defaults lack some.
+        for id in pairs(config.quick_settings.show_buttons) do
+            config.quick_settings[id .. "_icon"] = def[id .. "_icon"]
+        end
         config.quick_settings.show_buttons = new_show
         config.quick_settings.button_order = new_order
         config.quick_settings.show_labels = def.show_labels
@@ -1170,13 +1162,10 @@ function M.build(ctx)
         config.quick_settings.unified_light_slider = def.unified_light_slider
         config.quick_settings.flip_lh_rh_icon = def.flip_lh_rh_icon
         config.quick_settings.gyro_label = def.gyro_label
-        config.quick_settings.gyro_icon = def.gyro_icon
         quick_button_label_by_id.gyro = getAutorotateLabel()
         config.quick_settings.zen_settings_label = def.zen_settings_label
-        config.quick_settings.zen_settings_icon = def.zen_settings_icon
         quick_button_label_by_id.zen_settings = getZenSettingsLabel()
         config.quick_settings.launcher_label = def.launcher_label
-        config.quick_settings.launcher_icon = def.launcher_icon
         quick_button_label_by_id.launcher = getLauncherLabel()
         config.quick_settings.screenshot_timer_seconds = def.screenshot_timer_seconds
         config.quick_settings.tailscale_toggle_wifi = def.tailscale_toggle_wifi

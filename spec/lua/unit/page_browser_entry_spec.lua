@@ -1057,7 +1057,8 @@ describe("page browser entry", function()
             resolveLocalIcon = function(_, name) return "/local-icons/" .. name .. ".svg" end,
         })
         reader_store.settings.page_browser_layout = "grid"
-        _G.__ZEN_UI_PLUGIN = { config = { features = { page_browser = true } } }
+        local plugin = { config = { features = { page_browser = true } } }
+        _G.__ZEN_UI_PLUGIN = plugin
         require("modules/reader/patches/page_browser")()
 
         ReaderConfig.onSwipeShowConfigMenu({ ui = { handleEvent = function() end } }, { direction = "north" })
@@ -1155,6 +1156,25 @@ describe("page browser entry", function()
         submit("i")
         expect(browser.focus_page == 1 and dialog_closes == 2 and updates == 2)
         expect(goto_page == 3 and closes == 1 and locations == 1)
+
+        -- Editing custom hidden flows keeps their pages in the grid, so a flow can be ended there.
+        local flows = { enabled = true, edit = true }
+        local function init_editing()
+            local editing = { dimen = browser.dimen, onClose = browser.onClose, updateLayout = browser.updateLayout,
+                ui = { document = browser.ui.document, handmade = {
+                    isHandmadeHiddenFlowsEnabled = function() return flows.enabled end,
+                    isHandmadeHiddenFlowsEditEnabled = function() return flows.edit end,
+                } } }
+            local ok, err = pcall(PageBrowserWidget.init, editing)
+            expect(not ok and tostring(err):find("layout stop", 1, true) ~= nil)
+            return editing
+        end
+        expect(init_editing().nb_pages == 3) -- option off by default
+        plugin.config.page_browser = { edit_hidden_flows = true }
+        local editing = init_editing()
+        expect(editing.nb_pages == 5 and editing._zen_visible_pages == nil and editing.focus_page == 3)
+        flows.edit = false
+        expect(init_editing().nb_pages == 3)
     end)
 
     it("preserves KOReader search-type tables for whole-word searches", function()
@@ -1671,6 +1691,34 @@ describe("page browser entry", function()
         expect(bookmarks[7] == false)
         browser:onThumbnailHold(7, gesture)
         expect(shown.buttons[1][1].icon == "/custom-icons/bookmark.svg")
+
+        -- Hidden-flow button: opt-in, and only while KOReader's custom hidden flows are in edit mode.
+        local flows = { enabled = true, edit = true, hidden = {} }
+        ui.handmade = {
+            isHandmadeHiddenFlowsEnabled = function() return flows.enabled end,
+            isHandmadeHiddenFlowsEditEnabled = function() return flows.edit end,
+            isInHiddenFlow = function(_self, page) return flows.hidden[page] == true end,
+            toggleHiddenFlow = function(_self, page) flows.hidden[page] = not flows.hidden[page] end,
+        }
+        browser:onThumbnailHold(7, gesture)
+        expect(#shown.buttons[1] == 2)
+        plugin.config.page_browser = { edit_hidden_flows = true }
+        browser:onThumbnailHold(7, gesture)
+        local flow_button = shown.buttons[1][3]
+        expect(flow_button.icon == "/custom-icons/settings_eye_off.svg"
+            and flow_button.text == "Start hidden flow here")
+        local refreshes, closes = refreshed, closed
+        flow_button.callback()
+        expect(flows.hidden[7] == true and refreshed == refreshes + 1 and closed == closes + 1)
+        browser:onThumbnailHold(7, gesture)
+        expect(shown.buttons[1][3].icon == "/custom-icons/settings_eye_outline.svg"
+            and shown.buttons[1][3].text == "Restart regular flow here")
+        for _i, key in ipairs({ "enabled", "edit" }) do
+            flows[key] = false
+            browser:onThumbnailHold(7, gesture)
+            expect(#shown.buttons[1] == 2, key)
+            flows[key] = true
+        end
     end)
 
     it("renders Android PDF Aa thumbnails with reading settings and leaves the live reader intact", function()

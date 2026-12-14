@@ -27,6 +27,7 @@ Everything for the reading screen: status bars, themes, the page browser, reader
 Swipe up while reading. You get page previews, a scrubber, search, table of contents, bookmarks, and font settings (**Aa**) all in one place. Switch between single page, carousel, and grid views.
 
 - Hold a page preview to bookmark or pin it.
+- Turn on **Edit hidden flows** (Zen Settings > Reader > Page browser) to also start a hidden flow or restart the regular flow from that hold menu (off by default). It needs KOReader's **Custom hidden flows** and its **Edit mode** on for the book. Hidden pages stay visible, hatched, while editing.
 - Books with a page map show their real page numbers everywhere.
 - Chapters with subchapters fold like KOReader's table of contents: only top-level chapters show, except the one you are reading. Tap the arrow (or press Right/Left) to unfold or fold.
 - Turn on **Show chapter page counts** (Zen Settings > Reader > Table of contents) to show each chapter's length in parentheses after its title (off by default).

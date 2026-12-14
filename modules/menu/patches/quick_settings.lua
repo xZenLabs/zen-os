@@ -310,6 +310,23 @@ local function apply_quick_settings()
         return Screen.DEVICE_ROTATED_CLOCKWISE
     end
 
+    -- Rotate actions in menu order; a fixed angle toggles back to upright.
+    local rotate_actions = {
+        { id = "cycle", text = _("Cycle") },
+        { id = "90", text = _("90°"), mode = Screen.DEVICE_ROTATED_CLOCKWISE },
+        { id = "180", text = _("180°"), mode = Screen.DEVICE_ROTATED_UPSIDE_DOWN },
+        { id = "270", text = _("270°"), mode = Screen.DEVICE_ROTATED_COUNTER_CLOCKWISE },
+    }
+
+    local function rotate(touch_menu, id)
+        for _i, action in ipairs(rotate_actions) do
+            if action.id == id and action.mode then
+                return setRotationMode(touch_menu, toggleRotationTarget(action.mode))
+            end
+        end
+        setRotationMode(touch_menu, nextCycleRotationMode())
+    end
+
     local function hasPlugin(name)
         local meta = zen_plugin.config and zen_plugin.config._meta
         local installed = type(meta) == "table" and meta.installed_plugins
@@ -696,16 +713,29 @@ local function apply_quick_settings()
             icon = "quick_rotate",
             label = _("Rotate"),
             callback = function(touch_menu)
-                local action = config.rotate_action
-                if action == "90" then
-                    setRotationMode(touch_menu, toggleRotationTarget(Screen.DEVICE_ROTATED_CLOCKWISE))
-                elseif action == "180" then
-                    setRotationMode(touch_menu, toggleRotationTarget(Screen.DEVICE_ROTATED_UPSIDE_DOWN))
-                elseif action == "270" then
-                    setRotationMode(touch_menu, toggleRotationTarget(Screen.DEVICE_ROTATED_COUNTER_CLOCKWISE))
-                else
-                    setRotationMode(touch_menu, nextCycleRotationMode())
+                rotate(touch_menu, config.rotate_action)
+            end,
+            -- One-off rotation; the saved tap action stays.
+            hold_callback = function(touch_menu)
+                local ButtonDialog = require("ui/widget/buttondialog")
+                local dialog
+                local rows = {}
+                for _i, action in ipairs(rotate_actions) do
+                    rows[_i] = {{
+                        text = action.text,
+                        align = "left",
+                        callback = function()
+                            UIManager:close(dialog)
+                            rotate(touch_menu, action.id)
+                        end,
+                    }}
                 end
+                dialog = ButtonDialog:new{
+                    title = _("Rotate"),
+                    width_factor = 0.5,
+                    buttons = require("common/ui/library_button_font")(rows),
+                }
+                UIManager:show(dialog)
             end,
         },
         usb = {
@@ -935,7 +965,7 @@ local function apply_quick_settings()
             end,
         },
         tailscale = {
-            icon = utils.resolveIcon(_icons_dir, "network"),
+            icon = utils.resolveIcon(_icons_dir, "quick_tailscale"),
             label = _("Tailscale"),
             visible_func = function() return getTailscalePlugin() ~= nil end,
             active_func = function()
@@ -1194,6 +1224,15 @@ local function apply_quick_settings()
 
     }
 
+    -- Built-in icons, overridable per control by config[id .. "_icon"].
+    local default_icons, builtin_ids, icon_keys = {}, {}, {}
+    for id, def in pairs(button_defs) do
+        default_icons[id] = def.icon or config_default[id .. "_icon"]
+        builtin_ids[#builtin_ids + 1] = id
+    end
+    table.sort(builtin_ids)
+    for i, id in ipairs(builtin_ids) do icon_keys[i] = id .. "_icon" end
+
     -- Rebuilds only when inputs change (icons, Dispatcher labels and filters are costly).
     local function append_signature(value, out)
         if type(value) ~= "table" then
@@ -1214,8 +1253,10 @@ local function apply_quick_settings()
     local custom_defs_signature
     local function install_custom_button_defs()
         local parts = { LibraryNavigation.defaultTabIcon(zen_plugin) }
-        for _i, key in ipairs({ "gyro_icon", "gyro_label", "zen_settings_icon", "zen_settings_label",
-                "launcher_icon", "launcher_label" }) do
+        for _i, key in ipairs({ "gyro_label", "zen_settings_label", "launcher_label" }) do
+            append_signature(config[key], parts)
+        end
+        for _i, key in ipairs(icon_keys) do
             append_signature(config[key], parts)
         end
         append_signature(config.custom_buttons, parts)
@@ -1223,15 +1264,16 @@ local function apply_quick_settings()
         if signature == custom_defs_signature then return end
         custom_defs_signature = signature
 
-        button_defs.library_home.icon = resolveConfiguredIcon(
+        default_icons.library_home = resolveConfiguredIcon(
             LibraryNavigation.defaultTabIcon(zen_plugin), "library")
+        for i, id in ipairs(builtin_ids) do
+            local icon = config[icon_keys[i]]
+            button_defs[id].icon = type(icon) == "string" and icon ~= ""
+                and resolveConfiguredIcon(icon) or default_icons[id]
+        end
         for id, default_label in pairs({
             gyro = _("Autorotate"), zen_settings = _("Settings"), launcher = _("Launcher"),
         }) do
-            local icon = config[id .. "_icon"]
-            local default_icon = config_default[id .. "_icon"]
-            button_defs[id].icon = resolveConfiguredIcon(
-                type(icon) == "string" and icon ~= "" and icon or default_icon, default_icon)
             local label = config[id .. "_label"]
             button_defs[id].label = type(label) == "string" and label ~= "" and label or default_label
         end
@@ -1366,13 +1408,7 @@ local function apply_quick_settings()
     local function quick_setting_config_items(id)
         if id == "rotate" then
             local items = {}
-            for _i, item in ipairs({
-                { id = "cycle", text = _("Cycle") },
-                { id = "90", text = _("90°") },
-                { id = "180", text = _("180°") },
-                { id = "270", text = _("270°") },
-            }) do
-                local option = item
+            for _i, option in ipairs(rotate_actions) do
                 items[#items + 1] = {
                     text = option.text,
                     radio = true,
@@ -1441,6 +1477,10 @@ local function apply_quick_settings()
     rawset(_G, "__ZEN_UI_QUICK_SETTINGS", {
         getItems = quick_setting_items,
         getSettingsItems = quick_setting_config_items,
+        defaultIcon = function(id)
+            install_custom_button_defs()
+            return default_icons[id]
+        end,
         hold = function(id, touch_menu)
             install_custom_button_defs()
             local def = button_defs[id]

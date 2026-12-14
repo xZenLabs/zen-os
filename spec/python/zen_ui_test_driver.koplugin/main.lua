@@ -2604,8 +2604,10 @@ function Driver:handleCommand(command)
     end
     if kind == "menu_tab_layout" then
         local FileManager = require("apps/filemanager/filemanager")
-        local menu = FileManager.instance and FileManager.instance.menu
-        if not menu then return { ok = false, error = "file manager menu unavailable" } end
+        local ReaderUI = package.loaded["apps/reader/readerui"]
+        local reader = ReaderUI and ReaderUI.instance
+        local menu = reader and reader.menu or FileManager.instance and FileManager.instance.menu
+        if not menu then return { ok = false, error = "menu unavailable" } end
         if menu.tab_item_table == nil and type(menu.setUpdateItemTable) == "function" then
             menu:setUpdateItemTable()
         end
@@ -2658,7 +2660,20 @@ function Driver:handleCommand(command)
             end
         end
 
+        if type(params.button_id) == "string" and touch_menu then
+            for _i, button in ipairs(touch_menu._zen_panel_refs and touch_menu._zen_panel_refs.buttons or {}) do
+                if button.id == params.button_id then
+                    button.callback(touch_menu)
+                    break
+                end
+            end
+        end
+
         local active_tab = touch_menu and tabs[touch_menu.cur_tab]
+        local tab_bar_visible = false
+        for _i, widget in ipairs(touch_menu and touch_menu.item_group or {}) do
+            tab_bar_visible = tab_bar_visible or widget == bar
+        end
         local visible_texts = {}
         if touch_menu then collect_texts(touch_menu, visible_texts, {}, 0) end
         local button_ids = {}
@@ -2694,6 +2709,10 @@ function Driver:handleCommand(command)
             group_positions = group_positions,
             tab_segments = tab_segments,
             active_tab = active_tab,
+            panel_id = touch_menu and touch_menu.item_table and touch_menu.item_table.id,
+            tab_bar_visible = tab_bar_visible,
+            frame_width = touch_menu and touch_menu.menu_frame:getSize().w,
+            screen_width = require("device").screen:getWidth(),
             feedback_repaints = feedback_repaints,
             visible_texts = visible_texts,
             button_ids = button_ids,

@@ -68,6 +68,11 @@ end
 
 M.handlePanelGesture = handle_panel_gesture
 
+-- A lone tab (Controls holding launcher, home and settings) has nothing to switch to.
+function M.showsTabBar(tm)
+    return not (tm.tab_item_table and #tm.tab_item_table == 1)
+end
+
 --- Refresh for swapped panel content over accent fills, which "ui" leaves ghosted on color e-ink.
 --- Dithered partial, no flash. Nil when view and page are unchanged.
 function M.viewSwapRefresh(old_refs, refs)
@@ -89,6 +94,7 @@ function M.install(plugin)
     local FocusManager = require("ui/widget/focusmanager")
     local Geom = require("ui/geometry")
     local GestureRange = require("ui/gesturerange")
+    local HorizontalSpan = require("ui/widget/horizontalspan")
     local T = require("ffi/util").template
     local UIManager = require("ui/uimanager")
     local Accent = require("common/ui/accent")
@@ -291,8 +297,13 @@ function M.install(plugin)
         local panel = type(panel_fn) == "function" and panel_fn(self) or panel_fn
         local refs = self._zen_panel_refs
         if not (refs and refs.bottom_tabs) then
-            table.insert(self.item_group, self.bar)
-            table.insert(self.layout, self.bar.icon_widgets)
+            if M.showsTabBar(self) then
+                table.insert(self.item_group, self.bar)
+                table.insert(self.layout, self.bar.icon_widgets)
+            else
+                -- Keeps the frame full width so its side borders stay off-screen.
+                table.insert(self.item_group, HorizontalSpan:new{ width = self.width })
+            end
         end
         table.insert(self.item_group, panel)
 

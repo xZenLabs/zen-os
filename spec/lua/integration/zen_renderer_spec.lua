@@ -1365,6 +1365,58 @@ describe("Zen renderer", function()
         assert.are.equal(2, checks)
     end)
 
+    it("fits a 100% progress label inside the badge at every badge and font size", function()
+        require("modules/filebrowser/patches/zen_renderer")()
+        package.loaded["ui/font"].getFace = function(_self, _name, size) return { size = size } end
+        local textwidget = package.loaded["ui/widget/textwidget"]
+        local text_new = textwidget.new
+        -- Widths in the measured cfont ratio to the badge: "100%" ~1.14x its width, "46%" ~0.9x.
+        textwidget.new = function(self, values)
+            values = text_new(self, values)
+            values.getSize = function(widget)
+                return { w = math.floor(#widget.text * widget.face.size * 1.4), h = 8 }
+            end
+            return values
+        end
+        local utils = require("common/utils")
+        local saved_color = utils.getBadgeColor
+        utils.getBadgeColor = function() return "fill" end
+        local item_class = MosaicMenu._zen_mosaic_item_class
+        for _i, badges in ipairs({
+            { badge_size = "compact" },
+            { badge_size = "extra_large" },
+            { badge_size = "compact", badge_font_size = 30 },
+        }) do
+            badges.show_mosaic_progress = true
+            _G.__ZEN_UI_PLUGIN.config.browser_cover_badges = badges
+            for _j, case in ipairs({ { 1, "100%" }, { 0.46, "46%" } }) do
+                local item = setmetatable({
+                    _zen_cover_frame = { dimen = { x = 0, y = 0, w = 300, h = 450 }, bordersize = 1 },
+                    _zen_effective_status = "reading",
+                    percent_finished = case[1],
+                    _zen_is_book = true,
+                    filepath = "/book.epub",
+                }, { __index = item_class })
+                local badge_w = 0
+                item:paintTo({
+                    paintRectRGB32 = function(_self, _x, _y, width, _height, color)
+                        if color == "fill" then badge_w = math.max(badge_w, width) end
+                    end,
+                    paintRect = function() end,
+                }, 0, 0)
+                local label = item._zen_progress_badge
+                assert.are.equal(case[2], label.widget.text)
+                assert.is_true(label.widget:getSize().w < badge_w)
+                if case[2] == "100%" then
+                    assert.is_true(label.widget.face.size < label.size)
+                elseif not badges.badge_font_size then
+                    assert.are.equal(label.size, label.widget.face.size)
+                end
+            end
+        end
+        utils.getBadgeColor = saved_color
+    end)
+
     it("resolves metadata during update and performs no metadata reads during paint", function()
         local metadata_allowed = true
         local calls = {

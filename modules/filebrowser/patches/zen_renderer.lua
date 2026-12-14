@@ -25,7 +25,6 @@ local function apply_zen_renderer()
     local BD = require("ui/bidi")
     local Device = require("device")
     local Screen = Device.screen
-    local Font = require("ui/font")
     local Geom = require("ui/geometry")
     local GestureRange = require("ui/gesturerange")
     local InputContainer = require("ui/widget/container/inputcontainer")
@@ -623,9 +622,11 @@ local function apply_zen_renderer()
         return math.floor(base * utils.getBadgeScale(config))
     end
 
-    local function badge_text(item, key, text, size, color)
+    -- max_w is part of the key: an explicit badge font size stays put while the badge resizes.
+    local function badge_text(item, key, text, size, color, max_w)
         local cached = item[key]
-        if cached and (cached.text ~= text or cached.size ~= size or cached.color ~= color) then
+        if cached and (cached.text ~= text or cached.size ~= size or cached.color ~= color
+                or cached.max_w ~= max_w) then
             cached.widget:free()
             cached = nil
         end
@@ -634,13 +635,8 @@ local function apply_zen_renderer()
                 text = text,
                 size = size,
                 color = color,
-                widget = TextWidget:new{
-                    text = text,
-                    face = Font:getFace("cfont", size),
-                    bold = true,
-                    fgcolor = color,
-                    padding = 0,
-                },
+                max_w = max_w,
+                widget = utils.newBadgeText(text, size, color, max_w),
             }
             item[key] = cached
         end
@@ -670,17 +666,8 @@ local function apply_zen_renderer()
         local size = badge_size(frame, config)
         local radius = math.floor(size / 2)
         local color, foreground = badge_colors(config)
-        local max_size = utils.getBadgeFontSize(config, size, 0.26, 7)
-        -- Reuse the fitted size; restarting from the max reshapes a widget per step every paint.
-        local fit = item._zen_series_fit
-        local font_size = fit and fit.text == text and fit.radius == radius and fit.max == max_size
-            and fit.size or max_size
-        local widget = badge_text(item, "_zen_series_badge", text, font_size, foreground)
-        while font_size > 7 and widget:getSize().w > math.floor(radius * 1.3) do
-            font_size = font_size - 1
-            widget = badge_text(item, "_zen_series_badge", text, font_size, foreground)
-        end
-        item._zen_series_fit = { text = text, radius = radius, max = max_size, size = font_size }
+        local widget = badge_text(item, "_zen_series_badge", text,
+            utils.getBadgeFontSize(config, size, 0.26, 7), foreground, math.floor(radius * 1.3))
         local inset = utils.getBadgeInset(radius)
         local x = frame.dimen.x + frame.dimen.w - radius - inset
         local y = frame.dimen.y + frame.dimen.h - radius - inset
@@ -737,8 +724,8 @@ local function apply_zen_renderer()
             or (do_pause and icons.on_hold
                 or (math.floor(100 * item.percent_finished + 0.5) .. "%"))
         local font_size = utils.getBadgeFontSize(config, size, (do_tbr or do_pause) and 0.40 or 0.24, 7)
-        utils.paintBadgeText(bb, badge_text(item, "_zen_progress_badge", text, font_size, foreground),
-            x + width / 2, y + rect_h / 2)
+        utils.paintBadgeText(bb, badge_text(item, "_zen_progress_badge", text, font_size, foreground,
+            utils.getBadgeLabelWidth(width)), x + width / 2, y + rect_h / 2)
     end
 
     local function paint_favorite_badge(item, bb, config)

@@ -14,6 +14,7 @@ describe("TouchMenu panel gestures", function()
         "ui/gesturerange",
         "ui/uimanager",
         "ui/widget/focusmanager",
+        "ui/widget/horizontalspan",
         "ui/widget/touchmenu",
         "common/shared_state",
         "common/ui/zen_slider",
@@ -100,6 +101,7 @@ describe("TouchMenu panel gestures", function()
             setDirty = function() end,
         })
         ZenSpec.replace("ui/widget/focusmanager", { NOT_FOCUS = 0 })
+        ZenSpec.replace("ui/widget/horizontalspan", { new = function(_self, values) return values end })
         ZenSpec.replace("ui/widget/touchmenu", TouchMenu)
         ZenSpec.replace("common/shared_state", { get = function() end })
         ZenSpec.replace("common/ui/button_feedback", { flashButton = function() end })
@@ -350,6 +352,37 @@ describe("TouchMenu panel gestures", function()
         menu:updateItems()
         assert.are.same({ left = true, right = true }, enabled)
         assert.are.equal(58, menu.footer[1].dimen.h)
+    end)
+
+    it("hides the tab row when Controls is the only top menu tab", function()
+        local menu = new_menu()
+        menu.item_group = {
+            clear = function(self) for i = #self, 1, -1 do self[i] = nil end end,
+            getSize = function() return { h = 400 } end,
+        }
+        menu.footer_top_margin, menu.footer = {}, { resetLayout = function() end }
+        menu.page_info_text = { setText = function() end }
+        local chevron = { showHide = function() end, enableDisable = function() end }
+        menu.page_info_left_chev, menu.page_info_right_chev = chevron, chevron
+        menu.width, menu.bordersize, menu.padding, menu.cur_tab = 600, 0, 0, 1
+        menu.dimen = { h = 400, copy = function(self) return { h = self.h } end }
+        menu.moveFocusTo = function() end
+        local controls = { id = "quicksettings", panel = function(self)
+            self._zen_panel_refs = {}
+            return {}
+        end }
+        local function shows_bar()
+            menu:updateItems()
+            for _i, widget in ipairs(menu.item_group) do
+                if widget == menu.bar then return true end
+            end
+            return false
+        end
+
+        menu.item_table, menu.tab_item_table = controls, { controls }
+        assert.is_false(shows_bar())
+        menu.tab_item_table[2] = { id = "zen_library_home" }
+        assert.is_true(shows_bar())
     end)
 
     it("clears underlying text with color refreshes only when the accent is enabled", function()

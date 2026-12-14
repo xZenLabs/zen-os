@@ -416,6 +416,7 @@ local defaults = {
         bookmarks_font_size = 18,
         font_full_page = true,
         contrast_full_page = true,
+        edit_hidden_flows = false,
     },
     annotation_viewer = {
         preview_length = "standard",
