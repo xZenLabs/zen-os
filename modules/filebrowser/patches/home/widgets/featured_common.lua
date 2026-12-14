@@ -392,6 +392,8 @@ function M.build(ctx, source_key)
     local bar_h = math.max(progress_h, stats_text_h)
     local has_progress = show_progress and bar_h > 0
         and book.status ~= "new" and not is_tbr
+        -- Unknown progress isn't 0%; the end screen shows only the page count.
+        and (ctx.showBookStatus or progress_percent ~= nil)
     local bottom_h = navigation_h + (not ctx.showBookStatus and has_progress and bar_h or 0)
 
     local function build_progress_row(progress_w)
