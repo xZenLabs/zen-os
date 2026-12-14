@@ -70,6 +70,10 @@ Any extra icon you include can also be picked as a Navbar or Launcher icon.
 - **Stats**: `book_open.svg`, `calendar.svg`, `flame.svg`
 - **Update badge**: `zen_ui_update.svg`
 - **Plugin tabs**: `bookshelf.svg`, `bookorbit.tab.svg`
+- **Favorite cover badge**: `favorite_badge.svg`, in place of the star.
+- **Read status cover badge**: `complete_badge.svg` (Finished, in place of the check mark), `tbr_badge.svg` (To Be Read) and `on_hold_badge.svg` (On hold). The percentage for books being read stays as text.
+
+  These cover badges are drawn in the badge color, so only the icon's shape counts. A `.png` works too: use a transparent background (or white), and make it at least as big as the badge so it doesn't look soft. Any of them a pack leaves out keeps ZenOS's own.
 
 ## Recovery
 
