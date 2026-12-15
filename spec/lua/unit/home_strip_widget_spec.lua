@@ -2289,6 +2289,44 @@ describe("home strip widget", function()
         assert.is_nil(menu._zen_home_strip_runtime.source.drill.files)
     end)
 
+    it("returns to the groups when the remembered group no longer exists", function()
+        local requested, remembered
+        local menu = { _zen_home_strip_runtime = {
+            source = { kind = "authors", drill = { label = "Robert Jordan\nBrandon Sanderson" } },
+            active_id = "authors",
+        } }
+        require("modules/filebrowser/patches/home/widgets/strip").build({
+            width = 600,
+            height = 300,
+            menu = menu,
+            component_id = "strip",
+            module_cfg = { controls = {
+                enabled = true,
+                order = { "authors" },
+                show_buttons = { authors = true },
+                labels = {},
+            } },
+            data = {
+                isStripGroupMissing = function(_self, source) return source.drill ~= nil end,
+                getStripItemsForPage = function(_self, source)
+                    requested = { kind = source.kind, drill = source.drill }
+                    return {{ path = "/library/a.epub", is_group = true,
+                        group_kind = "authors", group_label = "Robert Jordan", group_count = 1 }}
+                end,
+            },
+            registerHomeFocusTarget = function(_target, widget) return widget end,
+            prepareHomeFocusTarget = function(_target, widget) return widget end,
+            activateStripFocusTargets = function() end,
+            rememberStripState = function(runtime)
+                remembered = { kind = runtime.source.kind, drill = runtime.source.drill }
+            end,
+        })
+
+        assert.are.same({ kind = "authors" }, requested)
+        assert.are.same({ kind = "authors" }, remembered)
+        assert.is_false(has_text("Robert Jordan\nBrandon Sanderson"))
+    end)
+
     it("exposes vertical slack for Home gap balancing", function()
         local books = {
             { path = "/library/a.epub" },

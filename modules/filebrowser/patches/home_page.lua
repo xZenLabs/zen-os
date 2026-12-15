@@ -2263,6 +2263,17 @@ local function build_data_provider(cfg, dcfg, strip_page_state)
         return books
     end
 
+    -- A remembered group can be gone after a restart, e.g. when its author was renamed.
+    function provider:isStripGroupMissing(request)
+        local drill = request.drill
+        if type(drill) ~= "table" or drill.files or drill.path or drill.series then return false end
+        local groups = source_groups(request.kind)
+        for _i, group in ipairs(groups) do
+            if group.label == drill.label then return false end
+        end
+        return #groups > 0
+    end
+
     function provider:getStripItemsForPage(request, count, order_key, component_id, page_delta)
         request = type(request) == "table" and request or { kind = "recent" }
         local kind = request.kind or "recent"

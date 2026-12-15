@@ -2650,6 +2650,37 @@ describe("home data and book caches", function()
         assert.are.equal("/library/alpha.epub", books[1].path)
     end)
 
+    it("reports a remembered group that no longer exists", function()
+        local groups = {
+            { author = "Brandon Sanderson", files = { "/library/alpha.epub" } },
+            { author = "Robert Jordan", files = { "/library/alpha.epub" } },
+        }
+        ZenSpec.replace("common/db_bookinfo", {
+            getGroupedByAuthor = function() return groups end,
+        })
+        local Home = get_home_module(require("modules/filebrowser/patches/home_page"))
+        local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
+            rows = { order = { "strip" }, enabled = { strip = true } },
+            modules = { strip = {} },
+        })
+        local function missing(drill)
+            return provider:isStripGroupMissing({ kind = "authors", drill = drill })
+        end
+
+        assert.is_true(missing({ label = "Robert Jordan\nBrandon Sanderson" }))
+        assert.is_false(missing({ label = "Robert Jordan" }))
+        assert.is_false(missing({ label = "Just opened", files = {} }))
+        assert.is_false(missing(nil))
+
+        -- Nothing indexed (yet) says nothing about the group.
+        groups = {}
+        provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
+            rows = { order = { "strip" }, enabled = { strip = true } },
+            modules = { strip = {} },
+        })
+        assert.is_false(missing({ label = "Robert Jordan" }))
+    end)
+
     it("sorts Authors strip stacks like the Authors page", function()
         ZenSpec.replace("common/db_bookinfo", {
             getGroupedByAuthor = function()
