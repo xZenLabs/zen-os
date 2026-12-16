@@ -860,6 +860,17 @@ local function apply_zen_renderer()
             _("New"), utils.getBadgeFontSize(config, size, 0.25, 6), color, foreground)
     end
 
+    --- How far down from the cover's top edge the New banner reaches at the
+    -- cover's right edge, outline included; 0 when it isn't painted.
+    local function new_banner_reach(item, config)
+        local badge = config.browser_cover_badges or {}
+        if badge.show_new_banner ~= true or item._zen_effective_status ~= "new" then return 0 end
+        local frame = item._zen_cover_frame
+        if not frame or not frame.dimen then return 0 end
+        local span = math.floor(banner_size(item, frame, config) * 2.5)
+        return span + math.ceil(math.floor(span * 0.35) * 0.70711) + 1
+    end
+
     local function dim_finished_cover(item, bb, config)
         local badge = config.browser_cover_badges or {}
         if badge.dim_finished_books ~= true or item._zen_effective_status ~= "complete" then return end
@@ -925,7 +936,13 @@ local function apply_zen_renderer()
             if row_fits and self._zen_series_label then
                 paint_series_badge(self, bb, self._zen_series_label, config, lift)
             end
-            local source_badge = row_clears and frame and frame.dimen
+            -- The New banner crosses the cover's top-right corner: only
+            -- the source badge makes way for it.
+            local banner_reach = new_banner_reach(self, config)
+            local source_clears = row_clears and (banner_reach == 0
+                or bottom_row_clears(frame, config, lift,
+                    math.max(favorite_reach, progress_reach, banner_reach)))
+            local source_badge = source_clears and frame and frame.dimen
                 and SourceBadge.get(self.filepath)
             if source_badge then
                 -- Left of the series number, clear of the page count; left
