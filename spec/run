@@ -23,12 +23,13 @@ export SDL_WINDOW_ACTIVATE_WHEN_RAISED="$ZEN_UI_TEST_FOREGROUND"
 
 usage() {
   cat <<'EOF'
-Usage: ./spec/run [--fg] <lua|smoke|full|nightly-smoke|legacy-upgrade|update-goldens|package-check|website-screenshots|bench>
+Usage: ./spec/run [--fg] <lua|smoke|full|nightly-smoke|legacy-upgrade|update-goldens|package-check|website-screenshots|bench|runtime>
 
 Set KOREADER_DIR to a KOReader emulator/runtime directory containing luajit,
 frontend, and the Busted rocks under spec/rocks. The runtime is never mutated.
-Smoke, full, and nightly-smoke always run the real KOReader emulator.
-Use --fg to allow desktop focus; the default is background mode.
+Smoke, full, and nightly-smoke always run the real KOReader emulator, split
+into ZEN_UI_PYTEST_JOBS parallel shards (default 8) unless ZEN_UI_PYTEST_SHARD is set.
+Emulator windows are hidden on macOS; --fg shows them and allows desktop focus.
 EOF
 }
 
@@ -73,13 +74,15 @@ import xml.etree.ElementTree as ET
 
 reports = list(zip(sys.argv[1::2], sys.argv[2::2]))
 failed = []
+totals = {}
 
 print("\n========== Test results ==========")
 for label, report in reports:
+    total = totals.setdefault(label, [0, 0, 0, 0, 0])
     try:
         root = ET.parse(report).getroot()
     except (OSError, ET.ParseError):
-        print(f"{label}: no report")
+        total[4] += 1
         continue
 
     results = root.attrib
@@ -92,8 +95,8 @@ for label, report in reports:
     failures = int(results.get("failures", 0))
     errors = int(results.get("errors", 0))
     skipped = int(results.get("skip", 0)) or int(results.get("skipped", 0))
-    passed = tests - failures - errors - skipped
-    print(f"{label}: {passed} passed, {skipped} skipped, {failures} failed, {errors} errors")
+    for index, count in enumerate((tests - failures - errors - skipped, skipped, failures, errors)):
+        total[index] += count
 
     for case in root.iter("testcase"):
         for outcome in case:
@@ -101,6 +104,10 @@ for label, report in reports:
                 continue
             message = " ".join((outcome.get("message") or outcome.text or "").split())
             failed.append((label, case.get("name", "unnamed test"), message))
+
+for label, (passed, skipped, failures, errors, missing) in totals.items():
+    print(f"{label}: {passed} passed, {skipped} skipped, {failures} failed, {errors} errors"
+          + (f", {missing} missing report(s)" if missing else ""))
 
 if failed:
     print("\nFailing tests:")
@@ -297,11 +304,36 @@ run_test_suite() {
   local runtime="$1"
   local lua_status=0
   local python_status=0
+  local jobs="${ZEN_UI_PYTEST_JOBS:-8}" reports=() pids=() i status
+  # CI shards across runners instead.
+  if [[ -n "${CI:-}${ZEN_UI_PYTEST_SHARD:-}" ]]; then jobs=1; fi
   run_lua || lua_status=$?
-  ZEN_UI_RUN_EMULATOR=1 run_python "$runtime" || python_status=$?
+  mkdir -p "$ARTIFACTS/python"
+  rm -f "$ARTIFACTS"/python/junit.xml "$ARTIFACTS"/python/junit-[0-9]*.xml "$ARTIFACTS"/python/shard-*.log
+  if [[ "$jobs" -le 1 ]]; then
+    ZEN_UI_RUN_EMULATOR=1 run_python "$runtime" || python_status=$?
+    reports=("Python/pytest" "$ARTIFACTS/python/junit.xml")
+  else
+    ensure_python >/dev/null
+    for ((i = 1; i <= jobs; i++)); do
+      ZEN_UI_RUN_EMULATOR=1 ZEN_UI_PYTEST_SHARD="$i/$jobs" ZEN_UI_PYTHON_REPORT="junit-$i.xml" \
+        run_python "$runtime" > "$ARTIFACTS/python/shard-$i.log" 2>&1 &
+      pids+=($!)
+      reports+=("Python/pytest" "$ARTIFACTS/python/junit-$i.xml")
+    done
+    for i in "${!pids[@]}"; do
+      status=0
+      wait "${pids[$i]}" || status=$?
+      # 5: a -k filter left this shard empty.
+      if [[ "$status" -ne 0 && "$status" -ne 5 ]]; then
+        python_status="$status"
+        echo "Python shard $((i + 1))/$jobs failed, log: $ARTIFACTS/python/shard-$((i + 1)).log" >&2
+      fi
+    done
+  fi
   report_test_results \
     "Lua/Busted" "$ARTIFACTS/lua/junit.xml" \
-    "Python/pytest" "$ARTIFACTS/python/junit.xml"
+    "${reports[@]}"
   if [[ "$lua_status" -ne 0 ]]; then return "$lua_status"; fi
   return "$python_status"
 }
@@ -405,6 +437,7 @@ case "$COMMAND" in
   package-check) package_check ;;
   website-screenshots) run_website_screenshots "${ARGS[@]:1}" ;;
   bench) run_bench ;;
+  runtime) require_runtime; printf '%s\n' "$RUNTIME" ;;
   full) run_test_suite stable; package_check ;;
   update-goldens)
     ZEN_UI_RUN_EMULATOR=1 ZEN_UI_UPDATE_GOLDENS=1 run_lua

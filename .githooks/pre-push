@@ -1,3 +1,20 @@
 #!/bin/sh
-# Also catches code that arrives without pre-commit: rebases, merges, --no-verify.
-exec sh "$(dirname "$0")/pre-commit"
+# Runs CI's full suite on each pushed commit, exported clean so uncommitted work in this tree can't skew it.
+root="$(git rev-parse --show-toplevel)"
+zero=0000000000000000000000000000000000000000
+KOREADER_DIR="$("$root/spec/run" runtime)" || exit 1
+export KOREADER_DIR
+while read -r local_ref sha remote_ref remote_sha; do
+    [ "$sha" = "$zero" ] && continue
+    # Real path: macOS TMPDIR sits behind the /var -> /private/var symlink, which path specs see through.
+    tree="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/zen-ui-push.XXXXXX")" && pwd -P)"
+    git archive "$sha" | tar -x -C "$tree"
+    ln -s "$root/spec/.venv" "$tree/spec/.venv"
+    [ -d "$root/.luarocks" ] && ln -s "$root/.luarocks" "$tree/.luarocks"
+    echo "pre-push: testing ${local_ref#refs/heads/} at $(git rev-parse --short "$sha") (logs in $tree/spec/.artifacts)" >&2
+    if ! (cd "$tree" && ./spec/run full) >&2; then
+        echo "pre-push: tests failed for $(git rev-parse --short "$sha"); push aborted" >&2
+        exit 1
+    fi
+    rm -rf "$tree"
+done
