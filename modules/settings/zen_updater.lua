@@ -740,7 +740,7 @@ local function persist_state(now)
 end
 
 --- Clear all persisted update state after an install or version-change acknowledgement.
-local function clear_update_state(cfg)
+local function clear_update_state(cfg, unsaved)
     reset_release_state()
     M._last_error = nil
     local updater
@@ -755,12 +755,12 @@ local function clear_update_state(cfg)
     if not updater then return end
     updater[UP_KEY_AVAIL] = false
     clear_persisted_release_state(updater)
-    save_updater_config(cfg)
+    if not unsaved then save_updater_config(cfg) end
 end
 
---- Acknowledge a version change detected outside ZenOS's updater.
-function M.clear_update_state(cfg)
-    clear_update_state(cfg)
+--- Acknowledge a version change detected outside ZenOS's updater; `unsaved` leaves the write to the caller.
+function M.clear_update_state(cfg, unsaved)
+    clear_update_state(cfg, unsaved)
 end
 
 --- Perform an actual network check; returns true on success.

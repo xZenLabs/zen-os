@@ -157,8 +157,7 @@ function M.migrateStores(initial_settings)
     return changed
 end
 
-function M.saveSettings(kind, settings_data)
-    local store = M.loadStore(kind)
+local function put_settings(kind, store, settings_data)
     local previous = store.settings
     store.settings = type(settings_data) == "table" and settings_data or {}
     if kind == "reader" and store.settings.page_browser_layout == nil then
@@ -167,6 +166,20 @@ function M.saveSettings(kind, settings_data)
             store.settings.page_browser_layout = layout
         end
     end
+end
+
+local function put_preset(store, name, preset)
+    local copy = {}
+    for key, value in pairs(preset) do
+        if key ~= "_filename" then copy[key] = value end
+    end
+    copy.name = name
+    store.presets[name] = copy
+end
+
+function M.saveSettings(kind, settings_data)
+    local store = M.loadStore(kind)
+    put_settings(kind, store, settings_data)
     return M.saveStore(kind, store)
 end
 
@@ -213,12 +226,16 @@ function M.save(kind, name, preset)
     if name == "" then return false end
 
     local store = M.loadStore(kind)
-    local copy = {}
-    for key, value in pairs(preset) do
-        if key ~= "_filename" then copy[key] = value end
-    end
-    copy.name = name
-    store.presets[name] = copy
+    put_preset(store, name, preset)
+    return M.saveStore(kind, store)
+end
+
+-- save, saveSettings and setActivePreset for one preset, in one write.
+function M.saveActive(kind, preset)
+    local store = M.loadStore(kind)
+    put_preset(store, preset.name, preset)
+    put_settings(kind, store, preset)
+    store.active_preset = preset.name
     return M.saveStore(kind, store)
 end
 

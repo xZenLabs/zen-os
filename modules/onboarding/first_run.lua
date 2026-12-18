@@ -1,8 +1,10 @@
 -- One-time defaults and backups of the user's own KOReader settings, flagged in config._meta.
 local M = {}
 
+-- Returns true when config changed: the caller saves it once, with the rest of start-up.
 function M.apply(plugin)
     local meta = plugin.config._meta
+    local changed = false
 
     -- Backup user's original screensaver settings as a preset.
     if not meta.screensaver_backup_created then
@@ -17,11 +19,9 @@ function M.apply(plugin)
             screensaver_stretch_images = G_reader_settings:isTrue("screensaver_stretch_images"),
             screensaver_stretch_limit_percentage = G_reader_settings:readSetting("screensaver_stretch_limit_percentage"),
         }
-        PresetStore.save("screensaver", backup.name, backup)
-        PresetStore.saveSettings("screensaver", backup)
-        PresetStore.setActivePreset("screensaver", backup.name)
+        PresetStore.saveActive("screensaver", backup)
         meta.screensaver_backup_created = true
-        plugin:saveConfig()
+        changed = true
     end
 
     -- Backup user's original footer settings as a preset, once they exist.
@@ -41,11 +41,9 @@ function M.apply(plugin)
                 reader_footer_custom_text = G_reader_settings:readSetting("reader_footer_custom_text") or "KOReader",
                 reader_footer_custom_text_repetitions = G_reader_settings:readSetting("reader_footer_custom_text_repetitions") or 1,
             }
-            PresetStore.save("reader", backup.name, backup)
-            PresetStore.saveSettings("reader", backup)
-            PresetStore.setActivePreset("reader", backup.name)
+            PresetStore.saveActive("reader", backup)
             meta.footer_backup_created = true
-            plugin:saveConfig()
+            changed = true
         end
     end
 
@@ -56,7 +54,7 @@ function M.apply(plugin)
         G_reader_settings:saveSetting("collate", "access")
         G_reader_settings:saveSetting("collate_mixed", true)
         meta.sort_defaults_applied = true
-        plugin:saveConfig()
+        changed = true
     end
 
     -- Default portrait list mode to 5 items per page; fresh installs also get a 3×2 portrait mosaic.
@@ -74,8 +72,9 @@ function M.apply(plugin)
             end
         end
         meta.files_per_page_defaulted = true
-        plugin:saveConfig()
+        changed = true
     end
+    return changed
 end
 
 return M

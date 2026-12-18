@@ -27,6 +27,7 @@ local FIRST_RUN_STEPS = {
 local _zen_settings_file = nil  -- cached LuaSettings instance
 local _current_config    = nil  -- in-memory cache for M.get()
 local _recovery          = nil  -- { kept = path, restored = bool } once a damaged config.lua was set aside
+local _unsaved           = false -- a fresh install's defaults, written by main.lua's first-run save
 
 local M = {}
 
@@ -833,15 +834,18 @@ local function migrate_bim_folder_cover_keys(cfg)
         { bim = "folder_name_opaque",       cfg = "name_opaque"       },
         { bim = "folder_spine_lines_show",  cfg = "show_spine_lines"  },
     }
+    local moved = false -- anything taken out of BIM must be saved at once
     -- This old CoverBrowser option never affected Zen's renderer.
     if bim:getSetting("folder_crop_custom_image") ~= nil then
         pcall(bim.saveSetting, bim, "folder_crop_custom_image", nil)
+        moved = true
     end
     for _i, m in ipairs(mappings) do
         local bim_val = bim:getSetting(m.bim)
         if bim_val ~= nil then
             fbc[m.cfg] = bim_val ~= true
             pcall(bim.saveSetting, bim, m.bim, nil)
+            moved = true
         end
     end
 
@@ -859,13 +863,14 @@ local function migrate_bim_folder_cover_keys(cfg)
         if bim_val ~= nil then
             dm[m.key] = bim_val
             pcall(bim.saveSetting, bim, m.bim, nil)
+            moved = true
         end
     end
 
     if type(cfg._meta) == "table" then
         cfg._meta.bim_fbc_migrated = true
     end
-    return cfg, true  -- always save: marks migration as attempted
+    return cfg, true, moved  -- always save: marks migration as attempted
 end
 
 local function capture_screensaver_settings()
@@ -1428,12 +1433,12 @@ local function load_config()
     local migrated_renamed
     cfg, migrated_renamed = normalize_renamed_keys(cfg)
     migrated_renamed = migrated_renamed or migrated_page_browser_tabs
-    local migrated_substring, migrated_updater, migrated_folder_paths, migrated_fbc, migrated_bim
+    local migrated_substring, migrated_updater, migrated_folder_paths, migrated_fbc, migrated_bim, moved_bim
     cfg, migrated_substring = migrate_legacy_substring_search(cfg)
     cfg, migrated_updater = migrate_legacy_updater_keys(cfg)
     cfg, migrated_folder_paths = migrate_folder_path_settings(cfg)
     cfg, migrated_fbc     = migrate_folder_cover_keys(cfg)
-    cfg, migrated_bim     = migrate_bim_folder_cover_keys(cfg)
+    cfg, migrated_bim, moved_bim = migrate_bim_folder_cover_keys(cfg)
     local migrated_reader_backup = migrate_reader_footer_backup(cfg)
     local migrated_settings_files = migrate_settings_files()
     local reader_store = PresetStore.loadStore("reader")
@@ -1448,15 +1453,20 @@ local function load_config()
         and BrandMigration.markConfigMigrationComplete(cfg)
     local g = rawget(_G, "G_reader_settings")
     local has_legacy_config = g and g:readSetting(LEGACY_KEY) ~= nil
-    if migrated_renamed or migrated_group or migrated_substring or migrated_updater or migrated_fbc or migrated_bim
-            or migrated_reader_backup or migrated_qs or migrated_qs_completion or migrated_file_config
-            or migrated_settings_files or migrated_reader_presets
-            or migrated_changed_defaults or migrated_home_lock
+    -- Settings taken over from elsewhere: saved at once.
+    local took_over = migrated_renamed or migrated_group or migrated_substring or migrated_updater or migrated_fbc
+            or moved_bim or migrated_reader_backup or migrated_qs or migrated_qs_completion or migrated_file_config
+            or migrated_reader_presets or migrated_home_lock
             or migrated_folder_paths or migrated_rakuyomi or migrated_page_browser or migrated_book_info
-            or migrated_brand_paths or migrated_owned or initialized_brand_marker
-            or recovered_fresh_config or installed_plugins_changed or has_legacy_config
+            or migrated_brand_paths or migrated_owned
+            or recovered_fresh_config or has_legacy_config
             -- With config.lua set aside, a crash before any save would look like a fresh install.
-            or _recovery then
+            or _recovery
+    -- Defaults only: a fresh install leaves them to main.lua's first-run save, so it writes once.
+    local only_defaults = migrated_bim or migrated_settings_files or migrated_changed_defaults
+        or initialized_brand_marker or installed_plugins_changed
+    _unsaved = only_defaults and fresh_config and not took_over or false
+    if took_over or (only_defaults and not _unsaved) then
         local saved = M.save(cfg, has_legacy_config)
         if saved and has_legacy_config and type(g.delSetting) == "function" then
             pcall(g.delSetting, g, LEGACY_KEY)
@@ -1518,7 +1528,13 @@ function M.save(config, verify)
     if not ok then return nil, saved end
     if not saved then return nil, err end
     _current_config = config
+    _unsaved = false
     return true
+end
+
+-- The fresh install's first write, for a start that ends before its first-run save.
+function M.saveUnsaved()
+    if _unsaved then return M.save(_current_config) end
 end
 
 function M.movePathSettings(from_path, to_path)

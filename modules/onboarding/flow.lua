@@ -39,8 +39,10 @@ local function schedule_menu_tour(plugin, delay)
     end)
 end
 
+-- Returns true when config changed: the caller saves it before any screen is up.
 function M.run(plugin)
     local config = plugin.config
+    local changed = false
     local current_ver = get_plugin_version()
     local shown_ver   = config._meta.quickstart_shown_for_version
 
@@ -50,7 +52,7 @@ function M.run(plugin)
     if shown_ver == "pre-quickstart" then
         shown_ver = current_ver
         config._meta.quickstart_shown_for_version = current_ver
-        plugin:saveConfig()
+        changed = true
     end
 
     local updater_cfg = (type(config.updater) == "table") and config.updater or nil
@@ -61,7 +63,7 @@ function M.run(plugin)
     local from_updater = type(just_updated_ver) == "string" and just_updated_ver ~= ""
     if from_updater then
         config.updater.just_updated_version = ""
-        plugin:saveConfig()
+        changed = true
     end
 
     local pages_to_show
@@ -111,9 +113,9 @@ function M.run(plugin)
     end
 
     if shown_ver == false and pages_to_show and #pages_to_show > 0 then
-        -- Persist before showing so a force-quit doesn't replay the screen.
+        -- Saved before showing so a force-quit doesn't replay the screen.
         config._meta.quickstart_shown_for_version = current_ver
-        plugin:saveConfig()
+        changed = true
 
         require("ui/uimanager"):scheduleIn(0.5, function()
             local ok_qs, QuickstartScreen = pcall(require, "modules/onboarding/screen")
@@ -146,11 +148,11 @@ function M.run(plugin)
         end)
     elseif is_update then
         -- Clear a stale banner left by a manual/external install.
-        zen_updater.clear_update_state(config)
+        zen_updater.clear_update_state(config, true)
 
         -- Post-update: show the changelog, then any quickstart pages.
         config._meta.quickstart_shown_for_version = current_ver
-        plugin:saveConfig()
+        changed = true
         logger.info("scheduling for version", current_ver, "pages_to_show=", pages_to_show and #pages_to_show or 0)
         require("ui/uimanager"):scheduleIn(0.5, function()
             logger.info("timer fired, requiring zen_screen")
@@ -200,6 +202,7 @@ function M.run(plugin)
         -- Reading Wrapped checks its own _meta gate; once per process.
         require("ui/uimanager"):scheduleIn(0.5, show_wrapped)
     end
+    return changed
 end
 
 return M

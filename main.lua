@@ -130,12 +130,14 @@ function ZenUI:init()
     local brand_state = BrandMigration.checkRootConflict(_brand_startup)
     if brand_state.inert then
         self._zenos_brand_inert = true
+        ConfigManager.saveUnsaved()
         BrandMigration.notify(brand_state)
         return
     end
     BrandMigration.installLegacyRuntimeAliases(self)
     local started_at = os.clock()
     if _incompatible_plugins_restart_required then
+        ConfigManager.saveUnsaved()
         logger.warn("ZenOS initialization skipped; restart required after disabling incompatible plugins")
         return
     end
@@ -172,7 +174,7 @@ function ZenUI:init()
     -- KOReader's coverbrowser, or a legacy save).
     pcall(function() require("common/books/cover_utils").getFilesPerPage() end)
 
-    FirstRun.apply(self)
+    local config_changed = FirstRun.apply(self)
 
     self:_initModules()
     -- Boot failures show with the first instance; a deferred batch with the reader it loaded for.
@@ -197,7 +199,9 @@ function ZenUI:init()
     end)
     logger.perf("Core initialization completed", (os.clock() - started_at) * 1000)
 
-    OnboardingFlow.run(self)
+    config_changed = OnboardingFlow.run(self) or config_changed
+    -- One write for first-run steps and the start-up screens, before any screen is up.
+    if config_changed then self:saveConfig() else ConfigManager.saveUnsaved() end
 
     MenuTabs.install(zen_update_icon, first_instance)
     if self.ui and self.ui.menu and self.ui.menu.registerToMainMenu then
