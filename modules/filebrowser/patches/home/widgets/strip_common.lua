@@ -680,6 +680,11 @@ function M.build_strip(ctx, source_key)
     if runtime.active_id == nil then
         runtime.active_id = find_source_control(false) or find_source_control(true)
     end
+    if source.drill and type(ctx.data.isStripGroupMissing) == "function"
+            and ctx.data:isStripGroupMissing(source) then
+        source.drill = nil
+        runtime_repaired = true
+    end
 
     local function remember_strip_state()
         if type(ctx.rememberStripState) == "function" then
