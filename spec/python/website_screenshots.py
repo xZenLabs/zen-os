@@ -12,7 +12,6 @@ import re
 import shutil
 import sqlite3
 import subprocess
-import sys
 import tempfile
 import time
 from dataclasses import asdict, dataclass
@@ -24,7 +23,7 @@ from zipfile import BadZipFile, ZipFile
 
 from PIL import Image
 
-from zen_driver import ZenDriver, launch, stop, wait_for_socket
+from zen_driver import ZenDriver, launch, stop, wait_for_socket, window_scale
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -1045,7 +1044,10 @@ def seed_showcase(
     runtime: Path,
     icon_pack: str | None = None,
     accent_color: str | None = None,
+    inherit_settings: bool = True,
 ) -> None:
+    # Without inheritance the baseline files do not exist, so only the overrides are written.
+    baseline = runtime if inherit_settings else ko_home / "no-baseline"
     if icon_pack is not None:
         source = runtime / "icons" / "zen" / icon_pack
         if not source.is_dir():
@@ -1079,7 +1081,7 @@ def seed_showcase(
         zen_config["navbar"]["active_tab_use_accent"] = True
     _write_merged_lua(
         runtime,
-        runtime / "settings.reader.lua",
+        baseline / "settings.reader.lua",
         ko_home / "settings.reader.lua",
         {
             "home_dir": str(books[0].path.parent.resolve()),
@@ -1097,11 +1099,11 @@ def seed_showcase(
     )
     _write_merged_lua(
         runtime,
-        runtime / "settings" / "ZenOS" / "config.lua",
+        baseline / "settings" / "ZenOS" / "config.lua",
         zen_settings / "config.lua",
         zen_config,
     )
-    reader_baseline = runtime / "settings" / "ZenOS" / "reader.lua"
+    reader_baseline = baseline / "settings" / "ZenOS" / "reader.lua"
     if reader_baseline.is_file():
         shutil.copyfile(reader_baseline, zen_settings / "reader.lua")
     _write_lua(zen_settings / "stats.lua", {
@@ -1352,10 +1354,10 @@ def stable_frame(driver: ZenDriver, raw_output: Path, timeout: float = 30) -> st
     previous_hash: str | None = None
     try:
         while time.monotonic() < deadline:
-            driver.screenshot(first)
+            driver.screenshot(first, golden=False)
             first_hash = sha256_file(first)
             time.sleep(0.3)
-            driver.screenshot(second)
+            driver.screenshot(second, golden=False)
             second_hash = sha256_file(second)
             if first_hash == second_hash and (previous_hash is None or previous_hash == second_hash):
                 shutil.copyfile(second, raw_output)
@@ -1400,6 +1402,7 @@ class CaptureWorkflow:
         website_root: Path | None,
         calibre_root: Path | None = None,
         quote: str | None = None,
+        inherit_settings: bool = True,
     ):
         self.runtime = runtime
         self.scenarios = list(scenarios)
@@ -1410,6 +1413,7 @@ class CaptureWorkflow:
         self.website_root = website_root
         self.calibre_root = calibre_root
         self.quote = quote
+        self.inherit_settings = inherit_settings  # False: ignore the runtime's own settings files
         self.results: list[dict[str, object]] = []
 
     def _role(self, books: Sequence[StagedBook], role: str) -> StagedBook:
@@ -1717,8 +1721,16 @@ class CaptureWorkflow:
             "navbar_buttons_settings",
         ):
             _require_ok(driver.command("open_settings_page"), action)
+
+            def settings_root() -> dict[str, object]:
+                state = driver.command("settings_page_state")
+                # Settings reopen on the page an earlier scenario left.
+                if state.get("settings", {}).get("back_visible") is True:
+                    driver.command("settings_page_back")
+                return state
+
             _wait_for(
-                lambda: driver.command("settings_page_state"),
+                settings_root,
                 lambda value: value.get("settings", {}).get("title") == "Settings",
                 "settings root",
             )
@@ -2011,12 +2023,11 @@ class CaptureWorkflow:
             ko_home, books, self.runtime,
             icon_pack=ICON_PACK_SESSIONS.get(session),
             accent_color=scenarios[0].options.get("accent_color"),
+            inherit_settings=self.inherit_settings,
         )
         socket_path = root / f"{session}.sock"
-        window_size = (
-            (SCREEN_SIZE[0] // 2, SCREEN_SIZE[1] // 2)
-            if sys.platform == "darwin" else SCREEN_SIZE
-        )
+        scale = window_scale()  # 1 for hidden (offscreen) windows, 2 on a Retina desktop
+        window_size = (SCREEN_SIZE[0] // scale, SCREEN_SIZE[1] // scale)
         process = launch(
             self.runtime,
             ko_home,
