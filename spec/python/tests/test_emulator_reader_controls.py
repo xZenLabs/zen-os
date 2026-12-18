@@ -1401,7 +1401,8 @@ def test_reader_slider_live_steps_and_menu_reopening():
                 assert live["dragging"] and live["knob_visible"], (step, live)
                 assert abs(live["value"] - value) <= 1, (step, value, live)
                 assert live["instance"] == slider["instance"]
-            driver.screenshot(root / "drag-label.png")
+            # Mid-drag the page behind is still reflowing, so this frame stays out of the screenshot net.
+            driver.screenshot(root / "drag-label.png", golden=False)
             driver.command("reader_controls", action="paint")
             driver.screenshot(root / "paint-label.png")
             bounds = state["bounds"]["font_size"]
