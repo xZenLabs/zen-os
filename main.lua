@@ -130,14 +130,12 @@ function ZenUI:init()
     local brand_state = BrandMigration.checkRootConflict(_brand_startup)
     if brand_state.inert then
         self._zenos_brand_inert = true
-        ConfigManager.saveUnsaved()
         BrandMigration.notify(brand_state)
         return
     end
     BrandMigration.installLegacyRuntimeAliases(self)
     local started_at = os.clock()
     if _incompatible_plugins_restart_required then
-        ConfigManager.saveUnsaved()
         logger.warn("ZenOS initialization skipped; restart required after disabling incompatible plugins")
         return
     end
@@ -201,7 +199,7 @@ function ZenUI:init()
 
     config_changed = OnboardingFlow.run(self) or config_changed
     -- One write for first-run steps and the start-up screens, before any screen is up.
-    if config_changed then self:saveConfig() else ConfigManager.saveUnsaved() end
+    if config_changed then self:saveConfig() end
 
     MenuTabs.install(zen_update_icon, first_instance)
     if self.ui and self.ui.menu and self.ui.menu.registerToMainMenu then

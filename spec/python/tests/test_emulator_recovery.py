@@ -180,7 +180,7 @@ def test_a_restart_before_the_first_frame_does_not_count_as_a_crash() -> None:
         with (root / "boot.log").open("w", encoding="utf-8") as log:
             process = launch(runtime, ko_home, socket_path, library, log=log)
         assert process.wait(timeout=60) == 85
-        assert "ZenOS: [main] current_ver=" in (root / "boot.log").read_text(encoding="utf-8", errors="replace")
+        assert "ZenOS: [modules/onboarding/flow] current_ver=" in (root / "boot.log").read_text(encoding="utf-8", errors="replace")
         assert not ko_home.joinpath("settings", "ZenOS", "unfinished_boots").exists()
 
 

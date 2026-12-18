@@ -407,7 +407,7 @@ describe("ZenOS main lifecycle", function()
         end)
 
         -- Flash wear and boot time: first-run steps and the start-up screens share one config write.
-        it("writes the config once on a fresh install and once after an update", function()
+        it("writes the config once at start-up, after its load-time migrations", function()
             user_settings()
             local LuaSettings = require("luasettings")
             local flush, writes = LuaSettings.flush, {}
@@ -420,8 +420,8 @@ describe("ZenOS main lifecycle", function()
             end
             local ok, err = pcall(function()
                 boot()
-                -- The stores are created at load; each backup adds one write.
-                assert.same({ ["config.lua"] = 1, ["home.lua"] = 1, ["stats.lua"] = 1,
+                -- Load writes the config and creates the stores; start-up adds one config write, each backup one.
+                assert.same({ ["config.lua"] = 2, ["home.lua"] = 1, ["stats.lua"] = 1,
                     ["reader.lua"] = 3, ["screensaver.lua"] = 2 }, writes)
 
                 installed("9.9.8", function(config) config.updater.just_updated_version = VERSION end)
