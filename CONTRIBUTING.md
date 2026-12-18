@@ -122,6 +122,8 @@ To run the lint automatically before every commit and push (macOS, Linux and Git
 git config core.hooksPath .githooks
 ```
 
+To have `git blame` look through the commits that only moved or mechanically rewrote code, also run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once per clone.
+
 `.luacheckrc` is aligned with KOReader's baseline (for globals like `G_reader_settings` and `G_defaults`). It also caps line length and cyclomatic complexity at the current maximums, so neither grows.
 
 ### Conventions
