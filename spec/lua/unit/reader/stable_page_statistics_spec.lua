@@ -12,13 +12,16 @@ describe("stable page statistics", function()
     end)
 
     it("freezes finished books once for fresh and existing installs while preserving later choices", function()
-        for _i, initial in ipairs({ {}, { statistics = {
-            freeze_finished_books = false, is_enabled = false, min_sec = 12, max_sec = 90,
-        } } }) do
+        local existing = function()
+            return { statistics = { freeze_finished_books = false, is_enabled = false, min_sec = 12, max_sec = 90 } }
+        end
+        -- KOReader v2026.03 has no settings_key and stores the settings under "statistics".
+        for _i, case in ipairs({ { {}, "statistics" }, { existing(), "statistics" }, { {} }, { existing() } }) do
+            local initial = case[1]
             local defaults = { freeze_finished_books = false, is_enabled = true, min_sec = 5, max_sec = 120 }
             local expected = initial.statistics or defaults
             local Statistics = {
-                name = "statistics", settings_key = "statistics", default_settings = defaults,
+                name = "statistics", settings_key = case[2], default_settings = defaults,
                 insertDB = function() end,
             }
             ZenSpec.replace("pluginloader", { loadPlugins = function() return { Statistics } end })
