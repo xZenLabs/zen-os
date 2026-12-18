@@ -5,7 +5,8 @@
 -- unknown buttons are preserved as a text row.
 
 local Features = require("common/core/features")
-local function apply()
+local function apply(plugin)
+    local _plugin_ref = plugin
     local ReaderHighlight = require("apps/reader/modules/readerhighlight")
     local DictQuickLookup = require("ui/widget/dictquicklookup")
     local Translator = require("ui/translator")
@@ -30,7 +31,6 @@ local function apply()
     local ai_icon = utils.resolveIcon(plugin_root and plugin_root .. "/icons/", "lookup_ai")
     local _ = require("gettext")
 
-    local _plugin_ref = rawget(_G, "__ZEN_UI_PLUGIN")
 
     local function is_enabled()
         return Features.enabled(_plugin_ref, "dict_quick_lookup")

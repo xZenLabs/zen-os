@@ -262,9 +262,7 @@ local function zen_button(options, filled, radius)
 end
 
 local function uniform_covers_enabled()
-    local plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-    local config = type(plugin) == "table" and plugin.config
-        or require("config/manager").get()
+    local config = require("config/manager").get()
     return type(config) == "table" and type(config.features) == "table"
         and config.features.browser_cover_mosaic_uniform == true
 end

@@ -257,7 +257,8 @@ function M.markCompleteAndArchive(reader_status, status_widget)
         reader_status:markBook(true)
         reader_status.ui.doc_settings:flush()
         if status_widget then UIManager:close(status_widget) end
-        library_navigation.showFromReader(reader_status.ui, rawget(_G, "__ZEN_UI_PLUGIN"), {
+        -- No plugin here (there never was one at tap time): no restored-row underline hiding.
+        library_navigation.showFromReader(reader_status.ui, nil, {
             target_folder = source_dir,
             after_close = function()
                 local message = _("Failed to move book to archive.")

@@ -8,7 +8,8 @@
 --   - Default download folder falls back to Device.home_dir
 
 local State = require("common/core/state")
-local function apply_opds()
+local function apply_opds(plugin)
+    local _plugin = plugin
     local ok_opds, OPDSBrowser = pcall(require, "opdsbrowser")
     if not ok_opds or not OPDSBrowser then return end
     if OPDSBrowser._zen_opds_patched then return end
@@ -364,10 +365,9 @@ local function apply_opds()
     end
 
     local _corner_radius = Screen:scaleBySize(8)
-    local _plugin = rawget(_G, "__ZEN_UI_PLUGIN")
 
     local function get_opds_config()
-        local plug = _plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+        local plug = _plugin
         return plug and type(plug.config) == "table"
             and type(plug.config.opds) == "table" and plug.config.opds or nil
     end
@@ -392,7 +392,7 @@ local function apply_opds()
     end
 
     local function set_opds_default_url(url)
-        local plug = _plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+        local plug = _plugin
         if not (plug and type(plug.config) == "table") then return end
         if type(plug.config.opds) ~= "table" then plug.config.opds = {} end
         plug.config.opds.default_url = type(url) == "string" and url or ""
@@ -420,7 +420,7 @@ local function apply_opds()
     end
 
     local function save_downloaded_names()
-        local plug = _plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+        local plug = _plugin
         if plug and type(plug.saveConfig) == "function" then plug:saveConfig() end
     end
 
@@ -584,7 +584,7 @@ local function apply_opds()
     local _strip_show_title, _strip_show_author, _strip_h
     do
         _strip_h = 0
-        local p = _plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+        local p = _plugin
         local sc = p and type(p.config) == "table"
             and type(p.config.mosaic_title_strip) == "table"
             and p.config.mosaic_title_strip or nil
@@ -607,7 +607,7 @@ local function apply_opds()
     end
 
     local function rounded_corners_enabled()
-        local plug = _plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+        local plug = _plugin
         return plug
             and type(plug.config) == "table"
             and type(plug.config.features) == "table"
@@ -686,7 +686,7 @@ local function apply_opds()
     local function paint_download_badge(bb, entry, x, y, width)
         local downloading = entry._zen_opds_downloading
         if not (downloading or entry._zen_opds_downloaded) then return end
-        local plug = _plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+        local plug = _plugin
         local config = plug and plug.config
         local size = math.floor(math.max(Screen:scaleBySize(20), math.floor(width * 0.14))
             * utils.getBadgeScale(config))
@@ -1033,7 +1033,7 @@ local function apply_opds()
     -- ── Status bar ───────────────────────────────────────────────────────────
 
     local function status_row_builder()
-        local plug = _plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+        local plug = _plugin
         local config = plug and plug.config
         if not (config and config.features and config.features.status_bar == true
                 and require("common/ui/status_bar_registry").hasItems(config.status_bar)) then return end

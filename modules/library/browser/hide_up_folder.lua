@@ -1,10 +1,9 @@
 local Features = require("common/core/features")
-local function apply_browser_hide_up_folder()
+local function apply_browser_hide_up_folder(zen_plugin)
     local BD = require("ui/bidi")
     local FileChooser = require("ui/widget/filechooser")
     local paths = require("common/core/paths")
 
-    local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     if not zen_plugin or type(zen_plugin.config) ~= "table" then
         return
     end

@@ -75,7 +75,7 @@ local function patch_widget(zen_plugin)
             end
             UIManager:close(self)
             if ui and ui.document then
-                library_navigation.showFromReader(ui, zen_plugin or rawget(_G, "__ZEN_UI_PLUGIN"))
+                library_navigation.showFromReader(ui, zen_plugin)
             end
         end
 
@@ -394,8 +394,7 @@ local function patch_reader_status()
 end
 
 -- Both classes load with ReaderUI/Screensaver; don't pull them in at boot.
-local function apply_book_status()
-    local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+local function apply_book_status(zen_plugin)
     local on_require = require("common/core/on_require")
     on_require.whenLoaded("ui/widget/bookstatuswidget", function() patch_widget(zen_plugin) end)
     on_require.whenLoaded("apps/reader/modules/readerstatus", patch_reader_status)

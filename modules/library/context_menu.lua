@@ -1,4 +1,4 @@
-local function apply_context_menu()
+local function apply_context_menu(zen_plugin)
     --[[
         Replaces the long-hold file/folder context menu with a minimal layout.
         Always active; delegates to stock KOReader outside themed directories.
@@ -23,7 +23,6 @@ local function apply_context_menu()
     local SharedState  = require("common/core/shared_state")
     local icons        = require("common/ui/icons/inline_icon_map")
     local submenu_arrow = icons.arrow_right
-    local zen_plugin   = rawget(_G, "__ZEN_UI_PLUGIN")
     local Cover        = require("common/books/cover_utils")
     local VerticalGroup   = require("ui/widget/verticalgroup")
     local LeftContainer   = require("ui/widget/container/leftcontainer")
@@ -108,7 +107,7 @@ local function apply_context_menu()
         end
         if moved then
             UIManager:nextTick(function()
-                local plug = zen_plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+                local plug = zen_plugin
                 local home = plug and SharedState.get(plug, "home")
                 if home and type(home.invalidateBookCache) == "function" then
                     home.invalidateBookCache(from, true)

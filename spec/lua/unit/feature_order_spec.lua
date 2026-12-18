@@ -168,8 +168,7 @@ end
 local function entry(world, id)
     return {
         apply = function(plugin)
-            local bound = rawget(_G, "__ZEN_UI_PLUGIN") == world.plugin and plugin == world.plugin
-            world.log("apply " .. id .. (bound and "" or " without plugin"))
+            world.log("apply " .. id .. (plugin == world.plugin and "" or " without plugin"))
             if id == world.case.failing then error("failed " .. id) end
         end,
         -- Rakuyomi's own probes: the loader asks the file whether the plugin is there.
@@ -243,7 +242,7 @@ local function sandbox(case)
     end
 
     local loaded, preload = {}, package.preload[READERUI]
-    local globals = { "__ZEN_UI_PLUGIN", "G_reader_settings" }
+    local globals = { "G_reader_settings" }
     local saved = {}
     for _i, name in ipairs(globals) do saved[name] = rawget(_G, name) end
     for name, module in pairs(package.loaded) do
@@ -254,7 +253,6 @@ local function sandbox(case)
     end
     package.preload[READERUI] = nil
     table.insert(package.loaders, 2, searcher)
-    _G.__ZEN_UI_PLUGIN = nil
     _G.G_reader_settings = ZenSpec.memorySettings(
         case.opds_disabled and { plugins_disabled = { opds = true } } or nil)
     if case.reader_open then package.loaded[READERUI] = {} end

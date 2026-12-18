@@ -7,8 +7,7 @@
 --   RIGHT slot  ← pagination (page_info: chevrons + page text).
 -- Applies to every TouchMenu instance (reader, file manager, all tabs).
 
-local function apply_touch_menu_footer()
-    local zen_plugin     = rawget(_G, "__ZEN_UI_PLUGIN")
+local function apply_touch_menu_footer(zen_plugin)
     local utils          = require("common/core/utils")
     local Device         = require("device")
     local Geom           = require("ui/geometry")

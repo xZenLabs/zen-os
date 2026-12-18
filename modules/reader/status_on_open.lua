@@ -1,5 +1,4 @@
-local function apply_status_on_open()
-    local plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+local function apply_status_on_open(plugin)
     local ReaderUI = require("apps/reader/readerui")
     if ReaderUI._zen_new_status_on_open_patched then return end
     ReaderUI._zen_new_status_on_open_patched = true

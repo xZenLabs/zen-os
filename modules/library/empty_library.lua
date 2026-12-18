@@ -1,4 +1,4 @@
-local function apply_empty_library()
+local function apply_empty_library(plugin)
     local FileChooser = require("ui/widget/filechooser")
     if FileChooser._zen_empty_library_patched then return end
     FileChooser._zen_empty_library_patched = true
@@ -14,7 +14,6 @@ local function apply_empty_library()
     local ZenButton = require("common/ui/zen_button")
     local paths = require("common/core/paths")
     local _ = require("gettext")
-    local plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     local orig_updatePageInfo = FileChooser.updatePageInfo
 
     function FileChooser:updatePageInfo(...)

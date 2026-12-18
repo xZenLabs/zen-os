@@ -4,7 +4,6 @@ local Menus = require("modules/interface/reader_controls/menus")
 local _ = require("gettext")
 
 return { apply = function(plugin)
-    plugin = plugin or rawget(_G, "__ZEN_UI_PLUGIN")
     if not plugin then return end
     local ReaderMenu = require("apps/reader/modules/readermenu")
     if ReaderMenu._zen_reader_controls then return end
@@ -12,7 +11,7 @@ return { apply = function(plugin)
     require("modules/interface/touch_menu/panel").install(plugin)
     require("modules/interface/reader_controls/profiles").install(plugin)
     -- Theme selection can enable themes while a book is open.
-    require("modules/reader/themes").apply()
+    require("modules/reader/themes").apply(plugin)
 
     local Device = require("device")
     local Screen = Device.screen

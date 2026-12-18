@@ -1,4 +1,4 @@
-local function apply_reader_footer()
+local function apply_reader_footer(zen_plugin)
     -- Adds "dynamic_filler2" on older KOReader versions so that
     -- presets can place items in three sections: left | center | right.
     -- Also patches genAllFooterText to render the L/C/R layout when both
@@ -17,7 +17,6 @@ local function apply_reader_footer()
     local Device = require("device")
     local Screen = Device.screen
     local ReaderStatusBar = require("common/reader/status_bar")
-    local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     local _ = require("gettext")
 
     -- In compact_items mode, KOReader's battery generator returns the icon

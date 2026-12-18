@@ -383,17 +383,26 @@ describe("incompatible plugin and patch check", function()
 
     it("disables auto warmth for light/dark frontlight values", function()
         package.loaded["suntime"] = { loaded = true }
-        _G.__ZEN_UI_PLUGIN = {
-            config = {
-                features = {},
-                brightness_schedule = { use_mode_values = true },
-            },
-        }
+        local zen_dir = data_dir .. "/ZenOS"
+        local config_path = zen_dir .. "/config.lua"
+        assert.is_true(lfs.mkdir(zen_dir))
+        local file = assert(io.open(config_path, "w"))
+        file:write("return { features = {}, brightness_schedule = { use_mode_values = true } }\n")
+        file:close()
+        ZenSpec.replace("datastorage", {
+            getDataDir = function() return data_dir end,
+            getSettingsDir = function() return data_dir end,
+        })
         ZenSpec.replace("userpatch", { execution_status = {} })
 
-        assert.is_true(ZenSpec.applyFeature("modules/library/integrations/incompatible_plugins_check"))
-        assert.is_true(settings.disabled.autowarmth)
-        assert.are.equal(1, settings.flushes)
+        local ok, err = pcall(function()
+            assert.is_true(ZenSpec.applyFeature("modules/library/integrations/incompatible_plugins_check"))
+            assert.is_true(settings.disabled.autowarmth)
+            assert.are.equal(1, settings.flushes)
+        end)
+        os.remove(config_path)
+        lfs.rmdir(zen_dir)
+        assert(ok, err)
     end)
 
     it("reads the persisted config before the plugin instance exists", function()

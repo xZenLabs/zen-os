@@ -2,9 +2,8 @@ local icons = require("common/ui/icons/inline_icon_map")
 local State = require("common/core/state")
 local FILE_COUNT = "(%d+)%s*" .. icons.file_count
 local FOLDER_COUNT = "(%d+)%s*" .. icons.folder_count
-local function apply_browser_list_item_layout()
-    -- Capture plugin reference while __ZEN_UI_PLUGIN is still set by run_feature.
-    local _plugin_ref = rawget(_G, "__ZEN_UI_PLUGIN")
+local function apply_browser_list_item_layout(zen_plugin)
+    local _plugin_ref = zen_plugin
     local Cover = require("common/books/cover_utils")
     local FileManager = require("apps/filemanager/filemanager")
     local RenderCache = require("common/data/cover_render_cache")
@@ -427,7 +426,7 @@ local function apply_browser_list_item_layout()
             local book_info = self.menu.getBookInfo(filepath)
             self.been_opened = book_info.been_opened
 
-            local plugin = _plugin_ref or rawget(_G, "__ZEN_UI_PLUGIN")
+            local plugin = _plugin_ref
             local list_cfg = plugin and plugin.config and plugin.config.browser_list_item_layout
             local field_order = ListFields.order(list_cfg)
             local show = {}
@@ -812,7 +811,7 @@ local function apply_browser_list_item_layout()
         local orig_paintTo = ListMenuItem.paintTo
         if orig_paintTo then
             function ListMenuItem:paintTo(bb, x, y)
-                local plug = _plugin_ref or rawget(_G, "__ZEN_UI_PLUGIN")
+                local plug = _plugin_ref
                 local entry = self.entry
                 local config = plug and type(plug.config) == "table" and plug.config or {}
                 local effective_status = (entry and entry._zen_effective_status)
@@ -872,7 +871,7 @@ local function apply_browser_list_item_layout()
     -- get_upvalue() chains used by other patches remain intact.
 
     local function isHideAllBorders()
-        local p = _plugin_ref or rawget(_G, "__ZEN_UI_PLUGIN")
+        local p = _plugin_ref
         return p
             and type(p.config) == "table"
             and type(p.config.browser_list_item_layout) == "table"

@@ -47,7 +47,7 @@ local function refresh_active_pages(plugin)
 end
 
 function M.build(ctx)
-    local plugin = ctx and ctx.plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+    local plugin = ctx and ctx.plugin
     local settings_apply = ctx and ctx.settings_apply
         or require("modules/settings/apply")
 

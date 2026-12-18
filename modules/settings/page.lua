@@ -1149,11 +1149,7 @@ function M.closeActive()
 end
 
 function M.searchActive(query)
-    if not active_page or active_page._closed then
-        local plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-        if not plugin then return false end
-        active_page = M.show(plugin)
-    end
+    if not active_page or active_page._closed then return false end
     active_page.title_bar:setQuery(query)
     active_page:_onSearchChanged(query)
     return true

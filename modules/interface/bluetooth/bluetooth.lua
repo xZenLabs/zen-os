@@ -45,8 +45,8 @@ local function log_state(context)
     return state
 end
 
-function M.getState()
-    return cache_state(backend().readState())
+function M.getState(ui)
+    return cache_state(backend().readState(ui))
 end
 
 function M.getCachedState()

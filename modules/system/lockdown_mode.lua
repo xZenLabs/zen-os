@@ -1,10 +1,10 @@
 local Features = require("common/core/features")
-local function apply_lockdown_mode()
+local function apply_lockdown_mode(plugin)
+    local _plugin_ref = plugin
     -- Lockdown mode: restricts context menu, page browser, and reader hold gestures.
     -- Wraps are layered on top of margin_hold_guard (which runs in reader module,
     -- before global). Chain: lockdown -> margin_hold_guard -> original.
 
-    local _plugin_ref = rawget(_G, "__ZEN_UI_PLUGIN")
     if not _plugin_ref or type(_plugin_ref.config) ~= "table" then return end
 
     local function is_lockdown()

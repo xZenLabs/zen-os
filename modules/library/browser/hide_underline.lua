@@ -1,4 +1,4 @@
-local function apply_browser_hide_underline()
+local function apply_browser_hide_underline(zen_plugin)
     local Blitbuffer = require("ffi/blitbuffer")
 
     local function hide_menu_underlines(menu)
@@ -66,7 +66,6 @@ local function apply_browser_hide_underline()
     end
 
     -- Export shared utilities for other patches (e.g. collections classic mode)
-    local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     if zen_plugin then
         require("common/core/shared_state").register(zen_plugin, {
             hide_underline_active = true,

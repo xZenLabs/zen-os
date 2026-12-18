@@ -45,6 +45,7 @@ describe("home strip widget", function()
     end
 
     before_each(function()
+        ZenSpec.pluginConfig()
         saved_feedback = package.loaded["common/ui/button_feedback"]
         feedback_regions = {}
         ZenSpec.replace("common/ui/button_feedback", { flashButton = function(region)

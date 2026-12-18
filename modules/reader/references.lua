@@ -1,8 +1,7 @@
-return { apply = function()
+return { apply = function(plugin)
     local References = require("modules/reader/references/api")
-    local plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     References.configure(plugin)
-    require("modules/reader/references/pin_footer").apply()
+    require("modules/reader/references/pin_footer").apply(plugin)
     local ReaderGoto = require("apps/reader/modules/readergoto")
     if not ReaderGoto._zen_pins_patched then
         ReaderGoto._zen_pins_patched = true

@@ -112,7 +112,7 @@ return function(ctx, self_fc, item)
         }
 
         -- Apply rounded corners
-        local plug = zen_plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+        local plug = zen_plugin
         if plug and type(plug.config) == "table"
             and type(plug.config.features) == "table"
             and plug.config.features.browser_cover_rounded_corners == true then
@@ -396,7 +396,7 @@ return function(ctx, self_fc, item)
     local function refresh_after_folder_cover_change(folder_path)
         UIManager:nextTick(function()
             refresh_after_sort_change(folder_path)
-            local plug = zen_plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+            local plug = zen_plugin
             local home = plug and SharedState.get(plug, "home")
             if home and type(home.invalidateLibraryCache) == "function" then
                 home.invalidateLibraryCache()
@@ -444,7 +444,7 @@ return function(ctx, self_fc, item)
         local cover_max_w = math.floor(cover_max_h * ratio)
 
         local function _zen_apply_rounded_cover(frame_widget, bsz)
-            local plug = zen_plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+            local plug = zen_plugin
             if not (plug
                 and type(plug.config) == "table"
                 and type(plug.config.features) == "table"
@@ -888,7 +888,7 @@ return function(ctx, self_fc, item)
             }
 
             local function apply_rounded(widget, bsz)
-                local plug = zen_plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+                local plug = zen_plugin
                 if not (plug and type(plug.config) == "table"
                     and type(plug.config.features) == "table"
                     and plug.config.features.browser_cover_rounded_corners == true)
@@ -1957,7 +1957,7 @@ return function(ctx, self_fc, item)
                             ReadHistory:removeItemByPath(history_path)
                             -- Also hide it if a book source (read elsewhere) lists it.
                             require("common/books/book_sources").dismissHistory(history_path)
-                            local plug = zen_plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+                            local plug = zen_plugin
                             local home = plug and SharedState.get(plug, "home")
                             if home and home.rebuildActive then
                                 UIManager:nextTick(function()

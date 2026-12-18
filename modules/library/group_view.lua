@@ -77,9 +77,9 @@ local function remove_detail_menu(menu)
     end
 end
 
--- Set during apply (called at init while __ZEN_UI_PLUGIN is set)
+-- Set during apply
 local _zen_shared    = nil
-local _zen_plugin    = nil  -- captured at init; __ZEN_UI_PLUGIN is cleared after init
+local _zen_plugin    = nil
 
 local function refresh_shared_state()
     if _zen_plugin then
@@ -296,7 +296,7 @@ end
 
 -- True when up-folder items should be shown (mirrors browser_hide_up_folder config).
 local function should_show_up_folder()
-    local p = _zen_plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+    local p = _zen_plugin
     if not p or type(p.config) ~= "table" then return true end
     local features = p.config.features
     -- Feature not enabled -> default KOReader behaviour: show up folder.
@@ -2057,7 +2057,7 @@ end
 local function register_group_view_api(zen_plugin)
     if not zen_plugin or type(zen_plugin.config) ~= "table" then return end
     _zen_shared  = SharedState.register(zen_plugin, { group_view = M })
-    _zen_plugin  = zen_plugin  -- keep reference; __ZEN_UI_PLUGIN is cleared after init
+    _zen_plugin  = zen_plugin
 end
 
 SharedState.registerLoader("group_view", register_group_view_api)
@@ -2067,6 +2067,6 @@ if ok_sources and type(BookSources) == "table" and type(BookSources.onChanged) =
     BookSources.onChanged(sources_changed)
 end
 
-return { apply = function()
-    register_group_view_api(rawget(_G, "__ZEN_UI_PLUGIN"))
+return { apply = function(plugin)
+    register_group_view_api(plugin)
 end }

@@ -2,7 +2,8 @@
 -- Uses the library font for bookmark/highlight rows and keeps page numbers
 -- black instead of dimming future-page entries to gray.
 
-local function apply_bookmarks()
+local function apply_bookmarks(plugin)
+    local _plugin_ref = plugin
     local ReaderBookmark = require("apps/reader/modules/readerbookmark")
     local Device = require("device")
     local LibraryFont = require("common/ui/fonts/library_font")
@@ -10,7 +11,6 @@ local function apply_bookmarks()
     local utils = require("common/core/utils")
     local lfs = require("libs/libkoreader-lfs")
     local unpack = table.unpack or unpack
-    local _plugin_ref = rawget(_G, "__ZEN_UI_PLUGIN")
     local _plugin_root = require("common/core/plugin_root")
     local _icons_dir = _plugin_root and _plugin_root .. "/icons/"
     local _stock_icons_dir = lfs.currentdir() .. "/resources/icons/mdlight/"

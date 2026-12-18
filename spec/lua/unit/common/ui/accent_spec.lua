@@ -20,7 +20,7 @@ describe("interface accent", function()
         }
         ZenSpec.replace("device", { screen = screen })
         ZenSpec.replace("ui/uimanager", {})
-        ZenSpec.replace("config/manager", { get = function() return nil end })
+        ZenSpec.pluginConfig()
         ZenSpec.unload("common/ui/accent")
         ZenSpec.unload("common/core/utils")
         ZenSpec.unload("common/ui/zen_slider")

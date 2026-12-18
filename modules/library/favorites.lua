@@ -1,11 +1,10 @@
 local Features = require("common/core/features")
-local function apply_favorites()
+local function apply_favorites(zen_plugin)
     local FileManagerCollection = require("apps/filemanager/filemanagercollection")
     local Menu = require("ui/widget/menu")
     local SharedState = require("common/core/shared_state")
     local _ = require("gettext")
 
-    local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     if not zen_plugin or type(zen_plugin.config) ~= "table" then
         return
     end

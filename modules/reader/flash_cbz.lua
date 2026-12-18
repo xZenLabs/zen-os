@@ -1,8 +1,7 @@
-local function apply_reader_flash_cbz()
+local function apply_reader_flash_cbz(plugin)
     local ReaderView = require("apps/reader/modules/readerview")
     local ReaderPaging = require("apps/reader/modules/readerpaging")
     local UIManager = require("ui/uimanager")
-    local plugin = rawget(_G, "__ZEN_UI_PLUGIN")
 
     -- Cached per view; recomputed only when the document path changes.
     local function is_cbz(view)

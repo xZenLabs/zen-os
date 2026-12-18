@@ -15,7 +15,6 @@ local library_font = require("common/ui/fonts/library_font")
 local M = {}
 
 -- Plugin reference captured via setPlugin() at apply time.
--- __ZEN_UI_PLUGIN is only set during run_feature; it's nil at paint time.
 local _plugin = nil
 
 function M.setPlugin(p)
@@ -61,7 +60,7 @@ local function get_pn_icons()
 end
 
 local function get_plugin()
-    return _plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+    return _plugin
 end
 
 -- Config accessors -- read live so style changes take effect on next repaint.

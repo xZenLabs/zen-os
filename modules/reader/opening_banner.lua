@@ -54,7 +54,8 @@ local function _sample_bottom_luminance(bb)
     return total / count
 end
 
-local function apply_opening_banner()
+local function apply_opening_banner(plugin)
+    local _plugin = plugin
     -- Replaces the default "Opening" InfoMessage with a slim strip pinned to
     -- the tapped cover cell; falls back to a full-width strip at the bottom
     -- of the screen when cover geometry is unknown (list mode, History, etc.).
@@ -62,10 +63,6 @@ local function apply_opening_banner()
     local UIManager = require("ui/uimanager")
     local Device = require("device")
     local Screen = Device.screen
-
-    -- Capture plugin reference while __ZEN_UI_PLUGIN is still set (it is cleared
-    -- after patch application, so rawget at coroutine-time returns nil).
-    local _plugin = rawget(_G, "__ZEN_UI_PLUGIN")
 
     local Blitbuffer = require("ffi/blitbuffer")
     local Font    = require("ui/font")
@@ -485,7 +482,7 @@ local function apply_opening_banner()
     end
 
     local function build_banner(cover)
-        local plug = _plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+        local plug = _plugin
         local badge_scale = utils.getBadgeScale(plug and plug.config)
         local banner_h = math.floor(Screen:scaleBySize(28) * badge_scale)
         local bx, by, bw

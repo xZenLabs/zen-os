@@ -3,7 +3,8 @@
 -- Patches the text-selection highlight menu with icon buttons.
 
 local Features = require("common/core/features")
-local function apply()
+local function apply(plugin)
+    local _plugin_ref = plugin
     local ReaderHighlight = require("apps/reader/modules/readerhighlight")
     local ButtonDialog = require("ui/widget/buttondialog")
     local UIManager = require("ui/uimanager")
@@ -37,7 +38,6 @@ local function apply()
     local settings_icon = utils.resolveLocalIcon(_stock_icons_dir, "appbar.settings")
     local ai_icon = utils.resolveIcon(_icons_dir, "lookup_ai")
 
-    local _plugin_ref = rawget(_G, "__ZEN_UI_PLUGIN")
 
     logger.dbg("apply() called, _plugin_ref=", tostring(_plugin_ref))
     if _plugin_ref then

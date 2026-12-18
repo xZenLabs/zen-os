@@ -1,8 +1,7 @@
 local Features = require("common/core/features")
 local Gestures = require("common/core/gestures")
 
-local function apply_top_menu_swipe_zones()
-    local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+local function apply_top_menu_swipe_zones(zen_plugin)
 
     -- Ask for the tab by id: onShowMenu wrappers add and remove tabs before TouchMenu:init resolves it.
     for _i, menu_class in ipairs({

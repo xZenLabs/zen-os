@@ -48,7 +48,8 @@ local function ui_plugin(ui, source)
         or supported_plugin(ui.kobo_plugin, source .. ".kobo_plugin")
 end
 
-local function plugin_bluetooth()
+-- ui: the ZenOS plugin's UI, for a caller applying at boot, when neither UI has its instance yet.
+local function plugin_bluetooth(ui)
     local ok_loader, loader = pcall(require, "pluginloader")
     if ok_loader and type(loader) == "table" and type(loader.getPluginInstance) == "function" then
         local ok_plugin, plugin = pcall(loader.getPluginInstance, loader, "kobo")
@@ -66,8 +67,7 @@ local function plugin_bluetooth()
     bluetooth = type(FileManager) == "table"
         and ui_plugin(FileManager.instance, "FileManager")
     if bluetooth then return bluetooth end
-    local zen = rawget(_G, "__ZEN_UI_PLUGIN")
-    return ui_plugin(zen and zen.ui, "ZenUI")
+    return ui_plugin(ui, "ZenUI")
 end
 
 local function kind()
@@ -570,8 +570,8 @@ function M.isAvailable()
     return available
 end
 
-function M.getState()
-    local plugin = plugin_bluetooth()
+function M.getState(ui)
+    local plugin = plugin_bluetooth(ui)
     if plugin and type(plugin.isBluetoothEnabled) == "function" then
         local ok, state = pcall(plugin.isBluetoothEnabled, plugin)
         if ok then return state end

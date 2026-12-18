@@ -76,7 +76,7 @@ end
 
 local function default_status_factory(plugin)
     local settings_page = State.settings_page
-    plugin = plugin or rawget(_G, "__ZEN_UI_PLUGIN") or (settings_page and settings_page.plugin)
+    plugin = plugin or (settings_page and settings_page.plugin)
     local features = plugin and plugin.config and plugin.config.features
     if type(features) ~= "table" or features.status_bar ~= true then return nil end
     return function(width)

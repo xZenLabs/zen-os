@@ -763,8 +763,6 @@ local cached_label_strip
 
 local function get_config(config)
     if type(config) == "table" then return config end
-    local plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-    if plugin and type(plugin.config) == "table" then return plugin.config end
     local ok, manager = pcall(require, "config/manager")
     return ok and type(manager.get) == "function" and manager.get() or {}
 end

@@ -1,5 +1,5 @@
 describe("Kobo Bluetooth control", function()
-    local saved_modules, saved_plugin
+    local saved_modules
     local open_stub, popen_stub, execute_stub
     local device, bluetooth, scheduled, commands, events, wifi_restored, wifi_disabled
     local owner, powered, prevented, allowed, managed_objects, action_reply
@@ -13,8 +13,6 @@ describe("Kobo Bluetooth control", function()
         }) do
             saved_modules[name] = package.loaded[name] or false
         end
-        saved_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-        _G.__ZEN_UI_PLUGIN = nil
         owner, powered = false, false
         managed_objects = ""
         action_reply = "method return sender=:1.2 -> dest=:1.3 reply_serial=2\n"
@@ -89,7 +87,6 @@ describe("Kobo Bluetooth control", function()
         open_stub:revert()
         popen_stub:revert()
         execute_stub:revert()
-        _G.__ZEN_UI_PLUGIN = saved_plugin
         for name, module in pairs(saved_modules) do
             package.loaded[name] = module or nil
         end
@@ -578,15 +575,24 @@ describe("Kobo Bluetooth control", function()
 
     it("uses an active Kobo plugin for its Bluetooth lifecycle", function()
         local calls = {}
-        _G.__ZEN_UI_PLUGIN = { ui = { kobo_plugin = { kobo_bluetooth = {
+        package.loaded["apps/filemanager/filemanager"].instance = { kobo_plugin = { kobo_bluetooth = {
             isDeviceSupported = function() return true end,
             isBluetoothEnabled = function() return false end,
             turnBluetoothOn = function(_self, resume) calls[#calls + 1] = resume end,
-        } } } }
+        } } }
         assert.is_true(bluetooth.setEnabled(true))
         assert.are.same({ false }, calls)
         assert.are.equal(0, #commands)
         assert.is_true(bluetooth.needsRebootOnExit())
+    end)
+
+    it("reads the Kobo plugin of the UI ZenOS boots with, before that UI is the instance", function()
+        local ui = { kobo_plugin = { kobo_bluetooth = {
+            isDeviceSupported = function() return true end,
+            isBluetoothEnabled = function() return true end,
+        } } }
+        assert.is_true(bluetooth.getState(ui))
+        assert.are.equal(0, #commands)
     end)
 
     it("finds kobo.koplugin by its loader key and waits for Bluetooth startup", function()

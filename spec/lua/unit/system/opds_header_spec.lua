@@ -323,7 +323,7 @@ describe("OPDS header", function()
             config = { opds = {} },
             saveConfig = function() saved = saved + 1 end,
         }
-        require("modules/system/opds/browser")() -- a part of the opds feature: a plain function
+        require("modules/system/opds/browser")(_G.__ZEN_UI_PLUGIN) -- a part of the opds feature: a plain function
     end)
 
     after_each(function()
@@ -337,11 +337,12 @@ describe("OPDS header", function()
         local Deferred = { init = function(self) self.stock_init = true end }
         ZenSpec.replace("opdsbrowser", Deferred)
         ZenSpec.unload("modules/system/opds/browser")
-        local loaded = 0
+        local loaded, given = 0, nil
         package.preload["modules/system/opds/browser"] = function()
             loaded = loaded + 1
             local Browser_ = require("opdsbrowser")
-            return function()
+            return function(plugin)
+                given = plugin
                 local orig = Browser_.init
                 Browser_.init = function(self) orig(self); self.zen = true end
             end
@@ -353,6 +354,7 @@ describe("OPDS header", function()
             Deferred.init(first)
             Deferred.init(second)
             assert.are.equal(1, loaded)
+            assert.are.equal(_G.__ZEN_UI_PLUGIN, given)
             assert.is_true(first.stock_init and first.zen)
             assert.is_true(second.stock_init and second.zen)
         end)

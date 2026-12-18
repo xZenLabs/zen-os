@@ -81,7 +81,7 @@ function M.viewSwapRefresh(old_refs, refs)
 end
 
 function M.install(plugin)
-    active_plugin = plugin or active_plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+    active_plugin = plugin or active_plugin
 
     local TouchMenu = require("ui/widget/touchmenu")
     if TouchMenu.__zen_touch_menu_panel_patched then

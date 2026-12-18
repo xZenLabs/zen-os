@@ -5,7 +5,7 @@ describe("cover utility policy", function()
     before_each(function()
         _G.G_reader_settings = ZenSpec.memorySettings()
         config = { uniform_cover_ratio = "2:3" }
-        ZenSpec.replace("config/manager", { get = function() return config end })
+        ZenSpec.pluginConfig({ get = function() return config end })
         ZenSpec.replace("ffi/blitbuffer", {})
         ZenSpec.replace("common/ui/fonts/library_font", {})
         ZenSpec.replace("ui/widget/textboxwidget", {})

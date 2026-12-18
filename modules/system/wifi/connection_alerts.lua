@@ -15,8 +15,8 @@ local function upstream_alert(text)
         or text == _("Turning on Wi-Fi…") or text == _("Turning off Wi-Fi…") or text == _("Wi-Fi off.")
 end
 
-function M.apply()
-    plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+function M.apply(zen_plugin)
+    plugin = zen_plugin
     local UIManager = require("ui/uimanager")
     if UIManager._zen_connection_alerts then return end
     UIManager._zen_connection_alerts = true

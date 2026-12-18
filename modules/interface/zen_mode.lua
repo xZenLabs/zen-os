@@ -1,10 +1,9 @@
 local Features = require("common/core/features")
-local function apply_zen_mode()
+local function apply_zen_mode(zen_plugin)
     local FileManagerMenu = require("apps/filemanager/filemanagermenu")
 
     if FileManagerMenu._zen_mode_patched then return end
 
-    local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
 
     local function is_enabled()
         return Features.enabled(zen_plugin, "zen_mode")

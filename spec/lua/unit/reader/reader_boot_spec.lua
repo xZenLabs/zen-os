@@ -12,7 +12,7 @@ describe("reader features at boot", function()
         "reader_bar_refresh", "margin_hold_guard", "bookmarks", "highlight_names", "night_highlights",
         "highlight_menu",
     }
-    local calls, warnings, real_logger
+    local calls, given, warnings, real_logger
 
     local function both(first, second)
         local all = {}
@@ -23,7 +23,7 @@ describe("reader features at boot", function()
 
     -- Every reader feature replaced by one that records its id; ReaderUI counts as loaded.
     local function prepare(failing_id)
-        calls = {}
+        calls, given = {}, {}
         ZenSpec.replace(READERUI, {})
         ZenSpec.unload("common/core/on_require")
         local boot, rows = ZenSpec.featureBoot("stable_page_statistics", "reader_themes")
@@ -32,7 +32,7 @@ describe("reader features at boot", function()
                 ZenSpec.replace(row.file, { apply = function(plugin)
                     calls[#calls + 1] = row.id
                     if row.id == failing_id then error("failed " .. row.id) end
-                    assert.are.equal(plugin, _G.__ZEN_UI_PLUGIN)
+                    given[#given + 1] = plugin
                 end })
             end
         end
@@ -64,6 +64,8 @@ describe("reader features at boot", function()
 
         boot(plugin)
         assert.same(both(BOOT, LAZY), calls)
+        assert.are.equal(#calls, #given)
+        for _i, applied_with in ipairs(given) do assert.are.equal(plugin, applied_with) end
         assert.is_nil(_G.__ZEN_UI_PLUGIN)
         assert.is_nil(State.runtime_patches.reader_top_status_bar)
 
@@ -101,7 +103,7 @@ describe("reader features at boot", function()
         assert.is_true(State.runtime_patches.reader_themes)
     end)
 
-    it("isolates a feature that fails, restores the prior plugin and carries on", function()
+    it("isolates a feature that fails, leaves the global alone and carries on", function()
         local boot = prepare("book_status")
         local previous = { marker = "previous" }
         _G.__ZEN_UI_PLUGIN = previous

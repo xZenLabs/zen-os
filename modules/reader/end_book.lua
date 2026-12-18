@@ -1,5 +1,4 @@
-return { apply = function()
-    local plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+return { apply = function(plugin)
     local config = plugin.config
     if not config._meta.end_book_action_migrated then
         local end_action = G_reader_settings:readSetting("end_document_action")

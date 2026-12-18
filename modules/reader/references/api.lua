@@ -70,7 +70,7 @@ end
 
 -- Read-only pin list from sidecar data; stock KOReader keeps a single pin.
 function M.storedLocations(data)
-    local owner = plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+    local owner = plugin
     local features = owner and owner.config and owner.config.features
     local locations = features and features.reader_references == true and data.zen_pinned_pages
     return locations or data.pinned_page and { data.pinned_page } or {}

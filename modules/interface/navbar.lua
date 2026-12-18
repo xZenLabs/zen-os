@@ -2,7 +2,7 @@ local Features = require("common/core/features")
 local State = require("common/core/state")
 local KINDLE_PROVIDER = "modules/library/integrations/kindle_library"
 
-local function apply_navbar()
+local function apply_navbar(zen_plugin)
     -- Bottom nav bar for the KOReader File Manager.
 
     local Blitbuffer = require("ffi/blitbuffer")
@@ -45,7 +45,6 @@ local function apply_navbar()
         return State.rakuyomi or {}
     end
 
-    local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     if not zen_plugin or type(zen_plugin.config) ~= "table" then
         return
     end

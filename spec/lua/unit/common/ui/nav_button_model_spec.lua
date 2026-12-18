@@ -1,14 +1,11 @@
 local State = require("common/core/state")
 describe("navigation button model", function()
-    local original_plugin
     local original_open_tab
     local calls
     local kindle_available
 
     before_each(function()
-        original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
         original_open_tab = State.navbar_open_tab
-        _G.__ZEN_UI_PLUGIN = { marker = "zen" }
         calls = {}
         kindle_available = false
         ZenSpec.replace("gettext", function(text) return text end)
@@ -32,7 +29,6 @@ describe("navigation button model", function()
     end)
 
     after_each(function()
-        _G.__ZEN_UI_PLUGIN = original_plugin
         State.navbar_open_tab = original_open_tab
     end)
 
@@ -41,15 +37,16 @@ describe("navigation button model", function()
         local fiction = { type = "folder", folder = "/library/Fiction" }
         local nonfiction = { type = "folder_shortcut", folder = "/library/Nonfiction" }
         local science = { type = "tag", tag = "Science" }
+        local plugin = { marker = "zen" }
 
-        assert.is_true(Model.execute(fiction))
-        assert.is_true(Model.execute(nonfiction))
-        assert.is_true(Model.execute(science))
+        assert.is_true(Model.execute(fiction, plugin))
+        assert.is_true(Model.execute(nonfiction, plugin))
+        assert.is_true(Model.execute(science, plugin))
 
         assert.are.same({
-            { kind = "folder", plugin = _G.__ZEN_UI_PLUGIN, value = "/library/Fiction" },
-            { kind = "folder", plugin = _G.__ZEN_UI_PLUGIN, value = "/library/Nonfiction" },
-            { kind = "tag", plugin = _G.__ZEN_UI_PLUGIN, value = "Science" },
+            { kind = "folder", plugin = plugin, value = "/library/Fiction" },
+            { kind = "folder", plugin = plugin, value = "/library/Nonfiction" },
+            { kind = "tag", plugin = plugin, value = "Science" },
         }, calls)
         assert.are.equal("Fiction", Model.label(nil, fiction))
         assert.are.equal("Nonfiction", Model.label(nil, nonfiction))

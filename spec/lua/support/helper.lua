@@ -19,23 +19,27 @@ local function memory_settings(initial)
     }
 end
 
-local function finish_apply(prev_plugin, ok, ...)
-    _G.__ZEN_UI_PLUGIN = prev_plugin
-    if not ok then error((...), 0) end
-    return ...
-end
-
 _G.ZenSpec = {
     root = root,
     memorySettings = memory_settings,
     -- The one place specs depend on a feature module's return shape, { apply = function(plugin) }.
-    -- A given plugin is the active one for the call, like in the loader; errors propagate.
+    -- Without a plugin, the spec's own (__ZEN_UI_PLUGIN, a spec-only global) is the one applied.
     applyFeature = function(name, plugin, ...)
-        local apply = require(name).apply
-        if plugin == nil then return apply(nil, ...) end
-        local prev_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-        _G.__ZEN_UI_PLUGIN = plugin
-        return finish_apply(prev_plugin, pcall(apply, plugin, ...))
+        if plugin == nil then plugin = rawget(_G, "__ZEN_UI_PLUGIN") end
+        return require(name).apply(plugin, ...)
+    end,
+    -- At runtime plugin.config is ConfigManager.get(): this config/manager answers with the spec
+    -- plugin's config while there is one, else with its own `get`.
+    pluginConfig = function(manager)
+        manager = manager or setmetatable({}, { __index = require("config/manager") })
+        local get = manager.get
+        manager.get = function(...)
+            local plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+            if plugin and plugin.config then return plugin.config end
+            if get then return get(...) end
+        end
+        package.loaded["config/manager"] = manager
+        return manager
     end,
     -- A boot function for one stretch of the real manifest, first id to last, on a loader of its
     -- own: the run-once guard then belongs to the spec, and a second call proves it.

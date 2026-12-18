@@ -1,8 +1,7 @@
-local function apply_library_navigation()
+local function apply_library_navigation(plugin)
     local ReaderUI = require("apps/reader/readerui")
     if ReaderUI._zen_library_navigation_patched then return end
 
-    local plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     local original_onHome = ReaderUI.onHome
 
     function ReaderUI:onHome(...)

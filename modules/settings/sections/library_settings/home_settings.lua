@@ -522,7 +522,7 @@ function M.build(ctx)
         local settings_apply = ctx.settings_apply
         if not (settings_apply and settings_apply.defer_until_settings_close) then return end
         settings_apply.defer_until_settings_close("home_rebuild", function()
-            local plugin = ctx.plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+            local plugin = ctx.plugin
             local home = settings_apply
                 and settings_apply.get_shared
                 and settings_apply.get_shared(plugin, "home")
@@ -1246,7 +1246,7 @@ function M.build(ctx)
                 if type(config.kindle) ~= "table" then config.kindle = {} end
                 config.kindle.hide_library_folder =
                     config.kindle.hide_library_folder ~= true
-                local plugin = ctx.plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+                local plugin = ctx.plugin
                 if plugin and type(plugin.saveConfig) == "function" then
                     plugin:saveConfig()
                 end
@@ -2654,7 +2654,7 @@ function M.build(ctx)
                     { text = _("Home"), occurrence = 1 },
                 }, _("Widgets"), {})
                 UIManager:nextTick(function()
-                    local plugin = ctx.plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+                    local plugin = ctx.plugin
                     if plugin then settings_page.show(plugin) end
                 end)
                 return true

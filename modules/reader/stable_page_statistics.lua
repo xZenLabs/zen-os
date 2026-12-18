@@ -39,7 +39,7 @@ local function pages_in_statistics_units(stats, pages)
     return pages * stats_count / raw_count
 end
 
-return { apply = function()
+return { apply = function(plugin)
     local ok_loader, PluginLoader = pcall(require, "pluginloader")
     if not ok_loader or type(PluginLoader.loadPlugins) ~= "function" then return end
 
@@ -50,7 +50,6 @@ return { apply = function()
             break
         end
     end
-    local plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     if Statistics and plugin and not plugin.config._meta.statistics_freeze_finished_default_applied then
         local key = Statistics.settings_key or "statistics" -- settings_key added after v2026.03
         local settings = G_reader_settings:readSetting(key) or Statistics.default_settings

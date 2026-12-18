@@ -1,4 +1,4 @@
-local function apply_reader_themes()
+local function apply_reader_themes(plugin)
     local CreDocument = require("document/credocument")
     local Device = require("device")
     local UIManager = require("ui/uimanager")
@@ -6,7 +6,6 @@ local function apply_reader_themes()
     local ReaderTypeset = require("apps/reader/modules/readertypeset")
     local ReaderUI = require("apps/reader/readerui")
     local ReaderThemes = require("common/reader/themes")
-    local plugin = rawget(_G, "__ZEN_UI_PLUGIN")
 
     if CreDocument._zen_reader_themes then return true end
     CreDocument._zen_reader_themes = true

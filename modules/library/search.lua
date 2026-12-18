@@ -1,6 +1,6 @@
 local Features = require("common/core/features")
 local icons = require("common/ui/icons/inline_icon_map")
-local function apply_search()
+local function apply_search(zen_plugin)
     local FileManagerFileSearcher = require("apps/filemanager/filemanagerfilesearcher")
     local InputDialog = require("ui/widget/inputdialog")
     local UIManager = require("ui/uimanager")
@@ -8,8 +8,6 @@ local function apply_search()
     local ZenModalClose = require("common/ui/zen_modal_close")
     local _ = require("gettext")
 
-    -- Capture plugin reference at apply time (global is only set transiently)
-    local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     if not zen_plugin or type(zen_plugin.config) ~= "table" then
         return
     end

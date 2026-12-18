@@ -26,7 +26,7 @@ local State = require("common/core/state")
     local utils = require("common/core/utils")
     local library_font = require("common/ui/fonts/library_font")
 
-    local zen_plugin = plugin_ref or rawget(_G, "__ZEN_UI_PLUGIN")
+    local zen_plugin = plugin_ref
     if not zen_plugin or type(zen_plugin.config) ~= "table" then
         return
     end

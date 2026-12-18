@@ -126,11 +126,6 @@ local function source_extension(source)
 end
 
 local function current_config()
-    local plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-    if type(plugin) == "table" and type(plugin.config) == "table" then
-        local ok, manager = pcall(require, "config/manager")
-        return plugin.config, ok and manager or nil
-    end
     local ok, manager = pcall(require, "config/manager")
     if not ok or type(manager) ~= "table" then return nil end
     local config = type(manager.get) == "function" and manager.get() or nil

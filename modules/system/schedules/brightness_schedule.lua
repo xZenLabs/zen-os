@@ -1,6 +1,6 @@
 local Features = require("common/core/features")
 local State = require("common/core/state")
-local function apply_brightness_schedule()
+local function apply_brightness_schedule(zen_plugin)
     --[[
         Sets frontlight brightness by time or light/dark mode.
         State survives module reloads via State.brightness_schedule.
@@ -10,7 +10,6 @@ local function apply_brightness_schedule()
     local UIManager  = require("ui/uimanager")
     local Screen     = Device.screen
 
-    local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     if not zen_plugin or type(zen_plugin.config) ~= "table" then return end
 
     local state = State.brightness_schedule
@@ -24,12 +23,12 @@ local function apply_brightness_schedule()
     -- Helpers
 
     local function is_enabled()
-        local plugin   = zen_plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+        local plugin   = zen_plugin
         return Features.enabled(plugin, "brightness_schedule")
     end
 
     local function get_config()
-        local plugin = zen_plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+        local plugin = zen_plugin
         local cfg    = plugin and plugin.config and plugin.config.brightness_schedule
         if type(cfg) ~= "table" then cfg = {} end
         return {

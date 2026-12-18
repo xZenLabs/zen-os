@@ -1,7 +1,7 @@
 -- Caches file-browser item tables and keeps access sorting tied to read history.
 local Features = require("common/core/features")
 local State = require("common/core/state")
-local function apply_browser_item_table_cache()
+local function apply_browser_item_table_cache(plugin)
     local FileChooser = require("ui/widget/filechooser")
     if FileChooser._zen_item_table_cache_patched then return end
     FileChooser._zen_item_table_cache_patched = true
@@ -14,7 +14,6 @@ local function apply_browser_item_table_cache()
     local zen_logger = require("common/core/zen_logger")
     local logger = zen_logger.new("modules/library/browser/item_table_cache")
     local now = zen_logger.now
-    local plugin = rawget(_G, "__ZEN_UI_PLUGIN")
 
     local ITEM_TABLE_CACHE_MAX = 32
     local FOLDER_AGGREGATE_CACHE_MAX = 128

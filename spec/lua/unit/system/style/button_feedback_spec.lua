@@ -11,6 +11,7 @@ describe("rounded button feedback", function()
     }
 
     before_each(function()
+        ZenSpec.pluginConfig()
         originals, settings, logs = {}, _G.G_reader_settings, {}
         plugin = rawget(_G, "__ZEN_UI_PLUGIN")
         _G.__ZEN_UI_PLUGIN = nil

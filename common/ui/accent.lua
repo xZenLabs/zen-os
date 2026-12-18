@@ -2,9 +2,8 @@ local M = {}
 local cached_hex, cached_opacity, cached_night_mode, cached_color
 
 local function get_config(config)
-    local plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     local manager = package.loaded["config/manager"]
-    return config or plugin and plugin.config or manager and manager.get and manager.get()
+    return config or manager and manager.get and manager.get()
 end
 
 function M.isSupported()

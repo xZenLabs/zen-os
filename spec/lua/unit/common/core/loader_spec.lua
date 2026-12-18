@@ -50,7 +50,7 @@ describe("feature loader", function()
         _G.__ZEN_UI_PLUGIN, State.runtime_patches = saved.plugin, saved.applied
     end)
 
-    it("applies rows in order with the plugin, which is the active plugin while a feature applies", function()
+    it("applies rows in order with the plugin, as their argument only (no global)", function()
         local seen = {}
         local function record(given) seen[#seen + 1] = { given, rawget(_G, "__ZEN_UI_PLUGIN") } end
         _G.__ZEN_UI_PLUGIN = "previous"
@@ -63,7 +63,7 @@ describe("feature loader", function()
             { id = "last", file = feature("last", record) },
         }, plugin)
         assert.same({ "first", "step", "last" }, log)
-        assert.same({ { plugin, plugin }, { plugin, "previous" }, { plugin, plugin } }, seen)
+        assert.same({ { plugin, "previous" }, { plugin, "previous" }, { plugin, "previous" } }, seen)
         assert.equals("previous", rawget(_G, "__ZEN_UI_PLUGIN"))
     end)
 

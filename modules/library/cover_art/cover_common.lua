@@ -38,12 +38,6 @@ local function calc_uniform_dims(max_w, max_h)
 end
 
 local function rounded_enabled()
-    local plug = rawget(_G, "__ZEN_UI_PLUGIN")
-    if plug and type(plug.config) == "table"
-       and type(plug.config.features) == "table"
-    then
-        return plug.config.features.browser_cover_rounded_corners == true
-    end
     local cfg = require("config/manager").get()
     return type(cfg) == "table"
         and type(cfg.features) == "table"

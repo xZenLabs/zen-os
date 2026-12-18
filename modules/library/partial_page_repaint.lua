@@ -1,5 +1,5 @@
 local Features = require("common/core/features")
-local function apply_partial_page_repaint()
+local function apply_partial_page_repaint(zen_plugin)
     -- On e-ink displays, navigating to a page whose item count is less than
     -- `perpage` leaves ghost images from the previous page in the now-empty
     -- item slots.  A full-waveform e-ink refresh clears them.
@@ -16,7 +16,6 @@ local function apply_partial_page_repaint()
     local FileChooser = require("ui/widget/filechooser")
     local UIManager   = require("ui/uimanager")
     local getFullRefreshMode = require("common/ui/refresh")
-    local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
 
     local pending = false
 

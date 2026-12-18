@@ -46,11 +46,7 @@ local function apply(plugin, row)
             logger.warn("Feature failed to load", row.id, not loaded and feature or "no apply function")
             return false
         end
-        -- Features still read the plugin from this global while they apply (not while they load).
-        local prev_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-        _G.__ZEN_UI_PLUGIN = plugin
         ok, err = xpcall(fn, traceback, plugin)
-        _G.__ZEN_UI_PLUGIN = prev_plugin
     end
     if not ok then logger.warn("Feature failed to apply", row.id, err) end
     return ok

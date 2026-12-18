@@ -335,7 +335,6 @@ end
 -- tiles use this to switch their opaque fill to nil (transparent) so the
 -- background painted behind the page shows through.
 local function library_config(plugin)
-    plugin = plugin or rawget(_G, "__ZEN_UI_PLUGIN")
     local cfg = plugin and plugin.config
     if type(cfg) ~= "table" then
         local ok, loaded = pcall(function()

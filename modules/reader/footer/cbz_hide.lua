@@ -1,12 +1,11 @@
-local function apply_reader_footer_cbz_hide()
+local function apply_reader_footer_cbz_hide(zen_plugin)
     -- Persists bottom status bar state across reader reloads and, optionally,
     -- keeps it hidden while reading CBZ/PDF files.
 
     local ReaderFooter = require("apps/reader/modules/readerfooter")
-    local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
 
     local function get_config()
-        local plugin = zen_plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+        local plugin = zen_plugin
         return plugin and plugin.config and plugin.config.reader_footer
     end
 

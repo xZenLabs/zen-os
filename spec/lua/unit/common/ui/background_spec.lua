@@ -2,6 +2,7 @@ describe("library background cleanup", function()
     local original_plugin
 
     before_each(function()
+        ZenSpec.pluginConfig()
         original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
         ZenSpec.replace("device", { screen = {} })
         ZenSpec.replace("ffi/blitbuffer", { COLOR_WHITE = "white" })
@@ -157,6 +158,8 @@ describe("library background cleanup", function()
             saveConfig = function() saved = saved + 1 end,
         }
         _G.__ZEN_UI_PLUGIN = plugin
+        -- Paint passes no plugin, so the save goes through ConfigManager (as plugin:saveConfig does).
+        ZenSpec.pluginConfig({ save = function(cfg) if cfg == config then saved = saved + 1 end end })
         ZenSpec.replace("libs/libkoreader-lfs", {
             attributes = function() return exists and "file" or nil end,
         })

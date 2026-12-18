@@ -1,4 +1,4 @@
-local function apply_status_bar()
+local function apply_status_bar(zen_plugin)
     -- Custom status bar for the KOReader File Manager title row.
 
     local BatteryIcon = require("common/ui/battery_icon")
@@ -34,7 +34,6 @@ local function apply_status_bar()
     local inline_icons = require("common/ui/icons/inline_icon_map")
     local _ = require("gettext")
 
-    local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     if not zen_plugin or type(zen_plugin.config) ~= "table" then
         return
     end
@@ -166,7 +165,7 @@ local function apply_status_bar()
     -- Prime Bluetooth state (LIPC/shell on Kindle) only when the item is shown.
     for _i, order in ipairs({ config.left_order, config.center_order, config.right_order }) do
         if type(order) == "table" and require("util").arrayContains(order, "bluetooth") then
-            Bluetooth.getState()
+            Bluetooth.getState(zen_plugin.ui)
             break
         end
     end

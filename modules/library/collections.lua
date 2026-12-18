@@ -9,13 +9,12 @@ local _ = require("gettext")
 
 logger.dbg("module loaded")
 
-local function apply_collections()
+local function apply_collections(zen_plugin)
     logger.dbg("apply_collections() called")
 
     local FileManagerCollection = require("apps/filemanager/filemanagercollection")
     local Menu = require("ui/widget/menu")
 
-    local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     if not zen_plugin or type(zen_plugin.config) ~= "table" then
         return
     end

@@ -4,7 +4,7 @@
 -- rebuilt during navigation and menu refreshes.
 
 local State = require("common/core/state")
-local function apply_library_background()
+local function apply_library_background(zen_plugin)
     local ok_fm, FileManager = pcall(require, "apps/filemanager/filemanager")
     if not ok_fm or type(FileManager) ~= "table" then return end
     if FileManager._zen_bg_patched then return end
@@ -15,7 +15,6 @@ local function apply_library_background()
     local UIManager = require("ui/uimanager")
     local WidgetContainer = require("ui/widget/container/widgetcontainer")
     local Screen = Device.screen
-    local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
 
     local function background_path()
         return Background.library_path(zen_plugin)

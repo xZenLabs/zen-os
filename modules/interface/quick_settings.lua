@@ -1,6 +1,6 @@
 local Features = require("common/core/features")
 local State = require("common/core/state")
-local function apply_quick_settings()
+local function apply_quick_settings(zen_plugin)
     -- Quick settings tab (Wi-Fi, action buttons, sliders) for FileManager and Reader.
     -- Optional external plugin buttons: NotionSync (CezaryPukownik/notionsync.koplugin),
     -- Reading Streak (advokatb/readingstreak.koplugin), OPDS Catalog (built-in KOReader).
@@ -44,7 +44,6 @@ local function apply_quick_settings()
     local PluginScan = require("modules/interface/app_launcher/plugin_scan")
     local ActionFilter = require("modules/interface/app_launcher/action_filter")
 
-    local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     if not zen_plugin or type(zen_plugin.config) ~= "table" then
         return
     end

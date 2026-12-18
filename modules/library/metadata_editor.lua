@@ -1224,13 +1224,11 @@ local function build_show_from_book_details(zen_plugin)
     return showFromBookDetails
 end
 
-local function apply_metadata_editor()
+local function apply_metadata_editor(zen_plugin)
     local BookInfo = require("apps/filemanager/filemanagerbookinfo")
     if BookInfo._zen_metadata_editor_patched then return end
     BookInfo._zen_metadata_editor_patched = true
 
-    -- Captured now: the editor is built on first use, after apply has returned.
-    local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     local impl
     function BookInfo:showFromBookDetails(...)
         impl = impl or build_show_from_book_details(zen_plugin)

@@ -1,6 +1,6 @@
 local Features = require("common/core/features")
 local State = require("common/core/state")
-local function apply_night_mode_schedule()
+local function apply_night_mode_schedule(zen_plugin)
     --[[
         Toggles night mode at two user-defined times per day.
         State survives module reloads via State.night_schedule.
@@ -12,7 +12,6 @@ local function apply_night_mode_schedule()
     local Device    = require("device")
     local Screen    = Device.screen
 
-    local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     if not zen_plugin or type(zen_plugin.config) ~= "table" then
         return
     end
@@ -32,12 +31,12 @@ local function apply_night_mode_schedule()
     -- Helpers
 
     local function is_enabled()
-        local plugin   = zen_plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+        local plugin   = zen_plugin
         return Features.enabled(plugin, "night_mode_schedule")
     end
 
     local function get_config()
-        local plugin = zen_plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+        local plugin = zen_plugin
         local cfg    = plugin and plugin.config and plugin.config.night_mode_schedule
         if type(cfg) ~= "table" then cfg = {} end
         return {

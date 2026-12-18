@@ -54,11 +54,6 @@ local function get_cfg()
         return cached
     end
 
-    local p = rawget(_G, "__ZEN_UI_PLUGIN")
-    if p and type(p.config) == "table" and type(p.config.library_font) == "table" then
-        return p.config.library_font
-    end
-
     local cfg = require("config/manager").get()
     if type(cfg) == "table" and type(cfg.library_font) == "table" then
         return cfg.library_font

@@ -98,7 +98,8 @@ function Handles:geometry()
 end
 
 function Handles:paintTo(bb)
-    local color = require("common/reader/themes").getTextColor(rawget(_G, "__ZEN_UI_PLUGIN"))
+    -- nil: no plugin reached paint time before 5.0.0, so handles stay black under reader themes.
+    local color = require("common/reader/themes").getTextColor(nil)
         or Blitbuffer.COLOR_BLACK
     local paint = Blitbuffer.isColor8(color) and bb.paintRect or bb.paintRectRGB32
     local RawPaint = require("common/ui/raw_paint")

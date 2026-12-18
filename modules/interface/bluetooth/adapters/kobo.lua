@@ -12,8 +12,8 @@ end
 function M.isAvailable() return Kobo.isAvailable() end
 function M.onSuspend() return Kobo.onSuspend() end
 
-function M.readState()
-    local state = Kobo.getState()
+function M.readState(ui)
+    local state = Kobo.getState(ui)
     if state ~= nil then return state and 1 or 0 end
 end
 

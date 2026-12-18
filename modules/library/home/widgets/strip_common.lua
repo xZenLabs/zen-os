@@ -174,10 +174,6 @@ local function get_zen_config(plugin)
     if plugin and type(plugin.config) == "table" then
         return plugin.config
     end
-    local global_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-    if global_plugin and type(global_plugin.config) == "table" then
-        return global_plugin.config
-    end
     local ok, ConfigManager = pcall(require, "config/manager")
     if ok and ConfigManager and type(ConfigManager.get) == "function" then
         return ConfigManager.get()
@@ -592,7 +588,7 @@ function M.build_strip(ctx, source_key)
     local wants_strip_titles = module_cfg.show_strip_titles == true
     local show_badges = module_cfg.show_badges == true
     local strip_config = type(ctx.zen_config) == "table" and ctx.zen_config
-        or get_zen_config(rawget(_G, "__ZEN_UI_PLUGIN")) or {}
+        or get_zen_config() or {}
     local cover_badges = type(strip_config.browser_cover_badges) == "table"
         and strip_config.browser_cover_badges or {}
     local decorate_covers = show_badges or cover_badges.dim_finished_books == true
@@ -733,7 +729,7 @@ function M.build_strip(ctx, source_key)
     local controls_widget
     local control_targets = {}
     if controls_enabled then
-        local config = get_zen_config(rawget(_G, "__ZEN_UI_PLUGIN")) or {}
+        local config = get_zen_config() or {}
         local features = type(config.features) == "table" and config.features or {}
         local StripControls = require(
             "modules/library/home/widgets/strip_controls")
@@ -930,7 +926,7 @@ function M.build_strip(ctx, source_key)
 
     local function build_group_cover(book, max_cover_w, cover_h)
         local config = type(ctx.zen_config) == "table" and ctx.zen_config
-            or get_zen_config(rawget(_G, "__ZEN_UI_PLUGIN")) or {}
+            or get_zen_config() or {}
         local features = type(config.features) == "table" and config.features or {}
         local uniform = features.browser_cover_mosaic_uniform == true
         -- Match book-cover bounds; spine lines paint outside this box.

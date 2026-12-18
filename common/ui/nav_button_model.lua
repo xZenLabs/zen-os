@@ -188,11 +188,11 @@ function M.execute(entry, plugin)
     if (entry.type == "folder" or entry.type == "folder_shortcut")
             and type(entry.folder) == "string" then
         return require("common/core/dispatch").onShowZenUIFolder(
-            plugin or rawget(_G, "__ZEN_UI_PLUGIN"), entry.folder) == true
+            plugin, entry.folder) == true
     end
     if entry.type == "tag" and type(entry.tag) == "string" then
         return require("common/core/dispatch").onShowZenUITag(
-            plugin or rawget(_G, "__ZEN_UI_PLUGIN"), entry.tag) == true
+            plugin, entry.tag) == true
     end
     if entry.action and next(entry.action) then
         local ok, Dispatcher = pcall(require, "dispatcher")

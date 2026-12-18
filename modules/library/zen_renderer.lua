@@ -1,10 +1,9 @@
 local icons = require("common/ui/icons/inline_icon_map")
 local State = require("common/core/state")
 -- Zen-owned book, folder, and virtual-group tiles for library mosaic views.
-local function apply_zen_renderer()
+local function apply_zen_renderer(plugin_ref)
     local MosaicMenu = require("mosaicmenu")
     if MosaicMenu._zen_renderer_patched then return end
-    local plugin_ref = rawget(_G, "__ZEN_UI_PLUGIN")
     local stock_builder = MosaicMenu._updateItemsBuildUI
     if type(stock_builder) ~= "function" then return end
 
@@ -78,7 +77,7 @@ local function apply_zen_renderer()
     }
 
     local function plugin_config()
-        local plugin = plugin_ref or rawget(_G, "__ZEN_UI_PLUGIN")
+        local plugin = plugin_ref
         return plugin and type(plugin.config) == "table" and plugin.config or {}
     end
 

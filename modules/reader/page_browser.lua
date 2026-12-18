@@ -4,7 +4,8 @@ local State = require("common/core/state")
 -- Opens KOReader's native PageBrowserWidget from the bottom swipe zone
 -- or a physical Menu-key hold.
 
-local function apply_page_browser()
+local function apply_page_browser(plugin)
+    local _plugin_ref = plugin
 
     -- -----------------------------------------------------------------------
     -- Dependencies
@@ -230,10 +231,6 @@ local function apply_page_browser()
     -- -----------------------------------------------------------------------
     -- Feature guard
     -- -----------------------------------------------------------------------
-    -- Capture the plugin reference NOW (while __ZEN_UI_PLUGIN is set by
-    -- run_patch). After apply_page_browser() returns the global is cleared,
-    -- so reading it inside gesture handlers would always return nil.
-    local _plugin_ref = rawget(_G, "__ZEN_UI_PLUGIN")
 
     local function is_page_browser_layout(layout)
         return layout == "single" or layout == "carousel" or layout == "grid"

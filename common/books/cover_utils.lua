@@ -70,9 +70,7 @@ end
 -- ============================================================
 
 function CoverUtils.getMode()
-    local p = rawget(_G, "__ZEN_UI_PLUGIN")
-    local cfg = (type(p) == "table" and type(p.config) == "table" and p.config)
-        or require("config/manager").get()
+    local cfg = require("config/manager").get()
     local fbc = type(cfg) == "table" and cfg.browser_folder_cover or nil
     local mode = type(fbc) == "table" and fbc.cover_mode or "normal"
     if mode == "gallery" then
@@ -91,9 +89,7 @@ end
 -- ============================================================
 
 function CoverUtils.getRatio()
-    local plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-    local cfg = type(plugin) == "table" and plugin.config
-        or require("config/manager").get()
+    local cfg = require("config/manager").get()
     local ratio_str = type(cfg) == "table" and cfg.uniform_cover_ratio or "2:3"
     local num, den = ratio_str:match("(%d+):(%d+)")
     return (tonumber(num) or 2) / (tonumber(den) or 3)

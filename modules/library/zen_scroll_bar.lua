@@ -1,6 +1,6 @@
 local icons = require("common/ui/icons/inline_icon_map")
 local State = require("common/core/state")
-local function apply_zen_scroll_bar()
+local function apply_zen_scroll_bar(plugin)
     -- Replaces the pagination footer with a pill-bar, dot-style, or page-number
     -- scroll indicator. Style is read live from config; no restart needed to toggle.
     local _       = require("gettext")
@@ -12,7 +12,7 @@ local function apply_zen_scroll_bar()
     local Size    = require("ui/size")
     local UIManager = require("ui/uimanager")
     local pager   = require("common/ui/zen_pager")
-    pager.setPlugin(rawget(_G, "__ZEN_UI_PLUGIN"))
+    pager.setPlugin(plugin)
     local target_menus = {
         filemanager = true,
         history = true,

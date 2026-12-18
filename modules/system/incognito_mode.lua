@@ -164,14 +164,14 @@ local function patch_statistics(is_private)
     guard("onBookMetadataChanged")
 end
 
-local function apply_incognito_mode()
+local function apply_incognito_mode(plugin)
     -- Incognito mode: while active, opened books leave no trace.
     -- Suppresses ReadHistory entries (recent books list) and DocSettings.flush
     -- (per-book .sdr metadata: page position, progress, bookmarks, highlights).
     -- Also blocks Statistics book registration, tracking, and database writes.
     -- Gated live on config.features.incognito_mode so toggling needs no restart.
 
-    plugin_ref = rawget(_G, "__ZEN_UI_PLUGIN")
+    plugin_ref = plugin
     if not plugin_ref or type(plugin_ref.config) ~= "table" then return end
 
     local ok_rh, ReadHistory = pcall(require, "readhistory")

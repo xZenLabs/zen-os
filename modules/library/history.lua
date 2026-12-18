@@ -1,6 +1,6 @@
 local Features = require("common/core/features")
 local icons = require("common/ui/icons/inline_icon_map")
-local function apply_history()
+local function apply_history(zen_plugin)
     local FileManagerHistory = require("apps/filemanager/filemanagerhistory")
     local Menu = require("ui/widget/menu")
     local Background = require("common/ui/background")
@@ -8,7 +8,6 @@ local function apply_history()
     local SettingsTransition = require("common/ui/settings_transition")
     local _ = require("gettext")
 
-    local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     if not zen_plugin or type(zen_plugin.config) ~= "table" then
         return
     end

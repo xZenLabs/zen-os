@@ -1,4 +1,4 @@
-local function apply_browser_show_hidden()
+local function apply_browser_show_hidden(zen_plugin)
     -- When "show hidden outside home" is enabled, automatically enforce:
     --   • at or below home dir  → show_hidden = false, show_unsupported = false
     --   • outside home dir      → show_hidden = true, show_unsupported = true
@@ -10,7 +10,6 @@ local function apply_browser_show_hidden()
     local FileChooser = require("ui/widget/filechooser")
     local paths       = require("common/core/paths")
 
-    local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     if not zen_plugin or type(zen_plugin.config) ~= "table" then
         return
     end

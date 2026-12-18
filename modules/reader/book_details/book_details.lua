@@ -289,8 +289,6 @@ function M.getSummary(ui)
 end
 
 local function rounded_covers_enabled(config)
-    config = type(config) == "table" and config
-        or rawget(_G, "__ZEN_UI_PLUGIN") and rawget(_G, "__ZEN_UI_PLUGIN").config
     return type(config) == "table" and type(config.features) == "table"
         and config.features.browser_cover_rounded_corners == true
 end

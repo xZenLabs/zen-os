@@ -107,8 +107,8 @@ local function paint_label(footer, bb, right, y, height, background)
     footer._zen_pin_dimen = Geom:new{ x = left, y = y, w = box_w, h = height }
 end
 
-function M.apply()
-    plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+function M.apply(zen_plugin)
+    plugin = zen_plugin
     local Footer = require("apps/reader/modules/readerfooter")
     if Footer._zen_pins_patched then return end
     Footer._zen_pins_patched = true

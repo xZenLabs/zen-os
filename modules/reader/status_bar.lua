@@ -1,5 +1,5 @@
 local Features = require("common/core/features")
-local function apply_reader_top_status_bar()
+local function apply_reader_top_status_bar(zen_plugin)
     --[[
         Paints a configurable three-zone header at the top of the reader screen.
         Left / center / right slots each hold an ordered list of item keys.
@@ -45,7 +45,6 @@ local function apply_reader_top_status_bar()
     local References = require("modules/reader/references/api")
     local HighlightViewport = require("modules/reader/selection/highlight_viewport")
     local _ReaderView_paintTo_orig = ReaderView.paintTo
-    local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
 
     ReaderStatusBar.disableKoreaderAltStatusBar(nil, zen_plugin and zen_plugin.ui)
 
@@ -53,7 +52,7 @@ local function apply_reader_top_status_bar()
     local DBG = function(...) logger.dbg("", ...) end
 
     local function is_enabled()
-        local plugin = zen_plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+        local plugin = zen_plugin
         return Features.enabled(plugin, "reader_top_status_bar")
     end
 

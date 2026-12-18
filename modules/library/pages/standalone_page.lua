@@ -8,10 +8,8 @@ local Background = require("common/ui/background")
 local State = require("common/core/state")
 
 local M = {}
-local _zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-
 local function library_background_path()
-    return Background.library_path(_zen_plugin)
+    return Background.library_path()
 end
 
 local SKIP_FM_DISPATCH = {
@@ -331,8 +329,6 @@ function M.apply_status_row(menu, params)
     local createStatusRowCustomBack = params.createStatusRowCustomBack
     local repaintTitleBar = params.repaintTitleBar
     local statusRowRefreshRegions = params.statusRowRefreshRegions
-        or require("common/core/shared_state").get(
-            _zen_plugin or rawget(_G, "__ZEN_UI_PLUGIN"), "statusRowRefreshRegions")
     local back_callback = params.back_callback
     local label = params.label
 

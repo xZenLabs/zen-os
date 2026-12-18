@@ -73,8 +73,6 @@ end
 -- Runs before ConfigManager loads, so read the persisted config directly
 -- (shared with the brand-migration parse; avoids loading gettext-capturing modules).
 local function zen_config()
-    local plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-    if plugin and type(plugin.config) == "table" then return plugin.config end
     local ok, config = pcall(function()
         local BrandMigration = require("common/core/brand_migration")
         return BrandMigration.readConfigData(require("datastorage"):getSettingsDir()

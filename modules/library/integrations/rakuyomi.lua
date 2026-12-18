@@ -50,7 +50,7 @@ function M.is_available()
 end
 
 local function get_zen_config()
-    local plugin = zen_plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+    local plugin = zen_plugin
     if plugin and type(plugin.config) == "table" then
         return plugin.config
     end
@@ -1057,7 +1057,7 @@ function M.installResumePatch()
                         if remember_recent_series(self.manga, chapter, file, chapter.last_read) then
                             require("config/manager").save(get_zen_config())
                             local home = require("common/core/shared_state").get(
-                                zen_plugin or rawget(_G, "__ZEN_UI_PLUGIN"), "home")
+                                zen_plugin, "home")
                             if home then home.invalidateBookCache(file, true) end
                         end
                     end
@@ -1256,7 +1256,7 @@ function M.configureScrollBarFooter(widget)
     return true
 end
 
-function M.apply()
+function M.apply(plugin)
     if State.rakuyomi == M then
         return
     end
@@ -1266,7 +1266,7 @@ function M.apply()
     UIManager = require("ui/uimanager")
     logger = require("common/core/zen_logger").new("rakuyomi")
 
-    zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+    zen_plugin = plugin
     State.rakuyomi = M
     M.installShowReaderCapture()
     M.installReaderReturnPatch()

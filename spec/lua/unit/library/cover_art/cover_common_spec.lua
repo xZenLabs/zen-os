@@ -23,6 +23,7 @@ describe("home cover rendering", function()
     end
 
     before_each(function()
+        ZenSpec.pluginConfig()
         allocations = {}
         render_request = nil
         release_request = nil

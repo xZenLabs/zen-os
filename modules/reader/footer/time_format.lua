@@ -1,4 +1,4 @@
-local function apply_reader_footer_time_format()
+local function apply_reader_footer_time_format(zen_plugin)
     --[[
         Displays "time to chapter/book end" in the selected Zen format.
         Patches ReaderFooter.textGeneratorMap.chapter_time_to_read and book_time_to_read.
@@ -13,13 +13,10 @@ local function apply_reader_footer_time_format()
         book_time_to_read = ReaderFooter.textGeneratorMap.book_time_to_read,
     }
 
-    -- Capture at apply time (while __ZEN_UI_PLUGIN is set); fall back to
-    -- re-reading the global for late callers (same pattern as reader/status_bar.lua).
-    local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
 
     -- Book time is opt-in: stock KOReader output until a Zen format is picked.
     local function get_time_format(key)
-        local plugin = zen_plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+        local plugin = zen_plugin
         local rf_config = plugin and plugin.config and plugin.config.reader_footer
         local fallback = key == "book_time_format" and "koreader" or "number"
         if type(rf_config) ~= "table" then return fallback end

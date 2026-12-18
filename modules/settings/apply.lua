@@ -58,7 +58,7 @@ end
 
 -- after_reinit: FM navbar was just rebuilt by reinit; only refresh standalone views.
 local function apply_navbar_refresh(after_reinit)
-    local plugin = active_plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+    local plugin = active_plugin
     local home = get_shared(plugin, "home")
     if home and type(home.invalidateNavbar) == "function" then
         home.invalidateNavbar()
@@ -86,7 +86,7 @@ local function apply_filemanager_reinit()
 end
 
 local function rebuild_active_home()
-    local plugin = active_plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+    local plugin = active_plugin
     local home = get_shared(plugin, "home")
     if home and home.rebuildActive then
         home.rebuildActive()

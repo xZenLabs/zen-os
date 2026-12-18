@@ -127,10 +127,9 @@ function M.toggleTopBar(view)
     G_reader_settings:flipNilOrFalse(TOP_TAP_HIDDEN)
     local dimen = view._zen_header_dimen
     if not dimen then -- Hidden since open: refresh the header band, not the whole screen.
-        local plugin = rawget(_G, "__ZEN_UI_PLUGIN")
         dimen = require("ui/geometry"):new{
             x = 0, y = 0, w = require("device").screen:getWidth(),
-            h = M.getHeaderHeight(plugin and plugin.config and plugin.config.reader_top_status_bar, true),
+            h = M.getHeaderHeight(nil, true), -- default header size: no config reached this tap before 5.0.0
         }
     end
     require("ui/uimanager"):setDirty(view.dialog, "ui", dimen)
