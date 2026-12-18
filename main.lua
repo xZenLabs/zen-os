@@ -70,56 +70,9 @@ local MarkdownText  = require("common/ui/markdown_text")
 
 -- Absolute path to this plugin's root directory (shared module resolves relative paths).
 local _plugin_root = require("common/core/plugin_root")
-
--- Preserve ZenOS's existing cache registration and navbar icon sync behavior.
-require("common/ui/icons/inject_icons")
-if _plugin_root then
-    local utils = require("common/core/utils")
-    -- Fixed Zen controls use private aliases that icon packs cannot name.
-    local zen_icon = _plugin_root .. "/icons/zen_ui.svg"
-    utils.overrideIcons({
-        ["notice-info"]      = zen_icon,
-        ["notice-question"]  = zen_icon,
-        ["_zen_settings_tab"] = zen_icon,
-        ["_zen_quickstart"]   = zen_icon,
-    }, false)
-    -- Copy bundled fonts into KOReader's fonts dir so they load natively on startup.
-    do
-        local ok_fl, FontList = pcall(require, "fontlist")
-        if ok_fl and FontList then
-            local LibraryFontPath = require("common/ui/fonts/library_font_path")
-            FontList:getFontList()  -- ensure fontlist + fontinfo initialized
-            local added = LibraryFontPath.installBundled(FontList)
-            if next(added) then
-                -- First install (or copy fallback): register into fontnames/CRE now.
-                local names = FontList.fontnames
-                local cre = package.loaded["libs/libkoreader-cre"]
-                for path in pairs(added) do
-                    -- Last-file startup initializes CRE before plugins load.
-                    if cre then pcall(cre.registerFont, path) end
-                    for _j, v in ipairs(FontList.fontinfo[path]) do
-                        local nlist = names[v.name] or {}
-                        names[v.name] = nlist
-                        table.insert(nlist, v)
-                    end
-                end
-                table.sort(FontList.fontlist)
-                if cre then pcall(cre.regularizeRegisteredFontsWeights, false) end
-            end
-            local ok_font, Font = pcall(require, "ui/font")
-            if ok_font and Font then
-                LibraryFontPath.registerFontAliases(Font, FontList)
-            end
-        end
-    end
-end
-
--- Custom packs are an additional first-priority layer over the existing loader.
-require("common/ui/icons/icon_packs").initialize(_startup_config)
-require("common/ui/glyph_icons").install()
+local Boot = require("common/core/boot")
+local zen_update_icon = Boot.install(_startup_config, _plugin_root)
 require("modules/library/home/components/registry").install()
-local zen_update_icon = _plugin_root and require("common/core/utils").resolveIcon(
-    _plugin_root .. "/icons/", "zen_ui_update")
 
 -- Holds the single plugin instance so the FileManagerMenu patch can reach it.
 local _zen_plugin_ref = nil
@@ -142,33 +95,7 @@ local function build_update_changelog_scroll_text(items)
     return MarkdownText.format_list(_("What's New"), items)
 end
 
--- Defensive nil-action guard: prevent UIManager:scheduleIn/nextTick(nil) crashes.
--- Installed once per process; logs a traceback so the real culprit can be identified.
--- Catches bugs in ZenOS *and* in KOReader sync plugins (which share the same UIManager).
-if not rawget(_G, "__zen_ui_uimgr_guard") then
-    _G.__zen_ui_uimgr_guard = true
-    local ok_um, UIManager = pcall(require, "ui/uimanager")
-    if ok_um and UIManager then
-        local _orig_scheduleIn = UIManager.scheduleIn
-        UIManager.scheduleIn = function(self, seconds, action, ...)
-            if action == nil then
-                logger.warn("UIManager:scheduleIn(nil) suppressed\n" ..
-                    (debug and debug.traceback and debug.traceback("", 2) or ""))
-                return
-            end
-            return _orig_scheduleIn(self, seconds, action, ...)
-        end
-        local _orig_nextTick = UIManager.nextTick
-        UIManager.nextTick = function(self, action, ...)
-            if action == nil then
-                logger.warn("UIManager:nextTick(nil) suppressed\n" ..
-                    (debug and debug.traceback and debug.traceback("", 2) or ""))
-                return
-            end
-            return _orig_nextTick(self, action, ...)
-        end
-    end
-end
+Boot.guardTimers()
 
 local ZenUI = WidgetContainer:extend{
     name = "zenos",
