@@ -1,9 +1,9 @@
 describe("settings apply close refresh", function()
     local saved_modules, saved_globals
     local dependencies = {
-        "gettext", "ui/uimanager", "ui/widget/confirmbox", "common/restart",
-        "common/shared_state", "ui/widget/touchmenu", "apps/filemanager/filemanager",
-        "modules/settings/zen_settings_apply",
+        "gettext", "ui/uimanager", "ui/widget/confirmbox", "common/core/restart",
+        "common/core/shared_state", "ui/widget/touchmenu", "apps/filemanager/filemanager",
+        "modules/settings/apply",
     }
     local globals = {
         "G_reader_settings", "__ZEN_UI_SETTINGS_PAGE", "__ZEN_UI_REINJECT_NAVBARS",
@@ -27,8 +27,8 @@ describe("settings apply close refresh", function()
             scheduleIn = function(_self, _delay, callback) ticks[#ticks + 1] = callback end,
         })
         ZenSpec.replace("ui/widget/confirmbox", { new = function(_self, values) return values end })
-        ZenSpec.replace("common/restart", {})
-        ZenSpec.replace("common/shared_state", { get = function() end })
+        ZenSpec.replace("common/core/restart", {})
+        ZenSpec.replace("common/core/shared_state", { get = function() end })
         ZenSpec.replace("ui/widget/touchmenu", {})
         ZenSpec.replace("apps/filemanager/filemanager", {
             instance = { id = "fm", reinit = function() events[#events + 1] = "reinit" end },
@@ -37,7 +37,7 @@ describe("settings apply close refresh", function()
             events[#events + 1] = "navbars:" .. tostring(skip_fm)
         end
         _G.__ZEN_UI_REINJECT_FM_NAVBAR = function() events[#events + 1] = "fm_navbar" end
-        ZenSpec.unload("modules/settings/zen_settings_apply")
+        ZenSpec.unload("modules/settings/apply")
     end)
 
     after_each(function()
@@ -46,7 +46,7 @@ describe("settings apply close refresh", function()
     end)
 
     it("issues one full refresh when a reinit and navbar refresh flush together", function()
-        local apply = require("modules/settings/zen_settings_apply")
+        local apply = require("modules/settings/apply")
         _G.__ZEN_UI_SETTINGS_PAGE = {}
         apply.reinit_filemanager()
         apply.refresh_navbar_on_menu_close()
@@ -59,7 +59,7 @@ describe("settings apply close refresh", function()
     end)
 
     it("keeps the FM navbar reinjection when no reinit is pending", function()
-        local apply = require("modules/settings/zen_settings_apply")
+        local apply = require("modules/settings/apply")
         _G.__ZEN_UI_SETTINGS_PAGE = {}
         apply.refresh_navbar_on_menu_close()
         assert.is_false(apply.pending_full_refresh())

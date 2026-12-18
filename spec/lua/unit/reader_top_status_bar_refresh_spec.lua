@@ -34,16 +34,16 @@ describe("reader top status bar refresh", function()
         "apps/reader/modules/readerfooter",
         "apps/reader/modules/readertypeset",
         "apps/reader/readerui",
-        "modules/menu/bluetooth/bluetooth",
-        "common/inline_icon_map",
+        "modules/interface/bluetooth/bluetooth",
+        "common/ui/icons/inline_icon_map",
         "common/ui/color_text_widget",
-        "common/ui/color_icon_widget",
+        "modules/reader/widgets/color_icon_widget",
         "common/ui/battery_icon",
-        "common/plugin_root",
-        "common/reader_status_bar",
-        "common/reader_themes",
-        "common/utils",
-        "common/zen_logger",
+        "common/core/plugin_root",
+        "common/reader/status_bar",
+        "common/reader/themes",
+        "common/core/utils",
+        "common/core/zen_logger",
         "datetime",
         "device",
         "document/credocument",
@@ -53,7 +53,7 @@ describe("reader top status bar refresh", function()
         "ui/font",
         "ui/geometry",
         "ui/network/manager",
-        "common/wifi_state",
+        "common/device/wifi_state",
         "ui/size",
         "ui/uimanager",
         "ui/widget/container/centercontainer",
@@ -65,8 +65,8 @@ describe("reader top status bar refresh", function()
         "ui/widget/textwidget",
         "ui/widget/verticalgroup",
         "ui/widget/verticalspan",
-        "modules/reader/patches/reader_top_status_bar",
-        "modules/reader/references",
+        "modules/reader/status_bar",
+        "modules/reader/references/api",
     }
 
     local function geometry_class()
@@ -209,22 +209,22 @@ describe("reader top status bar refresh", function()
         replace("apps/reader/modules/readertypeset", ReaderTypeset)
         replace("apps/reader/readerui", ReaderUI)
         bluetooth_enabled = false
-        replace("modules/menu/bluetooth/bluetooth", {
+        replace("modules/interface/bluetooth/bluetooth", {
             getState = function() error("status paint must not query Bluetooth") end,
             getCachedState = function() return bluetooth_enabled end,
         })
-        replace("common/inline_icon_map", { bluetooth_on = "BT" })
-        replace("common/plugin_root", ZenSpec.root)
-        replace("modules/reader/references", {
+        replace("common/ui/icons/inline_icon_map", { bluetooth_on = "BT" })
+        replace("common/core/plugin_root", ZenSpec.root)
+        replace("modules/reader/references/api", {
             enabled = function(ui) return ui and ui.references_enabled end,
             isPinned = function(ui, page) return ui.pin == page end,
         })
-        replace("common/reader_themes", {
+        replace("common/reader/themes", {
             getBackgroundColor = function() end,
             getTextColor = function() end,
         })
-        replace("common/utils", { resolveLocalIcon = function(dir, name) return dir .. name .. ".svg" end })
-        replace("common/zen_logger", {
+        replace("common/core/utils", { resolveLocalIcon = function(dir, name) return dir .. name .. ".svg" end })
+        replace("common/core/zen_logger", {
             new = function() return { dbg = function() end } end,
         })
         replace("datetime", { secondsToHour = function() return clock_text end })
@@ -271,7 +271,7 @@ describe("reader top status bar refresh", function()
             isConnected = function(self) return self.connected end,
         }
         replace("ui/network/manager", NetworkMgr)
-        replace("common/wifi_state", ZenSpec.uncachedWifiState())
+        replace("common/device/wifi_state", ZenSpec.uncachedWifiState())
         replace("ui/size", {
             line = { thin = 1, medium = 1 }, padding = { small = 2 },
             span = { horizontal_default = 10 },
@@ -312,7 +312,7 @@ describe("reader top status bar refresh", function()
         replace("common/ui/color_text_widget", {
             new = function(_self, values) return make_text_widget(values, true) end,
         })
-        replace("common/ui/color_icon_widget", { new = function(_self, values)
+        replace("modules/reader/widgets/color_icon_widget", { new = function(_self, values)
             values._is_icon = true
             values.getSize = function(self) return { w = self.width, h = self.height } end
             values.free = function() end
@@ -320,9 +320,9 @@ describe("reader top status bar refresh", function()
         end })
 
         G_reader_settings = ZenSpec.memorySettings({ footer = {} })
-        ZenSpec.unload("common/reader_status_bar")
-        local reader_status_bar = require("common/reader_status_bar")
-        replace("common/reader_status_bar", {
+        ZenSpec.unload("common/reader/status_bar")
+        local reader_status_bar = require("common/reader/status_bar")
+        replace("common/reader/status_bar", {
             getHeaderFace = reader_status_bar.getHeaderFace,
             getHeaderHeight = reader_status_bar.getHeaderHeight,
             getHorizontalMargins = reader_status_bar.getHorizontalMargins,
@@ -358,8 +358,8 @@ describe("reader top status bar refresh", function()
             },
         }
 
-        ZenSpec.unload("modules/reader/patches/reader_top_status_bar")
-        ZenSpec.applyFeature("modules/reader/patches/reader_top_status_bar")
+        ZenSpec.unload("modules/reader/status_bar")
+        ZenSpec.applyFeature("modules/reader/status_bar")
 
         local header = { paintTo = function() paint_order[#paint_order + 1] = "header" end }
         local slot_regions = {
@@ -525,7 +525,7 @@ describe("reader top status bar refresh", function()
     end)
 
     it("uses the default header face when the selected or inherited font is unavailable", function()
-        local get_header_face = require("common/reader_status_bar").getHeaderFace
+        local get_header_face = require("common/reader/status_bar").getHeaderFace
         local Font = require("ui/font")
         local fallback = {}
         local calls = {}
@@ -553,11 +553,11 @@ describe("reader top status bar refresh", function()
             return {}
         end
         local bundled = "fonts/hyperreadable/Hyperreadable-SemiBold.ttf"
-        require("common/reader_status_bar").getHeaderFace({
+        require("common/reader/status_bar").getHeaderFace({
             font_face = "/mnt/onboard/.adds/koreader/plugins/zenos.koplugin/" .. bundled,
             font_size = 15,
         })
-        assert.are.equal(require("common/library_font_path").resolve(bundled), requested)
+        assert.are.equal(require("common/ui/fonts/library_font_path").resolve(bundled), requested)
     end)
 
     local function make_typeset(view_mode)
@@ -739,7 +739,7 @@ describe("reader top status bar refresh", function()
     it("keeps both radios gray while changing, including before startup and during shutdown", function()
         local changing = true
         NetworkMgr.isWifiChanging = function() return changing end
-        package.loaded["modules/menu/bluetooth/bluetooth"].isChanging = function() return changing end
+        package.loaded["modules/interface/bluetooth/bluetooth"].isChanging = function() return changing end
         _G.__ZEN_UI_PLUGIN.config.reader_top_status_bar.wifi_hide_when_off = true
         for _i, enabled in ipairs({ false, true }) do
             NetworkMgr.wifi_on, NetworkMgr.connected = enabled, enabled
@@ -804,7 +804,7 @@ describe("reader top status bar refresh", function()
 
     it("rebuilds text, labels and separators with the current theme color", function()
         local theme_color = "sepia"
-        package.loaded["common/reader_themes"].getTextColor = function() return theme_color end
+        package.loaded["common/reader/themes"].getTextColor = function() return theme_color end
         local texts = { { text = "12:00" }, { text = "Title" } }
         for _i, color in ipairs({ "sepia", "warm_gray" }) do
             theme_color = color
@@ -1179,7 +1179,7 @@ describe("reader top status bar refresh", function()
     end)
 
     it("uses the active reader theme background for a direct slot refresh", function()
-        package.loaded["common/reader_themes"].getBackgroundColor = function() return "sepia" end
+        package.loaded["common/reader/themes"].getBackgroundColor = function() return "sepia" end
         _G.__ZEN_UI_PLUGIN.config.reader_top_status_bar.right_order = {}
         make_view()
 
@@ -1203,7 +1203,7 @@ describe("reader top status bar refresh", function()
         for _i, background in ipairs({ "sepia", "dark_gray" }) do
             local buffer = { background = background }
             view.document.buffer = buffer
-            package.loaded["common/reader_themes"].getBackgroundColor = function() return "different" end
+            package.loaded["common/reader/themes"].getBackgroundColor = function() return "different" end
             ReaderUI.onResume({})
             reset_paint_log()
             clock_text, battery_capacity = background, battery_capacity - 1
@@ -1245,7 +1245,7 @@ describe("reader top status bar refresh", function()
             Blitbuffer.ColorRGB32(0xFF, 0xC7, 0x01, 0xFF),
             Blitbuffer.ColorRGB32(0x2F, 0x2F, 0x2F, 0xFF),
         }) do
-            package.loaded["common/reader_themes"].getBackgroundColor = function() return background end
+            package.loaded["common/reader/themes"].getBackgroundColor = function() return background end
             local scheduled_before = #scheduled
             ReaderUI.onResume(view.ui)
 
@@ -1279,7 +1279,7 @@ describe("reader top status bar refresh", function()
         make_view()
         for _i, use_color_kindle in ipairs({ false, true }) do
             color_kindle = use_color_kindle
-            package.loaded["common/reader_themes"].getBackgroundColor = function()
+            package.loaded["common/reader/themes"].getBackgroundColor = function()
                 return not use_color_kindle and "sepia" or nil
             end
             ReaderUI.onResume({})
@@ -1303,7 +1303,7 @@ describe("reader top status bar refresh", function()
         view.render_mode = 1
         view.state = { offset = { x = 0, y = 0 } }
         view.document.buffer = {}
-        package.loaded["common/reader_themes"].getBackgroundColor = function() return "sepia" end
+        package.loaded["common/reader/themes"].getBackgroundColor = function() return "sepia" end
         clock_text = "12:35"
 
         scheduled[1].callback()
@@ -1314,7 +1314,7 @@ describe("reader top status bar refresh", function()
 
     it("skips the wake repair while another screen covers the reader", function()
         make_view()
-        package.loaded["common/reader_themes"].getBackgroundColor = function() return "sepia" end
+        package.loaded["common/reader/themes"].getBackgroundColor = function() return "sepia" end
         ReaderUI.onResume({})
         UIManager._window_stack[#UIManager._window_stack + 1] = { widget = {} }
         clock_text = "12:35"
@@ -1369,7 +1369,7 @@ describe("reader top status bar refresh", function()
 
         for _i, change in ipairs({
             function() clock_text = "12:35" end,
-            function() package.loaded["common/reader_themes"].getTextColor = function() return "sepia" end end,
+            function() package.loaded["common/reader/themes"].getTextColor = function() return "sepia" end end,
             function() view.dogear = { dogear_size = 50 } end,
             function() require("device").screen.night_mode = true end,
         }) do
@@ -1392,8 +1392,8 @@ describe("reader top status bar refresh", function()
         _G.G_reader_settings.flipNilOrFalse = function(self, key)
             self:saveSetting(key, not self:isTrue(key))
         end
-        ZenSpec.unload("common/reader_status_bar")
-        local StatusBar = require("common/reader_status_bar")
+        ZenSpec.unload("common/reader/status_bar")
+        local StatusBar = require("common/reader/status_bar")
         local view = { dialog = {} }
         StatusBar.toggleTopBar(view)
         assert.are.equal(view.dialog, dirty_calls[1].widget)

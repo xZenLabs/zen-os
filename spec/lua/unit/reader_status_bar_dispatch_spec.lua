@@ -20,8 +20,8 @@ describe("reader status bar dispatcher actions", function()
             instance = { view = { footer = footer } },
         })
         ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.unload("common/dispatch_action")
-        Dispatch = require("common/dispatch_action")
+        ZenSpec.unload("common/core/dispatch")
+        Dispatch = require("common/core/dispatch")
         plugin = {
             config = { features = {}, reader_footer = {} },
             saves = 0,

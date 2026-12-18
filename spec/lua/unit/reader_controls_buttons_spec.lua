@@ -2,8 +2,8 @@ describe("reader controls buttons", function()
     local Buttons
     before_each(function()
         ZenSpec.replace("device", { isTouchDevice = function() return true end })
-        ZenSpec.unload("modules/menu/reader_controls/buttons")
-        Buttons = require("modules/menu/reader_controls/buttons")
+        ZenSpec.unload("modules/interface/reader_controls/buttons")
+        Buttons = require("modules/interface/reader_controls/buttons")
     end)
 
     it("adds built-ins once and preserves existing custom buttons", function()
@@ -73,10 +73,10 @@ describe("reader controls buttons", function()
     it("uses current named defaults without rewriting saved icon names", function()
         local config = {}
         local entries = Buttons.ensure(config).entries
-        assert.are.equal(require("modules/reader/page_browser_tabs").list({}, { rolling = {} })[2].icon, Buttons.icon(entries[2]))
-        assert.are.equal(require("modules/reader/page_browser_tabs").list({}, nil, true)[3].icon,
+        assert.are.equal(require("modules/reader/page_browser/tabs").list({}, { rolling = {} })[2].icon, Buttons.icon(entries[2]))
+        assert.are.equal(require("modules/reader/page_browser/tabs").list({}, nil, true)[3].icon,
             Buttons.icon(entries[7]))
-        assert.are.equal(require("modules/reader/page_browser_tabs").list({}, nil, true)[9].icon, Buttons.icon(entries[14]))
+        assert.are.equal(require("modules/reader/page_browser/tabs").list({}, nil, true)[9].icon, Buttons.icon(entries[14]))
         local defaults = {
             { 2, "appbar.textsize", "font" }, { 4, "appbar.pageview", "page" },
             { 5, "book_closed", "document" }, { 9, "bookshelf", "profiles" }, { 12, "grid_slide", "coverflow" },
@@ -385,8 +385,8 @@ describe("reader controls buttons", function()
         before_each(function()
             gettext, language = package.loaded["gettext"], "de"
             ZenSpec.replace("gettext", function(text) return language .. ":" .. text end)
-            ZenSpec.unload("modules/menu/reader_controls/buttons")
-            Buttons = require("modules/menu/reader_controls/buttons")
+            ZenSpec.unload("modules/interface/reader_controls/buttons")
+            Buttons = require("modules/interface/reader_controls/buttons")
         end)
         after_each(function() package.loaded["gettext"] = gettext end)
 

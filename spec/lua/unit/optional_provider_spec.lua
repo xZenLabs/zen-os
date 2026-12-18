@@ -3,9 +3,9 @@ describe("optional provider calls", function()
 
     before_each(function()
         warnings = {}
-        local chunk = assert(loadfile(ZenSpec.root .. "/common/optional_provider.lua"))
+        local chunk = assert(loadfile(ZenSpec.root .. "/common/core/optional_provider.lua"))
         setfenv(chunk, setmetatable({ require = function(name)
-            if name == "common/zen_logger" then
+            if name == "common/core/zen_logger" then
                 return { new = function() return { warn = function(...)
                     warnings[#warnings + 1] = { ... }
                 end } end }

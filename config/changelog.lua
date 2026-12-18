@@ -1,4 +1,4 @@
-local icons = require("common/inline_icon_map")
+local icons = require("common/ui/icons/inline_icon_map")
 -- Post-update "What's New" bullet lists, keyed by version string.
 -- Add an entry for each release with noteworthy changes.
 -- Omit a version to show no changelog on that update.

@@ -65,7 +65,7 @@ describe("filebrowser display mode by path patch", function()
                 return path
             end,
         })
-        ZenSpec.replace("common/paths", {
+        ZenSpec.replace("common/core/paths", {
             normPath = function(path) return path:gsub("//+", "/") end,
             isInThemedDir = function(path)
                 return path == "/library" or path:sub(1, 9) == "/library/"
@@ -75,8 +75,8 @@ describe("filebrowser display mode by path patch", function()
 
         _G.__ZEN_FOLDER_DISPLAY_MODE = nil
         _G.__ZEN_PREFERRED_DISPLAY_MODE = nil
-        ZenSpec.unload("modules/filebrowser/patches/browser_display_mode_by_path")
-        ZenSpec.applyFeature("modules/filebrowser/patches/browser_display_mode_by_path")
+        ZenSpec.unload("modules/library/browser/display_mode_by_path")
+        ZenSpec.applyFeature("modules/library/browser/display_mode_by_path")
     end)
 
     after_each(function()

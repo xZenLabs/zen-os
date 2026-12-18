@@ -2,8 +2,8 @@ describe("stats tabs books", function()
     local Books
 
     before_each(function()
-        ZenSpec.unload("modules/filebrowser/patches/stats_tabs/books")
-        Books = require("modules/filebrowser/patches/stats_tabs/books")
+        ZenSpec.unload("modules/library/stats/tabs/books")
+        Books = require("modules/library/stats/tabs/books")
     end)
 
     -- four top level TOC entries of 200 standard pages each

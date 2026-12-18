@@ -63,7 +63,7 @@ describe("file browser navbar navigation", function()
     before_each(function()
         original_rakuyomi = rawget(_G, "__ZEN_UI_RAKUYOMI")
         original_manga_reader = package.loaded.MangaReader
-        original_kindle = package.loaded["modules/filebrowser/patches/kindle_virtual_library"]
+        original_kindle = package.loaded["modules/library/integrations/kindle_library"]
         original_feedback = package.loaded["common/ui/button_feedback"]
         ZenSpec.replace("common/ui/button_feedback", {
             flashButton = function() error("navbar buttons must not flash") end,
@@ -94,7 +94,7 @@ describe("file browser navbar navigation", function()
             disable_double_tap = true,
             tap_interval_override = nil,
         }
-        original_memory_policy = package.loaded["common/memory_policy"]
+        original_memory_policy = package.loaded["common/data/memory_policy"]
         original_color_text_widget = package.loaded["common/ui/color_text_widget"]
         ZenSpec.unload("common/ui/color_text_widget")
         shared = {
@@ -240,7 +240,7 @@ describe("file browser navbar navigation", function()
             broadcastEvent = function() end,
         }
         ZenSpec.replace("ui/uimanager", UIManager)
-        ZenSpec.replace("common/utils", {
+        ZenSpec.replace("common/core/utils", {
             deepcopy = function(value)
                 if type(value) ~= "table" then return value end
                 local result = {}
@@ -251,28 +251,28 @@ describe("file browser navbar navigation", function()
             resolveIcon = function(_dir, icon) return "/icons/" .. icon .. ".svg" end,
             closeWidgetsAbove = function() end,
         })
-        ZenSpec.replace("common/paths", {
+        ZenSpec.replace("common/core/paths", {
             getHomeDir = function() return "/library" end,
             getArchiveDir = function() return "/archive" end,
             isArchiveRoot = function(path) return path:gsub("/+$", "") == "/archive" end,
             isInHomeDir = function(path) return path:sub(1, 8) == "/library" end,
         })
-        ZenSpec.replace("common/plugin_root", "/plugin")
-        ZenSpec.replace("common/shared_state", {
+        ZenSpec.replace("common/core/plugin_root", "/plugin")
+        ZenSpec.replace("common/core/shared_state", {
             get = function(_, key) return shared[key] end,
         })
-        ZenSpec.replace("common/memory_policy", {
+        ZenSpec.replace("common/data/memory_policy", {
             canPrewarmGroups = function() return allow_group_prewarm end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/standalone_page", {
+        ZenSpec.replace("modules/library/pages/standalone_page", {
             enable_gesture_manager_dispatch = function() end,
             enable_filemanager_dispatch = function() end,
         })
         ZenSpec.replace("common/ui/background", {
             library_active = function() return false end,
         })
-        ZenSpec.replace("modules/menu/app_launcher/plugin_scan", {})
-        ZenSpec.replace("modules/menu/app_launcher/native_menu", {
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {})
+        ZenSpec.replace("modules/interface/app_launcher/native_menu", {
             exists = function(id, scope)
                 return native_available and id == "network" and scope == "filemanager"
             end,
@@ -285,7 +285,7 @@ describe("file browser navbar navigation", function()
                 end
             end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+        ZenSpec.replace("common/ui/fonts/library_font", {
             getFace = function(size)
                 library_font_sizes[#library_font_sizes + 1] = size
                 return { size = size }
@@ -312,7 +312,7 @@ describe("file browser navbar navigation", function()
             end,
         })
         ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function()
                 return {
                     dbg = function() end,
@@ -354,14 +354,14 @@ describe("file browser navbar navigation", function()
                 },
             },
         }
-        ZenSpec.unload("modules/filebrowser/patches/navbar")
-        ZenSpec.applyFeature("modules/filebrowser/patches/navbar")
+        ZenSpec.unload("modules/interface/navbar")
+        ZenSpec.applyFeature("modules/interface/navbar")
     end)
 
     after_each(function()
         _G.__ZEN_UI_RAKUYOMI = original_rakuyomi
         package.loaded.MangaReader = original_manga_reader
-        package.loaded["modules/filebrowser/patches/kindle_virtual_library"] = original_kindle
+        package.loaded["modules/library/integrations/kindle_library"] = original_kindle
         for _i, name in ipairs({
             "__ZEN_UI_PLUGIN", "__ZEN_UI_NAVBAR_OPEN_DEFAULT_TAB", "__ZEN_UI_NAVBAR_OPEN_TAB",
             "__ZEN_UI_NAVBAR_OPEN_FOLDER", "__ZEN_UI_NAVBAR_OPEN_TAG",
@@ -379,7 +379,7 @@ describe("file browser navbar navigation", function()
         }) do
             _G[name] = nil
         end
-        package.loaded["common/memory_policy"] = original_memory_policy
+        package.loaded["common/data/memory_policy"] = original_memory_policy
         package.loaded["common/ui/color_text_widget"] = original_color_text_widget
         package.loaded["common/ui/button_feedback"] = original_feedback
     end)
@@ -1857,7 +1857,7 @@ describe("file browser navbar navigation", function()
             calls[#calls + 1] = "invalidate:" .. path
         end
         fc.refreshPath = function() calls[#calls + 1] = "refresh" end
-        package.loaded["common/utils"].closeWidgetsAbove = function(anchor)
+        package.loaded["common/core/utils"].closeWidgetsAbove = function(anchor)
             while UIManager._window_stack[#UIManager._window_stack].widget ~= anchor do
                 table.remove(UIManager._window_stack)
             end
@@ -1889,7 +1889,7 @@ describe("file browser navbar navigation", function()
                 { widget = fm }, { widget = { _zen_navbar_tab_id = "authors" } },
             }
         end
-        package.loaded["common/utils"].closeWidgetsAbove = function(anchor)
+        package.loaded["common/core/utils"].closeWidgetsAbove = function(anchor)
             while UIManager._window_stack[#UIManager._window_stack].widget ~= anchor do
                 table.remove(UIManager._window_stack)
             end
@@ -2099,7 +2099,7 @@ describe("file browser navbar navigation", function()
         ZenSpec.replace("bookinfomanager", {
             isExtractingInBackground = function() return false end,
         })
-        ZenSpec.replace("common/db_bookinfo", {
+        ZenSpec.replace("common/data/db_bookinfo", {
             getGroupedByAuthor = function() warmed[#warmed + 1] = "authors" end,
             getGroupedBySeries = function() warmed[#warmed + 1] = "series" end,
             getGroupedByTags = function() warmed[#warmed + 1] = "tags" end,
@@ -2292,7 +2292,7 @@ describe("file browser navbar navigation", function()
             { widget = home_widget },
         }
         local close_anchor
-        package.loaded["common/utils"].closeWidgetsAbove = function(anchor)
+        package.loaded["common/core/utils"].closeWidgetsAbove = function(anchor)
             close_anchor = anchor
         end
 
@@ -2581,7 +2581,7 @@ describe("file browser navbar navigation", function()
             { dimen = { w = 800, h = 580 } },
         }
         local stats_plugin
-        ZenSpec.replace("modules/filebrowser/patches/stats_page", {
+        ZenSpec.replace("modules/library/stats", {
             create = function(_create_status_row, _repaint_title_bar, plugin)
                 stats_plugin = plugin
                 return stats_page, true
@@ -2616,7 +2616,7 @@ describe("file browser navbar navigation", function()
                 updateItems = function() end,
                 { dimen = { w = 800, h = 580 } },
             }
-            ZenSpec.replace("modules/filebrowser/patches/stats_page", {
+            ZenSpec.replace("modules/library/stats", {
                 create = function() return stats_page, true end,
             })
             assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("stats"))
@@ -2775,7 +2775,7 @@ describe("file browser navbar navigation", function()
 
     it("keeps navigation working when optional library providers fail", function()
         _G.__ZEN_UI_RAKUYOMI = { openLibraryView = function() error("manga plugin did not load") end }
-        ZenSpec.replace("modules/filebrowser/patches/kindle_virtual_library", { isAvailable = function()
+        ZenSpec.replace("modules/library/integrations/kindle_library", { isAvailable = function()
             error("kindle plugin did not load")
         end })
         local navbar_config = _G.__ZEN_UI_PLUGIN.config.navbar
@@ -2835,7 +2835,7 @@ describe("file browser navbar navigation", function()
         local fm = make_instance()
         local history = { name = "history" }
         UIManager._window_stack = { { widget = fm }, { widget = history } }
-        package.loaded["common/utils"].closeWidgetsAbove = function(anchor)
+        package.loaded["common/core/utils"].closeWidgetsAbove = function(anchor)
             assert.are.equal(fm, anchor)
             calls[#calls + 1] = "close_history"
         end
@@ -2849,7 +2849,7 @@ describe("file browser navbar navigation", function()
     it("keeps the screensaver above FileManager while powering off", function()
         local fm = make_instance()
         UIManager._window_stack = { { widget = fm }, { widget = { name = "screensaver" } } }
-        package.loaded["common/utils"].closeWidgetsAbove = function()
+        package.loaded["common/core/utils"].closeWidgetsAbove = function()
             calls[#calls + 1] = "close_screensaver"
         end
         calls = {}
@@ -2865,10 +2865,10 @@ describe("file browser navbar navigation", function()
         local original_titlebar = package.loaded["ui/widget/titlebar"]
         local original_guard = rawget(_G, "__ZEN_UI_BROADCAST_GUARD_PATCHED")
         ZenSpec.replace("ui/widget/titlebar", {})
-        local StandalonePage = dofile(ZenSpec.root .. "/modules/filebrowser/patches/standalone_page.lua")
+        local StandalonePage = dofile(ZenSpec.root .. "/modules/library/pages/standalone_page.lua")
         package.loaded["ui/widget/titlebar"] = original_titlebar
         _G.__ZEN_UI_BROADCAST_GUARD_PATCHED = original_guard
-        local dispatch = require("modules/filebrowser/patches/standalone_page")
+        local dispatch = require("modules/library/pages/standalone_page")
         dispatch.enable_gesture_manager_dispatch = StandalonePage.enable_gesture_manager_dispatch
         dispatch.enable_filemanager_dispatch = StandalonePage.enable_filemanager_dispatch
 

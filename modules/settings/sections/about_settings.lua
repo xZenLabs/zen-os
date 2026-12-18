@@ -4,10 +4,10 @@
 local _ = require("gettext")
 local T = require("ffi/util").template
 local UIManager = require("ui/uimanager")
-local utils = require("modules/settings/zen_settings_utils")
+local utils = require("modules/settings/utils")
 local bugreporter = require("modules/settings/zen_bugreporter")
 local support = require("modules/settings/zen_support")
-local icons = require("common/inline_icon_map")
+local icons = require("common/ui/icons/inline_icon_map")
 local IconItem = require("common/ui/icon_menu_item")
 local util = require("util")
 
@@ -144,9 +144,9 @@ function M.build(ctx)
         icon_glyph = icons.settings_setup,
         text = _("Setup Guide"),
         callback = function()
-            local ok_qs, QuickstartScreen = pcall(require, "common/quickstart/quickstart_screen")
+            local ok_qs, QuickstartScreen = pcall(require, "modules/onboarding/screen")
             if not ok_qs then return end
-            local ok_pg, pages_mod = pcall(require, "common/quickstart/quickstart_pages")
+            local ok_pg, pages_mod = pcall(require, "modules/onboarding/pages")
             if not ok_pg then return end
             UIManager:show(QuickstartScreen:new{
                 pages    = pages_mod.build_install_pages({
@@ -156,7 +156,7 @@ function M.build(ctx)
                 on_close = function()
                     pages_mod.finish(plugin)
                     UIManager:scheduleIn(0.35, function()
-                        local ok_tour, tour = pcall(require, "common/quickstart/menu_tour")
+                        local ok_tour, tour = pcall(require, "modules/onboarding/tours/menu_tour")
                         if ok_tour then tour.start(plugin) end
                     end)
                 end,

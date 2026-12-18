@@ -1,7 +1,7 @@
 describe("reader profile integration", function()
     local Profiles, reader, dispatcher, original_modules, applied, plugin
-    local modules = { "common/reader_themes", "modules/menu/reader_controls/settings", "dispatcher",
-        "apps/reader/readerui", "modules/menu/reader_controls/profiles", "ui/uimanager", "ui/widget/infomessage" }
+    local modules = { "common/reader/themes", "modules/interface/reader_controls/settings", "dispatcher",
+        "apps/reader/readerui", "modules/interface/reader_controls/profiles", "ui/uimanager", "ui/widget/infomessage" }
     before_each(function()
         original_modules, applied = {}, {}
         for _i, name in ipairs(modules) do original_modules[name] = package.loaded[name] end
@@ -14,12 +14,12 @@ describe("reader profile integration", function()
             end },
         }
         plugin = { config = {} }
-        ZenSpec.replace("modules/menu/reader_controls/settings", {
+        ZenSpec.replace("modules/interface/reader_controls/settings", {
             group = function() return "copt" end,
             options = function() return { font_size = {}, auto_straighten = {} } end,
             apply = function(_reader, name, value) applied[#applied + 1] = { name, value } end,
         })
-        ZenSpec.replace("common/reader_themes", {
+        ZenSpec.replace("common/reader/themes", {
             capture = function() return { enabled = true, light_mode = { text = "#000000", background = "#ffffff" } } end,
             restore = function(_plugin, theme) applied[#applied + 1] = { "theme", theme } end,
         })
@@ -31,8 +31,8 @@ describe("reader profile integration", function()
             broadcastEvent = function(_self, event) applied[#applied + 1] = { event.handler } end,
         })
         ZenSpec.replace("ui/widget/infomessage", { new = function(_self, args) return args end })
-        ZenSpec.unload("modules/menu/reader_controls/profiles")
-        Profiles = require("modules/menu/reader_controls/profiles")
+        ZenSpec.unload("modules/interface/reader_controls/profiles")
+        Profiles = require("modules/interface/reader_controls/profiles")
     end)
     after_each(function()
         for _i, name in ipairs(modules) do package.loaded[name] = original_modules[name] end

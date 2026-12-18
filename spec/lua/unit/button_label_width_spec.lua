@@ -2,8 +2,8 @@ describe("button label width", function()
     local ButtonLabelWidth
 
     before_each(function()
-        ZenSpec.unload("common/ui/button_label_width")
-        ButtonLabelWidth = require("common/ui/button_label_width")
+        ZenSpec.unload("modules/interface/touch_menu/button_label_width")
+        ButtonLabelWidth = require("modules/interface/touch_menu/button_label_width")
     end)
 
     it("uses equal cells for a row while preserving all available label width", function()

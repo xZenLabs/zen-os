@@ -1,10 +1,10 @@
 describe("unified Home featured configuration", function()
     before_each(function()
-        ZenSpec.unload("modules/filebrowser/patches/home/home_presets")
+        ZenSpec.unload("modules/library/home/presets")
     end)
 
     it("uses recently read as the unified default", function()
-        local Presets = require("modules/filebrowser/patches/home/home_presets")
+        local Presets = require("modules/library/home/presets")
         local page = Presets.defaultHomePage()
 
         assert.is_true(page.edit_mode)
@@ -26,7 +26,7 @@ describe("unified Home featured configuration", function()
     end)
 
     it("migrates the selected source while keeping recently read appearance settings", function()
-        local Presets = require("modules/filebrowser/patches/home/home_presets")
+        local Presets = require("modules/library/home/presets")
         local recent_styles = {
             title = { font_face = "Bookerly", font_size = 19, bold = false },
             author = { font_face = "Noto Sans", font_size = 13, bold = true },
@@ -86,7 +86,7 @@ describe("unified Home featured configuration", function()
     end)
 
     it("preserves the opt-in description wrapping setting", function()
-        local Presets = require("modules/filebrowser/patches/home/home_presets")
+        local Presets = require("modules/library/home/presets")
         local page = {
             rows = { order = { "featured" }, enabled = { featured = true } },
             modules = { featured = { wrap_description_text = true } },
@@ -98,7 +98,7 @@ describe("unified Home featured configuration", function()
     end)
 
     it("preserves a custom featured selection", function()
-        local Presets = require("modules/filebrowser/patches/home/home_presets")
+        local Presets = require("modules/library/home/presets")
         local page = {
             rows = {
                 order = { "featured_recent", "featured_custom", "featured_tbr" },
@@ -117,7 +117,7 @@ describe("unified Home featured configuration", function()
     end)
 
     it("removes the obsolete featured cover-layout setting", function()
-        local Presets = require("modules/filebrowser/patches/home/home_presets")
+        local Presets = require("modules/library/home/presets")
         local page = {
             rows = { order = { "featured" }, enabled = { featured = true } },
             modules = { featured = { cover_layout = "top_left_wrap" } },

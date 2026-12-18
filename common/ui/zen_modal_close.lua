@@ -1,10 +1,10 @@
 local Device = require("device")
 local ZenIconButton = require("common/ui/zen_icon_button")
-local utils = require("common/utils")
+local utils = require("common/core/utils")
 
 local M = {}
 
-local root = require("common/plugin_root")
+local root = require("common/core/plugin_root")
 
 local function supports_focus()
     local is_non_touch = type(Device.isTouchDevice) == "function" and not Device:isTouchDevice()

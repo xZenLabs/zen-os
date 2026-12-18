@@ -18,7 +18,7 @@ local function showMenuPicker(opts)
     local pager      = require("common/ui/zen_pager")
     local TitleStyle = require("common/ui/zen_title_style")
     local TruncatedTextMessage = require("common/ui/truncated_text_message")
-    local Gestures   = require("common/gestures")
+    local Gestures   = require("common/core/gestures")
 
     opts = opts or {}
     local items = type(opts.items) == "table" and opts.items or {}
@@ -305,7 +305,7 @@ local function showMenuPicker(opts)
                 on_select(item)
             end, debug.traceback)
             if not ok_select then
-                require("common/zen_logger").new("zen_menu_picker").warn("Selection failed:", err)
+                require("common/core/zen_logger").new("zen_menu_picker").warn("Selection failed:", err)
             end
         end)
         return true
@@ -318,7 +318,7 @@ local function showMenuPicker(opts)
         UIManager:nextTick(function()
             local ok_select, err = xpcall(title_action_callback, debug.traceback)
             if not ok_select then
-                require("common/zen_logger").new("zen_menu_picker").warn(
+                require("common/core/zen_logger").new("zen_menu_picker").warn(
                     "Title action failed:", err)
             end
         end)

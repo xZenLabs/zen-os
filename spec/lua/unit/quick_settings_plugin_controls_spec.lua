@@ -40,37 +40,37 @@ describe("quick settings plugin controls", function()
         "ui/widget/confirmbox",
         "ui/widget/textwidget",
         "ui/uimanager",
-        "modules/filebrowser/patches/library_font",
+        "common/ui/fonts/library_font",
         "ui/widget/verticalgroup",
         "ui/widget/verticalspan",
-        "common/utils",
-        "common/shutdown",
-        "common/restart",
-        "common/shared_state",
-        "common/settings_transition",
-        "common/library_navigation",
-        "common/ui/button_label_width",
+        "common/core/utils",
+        "common/core/shutdown",
+        "common/core/restart",
+        "common/core/shared_state",
+        "common/ui/settings_transition",
+        "common/reader/library_navigation",
+        "modules/interface/touch_menu/button_label_width",
         "common/ui/button_feedback",
         "common/ui/zen_button",
-        "modules/menu/bluetooth/bluetooth",
-        "modules/menu/patches/brightness_slider",
-        "modules/menu/patches/warmth_slider",
+        "modules/interface/bluetooth/bluetooth",
+        "modules/interface/quick_settings/brightness_slider",
+        "modules/interface/quick_settings/warmth_slider",
         "gettext",
         "dispatcher",
-        "common/dispatch_action",
-        "common/nav_button_model",
-        "modules/menu/app_launcher/plugin_scan",
-        "modules/menu/app_launcher/action_filter",
-        "modules/menu/app_launcher/model",
-        "modules/menu/reader_controls/book_info_card",
-        "modules/menu/app_launcher/book_switcher_page",
-        "modules/menu/app_launcher/page_plan",
-        "modules/menu/app_launcher/menu_host",
-        "modules/menu/patches/app_launcher",
+        "common/core/dispatch",
+        "common/ui/nav_button_model",
+        "modules/interface/app_launcher/plugin_scan",
+        "modules/interface/app_launcher/action_filter",
+        "modules/interface/app_launcher/model",
+        "modules/interface/reader_controls/book_info_card",
+        "modules/interface/app_launcher/book_switcher_page",
+        "modules/interface/app_launcher/page_plan",
+        "modules/interface/app_launcher/menu_host",
+        "modules/interface/app_launcher",
         "modules/settings/battery_stats_menu",
-        "modules/settings/zen_settings_page",
-        "common/plugin_root",
-        "modules/menu/patches/touch_menu_panel",
+        "modules/settings/page",
+        "common/core/plugin_root",
+        "modules/interface/touch_menu/panel",
         "ui/widget/touchmenu",
         "apps/filemanager/filemanagermenu",
         "apps/reader/modules/readermenu",
@@ -93,15 +93,15 @@ describe("quick settings plugin controls", function()
         })
         for _i, name in ipairs({
             "ui/gesturerange", "common/ui/zen_button",
-            "modules/menu/app_launcher/action_filter", "modules/menu/app_launcher/model",
+            "modules/interface/app_launcher/action_filter", "modules/interface/app_launcher/model",
         }) do
             ZenSpec.replace(name, {})
         end
-        ZenSpec.unload("modules/menu/reader_controls/book_info_card")
-        ZenSpec.unload("modules/menu/app_launcher/book_switcher_page")
-        ZenSpec.unload("modules/menu/app_launcher/page_plan")
-        ZenSpec.unload("modules/menu/patches/app_launcher")
-        ZenSpec.applyFeature("modules/menu/patches/app_launcher", plugin)
+        ZenSpec.unload("modules/interface/reader_controls/book_info_card")
+        ZenSpec.unload("modules/interface/app_launcher/book_switcher_page")
+        ZenSpec.unload("modules/interface/app_launcher/page_plan")
+        ZenSpec.unload("modules/interface/app_launcher")
+        ZenSpec.applyFeature("modules/interface/app_launcher", plugin)
     end
 
     before_each(function()
@@ -205,13 +205,13 @@ describe("quick settings plugin controls", function()
             end,
         })
         ZenSpec.replace("common/ui/button_feedback", { flash = function() end })
-        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+        ZenSpec.replace("common/ui/fonts/library_font", {
             getFace = function() return {} end,
         })
         ZenSpec.replace("ui/widget/verticalgroup", Widget)
         ZenSpec.replace("ui/widget/verticalspan", Widget)
-        ZenSpec.replace("common/utils", {
-            controlReplacesMenuTab = assert(loadfile(ZenSpec.root .. "/common/utils.lua"))().controlReplacesMenuTab,
+        ZenSpec.replace("common/core/utils", {
+            controlReplacesMenuTab = assert(loadfile(ZenSpec.root .. "/common/core/utils.lua"))().controlReplacesMenuTab,
             deepcopy = function(value)
                 if type(value) ~= "table" then return value end
                 local copy = {}
@@ -227,50 +227,50 @@ describe("quick settings plugin controls", function()
             iconOpticalScale = function() return 1 end,
             getIconPickerList = function() return {} end,
         })
-        ZenSpec.replace("common/shutdown", no_op)
-        ZenSpec.replace("common/restart", no_op)
-        ZenSpec.replace("common/shared_state", { get = function() end })
-        ZenSpec.replace("common/settings_transition", { close = function() end })
-        ZenSpec.replace("common/library_navigation", {
+        ZenSpec.replace("common/core/shutdown", no_op)
+        ZenSpec.replace("common/core/restart", no_op)
+        ZenSpec.replace("common/core/shared_state", { get = function() end })
+        ZenSpec.replace("common/ui/settings_transition", { close = function() end })
+        ZenSpec.replace("common/reader/library_navigation", {
             defaultTabIcon = function() return default_tab_icon end,
             openDefault = function(ui, plugin, close_menu)
                 library_open = { ui = ui, plugin = plugin }
                 close_menu()
             end,
         })
-        ZenSpec.replace("common/ui/button_label_width", {
+        ZenSpec.replace("modules/interface/touch_menu/button_label_width", {
             equalCellWidth = function(width, count) return width / count end,
             maxWidth = function(width) return width end,
             SIDE_PADDING = 0,
         })
-        ZenSpec.replace("modules/menu/bluetooth/bluetooth", {
+        ZenSpec.replace("modules/interface/bluetooth/bluetooth", {
             isAvailable = function() return false end,
         })
-        ZenSpec.replace("modules/menu/patches/brightness_slider", function(_menu, opts)
+        ZenSpec.replace("modules/interface/quick_settings/brightness_slider", function(_menu, opts)
             slider_options = opts
         end)
-        ZenSpec.replace("modules/menu/patches/warmth_slider", function() end)
+        ZenSpec.replace("modules/interface/quick_settings/warmth_slider", function() end)
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.replace("dispatcher", {
             execute = function(_self, action)
                 dispatched_actions[#dispatched_actions + 1] = action
             end,
         })
-        ZenSpec.replace("common/dispatch_action", no_op)
+        ZenSpec.replace("common/core/dispatch", no_op)
         destination_entries = {}
         hosted_menu = nil
-        ZenSpec.replace("common/nav_button_model", {
+        ZenSpec.replace("common/ui/nav_button_model", {
             label = function(_controls, entry) return entry.label end,
             execute = function(entry)
                 destination_entries[#destination_entries + 1] = entry
                 return true
             end,
         })
-        ZenSpec.replace("modules/menu/app_launcher/plugin_scan", no_op)
-        ZenSpec.replace("modules/menu/app_launcher/menu_host", {
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", no_op)
+        ZenSpec.replace("modules/interface/app_launcher/menu_host", {
             show = function(options) hosted_menu = options end,
         })
-        ZenSpec.replace("modules/menu/patches/app_launcher", function(plugin)
+        ZenSpec.replace("modules/interface/app_launcher", function(plugin)
             launcher_apply_calls = launcher_apply_calls + 1
             launcher_apply_plugin = plugin
             _G.__ZEN_UI_OPEN_APP_LAUNCHER = function(touch_menu)
@@ -279,14 +279,14 @@ describe("quick settings plugin controls", function()
                 return true
             end
         end)
-        ZenSpec.replace("modules/settings/zen_settings_page", {
+        ZenSpec.replace("modules/settings/page", {
             show = function(plugin)
                 assert.are.equal(_G.__ZEN_UI_PLUGIN, plugin)
                 settings_shows = settings_shows + 1
             end,
         })
-        ZenSpec.replace("common/plugin_root", "/tmp/zen-ui")
-        ZenSpec.replace("modules/menu/patches/touch_menu_panel", {
+        ZenSpec.replace("common/core/plugin_root", "/tmp/zen-ui")
+        ZenSpec.replace("modules/interface/touch_menu/panel", {
             install = function() end,
             showsTabBar = function() return true end,
         })
@@ -356,15 +356,15 @@ describe("quick settings plugin controls", function()
             },
             saveConfig = function() save_calls = save_calls + 1 end,
         }
-        ZenSpec.unload("modules/menu/patches/quick_settings")
-        ZenSpec.applyFeature("modules/menu/patches/quick_settings")
+        ZenSpec.unload("modules/interface/quick_settings")
+        ZenSpec.applyFeature("modules/interface/quick_settings")
     end)
 
     after_each(function()
         for _i, name in ipairs(module_names) do
             package.loaded[name] = original_modules[name]
         end
-        ZenSpec.unload("modules/menu/patches/quick_settings")
+        ZenSpec.unload("modules/interface/quick_settings")
         _G.__ZEN_UI_PLUGIN = original_plugin
         _G.__ZEN_UI_QUICK_SETTINGS = original_quick_settings
         _G.__ZEN_UI_OPEN_APP_LAUNCHER = original_open_launcher
@@ -566,7 +566,7 @@ describe("quick settings plugin controls", function()
     end)
 
     it("renders the selected pack's Zen toggle icon in Controls", function()
-        local utils = require("common/utils")
+        local utils = require("common/core/utils")
         local resolve = utils.resolveIcon
         local zen_icon = "/koreader/icons/zen/zen-solar-colour/quick_zen.svg"
         utils.resolveIcon = function(icons_dir, name)
@@ -574,7 +574,7 @@ describe("quick settings plugin controls", function()
             return resolve(icons_dir, name)
         end
         FileManagerMenu.setUpdateItemTable = function(self) self.tab_item_table = {} end -- drop the before_each wrapper
-        ZenSpec.applyFeature("modules/menu/patches/quick_settings")
+        ZenSpec.applyFeature("modules/interface/quick_settings")
         local config = _G.__ZEN_UI_PLUGIN.config.quick_settings
         config.button_order = { "zen" }
         config.show_buttons = { zen = true }
@@ -588,14 +588,14 @@ describe("quick settings plugin controls", function()
     end)
 
     it("resolves airplane, Tailscale, and battery controls from the selected pack", function()
-        local utils = require("common/utils")
+        local utils = require("common/core/utils")
         local resolve = utils.resolveIcon
         local names = { airplane = true, quick_tailscale = true, quick_battery = true }
         utils.resolveIcon = function(icons_dir, name)
             if names[name] then return "/icons/zen/selected/" .. name .. ".svg" end
             return resolve(icons_dir, name)
         end
-        ZenSpec.applyFeature("modules/menu/patches/quick_settings")
+        ZenSpec.applyFeature("modules/interface/quick_settings")
         local controls = {}
         for _i, item in ipairs(_G.__ZEN_UI_QUICK_SETTINGS.getItems()) do controls[item.id] = item end
         assert.are.equal("/icons/zen/selected/airplane.svg", controls.airplanemode.icon)
@@ -650,10 +650,10 @@ describe("quick settings plugin controls", function()
             paging_action = { paging = true },
         }
         require("dispatcher").registerAction = function(key) return settingsList[key] end
-        require("common/dispatch_action").isActionActive = function() return false end
-        ZenSpec.unload("modules/menu/app_launcher/action_filter")
-        ZenSpec.unload("modules/menu/patches/quick_settings")
-        ZenSpec.applyFeature("modules/menu/patches/quick_settings")
+        require("common/core/dispatch").isActionActive = function() return false end
+        ZenSpec.unload("modules/interface/app_launcher/action_filter")
+        ZenSpec.unload("modules/interface/quick_settings")
+        ZenSpec.applyFeature("modules/interface/quick_settings")
         config.custom_buttons = {
             { id = "cb_1", type = "action", label = "Reader", action = { reader_action = true } },
             { id = "cb_2", type = "action", label = "Rolling", action = { rolling_action = true } },
@@ -723,7 +723,7 @@ describe("quick settings plugin controls", function()
             return widget
         end
         local cfg = { entries = {{ id = "folder", type = "folder", label = "Tools" }} }
-        local Model = require("modules/menu/app_launcher/model")
+        local Model = require("modules/interface/app_launcher/model")
         Model.ensure = function() return cfg end
         Model.enabled_entries = function(entries) return entries end
         Model.display_label = function(entry) return entry.label end
@@ -1047,7 +1047,7 @@ describe("quick settings plugin controls", function()
     end)
 
     it("renders the default Home tab's selected-pack icon in Controls", function()
-        local utils = require("common/utils")
+        local utils = require("common/core/utils")
         local resolve = utils.resolveIcon
         local home_icon = "/koreader/icons/zen/solar/home.svg"
         utils.resolveIcon = function(icons_dir, name)
@@ -1169,7 +1169,7 @@ describe("quick settings plugin controls", function()
         end
         apply_launcher(plugin)
         local ReaderUI = require("apps/reader/readerui")
-        local PagePlan = require("modules/menu/app_launcher/page_plan")
+        local PagePlan = require("modules/interface/app_launcher/page_plan")
         local cfg = {
             show_book_switcher = true,
             book_switcher_reader_only = true,
@@ -1242,20 +1242,20 @@ describe("quick settings plugin controls", function()
         for index = 1, 18 do
             cfg.entries[index] = { type = "folder", label = "Folder", children = {} }
         end
-        local Model = require("modules/menu/app_launcher/model")
+        local Model = require("modules/interface/app_launcher/model")
         Model.ensure = function() return cfg end
         Model.enabled_entries = function(entries) return entries end
         Model.display_label = function(entry) return entry.label end
         Model.find_by_id = function() return nil, nil, cfg.entries[1] end
         local content_height
-        require("modules/menu/app_launcher/book_switcher_page").build = function(opts)
+        require("modules/interface/app_launcher/book_switcher_page").build = function(opts)
             content_height = opts.height
             return Widget:new{ width = opts.width, height = opts.height },
                 { buttons = {}, layout_rows = {} }
         end
         local status_row = Widget:new{ width = 600, height = 32 }
         local status_enabled = true
-        require("common/shared_state").get = function(owner, key)
+        require("common/core/shared_state").get = function(owner, key)
             assert.are.equal(plugin, owner)
             if key == "buildStatusRow" then
                 return function(width, opts)
@@ -1323,7 +1323,7 @@ describe("quick settings plugin controls", function()
         -- target, cells stretch across the longest row, and rows fill before wrapping.
         -- The status-row stub above pins its own call contract at scale 1, so
         -- these grid scenarios exercise the button rows without the status row.
-        require("common/shared_state").get = function() return nil end
+        require("common/core/shared_state").get = function() return nil end
 
         local function grid_menu()
             return {
@@ -1381,7 +1381,7 @@ describe("quick settings plugin controls", function()
     it("runs plugin menu and rotate holds from Controls and Launcher buttons", function()
         local plugin = _G.__ZEN_UI_PLUGIN
         local target, holds = { key = "marked", method = "__menu_callback" }, {}
-        local PluginScan = require("modules/menu/app_launcher/plugin_scan")
+        local PluginScan = require("modules/interface/app_launcher/plugin_scan")
         PluginScan.exists = function() return true end
         PluginScan.hold = function(held, menu) holds[#holds + 1] = { plugin = held, menu = menu }; return true end
 
@@ -1403,11 +1403,11 @@ describe("quick settings plugin controls", function()
             { type = "folder", label = "Folder", children = {} },
             { type = "quick_setting", label = "Rotate", quick_setting_id = "rotate" },
         } }
-        local Model = require("modules/menu/app_launcher/model")
+        local Model = require("modules/interface/app_launcher/model")
         Model.ensure = function() return cfg end
         Model.enabled_entries = function(entries) return entries end
         Model.display_label = function(entry) return entry.label end
-        require("common/shared_state").get = function() return nil end
+        require("common/core/shared_state").get = function() return nil end
         require("device").screen.getHeight = function() return 600 end
         local menu = {}
         FileManagerMenu.setUpdateItemTable(menu)

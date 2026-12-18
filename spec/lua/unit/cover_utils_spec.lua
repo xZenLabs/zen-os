@@ -7,17 +7,17 @@ describe("cover utility policy", function()
         config = { uniform_cover_ratio = "2:3" }
         ZenSpec.replace("config/manager", { get = function() return config end })
         ZenSpec.replace("ffi/blitbuffer", {})
-        ZenSpec.replace("modules/filebrowser/patches/library_font", {})
+        ZenSpec.replace("common/ui/fonts/library_font", {})
         ZenSpec.replace("ui/widget/textboxwidget", {})
         ZenSpec.replace("ui/rendertext", {})
         ZenSpec.replace("ui/bidi", { directory = function(text) return text end })
         ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("common/cover_decode_cache", {
+        ZenSpec.replace("common/data/cover_decode_cache", {
             getFreshMetadata = function() end,
         })
-        ZenSpec.unload("common/folder_cover_files")
-        ZenSpec.unload("common/cover_utils")
-        CoverUtils = require("common/cover_utils")
+        ZenSpec.unload("common/books/folder_cover_files")
+        ZenSpec.unload("common/books/cover_utils")
+        CoverUtils = require("common/books/cover_utils")
     end)
 
     it("calculates portrait cover dimensions from the configured ratio", function()
@@ -46,7 +46,7 @@ describe("cover utility policy", function()
                 }
             end,
         })
-        ZenSpec.replace("common/cover_render_cache", {
+        ZenSpec.replace("common/data/cover_render_cache", {
             get = function() end,
             put = function() end,
             render = function(_self, cache_key, cover_bb, width, height)
@@ -59,8 +59,8 @@ describe("cover utility policy", function()
                 return "cropped-cover"
             end,
         })
-        ZenSpec.unload("common/cover_utils")
-        CoverUtils = require("common/cover_utils")
+        ZenSpec.unload("common/books/cover_utils")
+        CoverUtils = require("common/books/cover_utils")
 
         local cover_bb, width, height, mode, kind = CoverUtils.makeCover(
             "/landscape.epub", nil, { is_folder = false, width = 100, height = 150 })
@@ -135,7 +135,7 @@ describe("cover utility policy", function()
         local function container()
             return { new = function(_self, values) return values end }
         end
-        ZenSpec.replace("common/folder_cover_files", {
+        ZenSpec.replace("common/books/folder_cover_files", {
             find = function(folder, mode)
                 assert.are.same({ "/library/folder", "gallery" }, { folder, mode })
                 return { [3] = "/images/cover3.png" }
@@ -155,8 +155,8 @@ describe("cover utility policy", function()
                 return values
             end,
         })
-        ZenSpec.unload("common/cover_utils")
-        CoverUtils = require("common/cover_utils")
+        ZenSpec.unload("common/books/cover_utils")
+        CoverUtils = require("common/books/cover_utils")
 
         local covers, explicit = CoverUtils.loadExplicitCovers(
             "/library/folder", "gallery")
@@ -186,7 +186,7 @@ describe("cover utility policy", function()
                 return { mode = "file", modification = modification, size = size }
             end,
         })
-        ZenSpec.replace("common/cover_decode_cache", {
+        ZenSpec.replace("common/data/cover_decode_cache", {
             get = function(_self, _key, signature)
                 return signature == cached_signature and buffer(400, 300) or nil
             end,
@@ -204,8 +204,8 @@ describe("cover utility policy", function()
                 return buffer(width, height)
             end,
         })
-        ZenSpec.unload("common/cover_utils")
-        CoverUtils = require("common/cover_utils")
+        ZenSpec.unload("common/books/cover_utils")
+        CoverUtils = require("common/books/cover_utils")
 
         local cover = CoverUtils.loadExplicitCover("/cover.jpg", 200, 300)
         assert.are.same({ 400, 300 }, { cover.w, cover.h })
@@ -242,8 +242,8 @@ describe("cover utility policy", function()
                 return nil
             end,
         })
-        ZenSpec.unload("common/cover_utils")
-        CoverUtils = require("common/cover_utils")
+        ZenSpec.unload("common/books/cover_utils")
+        CoverUtils = require("common/books/cover_utils")
 
         CoverUtils.genCover("/book.epub", 3, 3)
 
@@ -270,8 +270,8 @@ describe("cover utility policy", function()
                 }
             end,
         })
-        ZenSpec.unload("common/cover_utils")
-        CoverUtils = require("common/cover_utils")
+        ZenSpec.unload("common/books/cover_utils")
+        CoverUtils = require("common/books/cover_utils")
 
         CoverUtils.genCover("/book.epub", 3, 3, nil, false)
 
@@ -287,7 +287,7 @@ describe("cover utility policy", function()
         _G.__ZEN_UI_PLUGIN = {
             config = { browser_folder_cover = { cover_mode = "gallery" } },
         }
-        ZenSpec.replace("common/cover_decode_cache", {
+        ZenSpec.replace("common/data/cover_decode_cache", {
             getFreshMetadata = function(_self, path)
                 return path == "/generated.epub" and metadata or nil
             end,
@@ -295,8 +295,8 @@ describe("cover utility policy", function()
         ZenSpec.replace("bookinfomanager", {
             getBookInfo = function() error("unexpected BookInfo lookup") end,
         })
-        ZenSpec.unload("common/cover_utils")
-        CoverUtils = require("common/cover_utils")
+        ZenSpec.unload("common/books/cover_utils")
+        CoverUtils = require("common/books/cover_utils")
         local generated_request
         CoverUtils.genCover = function(_path, width, height, _no_fallback, bookinfo)
             generated_request = { width = width, height = height, metadata = bookinfo }
@@ -323,10 +323,10 @@ describe("cover utility policy", function()
         _G.__ZEN_UI_PLUGIN = {
             config = { browser_folder_cover = { cover_mode = "gallery" } },
         }
-        ZenSpec.replace("common/cover_decode_cache", {
+        ZenSpec.replace("common/data/cover_decode_cache", {
             getFreshMetadata = function() return metadata end,
         })
-        ZenSpec.replace("common/cover_render_cache", {
+        ZenSpec.replace("common/data/cover_render_cache", {
             get = function(_self, path, width, height)
                 cache_request = { path = path, width = width, height = height }
                 return "cached-preview"
@@ -336,8 +336,8 @@ describe("cover utility policy", function()
             getBookInfo = function() error("unexpected decoded-cover lookup") end,
             isCachedCoverInvalid = function() return false end,
         })
-        ZenSpec.unload("common/cover_utils")
-        CoverUtils = require("common/cover_utils")
+        ZenSpec.unload("common/books/cover_utils")
+        CoverUtils = require("common/books/cover_utils")
 
         local covers = CoverUtils.collect(nil, nil, 4, true, {
             { path = "/cached.epub", is_file = true },
@@ -359,10 +359,10 @@ describe("cover utility policy", function()
         _G.__ZEN_UI_PLUGIN = {
             config = { browser_folder_cover = { cover_mode = "normal" } },
         }
-        ZenSpec.replace("common/cover_decode_cache", {
+        ZenSpec.replace("common/data/cover_decode_cache", {
             getFreshMetadata = function() return metadata end,
         })
-        ZenSpec.replace("common/cover_render_cache", {
+        ZenSpec.replace("common/data/cover_render_cache", {
             get = function(_self, path, width, height)
                 cache_request = { path = path, width = width, height = height }
                 return "cached-preview"
@@ -372,8 +372,8 @@ describe("cover utility policy", function()
             getBookInfo = function() error("unexpected decoded-cover lookup") end,
             isCachedCoverInvalid = function() return false end,
         })
-        ZenSpec.unload("common/cover_utils")
-        CoverUtils = require("common/cover_utils")
+        ZenSpec.unload("common/books/cover_utils")
+        CoverUtils = require("common/books/cover_utils")
 
         local covers, needs_hydration = CoverUtils.collect(nil, nil, 1, false, {
             { path = "/cached.epub", is_file = true },
@@ -391,10 +391,10 @@ describe("cover utility policy", function()
         _G.__ZEN_UI_PLUGIN = {
             config = { browser_folder_cover = { cover_mode = "normal" } },
         }
-        ZenSpec.replace("common/cover_decode_cache", {
+        ZenSpec.replace("common/data/cover_decode_cache", {
             getFreshMetadata = function() end,
         })
-        ZenSpec.replace("common/cover_render_cache", {
+        ZenSpec.replace("common/data/cover_render_cache", {
             get = function(_self, path, width, height)
                 cache_request = { path = path, width = width, height = height }
                 return "cached-preview"
@@ -403,8 +403,8 @@ describe("cover utility policy", function()
         ZenSpec.replace("bookinfomanager", {
             getBookInfo = function() error("unexpected decoded-cover lookup") end,
         })
-        ZenSpec.unload("common/cover_utils")
-        CoverUtils = require("common/cover_utils")
+        ZenSpec.unload("common/books/cover_utils")
+        CoverUtils = require("common/books/cover_utils")
 
         local covers, needs_hydration = CoverUtils.collect(nil, nil, 1, false, {
             { path = "/cached.epub", is_file = true },
@@ -434,10 +434,10 @@ describe("cover utility policy", function()
         _G.__ZEN_UI_PLUGIN = {
             config = { browser_folder_cover = { cover_mode = "gallery" } },
         }
-        ZenSpec.replace("common/cover_decode_cache", {
+        ZenSpec.replace("common/data/cover_decode_cache", {
             getFreshMetadata = function(_self, path) return metadata[path] end,
         })
-        ZenSpec.replace("common/cover_render_cache", {
+        ZenSpec.replace("common/data/cover_render_cache", {
             get = function(_self, path)
                 render_requests[#render_requests + 1] = path
                 if path == "/cached.epub" then return "cached-preview" end
@@ -450,8 +450,8 @@ describe("cover utility policy", function()
             end,
             isCachedCoverInvalid = function() return false end,
         })
-        ZenSpec.unload("common/cover_utils")
-        CoverUtils = require("common/cover_utils")
+        ZenSpec.unload("common/books/cover_utils")
+        CoverUtils = require("common/books/cover_utils")
         CoverUtils.genCover = function() error("foreground placeholder was generated") end
 
         local covers, needs_hydration = CoverUtils.collect(nil, nil, 4, true, {
@@ -473,7 +473,7 @@ describe("cover utility policy", function()
         _G.__ZEN_UI_PLUGIN = {
             config = { browser_folder_cover = { cover_mode = "gallery" } },
         }
-        ZenSpec.replace("common/cover_decode_cache", {
+        ZenSpec.replace("common/data/cover_decode_cache", {
             getFreshMetadata = function() return metadata end,
         })
         ZenSpec.replace("bookinfomanager", {
@@ -483,8 +483,8 @@ describe("cover utility policy", function()
                 return true
             end,
         })
-        ZenSpec.unload("common/cover_utils")
-        CoverUtils = require("common/cover_utils")
+        ZenSpec.unload("common/books/cover_utils")
+        CoverUtils = require("common/books/cover_utils")
         CoverUtils.getCachedGeneratedCover = function(path, width, height, _no_fallback, info)
             assert.are.equal("/generated.epub", path)
             assert.are.same(metadata, info)
@@ -514,10 +514,10 @@ describe("cover utility policy", function()
         _G.__ZEN_UI_PLUGIN = {
             config = { browser_folder_cover = { cover_mode = "gallery" } },
         }
-        ZenSpec.replace("common/cover_decode_cache", {
+        ZenSpec.replace("common/data/cover_decode_cache", {
             getFreshMetadata = function() return metadata end,
         })
-        ZenSpec.replace("common/cover_render_cache", { get = function() end })
+        ZenSpec.replace("common/data/cover_render_cache", { get = function() end })
         ZenSpec.replace("bookinfomanager", {
             getBookInfo = function(_self, _path, get_cover)
                 requested_cover = get_cover
@@ -531,8 +531,8 @@ describe("cover utility policy", function()
                 return true
             end,
         })
-        ZenSpec.unload("common/cover_utils")
-        CoverUtils = require("common/cover_utils")
+        ZenSpec.unload("common/books/cover_utils")
+        CoverUtils = require("common/books/cover_utils")
 
         local covers = CoverUtils.collect(nil, nil, 1, false, {
             { path = "/stale.epub", is_file = true },
@@ -696,7 +696,7 @@ describe("cover utility policy", function()
             isColorScreen = function() return true end,
             isColorEnabled = function() return false end,
         } })
-        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+        ZenSpec.replace("common/ui/fonts/library_font", {
             getFontName = function() return "cfont" end,
             getBaseSize = function() return 18 end,
             scaleValue = function(value) return value end,
@@ -728,7 +728,7 @@ describe("cover utility policy", function()
                 }, true
             end,
         })
-        ZenSpec.replace("common/cover_render_cache", {
+        ZenSpec.replace("common/data/cover_render_cache", {
             get = function(_self, key, width, height)
                 return cached[cache_key(key, width, height)]
             end,
@@ -739,8 +739,8 @@ describe("cover utility policy", function()
                 return cached[cache_key(key, width, height)] ~= nil
             end,
         })
-        ZenSpec.unload("common/cover_utils")
-        CoverUtils = require("common/cover_utils")
+        ZenSpec.unload("common/books/cover_utils")
+        CoverUtils = require("common/books/cover_utils")
 
         CoverUtils.genCover("/book.epub", 120, 180, nil, {
             title = "A Classic Title",
@@ -790,8 +790,8 @@ describe("cover utility policy", function()
             isColorScreen = function() return true end,
             isColorEnabled = function() return true end,
         } })
-        ZenSpec.unload("common/cover_utils")
-        CoverUtils = require("common/cover_utils")
+        ZenSpec.unload("common/books/cover_utils")
+        CoverUtils = require("common/books/cover_utils")
         CoverUtils.genCover("/color-book.epub", 120, 180, nil, {
             title = "A Color Title",
             authors = "An Author",
@@ -923,14 +923,14 @@ describe("cover utility policy", function()
         ZenSpec.replace("ui/widget/container/centercontainer", container())
         ZenSpec.replace("ui/widget/container/framecontainer", container())
         ZenSpec.replace("ui/widget/imagewidget", container())
-        ZenSpec.replace("common/cover_render_cache", {
+        ZenSpec.replace("common/data/cover_render_cache", {
             render = function(_self, key, _source, width, height)
                 request = { key = key, width = width, height = height }
                 return "final-cover"
             end,
         })
-        ZenSpec.unload("common/cover_utils")
-        CoverUtils = require("common/cover_utils")
+        ZenSpec.unload("common/books/cover_utils")
+        CoverUtils = require("common/books/cover_utils")
 
         local frame = CoverUtils.drawSingle({
             data = "decoded-cover",

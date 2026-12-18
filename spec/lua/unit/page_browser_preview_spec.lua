@@ -2,8 +2,8 @@ describe("full-size page-browser preview", function()
     local Preview, saved_modules, buffers, rendered, document, ui, target
     local module_names = {
         "ffi/blitbuffer", "ui/geometry", "device", "ui/size", "ui/widget/widget",
-        "modules/reader/page_browser_preview",
-        "modules/reader/references",
+        "modules/reader/widgets/page_browser_preview",
+        "modules/reader/references/api",
     }
 
     before_each(function()
@@ -17,7 +17,7 @@ describe("full-size page-browser preview", function()
             return instance
         end
         buffers, rendered = {}, {}
-        ZenSpec.replace("modules/reader/references", { paintPin = function() end })
+        ZenSpec.replace("modules/reader/references/api", { paintPin = function() end })
         ZenSpec.replace("ui/widget/widget", Widget)
         ZenSpec.replace("ui/geometry", { new = function(_self, values) return values end })
         ZenSpec.replace("ui/size", { border = { thick = 3 } })
@@ -73,8 +73,8 @@ describe("full-size page-browser preview", function()
         }
         target = { blits = {} }
         function target:blitFrom(...) self.blits[#self.blits + 1] = { ... } end
-        ZenSpec.unload("modules/reader/page_browser_preview")
-        Preview = require("modules/reader/page_browser_preview")
+        ZenSpec.unload("modules/reader/widgets/page_browser_preview")
+        Preview = require("modules/reader/widgets/page_browser_preview")
     end)
 
     after_each(function()
@@ -153,7 +153,7 @@ describe("full-size page-browser preview", function()
 
     it("keeps the full-page settings preview free of pin overlays", function()
         local calls = {}
-        package.loaded["modules/reader/references"].paintPin = function(...)
+        package.loaded["modules/reader/references/api"].paintPin = function(...)
             calls[#calls + 1] = { ... }
         end
         local preview = Preview:new{ ui = ui, page = 7, width = 600, height = 800, top = 100 }

@@ -1,7 +1,7 @@
 -- Gives ButtonDialog rows the library font face and scaled size.
 return function(button_rows, nominal_size)
     if type(button_rows) ~= "table" then return button_rows end
-    local library_font = require("modules/filebrowser/patches/library_font")
+    local library_font = require("common/ui/fonts/library_font")
     local size = library_font.scaleValue(nominal_size or 20)
     for _i, row in ipairs(button_rows) do
         if type(row) == "table" then

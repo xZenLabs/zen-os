@@ -126,7 +126,7 @@ describe("TBR path inventory", function()
             get = function() return config end,
             save = function(value) config = value end,
         })
-        ZenSpec.replace("common/paths", {
+        ZenSpec.replace("common/core/paths", {
             getHomeDir = function() return "/books" end,
             normPath = function(path) return path end,
             isInHomeDir = function(path) return path:sub(1, 7) == "/books/" end,
@@ -177,7 +177,7 @@ describe("TBR path inventory", function()
             setBookInfoCacheProperty = function() end,
             collates = {},
         })
-        ZenSpec.replace("common/book_status", {
+        ZenSpec.replace("common/books/book_status", {
             isImageFile = function() return false end,
             fileUpdatesAsNewEnabled = function()
                 return config.group_view and config.group_view.file_updates_as_new == true or false
@@ -201,7 +201,7 @@ describe("TBR path inventory", function()
                     and config.group_view.include_new_in_tbr == true
             end,
         })
-        ZenSpec.replace("common/db_bookinfo", {
+        ZenSpec.replace("common/data/db_bookinfo", {
             getLightMetadata = function()
                 return {
                     ["/books/a.epub"] = { title = "Zulu" },
@@ -210,7 +210,7 @@ describe("TBR path inventory", function()
                 }
             end,
         })
-        ZenSpec.replace("common/title_sort", { sortKey = function(value) return value:lower() end })
+        ZenSpec.replace("common/books/title_sort", { sortKey = function(value) return value:lower() end })
         ZenSpec.replace("ui/uimanager", {
             nextTick = function(_self, fn) scheduled[#scheduled + 1] = fn end,
             scheduleIn = function(_self, delay, fn)
@@ -222,7 +222,7 @@ describe("TBR path inventory", function()
         ZenSpec.replace("common/ui/zen_arrange_list", {
             show = function(options) arrange_options = options end,
         })
-        ZenSpec.replace("common/shared_state", {
+        ZenSpec.replace("common/core/shared_state", {
             get = function(_plugin, key)
                 if key == "home" then
                     return {
@@ -248,7 +248,7 @@ describe("TBR path inventory", function()
             end,
         })
         tick = 0
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             now = function() tick = tick + 0.001; return tick end,
             new = function()
                 return {
@@ -258,15 +258,15 @@ describe("TBR path inventory", function()
                 }
             end,
         })
-        ZenSpec.unload("common/tbr_index")
-        ZenSpec.unload("common/docprops_cache")
+        ZenSpec.unload("common/books/tbr_index")
+        ZenSpec.unload("common/data/docprops_cache")
     end)
 
     after_each(function()
-        local index = package.loaded["common/tbr_index"]
+        local index = package.loaded["common/books/tbr_index"]
         if index and index.close then index.close() end
-        ZenSpec.unload("common/tbr_index")
-        ZenSpec.unload("common/docprops_cache")
+        ZenSpec.unload("common/books/tbr_index")
+        ZenSpec.unload("common/data/docprops_cache")
         local host_lfs = require("lfs")
         for name in host_lfs.dir(test_dir) do
             local path = test_dir .. "/" .. name
@@ -286,11 +286,11 @@ describe("TBR path inventory", function()
         add_book("/books/a.epub")
         add_book("/books/b.epub")
         add_book("/books/c.epub")
-        ZenSpec.replace("common/db_bookinfo", {
+        ZenSpec.replace("common/data/db_bookinfo", {
             getLightMetadata = function() return {} end,
         })
 
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
         assert.same({ "/books/a.epub", "/books/b.epub", "/books/c.epub" },
             Index.getAll({ include_new = true, collate = "title" }))
         assert.are.equal(0, opens)
@@ -304,7 +304,7 @@ describe("TBR path inventory", function()
         add_book("/extra/already-read.epub", "complete", 1)
 
         assert.same({ "/books/current.epub", "/extra/already-read.epub" },
-            require("common/tbr_index").getInventoryPaths())
+            require("common/books/tbr_index").getInventoryPaths())
     end)
 
     it("filters the inventory by display status", function()
@@ -313,7 +313,7 @@ describe("TBR path inventory", function()
         add_book("/books/c.epub", "abandoned", 1)
         add_book("/books/d.epub", "reading", 1)
         add_book("/books/e.epub")
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
         assert.is_true(Index.setExplicit("/books/b.epub", true))
 
         assert.same({ "/books/c.epub", "/books/a.epub" }, Index.getByStatuses({
@@ -340,12 +340,12 @@ describe("TBR path inventory", function()
             ["/cloud/kept.epub"] = { status = "complete" }, -- has a sidecar here
         }
         sidecars["/cloud/kept.epub"] = "/sidecars/kept.lua"
-        local real_sources = package.loaded["common/book_sources"]
+        local real_sources = package.loaded["common/books/book_sources"]
         finally(function()
-            package.loaded["common/book_sources"] = real_sources
-            package.loaded["common/tbr_index"] = nil -- holds the stub
+            package.loaded["common/books/book_sources"] = real_sources
+            package.loaded["common/books/tbr_index"] = nil -- holds the stub
         end)
-        ZenSpec.replace("common/book_sources", {
+        ZenSpec.replace("common/books/book_sources", {
             statusRevision = function() return revision end,
             status = function(path) return statuses[path] end,
             books = function()
@@ -358,11 +358,11 @@ describe("TBR path inventory", function()
                 return books
             end,
         })
-        package.loaded["common/book_status"].getEffectiveStatus = function(status, percent)
+        package.loaded["common/books/book_status"].getEffectiveStatus = function(status, percent)
             if status then return status end
             return percent and "reading" or "new"
         end
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
 
         assert.same({ "/books/downloaded.epub", "/cloud/finished.epub" },
             Index.getByStatuses({ complete = true }))
@@ -385,7 +385,7 @@ describe("TBR path inventory", function()
     it("preserves and rebuilds a corrupt status cache from Reading and Finished sidecars", function()
         add_book("/books/a.epub", "reading", 1)
         add_book("/books/b.epub", "complete", 1)
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
         Index.getByStatuses({ reading = true })
         Index.close()
         Index.invalidateStatusCache()
@@ -436,7 +436,7 @@ describe("TBR path inventory", function()
         database:write("not a SQLite database")
         database:close()
 
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
         assert.same({ "/books/a.epub" }, Index.getByStatuses({ reading = true }))
         docs["/books/a.epub"].summary.status = "complete"
         assert.is_true(Index.refreshPath("/books/a.epub", docs["/books/a.epub"]))
@@ -455,10 +455,10 @@ describe("TBR path inventory", function()
 
     it("does not cache a status change whose database write fails", function()
         add_book("/books/a.epub", "reading", 1)
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
         assert.same({ "/books/a.epub" }, Index.getByStatuses({ reading = true }))
         docs["/books/a.epub"].summary.status = "complete"
-        local Cache = require("common/docprops_cache")
+        local Cache = require("common/data/docprops_cache")
         local with_db = Cache.withDB
         Cache.withDB = function() error("ljsqlite3[full] database is full", 0) end
         local ok, err = pcall(Index.refreshPath, "/books/a.epub", docs["/books/a.epub"])
@@ -492,7 +492,7 @@ describe("TBR path inventory", function()
                 close = function() db:close() end,
             }
         end
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
         local ok, result = pcall(Index.getByStatuses, { reading = true })
         sqlite3.open = open
         assert.is_true(ok, result)
@@ -509,7 +509,7 @@ describe("TBR path inventory", function()
     it("uses the ordinary collection for explicit TBR membership", function()
         add_book("/books/a.epub", "reading", 1)
         add_book("/books/b.epub", "reading", 1)
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
 
         assert.is_true(Index.setExplicit("/books/b.epub", true))
         assert.same({ "/books/b.epub" }, Index.getAll({ include_new = false }))
@@ -524,10 +524,10 @@ describe("TBR path inventory", function()
     it("keeps explicit Kindle books outside the configured library", function()
         local kindle_path = "/kindle-cache/book.epub"
         attrs[kindle_path] = { mode = "file" }
-        ZenSpec.replace("modules/filebrowser/patches/kindle_virtual_library", {
+        ZenSpec.replace("modules/library/integrations/kindle_library", {
             isBookPath = function(path) return path == kindle_path end,
         })
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
 
         assert.is_true(Index.setExplicit(kindle_path, true))
         assert.same({ kindle_path }, Index.getAll({ include_new = false }))
@@ -538,15 +538,15 @@ describe("TBR path inventory", function()
         local local_path = "/books/gone.epub"
         attrs[cloud_path] = { mode = "file" }
         attrs[local_path] = { mode = "file" }
-        local real_sources = package.loaded["common/book_sources"]
+        local real_sources = package.loaded["common/books/book_sources"]
         finally(function()
-            package.loaded["common/book_sources"] = real_sources
-            package.loaded["common/tbr_index"] = nil -- holds the stub
+            package.loaded["common/books/book_sources"] = real_sources
+            package.loaded["common/books/tbr_index"] = nil -- holds the stub
         end)
-        ZenSpec.replace("common/book_sources", {
+        ZenSpec.replace("common/books/book_sources", {
             owns = function(path) return path == cloud_path end,
         })
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
         -- Added while their files existed (a source's books arrive through
         -- collections sync), then the files went away.
         assert.is_true(Index.setExplicit(cloud_path, true))
@@ -560,7 +560,7 @@ describe("TBR path inventory", function()
     it("rejects missing TBR files and still removes stale membership", function()
         local path = "/books/manga.cbz"
         add_book(path, "reading", 1)
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
         assert.is_true(Index.setExplicit(path, true))
         attrs[path] = nil
         assert.is_true(Index.setExplicit(path, false))
@@ -578,7 +578,7 @@ describe("TBR path inventory", function()
         add_book("/books/b.epub", "reading", 1)
         add_book("/books/c.epub")
         add_book("/books/d.epub")
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
 
         assert.is_true(Index.setExplicit("/books/a.epub", true))
         assert.is_true(Index.setExplicit("/books/b.epub", true))
@@ -652,7 +652,7 @@ describe("TBR path inventory", function()
         ReadCollection:addCollection("To Be Read")
         ReadCollection:addItem("/books/a.epub", "To Be Read")
         local existing = ReadCollection.coll["To Be Read"]
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
 
         assert.are.equal("To Be Read", Index.collectionName())
         assert.is_true(rawequal(existing, ReadCollection.coll["To Be Read"]))
@@ -664,7 +664,7 @@ describe("TBR path inventory", function()
     it("keeps explicit TBR membership linked after the collection is renamed", function()
         add_book("/books/a.epub", "reading", 1)
         add_book("/books/b.epub", "reading", 1)
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
 
         assert.is_true(Index.setExplicit("/books/a.epub", true))
         local old_name = Index.collectionName()
@@ -674,8 +674,8 @@ describe("TBR path inventory", function()
         assert.is_true(ReadCollection.coll_settings.Later.zenos_tbr)
 
         Index.close()
-        ZenSpec.unload("common/tbr_index")
-        Index = require("common/tbr_index")
+        ZenSpec.unload("common/books/tbr_index")
+        Index = require("common/books/tbr_index")
 
         assert.are.equal("Later", Index.collectionName())
         assert.same({ "/books/a.epub" }, Index.getAll({ include_new = false }))
@@ -688,7 +688,7 @@ describe("TBR path inventory", function()
 
     it("does not reload disk state over a pending TBR collection rename", function()
         add_book("/books/a.epub", "reading", 1)
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
 
         assert.is_true(Index.setExplicit("/books/a.epub", true))
         local old_name = Index.collectionName()
@@ -708,7 +708,7 @@ describe("TBR path inventory", function()
     it("reopens only a changed sidecar across warm queries and reloads", function()
         add_book("/books/a.epub", "reading", 1)
         add_book("/books/b.epub", nil, 1)
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
 
         assert.same({ "/books/b.epub" }, Index.getAll({ include_new = true }))
         assert.are.equal(2, opens)
@@ -717,8 +717,8 @@ describe("TBR path inventory", function()
         assert.are.equal(2, opens)
 
         Index.close()
-        ZenSpec.unload("common/tbr_index")
-        Index = require("common/tbr_index")
+        ZenSpec.unload("common/books/tbr_index")
+        Index = require("common/books/tbr_index")
         assert.same({ "/books/b.epub" }, Index.getAll({ include_new = true }))
         assert.are.equal(2, opens)
 
@@ -734,11 +734,11 @@ describe("TBR path inventory", function()
     it("reclassifies unchanged sidecars after the file-update setting changes, including after reload", function()
         add_book("/books/a.epub", "complete", 1)
         attrs["/books/a.epub"].modification = 2
-        package.loaded["common/book_status"].getComputedStatus = function(_path, status)
+        package.loaded["common/books/book_status"].getComputedStatus = function(_path, status)
             return config.group_view.file_updates_as_new and "new" or status
         end
         config.group_view = { file_updates_as_new = true }
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
         assert.same({ "/books/a.epub" }, Index.getByStatuses({ new = true }))
         assert.are.equal(1, opens)
 
@@ -750,8 +750,8 @@ describe("TBR path inventory", function()
 
         Index.close()
         config.group_view.file_updates_as_new = true
-        ZenSpec.unload("common/tbr_index")
-        Index = require("common/tbr_index")
+        ZenSpec.unload("common/books/tbr_index")
+        Index = require("common/books/tbr_index")
         assert.same({ "/books/a.epub" }, Index.getByStatuses({ new = true }))
         assert.are.equal(3, opens)
     end)
@@ -759,7 +759,7 @@ describe("TBR path inventory", function()
     it("reuses explicit paths without restatting and sees collection additions", function()
         add_book("/books/a.epub")
         add_book("/books/b.epub")
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
         assert.is_true(Index.setExplicit("/books/a.epub", true))
         assert.same({ "/books/a.epub" }, Index.getAll())
 
@@ -780,7 +780,7 @@ describe("TBR path inventory", function()
 
     it("drops a removed explicit book after a path notification", function()
         add_book("/books/a.epub")
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
         assert.is_true(Index.setExplicit("/books/a.epub", true))
         assert.same({ "/books/a.epub" }, Index.getAll())
 
@@ -791,7 +791,7 @@ describe("TBR path inventory", function()
 
     it("rechecks explicit files after the cache interval", function()
         add_book("/books/a.epub")
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
         assert.is_true(Index.setExplicit("/books/a.epub", true))
         assert.same({ "/books/a.epub" }, Index.getAll())
 
@@ -806,7 +806,7 @@ describe("TBR path inventory", function()
         add_book("/books/a.epub", "abandoned", 1)
         add_book("/books/b.epub", "reading", 1)
 
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
         assert.same({ "/books/a.epub" }, Index.getAll({ include_new = false }))
         assert.is_nil(docs["/books/a.epub"].summary.status)
         assert.is_true(config._meta.tbr_collection_migrated)
@@ -816,7 +816,7 @@ describe("TBR path inventory", function()
     it("migrates against a completed startup audit", function()
         config._meta.tbr_collection_migrated = false
         add_book("/books/a.epub", "abandoned", 1)
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
 
         assert.is_true(Index.scheduleAudit())
         run_scheduled()
@@ -827,7 +827,7 @@ describe("TBR path inventory", function()
 
     it("keeps a cached classification when a changed sidecar cannot be read", function()
         add_book("/books/a.epub", nil, 1)
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
         assert.same({ "/books/a.epub" }, Index.getAll({ include_new = true }))
 
         attrs[sidecars["/books/a.epub"]].modification = 2
@@ -838,7 +838,7 @@ describe("TBR path inventory", function()
 
     it("reconciles externally added books as one complete result", function()
         add_book("/books/a.epub")
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
         assert.same({ "/books/a.epub" }, Index.getAll({ include_new = true }))
 
         add_book("/books/b.epub")
@@ -849,7 +849,7 @@ describe("TBR path inventory", function()
 
     it("keeps the previous complete inventory when a root is unavailable", function()
         add_book("/books/a.epub")
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
         assert.same({ "/books/a.epub" }, Index.getAll({ include_new = true }))
 
         attrs["/books"] = nil
@@ -858,7 +858,7 @@ describe("TBR path inventory", function()
 
     it("applies a status change immediately without rescanning paths", function()
         add_book("/books/a.epub", "reading", 1)
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
         assert.same({}, Index.getAll({ include_new = true }))
 
         docs["/books/a.epub"].summary.status = nil
@@ -869,7 +869,7 @@ describe("TBR path inventory", function()
 
     it("keeps results on duplicate open notifications without sidecar lookups", function()
         add_book("/books/a.epub", "reading", 1)
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
         assert.same({}, Index.getAll({ include_new = true }))
         local lookups = sidecar_lookups
         local revision = Index.getRevision()
@@ -884,7 +884,7 @@ describe("TBR path inventory", function()
         add_book("/books/a.epub", "reading", 1)
         add_book("/books/b.epub", "reading", 1)
         attrs["/books/a.epub"].access = 2
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
         assert.is_true(Index.setExplicit("/books/a.epub", true))
         assert.is_true(Index.setExplicit("/books/b.epub", true))
         Index.getByStatuses({ reading = true })
@@ -899,7 +899,7 @@ describe("TBR path inventory", function()
 
     it("coalesces scheduled reconciliation callbacks", function()
         add_book("/books/a.epub")
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
         local completed = 0
         assert.is_true(Index.scheduleAudit(function() end,
             function() completed = completed + 1 end))
@@ -912,7 +912,7 @@ describe("TBR path inventory", function()
 
     it("keeps a failed startup audit incomplete for a later migration", function()
         attrs["/books"] = nil
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
         assert.is_true(Index.scheduleAudit())
         run_scheduled()
         assert.is_false(Index.isAuditComplete())
@@ -926,7 +926,7 @@ describe("TBR path inventory", function()
             entries[path] = { ".", ".." }
         end
         add_book("/books/shelf1/a.epub")
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
 
         assert.is_true(Index.scheduleAudit())
         table.remove(scheduled, 1)()
@@ -948,7 +948,7 @@ describe("TBR path inventory", function()
             add_book("/books/" .. name .. "/x.epub")
         end
         add_book("/books/a.epub")
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
 
         assert.is_true(Index.scheduleAudit())
         run_scheduled()
@@ -962,7 +962,7 @@ describe("TBR path inventory", function()
         entries["/books/loop"] = { ".", ".." }
         add_book("/books/a.epub")
         add_book("/books/loop/a.epub")
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
 
         assert.is_true(Index.scheduleAudit())
         run_scheduled()
@@ -972,7 +972,7 @@ describe("TBR path inventory", function()
 
     it("reuses a count result for the immediately following page", function()
         add_book("/books/a.epub")
-        local Index = require("common/tbr_index")
+        local Index = require("common/books/tbr_index")
         local library_lfs = require("libs/libkoreader-lfs")
         local original_attributes = library_lfs.attributes
         local attribute_calls = 0
@@ -996,7 +996,7 @@ end)
 describe("shared document cache", function()
     local Cache, directory, database_path, host_lfs, warnings, infos, use_wal
     local originals = {}
-    local modules = { "datastorage", "device", "libs/libkoreader-lfs", "common/zen_logger" }
+    local modules = { "datastorage", "device", "libs/libkoreader-lfs", "common/core/zen_logger" }
 
     local function read_file(path)
         local file = assert(io.open(path, "rb"))
@@ -1032,7 +1032,7 @@ describe("shared document cache", function()
         ZenSpec.replace("datastorage", { getSettingsDir = function() return directory end })
         ZenSpec.replace("device", { canUseWAL = function() return use_wal end })
         ZenSpec.replace("libs/libkoreader-lfs", host_lfs)
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function()
                 return {
                     warn = function(message) warnings[#warnings + 1] = message end,
@@ -1040,13 +1040,13 @@ describe("shared document cache", function()
                 }
             end,
         })
-        ZenSpec.unload("common/docprops_cache")
-        Cache = require("common/docprops_cache")
+        ZenSpec.unload("common/data/docprops_cache")
+        Cache = require("common/data/docprops_cache")
     end)
 
     after_each(function()
         Cache.close()
-        ZenSpec.unload("common/docprops_cache")
+        ZenSpec.unload("common/data/docprops_cache")
         for _i, backup in ipairs(backups()) do
             for name in host_lfs.dir(backup) do
                 if name ~= "." and name ~= ".." then os.remove(backup .. "/" .. name) end

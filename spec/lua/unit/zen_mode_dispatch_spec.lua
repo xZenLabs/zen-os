@@ -5,8 +5,8 @@ describe("Zen mode dispatcher action", function()
         "gettext",
         "ui/uimanager",
         "ui/widget/infomessage",
-        "modules/settings/zen_settings_apply",
-        "common/dispatch_action",
+        "modules/settings/apply",
+        "common/core/dispatch",
     }
 
     before_each(function()
@@ -20,7 +20,7 @@ describe("Zen mode dispatcher action", function()
             new = function(_self, options) return options end,
         })
         _G.__ZEN_UI_TEST_MESSAGE = nil
-        ZenSpec.unload("common/dispatch_action")
+        ZenSpec.unload("common/core/dispatch")
     end)
 
     after_each(function()
@@ -31,7 +31,7 @@ describe("Zen mode dispatcher action", function()
     it("persists, applies, and reports Zen mode changes live", function()
         local applied = {}
         local restart_prompts = 0
-        ZenSpec.replace("modules/settings/zen_settings_apply", {
+        ZenSpec.replace("modules/settings/apply", {
             apply_feature_toggle = function(plugin, feature, enabled)
                 applied[#applied + 1] = { plugin = plugin, feature = feature, enabled = enabled }
             end,
@@ -43,12 +43,12 @@ describe("Zen mode dispatcher action", function()
             saveConfig = function() saves = saves + 1 end,
         }
 
-        assert.is_true(require("common/dispatch_action").onToggleZenMode(plugin))
+        assert.is_true(require("common/core/dispatch").onToggleZenMode(plugin))
         assert.is_true(plugin.config.features.zen_mode)
         assert.are.equal(1, saves)
         assert.are.same({ plugin = plugin, feature = "zen_mode", enabled = true }, applied[1])
         assert.are.same({ text = "Zen Mode: Enabled", timeout = 2 }, _G.__ZEN_UI_TEST_MESSAGE)
-        assert.is_true(require("common/dispatch_action").onToggleZenMode(plugin))
+        assert.is_true(require("common/core/dispatch").onToggleZenMode(plugin))
         assert.is_false(plugin.config.features.zen_mode)
         assert.are.equal(2, saves)
         assert.are.same({ plugin = plugin, feature = "zen_mode", enabled = false }, applied[2])

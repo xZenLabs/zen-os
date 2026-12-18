@@ -1,6 +1,6 @@
 describe("unified Home strip configuration", function()
     before_each(function()
-        ZenSpec.unload("modules/filebrowser/patches/home/home_presets")
+        ZenSpec.unload("modules/library/home/presets")
     end)
 
     local function legacy_page(enabled, order, modules)
@@ -11,7 +11,7 @@ describe("unified Home strip configuration", function()
     end
 
     it("bookends the default Strip controls with page buttons", function()
-        local Presets = require("modules/filebrowser/patches/home/home_presets")
+        local Presets = require("modules/library/home/presets")
         local strip = Presets.defaultHomePage().modules.strip
 
         assert.are.equal(3, strip.strip_schema_version)
@@ -31,7 +31,7 @@ describe("unified Home strip configuration", function()
             strip_recent = { count = 5 },
             strip_tbr = {},
         })
-        local Presets = require("modules/filebrowser/patches/home/home_presets")
+        local Presets = require("modules/library/home/presets")
 
         assert.is_true(Presets.normalizeStripConfig(page))
         assert.are.same({ "strip", "quotes" }, page.rows.order)
@@ -49,7 +49,7 @@ describe("unified Home strip configuration", function()
             strip_custom = { paths = { "/books/one.epub" } },
             strip_tag = { tag = "Science" },
         })
-        local Presets = require("modules/filebrowser/patches/home/home_presets")
+        local Presets = require("modules/library/home/presets")
 
         Presets.normalizeStripConfig(page)
         local strip = page.modules.strip
@@ -70,7 +70,7 @@ describe("unified Home strip configuration", function()
             strip_custom = { paths = { "/books/custom.epub" } },
             strip_tbr = {},
         })
-        local Presets = require("modules/filebrowser/patches/home/home_presets")
+        local Presets = require("modules/library/home/presets")
 
         Presets.normalizeStripConfig(page)
         local strip = page.modules.strip
@@ -86,7 +86,7 @@ describe("unified Home strip configuration", function()
     end)
 
     it("normalizes the seven-button limit and accepts Favorites as a source", function()
-        local Presets = require("modules/filebrowser/patches/home/home_presets")
+        local Presets = require("modules/library/home/presets")
         local page = Presets.defaultHomePage()
         page.modules.strip.default_source = { kind = "favorites" }
         page.modules.strip.controls.enabled = false
@@ -106,7 +106,7 @@ describe("unified Home strip configuration", function()
     end)
 
     it("uses the first visible source tab as the controls default", function()
-        local Presets = require("modules/filebrowser/patches/home/home_presets")
+        local Presets = require("modules/library/home/presets")
         local page = Presets.defaultHomePage()
         local strip = page.modules.strip
         strip.default_source = { kind = "recent" }
@@ -121,7 +121,7 @@ describe("unified Home strip configuration", function()
     end)
 
     it("adds configurable Search to older custom strip controls", function()
-        local Presets = require("modules/filebrowser/patches/home/home_presets")
+        local Presets = require("modules/library/home/presets")
         local page = Presets.defaultHomePage()
         local controls = page.modules.strip.controls
         page.modules.strip.strip_schema_version = 1
@@ -136,7 +136,7 @@ describe("unified Home strip configuration", function()
     end)
 
     it("migrates the previous default controls to page bookends", function()
-        local Presets = require("modules/filebrowser/patches/home/home_presets")
+        local Presets = require("modules/library/home/presets")
         local page = Presets.defaultHomePage()
         local controls = page.modules.strip.controls
         page.modules.strip.strip_schema_version = 2
@@ -159,7 +159,7 @@ describe("unified Home strip configuration", function()
     end)
 
     it("keeps Search removed after the strip schema is current", function()
-        local Presets = require("modules/filebrowser/patches/home/home_presets")
+        local Presets = require("modules/library/home/presets")
         local page = Presets.defaultHomePage()
         local controls = page.modules.strip.controls
         controls.order = { "recent", "to_be_read", "tags" }
@@ -171,7 +171,7 @@ describe("unified Home strip configuration", function()
     end)
 
     it("adds the default strip control text style to existing presets", function()
-        local Presets = require("modules/filebrowser/patches/home/home_presets")
+        local Presets = require("modules/library/home/presets")
         local page = Presets.defaultHomePage()
         page.modules.strip.controls.text_style = nil
 
@@ -184,7 +184,7 @@ describe("unified Home strip configuration", function()
     end)
 
     it("migrates the legacy Genres control label to Tags", function()
-        local Presets = require("modules/filebrowser/patches/home/home_presets")
+        local Presets = require("modules/library/home/presets")
         local page = Presets.defaultHomePage()
         page.modules.strip.controls.labels.tags = "Genres"
 
@@ -193,7 +193,7 @@ describe("unified Home strip configuration", function()
     end)
 
     it("keeps all Tags as a strip source", function()
-        local Presets = require("modules/filebrowser/patches/home/home_presets")
+        local Presets = require("modules/library/home/presets")
         local page = Presets.defaultHomePage()
         page.modules.strip.default_source = { kind = "tags" }
         page.modules.strip.controls.enabled = false
@@ -203,7 +203,7 @@ describe("unified Home strip configuration", function()
     end)
 
     it("keeps a valid status as a strip source", function()
-        local Presets = require("modules/filebrowser/patches/home/home_presets")
+        local Presets = require("modules/library/home/presets")
         local page = Presets.defaultHomePage()
         page.modules.strip.default_source = { kind = "status", value = "complete" }
         page.modules.strip.controls.enabled = false
@@ -214,7 +214,7 @@ describe("unified Home strip configuration", function()
     end)
 
     it("keeps at least one valid tab visible", function()
-        local Presets = require("modules/filebrowser/patches/home/home_presets")
+        local Presets = require("modules/library/home/presets")
         local page = Presets.defaultHomePage()
         page.modules.strip.controls.order = { "missing", "favorites", "recent" }
         page.modules.strip.controls.show_buttons = {
@@ -228,7 +228,7 @@ describe("unified Home strip configuration", function()
     end)
 
     it("silently migrates legacy five-row layouts without revealing hidden widgets", function()
-        local Presets = require("modules/filebrowser/patches/home/home_presets")
+        local Presets = require("modules/library/home/presets")
         local page = {
             rows = {
                 max_rows = 5,
@@ -254,7 +254,7 @@ describe("unified Home strip configuration", function()
     end)
 
     it("preserves all selections from the first spacing-grid version", function()
-        local Presets = require("modules/filebrowser/patches/home/home_presets")
+        local Presets = require("modules/library/home/presets")
         local page = {
             rows = {
                 capacity_units = 10,
@@ -276,7 +276,7 @@ describe("unified Home strip configuration", function()
     end)
 
     it("clears a queued layout notice from prior versions", function()
-        local Presets = require("modules/filebrowser/patches/home/home_presets")
+        local Presets = require("modules/library/home/presets")
         local page = {
             rows = {
                 layout_schema_version = 2,

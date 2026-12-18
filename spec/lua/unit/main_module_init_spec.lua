@@ -8,7 +8,7 @@ describe("ZenOS module initialization", function()
         env._G = { __zen_ui_uimgr_guard = true }
         env.require = function(name)
             if name == "missing-provider" then error("provider module missing") end
-            if name == "common/plugin_root" then return ZenSpec.root end
+            if name == "common/core/plugin_root" then return ZenSpec.root end
             if name == "fontlist" then return false end
             return modules[name] or {}
         end
@@ -28,30 +28,30 @@ describe("ZenOS module initialization", function()
             { id = "reader", file = "reader-module" },
         }
         local modules = {
-            ["common/battery_stats"] = {
+            ["common/device/battery_stats"] = {
                 bluetoothChanged = function() battery_changes = battery_changes + 1 end,
                 wifiChanged = function() wifi_changes = wifi_changes + 1 end,
             },
             ["modules/settings/zen_updater"] = {
                 on_network_connected = function() update_rechecks = update_rechecks + 1 end,
             },
-            ["common/hid_keys"] = { rescanSoon = function() rescans = rescans + 1 end },
-            ["common/brand_migration"] = { detectStartup = function() return {} end },
-            ["modules/filebrowser/patches/incompatible_plugins_check"] = function() return false end,
-            ["common/zen_logger"] = { new = function() return {
+            ["common/device/hid_keys"] = { rescanSoon = function() rescans = rescans + 1 end },
+            ["common/core/brand_migration"] = { detectStartup = function() return {} end },
+            ["modules/library/integrations/incompatible_plugins_check"] = function() return false end,
+            ["common/core/zen_logger"] = { new = function() return {
                 info = noop, perf = noop, warn = function(...) warnings[#warnings + 1] = { ... } end,
             } end },
-            ["common/i18n"] = { install = noop },
-            ["common/status_bar_registry"] = { install = noop },
+            ["common/core/i18n"] = { install = noop },
+            ["common/ui/status_bar_registry"] = { install = noop },
             ["ui/widget/container/widgetcontainer"] = { extend = function(_self, spec) return spec end },
             ["config/manager"] = { load = function() return {} end },
             ["modules/registry"] = registry,
-            ["modules/filebrowser/patches/home/components/registry"] = {
+            ["modules/library/home/components/registry"] = {
                 install = function() assert.is_true(icons_initialized) end,
             },
-            ["common/icon_packs"] = { initialize = function() icons_initialized = true end },
+            ["common/ui/icons/icon_packs"] = { initialize = function() icons_initialized = true end },
             ["common/ui/glyph_icons"] = { install = noop },
-            ["common/utils"] = {
+            ["common/core/utils"] = {
                 overrideIcons = noop,
                 resolveIcon = function(dir, name)
                     assert.is_true(icons_initialized)
@@ -61,7 +61,7 @@ describe("ZenOS module initialization", function()
                     return "/icons/zen/selected/zen_ui_update.svg"
                 end,
             },
-            ["common/dispatch_action"] = { install = noop },
+            ["common/core/dispatch"] = { install = noop },
             ["broken-provider"] = { init = function() error("third-party startup failed") end },
             ["disabled-provider"] = { init = function() return false end },
             ["reader-module"] = { init = function(_logger, plugin)
@@ -99,13 +99,13 @@ describe("ZenOS module initialization", function()
             return setmetatable(module, { __index = function() return noop end })
         end
         local stubs = setmetatable({
-            ["common/brand_migration"] = {
+            ["common/core/brand_migration"] = {
                 detectStartup = function() return {} end,
                 deletePluginSettings = function() deleted = deleted + 1 end,
             },
             ["ui/widget/container/widgetcontainer"] = { extend = function(_self, spec) return spec end },
             ["config/manager"] = { load = function() return {} end },
-            ["modules/menu/bluetooth_adapters/kindle_hid"] = {
+            ["modules/interface/bluetooth/adapters/kindle_hid"] = {
                 teardown = function() torn_down = torn_down + 1; return true end,
             },
         }, { __index = function(_stubs, name)

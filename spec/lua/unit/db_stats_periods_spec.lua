@@ -62,7 +62,7 @@ expose("statistics period and streak equivalence", function()
         return streak
     end
 
-    local STUBBED = { "common/db_connection", "common/zen_logger", "pluginloader", "config/preset_store",
+    local STUBBED = { "common/data/db_connection", "common/core/zen_logger", "pluginloader", "config/preset_store",
         "luasettings", "datastorage", "readhistory", "docsettings" }
     local MD5 = { string.rep("a", 32), string.rep("b", 32), string.rep("c", 32) }
     local saved_modules
@@ -82,7 +82,7 @@ expose("statistics period and streak equivalence", function()
         ]], MD5[1], MD5[2], MD5[3]))
         saved_modules = {}
         for _i, name in ipairs(STUBBED) do saved_modules[name] = package.loaded[name] end
-        ZenSpec.replace("common/db_connection", {
+        ZenSpec.replace("common/data/db_connection", {
             getStatsDbPath = function() return ":memory:" end,
             open = function()
                 return {
@@ -93,14 +93,14 @@ expose("statistics period and streak equivalence", function()
                 }
             end,
         })
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function() return { warn = function() end, info = function() end } end,
         })
         ZenSpec.replace("pluginloader", { getPluginInstance = function() return { settings = stats_settings } end })
         ZenSpec.replace("config/preset_store", { getSettings = function() return { week_start_day = 2 } end })
         require("stats_db").dayStore()
-        ZenSpec.unload("common/db_stats")
-        StatsDB = require("common/db_stats")
+        ZenSpec.unload("common/data/db_stats")
+        StatsDB = require("common/data/db_stats")
     end)
 
     after_each(function()
@@ -108,7 +108,7 @@ expose("statistics period and streak equivalence", function()
         rawset(os, "time", original_time)
         rawset(os, "date", original_date)
         _G.G_reader_settings = original_settings
-        ZenSpec.unload("common/db_stats")
+        ZenSpec.unload("common/data/db_stats")
         -- Restore real modules so stubs don't leak into later specs.
         for _i, name in ipairs(STUBBED) do package.loaded[name] = saved_modules[name] end
     end)

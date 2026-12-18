@@ -28,11 +28,11 @@ local Screen         = Device.screen
 local _              = require("gettext")
 local ok_stw, ScrollTextWidget = pcall(require, "ui/widget/scrolltextwidget")
 
-local logger           = require("common/zen_logger").new("zen_screen")
+local logger           = require("common/core/zen_logger").new("zen_screen")
 local ok_iw, ImageWidget = pcall(require, "ui/widget/imagewidget")
 if not ok_iw then ImageWidget = nil end
 
-local _plugin_root = require("common/plugin_root") or ""
+local _plugin_root = require("common/core/plugin_root") or ""
 local TITLE_FONT_SIZE = 28
 local SUBTITLE_SIZES = { 22, 20, 18, 16 }
 local SUBTITLE_MAX_LINES = 3 -- at the largest size; longer messages step down to fit

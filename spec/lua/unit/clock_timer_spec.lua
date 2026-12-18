@@ -15,19 +15,19 @@ describe("clock timer", function()
                 unscheduled[#unscheduled + 1] = callback
             end,
         })
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function()
                 return { warn = function() end }
             end,
         })
         date_stub = stub(os, "date").returns({ sec = 42 })
-        ZenSpec.unload("common/clock_timer")
-        ClockTimer = require("common/clock_timer")
+        ZenSpec.unload("common/core/clock_timer")
+        ClockTimer = require("common/core/clock_timer")
     end)
 
     after_each(function()
         date_stub:revert()
-        ZenSpec.unload("common/clock_timer")
+        ZenSpec.unload("common/core/clock_timer")
     end)
 
     it("aligns its first callback to the next minute and never double-schedules", function()

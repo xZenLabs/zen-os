@@ -42,15 +42,15 @@ describe("reader settings", function()
             isKindle = function() return false end,
             hasSystemFonts = function() return false end,
         })
-        ZenSpec.replace("modules/menu/bluetooth/bluetooth", { isAvailable = function() return false end })
+        ZenSpec.replace("modules/interface/bluetooth/bluetooth", { isAvailable = function() return false end })
         ZenSpec.replace("ui/uimanager", {
             show = function(_, dialog) shown_dialog = dialog end,
             close = function() end,
             setDirty = function() end,
         })
         ZenSpec.replace("ui/event", {})
-        ZenSpec.replace("common/dispatch_action", {})
-        ZenSpec.replace("modules/settings/zen_settings_utils", {
+        ZenSpec.replace("common/core/dispatch", {})
+        ZenSpec.replace("modules/settings/utils", {
             make_enable_feature_item = function(feature, text, config, save_and_apply)
                 return {
                     text = text,
@@ -62,7 +62,7 @@ describe("reader settings", function()
                 }
             end,
         })
-        ZenSpec.replace("common/constants", { SEPARATOR_PRESETS = {} })
+        ZenSpec.replace("common/core/constants", { SEPARATOR_PRESETS = {} })
         ZenSpec.replace("config/preset_store", {
             loadStore = function() return reader_store end,
             saveStore = function(_, store)
@@ -70,14 +70,14 @@ describe("reader settings", function()
                 return true
             end,
         })
-        ZenSpec.replace("common/inline_icon_map", {
+        ZenSpec.replace("common/ui/icons/inline_icon_map", {
             settings_status = "status",
             settings_background = "background",
             title = "title",
             search = "search",
         })
-        ZenSpec.replace("common/plugin_root", ZenSpec.root)
-        ZenSpec.replace("common/utils", {
+        ZenSpec.replace("common/core/plugin_root", ZenSpec.root)
+        ZenSpec.replace("common/core/utils", {
             resolveLocalIcon = function(dir, name) return dir .. name .. ".svg" end,
         })
         ZenSpec.replace("common/ui/icon_menu_item", {
@@ -99,7 +99,7 @@ describe("reader settings", function()
         ZenSpec.replace("ui/widget/spinwidget", {
             new = function(_, spec) return spec end,
         })
-        ZenSpec.replace("modules/reader/patches/highlight_names", function(plugin)
+        ZenSpec.replace("modules/reader/highlights/names", function(plugin)
             highlight_names_plugin = plugin
         end)
         ZenSpec.unload("modules/settings/sections/reader_settings")
@@ -165,15 +165,15 @@ describe("reader settings", function()
 
     it("edits pinned page defaults without an open book", function()
         local saved_settings, saved_defaults = G_reader_settings, G_defaults
-        local pin_settings = package.loaded["modules/reader/pin_settings"]
+        local pin_settings = package.loaded["modules/reader/references/pin_settings"]
         finally(function()
             _G.G_reader_settings, _G.G_defaults = saved_settings, saved_defaults
-            package.loaded["modules/reader/pin_settings"] = pin_settings
+            package.loaded["modules/reader/references/pin_settings"] = pin_settings
         end)
         _G.G_reader_settings = ZenSpec.memorySettings{ copt_font_size = 24 }
         _G.G_defaults = ZenSpec.memorySettings{ DCREREADER_CONFIG_DEFAULT_FONT_SIZE = 22 }
         ZenSpec.replace("apps/reader/readerui", {})
-        ZenSpec.unload("modules/reader/pin_settings")
+        ZenSpec.unload("modules/reader/references/pin_settings")
         local config = { features = {}, reader_pins = {
             use_book_font = true, relative_font_size = 0, justify = true, side = "right",
         } }
@@ -902,7 +902,7 @@ describe("reader settings", function()
     end)
 
     it("shows footer presets as radio choices with the save action last", function()
-        local preset_module = "modules/reader/patches/reader_footer_presets"
+        local preset_module = "common/reader/footer_presets"
         local saved_presets, saved_util = package.loaded[preset_module], package.loaded["util"]
         finally(function()
             package.loaded[preset_module] = saved_presets
@@ -1041,7 +1041,7 @@ describe("reader settings", function()
     it("toggles expandable reader features from their parent rows", function()
         local bottom_visible = true
         local bottom_toggles = 0
-        local dispatch = package.loaded["common/dispatch_action"]
+        local dispatch = package.loaded["common/core/dispatch"]
         local plugin
         dispatch.isBottomStatusBarEnabled = function(actual_plugin)
             assert.are.equal(plugin, actual_plugin)
@@ -1161,7 +1161,7 @@ describe("reader settings", function()
 
     it("places the shared tab arrange list in Page Browser settings", function()
         local received
-        ZenSpec.replace("modules/reader/page_browser_tabs", { show = function(config, plugin, ui)
+        ZenSpec.replace("modules/reader/page_browser/tabs", { show = function(config, plugin, ui)
             received = { config, plugin, ui }
         end })
         local config, plugin = { features = {} }, {}

@@ -1,9 +1,9 @@
 describe("Advanced settings", function()
     local original_icons, original_icon_item
     before_each(function()
-        original_icons = package.loaded["common/inline_icon_map"]
+        original_icons = package.loaded["common/ui/icons/inline_icon_map"]
         original_icon_item = package.loaded["common/ui/icon_menu_item"]
-        ZenSpec.unload("common/inline_icon_map")
+        ZenSpec.unload("common/ui/icons/inline_icon_map")
         ZenSpec.replace("common/ui/icon_menu_item", {
             decorate = function(item, glyph)
                 item.icon_glyph = glyph
@@ -15,14 +15,14 @@ describe("Advanced settings", function()
         ZenSpec.replace("ui/uimanager", {
             show = function() end,
         })
-        ZenSpec.replace("modules/settings/zen_settings_utils", {})
-        ZenSpec.replace("common/paths", {})
+        ZenSpec.replace("modules/settings/utils", {})
+        ZenSpec.replace("common/core/paths", {})
         ZenSpec.unload("modules/settings/sections/advanced_settings")
     end)
 
     after_each(function()
         ZenSpec.unload("modules/settings/sections/advanced_settings")
-        package.loaded["common/inline_icon_map"] = original_icons
+        package.loaded["common/ui/icons/inline_icon_map"] = original_icons
         package.loaded["common/ui/icon_menu_item"] = original_icon_item
     end)
 
@@ -206,9 +206,9 @@ describe("Advanced settings", function()
     end)
 
     it("undoes the Kindle Bluetooth HID setup and restarts, on supported Kindles only", function()
-        local original = package.loaded["modules/menu/bluetooth_adapters/kindle_hid"]
+        local original = package.loaded["modules/interface/bluetooth/adapters/kindle_hid"]
         local supported, undone, reboots, shown = false, false, 0, {}
-        ZenSpec.replace("modules/menu/bluetooth_adapters/kindle_hid", {
+        ZenSpec.replace("modules/interface/bluetooth/adapters/kindle_hid", {
             isSupported = function() return supported end,
             isApplied = function() return true end,
             teardown = function() return undone end,
@@ -242,6 +242,6 @@ describe("Advanced settings", function()
         shown[1].ok_callback()
         assert.are.equal(1, reboots)
         assert.are.equal(2, #shown)
-        package.loaded["modules/menu/bluetooth_adapters/kindle_hid"] = original
+        package.loaded["modules/interface/bluetooth/adapters/kindle_hid"] = original
     end)
 end)

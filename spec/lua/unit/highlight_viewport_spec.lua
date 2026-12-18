@@ -1,5 +1,5 @@
 local Blitbuffer = require("ffi/blitbuffer")
-local Viewport = require("modules/reader/highlight_viewport")
+local Viewport = require("modules/reader/selection/highlight_viewport")
 
 describe("highlight viewport", function()
     it("preserves page margins and footer over temporary scroll selections", function()

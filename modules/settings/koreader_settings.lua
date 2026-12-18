@@ -8,7 +8,7 @@ local views = setmetatable({}, { __mode = "k" })
 
 local function current(ctx)
     return ctx and not ctx.page._closed and not ctx.tool
-        and require("modules/menu/app_launcher/native_menu").isSettingsOwner(ctx.owner)
+        and require("modules/interface/app_launcher/native_menu").isSettingsOwner(ctx.owner)
 end
 
 function M.invoke(page, item, callback, ...)
@@ -23,7 +23,7 @@ function M.invoke(page, item, callback, ...)
     local ok, err = pcall(callback, ...)
     context = previous
     if not ok then error(err, 0) end
-    if not require("modules/menu/app_launcher/native_menu").isSettingsOwner(ctx.owner) then
+    if not require("modules/interface/app_launcher/native_menu").isSettingsOwner(ctx.owner) then
         page:closeMenu()
     end
     return ctx.handled and not ctx.tool
@@ -223,7 +223,7 @@ function M.install()
                 local function wrap(callback)
                     if type(callback) ~= "function" then return callback end
                     return function(...)
-                        if not require("modules/menu/app_launcher/native_menu").isSettingsOwner(ctx.owner) then
+                        if not require("modules/interface/app_launcher/native_menu").isSettingsOwner(ctx.owner) then
                             UIManager:close(widget)
                             return
                         end
@@ -330,7 +330,7 @@ function M.install()
         wrapper = function(...)
             wrappers[wrapper] = nil
             if not next(wrappers) then scheduled[action] = nil end
-            if not require("modules/menu/app_launcher/native_menu").isSettingsOwner(ctx.owner) then return end
+            if not require("modules/interface/app_launcher/native_menu").isSettingsOwner(ctx.owner) then return end
             if current(ctx) then return M.invoke(ctx.page, ctx.item, action, ...) end
             return action(...)
         end

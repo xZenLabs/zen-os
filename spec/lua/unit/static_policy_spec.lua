@@ -59,7 +59,7 @@ local EXPECTED = {
     "config/changelog.lua:6: [changelog] write a fix as `Fix: …`",
     "config/changelog.lua:8: [changelog] fixes go last: move this entry above the `Fix: …` lines",
     'modules/bad.lua:2: [gettext-import] bind gettext only as `local _ = require("gettext")`',
-    'modules/bad.lua:3: [logger] log through require("common/zen_logger").new(…), not KOReader\'s logger',
+    'modules/bad.lua:3: [logger] log through require("common/core/zen_logger").new(…), not KOReader\'s logger',
     "modules/bad.lua:4: [gettext-shadow] `_` is gettext: never a parameter (use `_i`, `_k`, …)",
     "modules/bad.lua:5: [gettext-shadow] `_` is gettext: never a loop variable (use `_i`, `_k`, …)",
     "modules/bad.lua:5: [no-print] no print() in runtime code: use the logger",

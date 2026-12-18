@@ -113,7 +113,7 @@ describe("filebrowser cover preloading", function()
         render_drops = {}
         db_closes = 0
         device = { screen_saver_mode = false }
-        original_memory_policy = package.loaded["common/memory_policy"]
+        original_memory_policy = package.loaded["common/data/memory_policy"]
         _G.__ZEN_UI_SUPPRESS_FILEMANAGER_COVERS = nil
         _G.__ZEN_UI_HIDDEN_HOME_BOOTSTRAP = nil
 
@@ -218,14 +218,14 @@ describe("filebrowser cover preloading", function()
                 }
             end,
         })
-        ZenSpec.replace("common/book_status", {
+        ZenSpec.replace("common/books/book_status", {
             getFileStatusData = function(path)
                 status_warmed[#status_warmed + 1] = path
                 preload_order[#preload_order + 1] = "status:" .. path
                 return {}
             end,
         })
-        ZenSpec.replace("common/cover_decode_cache", {
+        ZenSpec.replace("common/data/cover_decode_cache", {
             has = function(_self, path) return decoded[path] == true end,
             getFreshMetadata = function(_self, path) return book_infos[path] end,
             drop = function(_self, path) decode_drops[#decode_drops + 1] = path end,
@@ -241,7 +241,7 @@ describe("filebrowser cover preloading", function()
                 }
             end,
         })
-        ZenSpec.replace("common/cover_render_cache", {
+        ZenSpec.replace("common/data/cover_render_cache", {
             drop = function(_self, path) render_drops[#render_drops + 1] = path end,
             hasExact = function(_self, path, width, height)
                 return render_entries[render_key(path, width, height)] == true
@@ -306,7 +306,7 @@ describe("filebrowser cover preloading", function()
                 }
             end,
         })
-        ZenSpec.replace("common/memory_policy", {
+        ZenSpec.replace("common/data/memory_policy", {
             applyCoverBudgets = function()
                 return { pressure = memory_pressure }
             end,
@@ -319,7 +319,7 @@ describe("filebrowser cover preloading", function()
                 return { features = { browser_cover_mosaic_uniform = true } }
             end,
         })
-        ZenSpec.replace("common/folder_cover_files", {
+        ZenSpec.replace("common/books/folder_cover_files", {
             has = function(path, mode)
                 folder_cover_file_checks[#folder_cover_file_checks + 1] = {
                     path = path,
@@ -328,7 +328,7 @@ describe("filebrowser cover preloading", function()
                 return folder_explicit_covers[path] == true
             end,
         })
-        ZenSpec.replace("common/cover_utils", {
+        ZenSpec.replace("common/books/cover_utils", {
             getMode = function()
                 if folder_cover_mode == "normal" then return "normal", 1, false end
                 return folder_cover_mode, 4, true
@@ -381,7 +381,7 @@ describe("filebrowser cover preloading", function()
                     path = path, width = width, height = height,
                     cached_width = cached_width, cached_height = cached_height,
                 }
-                local RenderCache = require("common/cover_render_cache")
+                local RenderCache = require("common/data/cover_render_cache")
                 local key = "generated:" .. path
                 local cached = RenderCache:get(key, cached_width, cached_height)
                 if cached then return cached end
@@ -401,7 +401,7 @@ describe("filebrowser cover preloading", function()
                     path = path, width = width, height = height,
                     cached_width = cached_width, cached_height = cached_height,
                 }
-                local RenderCache = require("common/cover_render_cache")
+                local RenderCache = require("common/data/cover_render_cache")
                 local key = "generated:" .. path
                 local cached = RenderCache:getShared(key, cached_width, cached_height)
                 if cached then
@@ -423,7 +423,7 @@ describe("filebrowser cover preloading", function()
                     "generated:" .. path, cached_width, cached_height)] == true
             end,
         })
-        ZenSpec.replace("modules/filebrowser/folder_cover", {
+        ZenSpec.replace("modules/library/cover_art/folder_cover", {
             isSupported = function(entry, menu)
                 return entry and (entry._zen_files or entry.series_items
                     or entry.is_directory == true or entry.mode == "directory"
@@ -467,7 +467,7 @@ describe("filebrowser cover preloading", function()
             end,
         })
         local tick = 0
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             now = function()
                 tick = tick + 0.001
                 return tick
@@ -482,18 +482,18 @@ describe("filebrowser cover preloading", function()
             end,
         })
         ZenSpec.replace("dbg", { is_on = true })
-        ZenSpec.unload("modules/filebrowser/patches/cover_preload")
+        ZenSpec.unload("modules/library/covers/cover_preload")
     end)
 
     after_each(function()
-        package.loaded["common/memory_policy"] = original_memory_policy
+        package.loaded["common/data/memory_policy"] = original_memory_policy
         _G.__ZEN_UI_SUPPRESS_FILEMANAGER_COVERS = nil
         _G.__ZEN_UI_HIDDEN_HOME_BOOTSTRAP = nil
     end)
 
     it("idle-warms one deferred page file per tick without repainting", function()
         local FileChooser = require("ui/widget/filechooser")
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local update_calls = 0
         update_items = function() update_calls = update_calls + 1 end
         local parent = { invisible = true }
@@ -550,8 +550,8 @@ describe("filebrowser cover preloading", function()
     it("finishes the initial page warm after yielding between CPU bursts", function()
         local FileChooser = require("ui/widget/filechooser")
         local BookInfoManager = require("bookinfomanager")
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
-        local advance = require("common/zen_logger").now
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
+        local advance = require("common/core/zen_logger").now
         local original_get_book_info = BookInfoManager.getBookInfo
         BookInfoManager.getBookInfo = function(self, path)
             for _tick_index = 1, 80 do advance() end
@@ -586,7 +586,7 @@ describe("filebrowser cover preloading", function()
     it("idle-warms a virtual folder cover with the visible page books", function()
         local FileChooser = require("ui/widget/filechooser")
         folder_cover_mode = "gallery"
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local series = {
             text = "Saga",
             path = "/library/Saga",
@@ -627,7 +627,7 @@ describe("filebrowser cover preloading", function()
     it("uses final physical and virtual folder bounds during idle rendering", function()
         local FileChooser = require("ui/widget/filechooser")
         folder_preview_entries["/physical"] = { "/physical/book.epub" }
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             _zen_needs_full_listing = true,
             perpage = 2,
@@ -657,7 +657,7 @@ describe("filebrowser cover preloading", function()
 
     it("derives deferred cover dimensions before the first tile exists", function()
         local FileChooser = require("ui/widget/filechooser")
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             _zen_needs_full_listing = true,
             perpage = 1,
@@ -680,7 +680,7 @@ describe("filebrowser cover preloading", function()
 
     it("cancels an idle page warm without letting a stale tick continue", function()
         local FileChooser = require("ui/widget/filechooser")
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             _zen_needs_full_listing = true,
             perpage = 3,
@@ -716,7 +716,7 @@ describe("filebrowser cover preloading", function()
 
     it("stops an idle page warm when its resource guard changes", function()
         local FileChooser = require("ui/widget/filechooser")
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             _zen_needs_full_listing = true,
             perpage = 2,
@@ -752,7 +752,7 @@ describe("filebrowser cover preloading", function()
 
     it("caps a deferred page warm to twelve files", function()
         local FileChooser = require("ui/widget/filechooser")
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local items = {}
         for index = 1, 15 do
             items[index] = { is_file = true, path = "/" .. index .. ".epub" }
@@ -776,7 +776,7 @@ describe("filebrowser cover preloading", function()
     it("warms every stack folder's first member before extra members", function()
         local FileChooser = require("ui/widget/filechooser")
         folder_cover_mode = "stack"
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local items = {}
         local expected_first = {}
         for folder_index = 1, 7 do
@@ -831,7 +831,7 @@ describe("filebrowser cover preloading", function()
         }
         book_infos["/folder/first.epub"] = { cover_w = 120, cover_h = 80 }
         book_infos["/folder/second.epub"] = { cover_w = 120, cover_h = 80 }
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             _zen_needs_full_listing = true,
             perpage = 1,
@@ -854,7 +854,7 @@ describe("filebrowser cover preloading", function()
 
     it("warms only the next page and reports page and preload measurements", function()
         local CoverMenu = require("covermenu")
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/current-1.epub" },
@@ -909,7 +909,7 @@ describe("filebrowser cover preloading", function()
 
     it("does not preload the next page after a plain folder open or refresh", function()
         local CoverMenu = require("covermenu")
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/current.epub" },
@@ -945,7 +945,7 @@ describe("filebrowser cover preloading", function()
             items[#items + 1] = { is_file = true, path = path }
             expected_status[index] = path
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = items,
             page = 1, page_num = 2, perpage = 5,
@@ -997,7 +997,7 @@ describe("filebrowser cover preloading", function()
             "/folder/first.epub", "/folder/second.epub",
             "/folder/third.epub", "/folder/fourth.epub",
         }
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/current.epub" },
@@ -1023,7 +1023,7 @@ describe("filebrowser cover preloading", function()
         local CoverMenu = require("covermenu")
         folder_cover_mode = "gallery"
         folder_preview_entries["/folder"] = { "/folder/only.epub" }
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/current.epub" },
@@ -1057,7 +1057,7 @@ describe("filebrowser cover preloading", function()
             "/folder/first.epub", "/folder/second.epub",
             "/folder/third.epub", "/folder/fourth.epub",
         }
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/current-1.epub" },
@@ -1100,7 +1100,7 @@ describe("filebrowser cover preloading", function()
                 end,
             } }
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/current.epub" },
@@ -1129,7 +1129,7 @@ describe("filebrowser cover preloading", function()
             "/folder/first.epub", "/folder/second.epub",
             "/folder/third.epub", "/folder/fourth.epub",
         }
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/current.epub" },
@@ -1167,7 +1167,7 @@ describe("filebrowser cover preloading", function()
         }
         render_entries[render_key("generated:/placeholder.epub", 100, 150)] = true
         gallery_cached["/folder"] = true
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/current-1.epub" },
@@ -1200,7 +1200,7 @@ describe("filebrowser cover preloading", function()
 
     it("cancels stale adjacent status and cover queues on the next page update", function()
         local CoverMenu = require("covermenu")
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/current.epub" },
@@ -1240,7 +1240,7 @@ describe("filebrowser cover preloading", function()
         folder_preview_entries["/folder"] = {
             "/folder/first.epub", "/folder/second.epub",
         }
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/current-1.epub" },
@@ -1272,7 +1272,7 @@ describe("filebrowser cover preloading", function()
         for _i, path in ipairs(folder_preview_entries["/folder"]) do
             book_infos[path] = { has_cover = false, title = path, authors = "Author" }
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/current.epub" },
@@ -1309,7 +1309,7 @@ describe("filebrowser cover preloading", function()
             folder_preview_entries[path] = entries
             items[#items + 1] = { path = path, attr = { mode = "directory" } }
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = items,
             page = 1, page_num = 2, perpage = 7,
@@ -1333,7 +1333,7 @@ describe("filebrowser cover preloading", function()
     it("does not warm covers while available memory is low", function()
         local CoverMenu = require("covermenu")
         memory_pressure = "low"
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/current.epub" },
@@ -1360,8 +1360,8 @@ describe("filebrowser cover preloading", function()
 
     it("turns adjacent real and generated covers into final-render hits", function()
         local CoverMenu = require("covermenu")
-        local RenderCache = require("common/cover_render_cache")
-        local CoverUtils = require("common/cover_utils")
+        local RenderCache = require("common/data/cover_render_cache")
+        local CoverUtils = require("common/books/cover_utils")
         local BookInfoManager = require("bookinfomanager")
         local function set_zen_specs(active_menu)
             active_menu._zen_file_cover_specs = {
@@ -1376,7 +1376,7 @@ describe("filebrowser cover preloading", function()
             title = "Placeholder",
             authors = "Author",
         }
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/current-1.epub" },
@@ -1447,7 +1447,7 @@ describe("filebrowser cover preloading", function()
             -- A folder tile built later may overwrite CoverBrowser's shared specs.
             menu.cover_specs = { max_cover_w = 100, max_cover_h = 150 }
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/current.epub" },
@@ -1483,7 +1483,7 @@ describe("filebrowser cover preloading", function()
             }
         end
         book_infos["/landscape.epub"] = { cover_w = 120, cover_h = 80 }
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/current.epub" },
@@ -1507,8 +1507,8 @@ describe("filebrowser cover preloading", function()
 
     it("matches generated-cover cache dimensions in uniform and non-uniform layouts", function()
         local CoverMenu = require("covermenu")
-        local CoverUtils = require("common/cover_utils")
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        local CoverUtils = require("common/books/cover_utils")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local cases = {
             {
                 path = "/uniform-placeholder.epub",
@@ -1559,10 +1559,10 @@ describe("filebrowser cover preloading", function()
 
     it("reports cached decode and final-render outcomes independently", function()
         local CoverMenu = require("covermenu")
-        local RenderCache = require("common/cover_render_cache")
+        local RenderCache = require("common/data/cover_render_cache")
         decoded["/next.epub"] = true
         RenderCache:put("/next.epub", 100, 150, bitmap("/next.epub"))
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/current.epub" },
@@ -1591,7 +1591,7 @@ describe("filebrowser cover preloading", function()
             menu.page = menu.page + 1
             return CoverMenu.updateItems(menu)
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/current.epub" },
@@ -1625,7 +1625,7 @@ describe("filebrowser cover preloading", function()
             menu.page = menu.page + 1
             return CoverMenu.updateItems(menu)
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/current.epub" },
@@ -1685,7 +1685,7 @@ describe("filebrowser cover preloading", function()
             }
             menu:_zen_request_cover_hydration()
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {}, page = 1, page_num = 8, perpage = 1,
             display_mode_type = "mosaic", show_parent = {},
@@ -1747,7 +1747,7 @@ describe("filebrowser cover preloading", function()
             built[#built + 1] = menu.page
             UIManager:setDirty(menu.show_parent, "ui")
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {}, page = 1, page_num = 4, perpage = 1,
             display_mode_type = "mosaic", show_parent = {},
@@ -1797,7 +1797,7 @@ describe("filebrowser cover preloading", function()
                 return "ui", menu.dimen, true
             end)
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local parent = {}
         local menu = {
             item_table = {
@@ -1891,7 +1891,7 @@ describe("filebrowser cover preloading", function()
                     return stock_mode, menu.dimen, menu.show_parent.dithered
                 end)
             end
-            ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+            ZenSpec.applyFeature("modules/library/covers/cover_preload")
             local menu = {
                 item_table = {
                     { is_file = true, path = "/one.epub" },
@@ -1962,7 +1962,7 @@ describe("filebrowser cover preloading", function()
                 return "ui", menu.dimen, false
             end)
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = { { is_file = true, path = "/book.epub" } },
             page = 1, page_num = 1, perpage = 1,
@@ -2010,7 +2010,7 @@ describe("filebrowser cover preloading", function()
             end
             menu:_zen_request_cover_hydration()
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/one.epub" },
@@ -2067,7 +2067,7 @@ describe("filebrowser cover preloading", function()
             end
             menu:_zen_request_cover_hydration()
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/one.epub" },
@@ -2110,7 +2110,7 @@ describe("filebrowser cover preloading", function()
         update_items = function(menu)
             UIManager:setDirty(menu.show_parent, "ui")
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/one.epub" },
@@ -2164,7 +2164,7 @@ describe("filebrowser cover preloading", function()
             end
             menu:_zen_request_cover_hydration()
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = { { path = "/folder", attr = { mode = "directory" } } },
             page = 1, page_num = 1, perpage = 1, nb_cols = 2,
@@ -2200,7 +2200,7 @@ describe("filebrowser cover preloading", function()
             menu.items_update_action = function() end
             UIManager:setDirty(menu.show_parent, "ui")
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = { { is_file = true, path = "/missing.epub" } },
             page = 1, page_num = 1, perpage = 1,
@@ -2229,7 +2229,7 @@ describe("filebrowser cover preloading", function()
             }
             menu:_zen_request_cover_hydration()
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = { { is_file = true, path = "/bad.epub" } },
             page = 1, page_num = 1, perpage = 1,
@@ -2270,7 +2270,7 @@ describe("filebrowser cover preloading", function()
                 UIManager:setDirty(menu.show_parent, "ui")
             end
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = { { is_file = true, path = "/missing.epub" } },
             page = 1, page_num = 1, perpage = 1,
@@ -2327,7 +2327,7 @@ describe("filebrowser cover preloading", function()
                 UIManager:setDirty(menu.show_parent, "ui")
             end
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = { { is_file = true, path = "/book.epub" } },
             page = 1, page_num = 1, perpage = 1,
@@ -2392,7 +2392,7 @@ describe("filebrowser cover preloading", function()
             menu._zen_cover_hydration_items[1] = item
             menu:_zen_request_cover_hydration()
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/one.epub" },
@@ -2430,7 +2430,7 @@ describe("filebrowser cover preloading", function()
             }
             menu:_zen_request_cover_hydration()
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = { { is_file = true, path = "/book.epub" } },
             page = 1, page_num = 1, perpage = 1,
@@ -2467,7 +2467,7 @@ describe("filebrowser cover preloading", function()
             menu._zen_cover_hydration_items[#menu._zen_cover_hydration_items + 1] = item
             menu:_zen_request_cover_hydration()
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/one.epub" },
@@ -2523,7 +2523,7 @@ describe("filebrowser cover preloading", function()
             end
             menu:_zen_request_cover_hydration()
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = { { path = "/folder", attr = { mode = "directory" } } },
             page = 1, page_num = 1, perpage = 1, nb_cols = 2,
@@ -2570,7 +2570,7 @@ describe("filebrowser cover preloading", function()
             end
             menu:_zen_request_cover_hydration()
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = { { is_file = true, path = "/book.epub" } },
             page = 1, page_num = 1, perpage = 1, nb_cols = 2,
@@ -2611,7 +2611,7 @@ describe("filebrowser cover preloading", function()
                 menu:_zen_request_cover_hydration()
             end
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             _zen_hidden_home_startup = true,
             item_table = { { is_file = true, path = "/book.epub" } },
@@ -2682,7 +2682,7 @@ describe("filebrowser cover preloading", function()
                 menu:_zen_request_cover_hydration()
             end
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             _zen_hidden_home_startup = true,
             item_table = { { is_file = true, path = "/book.epub" } },
@@ -2739,7 +2739,7 @@ describe("filebrowser cover preloading", function()
                 menu:_zen_request_cover_hydration()
             end
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             _zen_hidden_home_startup = true,
             item_table = { { attr = { mode = "directory" }, path = "/folder" } },
@@ -2784,7 +2784,7 @@ describe("filebrowser cover preloading", function()
             menu._zen_cover_hydration_items[1] = item
             menu:_zen_request_cover_hydration()
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             _zen_hidden_home_startup = true,
             item_table = { { attr = { mode = "directory" }, path = "/folder" } },
@@ -2836,7 +2836,7 @@ describe("filebrowser cover preloading", function()
             menu._zen_cover_hydration_items[1] = item
             menu:_zen_request_cover_hydration()
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             _zen_hidden_home_startup = true,
             item_table = { { attr = { mode = "directory" }, path = "/folder" } },
@@ -2879,8 +2879,8 @@ describe("filebrowser cover preloading", function()
                 menu:_zen_request_cover_hydration()
             end
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
-        advance = require("common/zen_logger").now
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
+        advance = require("common/core/zen_logger").now
         local menu = {
             _zen_hidden_home_startup = true,
             item_table = { { attr = { mode = "directory" }, path = "/folder" } },
@@ -2926,7 +2926,7 @@ describe("filebrowser cover preloading", function()
             }
             menu:_zen_request_cover_hydration()
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             _zen_hidden_home_startup = true,
             item_table = { { attr = { mode = "directory" }, path = "/folder" } },
@@ -2978,7 +2978,7 @@ describe("filebrowser cover preloading", function()
                 menu:_zen_request_cover_hydration()
             end
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             _zen_hidden_home_startup = true,
             item_table = { { attr = { mode = "directory" }, path = "/folder" } },
@@ -3027,7 +3027,7 @@ describe("filebrowser cover preloading", function()
             }
             menu:_zen_request_cover_hydration()
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/current.epub" },
@@ -3066,7 +3066,7 @@ describe("filebrowser cover preloading", function()
             }
             menu:_zen_request_cover_hydration()
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = { { is_file = true, path = "/book.epub" } },
             page = 1, page_num = 1, perpage = 1,
@@ -3116,7 +3116,7 @@ describe("filebrowser cover preloading", function()
             }
             menu:_zen_request_cover_hydration()
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = { { is_file = true, path = "/book.epub" } },
             page = 1, page_num = 1, perpage = 1,
@@ -3183,7 +3183,7 @@ describe("filebrowser cover preloading", function()
                     menu:_zen_request_cover_hydration()
                 end
             end
-            ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+            ZenSpec.applyFeature("modules/library/covers/cover_preload")
             local menu = {
                 item_table = { { is_file = true, path = "/book.epub" } },
                 page = 1, page_num = 1, perpage = 1,
@@ -3227,7 +3227,7 @@ describe("filebrowser cover preloading", function()
                 UIManager:setDirty(menu.show_parent, "ui")
             end
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = { { is_file = true, path = "/pending.epub" } },
             page = 1, page_num = 1, perpage = 1,
@@ -3268,7 +3268,7 @@ describe("filebrowser cover preloading", function()
             end)
             menu.items_update_action = function() end
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = { { is_file = true, path = "/pending.epub" } },
             page = 1, page_num = 1, perpage = 1,
@@ -3304,7 +3304,7 @@ describe("filebrowser cover preloading", function()
 
     it("does not compete with extraction that starts during its delay", function()
         local CoverMenu = require("covermenu")
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = {
                 { is_file = true, path = "/current.epub" },
@@ -3344,7 +3344,7 @@ describe("filebrowser cover preloading", function()
             end
         end
         local CoverMenu = require("covermenu")
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = { { is_file = true, path = "/current.epub" } },
             page = 1,
@@ -3373,7 +3373,7 @@ describe("filebrowser cover preloading", function()
             end
         end
         local CoverMenu = require("covermenu")
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = { { is_file = true, path = "/current.epub" } },
             page = 1,
@@ -3408,7 +3408,7 @@ describe("filebrowser cover preloading", function()
         local saved_extracting = BookInfoManager.isExtractingInBackground
         BookInfoManager.isExtractingInBackground = function() return true end
         local CoverMenu = require("covermenu")
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = { { is_file = true, path = "/current.epub" } },
             page = 1, page_num = 1, perpage = 1,
@@ -3447,7 +3447,7 @@ describe("filebrowser cover preloading", function()
                 UIManager:setDirty(menu.show_parent, "ui")
             end
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = { { is_file = true, path = "/final.epub" } },
             page = 1,
@@ -3495,7 +3495,7 @@ describe("filebrowser cover preloading", function()
                 table.remove(menu.items_to_update, 1)
             end
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = { { is_file = true, path = path } },
             page = 1, page_num = 1, perpage = 1,
@@ -3529,7 +3529,7 @@ describe("filebrowser cover preloading", function()
             menu.items_update_action = function() polls = polls + 1 end
         end
         local CoverMenu = require("covermenu")
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = { { is_file = true, path = "/current.epub" } },
             page = 1,
@@ -3564,7 +3564,7 @@ describe("filebrowser cover preloading", function()
             menu.items_update_action = action
         end
         local CoverMenu = require("covermenu")
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = { { is_file = true, path = "/current.epub" } },
             page = 1,
@@ -3604,7 +3604,7 @@ describe("filebrowser cover preloading", function()
             menu.items_update_action = function() end
         end
         local CoverMenu = require("covermenu")
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = { { is_file = true, path = "/current.epub" } },
             page = 1,
@@ -3635,7 +3635,7 @@ describe("filebrowser cover preloading", function()
             end)
         end
         local CoverMenu = require("covermenu")
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = { { is_file = true, path = "/current.epub" } },
             page = 1,
@@ -3665,7 +3665,7 @@ describe("filebrowser cover preloading", function()
             UIManager:nextTick(function() repaints = repaints + 1 end)
         end
         local CoverMenu = require("covermenu")
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         local menu = {
             item_table = { { is_file = true, path = "/archive/book.epub" } },
             page = 1, page_num = 1, perpage = 9,
@@ -3692,7 +3692,7 @@ describe("filebrowser cover preloading", function()
             end)
         end
         local CoverMenu = require("covermenu")
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+        ZenSpec.applyFeature("modules/library/covers/cover_preload")
         assert.are.equal(1, BookInfoManager.subprocesses_collect_interval)
         local first = {
             item_table = {}, page = 1, page_num = 1, perpage = 1,
@@ -3725,8 +3725,8 @@ describe("filebrowser cover preloading", function()
         local invalidated
 
         before_each(function()
-            saved_sources = package.loaded["common/book_sources"]
-            ZenSpec.replace("common/book_sources", {
+            saved_sources = package.loaded["common/books/book_sources"]
+            ZenSpec.replace("common/books/book_sources", {
                 ownsWithoutFile = function(path) return path:match("^/cloud/") ~= nil end,
             })
             BookInfoManager = require("bookinfomanager")
@@ -3736,11 +3736,11 @@ describe("filebrowser cover preloading", function()
                 invalidated[#invalidated + 1] = path
             end
             G_reader_settings:saveSetting("collate", "title")
-            ZenSpec.applyFeature("modules/filebrowser/patches/cover_preload")
+            ZenSpec.applyFeature("modules/library/covers/cover_preload")
         end)
 
         after_each(function()
-            package.loaded["common/book_sources"] = saved_sources
+            package.loaded["common/books/book_sources"] = saved_sources
             G_reader_settings:delSetting("collate")
         end)
 

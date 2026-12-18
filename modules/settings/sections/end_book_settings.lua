@@ -21,8 +21,8 @@ local metrics = {
 }
 
 local function show_featured_buttons(plugin, config, save)
-    local Data = require("modules/reader/end_book_data")
-    local utils = require("common/utils")
+    local Data = require("modules/reader/end_book/data")
+    local utils = require("common/core/utils")
     local picker_icons
     config.navigation_icons = config.navigation_icons or {}
     local entries, selected = Data.featuredActions(config), {}
@@ -57,9 +57,9 @@ local function show_featured_buttons(plugin, config, save)
                 end,
                 keep_menu_open = true,
                 callback = function(touchmenu)
-                    picker_icons = picker_icons or utils.getIconPickerList(require("common/plugin_root"),
+                    picker_icons = picker_icons or utils.getIconPickerList(require("common/core/plugin_root"),
                         { zen_ui_light = true, zen_ui_update = true })
-                    require("common/ui/zen_icon_picker")(picker_icons,
+                    require("modules/settings/zen_icon_picker")(picker_icons,
                         config.navigation_icons[entry.id] or entry.icon, function(name)
                             config.navigation_icons[entry.id] = name
                             save()
@@ -149,8 +149,8 @@ local function widget_items(plugin, config, id, save)
         }
     end
     if id == "featured" or id == "strip" then
-        local Data = require("modules/reader/end_book_data")
-        local editable = require("common/utils").deepcopy(config)
+        local Data = require("modules/reader/end_book/data")
+        local editable = require("common/core/utils").deepcopy(config)
         editable.modules.featured = Data.featuredConfig(plugin)
         editable.modules.strip = Data.stripConfig(nil, nil, config)
         local function save_widget()
@@ -203,7 +203,7 @@ local function save_config(plugin, refresh)
         for _i, window in ipairs(UIManager._window_stack or {}) do
             local page = window.widget
             if page and page.name == "zen_end_book" then
-                require("modules/settings/zen_settings_apply").defer_until_settings_close("end_book", function()
+                require("modules/settings/apply").defer_until_settings_close("end_book", function()
                     if not page.closed then page:rebuild() end
                 end)
                 break
@@ -231,9 +231,9 @@ function M.showWidgets(plugin, refresh)
             checked_func = function() return config.rows.enabled[id] == true end,
             callback = function()
                 if not config.rows.enabled[id] then
-                    local Registry = require("modules/filebrowser/patches/home/components/registry")
-                    local Data = require("modules/reader/end_book_data")
-                    local modules = require("common/utils").deepcopy(config.modules)
+                    local Registry = require("modules/library/home/components/registry")
+                    local Data = require("modules/reader/end_book/data")
+                    local modules = require("common/core/utils").deepcopy(config.modules)
                     modules.strip = Data.stripConfig(nil, nil, config)
                     local used = Data.usedUnits(config.rows.enabled, modules)
                     local needed = Data.WIDGET_UNITS[id] or Registry.sizeUnits(Registry.get(id), modules[id])
@@ -279,7 +279,7 @@ function M.build(ctx)
         {
             text = _("Preview"), keep_menu_open = true,
             callback = function()
-                require("modules/reader/end_book").show(require("apps/reader/readerui").instance, ctx.plugin, true)
+                require("modules/reader/end_book/screen").show(require("apps/reader/readerui").instance, ctx.plugin, true)
             end,
         },
         {
@@ -289,7 +289,7 @@ function M.build(ctx)
                     text = _("Reset End of book settings to defaults?"),
                     ok_text = _("Reset"),
                     ok_callback = function()
-                        ctx.plugin.config.end_book = require("common/utils").deepcopy(require("config/defaults").end_book)
+                        ctx.plugin.config.end_book = require("common/core/utils").deepcopy(require("config/defaults").end_book)
                         save_config(ctx.plugin)
                         if touch_menu and touch_menu.updateItems then touch_menu:updateItems() end
                     end,
@@ -297,7 +297,7 @@ function M.build(ctx)
             end,
         },
     }
-    local action = require("modules/menu/app_launcher/native_menu").settingsItems("active", "document_end_action")[1]
+    local action = require("modules/interface/app_launcher/native_menu").settingsItems("active", "document_end_action")[1]
     if action then table.insert(items, 1, action) end
     return items
 end

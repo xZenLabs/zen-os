@@ -5,7 +5,7 @@ describe("library background cleanup", function()
         original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
         ZenSpec.replace("device", { screen = {} })
         ZenSpec.replace("ffi/blitbuffer", { COLOR_WHITE = "white" })
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function()
                 return { warn = function() end }
             end,

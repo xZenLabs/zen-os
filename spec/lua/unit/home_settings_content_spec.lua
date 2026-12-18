@@ -119,7 +119,7 @@ describe("Home widget content settings", function()
                 return { { name = "My preset" } }
             end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/home/home_presets", {
+        ZenSpec.replace("modules/library/home/presets", {
             DEFAULT_PRESET_NAME = "Zen Default",
             CUSTOM_PRESET_NAME = "Custom preset",
             getBuiltinPresets = function()
@@ -154,10 +154,10 @@ describe("Home widget content settings", function()
                 }
             end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/home/home_quotes", {
+        ZenSpec.replace("modules/library/home/quotes", {
             listFiles = function() return quote_files end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/home/components/registry", {
+        ZenSpec.replace("modules/library/home/components/registry", {
             CAPACITY_UNITS = 10,
             normalizeRows = function(rows) return rows end,
             list = function()
@@ -170,25 +170,25 @@ describe("Home widget content settings", function()
             totalUnits = function() return 4 end,
             sizeUnits = function() return 2 end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/home/widgets/strip_common", {
+        ZenSpec.replace("modules/library/home/widgets/strip_common", {
             max_books_for_width = function(_width, two_rows)
                 return responsive_strip_per_row * (two_rows and 2 or 1)
             end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+        ZenSpec.replace("common/ui/fonts/library_font", {
             getFontName = function() return "default" end,
         })
-        ZenSpec.replace("common/reading_goals", {
+        ZenSpec.replace("common/books/reading_goals", {
             normalize = function(goals) return goals end,
             settingsItems = function() return {} end,
         })
-        ZenSpec.replace("common/inline_icon_map", setmetatable({}, {
+        ZenSpec.replace("common/ui/icons/inline_icon_map", setmetatable({}, {
             __index = function(_self, key) return key end,
         }))
         ZenSpec.replace("common/ui/icon_menu_item", {
             decorate = function(item) return item end,
         })
-        ZenSpec.replace("common/nav_button_model", {
+        ZenSpec.replace("common/ui/nav_button_model", {
             builtins = function()
                 return {
                     { id = "recent", label = "Recent", source = true },
@@ -200,7 +200,7 @@ describe("Home widget content settings", function()
                 }
             end,
             find = function(controls, id)
-                for _i, entry in ipairs(require("common/nav_button_model").builtins()) do
+                for _i, entry in ipairs(require("common/ui/nav_button_model").builtins()) do
                     if entry.id == id then return entry end
                 end
                 for _i, entry in ipairs(controls.custom_buttons or {}) do
@@ -208,7 +208,7 @@ describe("Home widget content settings", function()
                 end
             end,
             firstVisibleSource = function(controls)
-                local model = require("common/nav_button_model")
+                local model = require("common/ui/nav_button_model")
                 for _i, id in ipairs(controls.order or {}) do
                     if controls.show_buttons[id] == true then
                         local entry = model.find(controls, id)
@@ -234,19 +234,19 @@ describe("Home widget content settings", function()
                 return status == "complete" and "Finished" or "Unread"
             end,
         })
-        ZenSpec.replace("common/library_destination", {
+        ZenSpec.replace("common/ui/library_destination", {
             chooseFolder = function(callback) choose_folder = callback end,
             chooseTag = function(callback) choose_tag = callback end,
         })
-        ZenSpec.replace("common/dispatcher_menu", {})
-        ZenSpec.replace("modules/menu/app_launcher/native_menu", {})
-        ZenSpec.replace("modules/menu/app_launcher/plugin_scan", {
+        ZenSpec.replace("common/core/dispatcher_menu", {})
+        ZenSpec.replace("modules/interface/app_launcher/native_menu", {})
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {
             exists = function() return false end,
             installed = function()
                 return kindle_available and { kindle = true } or {}
             end,
         })
-        ZenSpec.replace("common/tbr_index", {
+        ZenSpec.replace("common/books/tbr_index", {
             showOrder = function(options)
                 tbr_order_calls = tbr_order_calls + 1
                 tbr_order_options = options
@@ -261,7 +261,7 @@ describe("Home widget content settings", function()
         ZenSpec.replace("common/ui/zen_menu_picker", function(opts)
             picker_options = opts
         end)
-        ZenSpec.replace("modules/settings/zen_settings_page", {
+        ZenSpec.replace("modules/settings/page", {
             rememberStandaloneArrangeRoute = function(path, opener, arrange_path)
                 remembered_routes[#remembered_routes + 1] = {
                     path = path,
@@ -915,7 +915,7 @@ describe("Home widget content settings", function()
         local settings = require("modules/settings/sections/library_settings/home_settings")
         local previous_page = home_page
         previous_page.rows.enabled.strip = false
-        home_page = require("common/utils").deepcopy(previous_page)
+        home_page = require("common/core/utils").deepcopy(previous_page)
         home_page.rows.enabled.strip = true
         local saved
         require("config/preset_store").saveSettings = function(_kind, value) saved = value end
@@ -934,7 +934,7 @@ describe("Home widget content settings", function()
     end)
 
     it("adds end-of-book recommendations alongside existing tabs and restores deleted recommendations", function()
-        local editable = require("common/utils").deepcopy(home_page)
+        local editable = require("common/core/utils").deepcopy(home_page)
         editable.modules.strip.controls.order = {}
         editable.modules.strip.controls.custom_buttons = {}
         local defaults = { custom_buttons = {
@@ -1089,7 +1089,7 @@ describe("Home widget content settings", function()
 
     it("shares visual widget settings with the end page without saving Home settings", function()
         ZenSpec.replace("ui/widget/spinwidget", { new = function(_self, opts) return opts end })
-        local config = require("common/utils").deepcopy(home_page)
+        local config = require("common/core/utils").deepcopy(home_page)
         config.modules.featured.show_status_bar = false
         config.modules.strip.controls.enabled = true
         local saves = 0
@@ -1097,7 +1097,7 @@ describe("Home widget content settings", function()
         local Settings = require("modules/settings/sections/library_settings/home_settings")
         local ctx = {
             config = {}, widget_config = config, widget_id = "featured",
-            featured_text_style_defaults = require("modules/reader/end_book_data").FEATURED_TEXT_STYLES,
+            featured_text_style_defaults = require("modules/reader/end_book/data").FEATURED_TEXT_STYLES,
             save_widget_config = function() saves = saves + 1 end,
         }
         local items = Settings.build(ctx)

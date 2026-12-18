@@ -23,7 +23,7 @@ describe("reader footer patches", function()
     after_each(function()
         _G.__ZEN_UI_PLUGIN = nil
         if saved_modules then
-            ZenSpec.unload("modules/reader/patches/reader_footer")
+            ZenSpec.unload("modules/reader/footer/layout")
             for name, module in pairs(saved_modules) do
                 package.loaded[name] = module or nil
             end
@@ -42,7 +42,7 @@ describe("reader footer patches", function()
         _G.__ZEN_UI_PLUGIN = {
             config = { reader_footer = { chapter_time_format = "full" } },
         }
-        apply_patch("modules/reader/patches/reader_footer_time_format")
+        apply_patch("modules/reader/footer/time_format")
 
         local footer = {
             pageno = 10,
@@ -88,7 +88,7 @@ describe("reader footer patches", function()
         _G.__ZEN_UI_PLUGIN = {
             config = { reader_footer = { chapter_time_format = "compact" } },
         }
-        apply_patch("modules/reader/patches/reader_footer_time_format")
+        apply_patch("modules/reader/footer/time_format")
 
         local footer = {
             pageno = 10,
@@ -132,7 +132,7 @@ describe("reader footer patches", function()
         _G.__ZEN_UI_PLUGIN = {
             config = { reader_footer = { chapter_time_format = "koreader", book_time_format = "full" } },
         }
-        apply_patch("modules/reader/patches/reader_footer_time_format")
+        apply_patch("modules/reader/footer/time_format")
 
         local footer = {
             pageno = 10,
@@ -177,7 +177,7 @@ describe("reader footer patches", function()
         _G.__ZEN_UI_PLUGIN = {
             config = { reader_footer = { chapter_time_format = "koreader" } },
         }
-        apply_patch("modules/reader/patches/reader_footer_time_format")
+        apply_patch("modules/reader/footer/time_format")
 
         assert.are.equal("01:05", ReaderFooter.textGeneratorMap.chapter_time_to_read({}))
         local text, merge = ReaderFooter.textGeneratorMap.dynamic_filler({})
@@ -207,7 +207,7 @@ describe("reader footer patches", function()
             _G.__ZEN_UI_PLUGIN = {
                 config = { reader_footer = { chapter_time_format = format } },
             }
-            apply_patch("modules/reader/patches/reader_footer_time_format")
+            apply_patch("modules/reader/footer/time_format")
 
             local text, merge = ReaderFooter.textGeneratorMap.dynamic_filler(footer)
             assert.are.equal("          ", text)
@@ -228,7 +228,7 @@ describe("reader footer patches", function()
         _G.__ZEN_UI_PLUGIN = {
             config = { reader_footer = { chapter_time_format = "full" } },
         }
-        apply_patch("modules/reader/patches/reader_footer_time_format")
+        apply_patch("modules/reader/footer/time_format")
 
         local text, merge, is_filler = ReaderFooter.textGeneratorMap.dynamic_filler({})
         assert.is_nil(text)
@@ -244,7 +244,7 @@ describe("reader footer patches", function()
         }
         ZenSpec.replace("apps/reader/modules/readerfooter", ReaderFooter)
         _G.__ZEN_UI_PLUGIN = { config = { reader_footer = { hide_in_cbz = true } } }
-        apply_patch("modules/reader/patches/reader_footer_cbz_hide")
+        apply_patch("modules/reader/footer/cbz_hide")
 
         local refresh_args
         local footer = {
@@ -281,7 +281,7 @@ describe("reader footer patches", function()
         _G.__ZEN_UI_PLUGIN = {
             config = { reader_footer = { status_bar_enabled = false } },
         }
-        apply_patch("modules/reader/patches/reader_footer_cbz_hide")
+        apply_patch("modules/reader/footer/cbz_hide")
 
         local refresh_args
         local footer = {
@@ -309,7 +309,7 @@ describe("reader footer patches", function()
         ZenSpec.replace("apps/reader/modules/readerfooter", ReaderFooter)
         _G.__ZEN_UI_PLUGIN = { config = { reader_footer = {} } }
         G_reader_settings:saveSetting("footer", { time = false, battery = true })
-        apply_patch("modules/reader/patches/reader_footer_cbz_hide")
+        apply_patch("modules/reader/footer/cbz_hide")
 
         local customized = {
             time = true,
@@ -336,7 +336,7 @@ describe("reader footer patches", function()
         }
         ZenSpec.replace("apps/reader/modules/readerfooter", ReaderFooter)
         _G.__ZEN_UI_PLUGIN = { config = { reader_footer = { hide_in_cbz = false } } }
-        apply_patch("modules/reader/patches/reader_footer_cbz_hide")
+        apply_patch("modules/reader/footer/cbz_hide")
 
         local footer = {
             ui = { document = { file = "/books/Novel.epub" } },
@@ -381,7 +381,7 @@ describe("reader footer patches", function()
         end
         ZenSpec.replace("ui/uimanager", { scheduleIn = function() end })
         _G.__ZEN_UI_PLUGIN = { config = { features = {} } }
-        apply_patch("modules/reader/patches/reader_footer")
+        apply_patch("modules/reader/footer/layout")
         local footer = setmetatable({
             settings = { progress_margin_width = 10 },
             view = { footer_visible = true },
@@ -414,7 +414,7 @@ describe("reader footer patches", function()
         saved_modules = {}
         for _i, name in ipairs({
             "apps/reader/modules/readerfooter", "apps/reader/readerui",
-            "common/reader_status_bar", "device", "ffi/blitbuffer", "ui/bidi",
+            "common/reader/status_bar", "device", "ffi/blitbuffer", "ui/bidi",
             "ui/geometry", "ui/uimanager", "ui/widget/container/leftcontainer", "ui/widget/textwidget",
         }) do
             saved_modules[name] = package.loaded[name] or false
@@ -455,9 +455,9 @@ describe("reader footer patches", function()
         ZenSpec.replace("ui/uimanager", { scheduleIn = function() end })
         ZenSpec.replace("ui/widget/container/leftcontainer", {})
         ZenSpec.replace("ui/widget/textwidget", {})
-        ZenSpec.unload("common/reader_status_bar")
+        ZenSpec.unload("common/reader/status_bar")
         _G.__ZEN_UI_PLUGIN = { config = { features = {} } }
-        apply_patch("modules/reader/patches/reader_footer")
+        apply_patch("modules/reader/footer/layout")
 
         local document = { configurable = { h_page_margins = { 30, 50 } } }
         local footer = setmetatable({
@@ -543,7 +543,7 @@ describe("reader footer patches", function()
     it("paints the footer progress bar as a rounded outline and fill", function()
         saved_modules = {}
         for _i, name in ipairs({
-            "apps/reader/modules/readerfooter", "apps/reader/readerui", "common/reader_status_bar",
+            "apps/reader/modules/readerfooter", "apps/reader/readerui", "common/reader/status_bar",
             "device", "ui/bidi", "ui/uimanager", "ui/widget/container/leftcontainer", "ui/widget/textwidget",
         }) do
             saved_modules[name] = package.loaded[name] or false
@@ -563,14 +563,14 @@ describe("reader footer patches", function()
         }
         ZenSpec.replace("apps/reader/modules/readerfooter", ReaderFooter)
         ZenSpec.replace("apps/reader/readerui", {})
-        ZenSpec.replace("common/reader_status_bar", { isMarginAlignmentEnabled = function() return false end })
+        ZenSpec.replace("common/reader/status_bar", { isMarginAlignmentEnabled = function() return false end })
         ZenSpec.replace("device", { screen = { scaleBySize = function(_self, value) return value end } })
         ZenSpec.replace("ui/bidi", { mirroredUILayout = function() return false end })
         ZenSpec.replace("ui/uimanager", { scheduleIn = function() end })
         ZenSpec.replace("ui/widget/container/leftcontainer", {})
         ZenSpec.replace("ui/widget/textwidget", {})
         _G.__ZEN_UI_PLUGIN = { config = { features = {} } }
-        apply_patch("modules/reader/patches/reader_footer")
+        apply_patch("modules/reader/footer/layout")
 
         local BB = require("ffi/blitbuffer")
         local bar = {
@@ -665,11 +665,11 @@ describe("reader footer patches", function()
             saved_modules[name] = package.loaded[name] or false
             ZenSpec.replace(name, module)
         end
-        local preset_module = "modules/reader/patches/reader_footer_presets"
+        local preset_module = "common/reader/footer_presets"
         saved_modules[preset_module] = package.loaded[preset_module] or false
         ZenSpec.unload(preset_module)
         ZenSpec.replace("gettext", function(text) return text end)
-        apply_patch("modules/reader/patches/reader_footer")
+        apply_patch("modules/reader/footer/layout")
         return ReaderFooter
     end
 
@@ -708,7 +708,7 @@ describe("reader footer patches", function()
         local ReaderFooter = load_native_footer()
         for name, module in pairs({
             ["apps/filemanager/filemanagerbookinfo"] = {},
-            ["common/reader_status_bar"] = false,
+            ["common/reader/status_bar"] = false,
         }) do
             saved_modules[name] = package.loaded[name] or false
             ZenSpec.replace(name, module or nil)
@@ -721,7 +721,7 @@ describe("reader footer patches", function()
         finally(function() _G.G_reader_settings = old_settings end)
         package.loaded["device"].isTouchDevice = function() return true end
         package.loaded["ui/uimanager"].scheduleIn = function() error("unexpected refresh timer") end
-        local StatusBar = require("common/reader_status_bar")
+        local StatusBar = require("common/reader/status_bar")
         local footer = StatusBar.getFooterForSettings()
         assert.are.equal(21, footer.settings.text_font_size)
         assert.is_true(footer.settings.pinned_pages)
@@ -776,7 +776,7 @@ describe("reader footer patches", function()
         ReaderFooter.textGeneratorMap.page_progress = function() return "461/608" end
         ReaderFooter.textGeneratorMap.percentage = function() return "76%" end
         local footer = setmetatable({
-            settings = require("modules/reader/patches/reader_footer_presets")[5].footer,
+            settings = require("common/reader/footer_presets")[5].footer,
             horizontal_margin = 0,
             _saved_screen_width = 1264,
         }, { __index = ReaderFooter })
@@ -816,7 +816,7 @@ describe("reader footer patches", function()
         ReaderFooter.textGeneratorMap.percentage = function() return "76%" end
         for _i, preset in ipairs({ 2, 5 }) do
             local footer = setmetatable({
-                settings = require("modules/reader/patches/reader_footer_presets")[preset].footer,
+                settings = require("common/reader/footer_presets")[preset].footer,
                 horizontal_margin = 0,
                 _saved_screen_width = 1264,
             }, { __index = ReaderFooter })
@@ -838,7 +838,7 @@ describe("reader footer patches", function()
     it("shows one working second filler across gettext catalogs and migrates its saved order", function()
         local ReaderFooter = load_native_footer()
         local footer = setmetatable({
-            settings = require("modules/reader/patches/reader_footer_presets")[5].footer,
+            settings = require("common/reader/footer_presets")[5].footer,
             ui = {},
             view = { footer_visible = true },
             custom_text = "ZenOS",
@@ -1025,7 +1025,7 @@ describe("reader footer patches", function()
             setDirty = function() dirty = true end,
         })
 
-        apply_patch("modules/reader/patches/reader_footer")
+        apply_patch("modules/reader/footer/layout")
         assert.is_nil(footer.settings.progress_bar)
         footer.settings.progress_bar = true
         footer:set_mode_index()

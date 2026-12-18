@@ -1,5 +1,5 @@
 require("ffi/loadlib")
-local TitleSort = require("common/title_sort")
+local TitleSort = require("common/books/title_sort")
 
 describe("title sort", function()
     local original_language

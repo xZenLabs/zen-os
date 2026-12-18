@@ -13,8 +13,8 @@ describe("Zen mode menu patch", function()
         "apps/reader/modules/readermenu",
         "apps/reader/modules/readerconfig",
         "apps/reader/readerui",
-        "common/shared_state",
-        "modules/menu/patches/zen_mode",
+        "common/core/shared_state",
+        "modules/interface/zen_mode",
     }
 
     local function menu_class()
@@ -68,14 +68,14 @@ describe("Zen mode menu patch", function()
         ZenSpec.replace("apps/reader/modules/readermenu", ReaderMenu)
         ZenSpec.replace("apps/reader/modules/readerconfig", ReaderConfig)
         ZenSpec.replace("apps/reader/readerui", {}) -- reader patches apply once ReaderUI is loaded
-        ZenSpec.replace("common/shared_state", {
+        ZenSpec.replace("common/core/shared_state", {
             register = function(_plugin, entries)
                 refresh_menus = entries.refreshZenModeMenus
             end,
         })
         _G.__ZEN_UI_PLUGIN = plugin
-        ZenSpec.unload("modules/menu/patches/zen_mode")
-        ZenSpec.applyFeature("modules/menu/patches/zen_mode")
+        ZenSpec.unload("modules/interface/zen_mode")
+        ZenSpec.applyFeature("modules/interface/zen_mode")
     end)
 
     after_each(function()

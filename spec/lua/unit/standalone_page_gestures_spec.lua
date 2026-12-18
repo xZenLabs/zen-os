@@ -6,10 +6,10 @@ describe("standalone page gestures", function()
 
     local module_names = {
         "apps/filemanager/filemanager",
-        "common/clock_timer",
+        "common/core/clock_timer",
         "common/ui/background",
-        "common/widget_resources",
-        "modules/filebrowser/patches/standalone_page",
+        "common/ui/widget_resources",
+        "modules/library/pages/standalone_page",
         "ui/geometry",
         "ui/uimanager",
         "ui/widget/menu",
@@ -29,9 +29,9 @@ describe("standalone page gestures", function()
         }
         FileManager = {}
         ZenSpec.replace("apps/filemanager/filemanager", FileManager)
-        ZenSpec.replace("common/clock_timer", { bind = function() end })
+        ZenSpec.replace("common/core/clock_timer", { bind = function() end })
         ZenSpec.replace("common/ui/background", {})
-        ZenSpec.replace("common/widget_resources", {
+        ZenSpec.replace("common/ui/widget_resources", {
             free = function(widget) if widget and widget.free then widget:free() end end,
             replaceChild = function(group, index, child) group[index] = child end,
         })
@@ -75,7 +75,7 @@ describe("standalone page gestures", function()
             return setmetatable(opts, { __index = self })
         end
         ZenSpec.replace("ui/widget/menu", Menu)
-        local StandalonePage = require("modules/filebrowser/patches/standalone_page")
+        local StandalonePage = require("modules/library/pages/standalone_page")
 
         for _i, name in ipairs({ "home", "authors", "authors_detail", "stats", "to_be_read" }) do
             local menu = StandalonePage.create_menu{ name = name }
@@ -95,7 +95,7 @@ describe("standalone page gestures", function()
         title_group.resetLayout = function() end
         FileManager.instance = {}
         local menu = { title_bar = { title_group = title_group } }
-        local StandalonePage = require("modules/filebrowser/patches/standalone_page")
+        local StandalonePage = require("modules/library/pages/standalone_page")
 
         StandalonePage.apply_status_row(menu, {
             label = "Kindle Library",
@@ -111,7 +111,7 @@ describe("standalone page gestures", function()
 
     it("repaints only changed standalone status items on minute ticks", function()
         local bound, repaints, freed, value = nil, {}, 0, "old"
-        package.loaded["common/clock_timer"].bind = function(_menu, callback)
+        package.loaded["common/core/clock_timer"].bind = function(_menu, callback)
             bound = callback
         end
         package.loaded["ui/geometry"].new = function(_self, region) return region end
@@ -126,7 +126,7 @@ describe("standalone page gestures", function()
                 free = function() freed = freed + 1 end,
             }
         end
-        require("modules/filebrowser/patches/standalone_page").apply_status_row(menu, {
+        require("modules/library/pages/standalone_page").apply_status_row(menu, {
             createStatusRow = build_row,
             statusRowRefreshRegions = function(previous, current)
                 return previous.value == current.value and {}
@@ -145,7 +145,7 @@ describe("standalone page gestures", function()
     end)
 
     it("gives every Gesture Manager family priority over page handlers", function()
-        local StandalonePage = require("modules/filebrowser/patches/standalone_page")
+        local StandalonePage = require("modules/library/pages/standalone_page")
         local page_calls = 0
         local gesture_calls = {}
         local menu = {
@@ -199,7 +199,7 @@ describe("standalone page gestures", function()
     end)
 
     it("gives the standalone navbar priority inside its screen band", function()
-        local StandalonePage = require("modules/filebrowser/patches/standalone_page")
+        local StandalonePage = require("modules/library/pages/standalone_page")
         local page_calls = 0
         local gesture_calls = {}
         local menu = {
@@ -233,7 +233,7 @@ describe("standalone page gestures", function()
     end)
 
     it("gives standalone pagination priority over Gesture Manager taps", function()
-        local StandalonePage = require("modules/filebrowser/patches/standalone_page")
+        local StandalonePage = require("modules/library/pages/standalone_page")
         local page_calls = 0
         local gesture_calls = {}
         local page_zone = zone("zen_pn_left_tap", "tap", {})
@@ -261,7 +261,7 @@ describe("standalone page gestures", function()
     end)
 
     it("keeps Home page swipes local without suppressing diagonals", function()
-        local StandalonePage = require("modules/filebrowser/patches/standalone_page")
+        local StandalonePage = require("modules/library/pages/standalone_page")
         local swipes = {}
         local menu = {
             _zen_block_fm_horizontal_swipe = true,
@@ -290,7 +290,7 @@ describe("standalone page gestures", function()
     end)
 
     it("forwards unhandled dispatcher actions to the File Manager", function()
-        local StandalonePage = require("modules/filebrowser/patches/standalone_page")
+        local StandalonePage = require("modules/library/pages/standalone_page")
         local calls = 0
         local menu = { handleEvent = function() return false end }
         FileManager.instance = {
@@ -308,7 +308,7 @@ describe("standalone page gestures", function()
     end)
 
     it("honors the touch-input filter for forwarded gestures", function()
-        local StandalonePage = require("modules/filebrowser/patches/standalone_page")
+        local StandalonePage = require("modules/library/pages/standalone_page")
         local gesture_calls = {}
         local menu = { handleEvent = function() return false end }
         FileManager.instance = {

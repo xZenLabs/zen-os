@@ -43,7 +43,7 @@ describe("About settings", function()
                 scheduled[#scheduled + 1] = { delay = delay, callback = callback }
             end,
         })
-        ZenSpec.replace("modules/settings/zen_settings_utils", {
+        ZenSpec.replace("modules/settings/utils", {
             get_plugin_version = function() return "1.0.0" end,
             get_koreader_version = function() return "2026.08" end,
             get_device_model_name = function() return "Test device" end,
@@ -60,20 +60,20 @@ describe("About settings", function()
             getLangMenuTable = function() return language_item end,
         })
         ZenSpec.replace("ui/elements/common_settings_menu_table", { time = time_item })
-        ZenSpec.replace("common/inline_icon_map", setmetatable({}, {
+        ZenSpec.replace("common/ui/icons/inline_icon_map", setmetatable({}, {
             __index = function(_self, key) return key end,
         }))
         ZenSpec.replace("common/ui/icon_menu_item", {
             decorate = function(item, icon) item.icon_glyph = icon; return item end,
         })
-        ZenSpec.replace("common/quickstart/quickstart_screen", {
+        ZenSpec.replace("modules/onboarding/screen", {
             new = function(_self, spec) return spec end,
         })
-        ZenSpec.replace("common/quickstart/quickstart_pages", {
+        ZenSpec.replace("modules/onboarding/pages", {
             build_install_pages = function() return { { title = "Setup" } } end,
             finish = function(plugin) finished[#finished + 1] = plugin end,
         })
-        ZenSpec.replace("common/quickstart/menu_tour", {
+        ZenSpec.replace("modules/onboarding/tours/menu_tour", {
             start = function() tour_starts = tour_starts + 1 end,
         })
         ZenSpec.replace("modules/settings/zen_support", {

@@ -63,18 +63,18 @@ describe("reader controls book info card", function()
 
     before_each(function()
         originals = {}
-        ZenSpec.unload("modules/menu/reader_controls/book_info_card")
+        ZenSpec.unload("modules/interface/reader_controls/book_info_card")
     end)
 
     after_each(function()
-        ZenSpec.unload("modules/menu/reader_controls/book_info_card")
+        ZenSpec.unload("modules/interface/reader_controls/book_info_card")
         for name, original in pairs(originals) do
             package.loaded[name] = original == false and nil or original
         end
     end)
 
     it("exposes renderer options", function()
-        local Page = require("modules/menu/reader_controls/book_info_card")
+        local Page = require("modules/interface/reader_controls/book_info_card")
         assert.are.same({ uniform = true }, Page.rendererOptions({
             features = { browser_cover_mosaic_uniform = true },
         }))
@@ -130,7 +130,7 @@ describe("reader controls book info card", function()
                 return widget_class("progress", created):new{ width = spec.width, height = 20 }
             end,
         })
-        replace("modules/reader/book_details", {
+        replace("modules/reader/book_details/book_details", {
             getSummary = function() end,
             getReadingTimes = function(ui, fields)
                 assert.are.equal(reader_ui, ui)
@@ -138,11 +138,11 @@ describe("reader controls book info card", function()
                 return 4800, 7380, 3660, 27
             end,
         })
-        replace("modules/filebrowser/patches/library_font", {
+        replace("common/ui/fonts/library_font", {
             getFace = function(size) return { size = size } end,
             scaleValue = function(size) return size end,
         })
-        replace("modules/filebrowser/patches/home/widgets/cover_common", {
+        replace("modules/library/cover_art/cover_common", {
             BORDER_SIZE = 2,
             make_cover_widget = function(_book, width, height, options)
                 cover_options = options
@@ -158,7 +158,7 @@ describe("reader controls book info card", function()
             features = { browser_cover_mosaic_uniform = false },
             mosaic_title_strip = { show_title = true, show_author = true },
         }
-        local Page = require("modules/menu/reader_controls/book_info_card")
+        local Page = require("modules/interface/reader_controls/book_info_card")
         local panel, refs = Page.build{
             width = 600,
             height = 400,
@@ -198,7 +198,7 @@ describe("reader controls book info card", function()
         assert.are.equal(1, #refs.layout_rows)
         assert.is_false(cover_options.uniform)
         local switcher_layout = require(
-            "modules/menu/app_launcher/book_switcher_page").layout{
+            "modules/interface/app_launcher/book_switcher_page").layout{
                 width = 600, height = 400, config = config,
             }
         assert.are.equal(switcher_layout.cover_max_w, cover_width)

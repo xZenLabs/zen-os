@@ -1,4 +1,4 @@
-local HistoryIndex = require("common/history_index")
+local HistoryIndex = require("modules/library/sorting/history_index")
 
 describe("history index", function()
     it("normalizes only unresolved paths when normalized history exists", function()

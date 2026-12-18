@@ -2,8 +2,8 @@
 expose("stats tabs source", function()
     require("ffi/loadlib")
     local SQ3 = require("lua-ljsqlite3/init")
-    local STUBBED = { "common/db_connection", "common/db_stats", "common/zen_logger", "datastorage",
-        "modules/filebrowser/patches/stats_tabs/books", "modules/filebrowser/patches/stats_tabs/source" }
+    local STUBBED = { "common/data/db_connection", "common/data/db_stats", "common/core/zen_logger", "datastorage",
+        "modules/library/stats/tabs/books", "modules/library/stats/tabs/source" }
     local db, saved, shift, meta
 
     before_each(function()
@@ -11,7 +11,7 @@ expose("stats tabs source", function()
         for _i, name in ipairs(STUBBED) do saved[name] = package.loaded[name] or false end
         db = SQ3.open(":memory:")
         db:exec(require("stats_db").SCHEMA)
-        ZenSpec.replace("common/db_connection", {
+        ZenSpec.replace("common/data/db_connection", {
             getStatsDbPath = function() return ":memory:" end,
             open = function()
                 return {
@@ -21,13 +21,13 @@ expose("stats tabs source", function()
                 }
             end,
         })
-        ZenSpec.replace("common/db_stats", { dayShift = function() return shift end })
-        ZenSpec.replace("common/zen_logger", { new = function() return { warn = function() end } end })
+        ZenSpec.replace("common/data/db_stats", { dayShift = function() return shift end })
+        ZenSpec.replace("common/core/zen_logger", { new = function() return { warn = function() end } end })
         ZenSpec.replace("datastorage", { getSettingsDir = function() return "/nowhere" end })
-        ZenSpec.replace("modules/filebrowser/patches/stats_tabs/books", {
+        ZenSpec.replace("modules/library/stats/tabs/books", {
             scan = function() return meta end, estimatePages = function() end, detectOmnibus = function() end,
         })
-        ZenSpec.unload("modules/filebrowser/patches/stats_tabs/source")
+        ZenSpec.unload("modules/library/stats/tabs/source")
     end)
 
     after_each(function()
@@ -49,7 +49,7 @@ expose("stats tabs source", function()
             db:exec(string.format("INSERT INTO page_stat_data VALUES (%d, %d, %d, %d, %d);", unpack(row)))
         end
 
-        local S = assert(require("modules/filebrowser/patches/stats_tabs/source").load({ omnibus = false }))
+        local S = assert(require("modules/library/stats/tabs/source").load({ omnibus = false }))
 
         assert.are.equal(1110, S.total_sec)
         assert.are.same({ sec = 210, books = { [1] = 210 } }, { sec = S.days["2026-11-02"].sec, books = S.days["2026-11-02"].books })
@@ -79,7 +79,7 @@ expose("stats tabs source", function()
             { title = "Part B", share = 0.5, ranges = { { 0.5, 1 } } },
         } } }
 
-        local S = assert(require("modules/filebrowser/patches/stats_tabs/source").load())
+        local S = assert(require("modules/library/stats/tabs/source").load())
 
         -- the statistics plugin's own day grouping (getReadBookByDay)
         local res = db:exec(string.format("SELECT strftime('%%Y-%%m-%%d', start_time - %d, 'unixepoch', 'localtime'), "

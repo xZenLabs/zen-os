@@ -10,34 +10,34 @@ describe("global schedule resume hook", function()
     local original_network_manager
     local kobo_network_installs
     local patched_modules = {
-        "modules/global/patches/night_mode_schedule",
-        "modules/global/patches/warmth_schedule",
-        "modules/global/patches/brightness_schedule",
-        "modules/global/patches/menu_top_swipe",
-        "modules/global/patches/opds",
-        "modules/global/patches/kindle_autosuspend_resume",
-        "modules/global/patches/kindle_battery_capacity",
-        "modules/global/patches/kindle_exit_message",
-        "modules/global/patches/kindle_network_profile_guard",
-        "modules/global/patches/kindle_wakeup_recovery",
-        "modules/global/patches/nonblocking_wifi",
-        "modules/global/patches/lockdown_mode",
-        "modules/global/patches/incognito_mode",
-        "modules/global/patches/menu_font",
-        "modules/global/patches/unified_title_style",
-        "modules/global/patches/button_feedback",
-        "modules/global/patches/rounded_scrollbars",
-        "modules/global/patches/responsive_keyboard",
+        "modules/system/schedules/night_mode_schedule",
+        "modules/system/schedules/warmth_schedule",
+        "modules/system/schedules/brightness_schedule",
+        "modules/system/menu_top_swipe",
+        "modules/system/opds",
+        "modules/system/kindle/autosuspend_resume",
+        "modules/system/kindle/battery_capacity",
+        "modules/system/kindle/exit_message",
+        "modules/system/kindle/network_profile_guard",
+        "modules/system/kindle/wakeup_recovery",
+        "modules/system/wifi/nonblocking_wifi",
+        "modules/system/lockdown_mode",
+        "modules/system/incognito_mode",
+        "modules/system/style/menu_font",
+        "modules/system/style/unified_title_style",
+        "modules/system/style/button_feedback",
+        "modules/system/style/rounded_scrollbars",
+        "modules/system/keyboard",
     }
 
     before_each(function()
         original_reader_settings = _G.G_reader_settings
-        original_kobo_bluetooth = package.loaded["modules/menu/bluetooth/kobo_bluetooth"]
-        original_kobo_network = package.loaded["modules/menu/network_adapters/kobo"]
+        original_kobo_bluetooth = package.loaded["modules/interface/bluetooth/kobo_bluetooth"]
+        original_kobo_network = package.loaded["modules/interface/network/adapters/kobo"]
         original_network_manager = package.loaded["ui/network/manager"]
         ZenSpec.replace("ui/network/manager", {})
         kobo_network_installs = 0
-        ZenSpec.replace("modules/menu/network_adapters/kobo", { install = function()
+        ZenSpec.replace("modules/interface/network/adapters/kobo", { install = function()
             kobo_network_installs = kobo_network_installs + 1
         end })
         _G.__ZEN_UI_NIGHT_SCHEDULE = { force_reschedule = function()
@@ -77,20 +77,20 @@ describe("global schedule resume hook", function()
         for _i, name in ipairs(patched_modules) do
             ZenSpec.replace(name, function() end)
         end
-        ZenSpec.replace("modules/global/patches/responsive_keyboard", function()
+        ZenSpec.replace("modules/system/keyboard", function()
             responsive_keyboard_applies = responsive_keyboard_applies + 1
         end)
-        ZenSpec.unload("modules/global/patches/kobo_bluetooth_fix")
-        ZenSpec.unload("modules/global/global")
-        global = require("modules/global/global")
+        ZenSpec.unload("modules/system/kobo_bluetooth_fix")
+        ZenSpec.unload("modules/system/system")
+        global = require("modules/system/system")
     end)
 
     after_each(function()
         for _i, name in ipairs(patched_modules) do
             ZenSpec.unload(name)
         end
-        ZenSpec.unload("modules/global/patches/kobo_bluetooth_fix")
-        ZenSpec.unload("modules/global/global")
+        ZenSpec.unload("modules/system/kobo_bluetooth_fix")
+        ZenSpec.unload("modules/system/system")
         ZenSpec.unload("ui/uimanager")
         ZenSpec.unload("device")
         _G.__ZEN_UI_NIGHT_SCHEDULE = nil
@@ -100,8 +100,8 @@ describe("global schedule resume hook", function()
         _G.brightness_reschedules = nil
         _G.warmth_reschedules = nil
         _G.G_reader_settings = original_reader_settings
-        package.loaded["modules/menu/bluetooth/kobo_bluetooth"] = original_kobo_bluetooth
-        package.loaded["modules/menu/network_adapters/kobo"] = original_kobo_network
+        package.loaded["modules/interface/bluetooth/kobo_bluetooth"] = original_kobo_bluetooth
+        package.loaded["modules/interface/network/adapters/kobo"] = original_kobo_network
         package.loaded["ui/network/manager"] = original_network_manager
     end)
 
@@ -118,7 +118,7 @@ describe("global schedule resume hook", function()
         assert.is_true(global.init(nil, plugin))
         assert.is_true(global.init(nil, plugin))
         assert.are.equal(1, kobo_network_installs)
-        assert.is_nil(package.loaded["modules/global/patches/kobo_bluetooth_fix"])
+        assert.is_nil(package.loaded["modules/system/kobo_bluetooth_fix"])
         assert.are.equal(exit, device.exit)
         assert.are.same({}, calls)
 
@@ -137,7 +137,7 @@ describe("global schedule resume hook", function()
         assert.is_true(global.init(nil, { config = { features = {} } }))
 
         assert.are.equal(0, kobo_network_installs)
-        assert.is_nil(package.loaded["modules/global/patches/kobo_bluetooth_fix"])
+        assert.is_nil(package.loaded["modules/system/kobo_bluetooth_fix"])
         assert.are.equal(exit, device.exit)
         assert.are.equal("finished", device:exit())
     end)
@@ -158,17 +158,17 @@ describe("global schedule resume hook", function()
             ui_manager._entered_poweroff_stage = true
             ui_manager:scheduleIn(0, function() ui_manager:quit(88) end)
         end
-        ZenSpec.replace("modules/menu/bluetooth/kobo_bluetooth", {
+        ZenSpec.replace("modules/interface/bluetooth/kobo_bluetooth", {
             needsRebootOnExit = function() return used_bluetooth end,
         })
         local plugin = { config = { features = {} } }
         assert.is_true(global.init(nil, plugin))
         assert.is_true(global.init(nil, plugin))
-        assert.is_function(package.loaded["modules/global/patches/kobo_bluetooth_fix"])
+        assert.is_function(package.loaded["modules/system/kobo_bluetooth_fix"])
         assert.are.equal(exit, device.exit)
 
         local patched_quit = ui_manager.quit
-        ZenSpec.applyFeature("modules/global/patches/kobo_bluetooth_fix")
+        ZenSpec.applyFeature("modules/system/kobo_bluetooth_fix")
         assert.are.equal(patched_quit, ui_manager.quit)
 
         assert.are.equal(0, ui_manager:quit(0, true))
@@ -188,7 +188,7 @@ describe("global schedule resume hook", function()
         device.exit = function() end
         ui_manager.quit = function(_self, code) return code end
         ui_manager.reboot_action = function() error("unexpected reboot") end
-        ZenSpec.replace("modules/menu/bluetooth/kobo_bluetooth", {
+        ZenSpec.replace("modules/interface/bluetooth/kobo_bluetooth", {
             needsRebootOnExit = function() return true end,
         })
         assert.is_true(global.init(nil, { config = { features = {} } }))
@@ -210,7 +210,7 @@ describe("global schedule resume hook", function()
         ui_manager.quit = quit
         assert.is_true(global.init(nil, { config = { features = {} } }))
 
-        assert.is_nil(package.loaded["modules/global/patches/kobo_bluetooth_fix"])
+        assert.is_nil(package.loaded["modules/system/kobo_bluetooth_fix"])
         assert.are.equal(quit, ui_manager.quit)
     end)
 
@@ -255,8 +255,8 @@ describe("global schedule resume hook", function()
         }, { __index = require("device/generic/powerd") })
         _G.__ZEN_UI_BRIGHTNESS_SCHEDULE = nil
         _G.__ZEN_UI_WARMTH_SCHEDULE = nil
-        ZenSpec.unload("modules/global/patches/brightness_schedule")
-        ZenSpec.unload("modules/global/patches/warmth_schedule")
+        ZenSpec.unload("modules/system/schedules/brightness_schedule")
+        ZenSpec.unload("modules/system/schedules/warmth_schedule")
         local plugin = { config = {
             features = {},
             brightness_schedule = { use_mode_values = true, day_value = 9 },
@@ -292,17 +292,17 @@ describe("global schedule resume hook", function()
     end)
 
     it("invalidates cached Wi-Fi state on network events and resume only", function()
-        local original_wifi_state = package.loaded["common/wifi_state"]
+        local original_wifi_state = package.loaded["common/device/wifi_state"]
         local invalidations = 0
-        ZenSpec.replace("common/wifi_state", { invalidate = function() invalidations = invalidations + 1 end })
-        ZenSpec.unload("modules/global/global")
-        global = require("modules/global/global")
+        ZenSpec.replace("common/device/wifi_state", { invalidate = function() invalidations = invalidations + 1 end })
+        ZenSpec.unload("modules/system/system")
+        global = require("modules/system/system")
         assert.is_true(global.init(nil, { config = { features = {} } }))
 
         for _i, handler in ipairs({ "onNetworkConnected", "onNetworkDisconnecting", "onResume", "onCharging" }) do
             ui_manager:broadcastEvent({ handler = handler })
         end
-        package.loaded["common/wifi_state"] = original_wifi_state
+        package.loaded["common/device/wifi_state"] = original_wifi_state
         assert.are.equal(3, invalidations)
     end)
 
@@ -347,7 +347,7 @@ describe("global schedule resume hook", function()
         _G.G_reader_settings = ZenSpec.memorySettings({
             plugins_disabled = { opds = true },
         })
-        ZenSpec.replace("modules/global/patches/opds", function()
+        ZenSpec.replace("modules/system/opds", function()
             opds_applies = opds_applies + 1
         end)
 

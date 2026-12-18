@@ -2,7 +2,7 @@ describe("standalone battery stats", function()
     it("opens the battery page", function()
         local names = {
             "modules/settings/battery_stats_menu", "modules/settings/battery_page",
-            "common/battery_stats", "datetime",
+            "common/device/battery_stats", "datetime",
         }
         local originals = {}
         for _i, name in ipairs(names) do originals[name] = package.loaded[name] end
@@ -25,10 +25,10 @@ describe("standalone battery stats", function()
     end)
 
     it("keeps the Battery menu items for the settings menu", function()
-        local names = { "modules/settings/battery_stats_menu", "common/battery_stats", "datetime" }
+        local names = { "modules/settings/battery_stats_menu", "common/device/battery_stats", "datetime" }
         local originals = {}
         for _i, name in ipairs(names) do originals[name] = package.loaded[name] end
-        ZenSpec.replace("common/battery_stats", {
+        ZenSpec.replace("common/device/battery_stats", {
             snapshot = function() return {
                 samples = 0, overall = 10, awake_time = 3600, asleep_time = 7200,
                 usage = { awake_time = 0, asleep_time = 0 },
@@ -52,13 +52,13 @@ describe("standalone battery stats", function()
 
     it("shows an archive failure and leaves the menu unchanged", function()
         local names = {
-            "modules/settings/battery_stats_menu", "common/battery_stats", "datetime",
+            "modules/settings/battery_stats_menu", "common/device/battery_stats", "datetime",
             "ui/uimanager", "ui/widget/confirmbox", "ui/widget/infomessage",
         }
         local originals = {}
         for _i, name in ipairs(names) do originals[name] = package.loaded[name] end
         local shown, updates = nil, 0
-        ZenSpec.replace("common/battery_stats", {
+        ZenSpec.replace("common/device/battery_stats", {
             snapshot = function() return { samples = 12 } end,
             reset = function() return false end,
         })

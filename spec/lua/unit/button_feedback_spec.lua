@@ -7,7 +7,7 @@ describe("rounded button feedback", function()
     local modules = {
         "ffi", "ffi/framebuffer_mxcfb",
         "device", "ui/uimanager", "ui/widget/button", "ui/widget/iconbutton", "ui/bidi",
-        "common/ui/button_feedback", "modules/global/patches/button_feedback", "common/zen_logger",
+        "common/ui/button_feedback", "modules/system/style/button_feedback", "common/core/zen_logger",
     }
 
     before_each(function()
@@ -34,14 +34,14 @@ describe("rounded button feedback", function()
         ZenSpec.replace("ui/widget/button", Button)
         ZenSpec.replace("ui/widget/iconbutton", IconButton)
         ZenSpec.replace("ui/bidi", { mirroredUILayout = function() return mirrored end })
-        ZenSpec.replace("common/zen_logger", { new = function()
+        ZenSpec.replace("common/core/zen_logger", { new = function()
             return {
                 dbg = function() error("feedback must only log fallback warnings") end,
                 warn = function(...) logs[#logs + 1] = { ... } end,
             }
         end })
         ZenSpec.unload("common/ui/button_feedback")
-        ZenSpec.unload("modules/global/patches/button_feedback")
+        ZenSpec.unload("modules/system/style/button_feedback")
         Feedback = require("common/ui/button_feedback")
     end)
 
@@ -167,7 +167,7 @@ describe("rounded button feedback", function()
                 tostring(screen.bb:getPixel(36, 36)))
             assert.are.equal(255, screen.bb:getPixel(31, 31):getColor8().a)
         end
-        ZenSpec.applyFeature("modules/global/patches/button_feedback")
+        ZenSpec.applyFeature("modules/system/style/button_feedback")
 
         screen:refreshFullImp(0, 0, 80, 80, false)
         Feedback.flash(region, 16)
@@ -228,7 +228,7 @@ describe("rounded button feedback", function()
             calls = calls + 1
             return "stock"
         end
-        ZenSpec.applyFeature("modules/global/patches/button_feedback")
+        ZenSpec.applyFeature("modules/system/style/button_feedback")
 
         calls = 0
         for _i, device in ipairs({ { false, false }, { true, false }, { false, true } }) do
@@ -259,7 +259,7 @@ describe("rounded button feedback", function()
             screen:refreshUI(pending.x, pending.y, pending.w, pending.h, true)
             pending = nil
         end
-        ZenSpec.applyFeature("modules/global/patches/button_feedback")
+        ZenSpec.applyFeature("modules/system/style/button_feedback")
 
         for _i, sunxi in ipairs({ false, true }) do
             package.loaded.device.isSunxi = function() return sunxi end
@@ -292,7 +292,7 @@ describe("rounded button feedback", function()
             calls = calls + 1
             return "stock"
         end
-        ZenSpec.applyFeature("modules/global/patches/button_feedback")
+        ZenSpec.applyFeature("modules/system/style/button_feedback")
 
         -- Non-feedback UI refreshes keep the stock (AUTO) waveform on color screens.
         assert.are.equal("stock", screen:refreshUI(10, 20, 30, 40, true))
@@ -326,9 +326,9 @@ describe("rounded button feedback", function()
     it("restores icon pixels before callbacks, including close buttons, RTL, and focused icons", function()
         screen.bb = Blitbuffer.new(80, 60, Blitbuffer.TYPE_BB8)
         screen.bb:fill(Blitbuffer.Color8(32))
-        ZenSpec.applyFeature("modules/global/patches/button_feedback")
+        ZenSpec.applyFeature("modules/system/style/button_feedback")
         local patched_tap = IconButton.onTapIconButton
-        ZenSpec.applyFeature("modules/global/patches/button_feedback")
+        ZenSpec.applyFeature("modules/system/style/button_feedback")
         assert.are.equal(patched_tap, IconButton.onTapIconButton)
         for _i, rtl in ipairs({ false, true }) do
             mirrored = rtl
@@ -360,7 +360,7 @@ describe("rounded button feedback", function()
 
     it("refreshes the area of a parent its icon callback closed", function()
         screen.bb = Blitbuffer.new(80, 60, Blitbuffer.TYPE_BB8)
-        ZenSpec.applyFeature("modules/global/patches/button_feedback")
+        ZenSpec.applyFeature("modules/system/style/button_feedback")
         local shown, refreshes = true, {}
         local parent = { dimen = { x = 0, y = 0, w = 80, h = 60 } }
         UIManager.isWidgetShown = function(_self, widget) return widget == parent and shown end
@@ -381,7 +381,7 @@ describe("rounded button feedback", function()
     end)
 
     it("runs disabled-flash icon callbacks without touching the framebuffer or forcing a repaint", function()
-        ZenSpec.applyFeature("modules/global/patches/button_feedback")
+        ZenSpec.applyFeature("modules/system/style/button_feedback")
         Feedback.flash = function() error("disabled feedback must not flash") end
         UIManager.forceRePaint = function() error("disabled feedback must not force a repaint") end
         local called = 0
@@ -394,7 +394,7 @@ describe("rounded button feedback", function()
     end)
 
     it("ignores disabled icon taps with flashing enabled or disabled", function()
-        ZenSpec.applyFeature("modules/global/patches/button_feedback")
+        ZenSpec.applyFeature("modules/system/style/button_feedback")
         Feedback.flash = function() error("disabled icons must not flash") end
         UIManager.forceRePaint = function() error("disabled icons must not repaint") end
         for _i, flash_ui in ipairs({ false, true }) do
@@ -410,7 +410,7 @@ describe("rounded button feedback", function()
     end)
 
     it("does not highlight disabled buttons", function()
-        ZenSpec.applyFeature("modules/global/patches/button_feedback")
+        ZenSpec.applyFeature("modules/system/style/button_feedback")
         Feedback.invert = function() error("disabled buttons must not invert") end
         UIManager.setDirty = function() error("disabled buttons must not refresh") end
         local button = setmetatable({ enabled = false }, { __index = Button })
@@ -492,7 +492,7 @@ describe("rounded button feedback", function()
     it("uses fast monochrome feedback and UI color feedback in light mode", function()
         screen.bb = Blitbuffer.new(80, 60, Blitbuffer.TYPE_BB8)
         screen.bb:fill(Blitbuffer.Color8(32))
-        ZenSpec.applyFeature("modules/global/patches/button_feedback")
+        ZenSpec.applyFeature("modules/system/style/button_feedback")
         local region = { x = 20, y = 20, w = 32, h = 24 }
         local button = setmetatable({ dimen = region, enabled = true }, { __index = Button })
         for _i, case in ipairs({
@@ -542,7 +542,7 @@ describe("rounded button feedback", function()
             screen.marker = screen.marker + 1
             reading = true
         end
-        ZenSpec.applyFeature("modules/global/patches/button_feedback")
+        ZenSpec.applyFeature("modules/system/style/button_feedback")
         local region = { x = 20, y = 20, w = 200, h = 60 }
         local button = setmetatable({ dimen = region, enabled = true }, { __index = Button })
         for _i, color in ipairs({ false, true }) do
@@ -596,7 +596,7 @@ describe("rounded button feedback", function()
         end
         UIManager.forceRePaint = function() reading = true end
         local region = { x = 20, y = 20, w = 200, h = 60 }
-        ZenSpec.applyFeature("modules/global/patches/button_feedback")
+        ZenSpec.applyFeature("modules/system/style/button_feedback")
         local button = setmetatable({ dimen = region, enabled = true }, { __index = Button })
         device.isMTK = function() return true end
         Feedback.flash(region)
@@ -660,7 +660,7 @@ describe("rounded button feedback", function()
             free = function() end,
         }
         UIManager.yieldToEPDC = function() yields = yields + 1 end
-        ZenSpec.applyFeature("modules/global/patches/button_feedback")
+        ZenSpec.applyFeature("modules/system/style/button_feedback")
         local region = { x = 20, y = 20, w = 200, h = 60 }
         local button = setmetatable({ dimen = region, enabled = true }, { __index = Button })
         for _i, sunxi in ipairs({ false, true }) do
@@ -741,7 +741,7 @@ describe("rounded button feedback", function()
             free = function() end,
         }
         UIManager.yieldToEPDC = function() yields = yields + 1 end
-        ZenSpec.applyFeature("modules/global/patches/button_feedback")
+        ZenSpec.applyFeature("modules/system/style/button_feedback")
         local region = { x = 20, y = 20, w = 32, h = 24 }
         local button = setmetatable({ dimen = region, enabled = true }, { __index = Button })
         for _i, mtk in ipairs({ false, true }) do
@@ -775,7 +775,7 @@ describe("rounded button feedback", function()
     end)
 
     it("flashes the painted borderless icon without enlarging or moving its tap target", function()
-        ZenSpec.applyFeature("modules/global/patches/button_feedback")
+        ZenSpec.applyFeature("modules/system/style/button_feedback")
         local inverted, refreshed
         Feedback.invert = function(region) inverted = region end
         UIManager.setDirty = function(_self, _owner, _mode, region) refreshed = region end
@@ -795,7 +795,7 @@ describe("rounded button feedback", function()
     end)
 
     it("adds no feedback padding outside KOReader pager chevron icons", function()
-        ZenSpec.applyFeature("modules/global/patches/button_feedback")
+        ZenSpec.applyFeature("modules/system/style/button_feedback")
         local inverted, refreshed
         Feedback.invert = function(region) inverted = region end
         UIManager.setDirty = function(_self, _owner, _mode, region) refreshed = region end
@@ -815,7 +815,7 @@ describe("rounded button feedback", function()
     end)
 
     it("skips highlighting and restore refreshes for buttons with feedback disabled", function()
-        ZenSpec.applyFeature("modules/global/patches/button_feedback")
+        ZenSpec.applyFeature("modules/system/style/button_feedback")
         UIManager.setDirty = function() error("disabled feedback must not refresh") end
         UIManager.widgetRepaint = function() error("disabled feedback must not repaint") end
         Feedback.invert = function() error("disabled feedback must not invert") end
@@ -838,7 +838,7 @@ describe("rounded button feedback", function()
             local d = self.dimen
             screen.bb:paintRect(d.x, d.y, d.w, d.h, Blitbuffer.COLOR_WHITE)
         end
-        ZenSpec.applyFeature("modules/global/patches/button_feedback")
+        ZenSpec.applyFeature("modules/system/style/button_feedback")
         for _i, vsync in ipairs({ false, true }) do
             local button = setmetatable({ dimen = { x = 20, y = 20, w = 32, h = 24 },
                 bordersize = 1, vsync = vsync, show_parent = {},
@@ -861,7 +861,7 @@ describe("rounded button feedback", function()
             local d = self.dimen
             screen.bb:paintRect(d.x, d.y, d.w, d.h, Blitbuffer.Color8(32))
         end
-        ZenSpec.applyFeature("modules/global/patches/button_feedback")
+        ZenSpec.applyFeature("modules/system/style/button_feedback")
         for _i, vsync in ipairs({ false, true }) do
             local button = setmetatable({ dimen = { x = 20, y = 20, w = 32, h = 24 },
                 text = "OK", bordersize = 1, vsync = vsync, enabled = true, show_parent = {},

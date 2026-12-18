@@ -15,11 +15,11 @@ describe("Quickstart menu tour", function()
 
     local module_names = {
         "apps/filemanager/filemanager",
-        "common/quickstart/menu_coachmark",
-        "common/quickstart/menu_tour",
+        "modules/onboarding/tours/menu_coachmark",
+        "modules/onboarding/tours/menu_tour",
         "gettext",
         "ui/uimanager",
-        "modules/settings/zen_settings_page",
+        "modules/settings/page",
     }
 
     local function run_next_scheduled()
@@ -68,7 +68,7 @@ describe("Quickstart menu tour", function()
             coachmark_specs[#coachmark_specs + 1] = spec
             return spec
         end
-        ZenSpec.replace("common/quickstart/menu_coachmark", Coachmark)
+        ZenSpec.replace("modules/onboarding/tours/menu_coachmark", Coachmark)
 
         zen_dimen = { w = 64, h = 64 }
         zen_settings_dimen = { w = 48, h = 48 }
@@ -138,7 +138,7 @@ describe("Quickstart menu tour", function()
             updateItems = function(self, selection) self.updated_selection = selection end,
             closeMenu = function(self) self._closed = true end,
         }
-        ZenSpec.replace("modules/settings/zen_settings_page", {
+        ZenSpec.replace("modules/settings/page", {
             show = function(owner, opts)
                 assert.are.equal(plugin, owner)
                 settings_open_options = opts
@@ -146,18 +146,18 @@ describe("Quickstart menu tour", function()
             end,
         })
         ZenSpec.replace("apps/filemanager/filemanager", { instance = { menu = menu } })
-        ZenSpec.unload("common/quickstart/menu_tour")
+        ZenSpec.unload("modules/onboarding/tours/menu_tour")
     end)
 
     after_each(function()
-        ZenSpec.unload("common/quickstart/menu_tour")
+        ZenSpec.unload("modules/onboarding/tours/menu_tour")
         for _i, name in ipairs(module_names) do
             package.loaded[name] = saved_modules[name]
         end
     end)
 
     it("waits for painted reordered targets and builds the two exact steps", function()
-        require("common/quickstart/menu_tour").start(plugin)
+        require("modules/onboarding/tours/menu_tour").start(plugin)
 
         assert.are.equal(1, menu.set_update_calls)
         assert.are.equal(1, menu.show_calls)
@@ -200,7 +200,7 @@ describe("Quickstart menu tour", function()
         table.remove(touch_menu._zen_panel_refs.buttons, 2)
         zen_settings_dimen.x, zen_settings_dimen.y = 418, 10
 
-        require("common/quickstart/menu_tour").start(plugin)
+        require("modules/onboarding/tours/menu_tour").start(plugin)
         run_until_shown()
         assert.are.same({{
             text = "This is Zen Settings. ZenOS settings/updates and common KOReader settings live here.",
@@ -242,7 +242,7 @@ describe("Quickstart menu tour", function()
             starts = starts + 1
         end
 
-        require("common/quickstart/menu_tour").start(plugin)
+        require("modules/onboarding/tours/menu_tour").start(plugin)
         run_until_shown()
         shown[1].on_complete()
         assert.are.equal(0, starts)
@@ -256,7 +256,7 @@ describe("Quickstart menu tour", function()
         zen_settings_dimen.x, zen_settings_dimen.y = 418, 10
         koreader_dimen.x, koreader_dimen.y = 20, 300
 
-        require("common/quickstart/menu_tour").start(plugin)
+        require("modules/onboarding/tours/menu_tour").start(plugin)
         run_until_shown()
         shown[1].on_complete()
         run_next_scheduled()
@@ -273,7 +273,7 @@ describe("Quickstart menu tour", function()
         zen_dimen.x, zen_dimen.y = 94, 90
         zen_settings_dimen.x, zen_settings_dimen.y = 418, 10
 
-        require("common/quickstart/menu_tour").start(plugin)
+        require("modules/onboarding/tours/menu_tour").start(plugin)
         run_until_shown()
         shown[1].on_complete()
 
@@ -284,7 +284,7 @@ describe("Quickstart menu tour", function()
         local scheduled_before = #scheduled
         local shown_before = #shown
         local menu_shows_before = menu.show_calls
-        require("common/quickstart/menu_tour").start(plugin)
+        require("modules/onboarding/tours/menu_tour").start(plugin)
 
         assert.are.equal(scheduled_before, #scheduled)
         assert.are.equal(shown_before, #shown)
@@ -301,7 +301,7 @@ describe("Quickstart menu tour", function()
         zen_dimen.x, zen_dimen.y = 94, 90
         zen_settings_dimen.x, zen_settings_dimen.y = 418, 10
 
-        require("common/quickstart/menu_tour").start(plugin)
+        require("modules/onboarding/tours/menu_tour").start(plugin)
         run_until_shown()
         shown[1].on_complete()
 
@@ -321,7 +321,7 @@ describe("Quickstart menu tour", function()
             return widget == menu.menu_container
         end
 
-        require("common/quickstart/menu_tour").start(plugin)
+        require("modules/onboarding/tours/menu_tour").start(plugin)
 
         assert.are.equal(1, quicksettings_switches)
         assert.is_nil(menu.show_calls)
@@ -342,7 +342,7 @@ describe("Quickstart menu tour", function()
             self.menu_container = { touch_menu }
         end
 
-        require("common/quickstart/menu_tour").start(plugin)
+        require("modules/onboarding/tours/menu_tour").start(plugin)
 
         assert.are.equal(3, menu.opened_tab_index)
         assert.are.equal(1, controls_switches)
@@ -354,7 +354,7 @@ describe("Quickstart menu tour", function()
         zen_dimen.x, zen_dimen.y = 94, 90
         zen_settings_dimen.x, zen_settings_dimen.y = 418, 10
 
-        require("common/quickstart/menu_tour").start(plugin)
+        require("modules/onboarding/tours/menu_tour").start(plugin)
         run_until_shown()
         shown[1].on_cancel()
 
@@ -367,7 +367,7 @@ describe("Quickstart menu tour", function()
     it("does nothing unless the pending marker is exactly true", function()
         plugin.config._meta.quickstart_menu_tour_pending = nil
 
-        require("common/quickstart/menu_tour").start(plugin)
+        require("modules/onboarding/tours/menu_tour").start(plugin)
 
         assert.is_nil(menu.set_update_calls)
         assert.is_nil(menu.show_calls)

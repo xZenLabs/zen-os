@@ -6,12 +6,12 @@ describe("background provider paint routing", function()
 
     local module_names = {
         "apps/filemanager/filemanager",
-        "common/clock_timer",
+        "common/core/clock_timer",
         "common/ui/background",
-        "common/widget_resources",
+        "common/ui/widget_resources",
         "device",
-        "modules/filebrowser/patches/library_background",
-        "modules/filebrowser/patches/standalone_page",
+        "modules/library/library_background",
+        "modules/library/pages/standalone_page",
         "ui/geometry",
         "ui/uimanager",
         "ui/widget/container/underlinecontainer",
@@ -126,7 +126,7 @@ describe("background provider paint routing", function()
             error("surface-owned recovery callback was bypassed")
         end
 
-        ZenSpec.applyFeature("modules/filebrowser/patches/library_background")
+        ZenSpec.applyFeature("modules/library/library_background")
 
         assert.is_function(recovery_handler)
         assert.is_true(recovery_handler())
@@ -203,7 +203,7 @@ describe("background provider paint routing", function()
             _zen_bg_patched = true,
         })
 
-        ZenSpec.applyFeature("modules/filebrowser/patches/library_background")
+        ZenSpec.applyFeature("modules/library/library_background")
         local bb = {}
         local result = FileManager.paintTo({ {}, file_chooser = {} }, bb, 9, 11)
 
@@ -220,8 +220,8 @@ describe("background provider paint routing", function()
         ZenSpec.replace("ui/widget/menu", {})
         ZenSpec.replace("ui/widget/titlebar", {})
         ZenSpec.replace("ui/geometry", {})
-        ZenSpec.replace("common/clock_timer", {})
-        ZenSpec.replace("common/widget_resources", {})
+        ZenSpec.replace("common/core/clock_timer", {})
+        ZenSpec.replace("common/ui/widget_resources", {})
         ZenSpec.replace("ui/uimanager", {
             broadcastEvent = function() end,
         })
@@ -235,7 +235,7 @@ describe("background provider paint routing", function()
             end,
         })
 
-        local StandalonePage = require("modules/filebrowser/patches/standalone_page")
+        local StandalonePage = require("modules/library/pages/standalone_page")
         local menu = {
             dimen = { w = 720, h = 540 },
             {},

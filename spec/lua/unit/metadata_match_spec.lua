@@ -2,8 +2,8 @@ describe("metadata match ranking", function()
     local Match
 
     before_each(function()
-        ZenSpec.unload("modules/filebrowser/metadata/match")
-        Match = require("modules/filebrowser/metadata/match")
+        ZenSpec.unload("modules/library/metadata/match")
+        Match = require("modules/library/metadata/match")
     end)
 
     it("prefers the searched book over derivative titles listed first", function()

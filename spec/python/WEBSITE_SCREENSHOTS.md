@@ -10,7 +10,7 @@ cp spec/python/website_screenshot_books.example.json .website-screenshot-books.j
 ```
 
 Set the optional top-level `quote` to the exact text of a built-in Home quote. The capture
-fails if the quote is not present in `modules/filebrowser/patches/home/quote_list.lua`.
+fails if the quote is not present in `modules/library/home/quote_list.lua`.
 
 Each book record has four required fields and optional metadata overrides:
 

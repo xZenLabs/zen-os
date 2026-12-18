@@ -7,9 +7,9 @@ describe("Reading Wrapped", function()
     local MONTHS = { "January", "February", "March", "April", "May", "June",
         "July", "August", "September", "October", "November", "December" }
     local names = {
-        "gettext", "ffi/util", "datetime", "common/plugin_root", "common/utils", "common/db_stats",
-        "common/db_library", "common/db_bookinfo", "common/ui/wrapped_screen", "ui/uimanager",
-        "bookinfomanager", "config/manager", "common/reading_wrapped", "apps/reader/readerui",
+        "gettext", "ffi/util", "datetime", "common/core/plugin_root", "common/core/utils", "common/data/db_stats",
+        "common/data/db_library", "common/data/db_bookinfo", "common/ui/wrapped_screen", "ui/uimanager",
+        "bookinfomanager", "config/manager", "common/books/reading_wrapped", "apps/reader/readerui",
         "apps/filemanager/filemanagerbookinfo", "ui/renderimage", "device",
     }
     local saved
@@ -90,14 +90,14 @@ describe("Reading Wrapped", function()
             secondsToClockDuration = function(_fmt, secs) return math.floor(secs / 60) .. "m" end,
             shortMonthTranslation = {}, longMonthTranslation = { March = "März" },
         })
-        ZenSpec.replace("common/plugin_root", "/plugin")
-        ZenSpec.replace("common/utils", { resolveIcon = function(_dir, name) return "/icons/" .. name .. ".svg" end })
-        ZenSpec.replace("common/db_stats", {
+        ZenSpec.replace("common/core/plugin_root", "/plugin")
+        ZenSpec.replace("common/core/utils", { resolveIcon = function(_dir, name) return "/icons/" .. name .. ".svg" end })
+        ZenSpec.replace("common/data/db_stats", {
             queryWrapped = function() queries = queries + 1; return data end,
             queryYearDuration = function() gate_queries = gate_queries + 1; return data.duration end,
             readingYear = function() return 2026 end,
         })
-        ZenSpec.replace("common/db_library", { finishedIn = function(year)
+        ZenSpec.replace("common/data/db_library", { finishedIn = function(year)
             assert.are.equal(2026, year)
             return finished
         end })
@@ -122,14 +122,14 @@ describe("Reading Wrapped", function()
         } })
         ZenSpec.replace("config/manager", { get = function() return { features = { browser_cover_rounded_corners = true } } end })
         ZenSpec.replace("common/ui/wrapped_screen", { new = function(_self, spec) return spec end })
-        ZenSpec.unload("common/reading_wrapped")
-        Wrapped = require("common/reading_wrapped")
+        ZenSpec.unload("common/books/reading_wrapped")
+        Wrapped = require("common/books/reading_wrapped")
     end)
 
     after_each(function()
         rawset(os, "date", original_date)
         rawset(os, "time", original_time)
-        ZenSpec.unload("common/reading_wrapped")
+        ZenSpec.unload("common/books/reading_wrapped")
         for _i, name in ipairs(names) do package.loaded[name] = saved[name] or nil end
     end)
 

@@ -3,7 +3,7 @@ local Sandbox = require("runtime_sandbox")
 -- Runtime files the harness cannot require, one reason each.
 local NOT_LOADABLE = {
     ["main"] = "boots the plugin when required (fonts into KOReader's fonts dir); main_lifecycle_spec loads it over fakes",
-    ["modules/menu/bluetooth_adapters/kindle_ace_cli"] = "script for the Kindle's own luajit: binds libc and ACE symbols at load",
+    ["modules/interface/bluetooth/adapters/kindle_ace_cli"] = "script for the Kindle's own luajit: binds libc and ACE symbols at load",
 }
 
 -- Module-shaped literals that name no file of ours.
@@ -11,8 +11,8 @@ local NOT_OURS = {
     ["modules/ui/feed_view"] = "QuickRSS plugin module",
     ["modules/ui/article_item"] = "QuickRSS plugin module",
     ["modules/vos"] = "Visual Overhaul Suite sentinel in the incompatible-plugins list",
-    ["common/quickstart_screen"] = "stale cache eviction in quickstart_screen.lua: the module is common/quickstart/quickstart_screen",
-    ["common/quickstart_pages"] = "stale cache eviction in quickstart_screen.lua: the module is common/quickstart/quickstart_pages",
+    ["common/quickstart_screen"] = "stale cache eviction in quickstart_screen.lua: the module is modules/onboarding/screen",
+    ["common/quickstart_pages"] = "stale cache eviction in quickstart_screen.lua: the module is modules/onboarding/pages",
 }
 
 local function runtime_files()

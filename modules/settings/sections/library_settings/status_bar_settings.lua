@@ -5,12 +5,12 @@
 
 local _ = require("gettext")
 local UIManager = require("ui/uimanager")
-local constants = require("common/constants")
-local icons = require("common/inline_icon_map")
+local constants = require("common/core/constants")
+local icons = require("common/ui/icons/inline_icon_map")
 local IconItem = require("common/ui/icon_menu_item")
-local Bluetooth = require("modules/menu/bluetooth/bluetooth")
-local DateFormat = require("common/date_format")
-local StatusBar = require("common/status_bar_registry")
+local Bluetooth = require("modules/interface/bluetooth/bluetooth")
+local DateFormat = require("common/core/date_format")
+local StatusBar = require("common/ui/status_bar_registry")
 
 local M = {}
 

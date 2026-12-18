@@ -11,8 +11,8 @@ describe("opening banner", function()
     end)
 
     local function apply_patch()
-        ZenSpec.unload("modules/reader/patches/opening_banner")
-        ZenSpec.applyFeature("modules/reader/patches/opening_banner")
+        ZenSpec.unload("modules/reader/opening_banner")
+        ZenSpec.applyFeature("modules/reader/opening_banner")
     end
 
     local function install_stubs(is_color)
@@ -121,18 +121,18 @@ describe("opening banner", function()
         ZenSpec.replace("ui/geometry", { new = function(_, value) return value end })
         ZenSpec.replace("ui/widget/textwidget", TextWidget)
         ZenSpec.replace("ui/widget/widget", Widget)
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function()
                 return { info = function() end, warn = function() end, err = function() end, perf = function() end }
             end,
         })
-        ZenSpec.replace("common/book_open_tap", {
+        ZenSpec.replace("common/ui/book_open_tap", {
             willOpen = function() return true end,
         })
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.replace("listmenu", { _updateItemsBuildUI = build_list_items })
         ZenSpec.replace("mosaicmenu", { _updateItemsBuildUI = build_mosaic_items })
-        ZenSpec.replace("common/cover_utils", {
+        ZenSpec.replace("common/books/cover_utils", {
             BORDER_SIZE = 1,
             getRatio = function() return 2 / 3 end,
         })
@@ -531,7 +531,7 @@ describe("opening banner", function()
     it("does not prepare a list banner until the opening tap is accepted", function()
         local _, _, shown, _, _, ListMenuItem = install_stubs()
         local accepted = false
-        ZenSpec.replace("common/book_open_tap", {
+        ZenSpec.replace("common/ui/book_open_tap", {
             willOpen = function() return accepted end,
         })
         apply_patch()

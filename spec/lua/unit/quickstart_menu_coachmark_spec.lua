@@ -19,7 +19,7 @@ describe("Quickstart menu coachmark", function()
         "ui/widget/textboxwidget",
         "ui/widget/textwidget",
         "common/ui/hatching",
-        "common/quickstart/menu_coachmark",
+        "modules/onboarding/tours/menu_coachmark",
     }
 
     local InputContainer = {}
@@ -199,12 +199,12 @@ describe("Quickstart menu coachmark", function()
         })
         ZenSpec.replace("ui/widget/container/inputcontainer", InputContainer)
         ZenSpec.unload("common/ui/hatching")
-        ZenSpec.unload("common/quickstart/menu_coachmark")
-        MenuCoachmark = require("common/quickstart/menu_coachmark")
+        ZenSpec.unload("modules/onboarding/tours/menu_coachmark")
+        MenuCoachmark = require("modules/onboarding/tours/menu_coachmark")
     end)
 
     after_each(function()
-        ZenSpec.unload("common/quickstart/menu_coachmark")
+        ZenSpec.unload("modules/onboarding/tours/menu_coachmark")
         for _i, name in ipairs(module_names) do
             package.loaded[name] = saved_modules[name] or nil
         end

@@ -13,11 +13,11 @@ describe("ZenOS legacy main lifecycle", function()
     local saved_preloads
 
     local isolated_modules = {
-        "common/brand_migration",
-        "common/zen_logger",
+        "common/core/brand_migration",
+        "common/core/zen_logger",
         "config/manager",
         "modules/registry",
-        "modules/filebrowser/patches/home/components/registry",
+        "modules/library/home/components/registry",
         "modules/settings/zen_updater",
     }
     local mocked_modules = {
@@ -90,8 +90,8 @@ describe("ZenOS legacy main lifecycle", function()
         current_settings = join(settings_dir, "ZenOS")
         mkdir(join(legacy_plugin, "common"))
         copy_file(join(ZenSpec.root, "main.lua"), join(legacy_plugin, "main.lua"))
-        copy_file(join(ZenSpec.root, "common/brand_migration.lua"),
-            join(legacy_plugin, "common/brand_migration.lua"))
+        copy_file(join(ZenSpec.root, "common/core/brand_migration.lua"),
+            join(legacy_plugin, "common/core/brand_migration.lua"))
         write_file(join(legacy_plugin, "_meta.lua"), "return {}\n")
         write_file(join(legacy_settings, "unknown.txt"), "preserved")
 
@@ -154,7 +154,7 @@ describe("ZenOS legacy main lifecycle", function()
     it("renames only when the inert legacy plugin is initialized", function()
         local normal_loads = {}
         for _i, name in ipairs(isolated_modules) do
-            if name ~= "common/brand_migration" then
+            if name ~= "common/core/brand_migration" then
                 local module_name = name
                 package.preload[module_name] = function()
                     normal_loads[#normal_loads + 1] = module_name
@@ -279,7 +279,7 @@ describe("ZenOS legacy main lifecycle", function()
             tickAfterNext = function(_self, callback) scheduled = callback end,
         }
 
-        require("common/brand_migration").notify({
+        require("common/core/brand_migration").notify({
             inert = true,
             status = "migration_save_failed",
         })

@@ -1,4 +1,4 @@
-local Registry = require("common/status_bar_registry")
+local Registry = require("common/ui/status_bar_registry")
 
 describe("status bar registry", function()
     it("uses configured items to distinguish a disabled interface bar", function()

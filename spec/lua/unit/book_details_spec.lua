@@ -27,8 +27,8 @@ describe("reader book details", function()
         home_tag = nil
         library_tag = nil
         home_tag_result = true
-        saved_shared_state = package.loaded["common/shared_state"] or false
-        saved_dispatch_action = package.loaded["common/dispatch_action"] or false
+        saved_shared_state = package.loaded["common/core/shared_state"] or false
+        saved_dispatch_action = package.loaded["common/core/dispatch"] or false
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.replace("device", {
             screen = {
@@ -44,7 +44,7 @@ describe("reader book details", function()
         ZenSpec.replace("ui/uimanager", {
             show = function(_, widget) shown = widget end,
         })
-        ZenSpec.replace("common/cover_utils", {
+        ZenSpec.replace("common/books/cover_utils", {
             getRatio = function() return 2 / 3 end,
             makeCover = function(_path, _chooser, opts)
                 assert.are.equal(160, opts.width)
@@ -55,14 +55,14 @@ describe("reader book details", function()
         ZenSpec.replace("common/ui/icon_menu_item", {
             getSettingsFontSize = function() return 23 end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+        ZenSpec.replace("common/ui/fonts/library_font", {
             getFace = function(size) return { name = "LibraryFont", size = size } end,
             getBaseSize = function() return 24 end,
         })
-        ZenSpec.replace("common/library_font_path", {
+        ZenSpec.replace("common/ui/fonts/library_font_path", {
             resolve = function(path) return "/resolved/" .. path end,
         })
-        ZenSpec.replace("common/utils", {
+        ZenSpec.replace("common/core/utils", {
             formatPageCount = function(pages) return pages .. " pages" end,
             getStablePageCount = function() return nil end,
         })
@@ -77,13 +77,13 @@ describe("reader book details", function()
         ZenSpec.replace("ui/widget/booklist", {
             getBookRatingString = function(rating) return "rating " .. rating end,
         })
-        ZenSpec.replace("modules/reader/book_info_widget", {
+        ZenSpec.replace("modules/reader/book_details/book_info_widget", {
             new = function(_, spec)
                 widget_spec = spec
                 return spec
             end,
         })
-        ZenSpec.replace("common/db_stats", {
+        ZenSpec.replace("common/data/db_stats", {
             queryBookDetails = function(_stats, fields)
                 queried_fields[#queried_fields + 1] = fields
                 if book_stats_error then error(book_stats_error) end
@@ -94,7 +94,7 @@ describe("reader book details", function()
                 return fallback_average, fallback_pages, fallback_read_time
             end,
         })
-        ZenSpec.replace("common/shared_state", {
+        ZenSpec.replace("common/core/shared_state", {
             get = function()
                 return {
                     showTagInStrip = function(tag)
@@ -104,19 +104,19 @@ describe("reader book details", function()
                 }
             end,
         })
-        ZenSpec.replace("common/dispatch_action", {
+        ZenSpec.replace("common/core/dispatch", {
             onShowZenUITag = function(_plugin, tag)
                 library_tag = tag
                 return true
             end,
         })
-        ZenSpec.unload("modules/reader/book_details")
+        ZenSpec.unload("modules/reader/book_details/book_details")
     end)
 
     after_each(function()
-        ZenSpec.unload("modules/reader/book_details")
-        package.loaded["common/shared_state"] = saved_shared_state or nil
-        package.loaded["common/dispatch_action"] = saved_dispatch_action or nil
+        ZenSpec.unload("modules/reader/book_details/book_details")
+        package.loaded["common/core/shared_state"] = saved_shared_state or nil
+        package.loaded["common/core/dispatch"] = saved_dispatch_action or nil
     end)
 
     local function reader_ui()
@@ -152,7 +152,7 @@ describe("reader book details", function()
     end
 
     it("builds the full details screen with live progress and stable pages", function()
-        local BookDetails = require("modules/reader/book_details")
+        local BookDetails = require("modules/reader/book_details/book_details")
         local spec = BookDetails.buildSpec(reader_ui(), {
             config = { features = { browser_cover_rounded_corners = true } },
         })
@@ -191,15 +191,15 @@ describe("reader book details", function()
 
     it("shows a book source's rating only when the book has none here", function()
         local asked = {}
-        local real_sources = package.loaded["common/book_sources"]
-        finally(function() package.loaded["common/book_sources"] = real_sources end)
-        ZenSpec.replace("common/book_sources", {
+        local real_sources = package.loaded["common/books/book_sources"]
+        finally(function() package.loaded["common/books/book_sources"] = real_sources end)
+        ZenSpec.replace("common/books/book_sources", {
             rating = function(path)
                 asked[#asked + 1] = path
                 return 2
             end,
         })
-        local BookDetails = require("modules/reader/book_details")
+        local BookDetails = require("modules/reader/book_details/book_details")
         local function rating_text(ui)
             for _i, detail in ipairs(BookDetails.buildSpec(ui).details) do
                 if detail.text and detail.text:match("^rating ") then return detail.text end
@@ -223,7 +223,7 @@ describe("reader book details", function()
     end)
 
     it("hides Back for reader modals and retains it for nested and library details", function()
-        local BookDetails = require("modules/reader/book_details")
+        local BookDetails = require("modules/reader/book_details/book_details")
         local ui = reader_ui()
         assert.is_true(BookDetails.buildSpec(ui).show_back)
         ui.link = {}
@@ -232,7 +232,7 @@ describe("reader book details", function()
     end)
 
     it("applies the description text style without changing other details", function()
-        local BookDetails = require("modules/reader/book_details")
+        local BookDetails = require("modules/reader/book_details/book_details")
         local spec = BookDetails.buildSpec(reader_ui(), {
             config = { book_details = { text_styles = {
                 description = { font_face = "Description.ttf", font_size = 12 },
@@ -246,7 +246,7 @@ describe("reader book details", function()
     end)
 
     it("applies every optional fullscreen visibility setting", function()
-        local BookDetails = require("modules/reader/book_details")
+        local BookDetails = require("modules/reader/book_details/book_details")
         local spec = BookDetails.buildSpec(reader_ui(), {
             config = { book_details = {
                 authors = false,
@@ -270,7 +270,7 @@ describe("reader book details", function()
     end)
 
     it("opens tag buttons in the current library context", function()
-        local BookDetails = require("modules/reader/book_details")
+        local BookDetails = require("modules/reader/book_details/book_details")
 
         local opts = { config = { book_details = { navigate_to_tag = true } } }
         local library_spec = BookDetails.buildSpec(reader_ui(), opts)
@@ -288,7 +288,7 @@ describe("reader book details", function()
     end)
 
     it("uses the configured metadata order", function()
-        local BookDetails = require("modules/reader/book_details")
+        local BookDetails = require("modules/reader/book_details/book_details")
         local spec = BookDetails.buildSpec(reader_ui(), {
             config = { book_details = {
                 order = { "progress", "pages", "language", "tags", "authors", "series" },
@@ -307,7 +307,7 @@ describe("reader book details", function()
         local ui = reader_ui()
         ui.statistics = { avg_time = 75 }
         book_stats_result = { read_time = 7260 }
-        local BookDetails = require("modules/reader/book_details")
+        local BookDetails = require("modules/reader/book_details/book_details")
         local spec = BookDetails.buildSpec(ui, {
             config = { book_details = {
                 order = { "time_remaining", "read_time" },
@@ -323,7 +323,7 @@ describe("reader book details", function()
     it("omits annotations metadata when there are no annotations", function()
         local ui = reader_ui()
         ui.annotation.annotations = {}
-        local BookDetails = require("modules/reader/book_details")
+        local BookDetails = require("modules/reader/book_details/book_details")
         local spec = BookDetails.buildSpec(ui)
 
         for _i, detail in ipairs(spec.details) do
@@ -334,7 +334,7 @@ describe("reader book details", function()
     it("shows the shared BookInfoWidget and derives progress from live pages", function()
         local ui = reader_ui()
         ui.view.footer.percent_finished = nil
-        local BookDetails = require("modules/reader/book_details")
+        local BookDetails = require("modules/reader/book_details/book_details")
 
         assert.is_true(BookDetails.show(ui))
         assert.are.equal(widget_spec, shown)
@@ -366,7 +366,7 @@ describe("reader book details", function()
                 }
             end,
         })
-        local BookDetails = require("modules/reader/book_details")
+        local BookDetails = require("modules/reader/book_details/book_details")
         fallback_average = 60
         fallback_pages = 200
         fallback_read_time = 3720
@@ -407,7 +407,7 @@ describe("reader book details", function()
             options.onClose = function(self) self.closed = true end
             return options
         end })
-        local spec = require("modules/reader/book_details").buildSpec(ui)
+        local spec = require("modules/reader/book_details/book_details").buildSpec(ui)
         assert.equals("Manga title", spec.details[1].text)
         assert.equals(ui.doc_props.chapter_label, spec.details[3].text)
         assert.equals("Manga description", spec.description)
@@ -428,7 +428,7 @@ describe("reader book details", function()
             getCurrentPageLabel = function() return "xii" end,
             getLastPageLabel = function() return "300" end,
         }
-        local BookDetails = require("modules/reader/book_details")
+        local BookDetails = require("modules/reader/book_details/book_details")
         local summary = BookDetails.getSummary(ui)
 
         assert.are.equal("xii", summary.current_page)
@@ -444,7 +444,7 @@ describe("reader book details", function()
             time_today = 1800,
             pages_today = 12,
         }
-        local BookDetails = require("modules/reader/book_details")
+        local BookDetails = require("modules/reader/book_details/book_details")
         local time_left, read_time, today_duration, today_pages =
             BookDetails.getReadingTimes(ui, {
                 read_time = true,
@@ -481,7 +481,7 @@ describe("reader book details", function()
                 return pages * 0.3
             end,
         }
-        local BookDetails = require("modules/reader/book_details")
+        local BookDetails = require("modules/reader/book_details/book_details")
 
         local time_left = BookDetails.getReadingTimes(ui, {
             time_remaining = true,
@@ -494,7 +494,7 @@ describe("reader book details", function()
         local ui = reader_ui()
         fallback_average = 60
         fallback_pages = 300
-        local BookDetails = require("modules/reader/book_details")
+        local BookDetails = require("modules/reader/book_details/book_details")
 
         local time_left = BookDetails.getReadingTimes(ui, {
             time_remaining = true,
@@ -519,7 +519,7 @@ describe("reader book details", function()
         }
         fallback_average = 60
         fallback_pages = 200
-        local BookDetails = require("modules/reader/book_details")
+        local BookDetails = require("modules/reader/book_details/book_details")
 
         assert.are.equal(9000, BookDetails.getReadingTimes(ui, {
             time_remaining = true,
@@ -532,7 +532,7 @@ describe("reader book details", function()
     end)
 
     it("omits reading times when statistics are unavailable", function()
-        local BookDetails = require("modules/reader/book_details")
+        local BookDetails = require("modules/reader/book_details/book_details")
         local time_left, read_time, today_duration, today_pages =
             BookDetails.getReadingTimes(reader_ui())
 
@@ -546,7 +546,7 @@ describe("reader book details", function()
         local ui = reader_ui()
         ui.statistics = { avg_time = 75 }
         book_stats_error = "statistics unavailable"
-        local BookDetails = require("modules/reader/book_details")
+        local BookDetails = require("modules/reader/book_details/book_details")
         local time_left, read_time, today_duration, today_pages =
             BookDetails.getReadingTimes(ui, {
                 read_time = true,
@@ -569,7 +569,7 @@ describe("reader book details", function()
             time_today = math.huge,
             pages_today = -1,
         }
-        local BookDetails = require("modules/reader/book_details")
+        local BookDetails = require("modules/reader/book_details/book_details")
         local time_left, read_time, today_duration, today_pages =
             BookDetails.getReadingTimes(ui, {
                 read_time = true,
@@ -585,13 +585,13 @@ describe("reader book details", function()
     end)
 
     it("does nothing when no reader book is open", function()
-        local BookDetails = require("modules/reader/book_details")
+        local BookDetails = require("modules/reader/book_details/book_details")
         assert.is_false(BookDetails.show({}))
         assert.is_nil(shown)
     end)
 
     it("does nothing when the file path is missing", function()
-        local BookDetails = require("modules/reader/book_details")
+        local BookDetails = require("modules/reader/book_details/book_details")
         assert.is_false(BookDetails.showFile(nil))
         assert.is_nil(shown)
     end)

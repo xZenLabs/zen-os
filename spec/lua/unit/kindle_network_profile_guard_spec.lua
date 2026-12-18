@@ -1,14 +1,14 @@
 describe("Kindle network profile guard", function()
     local originals, NetworkMgr, warnings, scan
     local module_names = {
-        "device", "ui/network/manager", "gettext", "common/zen_logger",
-        "modules/global/patches/kindle_network_profile_guard",
+        "device", "ui/network/manager", "gettext", "common/core/zen_logger",
+        "modules/system/kindle/network_profile_guard",
     }
 
     local function apply(is_kindle)
         ZenSpec.replace("device", { isKindle = function() return is_kindle end })
-        package.loaded["modules/global/patches/kindle_network_profile_guard"] = nil
-        ZenSpec.applyFeature("modules/global/patches/kindle_network_profile_guard")
+        package.loaded["modules/system/kindle/network_profile_guard"] = nil
+        ZenSpec.applyFeature("modules/system/kindle/network_profile_guard")
     end
 
     before_each(function()
@@ -19,7 +19,7 @@ describe("Kindle network profile guard", function()
         NetworkMgr = { getNetworkList = function(...) return scan(...) end }
         ZenSpec.replace("ui/network/manager", NetworkMgr)
         ZenSpec.replace("gettext", function(text) return "translated: " .. text end)
-        ZenSpec.replace("common/zen_logger", { new = function()
+        ZenSpec.replace("common/core/zen_logger", { new = function()
             return { warn = function(...) warnings[#warnings + 1] = { ... } end }
         end })
     end)

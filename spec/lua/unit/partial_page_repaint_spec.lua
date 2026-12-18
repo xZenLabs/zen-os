@@ -4,7 +4,7 @@ describe("partial page repaint", function()
     local module_names = {
         "common/ui/background",
         "covermenu",
-        "modules/filebrowser/patches/partial_page_repaint",
+        "modules/library/partial_page_repaint",
         "ui/uimanager",
         "ui/widget/filechooser",
     }
@@ -42,8 +42,8 @@ describe("partial page repaint", function()
             forceRePaint = function() repaint_calls = repaint_calls + 1 end,
         })
         plugin.config.features.partial_page_repaint = false
-        ZenSpec.unload("modules/filebrowser/patches/partial_page_repaint")
-        ZenSpec.applyFeature("modules/filebrowser/patches/partial_page_repaint")
+        ZenSpec.unload("modules/library/partial_page_repaint")
+        ZenSpec.applyFeature("modules/library/partial_page_repaint")
         local chooser = { item_table = { 1, 2, 3 }, page = 2, perpage = 2 }
         -- Turning from the full first page onto the one-item last page.
         local function turn(menu)
@@ -88,8 +88,8 @@ describe("partial page repaint", function()
             setDirty = function() dirty_calls = dirty_calls + 1 end,
             forceRePaint = function() error("superseded page repainted") end,
         })
-        ZenSpec.unload("modules/filebrowser/patches/partial_page_repaint")
-        ZenSpec.applyFeature("modules/filebrowser/patches/partial_page_repaint")
+        ZenSpec.unload("modules/library/partial_page_repaint")
+        ZenSpec.applyFeature("modules/library/partial_page_repaint")
         local chooser = {
             item_table = { 1, 2, 3 }, page = 1, perpage = 2,
             _zen_cover_hydration_generation = 1,
@@ -130,8 +130,8 @@ describe("partial page repaint", function()
             end,
             forceRePaint = function() repaint_calls = repaint_calls + 1 end,
         })
-        ZenSpec.unload("modules/filebrowser/patches/partial_page_repaint")
-        ZenSpec.applyFeature("modules/filebrowser/patches/partial_page_repaint")
+        ZenSpec.unload("modules/library/partial_page_repaint")
+        ZenSpec.applyFeature("modules/library/partial_page_repaint")
 
         local chooser = {
             item_table = { 1, 2, 3, 4 },
@@ -171,8 +171,8 @@ describe("partial page repaint", function()
         ZenSpec.replace("ui/uimanager", {
             nextTick = function(_self, callback) scheduled[#scheduled + 1] = callback end,
         })
-        ZenSpec.unload("modules/filebrowser/patches/partial_page_repaint")
-        ZenSpec.applyFeature("modules/filebrowser/patches/partial_page_repaint")
+        ZenSpec.unload("modules/library/partial_page_repaint")
+        ZenSpec.applyFeature("modules/library/partial_page_repaint")
         local chooser = { item_table = { 1, 2, 3 }, page = 1, perpage = 9 }
 
         FileChooser.updateItems(chooser)

@@ -2,12 +2,12 @@ describe("embedded page-browser lists", function()
     local Panels, saved_modules, saved_settings, saved_plugin
     local font_scopes, updates, closes, browser, focus_rebuilds
     local module_names = {
-        "ui/widget/menu", "ui/widget/titlebar", "device", "common/reader_font",
-        "modules/filebrowser/patches/library_font", "common/ui/zen_title_style",
-        "modules/reader/zen_toc_widget", "modules/reader/page_browser_panels", "gettext",
-        "modules/reader/annotation_viewer",
-        "modules/reader/book_details", "modules/reader/book_info_widget",
-        "modules/menu/app_launcher/book_switcher_page", "ui/uimanager",
+        "ui/widget/menu", "ui/widget/titlebar", "device", "common/reader/font",
+        "common/ui/fonts/library_font", "common/ui/zen_title_style",
+        "modules/reader/toc/widget", "modules/reader/page_browser/panels", "gettext",
+        "modules/reader/annotations/viewer",
+        "modules/reader/book_details/book_details", "modules/reader/book_details/book_info_widget",
+        "modules/interface/app_launcher/book_switcher_page", "ui/uimanager",
         "ui/widget/container/centercontainer", "ui/geometry",
         "ui/widget/container/inputcontainer", "ui/gesturerange",
     }
@@ -21,9 +21,9 @@ describe("embedded page-browser lists", function()
         font_scopes, updates, closes, focus_rebuilds = 0, 0, 0, 0
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.replace("device", { screen = { scaleBySize = function(_self, value) return value end } })
-        ZenSpec.replace("common/reader_font", { getInfo = function() return { size = 18 } end })
+        ZenSpec.replace("common/reader/font", { getInfo = function() return { size = 18 } end })
         ZenSpec.replace("common/ui/zen_title_style", { getTitleFace = function() return "title face" end })
-        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+        ZenSpec.replace("common/ui/fonts/library_font", {
             withMenuFaces = function(callback) font_scopes = font_scopes + 1; return callback() end,
         })
         ZenSpec.replace("ui/widget/titlebar", {
@@ -74,7 +74,7 @@ describe("embedded page-browser lists", function()
         end
         ZenSpec.replace("ui/widget/container/inputcontainer", InputContainer)
         ZenSpec.replace("ui/gesturerange", { new = function(_self, spec) return spec end })
-        ZenSpec.replace("modules/reader/zen_toc_widget", {
+        ZenSpec.replace("modules/reader/toc/widget", {
             getEntries = function()
                 return {
                     { title = "First", page = 1, page_label = "i", depth = 1 },
@@ -133,8 +133,8 @@ describe("embedded page-browser lists", function()
                 },
             },
         }
-        ZenSpec.unload("modules/reader/page_browser_panels")
-        Panels = require("modules/reader/page_browser_panels")
+        ZenSpec.unload("modules/reader/page_browser/panels")
+        Panels = require("modules/reader/page_browser/panels")
     end)
 
     after_each(function()
@@ -199,7 +199,7 @@ describe("embedded page-browser lists", function()
     end)
 
     it("delegates all annotation kinds to the shared viewer", function()
-        ZenSpec.replace("modules/reader/annotation_viewer", {
+        ZenSpec.replace("modules/reader/annotations/viewer", {
             build = function(parent, kind, width, height)
                 return { parent = parent, kind = kind, width = width, height = height }
             end,
@@ -214,7 +214,7 @@ describe("embedded page-browser lists", function()
     end)
 
     it("builds book details inside the body without its own title bar", function()
-        ZenSpec.replace("modules/reader/book_details", {
+        ZenSpec.replace("modules/reader/book_details/book_details", {
             buildSpec = function(ui, opts)
                 assert.are.equal(browser.ui, ui)
                 assert.are.equal(browser._zen_plugin.config, opts.config)
@@ -223,7 +223,7 @@ describe("embedded page-browser lists", function()
             end,
         })
         local frees = 0
-        ZenSpec.replace("modules/reader/book_info_widget", {
+        ZenSpec.replace("modules/reader/book_details/book_info_widget", {
             new = function(_self, spec)
                 spec.free = function() frees = frees + 1 end
                 return spec
@@ -246,7 +246,7 @@ describe("embedded page-browser lists", function()
     it("embeds the book switcher in the preview body and refreshes it in place", function()
         local options, paints, layouts
         local panel = { layout = { { "book cell" } } }
-        ZenSpec.replace("modules/menu/app_launcher/book_switcher_page", {
+        ZenSpec.replace("modules/interface/app_launcher/book_switcher_page", {
             buildReader = function(opts) options = opts; return panel end,
         })
         ZenSpec.replace("ui/widget/container/centercontainer", { new = function(_self, spec) return spec end })
@@ -294,8 +294,8 @@ describe("embedded page-browser lists", function()
     end)
 
     it("folds subchapters in the page-browser TOC from taps and D-pad without leaving the page", function()
-        local TocTree = require("modules/reader/toc_tree")
-        local widget_mock = package.loaded["modules/reader/zen_toc_widget"]
+        local TocTree = require("modules/reader/toc/tree")
+        local widget_mock = package.loaded["modules/reader/toc/widget"]
         widget_mock.getEntries = function()
             return TocTree.link({
                 { title = "Part 1", page = 1, page_label = "1", depth = 1 },

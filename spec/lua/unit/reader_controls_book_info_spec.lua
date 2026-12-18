@@ -5,8 +5,8 @@ describe("reader controls book info", function()
     before_each(function()
         shown = nil
         ZenSpec.replace("common/ui/zen_arrange_list", { show = function(options) shown = options end })
-        ZenSpec.unload("modules/menu/reader_controls/book_info")
-        BookInfo = require("modules/menu/reader_controls/book_info")
+        ZenSpec.unload("modules/interface/reader_controls/book_info")
+        BookInfo = require("modules/interface/reader_controls/book_info")
     end)
 
     it("normalizes order and enabled fields", function()

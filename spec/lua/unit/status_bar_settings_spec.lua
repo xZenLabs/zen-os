@@ -37,16 +37,16 @@ describe("status bar settings", function()
         }))
         replace("ui/uimanager", {})
         replace("device", { model = "KOReader" })
-        replace("modules/settings/zen_settings_utils", {
+        replace("modules/settings/utils", {
             make_enable_feature_item = function() return { text = "Enable custom status bar" } end,
         })
-        replace("common/constants", { SEPARATOR_PRESETS = {} })
-        replace("common/inline_icon_map", { settings_status = "settings" })
+        replace("common/core/constants", { SEPARATOR_PRESETS = {} })
+        replace("common/ui/icons/inline_icon_map", { settings_status = "settings" })
         replace("common/ui/icon_menu_item", {
             decorate = function(item) return item end,
         })
-        replace("modules/menu/bluetooth/bluetooth", { isAvailable = function() return false end })
-        replace("common/date_format", {
+        replace("modules/interface/bluetooth/bluetooth", { isAvailable = function() return false end })
+        replace("common/core/date_format", {
             format = function(format)
                 return ({
                     short = "08/08/26",

@@ -1,6 +1,6 @@
 describe("detailed list fields", function()
     it("preserves defaults and normalizes saved ordering without duplicates", function()
-        local fields = require("common/library_list_fields")
+        local fields = require("common/ui/library_list_fields")
         local defaults = require("config/defaults").browser_list_item_layout
         assert.are.same(defaults.order, fields.order())
         assert.is_true(fields.enabled(nil, "title"))

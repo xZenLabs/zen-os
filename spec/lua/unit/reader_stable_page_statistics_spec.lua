@@ -4,7 +4,7 @@ describe("stable page statistics", function()
     before_each(function()
         saved_plugin, saved_settings = _G.__ZEN_UI_PLUGIN, G_reader_settings
         _G.__ZEN_UI_PLUGIN = nil
-        ZenSpec.unload("modules/reader/patches/stable_page_statistics")
+        ZenSpec.unload("modules/reader/stable_page_statistics")
     end)
 
     after_each(function()
@@ -26,7 +26,7 @@ describe("stable page statistics", function()
             local saves = 0
             local plugin = { config = { _meta = {} }, saveConfig = function() saves = saves + 1 end }
             _G.__ZEN_UI_PLUGIN = plugin
-            ZenSpec.applyFeature("modules/reader/patches/stable_page_statistics")
+            ZenSpec.applyFeature("modules/reader/stable_page_statistics")
             local settings = G_reader_settings:readSetting("statistics")
             assert.is_table(settings)
             assert.is_true(settings.freeze_finished_books)
@@ -37,8 +37,8 @@ describe("stable page statistics", function()
 
             settings.freeze_finished_books = false
             Statistics._zen_stable_page_stats = nil -- Simulate the next KOReader session.
-            ZenSpec.unload("modules/reader/patches/stable_page_statistics")
-            ZenSpec.applyFeature("modules/reader/patches/stable_page_statistics")
+            ZenSpec.unload("modules/reader/stable_page_statistics")
+            ZenSpec.applyFeature("modules/reader/stable_page_statistics")
             assert.is_false(settings.freeze_finished_books)
             assert.equals(1, saves)
         end
@@ -55,7 +55,7 @@ describe("stable page statistics", function()
         ZenSpec.replace("pluginloader", {
             loadPlugins = function() return { Statistics } end,
         })
-        ZenSpec.applyFeature("modules/reader/patches/stable_page_statistics")
+        ZenSpec.applyFeature("modules/reader/stable_page_statistics")
 
         local use_labels = true
         local stats = setmetatable({
@@ -92,7 +92,7 @@ describe("stable page statistics", function()
         ZenSpec.replace("pluginloader", {
             loadPlugins = function() return { Statistics } end,
         })
-        ZenSpec.applyFeature("modules/reader/patches/stable_page_statistics")
+        ZenSpec.applyFeature("modules/reader/stable_page_statistics")
 
         local document = {
             getPageMapCurrentPageLabel = function() return "12", 12, 321 end,
@@ -136,7 +136,7 @@ describe("stable page statistics", function()
         ZenSpec.replace("pluginloader", {
             loadPlugins = function() return { Statistics } end,
         })
-        ZenSpec.applyFeature("modules/reader/patches/stable_page_statistics")
+        ZenSpec.applyFeature("modules/reader/stable_page_statistics")
 
         local stats = setmetatable({
             id_curr_book = 1,
@@ -173,7 +173,7 @@ describe("stable page statistics", function()
         ZenSpec.replace("pluginloader", {
             loadPlugins = function() return { Statistics } end,
         })
-        ZenSpec.applyFeature("modules/reader/patches/stable_page_statistics")
+        ZenSpec.applyFeature("modules/reader/stable_page_statistics")
 
         local document = { getPageCount = function() return 1000 end }
         local ui = {

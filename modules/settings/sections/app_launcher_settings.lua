@@ -1,27 +1,27 @@
 local _ = require("gettext")
 local T = require("ffi/util").template
 local UIManager = require("ui/uimanager")
-local icons = require("common/inline_icon_map")
+local icons = require("common/ui/icons/inline_icon_map")
 local IconItem = require("common/ui/icon_menu_item")
-local icon_utils = require("common/utils")
-local plugin_root = require("common/plugin_root")
+local icon_utils = require("common/core/utils")
+local plugin_root = require("common/core/plugin_root")
 
-local Model = require("modules/menu/app_launcher/model")
-local ActionFilter = require("modules/menu/app_launcher/action_filter")
-local NativeMenu = require("modules/menu/app_launcher/native_menu")
-local PagePlan = require("modules/menu/app_launcher/page_plan")
-local BookSwitcherPage = require("modules/menu/app_launcher/book_switcher_page")
-local ReaderButtons = require("modules/menu/reader_controls/buttons")
-local PluginScan = require("modules/menu/app_launcher/plugin_scan")
-local DispatcherMenu = require("common/dispatcher_menu")
-local Destination = require("common/library_destination")
+local Model = require("modules/interface/app_launcher/model")
+local ActionFilter = require("modules/interface/app_launcher/action_filter")
+local NativeMenu = require("modules/interface/app_launcher/native_menu")
+local PagePlan = require("modules/interface/app_launcher/page_plan")
+local BookSwitcherPage = require("modules/interface/app_launcher/book_switcher_page")
+local ReaderButtons = require("modules/interface/reader_controls/buttons")
+local PluginScan = require("modules/interface/app_launcher/plugin_scan")
+local DispatcherMenu = require("common/core/dispatcher_menu")
+local Destination = require("common/ui/library_destination")
 
 local M = {}
 local DEFAULT_ENTRY_ICON = "lightning"
 local DEFAULT_FOLDER_ICON = "folder_open"
 
 local function suggest_icon(label, strip_zen_prefix, preferred)
-    local ok_root, root = pcall(require, "common/plugin_root")
+    local ok_root, root = pcall(require, "common/core/plugin_root")
     return icon_utils.suggestIcon(
         ok_root and root or nil, label, DEFAULT_ENTRY_ICON, strip_zen_prefix, preferred)
 end
@@ -147,7 +147,7 @@ function M.build(ctx)
     local ICONS
     local function get_icons()
         if ICONS then return ICONS end
-        local ok_root, root = pcall(require, "common/plugin_root")
+        local ok_root, root = pcall(require, "common/core/plugin_root")
         ICONS = icon_utils.getIconPickerList(ok_root and root or nil, {
             zen_ui_light = true,
             zen_ui_update = true,
@@ -156,7 +156,7 @@ function M.build(ctx)
     end
 
     local function show_icon_picker(entry, touch_menu)
-        require("common/ui/zen_icon_picker")(get_icons(), ReaderButtons.icon(entry), function(name)
+        require("modules/settings/zen_icon_picker")(get_icons(), ReaderButtons.icon(entry), function(name)
             ReaderButtons.setIcon(entry, name)
             if not is_draft_entry(entry) then
                 save_app_launcher()
@@ -768,7 +768,7 @@ function M.build(ctx)
             add_icon_item()
             local extra = entry.control == "book_switcher" and M.bookSwitcherItems()
                 or entry.control == "book_info" and {
-                    require("modules/menu/reader_controls/book_info").settingsItem(config, function()
+                    require("modules/interface/reader_controls/book_info").settingsItem(config, function()
                         save_and_apply("reader_controls")
                     end),
                 }

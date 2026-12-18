@@ -116,12 +116,12 @@ describe("home featured widget", function()
                 return chars
             end,
         })
-        ZenSpec.replace("common/utils", { formatPageCount = function(pages) return pages .. " pages" end,
+        ZenSpec.replace("common/core/utils", { formatPageCount = function(pages) return pages .. " pages" end,
             htmlFontRoot = function(path) return "root:" .. path, path end })
         local function style_font(face, default)
             return face == "default" and (default or "LibraryFont") or face
         end
-        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+        ZenSpec.replace("common/ui/fonts/library_font", {
             getFontName = function() return "LibraryFont" end,
             resolveStyleFont = style_font,
             getStyleFace = function(face, size, default)
@@ -130,7 +130,7 @@ describe("home featured widget", function()
             getScale = function() error("home widget used library font size") end,
             scaleValue = function() error("home widget used library font size") end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/home/widgets/cover_common", {
+        ZenSpec.replace("modules/library/cover_art/cover_common", {
             uniform_height_for_width = function(width)
                 return math.floor(width / cover_ratio)
             end,
@@ -165,10 +165,10 @@ describe("home featured widget", function()
             end,
         })
         ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.unload("common/widget_resources")
+        ZenSpec.unload("common/ui/widget_resources")
         ZenSpec.unload("common/ui/book_progress")
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/featured")
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/featured_common")
+        ZenSpec.unload("modules/library/home/widgets/featured")
+        ZenSpec.unload("modules/library/home/widgets/featured_common")
     end)
 
     local function has_text(expected)
@@ -219,8 +219,8 @@ describe("home featured widget", function()
             percent = 0.25,
             pages = 120,
         }
-        local Featured = require("modules/filebrowser/patches/home/widgets/featured_common")
-        local FeaturedComponent = require("modules/filebrowser/patches/home/widgets/featured")
+        local Featured = require("modules/library/home/widgets/featured_common")
+        local FeaturedComponent = require("modules/library/home/widgets/featured")
         assert.are.same({ units = 3.5 }, Featured.SIZE)
         assert.are.equal(369, FeaturedComponent.preferredHeight{ width = 600, module_cfg = {} })
         cover_ratio = 3 / 4
@@ -296,7 +296,7 @@ describe("home featured widget", function()
         local repaint_widget
         local status_builds = 0
         local expected_regions = {{ x = 4, y = 0, w = 20, h = 14 }}
-        local Featured = require("modules/filebrowser/patches/home/widgets/featured_common")
+        local Featured = require("modules/library/home/widgets/featured_common")
         Featured.build({
             width = 600,
             height = 220,
@@ -331,7 +331,7 @@ describe("home featured widget", function()
     end)
 
     it("caps the cover width and keeps the default layout at cover height", function()
-        local Featured = require("modules/filebrowser/patches/home/widgets/featured_common")
+        local Featured = require("modules/library/home/widgets/featured_common")
         local content_bounds
         Featured.build({
             width = 600,
@@ -365,7 +365,7 @@ describe("home featured widget", function()
     end)
 
     it("keeps the same top inset across featured row heights", function()
-        local Featured = require("modules/filebrowser/patches/home/widgets/featured_common")
+        local Featured = require("modules/library/home/widgets/featured_common")
         local tops = {}
         for _i, height in ipairs({ 220, 600 }) do
             Featured.build({
@@ -397,7 +397,7 @@ describe("home featured widget", function()
             upper_end = 31,
             lower_start = 32,
         }
-        local Featured = require("modules/filebrowser/patches/home/widgets/featured_common")
+        local Featured = require("modules/library/home/widgets/featured_common")
         Featured.build({
             width = 600,
             height = 600,
@@ -445,7 +445,7 @@ describe("home featured widget", function()
             upper_end = 31,
             lower_start = 32,
         }
-        local Featured = require("modules/filebrowser/patches/home/widgets/featured_common")
+        local Featured = require("modules/library/home/widgets/featured_common")
         Featured.build({
             width = 600,
             height = 600,
@@ -472,7 +472,7 @@ describe("home featured widget", function()
     end)
 
     it("keeps an enabled fitting description and progress beside the cover", function()
-        local Featured = require("modules/filebrowser/patches/home/widgets/featured_common")
+        local Featured = require("modules/library/home/widgets/featured_common")
         Featured.build({
             width = 600,
             height = 600,
@@ -499,7 +499,7 @@ describe("home featured widget", function()
     end)
 
     it("applies the configured series text style independently", function()
-        local Featured = require("modules/filebrowser/patches/home/widgets/featured_common")
+        local Featured = require("modules/library/home/widgets/featured_common")
         Featured.build({
             width = 600,
             height = 220,
@@ -530,7 +530,7 @@ describe("home featured widget", function()
     end)
 
     it("shows Rakuyomi's chapter label below the series title", function()
-        local Featured = require("modules/filebrowser/patches/home/widgets/featured_common")
+        local Featured = require("modules/library/home/widgets/featured_common")
         Featured.build({
             width = 600, height = 220, face_label = { size = 12 }, module_cfg = {},
             data = { getFeaturedBook = function()
@@ -543,7 +543,7 @@ describe("home featured widget", function()
     end)
 
     it("hides author and series independently", function()
-        local Featured = require("modules/filebrowser/patches/home/widgets/featured_common")
+        local Featured = require("modules/library/home/widgets/featured_common")
         Featured.build({
             width = 600,
             height = 220,
@@ -567,7 +567,7 @@ describe("home featured widget", function()
     end)
 
     it("justifies plain descriptions", function()
-        local Featured = require("modules/filebrowser/patches/home/widgets/featured_common")
+        local Featured = require("modules/library/home/widgets/featured_common")
         Featured.build({
             width = 600,
             height = 220,
@@ -594,7 +594,7 @@ describe("home featured widget", function()
             upper_end = 5,
             lower_start = 7,
         }
-        local Featured = require("modules/filebrowser/patches/home/widgets/featured_common")
+        local Featured = require("modules/library/home/widgets/featured_common")
         Featured.build({
             width = 600,
             height = 600,
@@ -628,7 +628,7 @@ describe("home featured widget", function()
 
     it("uses the configured unified source", function()
         local requested_source
-        local Featured = require("modules/filebrowser/patches/home/widgets/featured_common")
+        local Featured = require("modules/library/home/widgets/featured_common")
         Featured.build({
             width = 600,
             height = 220,
@@ -646,7 +646,7 @@ describe("home featured widget", function()
     end)
 
     it("applies the configured progress-label text style", function()
-        local Featured = require("modules/filebrowser/patches/home/widgets/featured_common")
+        local Featured = require("modules/library/home/widgets/featured_common")
         Featured.build({
             width = 600,
             height = 220,
@@ -684,10 +684,10 @@ describe("home featured widget", function()
     it("places end-of-book pages below status without percent read, with navigation below both", function()
         local navigation
         local progress_bar = spy.on(require("common/ui/book_progress"), "bar")
-        require("modules/filebrowser/patches/home/widgets/featured_common").build{
+        require("modules/library/home/widgets/featured_common").build{
             width = 600, height = 220,
             module_cfg = { show_description = false, progress_meta = { left = "percent", right = "current_total" },
-                text_styles = require("modules/reader/end_book_data").FEATURED_TEXT_STYLES },
+                text_styles = require("modules/reader/end_book/data").FEATURED_TEXT_STYLES },
             showBookStatus = true,
             data = { getFeaturedBook = function()
                 return { path = "book", title = "Book", status = "complete", percent = 1,
@@ -737,7 +737,7 @@ describe("home featured widget", function()
     end)
 
     it("styles end-screen status independently and uses Progress size for completion and pages", function()
-        require("modules/filebrowser/patches/home/widgets/featured_common").build{
+        require("modules/library/home/widgets/featured_common").build{
             width = 600, height = 400, showBookStatus = true,
             module_cfg = { show_description = false, text_styles = {
                 author = { font_size = 9 },
@@ -763,7 +763,7 @@ describe("home featured widget", function()
 
     it("uses saved progress and stable page totals for the end-screen text, including Preview", function()
         local progress_bar = spy.on(require("common/ui/book_progress"), "bar")
-        require("modules/filebrowser/patches/home/widgets/featured_common").build{
+        require("modules/library/home/widgets/featured_common").build{
             width = 600, height = 220, showBookStatus = true,
             module_cfg = { progress_meta = { left = "time_left", right = "current_total" } },
             data = { getFeaturedBook = function()
@@ -776,8 +776,8 @@ describe("home featured widget", function()
     end)
 
     it("uses context-menu status icons and larger end-screen text without changing Home", function()
-        local Featured = require("modules/filebrowser/patches/home/widgets/featured_common")
-        local icons = require("common/inline_icon_map")
+        local Featured = require("modules/library/home/widgets/featured_common")
+        local icons = require("common/ui/icons/inline_icon_map")
         local ctx = { width = 600, height = 400, fitToBounds = true,
             module_cfg = { show_description = false, show_progress = false },
             data = { getFeaturedBook = function()
@@ -821,7 +821,7 @@ describe("home featured widget", function()
     it("uses saved progress with stable page labels", function()
         local BookProgress = require("common/ui/book_progress")
         local progress_bar = spy.on(BookProgress, "bar")
-        local Featured = require("modules/filebrowser/patches/home/widgets/featured_common")
+        local Featured = require("modules/library/home/widgets/featured_common")
         Featured.build({
             width = 600,
             height = 220,
@@ -850,7 +850,7 @@ describe("home featured widget", function()
     end)
 
     it("hides the complete progress row when disabled", function()
-        local Featured = require("modules/filebrowser/patches/home/widgets/featured_common")
+        local Featured = require("modules/library/home/widgets/featured_common")
         Featured.build({
             width = 600,
             height = 220,
@@ -877,7 +877,7 @@ describe("home featured widget", function()
     end)
 
     it("hides the progress row when progress is unknown, but not at 0%", function()
-        local Featured = require("modules/filebrowser/patches/home/widgets/featured_common")
+        local Featured = require("modules/library/home/widgets/featured_common")
         local progress_bar = spy.on(require("common/ui/book_progress"), "bar")
         local function build(percent, progress_meta)
             created = {}
@@ -911,7 +911,7 @@ describe("home featured widget", function()
         end)
         local book = { path = "/library/alpha.epub", title = "Alpha" }
         local actions
-        local Featured = require("modules/filebrowser/patches/home/widgets/featured_common")
+        local Featured = require("modules/library/home/widgets/featured_common")
         Featured.build({
             width = 600,
             height = 220,
@@ -930,7 +930,7 @@ describe("home featured widget", function()
     it("opens only the cover image when the end-of-book handler is supplied", function()
         require("device").isTouchDevice = function() return true end
         local opened = 0
-        local widget = require("modules/filebrowser/patches/home/widgets/featured_common").build{
+        local widget = require("modules/library/home/widgets/featured_common").build{
             width = 600, height = 220, module_cfg = { interactive = false },
             data = { getFeaturedBook = function() return { path = "book", title = "Book" } end },
             openBook = function() error("end-of-book cover opened the book") end,
@@ -947,7 +947,7 @@ describe("home featured widget", function()
     end)
 
     it("renders an empty recent-history state", function()
-        local Featured = require("modules/filebrowser/patches/home/widgets/featured_common")
+        local Featured = require("modules/library/home/widgets/featured_common")
         local widget = Featured.build({
             width = 500,
             height = 180,

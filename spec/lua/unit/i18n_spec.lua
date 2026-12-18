@@ -8,7 +8,7 @@ describe("ZenOS translations", function()
 
     before_each(function()
         saved_gettext = package.loaded["gettext"]
-        saved_logger = package.loaded["common/zen_logger"]
+        saved_logger = package.loaded["common/core/zen_logger"]
         saved_settings = _G.G_reader_settings
 
         methods = {}
@@ -32,7 +32,7 @@ describe("ZenOS translations", function()
 
         package.loaded["gettext"] = GetText
         warnings = {}
-        package.loaded["common/zen_logger"] = {
+        package.loaded["common/core/zen_logger"] = {
             new = function()
                 return {
                     info = function() end,
@@ -43,20 +43,20 @@ describe("ZenOS translations", function()
             end,
         }
         _G.G_reader_settings = ZenSpec.memorySettings({ language = "pt_BR" })
-        ZenSpec.unload("common/i18n")
+        ZenSpec.unload("common/core/i18n")
     end)
 
     after_each(function()
-        local I18n = package.loaded["common/i18n"]
+        local I18n = package.loaded["common/core/i18n"]
         if I18n then I18n.uninstall() end
-        ZenSpec.unload("common/i18n")
+        ZenSpec.unload("common/core/i18n")
         package.loaded["gettext"] = saved_gettext
-        package.loaded["common/zen_logger"] = saved_logger
+        package.loaded["common/core/zen_logger"] = saved_logger
         _G.G_reader_settings = saved_settings
     end)
 
     it("restores Brazilian Portuguese labels after the live table is cleared", function()
-        local I18n = require("common/i18n")
+        local I18n = require("common/core/i18n")
         I18n.install()
         assert.are.equal("Biblioteca", GetText("Library"))
         assert.are.equal("Barra de navegação", GetText("Navbar"))
@@ -71,7 +71,7 @@ describe("ZenOS translations", function()
     end)
 
     it("reapplies translations when install is called after a shared-table reset", function()
-        local I18n = require("common/i18n")
+        local I18n = require("common/core/i18n")
         I18n.install()
         GetText.translation = {}
 
@@ -82,7 +82,7 @@ describe("ZenOS translations", function()
     it("silently uses English source strings for the C locale", function()
         _G.G_reader_settings:saveSetting("language", "C")
 
-        local I18n = require("common/i18n")
+        local I18n = require("common/core/i18n")
         assert.is_true(I18n.install())
         assert.are.equal("Library", package.loaded["gettext"]("Library"))
         assert.are.same({}, warnings)
@@ -99,7 +99,7 @@ describe("ZenOS translations", function()
         })
         package.loaded["gettext"] = wrapper
 
-        local I18n = require("common/i18n")
+        local I18n = require("common/core/i18n")
         I18n.install()
         assert.are.equal("Sobre", wrapper("About"))
         assert.are.equal("Biblioteca externa", wrapper("Library"))
@@ -110,7 +110,7 @@ describe("ZenOS translations", function()
     end)
 
     it("forwards another plugin's gettext state restoration", function()
-        local I18n = require("common/i18n")
+        local I18n = require("common/core/i18n")
         I18n.install()
         local wrapper = package.loaded["gettext"]
         GetText.translation["External label"] = "Rótulo externo"
@@ -133,7 +133,7 @@ describe("ZenOS translations", function()
             return open(path, ...)
         end)
         local ok, err = pcall(function()
-            local I18n = require("common/i18n")
+            local I18n = require("common/core/i18n")
             I18n.install()
             GetText.translation = {}
             assert.is_true(I18n.refresh())
@@ -158,16 +158,16 @@ describe("ZenOS translations", function()
             return open(path, ...)
         end)
         local ok, err = pcall(function()
-            require("common/i18n").install()
+            require("common/core/i18n").install()
             assert.are.equal(1, opened)
             local fh = assert(open(cache, "r"))
             fh:close()
 
             local function reload()
-                require("common/i18n").uninstall()
-                ZenSpec.unload("common/i18n")
+                require("common/core/i18n").uninstall()
+                ZenSpec.unload("common/core/i18n")
                 GetText.translation = {}
-                require("common/i18n").install()
+                require("common/core/i18n").install()
             end
             reload()
             assert.are.equal(1, opened)

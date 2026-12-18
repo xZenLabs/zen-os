@@ -2,7 +2,7 @@ describe("Quickstart reader tour", function()
     local shown, plugin, opens
 
     local function start()
-        return require("common/quickstart/reader_tour").start(
+        return require("modules/onboarding/tours/reader_tour").start(
             plugin, {}, function(layout)
                 opens[#opens + 1] = { layout = layout }
             end)
@@ -17,7 +17,7 @@ describe("Quickstart reader tour", function()
             show = function(_self, widget) shown[#shown + 1] = widget end,
             scheduleIn = function() end,
         })
-        ZenSpec.replace("common/quickstart/menu_coachmark", {
+        ZenSpec.replace("modules/onboarding/tours/menu_coachmark", {
             new = function(_self, spec) return spec end,
         })
 
@@ -28,11 +28,11 @@ describe("Quickstart reader tour", function()
             } },
             saveConfig = function(self) self.save_calls = (self.save_calls or 0) + 1 end,
         }
-        ZenSpec.unload("common/quickstart/reader_tour")
+        ZenSpec.unload("modules/onboarding/tours/reader_tour")
     end)
 
     after_each(function()
-        ZenSpec.unload("common/quickstart/reader_tour")
+        ZenSpec.unload("modules/onboarding/tours/reader_tour")
     end)
 
     it("shows only the swipe coachmark and clears the flag when shown", function()

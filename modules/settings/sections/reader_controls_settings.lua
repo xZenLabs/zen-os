@@ -1,6 +1,6 @@
 local _ = require("gettext")
-local Buttons = require("modules/menu/reader_controls/buttons")
-local icons = require("common/inline_icon_map")
+local Buttons = require("modules/interface/reader_controls/buttons")
+local icons = require("common/ui/icons/inline_icon_map")
 local M = {}
 
 function M.build(ctx)
@@ -19,7 +19,7 @@ function M.build(ctx)
         return false
     end
     editor_ctx.button_add_items = function()
-        local Model = require("modules/menu/app_launcher/model")
+        local Model = require("modules/interface/app_launcher/model")
         local present, items = {}, {}
         for _i, entry in ipairs(cfg.entries) do if entry.control then present[entry.control] = true end end
         for _i, entry in ipairs(Buttons.defaults()) do

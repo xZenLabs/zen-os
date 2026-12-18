@@ -8,7 +8,7 @@ describe("archive actions", function()
     local kindle_book
 
     before_each(function()
-        ZenSpec.unload("common/archive_actions")
+        ZenSpec.unload("common/books/archive_actions")
         saved = {
             archive_dir_path = "/archive/",
             library_archive_original_dirs = {},
@@ -84,12 +84,12 @@ describe("archive actions", function()
                 return attribute and mode or (mode and { mode = mode })
             end,
         })
-        ZenSpec.replace("common/paths", {
+        ZenSpec.replace("common/core/paths", {
             getArchiveDir = function() return archive_path end,
             getHomeDir = function() return "/library" end,
             normPath = function(path) return path:gsub("//+", "/"):gsub("/$", "") end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/kindle_virtual_library", {
+        ZenSpec.replace("modules/library/integrations/kindle_library", {
             isBookPath = function() return kindle_book end,
         })
         ZenSpec.replace("util", {
@@ -112,7 +112,7 @@ describe("archive actions", function()
     end)
 
     it("moves a library book to the stock archive and remembers its folder", function()
-        local ArchiveActions = require("common/archive_actions")
+        local ArchiveActions = require("common/books/archive_actions")
         local fm = {
             file_chooser = {},
             onRefresh = function() end,
@@ -141,7 +141,7 @@ describe("archive actions", function()
 
     it("hides archive actions for Kindle Library books", function()
         kindle_book = true
-        local ArchiveActions = require("common/archive_actions")
+        local ArchiveActions = require("common/books/archive_actions")
         local fm = { file_chooser = {}, onRefresh = function() end }
 
         assert.is_nil(ArchiveActions.contextRow(fm, "/library/book.epub", true))
@@ -149,16 +149,16 @@ describe("archive actions", function()
     end)
 
     it("hides archive actions for books a book source owns", function()
-        local real_sources = package.loaded["common/book_sources"]
+        local real_sources = package.loaded["common/books/book_sources"]
         finally(function()
-            package.loaded["common/book_sources"] = real_sources
-            package.loaded["common/archive_actions"] = nil -- holds the stub
+            package.loaded["common/books/book_sources"] = real_sources
+            package.loaded["common/books/archive_actions"] = nil -- holds the stub
         end)
-        ZenSpec.replace("common/book_sources", {
+        ZenSpec.replace("common/books/book_sources", {
             owns = function(path) return path == "/library/book.epub" end,
         })
-        ZenSpec.unload("common/archive_actions")
-        local ArchiveActions = require("common/archive_actions")
+        ZenSpec.unload("common/books/archive_actions")
+        local ArchiveActions = require("common/books/archive_actions")
         local fm = { file_chooser = {}, onRefresh = function() end }
 
         assert.is_nil(ArchiveActions.contextRow(fm, "/library/book.epub", true))
@@ -170,7 +170,7 @@ describe("archive actions", function()
         archive_path = nil
         local refreshes = 0
         _G.__ZEN_UI_REFRESH_SETTINGS = function() refreshes = refreshes + 1 end
-        local ArchiveActions = require("common/archive_actions")
+        local ArchiveActions = require("common/books/archive_actions")
         local fm = {
             file_chooser = {},
             onRefresh = function() end,
@@ -189,7 +189,7 @@ describe("archive actions", function()
     it("removes an archived book to the library root", function()
         source_in_archive = true
         saved.library_archive_original_dirs["/archive/book.epub"] = "/library/Series/"
-        local ArchiveActions = require("common/archive_actions")
+        local ArchiveActions = require("common/books/archive_actions")
         local fm = {
             file_chooser = {},
             onRefresh = function() end,
@@ -236,7 +236,7 @@ describe("archive actions", function()
             order[#order + 1] = "move"
             return move_file(...)
         end
-        ZenSpec.replace("common/library_navigation", {
+        ZenSpec.replace("common/reader/library_navigation", {
             showFromReader = function(reader, _, options)
                 assert.are.equal(ui, reader)
                 assert.are.equal("/library/", options.target_folder)
@@ -251,7 +251,7 @@ describe("archive actions", function()
                     saved.library_archive_original_dirs["/archive/book.epub"])
             end,
         })
-        local ArchiveActions = require("common/archive_actions")
+        local ArchiveActions = require("common/books/archive_actions")
 
         assert.is_true(ArchiveActions.markCompleteAndArchive(status, {}))
         shown[1].ok_callback()
@@ -265,7 +265,7 @@ describe("archive actions", function()
         local fm = require("apps/filemanager/filemanager")
         fm.moveFile = function() return false end
         local opened_folder
-        ZenSpec.replace("common/library_navigation", {
+        ZenSpec.replace("common/reader/library_navigation", {
             showFromReader = function(_, _, options)
                 options.after_close()
                 opened_folder = options.target_folder
@@ -281,7 +281,7 @@ describe("archive actions", function()
             markBook = function() end,
         }
 
-        require("common/archive_actions").markCompleteAndArchive(status)
+        require("common/books/archive_actions").markCompleteAndArchive(status)
         shown[1].ok_callback()
 
         assert.are.equal("/library/", opened_folder)

@@ -2,7 +2,7 @@ describe("app launcher plugin menu host", function()
     local shown_opts
 
     before_each(function()
-        ZenSpec.unload("modules/menu/app_launcher/menu_host")
+        ZenSpec.unload("modules/interface/app_launcher/menu_host")
         ZenSpec.replace("common/ui/zen_arrange_list", {
             show = function(opts)
                 shown_opts = opts
@@ -16,7 +16,7 @@ describe("app launcher plugin menu host", function()
     end)
 
     it("shows plugin menus as non-arranging Zen lists", function()
-        local MenuHost = require("modules/menu/app_launcher/menu_host")
+        local MenuHost = require("modules/interface/app_launcher/menu_host")
         local item_table = {
             {
                 text = "Send review as tags",

@@ -1,4 +1,4 @@
--- For specs that run common/db_stats against a real SQLite database.
+-- For specs that run common/data/db_stats against a real SQLite database.
 local M = {}
 
 -- KOReader's statistics schema, with the page_stat view the readers have to agree with.

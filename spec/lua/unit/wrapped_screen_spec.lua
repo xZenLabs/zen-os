@@ -8,9 +8,9 @@ describe("Wrapped screen", function()
         "gettext", "ffi/blitbuffer", "device", "device/input", "ui/font", "ui/geometry", "ui/uimanager",
         "ui/widget/container/inputcontainer", "ui/widget/imagewidget", "ui/widget/iconwidget",
         "ui/widget/scrolltextwidget", "ui/widget/textboxwidget", "ui/widget/textwidget",
-        "common/plugin_root", "common/ui/zen_button", "common/ui/zen_title_style", "common/ui/button_feedback",
-        "common/ui/zen_screen", "common/ui/wrapped_backdrops", "common/ui/wrapped_screen", "common/zen_logger",
-        "common/ui/refresh", "common/cover_utils", "apps/reader/readerui", "apps/reader/modules/readerview",
+        "common/core/plugin_root", "common/ui/zen_button", "common/ui/zen_title_style", "common/ui/button_feedback",
+        "common/ui/zen_screen", "common/ui/wrapped_backdrops", "common/ui/wrapped_screen", "common/core/zen_logger",
+        "common/ui/refresh", "common/books/cover_utils", "apps/reader/readerui", "apps/reader/modules/readerview",
     }
 
     local InputContainer = {}
@@ -97,7 +97,7 @@ describe("Wrapped screen", function()
             end,
         })
         ZenSpec.replace("common/ui/refresh", function() return "full" end)
-        ZenSpec.replace("common/cover_utils", { BORDER_SIZE = 2 })
+        ZenSpec.replace("common/books/cover_utils", { BORDER_SIZE = 2 })
         ZenSpec.replace("ui/widget/container/inputcontainer", InputContainer)
         ZenSpec.replace("ui/widget/imagewidget", { new = function(_self, values) return widget(values, 200, 300) end })
         ZenSpec.replace("ui/widget/iconwidget", { new = function(_self, values)
@@ -115,7 +115,7 @@ describe("Wrapped screen", function()
             local size = values.face and values.face.size or 20
             return widget(values, math.floor(#(values.text or "") * size * 0.6), size)
         end })
-        ZenSpec.replace("common/plugin_root", "/plugin")
+        ZenSpec.replace("common/core/plugin_root", "/plugin")
         ZenSpec.replace("common/ui/zen_button", {
             paintFilled = function(_bb, x, y, w, h) return { x = x, y = y, w = w, h = h } end,
             paintOutlined = function(_bb, x, y, w, h) return { x = x, y = y, w = w, h = h } end,
@@ -131,7 +131,7 @@ describe("Wrapped screen", function()
             flash = function(region) flashes[#flashes + 1] = region end,
             paddedRegion = function(region) return region end,
         })
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function()
                 return { info = function() end, warn = function() end,
                     perf = function(message, _ms, ...) slow[#slow + 1] = { message, ... } end }

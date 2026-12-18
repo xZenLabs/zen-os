@@ -1,5 +1,5 @@
 describe("bundled font language support", function()
-    local FontLanguage = require("common/font_language")
+    local FontLanguage = require("common/ui/fonts/font_language")
 
     local function supports(language)
         return FontLanguage.supportsBundledFonts(ZenSpec.memorySettings({ language = language }))

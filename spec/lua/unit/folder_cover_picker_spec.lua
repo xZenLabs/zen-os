@@ -125,7 +125,7 @@ describe("full-screen folder cover picker", function()
                 }
             end,
         })
-        ZenSpec.replace("common/cover_utils", {
+        ZenSpec.replace("common/books/cover_utils", {
             loadExplicitCover = function(path)
                 return { path = path, data = "image:" .. path, w = 120, h = 180 }
             end,
@@ -146,7 +146,7 @@ describe("full-screen folder cover picker", function()
                 }
             end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/home/widgets/cover_common", {
+        ZenSpec.replace("modules/library/cover_art/cover_common", {
             decorate_cover_frame = function(frame)
                 frame.decorated = true
                 decorated[#decorated + 1] = frame
@@ -269,13 +269,13 @@ describe("full-screen folder cover picker", function()
             __call = function(_self, text) return text end,
         }))
 
-        ZenSpec.unload("common/ui/folder_cover_picker")
-        Picker = require("common/ui/folder_cover_picker")
+        ZenSpec.unload("modules/library/context_menu/folder_cover_picker")
+        Picker = require("modules/library/context_menu/folder_cover_picker")
     end)
 
     after_each(function()
         package.loaded["common/ui/button_feedback"] = saved_feedback
-        ZenSpec.unload("common/ui/folder_cover_picker")
+        ZenSpec.unload("modules/library/context_menu/folder_cover_picker")
     end)
 
     it("uses live mosaic cover bounds, styling, and clear buttons", function()

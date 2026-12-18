@@ -25,10 +25,10 @@ local Font          = require("ui/font")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local TextWidget    = require("ui/widget/textwidget")
 local UIManager     = require("ui/uimanager")
-local logger        = require("common/zen_logger").new("wrapped_screen")
-local now           = require("common/zen_logger").now
+local logger        = require("common/core/zen_logger").new("wrapped_screen")
+local now           = require("common/core/zen_logger").now
 local Backdrops     = require("common/ui/wrapped_backdrops")
-local CoverUtils    = require("common/cover_utils")
+local CoverUtils    = require("common/books/cover_utils")
 local getFullRefreshMode = require("common/ui/refresh")
 local ZenScreen     = require("common/ui/zen_screen")
 local Screen        = Device.screen
@@ -490,7 +490,7 @@ function WrappedScreen:onClose()
     for _i, page in ipairs(self.pages) do page.covers = nil end
     package.loaded["common/ui/wrapped_screen"] = nil
     package.loaded["common/ui/wrapped_backdrops"] = nil
-    package.loaded["common/reading_wrapped"] = nil
+    package.loaded["common/books/reading_wrapped"] = nil
     ZenScreen.onClose(self)
 end
 

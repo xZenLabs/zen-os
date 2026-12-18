@@ -53,14 +53,14 @@ describe("native KOReader menu shortcuts", function()
         })
         ZenSpec.replace("apps/reader/readerui", { instance = { menu = reader_menu } })
         ZenSpec.replace("apps/filemanager/filemanager", { instance = { menu = filemanager_menu } })
-        ZenSpec.replace("modules/menu/app_launcher/menu_host", {
+        ZenSpec.replace("modules/interface/app_launcher/menu_host", {
             show = function(opts) shown = opts end,
         })
-        ZenSpec.unload("modules/menu/app_launcher/native_menu")
+        ZenSpec.unload("modules/interface/app_launcher/native_menu")
     end)
 
     it("lists stable submenu containers as a visual hierarchy", function()
-        local found = require("modules/menu/app_launcher/native_menu").scan("reader")
+        local found = require("modules/interface/app_launcher/native_menu").scan("reader")
 
         assert.are.same({
             { id = "typeset", title = "Typesetting", text = "Typesetting", bold = true, indent_level = 0 },
@@ -76,7 +76,7 @@ describe("native KOReader menu shortcuts", function()
             { id = "network", text = "Network", sub_item_table = {{ text = "Wi-Fi" }} },
         })
 
-        local found = require("modules/menu/app_launcher/native_menu").scan("filemanager")
+        local found = require("modules/interface/app_launcher/native_menu").scan("filemanager")
 
         assert.are.same({
             { id = "setting", title = "Settings", text = "Settings", bold = true, indent_level = 0 },
@@ -87,7 +87,7 @@ describe("native KOReader menu shortcuts", function()
 
     it("lists the reader's shared menus and own tabs when no book is open", function()
         package.loaded["apps/reader/readerui"].instance = nil
-        local NativeMenu = require("modules/menu/app_launcher/native_menu")
+        local NativeMenu = require("modules/interface/app_launcher/native_menu")
 
         local found, note = NativeMenu.scan("reader")
         assert.are.same({
@@ -112,7 +112,7 @@ describe("native KOReader menu shortcuts", function()
             { tab = native_tabs[2] },
         }
 
-        local NativeMenu = require("modules/menu/app_launcher/native_menu")
+        local NativeMenu = require("modules/interface/app_launcher/native_menu")
         local found = NativeMenu.scan("filemanager")
 
         assert.are.same({
@@ -125,7 +125,7 @@ describe("native KOReader menu shortcuts", function()
     end)
 
     it("resolves fresh dynamic submenu contents through the shared menu host", function()
-        local NativeMenu = require("modules/menu/app_launcher/native_menu")
+        local NativeMenu = require("modules/interface/app_launcher/native_menu")
         local launch = NativeMenu.resolve("network", "filemanager")
 
         assert.is_function(launch)
@@ -139,7 +139,7 @@ describe("native KOReader menu shortcuts", function()
     end)
 
     it("adapts shared IDs and rejects targets missing from the requested context", function()
-        local NativeMenu = require("modules/menu/app_launcher/native_menu")
+        local NativeMenu = require("modules/interface/app_launcher/native_menu")
 
         assert.is_true(NativeMenu.exists("tools", "reader"))
         assert.is_true(NativeMenu.exists("tools", "filemanager"))
@@ -154,7 +154,7 @@ describe("native KOReader menu shortcuts", function()
             install = function() end,
             copyItems = function(items) return items end,
         })
-        local NativeMenu = require("modules/menu/app_launcher/native_menu")
+        local NativeMenu = require("modules/interface/app_launcher/native_menu")
         local roots = NativeMenu.settingsItems("active")
         assert.are.equal("typeset", roots[1].id)
         assert.are.equal("tools", roots[2].id)
@@ -204,7 +204,7 @@ describe("native KOReader menu shortcuts", function()
             self.tab_item_table = { tools }
             self._zen_mode_removed_tabs = { { tab = { id = "setting" }, before = tools } }
         end
-        local NativeMenu = require("modules/menu/app_launcher/native_menu")
+        local NativeMenu = require("modules/interface/app_launcher/native_menu")
         assert.are.equal("setting", NativeMenu.settingsItems()[1].id)
         assert.are.equal("tools", NativeMenu.settingsItems()[2].id)
         assert.are.equal(1, initialized)
@@ -223,7 +223,7 @@ describe("native KOReader menu shortcuts", function()
                 return items
             end,
         })
-        local NativeMenu = require("modules/menu/app_launcher/native_menu")
+        local NativeMenu = require("modules/interface/app_launcher/native_menu")
         assert.equals(reader_menu.tab_item_table[1][1], NativeMenu.settingsItems("active", "style_tweaks")[1])
         assert.equals(reader_menu, owner)
         assert.is_true(setting)

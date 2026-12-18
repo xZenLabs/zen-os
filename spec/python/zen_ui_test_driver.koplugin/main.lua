@@ -198,7 +198,7 @@ local function configure_showcase(params)
             return false, "showcase quote must be a non-empty string"
         end
         showcase_quote = nil
-        for _i, quote in ipairs(require("modules/filebrowser/patches/home/quote_list")) do
+        for _i, quote in ipairs(require("modules/library/home/quote_list")) do
             if quote.text == params.quote then
                 showcase_quote = quote
                 break
@@ -207,7 +207,7 @@ local function configure_showcase(params)
         if not showcase_quote then
             return false, "showcase quote was not found in the default quote list"
         end
-        local HomeQuotes = require("modules/filebrowser/patches/home/home_quotes")
+        local HomeQuotes = require("modules/library/home/quotes")
         if not HomeQuotes._zen_showcase_select_quote then
             HomeQuotes._zen_showcase_select_quote = HomeQuotes.selectQuote
             HomeQuotes.selectQuote = function(config, rotation)
@@ -839,15 +839,15 @@ local function ensure_reader_status_fonts(preset_key)
     if not (plugin and type(plugin.path) == "string" and type(plugin.config) == "table") then
         return false, "ZenOS plugin unavailable"
     end
-    local applied = require("common/reader_defaults").apply(G_reader_settings, plugin.config)
+    local applied = require("common/reader/defaults").apply(G_reader_settings, plugin.config)
     if applied ~= true then return false, "reader defaults unavailable" end
     local ReaderUI = require("apps/reader/readerui")
     local reader = ReaderUI.instance
     local footer = reader and reader.view and reader.view.footer
     if not footer then return false, "reader footer unavailable" end
-    local expected = require("common/library_font_path").resolve("fonts/hyperreadable/Hyperreadable-SemiBold.ttf")
+    local expected = require("common/ui/fonts/library_font_path").resolve("fonts/hyperreadable/Hyperreadable-SemiBold.ttf")
     local preset = require("util").tableDeepCopy(
-        require("modules/reader/patches/reader_footer_presets")[preset_spec.index])
+        require("common/reader/footer_presets")[preset_spec.index])
     if type(preset) ~= "table"
             or preset.name ~= preset_spec.name then
         return false, "reader showcase preset unavailable"
@@ -932,7 +932,7 @@ count_image_widgets = function(widget, seen, depth)
 end
 
 local function active_home_menu()
-    local apply_home = require("modules/filebrowser/patches/home_page")
+    local apply_home = require("modules/library/home")
     local register_home_api = find_upvalue(apply_home, "register_home_api")
     local Home = find_upvalue(register_home_api, "M")
     local menu = Home and find_upvalue(Home.hasActive, "_home_menu") or nil
@@ -1155,7 +1155,7 @@ local function cover_cache_comparison()
     if not chooser then
         return nil, "file chooser unavailable"
     end
-    local cache = require("common/cover_decode_cache")
+    local cache = require("common/data/cover_decode_cache")
     local path
     for _i, item in ipairs(chooser.item_table or {}) do
         local candidate = item.path or item.file
@@ -1166,7 +1166,7 @@ local function cover_cache_comparison()
     end
     if not path then return nil, "no visible cached cover" end
     local BookInfoManager = require("bookinfomanager")
-    local now = require("common/zen_logger").now
+    local now = require("common/core/zen_logger").now
     local function delta(after, before)
         local result = {}
         for key, value in pairs(after) do
@@ -1351,7 +1351,7 @@ local function reset_showcase_ui(session)
     if settings_page and type(settings_page.onClose) == "function" then
         pcall(settings_page.onClose, settings_page)
     end
-    pcall(function() require("modules/filebrowser/patches/stats_page").closeAll() end)
+    pcall(function() require("modules/library/stats").closeAll() end)
     local Home = select(1, active_home_menu())
     if Home and type(Home.closeAll) == "function" then pcall(Home.closeAll) end
 
@@ -1382,7 +1382,7 @@ local function reset_showcase_ui(session)
 end
 
 local function showcase_home(preset_name, simple)
-    local HomePresets = require("modules/filebrowser/patches/home/home_presets")
+    local HomePresets = require("modules/library/home/presets")
     local PresetStore = require("config/preset_store")
     local settings = HomePresets.defaultHomePage()
     local active_preset
@@ -1561,7 +1561,7 @@ local function show_metadata_editor_fixture(options)
     local file = options.file or "/fixture/The Strength of the Few.epub"
     local metadata, current_cover
     if options.file then
-        metadata, err = require("modules/filebrowser/metadata/service").load(file)
+        metadata, err = require("modules/library/metadata/service").load(file)
         if not metadata then return false, err end
         local info = require("bookinfomanager"):getBookInfo(file, true)
         current_cover = info and info.cover_bb
@@ -1575,7 +1575,7 @@ local function show_metadata_editor_fixture(options)
         current_cover = require("ui/renderimage"):renderImageFile(
             fixture("library_covers.png"), false)
     end
-    metadata_showcase_editor = require("modules/filebrowser/metadata_editor").show{
+    metadata_showcase_editor = require("modules/library/metadata_editor/screen").show{
         file = file,
         edits_embedded = true,
         can_restore = options.file == nil,
@@ -1678,9 +1678,9 @@ local function open_quickstart()
         or PluginLoader:getPluginInstance("zen_ui")
     if not plugin then return false, "ZenOS plugin unavailable" end
     local ok_screen, QuickstartScreen = pcall(
-        require, "common/quickstart/quickstart_screen")
+        require, "modules/onboarding/screen")
     local ok_pages, QuickstartPages = pcall(
-        require, "common/quickstart/quickstart_pages")
+        require, "modules/onboarding/pages")
     if not ok_screen or not ok_pages then return false, "Quickstart modules unavailable" end
     quickstart_screen = QuickstartScreen:new{
         pages = QuickstartPages.build_install_pages({
@@ -1833,7 +1833,7 @@ local function show_network_switcher_fixture(names)
     end
 
     local ok_open, opened = pcall(function()
-        return require("modules/menu/network_switcher").open(nil, false, get_zen_plugin())
+        return require("modules/interface/network/switcher").open(nil, false, get_zen_plugin())
     end)
     if not ok_open or opened ~= true then
         restore()
@@ -1867,8 +1867,8 @@ local function show_bluetooth_switcher_fixture(names)
         }
     end
 
-    local Kindle = require("modules/menu/bluetooth_adapters/kindle")
-    local Bluetooth = require("modules/menu/bluetooth/bluetooth")
+    local Kindle = require("modules/interface/bluetooth/adapters/kindle")
+    local Bluetooth = require("modules/interface/bluetooth/bluetooth")
     local original_is_supported = Kindle.isSupported
     local original_new = Kindle.new
     local original_is_enabled = Bluetooth.isEnabled
@@ -1892,7 +1892,7 @@ local function show_bluetooth_switcher_fixture(names)
     Bluetooth.isEnabled = function() return true end
 
     local ok_open, opened = pcall(function()
-        return require("modules/menu/bluetooth_switcher").open(nil, false, get_zen_plugin())
+        return require("modules/interface/bluetooth/switcher").open(nil, false, get_zen_plugin())
     end)
     if not ok_open or opened ~= true then
         restore()
@@ -2066,7 +2066,7 @@ function Driver:handleCommand(command)
     if kind == "quickstart" then return quickstart_action(params) end
     if kind == "auto_font_sizes" then
         local PresetStore = require("config/preset_store")
-        local StatsSettings = require("modules/filebrowser/patches/stats_settings")
+        local StatsSettings = require("modules/library/stats/settings")
         local config = get_zen_plugin().config
         local function snapshot()
             return { config = require("util").tableDeepCopy(config), home = PresetStore.getSettings("home"),
@@ -2084,7 +2084,7 @@ function Driver:handleCommand(command)
             end
         end
         local before = snapshot()
-        local changed = require("common/auto_font_sizes").apply(config)
+        local changed = require("modules/onboarding/pages/auto_font_sizes").apply(config)
         diff(before, snapshot(), "")
         return { ok = true, changed = changed, changes = changes }
     end
@@ -2178,7 +2178,7 @@ function Driver:handleCommand(command)
             G_reader_settings:flush()
         end
         if params.show and reader then reader.status:onEndOfBook() end
-        if params.preview then require("modules/reader/end_book").show(reader, plugin, true) end
+        if params.preview then require("modules/reader/end_book/screen").show(reader, plugin, true) end
         local page = UIManager:getTopmostVisibleWidget()
         if params.book_menu_action then
             for _i, row in ipairs(page.buttons or {}) do
@@ -2199,8 +2199,8 @@ function Driver:handleCommand(command)
             local PresetStore = require("config/preset_store")
             if params.large_widgets then
                 local home = PresetStore.getSettings("home")
-                self.end_book_home_settings = require("common/utils").deepcopy(home)
-                self.end_book_widget_settings = require("common/utils").deepcopy(plugin.config.end_book)
+                self.end_book_home_settings = require("common/core/utils").deepcopy(home)
+                self.end_book_widget_settings = require("common/core/utils").deepcopy(plugin.config.end_book)
                 local featured = plugin.config.end_book.modules.featured
                 for _key, style in pairs(featured.text_styles) do style.font_size = 40 end
                 featured.navigation_icon_size = 64
@@ -2240,7 +2240,7 @@ function Driver:handleCommand(command)
             plugin.config.end_book.edit_mode = params.edit_mode
         end
         if active and params.add_source then
-            local strip = require("modules/reader/end_book_data").stripConfig(nil, nil, plugin.config.end_book)
+            local strip = require("modules/reader/end_book/data").stripConfig(nil, nil, plugin.config.end_book)
             strip.controls.order[#strip.controls.order + 1] = params.add_source
             strip.controls.show_buttons[params.add_source] = true
             plugin.config.end_book.modules.strip = strip
@@ -2251,9 +2251,9 @@ function Driver:handleCommand(command)
             page:rebuild()
         end
         if active and params.select_source then
-            local strip_config = require("modules/reader/end_book_data").stripConfig(
+            local strip_config = require("modules/reader/end_book/data").stripConfig(
                 page.data:getRecommendations(), page.source, plugin.config.end_book, page.data.authors)
-            local ButtonModel = require("common/nav_button_model")
+            local ButtonModel = require("common/ui/nav_button_model")
             for _i, source in ipairs(require("modules/settings/sections/end_book_settings").sources) do
                 if source[1] == params.select_source then
                     local drill = page._zen_home_strip_runtime.source.drill
@@ -2371,7 +2371,7 @@ function Driver:handleCommand(command)
             state.has_scroll = find_descendant(page, function(widget)
                 return type(widget.getScrolledOffset) == "function"
             end) ~= nil
-            local featured_config = require("modules/reader/end_book_data").featuredConfig(plugin)
+            local featured_config = require("modules/reader/end_book/data").featuredConfig(plugin)
             state.featured_status_bar = featured_config.show_status_bar
             state.featured_description = featured_config.show_description
             local title = find_descendant(page.body_widget[1][3], function(widget)
@@ -2380,10 +2380,10 @@ function Driver:handleCommand(command)
             state.featured_title_size = title and title.face.orig_size
             state.featured_title_bounds = title and dimen_bounds(title.dimen)
             local finished_icon = find_descendant(page.body_widget[1][3], function(widget)
-                return widget.text == require("common/inline_icon_map").finished
+                return widget.text == require("common/ui/icons/inline_icon_map").finished
             end)
             state.featured_finished_icon = finished_icon ~= nil
-            local book_status_label = require("common/nav_button_model").statusLabel(state.book_status)
+            local book_status_label = require("common/ui/nav_button_model").statusLabel(state.book_status)
             local status_text = find_descendant(page.body_widget[1][3], function(widget)
                 return widget.text == book_status_label and widget.face ~= nil
             end)
@@ -2414,7 +2414,7 @@ function Driver:handleCommand(command)
             end)
             if featured_cover then state.featured_cover = dimen_bounds(featured_cover.dimen) end
             state.menu_icon_size = require("device").screen:scaleBySize(G_defaults:readSetting("DGENERIC_ICON_SIZE"))
-            local strip_config = require("modules/reader/end_book_data").stripConfig(
+            local strip_config = require("modules/reader/end_book/data").stripConfig(
                 state.recommendations, page.source, plugin.config.end_book, page.data.authors)
             if strip_config and plugin.config.end_book.rows.enabled.strip then
                 local body = page.body_widget[1]
@@ -2445,13 +2445,13 @@ function Driver:handleCommand(command)
                 end
                 collect_covers(body[#body])
                 state.strip_centered = strip_config.center_books
-                state.strip_preferred_height = require("modules/filebrowser/patches/home/widgets/strip").preferredHeight{
+                state.strip_preferred_height = require("modules/library/home/widgets/strip").preferredHeight{
                     width = size.w, module_cfg = strip_config,
                 }
                 state.strip_labels = {}
                 state.strip_min_text_size = require("common/ui/scale").font(7)
                 for _i, id in ipairs(strip_config.controls.order) do
-                    local ButtonModel = require("common/nav_button_model")
+                    local ButtonModel = require("common/ui/nav_button_model")
                     local source_label = ButtonModel.label(strip_config.controls,
                         ButtonModel.find(strip_config.controls, id))
                     local control = find_descendant(page, function(widget)
@@ -2882,7 +2882,7 @@ function Driver:handleCommand(command)
             values[key] = config.configurable[key]
             defaults[key] = G_reader_settings:readSetting(config.options.prefix .. "_" .. key)
         end
-        local font = reader.rolling and require("common/reader_font").getInfo(reader)
+        local font = reader.rolling and require("common/reader/font").getInfo(reader)
         return { ok = true, prefix = config.options.prefix, values = values, defaults = defaults,
             font = font, margins = reader.rolling and reader.document:getPageMargins() }
     end
@@ -3718,7 +3718,7 @@ function Driver:handleCommand(command)
         return { ok = true }
     end
     if kind == "refresh_clock" then
-        require("common/clock_timer").refreshNow()
+        require("common/core/clock_timer").refreshNow()
         return { ok = true }
     end
     if kind == "close_settings_page" then
@@ -3765,7 +3765,7 @@ function Driver:handleCommand(command)
     end
     if kind == "native_menu_state" and type(params.id) == "string" then
         local scope = type(params.scope) == "string" and params.scope or "active"
-        local NativeMenu = require("modules/menu/app_launcher/native_menu")
+        local NativeMenu = require("modules/interface/app_launcher/native_menu")
         local items = NativeMenu.scan(scope)
         local controls = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
         local ids = {}
@@ -3830,7 +3830,7 @@ function Driver:handleCommand(command)
             or "modules/settings/sections/library_settings/home_settings"
         local ok_call, opened = pcall(function()
             local plugin = params.page == "stats" and nil
-                or require("modules/filebrowser/patches/home_page")
+                or require("modules/library/home")
             local register_home_api = type(plugin) == "function"
                 and find_upvalue(plugin, "register_home_api") or nil
             return require(module_name).openWidgetSettings(
@@ -3939,7 +3939,7 @@ function Driver:handleCommand(command)
         return { ok = true, page = chooser.page }
     end
     if kind == "cover_cache_stats" then
-        return { ok = true, stats = require("common/cover_decode_cache"):stats() }
+        return { ok = true, stats = require("common/data/cover_decode_cache"):stats() }
     end
     if kind == "cover_cache_comparison" then
         local result, err = cover_cache_comparison()

@@ -13,11 +13,11 @@ describe("book status", function()
 
     before_each(function()
         clock = 0
-        ZenSpec.unload("common/book_status")
+        ZenSpec.unload("common/books/book_status")
         ZenSpec.replace("config/manager", {
             get = function() return { group_view = { file_updates_as_new = true } } end,
         })
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             now = function() return clock end,
             new = function()
                 return { measure = function() end }
@@ -40,7 +40,7 @@ describe("book status", function()
     end)
 
     it("normalizes explicit, inferred, and image statuses", function()
-        local BookStatus = require("common/book_status")
+        local BookStatus = require("common/books/book_status")
         assert.are.equal("new", BookStatus.getEffectiveStatus(nil, nil))
         assert.are.equal("reading", BookStatus.getEffectiveStatus(nil, 0))
         assert.are.equal("complete", BookStatus.getEffectiveStatus("complete", nil))
@@ -56,10 +56,10 @@ describe("book status", function()
                 return { group_view = { include_new_in_tbr = include_new } }
             end,
         })
-        ZenSpec.replace("common/tbr_index", {
+        ZenSpec.replace("common/books/tbr_index", {
             isExplicit = function(path) return path == "/books/queued.epub" end,
         })
-        local BookStatus = require("common/book_status")
+        local BookStatus = require("common/books/book_status")
 
         assert.are.equal("tbr", BookStatus.getDisplayStatus("/books/queued.epub", "reading"))
         assert.are.equal("new", BookStatus.getDisplayStatus("/books/new.epub", "new"))
@@ -69,7 +69,7 @@ describe("book status", function()
     end)
 
     it("detects a changed book from its sidecar or acknowledgment marker", function()
-        local BookStatus = require("common/book_status")
+        local BookStatus = require("common/books/book_status")
         local doc, data = settings({ percent_finished = 0.5 })
 
         assert.are.equal("new", BookStatus.getComputedStatus(
@@ -99,8 +99,8 @@ describe("book status", function()
         })
         local cfg = { group_view = {} }
         ZenSpec.replace("config/manager", { get = function() return cfg end })
-        ZenSpec.replace("common/tbr_index", { isExplicit = function() return false end })
-        local BookStatus = require("common/book_status")
+        ZenSpec.replace("common/books/tbr_index", { isExplicit = function() return false end })
+        local BookStatus = require("common/books/book_status")
         assert.is_false(require("config/defaults").group_view.file_updates_as_new)
         assert.is_false(BookStatus.fileUpdatesAsNewEnabled())
         assert.are.equal("complete", BookStatus.getComputedStatus(
@@ -134,7 +134,7 @@ describe("book status", function()
     end)
 
     it("acknowledges the current file version and removes the legacy marker", function()
-        local BookStatus = require("common/book_status")
+        local BookStatus = require("common/books/book_status")
         local doc, data = settings({ zen_auto_tbr_mtime = 100 })
 
         assert.is_true(BookStatus.acknowledgeNewVersion(doc))
@@ -144,7 +144,7 @@ describe("book status", function()
     end)
 
     it("uses safe defaults for missing book information", function()
-        local BookStatus = require("common/book_status")
+        local BookStatus = require("common/books/book_status")
         assert.are.equal("new", BookStatus.getEffectiveStatusFromInfo(nil))
         assert.are.equal("reading", BookStatus.getEffectiveStatusFromInfo({
             percent_finished = 0.25,
@@ -173,7 +173,7 @@ describe("book status", function()
                 return { status = "complete", percent_finished = 1 }
             end,
         })
-        local BookStatus = require("common/book_status")
+        local BookStatus = require("common/books/book_status")
 
         assert.are.equal("reading", BookStatus.getEffectiveStatusFromFile("/books/book.epub"))
         assert.are.equal(1, opens)
@@ -222,7 +222,7 @@ describe("book status", function()
                 return doc
             end,
         })
-        local BookStatus = require("common/book_status")
+        local BookStatus = require("common/books/book_status")
 
         assert.are.equal("reading", BookStatus.getEffectiveStatusFromFile("/books/book.epub"))
         data.summary.status = "complete"
@@ -260,7 +260,7 @@ describe("book status", function()
         ZenSpec.replace("ui/widget/booklist", {
             getBookInfo = function() return { status = "complete", percent_finished = 1 } end,
         })
-        local BookStatus = require("common/book_status")
+        local BookStatus = require("common/books/book_status")
 
         assert.are.equal("reading", BookStatus.getEffectiveStatusFromFile("/books/book.epub"))
     end)
@@ -276,7 +276,7 @@ describe("book status", function()
                 return { status = "complete", percent_finished = 1 }
             end,
         })
-        local BookStatus = require("common/book_status")
+        local BookStatus = require("common/books/book_status")
 
         assert.are.equal("complete", BookStatus.getEffectiveStatusFromFile("/books/book.epub"))
         assert.are.equal("complete", BookStatus.getEffectiveStatusFromFile("/books/book.epub"))
@@ -306,14 +306,14 @@ describe("book status", function()
                 return {}
             end,
         })
-        ZenSpec.replace("common/book_sources", {
+        ZenSpec.replace("common/books/book_sources", {
             statusRevision = function() return revision end,
             status = function(path)
                 source_reads = source_reads + 1
                 return statuses[path]
             end,
         })
-        local BookStatus = require("common/book_status")
+        local BookStatus = require("common/books/book_status")
         local before = BookStatus.revision()
 
         assert.are.equal("complete", BookStatus.getEffectiveStatusFromFile("/cloud/read.epub"))
@@ -373,7 +373,7 @@ describe("book status", function()
                 return doc
             end,
         })
-        local BookStatus = require("common/book_status")
+        local BookStatus = require("common/books/book_status")
 
         for index = 1, 40 do
             BookStatus.getEffectiveStatusFromFile("/books/book-" .. index .. ".epub")
@@ -402,7 +402,7 @@ describe("book status", function()
                 return doc
             end,
         })
-        local BookStatus = require("common/book_status")
+        local BookStatus = require("common/books/book_status")
 
         local miss = BookStatus.getFileStatusData("/books/book.epub")
         assert.are.equal(doc, miss.doc_settings)
@@ -425,14 +425,14 @@ describe("book status", function()
             hasSidecarFile = function() return true end,
             open = function() opens = opens + 1; return doc end,
         })
-        ZenSpec.replace("common/tbr_index", {
+        ZenSpec.replace("common/books/tbr_index", {
             peekRevision = function() return tbr_revision end,
             isExplicit = function()
                 explicit_checks = explicit_checks + 1
                 return false
             end,
         })
-        local BookStatus = require("common/book_status")
+        local BookStatus = require("common/books/book_status")
 
         assert.is_true(BookStatus.prime("/books/book.epub", doc))
         local checks = explicit_checks

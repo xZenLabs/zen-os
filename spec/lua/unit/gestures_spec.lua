@@ -5,16 +5,16 @@ describe("edge gestures", function()
 
     before_each(function()
         saved_manager = package.loaded["config/manager"] or false
-        saved_gestures = package.loaded["common/gestures"] or false
+        saved_gestures = package.loaded["common/core/gestures"] or false
         config = { gestures = { back_swipe = true } }
         ZenSpec.replace("config/manager", { get = function() return config end })
-        ZenSpec.unload("common/gestures")
-        Gestures = require("common/gestures")
+        ZenSpec.unload("common/core/gestures")
+        Gestures = require("common/core/gestures")
     end)
 
     after_each(function()
         package.loaded["config/manager"] = saved_manager or nil
-        package.loaded["common/gestures"] = saved_gestures or nil
+        package.loaded["common/core/gestures"] = saved_gestures or nil
     end)
 
     it("goes back on an east swipe from the left third", function()

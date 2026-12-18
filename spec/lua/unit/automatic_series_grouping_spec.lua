@@ -94,7 +94,7 @@ describe("automatic series grouping patch", function()
             ltr = function(value) return value end,
         })
         ZenSpec.replace("device", { home_dir = "/library" })
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function()
                 return { info = function() end, warn = function() end }
             end,
@@ -148,15 +148,15 @@ describe("automatic series grouping patch", function()
                 return metadata[path]
             end,
         })
-        ZenSpec.replace("common/book_status", {
+        ZenSpec.replace("common/books/book_status", {
             getDisplayStatusFromFile = function(path) return statuses[path] or "new" end,
         })
         ZenSpec.replace("apps/filemanager/filemanager", {
             instance = { _updateStatusBar = function(self) self.updated = true end },
         })
 
-        ZenSpec.unload("modules/filebrowser/patches/automatic_series_grouping")
-        ZenSpec.applyFeature("modules/filebrowser/patches/automatic_series_grouping")
+        ZenSpec.unload("modules/library/automatic_series_grouping")
+        ZenSpec.applyFeature("modules/library/automatic_series_grouping")
     end)
 
     after_each(function()
@@ -627,7 +627,7 @@ describe("automatic series grouping patch", function()
 
     describe("author collates", function()
         local function by_author(mode)
-            local author_sort = require("common/author_sort")
+            local author_sort = require("common/books/author_sort")
             return function(a, b)
                 local aa, ba = a.doc_props.authors, b.doc_props.authors
                 if aa ~= ba then return author_sort.less(aa, ba, mode) end

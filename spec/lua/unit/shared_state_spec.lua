@@ -1,10 +1,10 @@
 describe("shared state", function()
     before_each(function()
-        ZenSpec.unload("common/shared_state")
+        ZenSpec.unload("common/core/shared_state")
     end)
 
     it("registers values and restores them after transient state is cleared", function()
-        local SharedState = require("common/shared_state")
+        local SharedState = require("common/core/shared_state")
         local plugin = {}
         local value = { ready = true }
 
@@ -17,7 +17,7 @@ describe("shared state", function()
     end)
 
     it("runs a registered loader once for a missing value", function()
-        local SharedState = require("common/shared_state")
+        local SharedState = require("common/core/shared_state")
         local plugin = {}
         local calls = 0
         local key = "unit_loader_value"
@@ -32,7 +32,7 @@ describe("shared state", function()
     end)
 
     it("rejects invalid plugins and ignores loader failures", function()
-        local SharedState = require("common/shared_state")
+        local SharedState = require("common/core/shared_state")
         local key = "unit_failing_loader"
         SharedState.registerLoader(key, function() error("expected") end)
 

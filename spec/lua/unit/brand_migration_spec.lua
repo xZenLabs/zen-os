@@ -110,8 +110,8 @@ describe("ZenOS brand migration", function()
             warn = function(...) capture_log("warn", ...) end,
             err = function(...) capture_log("err", ...) end,
         }
-        ZenSpec.unload("common/brand_migration")
-        BrandMigration = require("common/brand_migration")
+        ZenSpec.unload("common/core/brand_migration")
+        BrandMigration = require("common/core/brand_migration")
         fake_lua_settings = {
             open = function(_self, filename)
                 fake_lua_settings.open_count = fake_lua_settings.open_count + 1

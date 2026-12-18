@@ -76,15 +76,15 @@ describe("Controls destination settings", function()
             tailscale_toggle_wifi = false,
             background_hatching = false,
         } })
-        ZenSpec.replace("common/inline_icon_map", setmetatable({}, {
+        ZenSpec.replace("common/ui/icons/inline_icon_map", setmetatable({}, {
             __index = function(_self, key) return key end,
         }))
         ZenSpec.replace("common/ui/icon_menu_item", {
             decorate = function(item) return item end,
         })
-        ZenSpec.replace("modules/menu/app_launcher/native_menu", { scan = function() return {} end })
-        ZenSpec.replace("modules/menu/app_launcher/plugin_scan", { scan = function() return {} end })
-        ZenSpec.replace("common/dispatcher_menu", {
+        ZenSpec.replace("modules/interface/app_launcher/native_menu", { scan = function() return {} end })
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", { scan = function() return {} end })
+        ZenSpec.replace("common/core/dispatcher_menu", {
             addSubMenu = function(dispatcher, ...)
                 return dispatcher:addSubMenu(...)
             end,
@@ -92,7 +92,7 @@ describe("Controls destination settings", function()
                 dispatcher_update = on_update
             end,
         })
-        ZenSpec.replace("common/utils", {
+        ZenSpec.replace("common/core/utils", {
             deepcopy = function(value) return value end,
             stripZenPrefix = function(text)
                 return text:gsub("^ZenOS%s*[:%-]%s*", "")
@@ -104,8 +104,8 @@ describe("Controls destination settings", function()
             getIconPickerList = function() return {} end,
             getIconDisplayName = function(name) return name end,
         })
-        ZenSpec.replace("modules/menu/bluetooth/bluetooth", { isAvailable = function() return false end })
-        ZenSpec.replace("common/library_destination", {
+        ZenSpec.replace("modules/interface/bluetooth/bluetooth", { isAvailable = function() return false end })
+        ZenSpec.replace("common/ui/library_destination", {
             folderLabel = function(path) return path:match("([^/]+)$") or path end,
             chooseFolder = function(callback) choose_folder = callback end,
             chooseTag = function(callback) choose_tag = callback end,
@@ -113,7 +113,7 @@ describe("Controls destination settings", function()
         ZenSpec.replace("common/ui/zen_arrange_list", {
             show = function(opts) arrange_options = opts end,
         })
-        ZenSpec.replace("common/ui/zen_icon_picker", function(_icons, current, callback)
+        ZenSpec.replace("modules/settings/zen_icon_picker", function(_icons, current, callback)
             icon_picker_current = current
             icon_picker_callback = callback
         end)
@@ -123,7 +123,7 @@ describe("Controls destination settings", function()
             end,
             menuTextFunc = function() return dispatcher_text end,
         })
-        ZenSpec.unload("modules/menu/app_launcher/action_filter")
+        ZenSpec.unload("modules/interface/app_launcher/action_filter")
         ZenSpec.replace("apps/filemanager/filemanager", {})
         ZenSpec.replace("apps/reader/readerui", {})
         ZenSpec.unload("modules/settings/sections/menu_settings")

@@ -32,7 +32,7 @@ describe("Zen icon picker", function()
         "ui/widget/textwidget",
         "common/ui/zen_pager",
         "common/ui/zen_title_style",
-        "common/ui/zen_icon_picker",
+        "modules/settings/zen_icon_picker",
     }
 
     local function widget_class(kind)
@@ -242,7 +242,7 @@ describe("Zen icon picker", function()
                 return (origin or 0) + width - 56
             end,
         })
-        ZenSpec.unload("common/ui/zen_icon_picker")
+        ZenSpec.unload("modules/settings/zen_icon_picker")
     end)
 
     after_each(function()
@@ -252,7 +252,7 @@ describe("Zen icon picker", function()
     end)
 
     it("moves focus through every grid direction and activates the icon", function()
-        require("common/ui/zen_icon_picker")(icons(10), "icon_01", function(name)
+        require("modules/settings/zen_icon_picker")(icons(10), "icon_01", function(name)
             selected = name
         end)
 
@@ -267,7 +267,7 @@ describe("Zen icon picker", function()
     end)
 
     it("labels the legacy Zen icon as ZenOS without changing its stored ID", function()
-        require("common/ui/zen_icon_picker")({ { name = "zen_ui" } }, "zen_ui", function(name)
+        require("modules/settings/zen_icon_picker")({ { name = "zen_ui" } }, "zen_ui", function(name)
             selected = name
         end)
 
@@ -278,7 +278,7 @@ describe("Zen icon picker", function()
     end)
 
     it("focuses and activates the top-right close button from the first row", function()
-        require("common/ui/zen_icon_picker")(icons(2), "icon_01", function() end)
+        require("modules/settings/zen_icon_picker")(icons(2), "icon_01", function() end)
 
         assert.is_true(shown:onFocusMove({ 0, -1 }))
         paint()
@@ -289,7 +289,7 @@ describe("Zen icon picker", function()
     end)
 
     it("closes only when the top-right header button is tapped", function()
-        require("common/ui/zen_icon_picker")(icons(2), "icon_01", function() end)
+        require("modules/settings/zen_icon_picker")(icons(2), "icon_01", function() end)
         local tap = shown.touch_zones[1].handler
         local function pos(x, y)
             return { x = x, y = y, intersectWith = function() return false end }
@@ -302,7 +302,7 @@ describe("Zen icon picker", function()
     end)
 
     it("aligns its title and close icon with the arrange-list header", function()
-        require("common/ui/zen_icon_picker")(icons(2), "icon_01", function() end)
+        require("modules/settings/zen_icon_picker")(icons(2), "icon_01", function() end)
         paint()
 
         assert.are.equal("settings_title", title_spec.face.name)
@@ -312,7 +312,7 @@ describe("Zen icon picker", function()
     end)
 
     it("keeps focus on the grid when there is no footer pager", function()
-        require("common/ui/zen_icon_picker")(icons(2), "icon_01", function(name)
+        require("modules/settings/zen_icon_picker")(icons(2), "icon_01", function(name)
             selected = name
         end)
 
@@ -325,7 +325,7 @@ describe("Zen icon picker", function()
     end)
 
     it("focuses both footer page arrows and returns to the last grid row", function()
-        require("common/ui/zen_icon_picker")(icons(16), "icon_08", function(name)
+        require("modules/settings/zen_icon_picker")(icons(16), "icon_08", function(name)
             selected = name
         end)
 
@@ -358,7 +358,7 @@ describe("Zen icon picker", function()
         device_has_dpad = false
         device_has_keyboard = true
         device_is_touch = true
-        require("common/ui/zen_icon_picker")(icons(2), nil, function() end)
+        require("modules/settings/zen_icon_picker")(icons(2), nil, function() end)
 
         assert.is_not_nil(shown.key_events.IconPickerUp)
         assert.is_not_nil(shown.key_events.IconPickerDown)
@@ -368,7 +368,7 @@ describe("Zen icon picker", function()
     end)
 
     it("accepts wider chevron taps briefly below the painted footer", function()
-        require("common/ui/zen_icon_picker")(icons(16), "icon_01", function() end)
+        require("modules/settings/zen_icon_picker")(icons(16), "icon_01", function() end)
         local tap = shown.touch_zones[1].handler
         local function pos(x, y)
             return { x = x, y = y, intersectWith = function() return false end }

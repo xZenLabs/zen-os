@@ -23,20 +23,20 @@ describe("Zen settings page", function()
         "ui/size",
         "ffi/blitbuffer",
         "ui/widget/inputdialog",
-        "common/i18n",
+        "common/core/i18n",
         "common/ui/icon_menu_item",
         "common/ui/truncated_text_message",
-        "modules/global/patches/menu_top_swipe",
-        "modules/settings/zen_settings",
-        "modules/settings/zen_settings_apply",
+        "modules/system/menu_top_swipe",
+        "modules/settings/settings",
+        "modules/settings/apply",
         "common/ui/zen_settings_titlebar",
         "apps/filemanager/filemanager",
         "apps/reader/readerui",
-        "common/reader_themes",
-        "common/dispatch_action",
-        "modules/menu/bluetooth/bluetooth",
+        "common/reader/themes",
+        "common/core/dispatch",
+        "modules/interface/bluetooth/bluetooth",
         "modules/settings/sections/reader_settings",
-        "modules/settings/zen_settings_utils",
+        "modules/settings/utils",
         "common/ui/zen_arrange_list",
     }
 
@@ -135,7 +135,7 @@ describe("Zen settings page", function()
         })
         ZenSpec.replace("ffi/blitbuffer", { COLOR_LIGHT_GRAY = 1 })
         ZenSpec.replace("ui/widget/inputdialog", { init = function() end })
-        ZenSpec.replace("common/i18n", {
+        ZenSpec.replace("common/core/i18n", {
             refresh = function()
                 translation_refreshes = translation_refreshes + 1
             end,
@@ -145,10 +145,10 @@ describe("Zen settings page", function()
             getSettingsRowHeight = function() return 64 end,
             installMenuPatch = function() end,
         })
-        ZenSpec.replace("modules/settings/zen_settings", {
+        ZenSpec.replace("modules/settings/settings", {
             build = function() return { sub_item_table = {} } end,
         })
-        ZenSpec.replace("modules/settings/zen_settings_apply", {
+        ZenSpec.replace("modules/settings/apply", {
             flush_deferred_on_settings_close = function()
                 deferred_apply_flushes = deferred_apply_flushes + 1
             end,
@@ -178,16 +178,16 @@ describe("Zen settings page", function()
             end,
         })
         ZenSpec.unload("common/ui/truncated_text_message")
-        ZenSpec.unload("common/reader_themes")
-        ZenSpec.unload("modules/settings/zen_settings_page")
-        PageModule = require("modules/settings/zen_settings_page")
+        ZenSpec.unload("common/reader/themes")
+        ZenSpec.unload("modules/settings/page")
+        PageModule = require("modules/settings/page")
         Page = PageModule.Page
     end)
 
     after_each(function()
         _G.G_reader_settings = saved_reader_settings
         _G.__ZEN_UI_SETTINGS_PAGE = nil
-        ZenSpec.unload("modules/settings/zen_settings_page")
+        ZenSpec.unload("modules/settings/page")
         for _i, name in ipairs(dependency_names) do
             package.loaded[name] = saved_modules[name] or nil
         end
@@ -238,7 +238,7 @@ describe("Zen settings page", function()
     end)
 
     it("loads the settings builder only when opening Settings", function()
-        local name = "modules/settings/zen_settings"
+        local name = "modules/settings/settings"
         local builder, preload = package.loaded[name], package.preload[name]
         local loads = 0
         package.loaded[name] = nil
@@ -247,8 +247,8 @@ describe("Zen settings page", function()
             return builder
         end
         local ok, err = pcall(function()
-            ZenSpec.unload("modules/settings/zen_settings_page")
-            PageModule = require("modules/settings/zen_settings_page")
+            ZenSpec.unload("modules/settings/page")
+            PageModule = require("modules/settings/page")
             assert.are.equal(0, loads)
             local page = PageModule.show({ config = {} })
             assert.are.equal(1, loads)
@@ -338,7 +338,7 @@ describe("Zen settings page", function()
         end
         local font = { text = "Font", sub_item_table = fonts }
         local reader = { text = "Reader", sub_item_table = { font } }
-        require("modules/settings/zen_settings").build = function()
+        require("modules/settings/settings").build = function()
             return { sub_item_table = { reader } }
         end
         local plugin = { config = {} }
@@ -434,10 +434,10 @@ describe("Zen settings page", function()
         assert.are.equal(settings._root_items, settings.item_table)
         assert.are.equal(0, #settings.item_table_stack)
         assert.is_false(settings.title_bar.back_visible)
-        assert.is_true(require("modules/settings/zen_settings_page").backToRoot())
+        assert.is_true(require("modules/settings/page").backToRoot())
         settings:closeMenu()
         assert.are.equal(3, #broadcasts)
-        assert.is_false(require("modules/settings/zen_settings_page").backToRoot())
+        assert.is_false(require("modules/settings/page").backToRoot())
         assert.is_nil(settings.itemnumber)
     end)
 
@@ -488,7 +488,7 @@ describe("Zen settings page", function()
     it("clears controls on opening in dark mode or on color screens without reflashing navigation", function()
         local Device = require("device")
         local refreshes = {}
-        require("modules/settings/zen_settings").build = function()
+        require("modules/settings/settings").build = function()
             return { sub_item_table = {{ text = "Interface", sub_item_table = {{ text = "Option" }} }} }
         end
         require("ui/uimanager").show = function(_self, widget, refresh)
@@ -576,7 +576,7 @@ describe("Zen settings page", function()
 
     it("closes every arrange overlay without losing the deepest resume route", function()
         local restored_path
-        require("modules/settings/zen_settings").build = function()
+        require("modules/settings/settings").build = function()
             return {
                 sub_item_table = {{
                     text = "Widgets",
@@ -634,7 +634,7 @@ describe("Zen settings page", function()
 
     it("closes and restores a standalone nested arrange stack", function()
         local restored_path
-        require("modules/settings/zen_settings").build = function()
+        require("modules/settings/settings").build = function()
             return {
                 sub_item_table = {{
                     text = "Home",
@@ -786,7 +786,7 @@ describe("Zen settings page", function()
             table.remove(UIManager._window_stack)
         end
         local flashes = 0
-        ZenSpec.replace("common/reader_themes", {
+        ZenSpec.replace("common/reader/themes", {
             isActive = function() return true end,
             refreshFull = function(widget)
                 assert.are.equal("all", widget)
@@ -807,7 +807,7 @@ describe("Zen settings page", function()
         UIManager.close = function(_self, widget) widget:onCloseWidget() end
         local reader = { document = {} }
         ZenSpec.replace("apps/reader/readerui", { instance = reader })
-        ZenSpec.replace("common/reader_themes", {
+        ZenSpec.replace("common/reader/themes", {
             isActive = function() return true end,
             refreshFull = function() error("must not flash the reader when quitting") end,
         })
@@ -893,7 +893,7 @@ describe("Zen settings page", function()
         local now = 100
         rawset(os, "time", function() return now end)
 
-        require("modules/settings/zen_settings").build = function()
+        require("modules/settings/settings").build = function()
             local opds = { text = "Zen OPDS", sub_item_table = {{ text = "Mosaic" }} }
             return {
                 sub_item_table = {
@@ -932,7 +932,7 @@ describe("Zen settings page", function()
     it("restores settings-launched arrange pages generically", function()
         local restored_arrange_path
 
-        require("modules/settings/zen_settings").build = function()
+        require("modules/settings/settings").build = function()
             local widgets = {
                 text = "Widgets",
                 keep_menu_open = true,
@@ -989,9 +989,9 @@ describe("Zen settings page", function()
         local route
         require("device").isTouchDevice = function() return true end
         require("common/ui/icon_menu_item").decorate = function(item) return item end
-        ZenSpec.replace("common/dispatch_action", {})
-        ZenSpec.replace("modules/menu/bluetooth/bluetooth", { isAvailable = function() return false end })
-        ZenSpec.replace("modules/settings/zen_settings_utils", {
+        ZenSpec.replace("common/core/dispatch", {})
+        ZenSpec.replace("modules/interface/bluetooth/bluetooth", { isAvailable = function() return false end })
+        ZenSpec.replace("modules/settings/utils", {
             make_enable_feature_item = function(_feature, text) return { text = text } end,
         })
         ZenSpec.replace("common/ui/zen_arrange_list", {
@@ -1001,7 +1001,7 @@ describe("Zen settings page", function()
             end,
         })
         ZenSpec.unload("modules/settings/sections/reader_settings")
-        require("modules/settings/zen_settings").build = function(plugin)
+        require("modules/settings/settings").build = function(plugin)
             return { sub_item_table = {{
                 text = "Reader",
                 sub_item_table = require("modules/settings/sections/reader_settings").build({
@@ -1036,7 +1036,7 @@ describe("Zen settings page", function()
     it("restores a standalone widget-settings route from the top menu", function()
         local restored_arrange_path
 
-        require("modules/settings/zen_settings").build = function()
+        require("modules/settings/settings").build = function()
             local widgets = {
                 text = "Widgets",
                 keep_menu_open = true,
@@ -1070,7 +1070,7 @@ describe("Zen settings page", function()
     it("does not replay an arrange route while the settings page stays open", function()
         local opened_paths = {}
 
-        require("modules/settings/zen_settings").build = function()
+        require("modules/settings/settings").build = function()
             local buttons = {
                 text = "Buttons",
                 keep_menu_open = true,
@@ -1369,14 +1369,14 @@ describe("Zen settings page", function()
     end)
 
     it("searches KOReader's own settings from a per-menu cache and opens them in place", function()
-        local saved_native = package.loaded["modules/menu/app_launcher/native_menu"]
+        local saved_native = package.loaded["modules/interface/app_launcher/native_menu"]
         local saved_bridge = package.loaded["modules/settings/koreader_settings"]
         ZenSpec.replace("apps/reader/readerui", {})
-        ZenSpec.unload("modules/menu/app_launcher/native_menu")
+        ZenSpec.unload("modules/interface/app_launcher/native_menu")
         ZenSpec.unload("modules/settings/koreader_settings")
         local ok, err = pcall(function()
             require("modules/settings/koreader_settings").install = function() end
-            local NativeMenu = require("modules/menu/app_launcher/native_menu")
+            local NativeMenu = require("modules/interface/app_launcher/native_menu")
             local menu = require("apps/filemanager/filemanager").instance.menu
             local label_calls, font_builds, hidden_shown, screen_label = 0, 0, false, "Screen"
             local timeout = {
@@ -1479,16 +1479,16 @@ describe("Zen settings page", function()
             assert.are.equal(1, font_builds)
             assert.are.equal("Font face", settings.item_table[1].text)
         end)
-        package.loaded["modules/menu/app_launcher/native_menu"] = saved_native
+        package.loaded["modules/interface/app_launcher/native_menu"] = saved_native
         package.loaded["modules/settings/koreader_settings"] = saved_bridge
         assert.is_true(ok, err)
     end)
 
     it("keeps native item tables stable for plugins that push submenus later", function()
         local owner = {}
-        local saved_native = package.loaded["modules/menu/app_launcher/native_menu"]
+        local saved_native = package.loaded["modules/interface/app_launcher/native_menu"]
         local saved_bridge = package.loaded["modules/settings/koreader_settings"]
-        ZenSpec.replace("modules/menu/app_launcher/native_menu", {
+        ZenSpec.replace("modules/interface/app_launcher/native_menu", {
             isSettingsOwner = function(candidate) return candidate == owner end,
         })
         ZenSpec.unload("modules/settings/koreader_settings")
@@ -1534,7 +1534,7 @@ describe("Zen settings page", function()
             settings:onMenuSelect(settings.item_table[1])
             assert.are.equal(picker, settings.item_table)
         end)
-        package.loaded["modules/menu/app_launcher/native_menu"] = saved_native
+        package.loaded["modules/interface/app_launcher/native_menu"] = saved_native
         package.loaded["modules/settings/koreader_settings"] = saved_bridge
         assert.is_true(ok, err)
     end)

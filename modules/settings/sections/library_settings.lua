@@ -5,17 +5,17 @@
 local _ = require("gettext")
 local UIManager = require("ui/uimanager")
 local getFullRefreshMode = require("common/ui/refresh")
-local paths = require("common/paths")
-local SharedState = require("common/shared_state")
-local icons = require("common/inline_icon_map")
+local paths = require("common/core/paths")
+local SharedState = require("common/core/shared_state")
+local icons = require("common/ui/icons/inline_icon_map")
 local IconItem = require("common/ui/icon_menu_item")
 local defaults = require("config/defaults")
-local LibraryFontPath = require("common/library_font_path")
+local LibraryFontPath = require("common/ui/fonts/library_font_path")
 local Accent = require("common/ui/accent")
-local utils = require("common/utils")
+local utils = require("common/core/utils")
 
 local metadata_section    = require("modules/settings/sections/library_settings/metadata_settings")
-local settings_apply      = require("modules/settings/zen_settings_apply")
+local settings_apply      = require("modules/settings/apply")
 
 local M = {}
 local BOOK_DETAIL_ORDER = defaults.book_details.order
@@ -860,7 +860,7 @@ function M.build(ctx)
             end,
             keep_menu_open = true,
             callback = function(touchmenu_instance)
-                UIManager:show(require("common/ui/mosaic_layout_dialog").new{
+                UIManager:show(require("modules/settings/sections/library_settings/mosaic_layout_dialog").new{
                     title = portrait and _("Portrait mosaic mode") or _("Landscape mosaic mode"),
                     portrait = portrait,
                     columns = layout_value(cols_key, default_cols), rows = layout_value(rows_key, default_rows),
@@ -884,11 +884,11 @@ function M.build(ctx)
             text = _("Items per page"),
             text_func = function()
                 return _("Items per page") .. ": " .. math.min(layout_value("files_per_page", 5),
-                    require("common/cover_utils").MAX_FILES_PER_PAGE)
+                    require("common/books/cover_utils").MAX_FILES_PER_PAGE)
             end,
             keep_menu_open = true,
             callback = function(touchmenu_instance)
-                local max_fpp = require("common/cover_utils").MAX_FILES_PER_PAGE
+                local max_fpp = require("common/books/cover_utils").MAX_FILES_PER_PAGE
                 UIManager:show(require("ui/widget/spinwidget"):new{
                     title_text = _("Items per page"), value = math.min(layout_value("files_per_page", 5), max_fpp),
                     value_min = 4, value_max = max_fpp, default_value = 5,
@@ -897,7 +897,7 @@ function M.build(ctx)
             end,
         },
     }
-    local ListFields = require("common/library_list_fields")
+    local ListFields = require("common/ui/library_list_fields")
     local list_labels = {
         title = _("Title"), filename = _("Filename"), authors = _("Authors"), series = _("Series"),
         tags = _("Tags"), pages = _("Pages"), filetype = _("File type"), read_status = _("Read status"),
@@ -1290,7 +1290,7 @@ function M.build(ctx)
         callback = show_book_details,
     }, icons.details))
 
-    local BookOpenTap = require("common/book_open_tap")
+    local BookOpenTap = require("common/ui/book_open_tap")
     local function developer()
         if type(config.developer) ~= "table" then config.developer = {} end
         return config.developer
@@ -1407,8 +1407,8 @@ function M.build(ctx)
             if type(config.group_view) ~= "table" then config.group_view = {} end
             config.group_view.file_updates_as_new = config.group_view.file_updates_as_new ~= true
             plugin:saveConfig()
-            require("common/book_status").clearCache()
-            require("common/tbr_index").invalidateStatusCache()
+            require("common/books/book_status").clearCache()
+            require("common/books/tbr_index").invalidateStatusCache()
             local home = SharedState.get(plugin, "home")
             if home then
                 home.rebuildActive()

@@ -1,6 +1,6 @@
 local DataStorage = require("datastorage")
 local lfs = require("libs/libkoreader-lfs")
-local BrandMigration = require("common/brand_migration")
+local BrandMigration = require("common/core/brand_migration")
 
 local settings_parent = DataStorage:getSettingsDir()
 local settings_migration = BrandMigration.preparedSettings(settings_parent)

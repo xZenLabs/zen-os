@@ -1,4 +1,4 @@
-local Resources = require("common/widget_resources")
+local Resources = require("common/ui/widget_resources")
 
 describe("widget resources", function()
     it("frees replaced children once and invalidates layout", function()

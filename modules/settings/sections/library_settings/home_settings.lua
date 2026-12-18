@@ -2,22 +2,22 @@ local _ = require("gettext")
 local T = require("ffi/util").template
 local UIManager = require("ui/uimanager")
 
-local HomePresets = require("modules/filebrowser/patches/home/home_presets")
-local HomeQuotes = require("modules/filebrowser/patches/home/home_quotes")
-local author_sort = require("common/author_sort")
+local HomePresets = require("modules/library/home/presets")
+local HomeQuotes = require("modules/library/home/quotes")
+local author_sort = require("common/books/author_sort")
 local PresetStore = require("config/preset_store")
-local Registry = require("modules/filebrowser/patches/home/components/registry")
-local library_font = require("modules/filebrowser/patches/library_font")
-local ReadingGoals = require("common/reading_goals")
-local icons = require("common/inline_icon_map")
-local plugin_root = require("common/plugin_root")
+local Registry = require("modules/library/home/components/registry")
+local library_font = require("common/ui/fonts/library_font")
+local ReadingGoals = require("common/books/reading_goals")
+local icons = require("common/ui/icons/inline_icon_map")
+local plugin_root = require("common/core/plugin_root")
 local IconItem = require("common/ui/icon_menu_item")
-local ButtonModel = require("common/nav_button_model")
-local Destination = require("common/library_destination")
-local DispatcherMenu = require("common/dispatcher_menu")
-local NativeMenu = require("modules/menu/app_launcher/native_menu")
-local PluginScan = require("modules/menu/app_launcher/plugin_scan")
-local OptionalProvider = require("common/optional_provider")
+local ButtonModel = require("common/ui/nav_button_model")
+local Destination = require("common/ui/library_destination")
+local DispatcherMenu = require("common/core/dispatcher_menu")
+local NativeMenu = require("modules/interface/app_launcher/native_menu")
+local PluginScan = require("modules/interface/app_launcher/plugin_scan")
+local OptionalProvider = require("common/core/optional_provider")
 
 local M = {}
 local MIN_GOALS_FONT_SIZE = 10
@@ -42,7 +42,7 @@ function M.openWidgetSettings(id, plugin)
         M.build({
             plugin = plugin,
             config = plugin.config,
-            settings_apply = require("modules/settings/zen_settings_apply"),
+            settings_apply = require("modules/settings/apply"),
         })
     end
     if type(open_widget_settings) == "function" then
@@ -314,7 +314,7 @@ local function responsive_strip_max_books(two_rows)
     end
     local outer_width = math.max(1, body_w - side_pad * 2)
     local StripCommon = require(
-        "modules/filebrowser/patches/home/widgets/strip_common")
+        "modules/library/home/widgets/strip_common")
     return StripCommon.max_books_for_width(outer_width, two_rows)
 end
 
@@ -923,7 +923,7 @@ function M.build(ctx)
 
     local function choose_book(callback)
         local PathChooser = require("ui/widget/pathchooser")
-        local paths = require("common/paths")
+        local paths = require("common/core/paths")
         local start_path = paths.getHomeDir() or G_reader_settings:readSetting("lastdir") or "/"
         UIManager:show(PathChooser:new{
             select_directory = false,
@@ -1154,7 +1154,7 @@ function M.build(ctx)
             _zen_settings_submenu = true,
             keep_menu_open = true,
             callback = function(touchmenu_instance)
-                require("common/tbr_index").showOrder({
+                require("common/books/tbr_index").showOrder({
                     plugin = ctx.plugin,
                     settings_resume = touchmenu_instance
                         and touchmenu_instance._zen_settings_resume,
@@ -1272,7 +1272,7 @@ function M.build(ctx)
 
     local function reset_strip_tabs(mcfg)
         local defaults = ctx.strip_controls_defaults
-            and require("common/utils").deepcopy(ctx.strip_controls_defaults)
+            and require("common/core/utils").deepcopy(ctx.strip_controls_defaults)
             or HomePresets.defaultHomePage().modules.strip.controls
         local controls = mcfg.controls
         for _i, entry in ipairs(controls.custom_buttons) do
@@ -1345,7 +1345,7 @@ function M.build(ctx)
                 local entry = item and item.entry
                 if not entry or count_strip_buttons(controls) >= 7 then return end
                 if entry.type == "custom_source" and not ButtonModel.find(controls, entry.id) then
-                    controls.custom_buttons[#controls.custom_buttons + 1] = require("common/utils").deepcopy(entry)
+                    controls.custom_buttons[#controls.custom_buttons + 1] = require("common/core/utils").deepcopy(entry)
                 end
                 controls.order[#controls.order + 1] = entry.id
                 controls.show_buttons[entry.id] = true
@@ -1511,7 +1511,7 @@ function M.build(ctx)
     local function show_strip_buttons(mcfg, parent_touchmenu)
         local ZenArrangeList = require("common/ui/zen_arrange_list")
         local controls = mcfg.controls
-        local settings_page = require("modules/settings/zen_settings_page")
+        local settings_page = require("modules/settings/page")
         local settings_resume = parent_touchmenu
             and parent_touchmenu._zen_settings_resume or nil
         if type(settings_resume) == "table" then
@@ -1606,7 +1606,7 @@ function M.build(ctx)
                     elseif button_id == "authors" then
                         table.insert(sort_item.sub_item_table, 2, authors_sort_item())
                     elseif button_id == "kindle" and OptionalProvider.call(
-                            "modules/filebrowser/patches/kindle_virtual_library", "isAvailable") then
+                            "modules/library/integrations/kindle_library", "isAvailable") then
                         table.insert(sort_item.sub_item_table, 2, kindle_folder_item())
                     end
                     sort_items[#sort_items + 1] = sort_item
@@ -2632,7 +2632,7 @@ function M.build(ctx)
 
     open_widget_settings = function(id, owning_plugin)
         dcfg = ensure_cfg(config) -- Reload settings instead of saving an older Home snapshot.
-        local settings_page = require("modules/settings/zen_settings_page")
+        local settings_page = require("modules/settings/page")
         local standalone_route, settings_resume = settings_page.rememberStandaloneArrangeRoute({
             { text = _("Home"), occurrence = 1 },
         }, _("Widgets"), { id })

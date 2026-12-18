@@ -49,7 +49,7 @@ describe("night mode highlights", function()
             end,
             getButtonById = function(self, id) return self.by_id[id] end,
         })
-        ZenSpec.applyFeature("modules/reader/patches/night_highlights")
+        ZenSpec.applyFeature("modules/reader/highlights/night_highlights")
         local hl = setmetatable({ ui = {}, document = { _document = {
             setStringProperty = function(_self, key, value) props[key] = value end,
         } } }, { __index = ReaderHighlight })
@@ -69,12 +69,12 @@ describe("night mode highlights", function()
     before_each(function()
         saved = {}
         for _i, name in ipairs(modules) do saved[name] = package.loaded[name] end
-        ZenSpec.unload("modules/reader/patches/night_highlights")
+        ZenSpec.unload("modules/reader/highlights/night_highlights")
     end)
 
     after_each(function()
         for _i, name in ipairs(modules) do package.loaded[name] = saved[name] end
-        ZenSpec.unload("modules/reader/patches/night_highlights")
+        ZenSpec.unload("modules/reader/highlights/night_highlights")
     end)
 
     it("leaves day mode and other drawers to stock", function()

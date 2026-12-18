@@ -65,7 +65,7 @@ describe("home strip widget", function()
             COLOR_BLACK = "black", COLOR_WHITE = "white", COLOR_LIGHT_GRAY = "lightgray",
             COLOR_GRAY_6 = "gray6", COLOR_DARK_GRAY = "darkgray",
         })
-        ZenSpec.replace("common/ui/corner_banner", { paint = function() end })
+        ZenSpec.replace("modules/library/cover_art/corner_banner", { paint = function() end })
         ZenSpec.replace("ui/geometry", {
             new = function(_, values)
                 values.x, values.y = values.x or 0, values.y or 0
@@ -98,7 +98,7 @@ describe("home strip widget", function()
             isTouchDevice = function() return touch_device end,
         })
         ZenSpec.replace("ui/font", { getFace = function(_, name, size) return { name = name, size = size } end })
-        ZenSpec.replace("common/utils", setmetatable({
+        ZenSpec.replace("common/core/utils", setmetatable({
             deepcopy = function(value)
                 if type(value) ~= "table" then return value end
                 local out = {}
@@ -110,12 +110,12 @@ describe("home strip widget", function()
             isBadgeDark = function() return false end,
             getBadgeInset = function() return 1 end,
             formatPageCount = function(pages) return tostring(pages) end,
-        }, { __index = dofile(ZenSpec.root .. "/common/utils.lua") }))
+        }, { __index = dofile(ZenSpec.root .. "/common/core/utils.lua") }))
         local function library_face(size)
             library_font_sizes[#library_font_sizes + 1] = size
             return { name = "LibraryFont", size = size }
         end
-        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+        ZenSpec.replace("common/ui/fonts/library_font", {
             getFace = library_face,
             getStyleFace = function(face, size)
                 if face == "default" then return library_face(size) end
@@ -123,7 +123,7 @@ describe("home strip widget", function()
             end,
             scaleValue = function() error("home strip used library font size") end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/home/widgets/cover_common", {
+        ZenSpec.replace("modules/library/cover_art/cover_common", {
             BORDER_SIZE = 2,
             make_cover_widget = function(book, _max_w, max_h, options)
                 cover_books[#cover_books + 1] = book
@@ -148,7 +148,7 @@ describe("home strip widget", function()
                 return "No books found"
             end,
         })
-        ZenSpec.replace("common/cover_utils", {
+        ZenSpec.replace("common/books/cover_utils", {
             getRatio = function() return 2 / 3 end,
             calcDims = function(_width, height)
                 return 80, height
@@ -157,7 +157,7 @@ describe("home strip widget", function()
                 return width, height
             end,
         })
-        ZenSpec.replace("modules/filebrowser/folder_cover", {
+        ZenSpec.replace("modules/library/cover_art/folder_cover", {
             build = function(menu, entry, title, width, height, options)
                 local build = {
                     menu = menu,
@@ -207,7 +207,7 @@ describe("home strip widget", function()
                 return widget
             end,
         })
-        ZenSpec.replace("common/memory_policy", {
+        ZenSpec.replace("common/data/memory_policy", {
             getProfile = function() return { pressure = "normal" } end,
             canPreload = function() return true end,
         })
@@ -227,10 +227,10 @@ describe("home strip widget", function()
             end,
             setDirty = function() end,
         })
-        ZenSpec.unload("common/widget_resources")
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/strip_controls")
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/strip_common")
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/strip")
+        ZenSpec.unload("common/ui/widget_resources")
+        ZenSpec.unload("modules/library/home/widgets/strip_controls")
+        ZenSpec.unload("modules/library/home/widgets/strip_common")
+        ZenSpec.unload("modules/library/home/widgets/strip")
     end)
 
     after_each(function()
@@ -256,7 +256,7 @@ describe("home strip widget", function()
         local focus_target
         local opened
         local context_args
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         assert.are.same({ units = 2.5 }, Strip.size)
         local widget = Strip.build({
             width = 600,
@@ -306,7 +306,7 @@ describe("home strip widget", function()
             openCover = function(path) opened = path; return true end,
             registerHomeFocusTarget = function(focus, child) target = focus; return child end,
         }
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build(ctx)
         for _i, widget in ipairs(created) do
             if widget.onTapCover then
@@ -335,7 +335,7 @@ describe("home strip widget", function()
             },
         })
         cover_frame_border = 2
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 300,
@@ -383,7 +383,7 @@ describe("home strip widget", function()
                 },
             },
         })
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 300,
@@ -419,10 +419,10 @@ describe("home strip widget", function()
         })
         cover_frame_border = 2
         local banners = 0
-        ZenSpec.replace("common/ui/corner_banner", {
+        ZenSpec.replace("modules/library/cover_art/corner_banner", {
             paint = function() banners = banners + 1 end,
         })
-        require("modules/filebrowser/patches/home/widgets/strip").build{
+        require("modules/library/home/widgets/strip").build{
             width = 600, height = 300, component_id = "strip",
             module_cfg = { count = 3, interactive = false, show_badges = true },
             data = { getBooksForStrip = function()
@@ -447,7 +447,7 @@ describe("home strip widget", function()
             browser_series_badge = { show_series_badge = true },
         }
         rawset(_G, "__ZEN_UI_PLUGIN", { config = config })
-        require("modules/filebrowser/patches/home/widgets/strip").build{
+        require("modules/library/home/widgets/strip").build{
             width = 600, height = 300, component_id = "strip",
             module_cfg = { count = 3, interactive = false, show_badges = true },
             data = { getBooksForStrip = function()
@@ -484,7 +484,7 @@ describe("home strip widget", function()
             browser_series_badge = { show_series_badge = true },
         }
         rawset(_G, "__ZEN_UI_PLUGIN", { config = config })
-        require("modules/filebrowser/patches/home/widgets/strip").build{
+        require("modules/library/home/widgets/strip").build{
             width = 600, height = 300, component_id = "strip",
             module_cfg = { count = 3, interactive = false, show_badges = true },
             data = { getBooksForStrip = function()
@@ -523,10 +523,10 @@ describe("home strip widget", function()
         local pack_icons, icon_paints
         local bb = { paintRect = function() end, paintRectRGB32 = function() end }
         local function strip_cover(cover_badges, status)
-            local real = package.loaded["common/badge_icon"]
-            finally(function() package.loaded["common/badge_icon"] = real end)
+            local real = package.loaded["common/ui/icons/badge_icon"]
+            finally(function() package.loaded["common/ui/icons/badge_icon"] = real end)
             pack_icons, icon_paints = {}, {}
-            ZenSpec.replace("common/badge_icon", {
+            ZenSpec.replace("common/ui/icons/badge_icon", {
                 paintPack = function(_bb, name, cx, cy, size)
                     local icon = pack_icons[name]
                     if not icon then return false end
@@ -534,10 +534,10 @@ describe("home strip widget", function()
                     return icon ~= "/broken.svg"
                 end,
             })
-            ZenSpec.unload("modules/filebrowser/patches/home/widgets/strip_common")
-            ZenSpec.unload("modules/filebrowser/patches/home/widgets/strip")
+            ZenSpec.unload("modules/library/home/widgets/strip_common")
+            ZenSpec.unload("modules/library/home/widgets/strip")
             rawset(_G, "__ZEN_UI_PLUGIN", { config = { browser_cover_badges = cover_badges } })
-            require("modules/filebrowser/patches/home/widgets/strip").build{
+            require("modules/library/home/widgets/strip").build{
                 width = 600, height = 300, component_id = "strip",
                 module_cfg = { count = 3, interactive = false, show_badges = true },
                 data = { getBooksForStrip = function()
@@ -571,7 +571,7 @@ describe("home strip widget", function()
         end)
 
         it("draw the read status badge from the icon pack's status icons when it has them", function()
-            local icons = require("common/inline_icon_map")
+            local icons = require("common/ui/icons/inline_icon_map")
             for _i, case in ipairs({
                 { status = "complete", name = "complete_badge" },
                 { status = "tbr", name = "tbr_badge", glyph = icons.tbr },
@@ -605,7 +605,7 @@ describe("home strip widget", function()
 
     it("reduces the page size when the strip is too narrow for readable covers", function()
         local requested = {}
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         local function build(width, count, two_rows)
             Strip.build({
                 width = width,
@@ -631,7 +631,7 @@ describe("home strip widget", function()
         build(600, 10, true)
 
         assert.are.same({ 3, 5, 6, 10 }, requested)
-        local Common = require("modules/filebrowser/patches/home/widgets/strip_common")
+        local Common = require("modules/library/home/widgets/strip_common")
         assert.are.equal(3, Common.max_books_for_width(400, false))
         assert.are.equal(5, Common.max_books_for_width(600, false))
         assert.are.equal(6, Common.max_books_for_width(400, true))
@@ -643,7 +643,7 @@ describe("home strip widget", function()
         for i = 1, 8 do
             books[i] = { path = "/library/" .. tostring(i) .. ".epub" }
         end
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 600,
@@ -672,7 +672,7 @@ describe("home strip widget", function()
         for i = 1, 8 do
             books[i] = { path = "/library/" .. tostring(i) .. ".epub" }
         end
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 600,
@@ -710,7 +710,7 @@ describe("home strip widget", function()
         for i = 1, 8 do
             books[i] = { path = "/library/" .. tostring(i) .. ".epub" }
         end
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 400,
@@ -736,7 +736,7 @@ describe("home strip widget", function()
     end)
 
     it("keeps two-row cover dimensions and slots stable on sparse groups", function()
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         local function layout(book_count)
             local books = {}
             for i = 1, book_count do
@@ -794,7 +794,7 @@ describe("home strip widget", function()
         touch_device = true
         local activated = {}
         local StripControls = require(
-            "modules/filebrowser/patches/home/widgets/strip_controls")
+            "modules/library/home/widgets/strip_controls")
         StripControls.build({
             width = 200,
             height = 30,
@@ -840,7 +840,7 @@ describe("home strip widget", function()
         for i = 1, 4 do
             books[i] = { path = "/library/" .. tostring(i) .. ".epub" }
         end
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 300,
@@ -873,7 +873,7 @@ describe("home strip widget", function()
     end)
 
     it("left-aligns a partial one-row strip unless centering is enabled", function()
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         local books = { { path = "/library/one.epub" } }
         local function row_container_kind(center_books)
             local first_created = #created + 1
@@ -902,7 +902,7 @@ describe("home strip widget", function()
     end)
 
     it("keeps cover dimensions stable on a partial control category", function()
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         local function cover_heights(book_count)
             local books = {}
             for i = 1, book_count do
@@ -941,7 +941,7 @@ describe("home strip widget", function()
             books[i] = { path = "/library/" .. tostring(i) .. ".epub" }
         end
         local content_bounds
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 400,
@@ -982,7 +982,7 @@ describe("home strip widget", function()
             },
             _locked_visual_shift = -24,
         }
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 400,
@@ -1023,7 +1023,7 @@ describe("home strip widget", function()
             },
             _locked_visual_shift = 400,
         }
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 400,
@@ -1067,7 +1067,7 @@ describe("home strip widget", function()
         for i = 1, 4 do
             books[i] = { path = "/library/" .. tostring(i) .. ".epub" }
         end
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 300,
@@ -1086,7 +1086,7 @@ describe("home strip widget", function()
     end)
 
     it("renders an empty recent-history state", function()
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         local widget = Strip.build({
             width = 500,
             height = 140,
@@ -1111,7 +1111,7 @@ describe("home strip widget", function()
             end
             return widget
         end })
-        require("modules/filebrowser/patches/home/widgets/strip_controls").build{
+        require("modules/library/home/widgets/strip_controls").build{
             width = 600, height = 30, active_id = "to_be_read", active_group = "Group",
             controls = {
                 order = { "page_left", "recent", "search", "to_be_read", "page_right" },
@@ -1129,7 +1129,7 @@ describe("home strip widget", function()
                 search_icon = widget
             end
         end
-        local icons = require("common/inline_icon_map")
+        local icons = require("common/ui/icons/inline_icon_map")
         assert.equals(10, sizes.Recent)
         assert.equals(10, sizes.Group)
         for _i, icon in ipairs({ icons.arrow_left, icons.arrow_right }) do
@@ -1142,10 +1142,10 @@ describe("home strip widget", function()
 
     it("centres the page chevrons on their ink and leaves the search icon to its cell", function()
         local painted = {}
-        package.loaded["common/utils"].paintBadgeText = function(bb, widget, cx, cy)
+        package.loaded["common/core/utils"].paintBadgeText = function(bb, widget, cx, cy)
             painted[#painted + 1] = { bb, widget.text, cx, cy }
         end
-        require("modules/filebrowser/patches/home/widgets/strip_controls").build{
+        require("modules/library/home/widgets/strip_controls").build{
             width = 600, height = 30,
             controls = {
                 order = { "page_left", "recent", "search", "page_right" },
@@ -1153,7 +1153,7 @@ describe("home strip widget", function()
                 labels = {}, custom_buttons = {},
             },
         }
-        local icons = require("common/inline_icon_map")
+        local icons = require("common/ui/icons/inline_icon_map")
         local cells = {}
         for _i, widget in ipairs(created) do
             local child = widget.kind == "ui/widget/container/centercontainer" and widget[1]
@@ -1186,7 +1186,7 @@ describe("home strip widget", function()
             labels = {},
             custom_buttons = {},
         }
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 300,
@@ -1202,7 +1202,7 @@ describe("home strip widget", function()
         local tab_frames = {}
         local dividers = {}
         local icon_cells = {}
-        local icon_map = require("common/inline_icon_map")
+        local icon_map = require("common/ui/icons/inline_icon_map")
         for _i, widget in ipairs(created) do
             if widget.kind == "ui/widget/container/framecontainer"
                     and widget.height == 30 and widget.bordersize == 2 then
@@ -1257,7 +1257,7 @@ describe("home strip widget", function()
         assert.is_true(has_text(icon_map.arrow_right))
 
         local first_wide_widget = #created + 1
-        require("modules/filebrowser/patches/home/widgets/strip_controls").build({
+        require("modules/library/home/widgets/strip_controls").build({
             width = 785,
             height = 30,
             controls = controls,
@@ -1294,7 +1294,7 @@ describe("home strip widget", function()
             end
             return FrameContainer:new(values)
         end })
-        local StripControls = require("modules/filebrowser/patches/home/widgets/strip_controls")
+        local StripControls = require("modules/library/home/widgets/strip_controls")
         local accent = Blitbuffer.ColorRGB32(32, 64, 128, 255)
         for _i, initially_dark in ipairs({ false, true }) do
             screen.night_mode = initially_dark
@@ -1324,7 +1324,7 @@ describe("home strip widget", function()
     end)
 
     it("outlines a lone source tab, including when page arrows are visible", function()
-        local StripControls = require("modules/filebrowser/patches/home/widgets/strip_controls")
+        local StripControls = require("modules/library/home/widgets/strip_controls")
         for _i, arrows in ipairs({ false, true }) do
             local frame, targets = StripControls.build{
                 width = 600, height = 30, active_id = "other_series", active_group = "A Series",
@@ -1359,7 +1359,7 @@ describe("home strip widget", function()
         rawset(_G, "__ZEN_UI_PLUGIN", {
             config = { features = { browser_cover_rounded_corners = false } },
         })
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 300,
@@ -1389,7 +1389,7 @@ describe("home strip widget", function()
 
     it("keeps normal tab text stable while fitting a long active group label", function()
         local StripControls = require(
-            "modules/filebrowser/patches/home/widgets/strip_controls")
+            "modules/library/home/widgets/strip_controls")
         StripControls.build({
             width = 600,
             height = 20,
@@ -1422,13 +1422,13 @@ describe("home strip widget", function()
             text_widgets["A very long tag name that needs truncation"].face.size)
         assert.is_true(
             text_widgets["A very long tag name that needs truncation"].truncate_with_ellipsis)
-        assert.is_nil(text_widgets[require("common/inline_icon_map").search])
+        assert.is_nil(text_widgets[require("common/ui/icons/inline_icon_map").search])
         assert.are.equal(14, search_icon.width)
     end)
 
     it("applies the configured control font style", function()
         local StripControls = require(
-            "modules/filebrowser/patches/home/widgets/strip_controls")
+            "modules/library/home/widgets/strip_controls")
         StripControls.build({
             width = 600,
             height = 30,
@@ -1463,7 +1463,7 @@ describe("home strip widget", function()
         local prepared = {}
         local activated = {}
         local StripControls = require(
-            "modules/filebrowser/patches/home/widgets/strip_controls")
+            "modules/library/home/widgets/strip_controls")
         local targets = select(2, StripControls.build({
             width = 600,
             height = 20,
@@ -1519,7 +1519,7 @@ describe("home strip widget", function()
                 },
             },
         }
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 300,
@@ -1559,7 +1559,7 @@ describe("home strip widget", function()
                 source = { kind = "tag", value = "Adventure" },
             },
         }
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 300,
@@ -1596,7 +1596,7 @@ describe("home strip widget", function()
                 active_id = "authors",
             },
         }
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 300,
@@ -1628,7 +1628,7 @@ describe("home strip widget", function()
     it("starts on the first visible source tab when controls are enabled", function()
         local requested_source
         local menu = {}
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 300,
@@ -1670,7 +1670,7 @@ describe("home strip widget", function()
             opened[#opened + 1] = id
             return true
         end)
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 300,
@@ -1729,7 +1729,7 @@ describe("home strip widget", function()
     end)
 
     it("keeps a borrowed Home offset when switching between books and paged tags", function()
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         local menu, bounds, targets = {}, nil, nil
         local books, groups = {}, {}
         for i = 1, 4 do
@@ -1798,7 +1798,7 @@ describe("home strip widget", function()
             opened[#opened + 1] = id
             return true
         end)
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 300,
@@ -1851,7 +1851,7 @@ describe("home strip widget", function()
         local shifted = {}
         local handler
         local unregistered = 0
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         local widget = Strip.build({
             width = 600,
             height = 160,
@@ -1890,7 +1890,7 @@ describe("home strip widget", function()
     it("does nothing on control hold outside edit mode", function()
         touch_device = true
         local targets
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 300,
@@ -1924,7 +1924,7 @@ describe("home strip widget", function()
         touch_device = true
         local settings_opened = 0
         local targets
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 300,
@@ -1988,7 +1988,7 @@ describe("home strip widget", function()
         local held_group
         local remembered = {}
         menu._home_rebuild = function() rebuilt = rebuilt + 1; return true end
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 300,
@@ -2078,7 +2078,7 @@ describe("home strip widget", function()
     end)
 
     it("restores the parent strip page when tapping a group name to go back", function()
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         for _i, case in ipairs({
             { id = "tags", source = { kind = "tags" },
                 group = { group_label = "Science" } },
@@ -2181,7 +2181,7 @@ describe("home strip widget", function()
             prepareHomeFocusTarget = function(_target, widget) return widget end,
             activateStripFocusTargets = function(value) targets = value end,
         }
-        require("modules/filebrowser/patches/home/widgets/strip").build(ctx)
+        require("modules/library/home/widgets/strip").build(ctx)
 
         assert.is_true(ctx.openStripGroup({
             is_group = true,
@@ -2212,7 +2212,7 @@ describe("home strip widget", function()
                 browser_cover_rounded_corners = false,
             },
         }
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 300,
@@ -2246,7 +2246,7 @@ describe("home strip widget", function()
         local menu = { _home_rebuild = function() return true end }
         local targets
         local remembered_path
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 240,
@@ -2295,7 +2295,7 @@ describe("home strip widget", function()
             source = { kind = "authors", drill = { label = "Robert Jordan\nBrandon Sanderson" } },
             active_id = "authors",
         } }
-        require("modules/filebrowser/patches/home/widgets/strip").build({
+        require("modules/library/home/widgets/strip").build({
             width = 600,
             height = 300,
             menu = menu,
@@ -2335,7 +2335,7 @@ describe("home strip widget", function()
             { path = "/library/d.epub" },
         }
         local content_bounds
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 400,
@@ -2350,7 +2350,7 @@ describe("home strip widget", function()
     end)
 
     it("reports its width-limited preferred height to Home", function()
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
 
         -- Covers plus the 22 px page dots band (12 above, 8 tall, 2 below at scale 1).
         assert.are.equal(223 + 22, Strip.preferredHeight{
@@ -2372,7 +2372,7 @@ describe("home strip widget", function()
         for i = 1, 4 do
             books[i] = { path = "/library/" .. tostring(i) .. ".epub" }
         end
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         local function build(page_info)
             local content_bounds
             local first_created = #created + 1
@@ -2441,7 +2441,7 @@ describe("home strip widget", function()
         end)
         local book = { path = "/library/alpha.epub", title = "Alpha" }
         local focus_target
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
             height = 160,
@@ -2469,7 +2469,7 @@ describe("home strip widget", function()
         local refreshed = 0
         local content_bounds
         local dirty
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         local widget = Strip.build({
             width = 600,
             height = 160,
@@ -2521,7 +2521,7 @@ describe("home strip widget", function()
         ZenSpec.replace("ui/widget/imagewidget", widget_class("image"))
         require("device").hasKeys = function() return false end
         require("ffi/blitbuffer").isColor8 = function() return true end
-        require("common/cover_utils").BORDER_SIZE = 2
+        require("common/books/cover_utils").BORDER_SIZE = 2
         _G.__ZEN_UI_PLUGIN = { config = { features = { browser_cover_rounded_corners = false } } }
         for _i, name in ipairs({
             "ui/geometry", "ui/widget/widget", "ui/widget/container/widgetcontainer",
@@ -2529,14 +2529,14 @@ describe("home strip widget", function()
             "ui/widget/container/centercontainer", "ui/widget/container/leftcontainer",
             "ui/widget/container/topcontainer", "ui/widget/verticalgroup",
             "ui/widget/verticalspan", "ui/widget/horizontalgroup", "ui/widget/horizontalspan",
-            "modules/filebrowser/patches/home/widgets/cover_common",
+            "modules/library/cover_art/cover_common",
         }) do
             ZenSpec.unload(name)
         end
         local books = {}
         for i = 1, 8 do books[i] = { title = tostring(i) } end
         local dirty, bounds
-        local widget = require("modules/filebrowser/patches/home/widgets/strip").build{
+        local widget = require("modules/library/home/widgets/strip").build{
             width = 600, height = 400,
             component_id = "strip",
             module_cfg = { count = 8, two_rows = true, controls = { enabled = false } },
@@ -2579,7 +2579,7 @@ describe("home strip widget", function()
         }
         local warmed
         local refreshed = 0
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         local widget = Strip.build({
             width = 600,
             height = 160,
@@ -2613,11 +2613,11 @@ describe("home strip widget", function()
     it("uses the hydrated cover when a pending tap opens its original book", function()
         touch_device = true
         local replay, opened, captured
-        local gate = require("common/book_open_tap")
+        local gate = require("common/ui/book_open_tap")
         local original = gate.shouldOpen
         gate.shouldOpen = function(_path, _time, _menu, open) replay = open; return false end
         local book = { path = "/library/cold.epub", title = "Cold", is_cover_pending = true }
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         local widget = Strip.build({
             width = 600, height = 160, component_id = "strip",
             module_cfg = { count = 4, interactive = true },
@@ -2653,7 +2653,7 @@ describe("home strip widget", function()
     it("stops visible cover hydration while retained Home is suspended", function()
         local menu = {}
         local warm_requests = 0
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         local widget = Strip.build({
             width = 600,
             height = 160,
@@ -2686,7 +2686,7 @@ describe("home strip widget", function()
     it("hydrates grouped folder previews after the first paint", function()
         folder_needs_hydration = true
         local refreshed = 0
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         local widget = Strip.build({
             width = 600,
             height = 240,
@@ -2723,7 +2723,7 @@ describe("home strip widget", function()
         local member_covers_pending = true
         local cover_listener
         local refreshed = 0
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         local widget = Strip.build({
             width = 600,
             height = 240,
@@ -2777,7 +2777,7 @@ describe("home strip widget", function()
         local current_page = 0
         local page_requests = 0
         local requested_deltas = {}
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         local widget = Strip.build({
             width = 600,
             height = 160,
@@ -2838,7 +2838,7 @@ describe("home strip widget", function()
             }
         end
         local warmed = 0
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         local widget = Strip.build({
             width = 600,
             height = 160,
@@ -2876,7 +2876,7 @@ describe("home strip widget", function()
     it("skips directional prewarming while cover extraction is active", function()
         touch_device = true
         local page_requests = 0
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         local widget = Strip.build({
             width = 600,
             height = 160,
@@ -2905,8 +2905,8 @@ describe("home strip widget", function()
     it("skips directional prewarming under memory pressure", function()
         touch_device = true
         local page_requests = 0
-        require("common/memory_policy").canPreload = function() return false end
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        require("common/data/memory_policy").canPreload = function() return false end
+        local Strip = require("modules/library/home/widgets/strip")
         local widget = Strip.build({
             width = 600,
             height = 160,
@@ -2939,7 +2939,7 @@ describe("home strip widget", function()
             title = "Pending",
             is_cover_pending = true,
         }
-        local Strip = require("modules/filebrowser/patches/home/widgets/strip")
+        local Strip = require("modules/library/home/widgets/strip")
         local widget = Strip.build({
             width = 600,
             height = 160,

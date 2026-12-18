@@ -1,26 +1,26 @@
 describe("end of book", function()
     local saved, settings, default_settings, plugin, status, shown, native_calls, menu, top
     local names = {
-        "modules/reader/patches/end_book", "modules/reader/end_book_data",
-        "modules/reader/end_book", "apps/reader/modules/readerstatus", "ui/uimanager",
+        "modules/reader/end_book", "modules/reader/end_book/data",
+        "modules/reader/end_book/screen", "apps/reader/modules/readerstatus", "ui/uimanager",
         "ui/quickstart", "ui/menusorter", "datetime",
-        "config/preset_store", "modules/filebrowser/patches/home/home_presets",
+        "config/preset_store", "modules/library/home/presets",
         "modules/settings/sections/end_book_settings", "common/ui/zen_arrange_list",
         "ffi/util",
-        "modules/filebrowser/patches/home/components/registry", "ui/widget/infomessage",
-        "apps/reader/readerui", "modules/filebrowser/patches/home_page", "common/shared_state",
-        "common/db_bookinfo", "common/book_status",
+        "modules/library/home/components/registry", "ui/widget/infomessage",
+        "apps/reader/readerui", "modules/library/home", "common/core/shared_state",
+        "common/data/db_bookinfo", "common/books/book_status",
         "modules/settings/sections/library_settings/home_settings", "ui/widget/spinwidget",
         "device", "ffi/blitbuffer", "ui/widget/focusmanager", "ui/geometry", "ui/gesturerange",
         "ui/widget/container/centercontainer", "ui/widget/container/framecontainer", "ui/widget/container/topcontainer",
         "ui/widget/horizontalgroup", "ui/widget/horizontalspan", "ui/widget/textwidget",
         "ui/widget/verticalgroup", "ui/widget/verticalspan", "common/ui/zen_icon_button",
-        "common/plugin_root", "libs/libkoreader-lfs", "common/archive_actions", "ui/event", "common/clock_timer",
-        "common/library_navigation", "common/ui/zen_icon_picker", "common/icon_packs",
-        "apps/filemanager/filemanager", "apps/filemanager/filemanagerutil", "common/tbr_index",
-        "modules/menu/app_launcher/native_menu", "ui/widget/inputdialog",
-        "modules/filebrowser/patches/rakuyomi",
-        "modules/settings/zen_settings_page", "ui/font", "modules/filebrowser/patches/library_font",
+        "common/core/plugin_root", "libs/libkoreader-lfs", "common/books/archive_actions", "ui/event", "common/core/clock_timer",
+        "common/reader/library_navigation", "modules/settings/zen_icon_picker", "common/ui/icons/icon_packs",
+        "apps/filemanager/filemanager", "apps/filemanager/filemanagerutil", "common/books/tbr_index",
+        "modules/interface/app_launcher/native_menu", "ui/widget/inputdialog",
+        "modules/library/integrations/rakuyomi",
+        "modules/settings/page", "ui/font", "common/ui/fonts/library_font",
     }
 
     before_each(function()
@@ -38,13 +38,13 @@ describe("end of book", function()
         shown, native_calls, top = 0, 0, nil
         status = { onEndOfBook = function() native_calls = native_calls + 1 end }
         menu = { document_end_action = { sub_item_table = { { text = "Auto mark" } } } }
-        ZenSpec.replace("modules/menu/app_launcher/native_menu", { settingsItems = function(scope, id)
+        ZenSpec.replace("modules/interface/app_launcher/native_menu", { settingsItems = function(scope, id)
             assert.equals("active", scope)
             assert.equals("document_end_action", id)
             return { menu.document_end_action }
         end })
         ZenSpec.replace("apps/reader/modules/readerstatus", status)
-        ZenSpec.replace("modules/filebrowser/patches/rakuyomi", { onEndOfBook = function() return false end })
+        ZenSpec.replace("modules/library/integrations/rakuyomi", { onEndOfBook = function() return false end })
         ZenSpec.replace("ui/uimanager", { getTopmostVisibleWidget = function() return top end })
         ZenSpec.replace("ui/quickstart", { quickstart_filename = "/quickstart.epub" })
         ZenSpec.replace("modules/settings/sections/library_settings/home_settings", {
@@ -57,7 +57,7 @@ describe("end of book", function()
             items.document_end_action = nil
             return { action }
         end })
-        ZenSpec.replace("modules/reader/end_book", { show = function() shown = shown + 1 end })
+        ZenSpec.replace("modules/reader/end_book/screen", { show = function() shown = shown + 1 end })
         ZenSpec.replace("datetime", { secondsToClockDuration = function(_format, seconds) return tostring(seconds) end })
     end)
 
@@ -72,11 +72,11 @@ describe("end of book", function()
             definition.new = function(_class, opts) return opts end
             return definition
         end })
-        ZenSpec.replace("common/plugin_root", "/plugin")
+        ZenSpec.replace("common/core/plugin_root", "/plugin")
         ZenSpec.replace("libs/libkoreader-lfs", { currentdir = function() return "/koreader" end })
-        ZenSpec.replace("modules/filebrowser/patches/home/components/registry", {})
-        ZenSpec.unload("modules/reader/end_book")
-        return require("modules/reader/end_book")
+        ZenSpec.replace("modules/library/home/components/registry", {})
+        ZenSpec.unload("modules/reader/end_book/screen")
+        return require("modules/reader/end_book/screen")
     end
 
     it("registers and releases the strip cover-ready listener", function()
@@ -105,7 +105,7 @@ describe("end of book", function()
             self.file_chooser.showFileDialog = function(_self, held) item = held; return true end
         end }
         ZenSpec.replace("apps/filemanager/filemanager", FileManager)
-        ZenSpec.replace("common/tbr_index", {
+        ZenSpec.replace("common/books/tbr_index", {
             isExplicit = function(path) return path == "/library/tbr.epub" end,
             collectionName = function() return "To Be Read" end,
         })
@@ -115,7 +115,7 @@ describe("end of book", function()
                 return true
             end,
         })
-        require("common/shared_state").get = function() return {
+        require("common/core/shared_state").get = function() return {
             invalidateBookCache = function() end, invalidateLibraryCache = function() end,
         } end
         plugin.config.end_book = { edit_mode = true }
@@ -174,7 +174,7 @@ describe("end of book", function()
         manager.nextTick = function(_self, callback) next_tick = callback end
         manager.broadcastEvent = function(_self, event) calls[#calls + 1] = event end
         G_reader_settings:saveSetting("collate", "access")
-        local restart = require("modules/reader/end_book_data").actions[7]
+        local restart = require("modules/reader/end_book/data").actions[7]
         page:onFeaturedAction(restart)
         assert.same({ "flush", "close" }, calls)
         next_tick()
@@ -187,7 +187,7 @@ describe("end of book", function()
 
     it("uses native delete confirmation and closes the reader before deleting and showing the library", function()
         local EndBook = load_end_book()
-        local delete = require("modules/reader/end_book_data").actions[8]
+        local delete = require("modules/reader/end_book/data").actions[8]
         for _i, succeeds in ipairs({ true, false }) do
             local calls, confirm = {}, nil
             local page = setmetatable({ plugin = plugin, data = { file = "/library/book.epub" },
@@ -206,7 +206,7 @@ describe("end of book", function()
                     return succeeds
                 end,
             })
-            ZenSpec.replace("common/library_navigation", { showFromReader = function(ui, owner, opts)
+            ZenSpec.replace("common/reader/library_navigation", { showFromReader = function(ui, owner, opts)
                 assert.equals(page.ui, ui)
                 assert.equals(plugin, owner)
                 assert.equals("books", opts.target_tab)
@@ -231,8 +231,8 @@ describe("end of book", function()
     it("renders default and customized action icons from plugin, stock, and active-pack files", function()
         load_end_book()
         local pack_dir
-        ZenSpec.replace("common/icon_packs", { resolve = function(name, icons_dir)
-            local utils = require("common/utils")
+        ZenSpec.replace("common/ui/icons/icon_packs", { resolve = function(name, icons_dir)
+            local utils = require("common/core/utils")
             return utils.resolveLocalIcon(pack_dir and pack_dir .. "/", name)
                 or utils.resolveLocalIcon(icons_dir, name)
                 or utils.resolveLocalIcon("/koreader/resources/icons/mdlight/", name)
@@ -257,8 +257,8 @@ describe("end of book", function()
                 "ui/widget/verticalgroup", "ui/widget/horizontalgroup", "ui/widget/horizontalspan", "ui/widget/textwidget" }) do
             ZenSpec.replace(name, widget)
         end
-        ZenSpec.unload("modules/reader/end_book")
-        local EndBook = require("modules/reader/end_book")
+        ZenSpec.unload("modules/reader/end_book/screen")
+        local EndBook = require("modules/reader/end_book/screen")
         _G.G_defaults = ZenSpec.memorySettings({ DGENERIC_ICON_SIZE = 32 })
         local featured = { navigation_actions = { "restart", "library", "home" },
             navigation_icons = { library = "atom", home = "alarm" },
@@ -272,11 +272,11 @@ describe("end of book", function()
             assert.equals(active and "/pack/atom.svg" or "/plugin/icons/atom.svg", page.featured_navigation_buttons[2].file)
             assert.equals("/koreader/resources/icons/mdlight/alarm.svg", page.featured_navigation_buttons[3].file)
         end
-        assert.equals("library", require("modules/reader/end_book_data").actions[1].icon)
+        assert.equals("library", require("modules/reader/end_book/data").actions[1].icon)
         ZenSpec.replace("ui/font", { getFace = function(_self, font, size)
             return { name = font, orig_size = size, size = require("device").screen:scaleBySize(size) }
         end })
-        ZenSpec.replace("modules/filebrowser/patches/library_font", { getStyleFace = function(face, size)
+        ZenSpec.replace("common/ui/fonts/library_font", { getStyleFace = function(face, size)
             return require("ui/font"):getFace(face == "default" and "library-font" or face, size)
         end })
         featured.show_navigation_labels = true
@@ -311,7 +311,7 @@ describe("end of book", function()
 
     it("restores the library location from the Library button and page-forward key when enabled", function()
         local EndBook = load_end_book()
-        local Navigation = require("common/library_navigation")
+        local Navigation = require("common/reader/library_navigation")
         local next_tick, destination, closed
         local ui = { document = { file = "/library/book.epub" } }
         local page = setmetatable({ ui = ui, plugin = plugin,
@@ -324,7 +324,7 @@ describe("end of book", function()
         end
         require("ui/uimanager").nextTick = function(_self, callback) next_tick = callback end
         plugin.config.features = {}
-        local actions = require("modules/reader/end_book_data").actions
+        local actions = require("modules/reader/end_book/data").actions
         for _i, restore in ipairs({ false, true }) do
             plugin.config.features.restore_library_view = restore
             for _j, activate in ipairs({
@@ -399,7 +399,7 @@ describe("end of book", function()
 
     it("removes the previous end-of-book page before the opening banner repaints after History closes", function()
         local freed, data_freed, unbound
-        ZenSpec.replace("common/clock_timer", { unbind = function(widget) unbound = widget end })
+        ZenSpec.replace("common/core/clock_timer", { unbind = function(widget) unbound = widget end })
         local EndBook = load_end_book()
         local manager = require("ui/uimanager")
         local ui = { doc_settings = ZenSpec.memorySettings({ summary = { status = "complete" } }) }
@@ -432,7 +432,7 @@ describe("end of book", function()
     it("pushes completed progress on close before freeing, using the Book Status KOSync guard", function()
         local EndBook = load_end_book()
         ZenSpec.replace("ui/event", { new = function(_self, name) return name end })
-        ZenSpec.replace("common/clock_timer", { unbind = function() end })
+        ZenSpec.replace("common/core/clock_timer", { unbind = function() end })
         local manager = require("ui/uimanager")
         manager.setDirty = function() end
         local summary, sync_settings = { status = "complete" }, { auto_sync = true, username = "user", userkey = "key" }
@@ -455,7 +455,7 @@ describe("end of book", function()
     it("uses the Zen status header's Back button and refreshes only its region", function()
         local callback, latest_back, freed, dirty, closed
         local plugin_for_header = {}
-        ZenSpec.replace("common/shared_state", { get = function(owner, key)
+        ZenSpec.replace("common/core/shared_state", { get = function(owner, key)
             assert.equals(plugin_for_header, owner)
             assert.equals("createStatusRowCustomBack", key)
             return function(back_callback)
@@ -492,7 +492,7 @@ describe("end of book", function()
                 assert.is_true(closed)
                 next_tick = callback
             end
-            ZenSpec.replace("modules/settings/zen_settings_page", { show = function(owner, opts)
+            ZenSpec.replace("modules/settings/page", { show = function(owner, opts)
                 assert.equals(plugin, owner)
                 restored = opts.path
             end })
@@ -556,12 +556,12 @@ describe("end of book", function()
         local page = setmetatable({ ui = ui, data = { file = "book.epub" },
             onClose = function() closed = true end, leave = function(_self, options) destination = options end,
         }, { __index = EndBook })
-        ZenSpec.replace("common/archive_actions", {
+        ZenSpec.replace("common/books/archive_actions", {
             canArchive = function(file) return file == "book.epub" end,
             markCompleteAndArchive = function(reader_status, screen) archive_call = { reader_status, screen } end,
         })
         require("ui/uimanager").nextTick = function(_self, callback) next_tick = callback end
-        local actions = require("modules/reader/end_book_data").actions
+        local actions = require("modules/reader/end_book/data").actions
         page:onFeaturedAction(actions[1])
         assert.same({ target_tab = "books" }, destination)
         page:onFeaturedAction(actions[5])
@@ -596,14 +596,14 @@ describe("end of book", function()
     end)
 
     it("sets the default once and preserves subsequent native choices after reloading", function()
-        ZenSpec.applyFeature("modules/reader/patches/end_book")
+        ZenSpec.applyFeature("modules/reader/end_book")
         assert.are.equal("zen_end_book", G_reader_settings:readSetting("end_document_action"))
         assert.is_true(G_reader_settings:readSetting("end_document_auto_mark"))
         assert.are.equal(1, plugin.saves)
         G_reader_settings:saveSetting("end_document_action", "nothing")
         G_reader_settings:saveSetting("end_document_auto_mark", false)
-        ZenSpec.unload("modules/reader/patches/end_book")
-        ZenSpec.applyFeature("modules/reader/patches/end_book")
+        ZenSpec.unload("modules/reader/end_book")
+        ZenSpec.applyFeature("modules/reader/end_book")
         assert.are.equal("nothing", G_reader_settings:readSetting("end_document_action"))
         assert.is_false(G_reader_settings:readSetting("end_document_auto_mark"))
         assert.are.equal(1, plugin.saves)
@@ -627,12 +627,12 @@ describe("end of book", function()
     it("hands Rakuyomi chapters over before showing an end-of-book screen", function()
         status.ui = { document = { file = "/library/chapter.cbz" } }
         local calls = 0
-        require("modules/filebrowser/patches/rakuyomi").onEndOfBook = function(ui)
+        require("modules/library/integrations/rakuyomi").onEndOfBook = function(ui)
             assert.equals(status.ui, ui)
             calls = calls + 1
             return true
         end
-        ZenSpec.applyFeature("modules/reader/patches/end_book")
+        ZenSpec.applyFeature("modules/reader/end_book")
         assert.is_true(status:onEndOfBook())
         assert.equals(1, calls)
         assert.equals(0, native_calls)
@@ -645,12 +645,12 @@ describe("end of book", function()
             for _j, action in ipairs({ "book_status", "pop-up", false }) do
                 plugin.config._meta = { end_book_default_applied = initialized }
                 G_reader_settings:saveSetting("end_document_action", action or nil)
-                ZenSpec.applyFeature("modules/reader/patches/end_book")
+                ZenSpec.applyFeature("modules/reader/end_book")
                 assert.are.equal("zen_end_book", G_reader_settings:readSetting("end_document_action"))
                 assert.is_true(plugin.config._meta.end_book_action_migrated)
                 G_reader_settings:saveSetting("end_document_action", action or nil)
-                ZenSpec.unload("modules/reader/patches/end_book")
-                ZenSpec.applyFeature("modules/reader/patches/end_book")
+                ZenSpec.unload("modules/reader/end_book")
+                ZenSpec.applyFeature("modules/reader/end_book")
                 assert.are.equal(action or nil, G_reader_settings:readSetting("end_document_action"))
                 assert.is_false(G_reader_settings:readSetting("end_document_auto_mark"))
             end
@@ -666,11 +666,11 @@ describe("end of book", function()
             }) do
                 plugin.config._meta = { end_book_default_applied = initialized }
                 G_reader_settings:saveSetting("end_document_action", action)
-                ZenSpec.applyFeature("modules/reader/patches/end_book")
+                ZenSpec.applyFeature("modules/reader/end_book")
                 assert.are.equal(action, G_reader_settings:readSetting("end_document_action"))
                 assert.is_true(plugin.config._meta.end_book_action_migrated)
                 G_reader_settings:saveSetting("end_document_action", "book_status")
-                ZenSpec.applyFeature("modules/reader/patches/end_book")
+                ZenSpec.applyFeature("modules/reader/end_book")
                 assert.are.equal("book_status", G_reader_settings:readSetting("end_document_action"))
             end
         end
@@ -679,7 +679,7 @@ describe("end of book", function()
 
     it("adds the Zen action to freshly built menus and preserves a saved action", function()
         G_reader_settings:saveSetting("end_document_action", "nothing")
-        ZenSpec.applyFeature("modules/reader/patches/end_book")
+        ZenSpec.applyFeature("modules/reader/end_book")
         assert.are.equal("nothing", G_reader_settings:readSetting("end_document_action"))
         local sorter = require("ui/menusorter")
         for _i, prefix in ipairs({ "reader", "filemanager", "reader" }) do
@@ -707,12 +707,12 @@ describe("end of book", function()
 
     it("does not change an explicit auto-mark preference on first initialization", function()
         G_reader_settings:saveSetting("end_document_auto_mark", false)
-        ZenSpec.applyFeature("modules/reader/patches/end_book")
+        ZenSpec.applyFeature("modules/reader/end_book")
         assert.is_false(G_reader_settings:readSetting("end_document_auto_mark"))
     end)
 
     it("maps the End of book setting to the native document-end action menu", function()
-        ZenSpec.applyFeature("modules/reader/patches/end_book")
+        ZenSpec.applyFeature("modules/reader/end_book")
         local action = menu.document_end_action
         require("ui/menusorter"):mergeAndSort("reader", menu)
         menu.document_end_action = action
@@ -732,7 +732,7 @@ describe("end of book", function()
         finally(function() gettext.context.Time = time_context end)
         gettext.context.Time = nil
         ZenSpec.unload("datetime")
-        local Data = require("modules/reader/end_book_data")
+        local Data = require("modules/reader/end_book/data")
         local thin_space, hair_space = "\u{2009}", "\u{200A}"
         assert.same({}, Data.stats(nil))
         local statistics = { getStatsBookStatus = function() return { days = 3, time = 7200, pages = 80 } end }
@@ -759,7 +759,7 @@ describe("end of book", function()
     end)
 
     it("uses sample statistics only for previews without recorded reading time", function()
-        local Data = require("modules/reader/end_book_data")
+        local Data = require("modules/reader/end_book/data")
         local sample = { book_days = "7", book_duration = "12600",
             book_page_minutes = "60", book_daily_minutes = "1800" }
         assert.same(sample, Data.stats(nil, true))
@@ -775,7 +775,7 @@ describe("end of book", function()
     end)
 
     it("includes highlight notes and display page labels without exporting xpointers as pages", function()
-        local Data = require("modules/reader/end_book_data")
+        local Data = require("modules/reader/end_book/data")
         local updated = false
         local ui = {
             doc_props = { title = "Book" },
@@ -797,7 +797,7 @@ describe("end of book", function()
     end)
 
     it("includes unfinished books in the current series and only recommends other series already started", function()
-        local Data = require("modules/reader/end_book_data")
+        local Data = require("modules/reader/end_book/data")
         local function group(name, files)
             local items = {}
             for index, file in ipairs(files) do items[index] = { file = file, series_index = index } end
@@ -824,7 +824,7 @@ describe("end of book", function()
     end)
 
     it("keeps unfinished current-series books in series order regardless of current index", function()
-        local Data = require("modules/reader/end_book_data")
+        local Data = require("modules/reader/end_book/data")
         local items = {
             { file = "z-first", series_index = 1 },
             { file = "prequel", series_index = 1.5 },
@@ -849,8 +849,8 @@ describe("end of book", function()
     end)
 
     it("keeps the current series in series order when its strip is reversed", function()
-        local Data = require("modules/reader/end_book_data")
-        local home = require("modules/filebrowser/patches/home/home_presets").defaultHomePage()
+        local Data = require("modules/reader/end_book/data")
+        local home = require("modules/library/home/presets").defaultHomePage()
         home.modules.strip.order = "reverse"
         ZenSpec.replace("config/preset_store", { getSettings = function() return home end })
         local config = { modules = { strip = { order = "reverse" } } }
@@ -859,7 +859,7 @@ describe("end of book", function()
         assert.equals("next_series", source)
         assert.equals("default", strip.order)
         assert.same({ kind = "custom", paths = recommendations.next_series }, strip.default_source)
-        assert.equals("Next in series", require("common/nav_button_model").find(strip.controls, source).label)
+        assert.equals("Next in series", require("common/ui/nav_button_model").find(strip.controls, source).label)
         assert.equals("reverse", Data.stripConfig(recommendations, "author", config).order)
         assert.equals("default", Data.stripConfig(recommendations, "author").order)
         assert.equals("reverse", home.modules.strip.order)
@@ -877,7 +877,7 @@ describe("end of book", function()
         end })
         plugin.config.end_book = { modules = { featured = { show_status_bar = false, navigation_icon_size = 44,
             navigation_icons = { restart = "atom" } } } }
-        local Data = require("modules/reader/end_book_data")
+        local Data = require("modules/reader/end_book/data")
         local inherited = Data.featuredConfig(plugin)
         assert.is_false(inherited.show_author)
         assert.is_false(inherited.show_status_bar)
@@ -912,7 +912,7 @@ describe("end of book", function()
     end)
 
     it("caps featured actions at five unique known actions and allows an empty row", function()
-        local Data = require("modules/reader/end_book_data")
+        local Data = require("modules/reader/end_book/data")
         assert.are.equal(4, #Data.featuredActions({}))
         assert.equals("delete", Data.featuredActions({ navigation_actions = { "delete" } })[1].id)
         assert.same({}, Data.featuredActions({ navigation_actions = {} }))
@@ -925,11 +925,11 @@ describe("end of book", function()
     end)
 
     it("enlarges default end-screen styles once while preserving customized sizes and Home", function()
-        local Presets = require("modules/filebrowser/patches/home/home_presets")
+        local Presets = require("modules/library/home/presets")
         local home = Presets.defaultHomePage()
         ZenSpec.replace("config/preset_store", { getSettings = function() return home end })
-        plugin.config.end_book = require("common/utils").deepcopy(require("config/defaults").end_book)
-        local Data = require("modules/reader/end_book_data")
+        plugin.config.end_book = require("common/core/utils").deepcopy(require("config/defaults").end_book)
+        local Data = require("modules/reader/end_book/data")
         local featured = Data.featuredConfig(plugin)
         assert.same(Data.FEATURED_TEXT_STYLES.title, featured.text_styles.title)
         assert.equals(13, featured.text_styles.author.font_size)
@@ -944,8 +944,8 @@ describe("end of book", function()
     end)
 
     it("keeps strip settings independent of Home with only nonempty end-of-book sources", function()
-        local Data = require("modules/reader/end_book_data")
-        local Presets = require("modules/filebrowser/patches/home/home_presets")
+        local Data = require("modules/reader/end_book/data")
+        local Presets = require("modules/library/home/presets")
         local home = Presets.defaultHomePage()
         local defaults = Presets.defaultHomePage().modules.strip
         local original = home.modules.strip
@@ -959,7 +959,7 @@ describe("end of book", function()
         local recommendations = { next_series = {}, author = { "book" }, other_series = {} }
         local strip, source = Data.stripConfig(recommendations, "next_series", nil, " Jane Austen\nMary Shelley ")
         assert.are.equal("author", source)
-        local ButtonModel = require("common/nav_button_model")
+        local ButtonModel = require("common/ui/nav_button_model")
         assert.are.equal("More by Jane Austen, Mary Shelley", ButtonModel.find(strip.controls, "author").label)
         for _key, key in ipairs({ "count", "show_badges", "show_strip_titles",
             "show_page_indicator", "interactive", "order" }) do
@@ -1016,9 +1016,9 @@ describe("end of book", function()
     end)
 
     it("supports Continue and the existing Home sources without recommendation tabs", function()
-        local home = require("modules/filebrowser/patches/home/home_presets").defaultHomePage()
+        local home = require("modules/library/home/presets").defaultHomePage()
         ZenSpec.replace("config/preset_store", { getSettings = function() return home end })
-        local Data = require("modules/reader/end_book_data")
+        local Data = require("modules/reader/end_book/data")
         local local_config = { modules = { strip = Data.stripConfig() } }
         local controls = local_config.modules.strip.controls
         assert.is_true(controls.show_buttons.continue)
@@ -1030,10 +1030,10 @@ describe("end of book", function()
         local strip, source = Data.stripConfig(recommendations, "continue", local_config)
         assert.are.equal("continue", source)
         assert.same({ kind = "continue" }, strip.default_source)
-        assert.equals("Continue", require("common/nav_button_model").label(strip.controls,
-            require("common/nav_button_model").find(strip.controls, "continue")))
-        assert.equals("Continue", require("common/nav_button_model").find(nil, "continue").label)
-        assert.is_nil(require("common/nav_button_model").find(nil, "continue").paths)
+        assert.equals("Continue", require("common/ui/nav_button_model").label(strip.controls,
+            require("common/ui/nav_button_model").find(strip.controls, "continue")))
+        assert.equals("Continue", require("common/ui/nav_button_model").find(nil, "continue").label)
+        assert.is_nil(require("common/ui/nav_button_model").find(nil, "continue").paths)
         controls.labels.continue = "My reading"
         recommendations.continue = {}
         strip, source = Data.stripConfig(recommendations, "continue", local_config)
@@ -1044,9 +1044,9 @@ describe("end of book", function()
     end)
 
     it("uses TBR when it is the first tab even without book recommendations", function()
-        local home = require("modules/filebrowser/patches/home/home_presets").defaultHomePage()
+        local home = require("modules/library/home/presets").defaultHomePage()
         ZenSpec.replace("config/preset_store", { getSettings = function() return home end })
-        local Data = require("modules/reader/end_book_data")
+        local Data = require("modules/reader/end_book/data")
         local config = { modules = { strip = Data.stripConfig() } }
         config.modules.strip.controls.order = { "to_be_read", "continue", "author" }
         config.modules.strip.controls.show_buttons.to_be_read = true
@@ -1061,10 +1061,10 @@ describe("end of book", function()
     it("opens on the first available tab in order and ignores a saved default source", function()
         local EndBook = load_end_book()
         require("device").hasKeys = function() return false end
-        require("common/clock_timer").bind = function() end
-        local Data = require("modules/reader/end_book_data")
+        require("common/core/clock_timer").bind = function() end
+        local Data = require("modules/reader/end_book/data")
         Data.new = function() return {} end
-        local home = require("modules/filebrowser/patches/home/home_presets").defaultHomePage()
+        local home = require("modules/library/home/presets").defaultHomePage()
         ZenSpec.replace("config/preset_store", { getSettings = function() return home end })
         plugin.config.end_book = { strip_source = "other_series", modules = { strip = Data.stripConfig() } }
         local controls = plugin.config.end_book.modules.strip.controls
@@ -1094,7 +1094,7 @@ describe("end of book", function()
     it("enables Preview outside the reader without opening a book", function()
         ZenSpec.replace("apps/reader/readerui", {})
         local preview_args, closed
-        ZenSpec.replace("modules/reader/end_book", { show = function(...) preview_args = { ... } end })
+        ZenSpec.replace("modules/reader/end_book/screen", { show = function(...) preview_args = { ... } end })
         local items = require("modules/settings/sections/end_book_settings").build{ plugin = plugin }
         local preview = items[4]
         assert.are.equal("Preview", preview.text)
@@ -1110,22 +1110,22 @@ describe("end of book", function()
     it("uses saved metadata for Preview without a reader document", function()
         local EndBook = load_end_book()
         require("device").hasKeys = function() return false end
-        require("common/clock_timer").bind = function() end
+        require("common/core/clock_timer").bind = function() end
         ZenSpec.replace("apps/filemanager/filemanager", { instance = { menu = {} } })
-        ZenSpec.replace("modules/filebrowser/patches/home_page", {})
+        ZenSpec.replace("modules/library/home", {})
         local freed
         local book = { path = "/library/book.epub", title = "Book", authors = "Author", percent = 0.75,
             cover_bb = { copy = function() return "cover copy" end, free = function() freed = true end } }
-        ZenSpec.replace("common/shared_state", { get = function() return {
+        ZenSpec.replace("common/core/shared_state", { get = function() return {
             invalidateBookCache = function() end,
             newDataProvider = function() return { getContinuePaths = function() return {} end, getBook = function(_self, path)
                 assert.are.equal(book.path, path)
                 return book
             end } end,
         } end })
-        ZenSpec.replace("common/db_bookinfo", { getGroupedByAuthor = function() return {} end,
+        ZenSpec.replace("common/data/db_bookinfo", { getGroupedByAuthor = function() return {} end,
             getGroupedBySeries = function() return {} end })
-        ZenSpec.replace("common/book_status", { getEffectiveStatusFromFile = function() end })
+        ZenSpec.replace("common/books/book_status", { getEffectiveStatusFromFile = function() end })
         G_reader_settings:saveSetting("lastfile", book.path)
         local page = setmetatable({ plugin = plugin, preview = true, rebuild = function() end }, { __index = EndBook })
         page:init()
@@ -1147,10 +1147,10 @@ describe("end of book", function()
         ZenSpec.replace("ffi/util", { realpath = function(path)
             if path == current or path == alias then return current end
         end })
-        ZenSpec.replace("modules/filebrowser/patches/home_page", {})
-        ZenSpec.replace("common/db_bookinfo", { getGroupedByAuthor = function() return {} end,
+        ZenSpec.replace("modules/library/home", {})
+        ZenSpec.replace("common/data/db_bookinfo", { getGroupedByAuthor = function() return {} end,
             getGroupedBySeries = function() return {} end })
-        ZenSpec.replace("common/book_status", { getEffectiveStatusFromFile = function() end })
+        ZenSpec.replace("common/books/book_status", { getEffectiveStatusFromFile = function() end })
         plugin.config.end_book = { modules = { strip = { controls = { show_buttons = { continue = true } } } } }
         local paths = { "/library/first.epub", current, alias, "/library/second.epub" }
         local provider = {
@@ -1158,10 +1158,10 @@ describe("end of book", function()
             getBook = function(_self, path) return { path = path, status = "complete", cover_bb = {} } end,
         }
         local get_continue_paths = provider.getContinuePaths
-        ZenSpec.replace("common/shared_state", { get = function() return {
+        ZenSpec.replace("common/core/shared_state", { get = function() return {
             invalidateBookCache = function() end, newDataProvider = function() return provider end,
         } end })
-        local Data = require("modules/reader/end_book_data")
+        local Data = require("modules/reader/end_book/data")
         for _i, file in ipairs({ current, alias }) do
             provider.getContinuePaths = get_continue_paths
             G_reader_settings:saveSetting("lastfile", file)
@@ -1183,7 +1183,7 @@ describe("end of book", function()
         ZenSpec.replace("ffi/util", { realpath = function(path)
             return path == "alias" and "current" or path
         end })
-        local Data = require("modules/reader/end_book_data")
+        local Data = require("modules/reader/end_book/data")
         assert.same({ author = {}, next_series = {}, other_series = {} }, Data.recommendations("alias", {
             authors = "Author", series = "Series",
         }, { { author = "Author", files = { "current" } } }, {
@@ -1194,12 +1194,12 @@ describe("end of book", function()
     it("opens the widget list when holding Rating and lets its visibility and position be saved", function()
         local arrange
         ZenSpec.replace("common/ui/zen_arrange_list", { show = function(opts) arrange = opts end })
-        ZenSpec.replace("modules/filebrowser/patches/home/components/registry", { capacityUnits = function() return 10 end })
-        ZenSpec.replace("modules/reader/end_book_data", {
+        ZenSpec.replace("modules/library/home/components/registry", { capacityUnits = function() return 10 end })
+        ZenSpec.replace("modules/reader/end_book/data", {
             WIDGET_UNITS = { rating = 1 }, usedUnits = function() return 8 end,
             stripConfig = function() return {} end,
         })
-        plugin.config.end_book = require("common/utils").deepcopy(require("config/defaults").end_book)
+        plugin.config.end_book = require("common/core/utils").deepcopy(require("config/defaults").end_book)
         assert.is_true(require("modules/settings/sections/end_book_settings").openWidgetSettings("rating", plugin))
         local item = arrange.item_table[3]
         assert.equals("rating", item.orig_item)
@@ -1247,7 +1247,7 @@ describe("end of book", function()
     it("opens a widget's existing settings directly and saves its changes", function()
         local arrange
         ZenSpec.replace("common/ui/zen_arrange_list", { show = function(opts) arrange = opts end })
-        plugin.config.end_book = require("common/utils").deepcopy(require("config/defaults").end_book)
+        plugin.config.end_book = require("common/core/utils").deepcopy(require("config/defaults").end_book)
         local Settings = require("modules/settings/sections/end_book_settings")
         assert.is_true(Settings.openWidgetSettings("stats_triplet", plugin))
         assert.are.equal("Reading statistics", arrange.title)
@@ -1286,7 +1286,7 @@ describe("end of book", function()
             show = function(_self, opts) dialog = opts end,
             close = function(_self, opts) closed = opts end,
         })
-        plugin.config.end_book = require("common/utils").deepcopy(require("config/defaults").end_book)
+        plugin.config.end_book = require("common/core/utils").deepcopy(require("config/defaults").end_book)
         require("modules/settings/sections/end_book_settings").openWidgetSettings("stats_triplet", plugin)
         local config = plugin.config.end_book.modules.stats_triplet
         local submenu = arrange.item_table[5]
@@ -1327,8 +1327,8 @@ describe("end of book", function()
         ZenSpec.replace("common/ui/zen_arrange_list", { show = function(opts) arrange = opts end })
         ZenSpec.replace("ui/widget/spinwidget", { new = function(_self, opts) return opts end })
         ZenSpec.replace("ui/uimanager", { show = function(_self, opts) spin = opts end })
-        ZenSpec.replace("modules/reader/end_book_data", {
-            featuredConfig = function() return require("common/utils").deepcopy(plugin.config.end_book.modules.featured) end,
+        ZenSpec.replace("modules/reader/end_book/data", {
+            featuredConfig = function() return require("common/core/utils").deepcopy(plugin.config.end_book.modules.featured) end,
             stripConfig = function() return {} end,
         })
         ZenSpec.replace("modules/settings/sections/library_settings/home_settings", { build = function(opts)
@@ -1365,9 +1365,9 @@ describe("end of book", function()
         ZenSpec.replace("common/ui/zen_arrange_list", { show = function(opts) arrange = opts end })
         ZenSpec.replace("ui/widget/infomessage", { new = function(_self, opts) return opts end })
         ZenSpec.replace("ui/uimanager", { show = function(_self, opts) message = opts.text end })
-        local utils = require("common/utils")
+        local utils = require("common/core/utils")
         plugin.config.end_book = utils.deepcopy(require("config/defaults").end_book)
-        local Data = require("modules/reader/end_book_data")
+        local Data = require("modules/reader/end_book/data")
         Data.featuredConfig = function() return utils.deepcopy(plugin.config.end_book.modules.featured) end
         Data.stripConfig = function() return {} end
         ZenSpec.replace("modules/settings/sections/library_settings/home_settings", { build = function() return {} end })
@@ -1396,11 +1396,11 @@ describe("end of book", function()
         assert.same({ "next_file", "library", "to_be_read", "home", "archive" }, featured.navigation_actions)
         assert.are.equal(0, featured.navigation_icon_size)
         local current_icon, select_icon, updates = nil, nil, 0
-        ZenSpec.replace("common/icon_packs", {
+        ZenSpec.replace("common/ui/icons/icon_packs", {
             getPickerDirectories = function(root) return { root .. "/icons" } end,
             getActivePackDirectory = function() end,
         })
-        ZenSpec.replace("common/ui/zen_icon_picker", function(icon_list, current, callback)
+        ZenSpec.replace("modules/settings/zen_icon_picker", function(icon_list, current, callback)
             assert.is_true(#icon_list > 0)
             current_icon, select_icon = current, callback
         end)
@@ -1427,10 +1427,10 @@ describe("end of book", function()
     it("exposes and saves the shared strip settings without a default source option", function()
         local arrange
         ZenSpec.replace("common/ui/zen_arrange_list", { show = function(opts) arrange = opts end })
-        plugin.config.end_book = require("common/utils").deepcopy(require("config/defaults").end_book)
-        ZenSpec.replace("modules/reader/end_book_data", {
+        plugin.config.end_book = require("common/core/utils").deepcopy(require("config/defaults").end_book)
+        ZenSpec.replace("modules/reader/end_book/data", {
             featuredConfig = function() return {} end,
-            stripConfig = function() return require("common/utils").deepcopy(plugin.config.end_book.modules.strip) end,
+            stripConfig = function() return require("common/core/utils").deepcopy(plugin.config.end_book.modules.strip) end,
         })
         ZenSpec.replace("modules/settings/sections/library_settings/home_settings", { build = function(opts)
             return { { text = "Controls", callback = function()
@@ -1450,10 +1450,10 @@ describe("end of book", function()
     end)
 
     it("rejects enabling widgets beyond Home capacity, including a configured two-row strip", function()
-        local home = require("modules/filebrowser/patches/home/home_presets").defaultHomePage()
+        local home = require("modules/library/home/presets").defaultHomePage()
         home.modules.strip.two_rows = true
         ZenSpec.replace("config/preset_store", { getSettings = function() return home end })
-        ZenSpec.replace("modules/filebrowser/patches/home/components/registry", {
+        ZenSpec.replace("modules/library/home/components/registry", {
             get = function(id) return { id = id } end,
             sizeUnits = function(widget)
                 return widget.id == "featured" and 3.5 or widget.id == "quotes" and 1.5 or 2

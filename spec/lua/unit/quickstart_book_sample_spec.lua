@@ -1,6 +1,6 @@
 describe("Quickstart book sample", function()
     local original, Sample, archives, opened
-    local modules = { "common/quickstart/book_sample", "ffi/archiver", "readhistory" }
+    local modules = { "modules/onboarding/pages/book_sample", "ffi/archiver", "readhistory" }
     local prose = string.rep("It was a bright cold day in April, and the clocks were striking. ", 4)
 
     local function chapter(paragraphs)
@@ -33,8 +33,8 @@ describe("Quickstart book sample", function()
             }
         end } })
         ZenSpec.replace("readhistory", { hist = {} })
-        ZenSpec.unload("common/quickstart/book_sample")
-        Sample = require("common/quickstart/book_sample")
+        ZenSpec.unload("modules/onboarding/pages/book_sample")
+        Sample = require("modules/onboarding/pages/book_sample")
     end)
 
     after_each(function()

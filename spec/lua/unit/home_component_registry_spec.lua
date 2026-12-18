@@ -17,7 +17,7 @@ describe("home component registry", function()
     }
 
     before_each(function()
-        ZenSpec.unload("modules/filebrowser/patches/home/components/registry")
+        ZenSpec.unload("modules/library/home/components/registry")
         for _i, id in ipairs(module_names) do
             ZenSpec.replace("modules/filebrowser/patches/home/widgets/" .. id, {
                 id = id,
@@ -36,8 +36,8 @@ describe("home component registry", function()
     end)
 
     it("gives end-screen quotes Home's height, shrinking featured and strip equally", function()
-        local Registry = require("modules/filebrowser/patches/home/components/registry")
-        local Data = require("modules/reader/end_book_data")
+        local Registry = require("modules/library/home/components/registry")
+        local Data = require("modules/reader/end_book/data")
         local rows = {}
         for _i, id in ipairs({ "stats_triplet", "featured", "quotes", "strip" }) do
             local component = Registry.get(id)
@@ -60,7 +60,7 @@ describe("home component registry", function()
     end)
 
     it("loads every built-in home widget in its stable order", function()
-        local Registry = require("modules/filebrowser/patches/home/components/registry")
+        local Registry = require("modules/library/home/components/registry")
         local ids = {}
         for _i, component in ipairs(Registry.list()) do
             ids[#ids + 1] = component.id
@@ -70,8 +70,8 @@ describe("home component registry", function()
     end)
 
     it("counts end-of-book rating toward capacity without adding it to Home", function()
-        local Registry = require("modules/filebrowser/patches/home/components/registry")
-        local Data = require("modules/reader/end_book_data")
+        local Registry = require("modules/library/home/components/registry")
+        local Data = require("modules/reader/end_book/data")
         local enabled, modules = { featured = true }, {}
         local used = Data.usedUnits(enabled, modules)
         enabled.rating = true
@@ -80,7 +80,7 @@ describe("home component registry", function()
     end)
 
     it("normalizes duplicate, missing, and dormant row settings", function()
-        local Registry = require("modules/filebrowser/patches/home/components/registry")
+        local Registry = require("modules/library/home/components/registry")
         local rows = Registry.normalizeRows({
             order = { "quotes", "quotes", "external_missing" },
             enabled = { quotes = true, dormant = true },
@@ -100,7 +100,7 @@ describe("home component registry", function()
     end)
 
     it("registers external widgets, refreshes, and rejects built-in overrides", function()
-        local Registry = require("modules/filebrowser/patches/home/components/registry")
+        local Registry = require("modules/library/home/components/registry")
         local refreshes = 0
         Registry.setRefreshCallback(function() refreshes = refreshes + 1 end)
         Registry.install()
@@ -125,7 +125,7 @@ describe("home component registry", function()
     end)
 
     it("maps widget sizes to the 10-unit grid", function()
-        local Registry = require("modules/filebrowser/patches/home/components/registry")
+        local Registry = require("modules/library/home/components/registry")
         assert.are.equal(1, Registry.sizeUnits(Registry.get("datetime")))
         assert.are.equal(1, Registry.sizeUnits(Registry.get("stats_triplet")))
         assert.are.equal(1.5, Registry.sizeUnits(Registry.get("quotes")))
@@ -172,7 +172,7 @@ describe("home component registry", function()
     end)
 
     it("adds layout capacity on tall screens without shrinking other devices", function()
-        local Registry = require("modules/filebrowser/patches/home/components/registry")
+        local Registry = require("modules/library/home/components/registry")
 
         assert.are.equal(10, Registry.capacityUnits(1080, 1440))
         assert.are.equal(17, Registry.capacityUnits(1080, 2400))
@@ -214,7 +214,7 @@ describe("home component registry", function()
     end)
 
     it("keeps an existing five-widget phone layout within the grid", function()
-        local Registry = require("modules/filebrowser/patches/home/components/registry")
+        local Registry = require("modules/library/home/components/registry")
         local units = Registry.layoutUnits({
             Registry.get("featured"),
             Registry.get("strip"),
@@ -234,7 +234,7 @@ describe("home component registry", function()
     end)
 
     it("compacts oversized saved layouts instead of dropping a widget", function()
-        local Registry = require("modules/filebrowser/patches/home/components/registry")
+        local Registry = require("modules/library/home/components/registry")
         local units = Registry.layoutUnits({
             Registry.get("featured"),
             Registry.get("stats_triplet"),
@@ -253,10 +253,10 @@ describe("home component registry", function()
     end)
 
     it("fits the Bookshelf featured and two-row strip widgets", function()
-        ZenSpec.unload("modules/filebrowser/patches/home/home_presets")
-        local presets = require("modules/filebrowser/patches/home/home_presets").getBuiltinPresets()
+        ZenSpec.unload("modules/library/home/presets")
+        local presets = require("modules/library/home/presets").getBuiltinPresets()
         local bookshelf = presets[2].home_page
-        local Registry = require("modules/filebrowser/patches/home/components/registry")
+        local Registry = require("modules/library/home/components/registry")
 
         assert.is_true(bookshelf.modules.strip.two_rows)
         assert.is_true(bookshelf.modules.strip.controls.enabled)
@@ -275,7 +275,7 @@ describe("home component registry", function()
     end)
 
     it("fills the 10-track grid with equal widget gaps", function()
-        local Registry = require("modules/filebrowser/patches/home/components/registry")
+        local Registry = require("modules/library/home/components/registry")
         local heights = Registry.gridHeights({ 4, 1, 3, 2 }, 1000, 10)
 
         assert.are.same({ 394, 91, 293, 192 }, heights)
@@ -292,7 +292,7 @@ describe("home component registry", function()
     end)
 
     it("redistributes height a width-limited widget cannot use", function()
-        local Registry = require("modules/filebrowser/patches/home/components/registry")
+        local Registry = require("modules/library/home/components/registry")
 
         assert.are.same({ 320, 120, 540 }, Registry.gridHeights(
             { 3, 2, 5 }, 1000, 10, 10, { nil, 120, nil }))
@@ -301,14 +301,14 @@ describe("home component registry", function()
     end)
 
     it("fills unused grid tracks across the visible widgets", function()
-        local Registry = require("modules/filebrowser/patches/home/components/registry")
+        local Registry = require("modules/library/home/components/registry")
 
         assert.are.same({ 567, 423 }, Registry.gridHeights(
             { 4, 3 }, 1000, 10, 10))
     end)
 
     it("equalizes visible gaps within each widget's available slack", function()
-        local Registry = require("modules/filebrowser/patches/home/components/registry")
+        local Registry = require("modules/library/home/components/registry")
         local items = {
             { row_y = 0, top = 0, bottom = 100, min_shift = -10, max_shift = 10 },
             { row_y = 165, top = 0, bottom = 100, min_shift = -20, max_shift = 20 },
@@ -332,7 +332,7 @@ describe("home component registry", function()
     end)
 
     it("spreads widgets evenly between smaller matching visual edge insets", function()
-        local Registry = require("modules/filebrowser/patches/home/components/registry")
+        local Registry = require("modules/library/home/components/registry")
         local items = {
             { row_y = 10, top = 10, bottom = 110, min_shift = -20, max_shift = 20 },
             { row_y = 250, top = 20, bottom = 120, min_shift = -100, max_shift = 100 },
@@ -361,7 +361,7 @@ describe("home component registry", function()
     end)
 
     it("drops the bottom anchor rather than overlapping widgets", function()
-        local Registry = require("modules/filebrowser/patches/home/components/registry")
+        local Registry = require("modules/library/home/components/registry")
         local items = {
             { row_y = 0, top = 0, bottom = 100, min_shift = 0, max_shift = 0 },
             { row_y = 130, top = 0, bottom = 100, min_shift = 0, max_shift = 0 },
@@ -373,7 +373,7 @@ describe("home component registry", function()
     end)
 
     it("equalizes gaps when content is taller than its row", function()
-        local Registry = require("modules/filebrowser/patches/home/components/registry")
+        local Registry = require("modules/library/home/components/registry")
         local items = {
             { row_y = 0, top = 0, bottom = 100, min_shift = 0, max_shift = 20 },
             { row_y = 150, top = 6, bottom = 128, min_shift = -6, max_shift = -28 },
@@ -392,7 +392,7 @@ describe("home component registry", function()
     end)
 
     it("returns the closest spacing when fixed content prevents equality", function()
-        local Registry = require("modules/filebrowser/patches/home/components/registry")
+        local Registry = require("modules/library/home/components/registry")
         local shifts = Registry.equalSpacingShifts({
             { row_y = 0, top = 0, bottom = 100, min_shift = 0, max_shift = 0 },
             { row_y = 120, top = 0, bottom = 100, min_shift = 0, max_shift = 0 },

@@ -1,12 +1,12 @@
 describe("ZenPM launcher pending database", function()
     before_each(function()
-        ZenSpec.unload("modules/menu/app_launcher/zenpm_pending")
-        ZenSpec.unload("common/db_connection")
+        ZenSpec.unload("modules/interface/app_launcher/zenpm_pending")
+        ZenSpec.unload("common/data/db_connection")
     end)
 
     after_each(function()
-        ZenSpec.unload("modules/menu/app_launcher/zenpm_pending")
-        ZenSpec.unload("common/db_connection")
+        ZenSpec.unload("modules/interface/app_launcher/zenpm_pending")
+        ZenSpec.unload("common/data/db_connection")
     end)
 
     it("reads and clears only explicitly pending plugin installs", function()
@@ -45,14 +45,14 @@ describe("ZenPM launcher pending database", function()
             end,
             close = function() end,
         }
-        ZenSpec.replace("common/db_connection", {
+        ZenSpec.replace("common/data/db_connection", {
             open = function(path)
                 assert.are.equal("/zenpm.sqlite3", path)
                 return connection
             end,
         })
 
-        local Pending = require("modules/menu/app_launcher/zenpm_pending")
+        local Pending = require("modules/interface/app_launcher/zenpm_pending")
         local pending, path, installed = Pending.read("/zenpm.sqlite3")
         assert.are.equal("/zenpm.sqlite3", path)
         assert.are.same({ {
@@ -72,7 +72,7 @@ describe("ZenPM launcher pending database", function()
     end)
 
     it("treats an older ZenPM database without the flag as empty", function()
-        ZenSpec.replace("common/db_connection", {
+        ZenSpec.replace("common/data/db_connection", {
             open = function()
                 return {
                     exec = function() end,
@@ -85,7 +85,7 @@ describe("ZenPM launcher pending database", function()
         })
 
         local rows, path, installed = require(
-            "modules/menu/app_launcher/zenpm_pending").read("/zenpm.sqlite3")
+            "modules/interface/app_launcher/zenpm_pending").read("/zenpm.sqlite3")
         assert.are.same({}, rows)
         assert.are.equal("/zenpm.sqlite3", path)
         assert.is_nil(installed)

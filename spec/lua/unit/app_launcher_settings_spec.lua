@@ -47,7 +47,7 @@ describe("app launcher settings", function()
         ZenSpec.replace("ui/uimanager", {
             nextTick = function(_self, callback) callback() end,
         })
-        ZenSpec.replace("common/inline_icon_map", setmetatable({}, {
+        ZenSpec.replace("common/ui/icons/inline_icon_map", setmetatable({}, {
             __index = function(_self, key) return key end,
         }))
         ZenSpec.replace("common/ui/icon_menu_item", {
@@ -56,7 +56,7 @@ describe("app launcher settings", function()
                 return item
             end,
         })
-        ZenSpec.replace("common/utils", {
+        ZenSpec.replace("common/core/utils", {
             getIconDisplayName = function(name)
                 return name == "zen_ui" and "ZenOS" or name
             end,
@@ -70,7 +70,7 @@ describe("app launcher settings", function()
                 return preferred and "approved_zenfm" or "lightning"
             end,
         })
-        ZenSpec.replace("modules/menu/app_launcher/model", {
+        ZenSpec.replace("modules/interface/app_launcher/model", {
             ensure = function()
                 return launcher_cfg
             end,
@@ -78,13 +78,13 @@ describe("app launcher settings", function()
             next_id = function() return "al_2" end,
             save = function() saves = saves + 1 end,
         })
-        ZenSpec.replace("modules/menu/app_launcher/native_menu", {
+        ZenSpec.replace("modules/interface/app_launcher/native_menu", {
             scan = function() return {} end,
         })
-        ZenSpec.replace("modules/menu/app_launcher/plugin_scan", {
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {
             scan = function() return {} end,
         })
-        ZenSpec.replace("common/dispatcher_menu", {
+        ZenSpec.replace("common/core/dispatcher_menu", {
             addSubMenu = function(dispatcher, ...)
                 return dispatcher:addSubMenu(...)
             end,
@@ -92,7 +92,7 @@ describe("app launcher settings", function()
                 dispatcher_update = on_update
             end,
         })
-        ZenSpec.replace("common/library_destination", {
+        ZenSpec.replace("common/ui/library_destination", {
             folderLabel = function(path) return path:match("([^/]+)$") or path end,
             chooseFolder = function(callback) choose_folder = callback end,
             chooseTag = function(callback) choose_tag = callback end,
@@ -105,7 +105,7 @@ describe("app launcher settings", function()
             end,
             menuTextFunc = function() return dispatcher_text end,
         })
-        ZenSpec.replace("common/plugin_root", "/plugin")
+        ZenSpec.replace("common/core/plugin_root", "/plugin")
         ZenSpec.replace("common/ui/zen_arrange_list", {
             show = function(options) shown_options = options end,
         })
@@ -113,7 +113,7 @@ describe("app launcher settings", function()
             picker_options = options
         end)
         ZenSpec.unload("modules/settings/sections/app_launcher_settings")
-        ZenSpec.unload("modules/menu/app_launcher/action_filter")
+        ZenSpec.unload("modules/interface/app_launcher/action_filter")
     end)
 
     after_each(function()
@@ -376,7 +376,7 @@ describe("app launcher settings", function()
 
     it("adds multiple folder shortcuts and a specific tag", function()
         local next_id = 1
-        package.loaded["modules/menu/app_launcher/model"].next_id = function()
+        package.loaded["modules/interface/app_launcher/model"].next_id = function()
             next_id = next_id + 1
             return "al_" .. next_id
         end
@@ -481,7 +481,7 @@ describe("app launcher settings", function()
     it("replaces a custom swipe target through the launcher add picker", function()
         local cfg = { entries = { entry }, next_id = 0 }
         local saved, picker
-        ZenSpec.replace("modules/menu/app_launcher/plugin_scan", {
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {
             scan = function() return { { title = "Plugin", key = "test", method = "open" } } end,
         })
         ZenSpec.replace("common/ui/zen_menu_picker", function(options) picker = options end)
@@ -581,7 +581,7 @@ describe("app launcher settings", function()
 
     it("shows current reader icon defaults and saves or clears manual overrides", function()
         local selected, select_icon
-        ZenSpec.replace("common/ui/zen_icon_picker", function(_icons, current, callback)
+        ZenSpec.replace("modules/settings/zen_icon_picker", function(_icons, current, callback)
             selected, select_icon = current, callback
         end)
         local config = { features = {} }
@@ -618,7 +618,7 @@ describe("app launcher settings", function()
         end })
         package.loaded["ui/uimanager"].show = function() end
         package.loaded["ui/uimanager"].close = function() end
-        local Buttons = require("modules/menu/reader_controls/buttons")
+        local Buttons = require("modules/interface/reader_controls/buttons")
         local config = { features = {} }
         require("modules/settings/sections/reader_controls_settings").build{
             config = config, save_and_apply = function() end,
@@ -639,8 +639,8 @@ describe("app launcher settings", function()
     end)
 
     it("still deletes user-added reader buttons after confirmation", function()
-        ZenSpec.replace("modules/menu/app_launcher/store", {})
-        ZenSpec.unload("modules/menu/app_launcher/model")
+        ZenSpec.replace("modules/interface/app_launcher/store", {})
+        ZenSpec.unload("modules/interface/app_launcher/model")
         local confirmation
         package.loaded["ui/uimanager"].show = function(_self, widget) confirmation = widget end
         ZenSpec.replace("ui/widget/confirmbox", { new = function(_self, options) return options end })
@@ -687,7 +687,7 @@ describe("app launcher settings", function()
         local message
         package.loaded["ui/uimanager"].show = function(_self, widget) message = widget.text end
         ZenSpec.replace("ui/widget/infomessage", { new = function(_self, options) return options end })
-        ZenSpec.replace("modules/menu/app_launcher/plugin_scan", {
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {
             scan = function() return { { title = "Plugin", key = "test", method = "open" } } end,
         })
         local config = { features = {} }

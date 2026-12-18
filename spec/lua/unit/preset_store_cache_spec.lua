@@ -5,7 +5,7 @@ describe("preset store parse cache", function()
 
     before_each(function()
         originals = {}
-        for _i, name in ipairs({ "datastorage", "common/brand_migration", "luasettings", "config/preset_store" }) do
+        for _i, name in ipairs({ "datastorage", "common/core/brand_migration", "luasettings", "config/preset_store" }) do
             originals[name] = { value = package.loaded[name] }
         end
         local LuaSettings = require("luasettings")
@@ -14,7 +14,7 @@ describe("preset store parse cache", function()
         assert.is_true(lfs.mkdir(root))
         opens = 0
         ZenSpec.replace("datastorage", { getSettingsDir = function() return root end })
-        ZenSpec.replace("common/brand_migration", {
+        ZenSpec.replace("common/core/brand_migration", {
             preparedSettings = function() end,
             prepareSettings = function() return { root = root } end,
         })

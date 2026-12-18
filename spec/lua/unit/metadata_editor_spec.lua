@@ -78,8 +78,8 @@ describe("metadata editor from Book Details", function()
 
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.replace("apps/filemanager/filemanagerbookinfo", BookInfo)
-        ZenSpec.replace("modules/filebrowser/metadata_editor", Editor)
-        ZenSpec.replace("modules/filebrowser/metadata/service", Service)
+        ZenSpec.replace("modules/library/metadata_editor/screen", Editor)
+        ZenSpec.replace("modules/library/metadata/service", Service)
         ZenSpec.replace("config/hardcover_token", { get = function() return "" end })
         ZenSpec.replace("docsettings", {
             findCustomCoverFile = function()
@@ -129,13 +129,13 @@ describe("metadata editor from Book Details", function()
             forceRePaint = function() end,
             nextTick = function(_self, callback) callback() end,
         })
-        ZenSpec.unload("modules/filebrowser/patches/metadata_editor")
-        ZenSpec.applyFeature("modules/filebrowser/patches/metadata_editor")
+        ZenSpec.unload("modules/library/metadata_editor")
+        ZenSpec.applyFeature("modules/library/metadata_editor")
     end)
 
     after_each(function()
         _G.__ZEN_UI_PLUGIN = previous_plugin
-        ZenSpec.unload("modules/filebrowser/patches/metadata_editor")
+        ZenSpec.unload("modules/library/metadata_editor")
     end)
 
     it("opens the dedicated editor without changing stock BookInfo.show", function()
@@ -395,7 +395,7 @@ describe("metadata editor Hardcover controller", function()
         }}
         editions_result = {}
         previous_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-        previous_utils = package.loaded["common/utils"]
+        previous_utils = package.loaded["common/core/utils"]
         _G.__ZEN_UI_PLUGIN = {
             config = { metadata = {
                 hardcover_enabled = true,
@@ -408,13 +408,13 @@ describe("metadata editor Hardcover controller", function()
         BookInfo = {}
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.replace("apps/filemanager/filemanagerbookinfo", BookInfo)
-        ZenSpec.replace("modules/filebrowser/metadata_editor", {
+        ZenSpec.replace("modules/library/metadata_editor/screen", {
             show = function(options)
                 shown = options
                 return options
             end,
         })
-        ZenSpec.replace("modules/filebrowser/metadata/service", {
+        ZenSpec.replace("modules/library/metadata/service", {
             load = function()
                 return { title = "Local title", authors = { "Local author" }, isbn = "123" }
             end,
@@ -488,10 +488,10 @@ describe("metadata editor Hardcover controller", function()
             picker = options
             return options
         end)
-        ZenSpec.replace("common/language_name", {
+        ZenSpec.replace("common/books/language_name", {
             get = function(code) return code == "en" and "English" or code end,
         })
-        ZenSpec.replace("common/utils", {
+        ZenSpec.replace("common/core/utils", {
             resolveLocalIcon = function(directory, name)
                 return directory .. name .. ".svg"
             end,
@@ -519,7 +519,7 @@ describe("metadata editor Hardcover controller", function()
             file:close()
             return destination
         end
-        ZenSpec.replace("modules/filebrowser/metadata/hardcover", {
+        ZenSpec.replace("modules/library/metadata/hardcover", {
             search = function(_token, query)
                 search_query = query
                 if search_error then return nil, search_error end
@@ -535,7 +535,7 @@ describe("metadata editor Hardcover controller", function()
             end,
             downloadCover = download_cover,
         })
-        ZenSpec.replace("modules/filebrowser/metadata/google_books", {
+        ZenSpec.replace("modules/library/metadata/google_books", {
             search = function()
                 google_search_calls = google_search_calls + 1
                 if google_search_hook then google_search_hook() end
@@ -547,7 +547,7 @@ describe("metadata editor Hardcover controller", function()
             end,
             downloadCover = download_cover,
         })
-        ZenSpec.replace("modules/filebrowser/metadata/open_library", {
+        ZenSpec.replace("modules/library/metadata/open_library", {
             search = function()
                 open_library_search_calls = open_library_search_calls + 1
                 if open_library_search_hook then open_library_search_hook() end
@@ -559,15 +559,15 @@ describe("metadata editor Hardcover controller", function()
             end,
             downloadCover = download_cover,
         })
-        ZenSpec.unload("modules/filebrowser/patches/metadata_editor")
-        ZenSpec.applyFeature("modules/filebrowser/patches/metadata_editor")
+        ZenSpec.unload("modules/library/metadata_editor")
+        ZenSpec.applyFeature("modules/library/metadata_editor")
         BookInfo:showFromBookDetails("/books/test.pdf")
     end)
 
     after_each(function()
         _G.__ZEN_UI_PLUGIN = previous_plugin
-        package.loaded["common/utils"] = previous_utils
-        ZenSpec.unload("modules/filebrowser/patches/metadata_editor")
+        package.loaded["common/core/utils"] = previous_utils
+        ZenSpec.unload("modules/library/metadata_editor")
     end)
 
     it("shows editions before applying an exact ISBN match", function()
@@ -1312,8 +1312,8 @@ describe("metadata editor Hardcover merge", function()
                 height = height + 2 * border,
             }
         end
-        ZenSpec.replace("common/cover_utils", CoverUtils)
-        ZenSpec.replace("modules/filebrowser/patches/home/widgets/cover_common", {
+        ZenSpec.replace("common/books/cover_utils", CoverUtils)
+        ZenSpec.replace("modules/library/cover_art/cover_common", {
             rounded_enabled = function() return rounded_covers end,
             decorate_cover_frame = function(frame)
                 frame.decorated = true
@@ -1331,12 +1331,12 @@ describe("metadata editor Hardcover merge", function()
             getSettingsLeftPadding = function() return 16 end,
             installMenuPatch = function() end,
         })
-        ZenSpec.unload("modules/filebrowser/metadata_editor")
-        Editor = require("modules/filebrowser/metadata_editor")
+        ZenSpec.unload("modules/library/metadata_editor/screen")
+        Editor = require("modules/library/metadata_editor/screen")
     end)
 
     after_each(function()
-        ZenSpec.unload("modules/filebrowser/metadata_editor")
+        ZenSpec.unload("modules/library/metadata_editor/screen")
     end)
 
     local function editor(metadata)

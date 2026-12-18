@@ -3,8 +3,8 @@ describe("app launcher model", function()
 
     before_each(function()
         saved_configs = {}
-        ZenSpec.unload("modules/menu/app_launcher/model")
-        ZenSpec.replace("modules/menu/app_launcher/store", {
+        ZenSpec.unload("modules/interface/app_launcher/model")
+        ZenSpec.replace("modules/interface/app_launcher/store", {
             load = function()
                 return saved_configs.loaded
             end,
@@ -17,10 +17,10 @@ describe("app launcher model", function()
 
     after_each(function()
         ZenSpec.unload("pluginloader")
-        ZenSpec.unload("modules/menu/app_launcher/plugin_scan")
-        ZenSpec.unload("modules/menu/app_launcher/zenpm_pending")
-        ZenSpec.unload("common/plugin_root")
-        ZenSpec.unload("common/utils")
+        ZenSpec.unload("modules/interface/app_launcher/plugin_scan")
+        ZenSpec.unload("modules/interface/app_launcher/zenpm_pending")
+        ZenSpec.unload("common/core/plugin_root")
+        ZenSpec.unload("common/core/utils")
         ZenSpec.unload("libs/libkoreader-lfs")
     end)
 
@@ -56,7 +56,7 @@ describe("app launcher model", function()
             next_id = 7,
         }
 
-        local cfg = require("modules/menu/app_launcher/model").ensure()
+        local cfg = require("modules/interface/app_launcher/model").ensure()
 
         assert.are.same({ valid_action, valid_koreader_menu, {
             id = "folder", type = "folder", label = "Tools",
@@ -66,7 +66,7 @@ describe("app launcher model", function()
     end)
 
     it("allocates monotonic ids and finds nested entries", function()
-        local Model = require("modules/menu/app_launcher/model")
+        local Model = require("modules/interface/app_launcher/model")
         local cfg = { next_id = "4" }
         local child = { id = "child", type = "action", label = "Child", action = {} }
         local folder = { id = "folder", type = "folder", label = "Folder", children = { child } }
@@ -95,7 +95,7 @@ describe("app launcher model", function()
             },
         }
 
-        local cfg = require("modules/menu/app_launcher/model").ensure()
+        local cfg = require("modules/interface/app_launcher/model").ensure()
 
         assert.are.equal(fiction, cfg.entries[1])
         assert.are.equal(science, cfg.entries[2].children[1])
@@ -103,7 +103,7 @@ describe("app launcher model", function()
     end)
 
     it("moves entries within lists, into folders, and back to root", function()
-        local Model = require("modules/menu/app_launcher/model")
+        local Model = require("modules/interface/app_launcher/model")
         local first = { id = "first", type = "action", label = "First", action = {} }
         local second = { id = "second", type = "action", label = "Second", action = {} }
         local folder = { id = "folder", type = "folder", label = "Folder", children = {} }
@@ -123,7 +123,7 @@ describe("app launcher model", function()
     end)
 
     it("omits buttons disabled in launcher settings", function()
-        local Model = require("modules/menu/app_launcher/model")
+        local Model = require("modules/interface/app_launcher/model")
         local first = { id = "first", enabled = true }
         local disabled = { id = "disabled", enabled = false }
         local default_enabled = { id = "default" }
@@ -133,7 +133,7 @@ describe("app launcher model", function()
     end)
 
     it("uses an optional row-break title in its settings label", function()
-        local Model = require("modules/menu/app_launcher/model")
+        local Model = require("modules/interface/app_launcher/model")
 
         assert.are.equal("\u{2014} Reading \u{2014}",
             Model.display_label({ type = "break", label = "Reading" }))
@@ -142,7 +142,7 @@ describe("app launcher model", function()
     end)
 
     it("marks Contrast as PDF/CBZ-only in the buttons editor", function()
-        local Model = require("modules/menu/app_launcher/model")
+        local Model = require("modules/interface/app_launcher/model")
         local entry = { type = "reader_control", control = "contrast", label = "Contrast" }
         assert.are.equal("Contrast (PDF/CBZ)", Model.display_label(entry))
         entry.label = "Images"
@@ -157,7 +157,7 @@ describe("app launcher model", function()
                 return { { name = "zenpm" } }
             end,
         })
-        local Model = require("modules/menu/app_launcher/model")
+        local Model = require("modules/interface/app_launcher/model")
         saved_configs.loaded = { entries = {}, next_id = 3 }
 
         assert.is_true(Model.ensure_zenpm_launcher_entry())
@@ -181,7 +181,7 @@ describe("app launcher model", function()
                 return { { name = "zenpm" } }
             end,
         })
-        local Model = require("modules/menu/app_launcher/model")
+        local Model = require("modules/interface/app_launcher/model")
         local existing = {
             id = "al_7",
             type = "plugin",
@@ -201,7 +201,7 @@ describe("app launcher model", function()
                 return { { name = "other_plugin" } }
             end,
         })
-        local Model = require("modules/menu/app_launcher/model")
+        local Model = require("modules/interface/app_launcher/model")
         saved_configs.loaded = { entries = {}, next_id = 3 }
 
         assert.is_false(Model.ensure_zenpm_launcher_entry())
@@ -216,7 +216,7 @@ describe("app launcher model", function()
                 return { { name = "zenfm" } }
             end,
         })
-        local Model = require("modules/menu/app_launcher/model")
+        local Model = require("modules/interface/app_launcher/model")
         saved_configs.loaded = { entries = {}, next_id = 8 }
 
         assert.is_true(Model.ensure_zenfm_launcher_entry())
@@ -240,7 +240,7 @@ describe("app launcher model", function()
                 return { { name = "zenfm" } }
             end,
         })
-        local Model = require("modules/menu/app_launcher/model")
+        local Model = require("modules/interface/app_launcher/model")
         local existing = {
             id = "al_4",
             type = "quick_setting",
@@ -266,7 +266,7 @@ describe("app launcher model", function()
                 return { { name = "other_plugin" } }
             end,
         })
-        local Model = require("modules/menu/app_launcher/model")
+        local Model = require("modules/interface/app_launcher/model")
         saved_configs.loaded = { entries = {}, next_id = 8 }
 
         assert.is_false(Model.ensure_zenfm_launcher_entry())
@@ -282,7 +282,7 @@ describe("app launcher model", function()
                 return zenfm_enabled and { { name = "zenfm" } } or {}
             end,
         })
-        local Model = require("modules/menu/app_launcher/model")
+        local Model = require("modules/interface/app_launcher/model")
         saved_configs.loaded = {
             entries = {},
             next_id = 8,
@@ -310,8 +310,8 @@ describe("app launcher model", function()
             { id = "package-zenfm", install_path = "/plugins/zenfm.koplugin" },
             { id = "package-zenos", install_path = "/plugins/zenos.koplugin" },
         }
-        ZenSpec.replace("common/plugin_root", "/plugin")
-        ZenSpec.replace("common/utils", {
+        ZenSpec.replace("common/core/plugin_root", "/plugin")
+        ZenSpec.replace("common/core/utils", {
             suggestIcon = function(root, label, fallback, strip_zen_prefix, preferred)
                 suggested = {
                     root, label, fallback, strip_zen_prefix, preferred,
@@ -319,7 +319,7 @@ describe("app launcher model", function()
                 return "suggested_wallabag"
             end,
         })
-        ZenSpec.replace("modules/menu/app_launcher/zenpm_pending", {
+        ZenSpec.replace("modules/interface/app_launcher/zenpm_pending", {
             read = function()
                 return pending, "/zenpm.sqlite3"
             end,
@@ -329,7 +329,7 @@ describe("app launcher model", function()
                 return true
             end,
         })
-        ZenSpec.replace("modules/menu/app_launcher/plugin_scan", {
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {
             scanZenPM = function(received)
                 assert.are.equal(pending, received)
                 return {
@@ -348,7 +348,7 @@ describe("app launcher model", function()
                 }
             end,
         })
-        local Model = require("modules/menu/app_launcher/model")
+        local Model = require("modules/interface/app_launcher/model")
         saved_configs.loaded = { entries = {}, next_id = 4 }
 
         assert.is_true(Model.ensure_zenpm_plugin_entries())
@@ -398,12 +398,12 @@ describe("app launcher model", function()
                 end
             end,
         })
-        ZenSpec.replace("modules/menu/app_launcher/zenpm_pending", {
+        ZenSpec.replace("modules/interface/app_launcher/zenpm_pending", {
             read = function()
                 return {}, "/zenpm.sqlite3", { ["package-kept"] = true }
             end,
         })
-        local Model = require("modules/menu/app_launcher/model")
+        local Model = require("modules/interface/app_launcher/model")
         local manual = {
             id = "manual", type = "plugin", label = "Manual Wallabag",
             plugin = { key = "wallabag", method = "open" },
@@ -455,12 +455,12 @@ describe("app launcher model", function()
             { id = "package-wallabag", install_path = "/plugins/wallabag.koplugin" },
         }
         local cleared
-        ZenSpec.replace("common/utils", {
+        ZenSpec.replace("common/core/utils", {
             suggestIcon = function()
                 error("manual entries must not trigger icon suggestions")
             end,
         })
-        ZenSpec.replace("modules/menu/app_launcher/zenpm_pending", {
+        ZenSpec.replace("modules/interface/app_launcher/zenpm_pending", {
             read = function()
                 return pending, "/zenpm.sqlite3"
             end,
@@ -470,7 +470,7 @@ describe("app launcher model", function()
                 return true
             end,
         })
-        ZenSpec.replace("modules/menu/app_launcher/plugin_scan", {
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {
             scanZenPM = function()
                 return { {
                     key = "wallabag", method = "open", title = "Wallabag",
@@ -478,7 +478,7 @@ describe("app launcher model", function()
                 } }
             end,
         })
-        local Model = require("modules/menu/app_launcher/model")
+        local Model = require("modules/interface/app_launcher/model")
         local existing = {
             id = "wallabag", type = "plugin", label = "My Wallabag",
             icon = "my_wallabag",
@@ -516,14 +516,14 @@ describe("app launcher model", function()
     end)
 
     it("does nothing for installed packages without the new pending flag", function()
-        ZenSpec.replace("modules/menu/app_launcher/zenpm_pending", {
+        ZenSpec.replace("modules/interface/app_launcher/zenpm_pending", {
             read = function() return {}, "/zenpm.sqlite3" end,
             clear = function() error("nothing should be consumed") end,
         })
-        ZenSpec.replace("modules/menu/app_launcher/plugin_scan", {
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {
             scanZenPM = function() error("plugins should not be scanned") end,
         })
-        local Model = require("modules/menu/app_launcher/model")
+        local Model = require("modules/interface/app_launcher/model")
         local existing = {
             id = "wallabag", type = "plugin", label = "Wallabag",
             plugin = {
@@ -541,7 +541,7 @@ end)
 
 describe("app launcher action filter", function()
     before_each(function()
-        ZenSpec.unload("modules/menu/app_launcher/action_filter")
+        ZenSpec.unload("modules/interface/app_launcher/action_filter")
     end)
 
     it("recognizes reader-only dispatcher actions", function()
@@ -554,7 +554,7 @@ describe("app launcher action filter", function()
             return settingsList
         end
         local Dispatcher = { registerAction = registerAction }
-        local Filter = require("modules/menu/app_launcher/action_filter")
+        local Filter = require("modules/interface/app_launcher/action_filter")
 
         assert.is_true(Filter.is_reader_action_key(Dispatcher, "reader_action"))
         assert.is_true(Filter.is_reader_action_key(Dispatcher, "rolling_action"))
@@ -572,7 +572,7 @@ describe("app launcher action filter", function()
             return settingsList
         end
         local Dispatcher = { registerAction = registerAction }
-        local Filter = require("modules/menu/app_launcher/action_filter")
+        local Filter = require("modules/interface/app_launcher/action_filter")
 
         assert.is_true(Filter.has_registered_action(Dispatcher, {
             available_action = {},
@@ -595,7 +595,7 @@ describe("app launcher action filter", function()
             library_action = {},
         }
         local Dispatcher = { registerAction = function() return settingsList end }
-        local Filter = require("modules/menu/app_launcher/action_filter")
+        local Filter = require("modules/interface/app_launcher/action_filter")
         for _i, key in ipairs({ "reader_action", "rolling_action", "paging_action" }) do
             local entry = { type = "action", action = { [key] = true } }
             assert.is_true(Filter.is_reader_entry(Dispatcher, entry))
@@ -616,7 +616,7 @@ describe("app launcher action filter", function()
     end)
 
     it("removes reader dispatcher sections in place", function()
-        local Filter = require("modules/menu/app_launcher/action_filter")
+        local Filter = require("modules/interface/app_launcher/action_filter")
         local items = {
             { text = "Reader" },
             { text = "Keep" },

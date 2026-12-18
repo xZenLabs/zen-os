@@ -6,17 +6,17 @@ describe("adaptive memory policy", function()
 
     before_each(function()
         original_util = package.loaded.util
-        original_render_cache = package.loaded["common/cover_render_cache"]
-        original_decode_cache = package.loaded["common/cover_decode_cache"]
-        original_db_bookinfo = package.loaded["common/db_bookinfo"]
+        original_render_cache = package.loaded["common/data/cover_render_cache"]
+        original_decode_cache = package.loaded["common/data/cover_decode_cache"]
+        original_db_bookinfo = package.loaded["common/data/db_bookinfo"]
     end)
 
     after_each(function()
         package.loaded.util = original_util
-        package.loaded["common/cover_render_cache"] = original_render_cache
-        package.loaded["common/cover_decode_cache"] = original_decode_cache
-        package.loaded["common/db_bookinfo"] = original_db_bookinfo
-        ZenSpec.unload("common/memory_policy")
+        package.loaded["common/data/cover_render_cache"] = original_render_cache
+        package.loaded["common/data/cover_decode_cache"] = original_decode_cache
+        package.loaded["common/data/db_bookinfo"] = original_db_bookinfo
+        ZenSpec.unload("common/data/memory_policy")
     end)
 
     local function load_with_memory(available_mib, total_mib)
@@ -26,8 +26,8 @@ describe("adaptive memory policy", function()
                 return available_mib * 1024 * 1024, total_mib * 1024 * 1024
             end,
         })
-        ZenSpec.unload("common/memory_policy")
-        return require("common/memory_policy")
+        ZenSpec.unload("common/data/memory_policy")
+        return require("common/data/memory_policy")
     end
 
     it("scales cover budgets to five percent of constrained device memory", function()
@@ -96,13 +96,13 @@ describe("adaptive memory policy", function()
         local policy = load_with_memory(80, 128)
         local render_budget, decode_budget, home_budget
         local invalidations = 0
-        package.loaded["common/cover_render_cache"] = {
+        package.loaded["common/data/cover_render_cache"] = {
             setByteBudget = function(_, bytes) render_budget = bytes end,
         }
-        package.loaded["common/cover_decode_cache"] = {
+        package.loaded["common/data/cover_decode_cache"] = {
             setByteBudget = function(_, bytes) decode_budget = bytes end,
         }
-        package.loaded["common/db_bookinfo"] = {
+        package.loaded["common/data/db_bookinfo"] = {
             invalidate = function() invalidations = invalidations + 1 end,
         }
         policy.registerHomeCache({

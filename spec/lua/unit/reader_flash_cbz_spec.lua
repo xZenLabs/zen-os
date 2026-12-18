@@ -13,7 +13,7 @@ describe("CBZ page-turn refresh", function()
         package.loaded["apps/reader/modules/readerpaging"] = saved_paging
         package.loaded["ui/uimanager"] = saved_manager
         _G.__ZEN_UI_PLUGIN = saved_plugin
-        ZenSpec.unload("modules/reader/patches/reader_flash_cbz")
+        ZenSpec.unload("modules/reader/flash_cbz")
     end)
 
     it("flashes changed CBZ pages only while enabled and preserves stock page updates", function()
@@ -42,8 +42,8 @@ describe("CBZ page-turn refresh", function()
         })
         local plugin = { config = { features = {} } }
         _G.__ZEN_UI_PLUGIN = plugin
-        ZenSpec.unload("modules/reader/patches/reader_flash_cbz")
-        ZenSpec.applyFeature("modules/reader/patches/reader_flash_cbz")
+        ZenSpec.unload("modules/reader/flash_cbz")
+        ZenSpec.applyFeature("modules/reader/flash_cbz")
         _G.__ZEN_UI_PLUGIN = nil
 
         assert.are.equal("stock", view:onPageUpdate(2, "scrolling"))
@@ -94,8 +94,8 @@ describe("CBZ page-turn refresh", function()
         })
         local plugin = { config = { features = { reader_flash_cbz = true } } }
         _G.__ZEN_UI_PLUGIN = plugin
-        ZenSpec.unload("modules/reader/patches/reader_flash_cbz")
-        ZenSpec.applyFeature("modules/reader/patches/reader_flash_cbz")
+        ZenSpec.unload("modules/reader/flash_cbz")
+        ZenSpec.applyFeature("modules/reader/flash_cbz")
 
         for _i, scrolling in ipairs({ false, true }) do
             local view = setmetatable({

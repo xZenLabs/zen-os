@@ -5,7 +5,7 @@ describe("database connection", function()
     before_each(function()
         files = {}
         opened = {}
-        ZenSpec.unload("common/db_connection")
+        ZenSpec.unload("common/data/db_connection")
         ZenSpec.replace("datastorage", {
             getDataDir = function() return "/data" end,
             getSettingsDir = function() return "/settings" end,
@@ -21,13 +21,13 @@ describe("database connection", function()
                 return { path = path }
             end,
         })
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function() return { warn = function() end } end,
         })
     end)
 
     it("prefers the data database and falls back to settings", function()
-        local DB = require("common/db_connection")
+        local DB = require("common/data/db_connection")
         assert.are.equal("/data/statistics.sqlite3", DB.getStatsDbPath())
         files["/settings/statistics.sqlite3"] = true
         assert.are.equal("/settings/statistics.sqlite3", DB.getStatsDbPath())
@@ -36,7 +36,7 @@ describe("database connection", function()
     end)
 
     it("opens only existing database files", function()
-        local DB = require("common/db_connection")
+        local DB = require("common/data/db_connection")
         local conn, err = DB.open("/missing.sqlite3")
         assert.is_nil(conn)
         assert.matches("file not found", err, nil, true)
@@ -53,7 +53,7 @@ describe("database connection", function()
             open = function() error("invalid database") end,
         })
         files["/broken.sqlite3"] = true
-        local DB = require("common/db_connection")
+        local DB = require("common/data/db_connection")
         local conn, err = DB.open("/broken.sqlite3")
         assert.is_nil(conn)
         assert.matches("invalid database", err, nil, true)

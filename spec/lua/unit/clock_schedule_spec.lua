@@ -1,4 +1,4 @@
-local ClockSchedule = require("common/clock_schedule")
+local ClockSchedule = require("common/core/clock_schedule")
 
 describe("clock schedule", function()
     it("aligns every valid second just past the following minute", function()

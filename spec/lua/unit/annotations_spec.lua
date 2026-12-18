@@ -2,18 +2,18 @@ describe("annotation viewer model", function()
     local Model, modules, floating, deleted_note
     before_each(function()
         modules = {}
-        for _i, name in ipairs({ "modules/reader/annotations", "modules/reader/book_note", "docsettings",
+        for _i, name in ipairs({ "modules/reader/annotations/annotations", "modules/reader/annotations/book_note", "docsettings",
                 "ui/uimanager", "readhistory", "libs/libkoreader-lfs", "ffi/util", "ui/widget/booklist",
-                "modules/filebrowser/patches/home/home_quotes" }) do
+                "modules/library/home/quotes" }) do
             modules[name] = package.loaded[name] or false
         end
         floating, deleted_note = "", nil
-        ZenSpec.replace("modules/reader/book_note", {
+        ZenSpec.replace("modules/reader/annotations/book_note", {
             read = function() return floating, nil, "/book.sdr/zen-note.txt", 1 end,
             delete = function(file, expected) deleted_note = { file, expected }; return true end,
         })
-        ZenSpec.unload("modules/reader/annotations")
-        Model = require("modules/reader/annotations")
+        ZenSpec.unload("modules/reader/annotations/annotations")
+        Model = require("modules/reader/annotations/annotations")
     end)
     after_each(function()
         for name, module in pairs(modules) do package.loaded[name] = module or nil end
@@ -125,8 +125,8 @@ describe("annotation viewer model", function()
                 { file = "missing" }, { file = "broken" } } })
         ZenSpec.replace("ffi/util", { realpath = function(file) return file == "alias" and "other" or file end })
         ZenSpec.replace("ui/uimanager", { nextTick = function(_self, cb) queue[#queue + 1] = cb end })
-        ZenSpec.unload("modules/reader/annotations")
-        Model = require("modules/reader/annotations")
+        ZenSpec.unload("modules/reader/annotations/annotations")
+        Model = require("modules/reader/annotations/annotations")
         local session = Model.new({ document = { file = "current" }, annotation = { annotations = {} },
             doc_settings = doc_settings() })
         session:refreshCurrent()
@@ -189,8 +189,8 @@ describe("annotation viewer model", function()
         ZenSpec.replace("readhistory", { reload = function() end, hist = { { file = "first" }, { file = "second" } } })
         ZenSpec.replace("ffi/util", { realpath = function(file) return file end })
         ZenSpec.replace("ui/uimanager", { nextTick = function(_self, callback) callback() end })
-        ZenSpec.unload("modules/reader/annotations")
-        Model = require("modules/reader/annotations")
+        ZenSpec.unload("modules/reader/annotations/annotations")
+        Model = require("modules/reader/annotations/annotations")
         local session = Model.new()
         session:refreshCurrent()
         session:loadAll(function() end)
@@ -248,11 +248,11 @@ describe("annotation viewer model", function()
         ZenSpec.replace("ui/widget/booklist", {
             setBookInfoCacheProperty = function(file, _name, value) cached[file] = value end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/home/home_quotes", {
+        ZenSpec.replace("modules/library/home/quotes", {
             invalidateAnnotations = function(file) invalidated[file] = true end,
         })
-        ZenSpec.unload("modules/reader/annotations")
-        Model = require("modules/reader/annotations")
+        ZenSpec.unload("modules/reader/annotations/annotations")
+        Model = require("modules/reader/annotations/annotations")
         local session = Model.new()
         session:refreshBook("new.epub")
         session:refreshBook("old.epub")

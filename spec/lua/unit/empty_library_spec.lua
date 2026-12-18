@@ -4,9 +4,9 @@ describe("empty library shortcut", function()
     local dependencies = {
         "ui/widget/filechooser", "ui/widget/button", "ui/widget/container/centercontainer",
         "ui/font", "ui/geometry", "ui/widget/textboxwidget", "ui/widget/verticalgroup",
-        "ui/widget/verticalspan", "ui/size", "common/paths", "gettext",
+        "ui/widget/verticalspan", "ui/size", "common/core/paths", "gettext",
         "common/ui/zen_button",
-        "modules/settings/zen_settings_page", "modules/filebrowser/patches/empty_library",
+        "modules/settings/page", "modules/library/empty_library",
     }
 
     local Widget = {
@@ -61,18 +61,18 @@ describe("empty library shortcut", function()
         ZenSpec.replace("ui/geometry", { new = function(_self, values) return values end })
         ZenSpec.replace("ui/font", { getFace = function() return {} end })
         ZenSpec.replace("ui/size", { padding = { large = 10 } })
-        ZenSpec.replace("common/paths", { isHomeRoot = function(path) return path == "/library" end })
+        ZenSpec.replace("common/core/paths", { isHomeRoot = function(path) return path == "/library" end })
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.replace("common/ui/zen_button", {
             paintFilled = function() painted = "filled" end,
             paintOutlined = function() painted = "outlined" end,
         })
-        ZenSpec.replace("modules/settings/zen_settings_page", {
+        ZenSpec.replace("modules/settings/page", {
             show = function(plugin, opts) opened = { plugin = plugin, opts = opts } end,
         })
         opened = nil
-        ZenSpec.unload("modules/filebrowser/patches/empty_library")
-        ZenSpec.applyFeature("modules/filebrowser/patches/empty_library")
+        ZenSpec.unload("modules/library/empty_library")
+        ZenSpec.applyFeature("modules/library/empty_library")
     end)
 
     after_each(function()

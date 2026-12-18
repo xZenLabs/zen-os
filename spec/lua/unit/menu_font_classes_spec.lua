@@ -1,16 +1,16 @@
 describe("menu font item classes", function()
     local saved
     local names = {
-        "common/zen_logger", "ui/font", "modules/filebrowser/patches/library_font",
+        "common/core/zen_logger", "ui/font", "common/ui/fonts/library_font",
         "ui/widget/touchmenu", "ui/widget/menu", "ui/widget/button", "ui/widget/confirmbox",
         "ui/widget/multiconfirmbox", "ui/widget/infomessage", "ui/widget/inputdialog",
-        "ui/widget/buttondialog", "modules/global/patches/menu_font", "libs/libkoreader-lfs",
+        "ui/widget/buttondialog", "modules/system/style/menu_font", "libs/libkoreader-lfs",
     }
 
     before_each(function()
         saved = {}
         for _i, name in ipairs(names) do saved[name] = package.loaded[name] or false end
-        ZenSpec.replace("common/zen_logger", { new = function() return { dbg = function() end } end })
+        ZenSpec.replace("common/core/zen_logger", { new = function() return { dbg = function() end } end })
         ZenSpec.replace("ui/font", {
             fontmap = {
                 cfont = "NotoSans-Regular.ttf", ffont = "NotoSans-Regular.ttf",
@@ -22,14 +22,14 @@ describe("menu font item classes", function()
         ZenSpec.replace("libs/libkoreader-lfs", { attributes = function() end })
         ZenSpec.replace("ui/widget/touchmenu", { updateItems = function() end })
         ZenSpec.replace("ui/widget/menu", { updateItems = function() end })
-        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+        ZenSpec.replace("common/ui/fonts/library_font", {
             getFontName = function() return "Custom-Regular.ttf" end,
         })
         for _i, name in ipairs({ "ui/widget/button", "ui/widget/confirmbox", "ui/widget/multiconfirmbox",
                 "ui/widget/infomessage", "ui/widget/inputdialog", "ui/widget/buttondialog" }) do
             ZenSpec.replace(name, {})
         end
-        ZenSpec.unload("modules/global/patches/menu_font")
+        ZenSpec.unload("modules/system/style/menu_font")
     end)
 
     after_each(function()
@@ -45,7 +45,7 @@ describe("menu font item classes", function()
         ZenSpec.replace("ui/widget/touchmenu", { updateItems = touch_update })
         ZenSpec.replace("ui/widget/menu", { updateItems = menu_update })
 
-        ZenSpec.applyFeature("modules/global/patches/menu_font")
+        ZenSpec.applyFeature("modules/system/style/menu_font")
 
         assert.are.equal(touch_update, package.loaded["ui/widget/touchmenu"].updateItems)
         assert.are.equal(menu_update, package.loaded["ui/widget/menu"].updateItems)
@@ -58,7 +58,7 @@ describe("menu font item classes", function()
         ZenSpec.replace("libs/libkoreader-lfs", {
             attributes = function(path) return path == "Custom-Bold.ttf" and "file" or nil end,
         })
-        ZenSpec.applyFeature("modules/global/patches/menu_font")
+        ZenSpec.applyFeature("modules/system/style/menu_font")
         local Font = package.loaded["ui/font"]
         assert.are.same({
             cfont = "Custom-Regular.ttf", ffont = "Custom-Regular.ttf",
@@ -68,7 +68,7 @@ describe("menu font item classes", function()
     end)
 
     it("keeps the stock bold faces when the font has no bold file", function()
-        ZenSpec.applyFeature("modules/global/patches/menu_font")
+        ZenSpec.applyFeature("modules/system/style/menu_font")
         local Font = package.loaded["ui/font"]
         assert.are.equal("Custom-Regular.ttf", Font.fontmap.cfont)
         assert.are.equal("NotoSans-Bold.ttf", Font.fontmap.smallinfofontbold)
@@ -88,7 +88,7 @@ describe("menu font item classes", function()
         ZenSpec.replace("ui/widget/touchmenu", { updateItems = function() end })
         ZenSpec.replace("ui/widget/menu", Menu)
 
-        ZenSpec.applyFeature("modules/global/patches/menu_font")
+        ZenSpec.applyFeature("modules/system/style/menu_font")
         Menu.updateItems({})
         assert.are.equal(2, builds)
         assert.are.equal("Custom-Regular.ttf", ItemClass.font)

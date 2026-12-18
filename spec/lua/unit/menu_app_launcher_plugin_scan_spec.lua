@@ -6,7 +6,7 @@ describe("app launcher plugin scan", function()
     before_each(function()
         plugin_dir = "/plugins/marked.koplugin"
         original_lfs = package.loaded["libs/libkoreader-lfs"]
-        original_plugin_root = package.loaded["common/plugin_root"]
+        original_plugin_root = package.loaded["common/core/plugin_root"]
 
         ZenSpec.replace("pluginloader", {
             loaded_plugins = {
@@ -17,18 +17,18 @@ describe("app launcher plugin scan", function()
                 return { { name = "marked" }, { name = "manual" } }
             end,
         })
-        ZenSpec.unload("modules/menu/app_launcher/plugin_scan")
+        ZenSpec.unload("modules/interface/app_launcher/plugin_scan")
     end)
 
     after_each(function()
-        ZenSpec.unload("modules/menu/app_launcher/plugin_scan")
+        ZenSpec.unload("modules/interface/app_launcher/plugin_scan")
         ZenSpec.unload("pluginloader")
         package.loaded["libs/libkoreader-lfs"] = original_lfs
-        package.loaded["common/plugin_root"] = original_plugin_root
+        package.loaded["common/core/plugin_root"] = original_plugin_root
     end)
 
     it("matches only launchable plugins with pending ZenPM database rows", function()
-        local PluginScan = require("modules/menu/app_launcher/plugin_scan")
+        local PluginScan = require("modules/interface/app_launcher/plugin_scan")
         local found = PluginScan.scan()
         assert.are.equal(2, #found)
 
@@ -52,9 +52,9 @@ describe("app launcher plugin scan", function()
                 return { { name = "marked" } }
             end,
         })
-        ZenSpec.unload("modules/menu/app_launcher/plugin_scan")
+        ZenSpec.unload("modules/interface/app_launcher/plugin_scan")
 
-        local zenpm = require("modules/menu/app_launcher/plugin_scan").scanZenPM({
+        local zenpm = require("modules/interface/app_launcher/plugin_scan").scanZenPM({
             {
                 id = "package-id",
                 install_path = "/runtime/plugins/marked.koplugin",
@@ -81,9 +81,9 @@ describe("app launcher plugin scan", function()
                 return { { name = "marked" } }
             end,
         })
-        ZenSpec.unload("modules/menu/app_launcher/plugin_scan")
+        ZenSpec.unload("modules/interface/app_launcher/plugin_scan")
 
-        local PluginScan = require("modules/menu/app_launcher/plugin_scan")
+        local PluginScan = require("modules/interface/app_launcher/plugin_scan")
         local zenpm = PluginScan.scanZenPM({
             { id = "package-id", install_path = plugin_dir },
         })
@@ -100,11 +100,11 @@ describe("app launcher plugin scan", function()
     it("loads current plugin items on launch and supplies their refresh function", function()
         local items = {{ text = "Reading" }}
         local shown
-        local saved_host = package.loaded["modules/menu/app_launcher/menu_host"]
+        local saved_host = package.loaded["modules/interface/app_launcher/menu_host"]
         finally(function()
-            package.loaded["modules/menu/app_launcher/menu_host"] = saved_host
+            package.loaded["modules/interface/app_launcher/menu_host"] = saved_host
         end)
-        ZenSpec.replace("modules/menu/app_launcher/menu_host", {
+        ZenSpec.replace("modules/interface/app_launcher/menu_host", {
             show = function(opts) shown = opts; return true end,
         })
         package.loaded.pluginloader.loaded_plugins.marked.addToMainMenu = function(_self, menu)
@@ -112,7 +112,7 @@ describe("app launcher plugin scan", function()
                 text = "Profiles", sub_item_table_func = function() return items end,
             }
         end
-        local PluginScan = require("modules/menu/app_launcher/plugin_scan")
+        local PluginScan = require("modules/interface/app_launcher/plugin_scan")
         local launch = PluginScan.resolve("marked", PluginScan.SUBMENU)
         items = {{ text = "Bedtime" }}
         assert.is_true(launch())
@@ -129,7 +129,7 @@ describe("app launcher plugin scan", function()
         package.loaded.pluginloader.loaded_plugins.marked.addToMainMenu = function(_self, menu)
             menu.marked = entry
         end
-        local PluginScan = require("modules/menu/app_launcher/plugin_scan")
+        local PluginScan = require("modules/interface/app_launcher/plugin_scan")
         local plugin = { key = "marked", method = "open" }
 
         entry = { text = "Marked", callback = function() error("tapped") end }
@@ -156,7 +156,7 @@ describe("app launcher plugin scan", function()
 
     it("caches plugin directory names without reading metadata", function()
         local scans = 0
-        ZenSpec.replace("common/plugin_root", "/plugins/zenos.koplugin")
+        ZenSpec.replace("common/core/plugin_root", "/plugins/zenos.koplugin")
         ZenSpec.replace("libs/libkoreader-lfs", {
             dir = function(path)
                 scans = scans + 1
@@ -173,9 +173,9 @@ describe("app launcher plugin scan", function()
                 return path:sub(-9) == ".koplugin" and "directory" or nil
             end,
         })
-        ZenSpec.unload("modules/menu/app_launcher/plugin_scan")
+        ZenSpec.unload("modules/interface/app_launcher/plugin_scan")
 
-        local PluginScan = require("modules/menu/app_launcher/plugin_scan")
+        local PluginScan = require("modules/interface/app_launcher/plugin_scan")
         local installed = PluginScan.installed()
         local first_scan_count = scans
 

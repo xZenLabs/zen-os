@@ -63,20 +63,20 @@ describe("folder cover context-menu integration", function()
         replace("ui/widget/pathchooser", deps.PathChooser or Widget)
         replace("ui/uimanager", deps.UIManager or {})
         replace("gettext", callable_gettext())
-        replace("common/archive_actions", deps.ArchiveActions or {
+        replace("common/books/archive_actions", deps.ArchiveActions or {
             contextRow = function() end,
         })
-        replace("common/book_status", deps.BookStatus or {})
+        replace("common/books/book_status", deps.BookStatus or {})
         replace("config/manager", deps.ConfigManager or {})
-        replace("common/folder_cover_files", deps.Files)
-        replace("common/ui/folder_cover_picker", deps.FolderCoverPicker or {
+        replace("common/books/folder_cover_files", deps.Files)
+        replace("modules/library/context_menu/folder_cover_picker", deps.FolderCoverPicker or {
             show = function() end,
         })
         local paths = deps.paths or {}
         paths.isInThemedDir = paths.isInThemedDir or paths.isInHomeDir
-        replace("common/paths", paths)
-        replace("common/shared_state", deps.SharedState or {})
-        replace("common/inline_icon_map", {
+        replace("common/core/paths", paths)
+        replace("common/core/shared_state", deps.SharedState or {})
+        replace("common/ui/icons/inline_icon_map", {
             arrow_right = ">",
             settings_covers = "covers-icon",
             settings = "settings-icon",
@@ -91,8 +91,8 @@ describe("folder cover context-menu integration", function()
             action = "\u{EDD3}",
             send = "\u{EB89}",
         })
-        replace("common/cover_utils", deps.Cover or {})
-        replace("common/zen_logger", deps.zen_logger or {
+        replace("common/books/cover_utils", deps.Cover or {})
+        replace("common/core/zen_logger", deps.zen_logger or {
             new = function()
                 return { dbg = function() end, warn = function() end }
             end,
@@ -111,10 +111,10 @@ describe("folder cover context-menu integration", function()
         })
         if deps.BookInfoManager then replace("bookinfomanager", deps.BookInfoManager) end
         if deps.BookDetails then
-            replace("modules/reader/book_details", deps.BookDetails)
+            replace("modules/reader/book_details/book_details", deps.BookDetails)
         end
         if deps.MetadataService then
-            replace("modules/filebrowser/metadata/service", deps.MetadataService)
+            replace("modules/library/metadata/service", deps.MetadataService)
         end
         replace("ui/size", {
             border = { window = 1 },
@@ -141,7 +141,7 @@ describe("folder cover context-menu integration", function()
             COLOR_LIGHT_GRAY = 2,
             COLOR_GRAY_3 = 3,
         })
-        replace("modules/filebrowser/patches/library_font", {
+        replace("common/ui/fonts/library_font", {
             scaleValue = function(value) return value end,
             getFontName = function() return "font" end,
             getFace = function() return {} end,
@@ -149,7 +149,7 @@ describe("folder cover context-menu integration", function()
     end
 
     local function apply_patch()
-        local patch_name = "modules/filebrowser/patches/context_menu"
+        local patch_name = "modules/library/context_menu"
         replace(patch_name, nil)
         ZenSpec.applyFeature(patch_name)
     end
@@ -704,16 +704,16 @@ describe("folder cover context-menu integration", function()
                 isPrimaryHomeRoot = function() return false end,
             },
         })
-        replace("common/book_status", nil)
+        replace("common/books/book_status", nil)
         replace("docsettings", { open = function() return doc end })
         replace("ui/widget/booklist", { setBookInfoCacheProperty = function() end })
         replace("apps/filemanager/filemanagerutil", { saveSummary = function() end })
-        replace("common/tbr_index", {
+        replace("common/books/tbr_index", {
             isExplicit = function() return false end,
             setExplicit = function() end,
             refreshPath = function() end,
         })
-        replace("common/inline_icon_map", {
+        replace("common/ui/icons/inline_icon_map", {
             arrow_right = ">", read_status = "status", status = "unread", reading = "reading",
             tbr = "tbr", on_hold = "on hold", finished = "finished", details = "details", edit = "edit",
         })
@@ -843,7 +843,7 @@ describe("folder cover context-menu integration", function()
             Files = { isManaged = function() return false end },
             UIManager = { show = function(_self, widget) shown = widget end },
         })
-        replace("modules/filebrowser/patches/library_font", {
+        replace("common/ui/fonts/library_font", {
             scaleValue = function(value) return value * 2 end,
             getFontName = function() return "library" end,
         })
@@ -919,10 +919,10 @@ describe("folder cover context-menu integration", function()
         })
         -- ZenOS's own dialog (tested above): only whether it's asked for.
         local dialogs = {}
-        replace("modules/filebrowser/patches/context_menu_file_dialog", function(_ctx, _fc, item)
+        replace("modules/library/context_menu/file_dialog", function(_ctx, _fc, item)
             dialogs[#dialogs + 1] = item.path
         end)
-        replace("common/book_sources", {
+        replace("common/books/book_sources", {
             showContextMenu = function(menu, item)
                 asked[#asked + 1] = { menu = menu, item = item }
                 if item.path == "/library/broken.epub" then error("boom") end
@@ -1406,14 +1406,14 @@ describe("folder cover context-menu integration", function()
                 write = function() end,
             },
         })
-        replace("common/utils", { resolveLocalIcon = function(_dir, name) return name end })
-        replace("modules/filebrowser/patches/home/widgets/cover_common", {
+        replace("common/core/utils", { resolveLocalIcon = function(_dir, name) return name end })
+        replace("modules/library/cover_art/cover_common", {
             decorate_cover_frame = function(frame)
                 decorated_cover = frame
                 return frame
             end,
         })
-        replace("common/inline_icon_map", {
+        replace("common/ui/icons/inline_icon_map", {
             copy = "copy", move = "move", delete = "delete", clear = "clear",
             read_status = "status", status = "unread", reading = "reading",
             tbr = "tbr", on_hold = "on hold", finished = "finished",
@@ -1436,13 +1436,13 @@ describe("folder cover context-menu integration", function()
         replace("apps/filemanager/filemanagerutil", {
             saveSummary = function(doc, summary) summaries[doc.file] = summary.status end,
         })
-        replace("common/tbr_index", {
+        replace("common/books/tbr_index", {
             collectionName = function() return "To Be Read" end,
             setExplicit = function() end,
             refreshPath = function() end,
             collectionChanged = function() end,
         })
-        replace("modules/filebrowser/patches/standalone_page", {
+        replace("modules/library/pages/standalone_page", {
             apply_background = function() end,
         })
         replace("ui/widget/confirmbox", {

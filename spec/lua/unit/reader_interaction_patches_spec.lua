@@ -11,7 +11,7 @@ describe("reader interaction patches", function()
             local args = { n = select("#", ...), ... }
             ticks[#ticks + 1] = function() fn(unpack(args, 1, args.n)) end
         end })
-        apply_patch("modules/reader/patches/status_on_open")
+        apply_patch("modules/reader/status_on_open")
         return function()
             for _i, tick in ipairs(ticks) do tick() end
             ticks = {}
@@ -19,7 +19,7 @@ describe("reader interaction patches", function()
     end
 
     local function install_bookmark_button_stub()
-        ZenSpec.replace("common/utils", {
+        ZenSpec.replace("common/core/utils", {
             resolveLocalIcon = function(_dir, name) return "/icons/" .. name .. ".svg" end,
         })
         ZenSpec.replace("common/ui/zen_icon_button", {
@@ -36,16 +36,16 @@ describe("reader interaction patches", function()
 
     before_each(function()
         _G.__ZEN_UI_PLUGIN = nil
-        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+        ZenSpec.replace("common/ui/fonts/library_font", {
             withMenuFaces = function(callback) return callback() end,
         })
-        ZenSpec.unload("common/reader_font")
+        ZenSpec.unload("common/reader/font")
     end)
 
     after_each(function()
         _G.__ZEN_UI_PLUGIN = nil
-        ZenSpec.unload("modules/filebrowser/patches/library_font")
-        ZenSpec.unload("common/reader_font")
+        ZenSpec.unload("common/ui/fonts/library_font")
+        ZenSpec.unload("common/reader/font")
     end)
 
     it("swallows holds in page margins and delegates content holds", function()
@@ -63,7 +63,7 @@ describe("reader interaction patches", function()
                 getHeight = function() return 800 end,
             },
         })
-        apply_patch("modules/reader/patches/margin_hold_guard")
+        apply_patch("modules/reader/margin_hold_guard")
 
         local highlight = {
             ui = {
@@ -95,7 +95,7 @@ describe("reader interaction patches", function()
                 getHeight = function() return 800 end,
             },
         })
-        apply_patch("modules/reader/patches/margin_hold_guard")
+        apply_patch("modules/reader/margin_hold_guard")
 
         local highlight = {
             ui = {
@@ -119,7 +119,7 @@ describe("reader interaction patches", function()
             onReaderReady = function() order[#order + 1] = "stock" end,
         }
         ZenSpec.replace("apps/reader/readerui", ReaderUI)
-        ZenSpec.replace("common/book_status", {
+        ZenSpec.replace("common/books/book_status", {
             acknowledgeNewVersion = function(settings)
                 order[#order + 1] = "acknowledge"
                 return settings.changed
@@ -151,7 +151,7 @@ describe("reader interaction patches", function()
         local flushes = 0
         local ReaderUI = { onReaderReady = function() end }
         ZenSpec.replace("apps/reader/readerui", ReaderUI)
-        ZenSpec.replace("common/book_status", {
+        ZenSpec.replace("common/books/book_status", {
             acknowledgeNewVersion = function() return false end,
         })
         local run_ticks = apply_status_on_open()
@@ -173,11 +173,11 @@ describe("reader interaction patches", function()
         _G.__ZEN_UI_PLUGIN = plugin
         local ReaderUI = { onReaderReady = function() end }
         ZenSpec.replace("apps/reader/readerui", ReaderUI)
-        ZenSpec.replace("common/book_status", {
+        ZenSpec.replace("common/books/book_status", {
             acknowledgeNewVersion = function() return false end,
         })
         local ui = { doc_settings = {} }
-        ZenSpec.replace("common/reader_defaults", {
+        ZenSpec.replace("common/reader/defaults", {
             applyDeferredToReader = function(reader)
                 assert.are.equal(ui, reader)
                 apply_calls = apply_calls + 1
@@ -205,10 +205,10 @@ describe("reader interaction patches", function()
         _G.__ZEN_UI_PLUGIN = plugin
         local ReaderUI = { onReaderReady = function() end }
         ZenSpec.replace("apps/reader/readerui", ReaderUI)
-        ZenSpec.replace("common/book_status", {
+        ZenSpec.replace("common/books/book_status", {
             acknowledgeNewVersion = function() return false end,
         })
-        ZenSpec.replace("common/reader_defaults", {
+        ZenSpec.replace("common/reader/defaults", {
             applyDeferredToReader = function() return true end,
         })
         apply_status_on_open()
@@ -221,16 +221,16 @@ describe("reader interaction patches", function()
     end)
 
     it("resets saved book margins once only while a Zen reader preset is active", function()
-        local saved_defaults = package.loaded["common/reader_defaults"]
+        local saved_defaults = package.loaded["common/reader/defaults"]
         local saved_presets = package.loaded["config/preset_store"]
         local saved_device = package.loaded["device"]
         ZenSpec.replace("device", { hasColorScreen = function() return false end })
-        ZenSpec.unload("common/reader_defaults")
+        ZenSpec.unload("common/reader/defaults")
         local preset_name = "(ZenOS) Chapter Time + %"
         ZenSpec.replace("config/preset_store", { getActivePreset = function() return preset_name end })
         local ReaderUI = { onReaderReady = function() end }
         ZenSpec.replace("apps/reader/readerui", ReaderUI)
-        ZenSpec.replace("common/book_status", { acknowledgeNewVersion = function() return false end })
+        ZenSpec.replace("common/books/book_status", { acknowledgeNewVersion = function() return false end })
         apply_status_on_open()
 
         local calls, saves = {}, 0
@@ -272,21 +272,21 @@ describe("reader interaction patches", function()
         ReaderUI.onReaderReady(ui)
         assert.are.equal(1, saves)
 
-        package.loaded["common/reader_defaults"] = saved_defaults
+        package.loaded["common/reader/defaults"] = saved_defaults
         package.loaded["config/preset_store"] = saved_presets
         package.loaded["device"] = saved_device
     end)
 
     it("keeps unequal default margins on new books across reopens", function()
-        local saved_defaults = package.loaded["common/reader_defaults"]
+        local saved_defaults = package.loaded["common/reader/defaults"]
         local saved_presets = package.loaded["config/preset_store"]
         local saved_device = package.loaded["device"]
         ZenSpec.replace("device", { hasColorScreen = function() return false end })
-        ZenSpec.unload("common/reader_defaults")
+        ZenSpec.unload("common/reader/defaults")
         ZenSpec.replace("config/preset_store", { getActivePreset = function() return "(ZenOS) Pages and %" end })
         local ReaderUI = { onReaderReady = function() end }
         ZenSpec.replace("apps/reader/readerui", ReaderUI)
-        ZenSpec.replace("common/book_status", { acknowledgeNewVersion = function() return false end })
+        ZenSpec.replace("common/books/book_status", { acknowledgeNewVersion = function() return false end })
         apply_status_on_open()
         G_reader_settings:saveSetting("copt_t_page_margin", 25)
         G_reader_settings:saveSetting("copt_b_page_margin", 15)
@@ -321,7 +321,7 @@ describe("reader interaction patches", function()
 
         G_reader_settings:delSetting("copt_t_page_margin")
         G_reader_settings:delSetting("copt_b_page_margin")
-        package.loaded["common/reader_defaults"] = saved_defaults
+        package.loaded["common/reader/defaults"] = saved_defaults
         package.loaded["config/preset_store"] = saved_presets
         package.loaded["device"] = saved_device
     end)
@@ -330,11 +330,11 @@ describe("reader interaction patches", function()
         local saved, cached, invalidated, removed = {}, {}, {}, 0
         local ReaderUI = { onReaderReady = function() end }
         ZenSpec.replace("apps/reader/readerui", ReaderUI)
-        ZenSpec.replace("common/book_status", {
+        ZenSpec.replace("common/books/book_status", {
             acknowledgeNewVersion = function() return false end,
             invalidate = function(file) invalidated[#invalidated + 1] = file end,
         })
-        ZenSpec.replace("common/tbr_index", {
+        ZenSpec.replace("common/books/tbr_index", {
             isExplicit = function() return true end,
             setExplicit = function(_, enabled)
                 if not enabled then removed = removed + 1 end
@@ -378,11 +378,11 @@ describe("reader interaction patches", function()
         local saved, cached, invalidated = {}, {}, {}
         local ReaderUI = { onReaderReady = function() end }
         ZenSpec.replace("apps/reader/readerui", ReaderUI)
-        ZenSpec.replace("common/book_status", {
+        ZenSpec.replace("common/books/book_status", {
             acknowledgeNewVersion = function() return false end,
             invalidate = function(file) invalidated[#invalidated + 1] = file end,
         })
-        ZenSpec.replace("common/tbr_index", {
+        ZenSpec.replace("common/books/tbr_index", {
             isExplicit = function() return false end,
             refreshPath = function() end,
         })
@@ -422,7 +422,7 @@ describe("reader interaction patches", function()
         local plugin = { marker = "plugin" }
         _G.__ZEN_UI_PLUGIN = plugin
         ZenSpec.replace("apps/reader/readerui", ReaderUI)
-        ZenSpec.replace("common/library_navigation", {
+        ZenSpec.replace("common/reader/library_navigation", {
             showFromReader = function(ui, received_plugin)
                 routed = routed + 1
                 assert.are.equal(plugin, received_plugin)
@@ -430,7 +430,7 @@ describe("reader interaction patches", function()
                 return "library"
             end,
         })
-        apply_patch("modules/reader/patches/library_navigation")
+        apply_patch("modules/reader/library_navigation")
 
         assert.are.equal("library", ReaderUI.onHome({ document = {} }))
         assert.are.equal("stock", ReaderUI.onHome({}, "stock"))
@@ -450,7 +450,7 @@ describe("reader interaction patches", function()
             end,
         })
         ZenSpec.replace("document/credocument", {})
-        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+        ZenSpec.replace("common/ui/fonts/library_font", {
             withMenuFaces = function(callback, menu_faces)
                 local Font = require("ui/font")
                 local get_face = Font.getFace
@@ -471,7 +471,7 @@ describe("reader interaction patches", function()
         _G.__ZEN_UI_PLUGIN = {
             config = { page_browser = { bookmarks_font_size = 19 } },
         }
-        apply_patch("modules/reader/patches/bookmarks")
+        apply_patch("modules/reader/bookmarks")
 
         local left_tap = function() return "left" end
         local left_hold = function() return "hold" end
@@ -570,7 +570,7 @@ describe("reader interaction patches", function()
             end,
         }
         ZenSpec.replace("apps/reader/modules/readerbookmark", ReaderBookmark)
-        apply_patch("modules/reader/patches/bookmarks")
+        apply_patch("modules/reader/bookmarks")
 
         local menu = {
             _zen_page_browser_parent = {
@@ -603,7 +603,7 @@ describe("reader interaction patches", function()
             end,
         }
         ZenSpec.replace("ui/widget/bookmarkbrowser", BookmarkBrowser)
-        apply_patch("modules/reader/patches/bookmarks")
+        apply_patch("modules/reader/bookmarks")
 
         local ui = { font = { font_face = "ReaderFont" }, document = { configurable = { font_size = 23 } } }
         local single, library = { is_single = true, ui = ui }, { ui = ui }
@@ -687,7 +687,7 @@ describe("reader interaction patches", function()
         })
         ZenSpec.replace("ui/uimanager", { setDirty = function() end })
         ZenSpec.replace("apps/reader/modules/readerbookmark", ReaderBookmark)
-        apply_patch("modules/reader/patches/bookmarks")
+        apply_patch("modules/reader/bookmarks")
 
         ReaderBookmark.onShowBookmark({})
         assert.is_nil(title_bar.left_button)

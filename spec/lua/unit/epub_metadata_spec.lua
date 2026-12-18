@@ -1,7 +1,7 @@
 require("ffi/loadlib")
 
 local Archiver = require("ffi/archiver")
-local Epub = require("modules/filebrowser/metadata/epub")
+local Epub = require("modules/library/metadata/epub")
 local ffi = require("ffi")
 local ffiutil = require("ffi/util")
 local json = require("json")

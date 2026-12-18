@@ -11,7 +11,7 @@ describe("Zen pager positioning", function()
         "ui/rendertext",
         "ui/uimanager",
         "device",
-        "modules/filebrowser/patches/library_font",
+        "common/ui/fonts/library_font",
         "common/ui/zen_pager",
         "common/ui/button_feedback",
     }
@@ -45,7 +45,7 @@ describe("Zen pager positioning", function()
                 scaleBySize = function(_self, value) return value end,
             },
         })
-        ZenSpec.replace("modules/filebrowser/patches/library_font", {})
+        ZenSpec.replace("common/ui/fonts/library_font", {})
         ZenSpec.unload("common/ui/button_feedback")
         ZenSpec.unload("common/ui/zen_pager")
         Pager = require("common/ui/zen_pager")

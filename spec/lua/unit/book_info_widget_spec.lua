@@ -36,15 +36,15 @@ describe("book details", function()
         "ui/widget/imagewidget",
         "ui/widget/scrolltextwidget",
         "ui/widget/textwidget",
-        "common/inline_icon_map",
-        "common/cover_utils",
+        "common/ui/icons/inline_icon_map",
+        "common/books/cover_utils",
         "common/ui/book_progress",
         "common/ui/button_feedback",
         "common/ui/truncated_text_message",
         "common/ui/zen_button",
         "common/ui/zen_title_style",
-        "common/utils",
-        "modules/global/patches/menu_top_swipe",
+        "common/core/utils",
+        "modules/system/menu_top_swipe",
     }
 
     local function input_container()
@@ -223,8 +223,8 @@ describe("book details", function()
                 return values
             end,
         })
-        ZenSpec.replace("common/inline_icon_map", { edit = "edit-icon" })
-        ZenSpec.replace("common/cover_utils", { BORDER_SIZE = 1 })
+        ZenSpec.replace("common/ui/icons/inline_icon_map", { edit = "edit-icon" })
+        ZenSpec.replace("common/books/cover_utils", { BORDER_SIZE = 1 })
         ZenSpec.replace("common/ui/book_progress", {
             build = function(values)
                 progress_specs[#progress_specs + 1] = values
@@ -279,10 +279,10 @@ describe("book details", function()
                 return (origin or 0) + width - 20 - 8 - 28
             end,
         })
-        ZenSpec.replace("common/utils", {
+        ZenSpec.replace("common/core/utils", {
             resolveLocalIcon = function(_, name) return "/icons/" .. name .. ".svg" end,
         })
-        ZenSpec.replace("modules/global/patches/menu_top_swipe", {
+        ZenSpec.replace("modules/system/menu_top_swipe", {
             handleTap = function()
                 top_taps = top_taps + 1
                 return true
@@ -292,13 +292,13 @@ describe("book details", function()
                 return true
             end,
         })
-        ZenSpec.unload("modules/reader/book_info_widget")
-        BookInfoWidget = require("modules/reader/book_info_widget")
+        ZenSpec.unload("modules/reader/book_details/book_info_widget")
+        BookInfoWidget = require("modules/reader/book_details/book_info_widget")
     end)
 
     after_each(function()
         _G.G_reader_settings = saved_settings
-        ZenSpec.unload("modules/reader/book_info_widget")
+        ZenSpec.unload("modules/reader/book_details/book_info_widget")
         for _i, name in ipairs(dependency_names) do
             package.loaded[name] = saved_modules[name] or nil
         end

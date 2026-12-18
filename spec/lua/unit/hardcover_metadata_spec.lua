@@ -24,8 +24,8 @@ describe("Hardcover metadata client", function()
     local Hardcover
 
     before_each(function()
-        ZenSpec.unload("modules/filebrowser/metadata/hardcover")
-        Hardcover = require("modules/filebrowser/metadata/hardcover")
+        ZenSpec.unload("modules/library/metadata/hardcover")
+        Hardcover = require("modules/library/metadata/hardcover")
     end)
 
     it("searches with variables and normalizes works in result order", function()
@@ -554,8 +554,8 @@ describe("Hardcover metadata HTTPS transport", function()
         })
         ZenSpec.replace("libs/libkoreader-lfs", {
             attributes = function(path)
-                return path:sub(-#"/modules/filebrowser/metadata/ca-bundle.crt")
-                    == "/modules/filebrowser/metadata/ca-bundle.crt"
+                return path:sub(-#"/modules/library/metadata/ca-bundle.crt")
+                    == "/modules/library/metadata/ca-bundle.crt"
                     and "file" or nil
             end,
         })
@@ -613,18 +613,18 @@ describe("Hardcover metadata HTTPS transport", function()
                 return 1, 200, {}, "HTTP/1.1 200 OK"
             end,
         })
-        ZenSpec.unload("modules/filebrowser/metadata/hardcover")
+        ZenSpec.unload("modules/library/metadata/hardcover")
     end)
 
     after_each(function()
         rawset(ffi, "os", ffi_os)
         rawset(io, "popen", original_popen)
         for name, original in pairs(originals) do package.loaded[name] = original end
-        ZenSpec.unload("modules/filebrowser/metadata/hardcover")
+        ZenSpec.unload("modules/library/metadata/hardcover")
     end)
 
     it("keeps the token only in the authorization header", function()
-        local Hardcover = require("modules/filebrowser/metadata/hardcover")
+        local Hardcover = require("modules/library/metadata/hardcover")
         local works, err = Hardcover.search("Bearer secret-token", { title = "Dune" })
 
         assert.is_nil(works)
@@ -636,7 +636,7 @@ describe("Hardcover metadata HTTPS transport", function()
         assert.are.same({ 15, 30 }, timeout_calls[1])
         assert.are.equal("reset", timeout_calls[2])
         assert.are.same({ "peer", "fail_if_no_peer_cert" }, tls_options.verify)
-        assert.matches("/modules/filebrowser/metadata/ca%-bundle%.crt$",
+        assert.matches("/modules/library/metadata/ca%-bundle%.crt$",
             tls_options.cafile)
         local payload = JSON.decode(captured.source)
         assert.are.equal("Dune", payload.variables.query)
@@ -645,7 +645,7 @@ describe("Hardcover metadata HTTPS transport", function()
 
     it("rejects a valid chain for the wrong hostname", function()
         certificate_name = "attacker.example"
-        local Hardcover = require("modules/filebrowser/metadata/hardcover")
+        local Hardcover = require("modules/library/metadata/hardcover")
         local works, err = Hardcover.search("secret-token", { title = "Dune" })
         assert.is_nil(works)
         assert.are.equal("network", err.kind)
@@ -660,7 +660,7 @@ describe("Hardcover metadata HTTPS transport", function()
                 error("JNI is unsafe in a forked Android worker")
             end,
         })
-        local Hardcover = require("modules/filebrowser/metadata/hardcover")
+        local Hardcover = require("modules/library/metadata/hardcover")
         local works, err = Hardcover.search("secret-token", { title = "Dune" })
         assert.is_nil(works)
         assert.are.equal("no_match", err.kind)
@@ -679,7 +679,7 @@ describe("Hardcover metadata HTTPS transport", function()
         ZenSpec.replace("ui/network/manager", {
             isConnected = function() return false end,
         })
-        local Hardcover = require("modules/filebrowser/metadata/hardcover")
+        local Hardcover = require("modules/library/metadata/hardcover")
         local works, err = Hardcover.search("secret-token", { title = "Dune" })
 
         assert.is_nil(works)
@@ -689,7 +689,7 @@ describe("Hardcover metadata HTTPS transport", function()
 
     it("rejects oversized metadata responses", function()
         response_chunk = string.rep("x", 2 * 1024 * 1024 + 1)
-        local Hardcover = require("modules/filebrowser/metadata/hardcover")
+        local Hardcover = require("modules/library/metadata/hardcover")
         local works, err = Hardcover.search("secret-token", { title = "Dune" })
         assert.is_nil(works)
         assert.are.equal("malformed", err.kind)
@@ -698,7 +698,7 @@ describe("Hardcover metadata HTTPS transport", function()
     it("downloads supported image bytes from the cover host", function()
         certificate_name = "assets.hardcover.app"
         local destination = os.tmpname() .. ".img"
-        local Hardcover = require("modules/filebrowser/metadata/hardcover")
+        local Hardcover = require("modules/library/metadata/hardcover")
 
         assert.are.equal(destination, Hardcover.downloadCover(
             "https://assets.hardcover.app/edition/9/cover.jpeg", destination))
@@ -750,7 +750,7 @@ describe("Hardcover metadata HTTPS transport", function()
 
     it("uses a fresh curl process on macOS with credentials only on stdin", function()
         local check = mock_curl(JSON.encode({ data = { search = { ids = {} } } }))
-        local Hardcover = require("modules/filebrowser/metadata/hardcover")
+        local Hardcover = require("modules/library/metadata/hardcover")
         local works, err = Hardcover.search("secret-token", { title = 'Dune "test"\nnext' })
 
         assert.is_nil(works)
@@ -775,7 +775,7 @@ describe("Hardcover metadata HTTPS transport", function()
 
     it("preserves macOS rate-limit status and retry headers", function()
         local check = mock_curl("{}", "HTTP/2 429\r\nRetry-After: 30\r\n\r\n")
-        local works, err = require("modules/filebrowser/metadata/hardcover")
+        local works, err = require("modules/library/metadata/hardcover")
             .search("secret-token", { title = "Dune" })
         assert.is_nil(works)
         assert.are.equal("rate_limited", err.kind)
@@ -786,7 +786,7 @@ describe("Hardcover metadata HTTPS transport", function()
 
     it("handles macOS HEAD requests without waiting for a response body", function()
         local check = mock_curl("", "HTTP/2 302\r\nLocation: https://archive.org/download/cover.jpg\r\n\r\n")
-        local head_response = assert(require("modules/filebrowser/metadata/http").request{
+        local head_response = assert(require("modules/library/metadata/http").request{
             url = "https://covers.openlibrary.org/b/id/123-L.jpg",
             host = "covers.openlibrary.org",
             method = "HEAD",
@@ -799,7 +799,7 @@ describe("Hardcover metadata HTTPS transport", function()
 
     it("downloads macOS covers through curl and cleans up failed transfers", function()
         local check = mock_curl("\255\216fixture")
-        local Hardcover = require("modules/filebrowser/metadata/hardcover")
+        local Hardcover = require("modules/library/metadata/hardcover")
         local destination = os.tmpname() .. ".img"
         assert.are.equal(destination, Hardcover.downloadCover(
             "https://assets.hardcover.app/edition/9/cover.jpeg", destination))
@@ -821,7 +821,7 @@ describe("Hardcover metadata HTTPS transport", function()
 
     it("rejects oversized macOS responses even if curl exits successfully", function()
         local check = mock_curl(string.rep("x", 2 * 1024 * 1024 + 1))
-        local works, err = require("modules/filebrowser/metadata/hardcover")
+        local works, err = require("modules/library/metadata/hardcover")
             .search("secret-token", { title = "Dune" })
         assert.is_nil(works)
         assert.are.equal("malformed", err.kind)

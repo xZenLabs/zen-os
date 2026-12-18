@@ -22,8 +22,8 @@ describe("reader default sync", function()
     end
 
     before_each(function()
-        ZenSpec.unload("common/reader_default_sync")
-        DefaultSync = require("common/reader_default_sync")
+        ZenSpec.unload("common/reader/default_sync")
+        DefaultSync = require("common/reader/default_sync")
         previous_settings, globals = _G.G_reader_settings, ZenSpec.memorySettings({ unrelated = 42 })
         _G.G_reader_settings = globals
         previous_reader_ui, ReaderUI = package.loaded["apps/reader/readerui"], {}

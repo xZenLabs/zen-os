@@ -11,10 +11,10 @@ describe("navigation button model", function()
         calls = {}
         kindle_available = false
         ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("common/library_destination", {
+        ZenSpec.replace("common/ui/library_destination", {
             folderLabel = function(path) return path:match("([^/]+)$") or path end,
         })
-        ZenSpec.replace("common/dispatch_action", {
+        ZenSpec.replace("common/core/dispatch", {
             onShowZenUIFolder = function(plugin, folder)
                 calls[#calls + 1] = { kind = "folder", plugin = plugin, value = folder }
                 return true
@@ -24,10 +24,10 @@ describe("navigation button model", function()
                 return true
             end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/kindle_virtual_library", {
+        ZenSpec.replace("modules/library/integrations/kindle_library", {
             isAvailable = function() return kindle_available end,
         })
-        ZenSpec.unload("common/nav_button_model")
+        ZenSpec.unload("common/ui/nav_button_model")
     end)
 
     after_each(function()
@@ -36,7 +36,7 @@ describe("navigation button model", function()
     end)
 
     it("executes independent folder and tag destinations", function()
-        local Model = require("common/nav_button_model")
+        local Model = require("common/ui/nav_button_model")
         local fiction = { type = "folder", folder = "/library/Fiction" }
         local nonfiction = { type = "folder_shortcut", folder = "/library/Nonfiction" }
         local science = { type = "tag", tag = "Science" }
@@ -56,7 +56,7 @@ describe("navigation button model", function()
     end)
 
     it("exposes non-duplicate filter statuses with their status names", function()
-        local Model = require("common/nav_button_model")
+        local Model = require("common/ui/nav_button_model")
         assert.same({
             { key = "new", label = "Unread" },
             { key = "reading", label = "Reading" },
@@ -73,7 +73,7 @@ describe("navigation button model", function()
     end)
 
     it("exposes Continue as a strip source and preserves its navbar action", function()
-        local Model = require("common/nav_button_model")
+        local Model = require("common/ui/nav_button_model")
         local entry = Model.find(nil, "continue")
         assert.is_true(Model.isSource(entry))
         assert.same({ kind = "continue" }, Model.sourceDescriptor(entry))
@@ -84,17 +84,17 @@ describe("navigation button model", function()
     end)
 
     it("keeps local navigation available when Kindle availability fails", function()
-        require("modules/filebrowser/patches/kindle_virtual_library").isAvailable = function()
+        require("modules/library/integrations/kindle_library").isAvailable = function()
             error("kindle plugin did not load")
         end
-        local Model = require("common/nav_button_model")
+        local Model = require("common/ui/nav_button_model")
         assert.is_false(Model.isAvailable("kindle"))
         assert.is_true(Model.isAvailable("home"))
         assert.is_true(Model.isAvailable("books"))
     end)
 
     it("exposes Kindle as a strip source and navbar action only when available", function()
-        local Model = require("common/nav_button_model")
+        local Model = require("common/ui/nav_button_model")
         local kindle = Model.find(nil, "kindle")
         assert.is_table(kindle)
         assert.are.equal("Kindle Library", kindle.label)

@@ -2,7 +2,7 @@ local util = require("util")
 
 describe("reader setting context menus", function()
     local Details, reader, shown, applied, original, globals, anchor, closed, refreshes
-    local modules = { "modules/menu/reader_controls/details", "ui/uimanager", "ui/widget/confirmbox",
+    local modules = { "modules/interface/reader_controls/details", "ui/uimanager", "ui/widget/confirmbox",
         "common/ui/zen_anchored_menu", "ui/widget/spinwidget" }
 
     local function action(text)
@@ -73,8 +73,8 @@ describe("reader setting context menus", function()
             } } } }, doc_settings = ZenSpec.memorySettings({}), handleEvent = function(_self, event)
                 if event.handler == "onConfigChange" then reader.document.configurable[event.args[1]] = event.args[2] end
             end }
-        ZenSpec.unload("modules/menu/reader_controls/details")
-        Details = require("modules/menu/reader_controls/details")
+        ZenSpec.unload("modules/interface/reader_controls/details")
+        Details = require("modules/interface/reader_controls/details")
     end)
 
     after_each(function()

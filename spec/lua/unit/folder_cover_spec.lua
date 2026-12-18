@@ -33,14 +33,14 @@ describe("shared folder cover provider", function()
                 end
             end,
         })
-        ZenSpec.unload("modules/filebrowser/folder_cover")
+        ZenSpec.unload("modules/library/cover_art/folder_cover")
     end
 
     before_each(function()
         calls = { collect = {}, decorate = 0 }
         cover_mode = "gallery"
         _G.__ZEN_FOLDER_SORT = nil
-        ZenSpec.replace("common/cover_utils", {
+        ZenSpec.replace("common/books/cover_utils", {
             BORDER_SIZE = 2,
             getMode = function()
                 if cover_mode == "none" then return "none", 0, false end
@@ -104,22 +104,22 @@ describe("shared folder cover provider", function()
                 return { kind = "placeholder", title = title, bordersize = 2 }
             end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/home/widgets/cover_common", {
+        ZenSpec.replace("modules/library/cover_art/cover_common", {
             decorate_cover_frame = function(frame)
                 calls.decorate = calls.decorate + 1
                 frame.decorated = true
             end,
         })
-        ZenSpec.unload("modules/filebrowser/folder_cover")
+        ZenSpec.unload("modules/library/cover_art/folder_cover")
     end)
 
     after_each(function()
         _G.__ZEN_FOLDER_SORT = nil
-        ZenSpec.unload("modules/filebrowser/folder_cover")
+        ZenSpec.unload("modules/library/cover_art/folder_cover")
     end)
 
     it("classifies every Zen library entry while leaving unknown menus alone", function()
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local filemanager = { name = "filemanager" }
 
         assert.is_true(FolderCover.isSupported({ is_file = true }, filemanager))
@@ -137,12 +137,12 @@ describe("shared folder cover provider", function()
         install_lfs(function()
             return { { name = "koreader-book.epub" } }
         end, function() scans = scans + 1 end)
-        ZenSpec.replace("modules/filebrowser/patches/kindle_virtual_library", {
+        ZenSpec.replace("modules/library/integrations/kindle_library", {
             getBookPaths = function()
                 return { "/kindle/one.kfx", "/kindle/two.azw3" }
             end,
         })
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local entry = {
             path = "/library",
             attr = { mode = "directory" },
@@ -233,7 +233,7 @@ describe("shared folder cover provider", function()
                 return values
             end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+        ZenSpec.replace("common/ui/fonts/library_font", {
             getFace = function(size) return { size = size } end,
             getBaseSize = function() return 16 end,
             scaleValue = function(value) return value end,
@@ -241,13 +241,13 @@ describe("shared folder cover provider", function()
         ZenSpec.replace("device", {
             screen = { scaleBySize = function(_self, value) return value end },
         })
-        ZenSpec.unload("modules/filebrowser/folder_cover")
+        ZenSpec.unload("modules/library/cover_art/folder_cover")
 
         local config = {
             browser_folder_cover = { show_folder_name = true },
             features = { browser_cover_rounded_corners = true },
         }
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         FolderCover.overlayName({}, {
             width = 80,
             height = 120,
@@ -302,7 +302,7 @@ describe("shared folder cover provider", function()
     end)
 
     it("does not enumerate a physical folder when covers are suppressed", function()
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local enumerations = 0
         local menu = {
             name = "filemanager",
@@ -325,7 +325,7 @@ describe("shared folder cover provider", function()
     end)
 
     it("does not enumerate a physical folder in folder-name-only mode", function()
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         cover_mode = "none"
         local enumerations = 0
         local result = FolderCover.build({
@@ -354,7 +354,7 @@ describe("shared folder cover provider", function()
                 { name = "nested", mode = "directory" },
             }
         end, function() scans = scans + 1 end)
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local menu = {
             name = "filemanager",
             genItemTableFromPath = function() error("child item table was constructed") end,
@@ -377,7 +377,7 @@ describe("shared folder cover provider", function()
     end)
 
     it("renders one automatic cover as a single cover in gallery and stack modes", function()
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local entry = { _zen_files = { "/library/only.epub" } }
 
         for _i, mode in ipairs({ "gallery", "stack" }) do
@@ -399,7 +399,7 @@ describe("shared folder cover provider", function()
         end)
         calls.explicit_covers = { { data = "custom" } }
         calls.has_explicit = true
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
 
         local result = FolderCover.build({ name = "filemanager" }, {
             path = "/library/folder",
@@ -416,7 +416,7 @@ describe("shared folder cover provider", function()
         calls.explicit_covers = { { data = "custom-1" }, { data = "custom-2" } }
         calls.has_explicit = true
         calls.gallery_cache_key = "book-gallery"
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
 
         local result = FolderCover.build({ name = "filemanager" }, {
             path = "/library/folder",
@@ -429,7 +429,7 @@ describe("shared folder cover provider", function()
     end)
 
     it("still uses the selected multi-cover renderer for multiple covers", function()
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         calls.collect_covers = { { data = "one" }, { data = "two" } }
 
         cover_mode = "gallery"
@@ -454,7 +454,7 @@ describe("shared folder cover provider", function()
                 { name = "notes.bin" },
             }
         end)
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local result = FolderCover.build({ name = "filemanager" }, {
             path = "/library/folder",
             attr = { mode = "directory" },
@@ -472,7 +472,7 @@ describe("shared folder cover provider", function()
                 { name = "c.epub" }, { name = "b.epub" }, { name = "a.epub" },
             }
         end, nil, function() yielded = yielded + 1 end)
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local menu = {
             name = "filemanager",
             genItemTableFromPath = function() error("child item table was constructed") end,
@@ -502,7 +502,7 @@ describe("shared folder cover provider", function()
             ["/library/folder/b.epub"] = "complete",
         }
         local revision = 0
-        ZenSpec.replace("common/book_status", {
+        ZenSpec.replace("common/books/book_status", {
             getEffectiveStatus = function(status) return status end,
             getEffectiveStatusFromFile = function(path) return statuses[path] end,
             revision = function() return revision end,
@@ -510,7 +510,7 @@ describe("shared folder cover provider", function()
         install_lfs(function()
             return { { name = "a.epub" }, { name = "b.epub" } }
         end)
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local entry = {
             path = "/library/folder",
             attr = { mode = "directory" },
@@ -533,13 +533,13 @@ describe("shared folder cover provider", function()
         end
         local scans, status_reads, comparisons = 0, 0, 0
         install_lfs(function() return books end, function() scans = scans + 1 end)
-        ZenSpec.replace("common/book_status", {
+        ZenSpec.replace("common/books/book_status", {
             getEffectiveStatusFromFile = function()
                 status_reads = status_reads + 1
                 return "complete"
             end,
         })
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local menu = { collates = { strcoll = {
             init_sort_func = function()
                 return function()
@@ -557,14 +557,14 @@ describe("shared folder cover provider", function()
         assert.is_true(FolderCover.allBooksFinished(menu, entry, {}, 1001))
 
         status_reads = 0
-        ZenSpec.replace("common/book_status", {
+        ZenSpec.replace("common/books/book_status", {
             getEffectiveStatusFromFile = function()
                 status_reads = status_reads + 1
                 return "reading"
             end,
         })
-        ZenSpec.unload("modules/filebrowser/folder_cover")
-        FolderCover = require("modules/filebrowser/folder_cover")
+        ZenSpec.unload("modules/library/cover_art/folder_cover")
+        FolderCover = require("modules/library/cover_art/folder_cover")
         assert.is_false(FolderCover.allBooksFinished(menu, entry, {}, 1000))
         assert.are.equal(1, status_reads)
         assert.are.equal(0, comparisons)
@@ -579,7 +579,7 @@ describe("shared folder cover provider", function()
                 { name = "third.epub" }, { name = "fourth.epub" },
             }
         end, nil, function() yielded = yielded + 1 end)
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local result = FolderCover.build({ name = "filemanager" }, {
             path = "/library/folder",
             attr = { mode = "directory" },
@@ -599,7 +599,7 @@ describe("shared folder cover provider", function()
                 { name = "third.epub" }, { name = "fourth.epub" },
             }
         end)
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local entry = {
             path = "/library/folder",
             attr = { mode = "directory" },
@@ -622,7 +622,7 @@ describe("shared folder cover provider", function()
                 return { collate = "title", reverse = reverse }
             end,
         }
-        ZenSpec.replace("common/db_bookinfo", {
+        ZenSpec.replace("common/data/db_bookinfo", {
             getLightMetadata = function()
                 return {
                     ["/library/folder/a.epub"] = { title = "Alpha" },
@@ -633,7 +633,7 @@ describe("shared folder cover provider", function()
         install_lfs(function()
             return { { name = "z.epub" }, { name = "a.epub" } }
         end, function() scans = scans + 1 end)
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local menu = {
             name = "filemanager",
             collates = {
@@ -680,7 +680,7 @@ describe("shared folder cover provider", function()
             },
             last_read_time = 1,
         })
-        ZenSpec.replace("common/history_index", {
+        ZenSpec.replace("modules/library/sorting/history_index", {
             load = function()
                 history_loads = history_loads + 1
                 return { marker = true }
@@ -696,7 +696,7 @@ describe("shared folder cover provider", function()
             end
             return { { name = "c.epub" } }
         end)
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local collate = {
             init_sort_func = function()
                 return function(a, b) return a.attr.access > b.attr.access end
@@ -723,7 +723,7 @@ describe("shared folder cover provider", function()
         install_lfs(function()
             return { { name = "b.epub" }, { name = "a.epub" } }
         end)
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local menu = {
             name = "filemanager",
             collates = {
@@ -757,7 +757,7 @@ describe("shared folder cover provider", function()
 
         before_each(function()
             listing_key, status_revision, asked = "k1", 0, {}
-            ZenSpec.replace("common/book_sources", {
+            ZenSpec.replace("common/books/book_sources", {
                 booksWithoutFile = function(folders, present)
                     asked[#asked + 1] = { folders = folders, present = present }
                     return {
@@ -776,11 +776,11 @@ describe("shared folder cover provider", function()
         end)
 
         after_each(function()
-            ZenSpec.unload("common/book_sources")
+            ZenSpec.unload("common/books/book_sources")
         end)
 
         it("counts them and uses them for the cover, through the folder's filters", function()
-            local FolderCover = require("modules/filebrowser/folder_cover")
+            local FolderCover = require("modules/library/cover_art/folder_cover")
             local result = FolderCover.build({ name = "filemanager" }, {
                 path = "/library/folder", attr = { mode = "directory" },
             }, "Folder", 80, 120)
@@ -803,7 +803,7 @@ describe("shared folder cover provider", function()
         end)
 
         it("builds the cover again when the sources' books change", function()
-            local FolderCover = require("modules/filebrowser/folder_cover")
+            local FolderCover = require("modules/library/cover_art/folder_cover")
             local menu = { name = "filemanager" }
             local entry = { path = "/library/folder", attr = { mode = "directory" } }
             FolderCover.build(menu, entry, "Folder", 80, 120)
@@ -817,12 +817,12 @@ describe("shared folder cover provider", function()
                 ["/library/folder/a.epub"] = "complete",
                 ["/library/folder/cloud.epub"] = "reading",
             }
-            ZenSpec.replace("common/book_status", {
+            ZenSpec.replace("common/books/book_status", {
                 getEffectiveStatus = function(status) return status end,
                 getEffectiveStatusFromFile = function(path) return statuses[path] end,
                 revision = function() return 0 end,
             })
-            local FolderCover = require("modules/filebrowser/folder_cover")
+            local FolderCover = require("modules/library/cover_art/folder_cover")
             local entry = { path = "/library/folder", attr = { mode = "directory" } }
 
             assert.is_false(FolderCover.allBooksFinished({}, entry, {}, 2))
@@ -838,7 +838,7 @@ describe("shared folder cover provider", function()
         install_lfs(function(path)
             return { { name = path:match("([^/]+)$") .. ".epub" } }
         end, function() enumerations = enumerations + 1 end)
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local menu = {
             name = "filemanager",
             genItemTableFromPath = function() error("child item table was constructed") end,
@@ -862,7 +862,7 @@ describe("shared folder cover provider", function()
         install_lfs(function()
             return { { name = "book.epub" } }
         end, function() enumerations = enumerations + 1 end)
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local menu = {
             name = "filemanager",
             genItemTableFromPath = function() error("child item table was constructed") end,
@@ -884,7 +884,7 @@ describe("shared folder cover provider", function()
     end)
 
     it("passes non-uniform sizing through to group previews", function()
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         FolderCover.build({}, {
             _zen_files = { "/library/landscape.epub" },
         }, "Author", 80, 120, { uniform = false })
@@ -893,7 +893,7 @@ describe("shared folder cover provider", function()
     end)
 
     it("reports cached-only folder previews that still need hydration", function()
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         calls.collect_pending = true
 
         local result = FolderCover.build({}, {
@@ -910,7 +910,7 @@ describe("shared folder cover provider", function()
             if path == "/library/folder" then return { { name = "inside.epub" } } end
             return {}
         end)
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         calls.collect_cold = true
         local cases = {
             {
@@ -959,7 +959,7 @@ describe("shared folder cover provider", function()
     end)
 
     it("reuses a complete gallery bitmap without loading its child covers", function()
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         calls.gallery_cache_key = "gallery:key"
         calls.cached_gallery = { kind = "gallery", bordersize = 2 }
 
@@ -974,7 +974,7 @@ describe("shared folder cover provider", function()
     end)
 
     it("checks a supplied gallery descriptor without loading child covers", function()
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         calls.gallery_cache_key = "gallery:key"
         calls.gallery_cached = true
 
@@ -992,7 +992,7 @@ describe("shared folder cover provider", function()
     end)
 
     it("warms and releases a complete multi-cover gallery bitmap", function()
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         calls.gallery_cache_key = "gallery:key"
         calls.cached_gallery = nil
         calls.collect_covers = { { data = "one" }, { data = "two" } }
@@ -1007,7 +1007,7 @@ describe("shared folder cover provider", function()
     end)
 
     it("gives a natural single preview the same full bounds as its child", function()
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         cover_mode = "normal"
         FolderCover.build({}, {
             _zen_files = { "/library/tall.epub" },
@@ -1022,8 +1022,8 @@ describe("shared folder cover provider", function()
         })
         ZenSpec.replace("ffi/blitbuffer", { COLOR_GRAY_4 = 4, COLOR_BLACK = 0 })
         ZenSpec.replace("ui/size", { line = { medium = 2 } })
-        ZenSpec.unload("modules/filebrowser/folder_cover")
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        ZenSpec.unload("modules/library/cover_art/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local rects = {}
         local bb = {
             paintRect = function(_self, x, y, width, height)
@@ -1049,8 +1049,8 @@ describe("shared folder cover provider", function()
         })
         ZenSpec.replace("ffi/blitbuffer", { COLOR_GRAY_4 = 4, COLOR_BLACK = 0 })
         ZenSpec.replace("ui/size", { line = { medium = 2 } })
-        ZenSpec.unload("modules/filebrowser/folder_cover")
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        ZenSpec.unload("modules/library/cover_art/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local rects = {}
         local bb = {
             paintRect = function(_self, x, y, width, height)
@@ -1076,8 +1076,8 @@ describe("shared folder cover provider", function()
         })
         ZenSpec.replace("ffi/blitbuffer", { COLOR_GRAY_4 = 4, COLOR_BLACK = 0 })
         ZenSpec.replace("ui/size", { line = { medium = 2 } })
-        ZenSpec.unload("modules/filebrowser/folder_cover")
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        ZenSpec.unload("modules/library/cover_art/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local rects = {}
         local bb = {
             paintRect = function(_self, x, y, width, height)
@@ -1103,8 +1103,8 @@ describe("shared folder cover provider", function()
         })
         ZenSpec.replace("ffi/blitbuffer", { COLOR_GRAY_4 = 4, COLOR_BLACK = 0 })
         ZenSpec.replace("ui/size", { line = { medium = 2 } })
-        ZenSpec.unload("modules/filebrowser/folder_cover")
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        ZenSpec.unload("modules/library/cover_art/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local rounded = {}
         local bb = {
             paintRoundedRect = function(_self, x, y, width, height, _color, radius)
@@ -1125,7 +1125,7 @@ describe("shared folder cover provider", function()
     end)
 
     it("shares rounded spine decoration with embedded folder widgets", function()
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local painted
         local original_paint_spines = FolderCover.paintSpines
         FolderCover.paintSpines = function(bb, frame, x, y, options)
@@ -1162,11 +1162,11 @@ describe("shared folder cover provider", function()
             values.free = function(self) self.freed = true end
             return values
         end })
-        ZenSpec.replace("common/utils", setmetatable({
+        ZenSpec.replace("common/core/utils", setmetatable({
             getBadgeColor = function() return "accent" end,
             getBadgeTextColor = function() return "black" end,
-        }, { __index = require("common/utils") }))
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        }, { __index = require("common/core/utils") }))
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local item = {
             _zen_cover_frame = { dimen = { x = 0, y = 0, w = 100, h = 150 } },
             _zen_folder_count = 2,
@@ -1199,11 +1199,11 @@ describe("shared folder cover provider", function()
             values.free = function(self) self.freed = true end
             return values
         end })
-        ZenSpec.replace("common/utils", setmetatable({
+        ZenSpec.replace("common/core/utils", setmetatable({
             getBadgeColor = function() return "accent" end,
             getBadgeTextColor = function() return "black" end,
-        }, { __index = require("common/utils") }))
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        }, { __index = require("common/core/utils") }))
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local item = {
             _zen_cover_frame = { dimen = { x = 0, y = 0, w = 100, h = 150 } },
             _zen_folder_count = 1234,
@@ -1234,11 +1234,11 @@ describe("shared folder cover provider", function()
             values.free = function(self) self.freed = true end
             return values
         end })
-        ZenSpec.replace("common/utils", setmetatable({
+        ZenSpec.replace("common/core/utils", setmetatable({
             getBadgeColor = function() return "accent" end,
             getBadgeTextColor = function() return "black" end,
-        }, { __index = require("common/utils") }))
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        }, { __index = require("common/core/utils") }))
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local item = {
             _zen_cover_frame = { dimen = { x = 0, y = 0, w = 200, h = 300 } },
             _zen_folder_count = 1234,
@@ -1273,11 +1273,11 @@ describe("shared folder cover provider", function()
             values.free = function(self) self.freed = true end
             return values
         end })
-        ZenSpec.replace("common/utils", setmetatable({
+        ZenSpec.replace("common/core/utils", setmetatable({
             getBadgeColor = function() return "accent" end,
             getBadgeTextColor = function() return "black" end,
-        }, { __index = require("common/utils") }))
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        }, { __index = require("common/core/utils") }))
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local item = {
             _zen_cover_frame = { dimen = { x = 0, y = 0, w = 100, h = 150 } },
             _zen_folder_count = 1234,
@@ -1294,7 +1294,7 @@ describe("shared folder cover provider", function()
     end)
 
     it("uses synthetic group and collection members without scanning paths", function()
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local menu = {
             _zen_coll_list = true,
             _zen_get_collection_files = function()
@@ -1315,7 +1315,7 @@ describe("shared folder cover provider", function()
     it("uses automatic-series members instead of scanning its synthetic path", function()
         local scans = 0
         install_lfs(function() return {} end, function() scans = scans + 1 end)
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local first = { is_file = true, path = "/library/saga-1.epub" }
         local second = { is_file = true, path = "/library/saga-2.epub" }
         local result = FolderCover.build({ name = "filemanager" }, {
@@ -1338,7 +1338,7 @@ describe("shared folder cover provider", function()
     end)
 
     it("counts all virtual members while retaining only preview candidates", function()
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local files = {}
         for index = 1, 6 do files[index] = "/library/book-" .. index .. ".epub" end
 
@@ -1353,7 +1353,7 @@ describe("shared folder cover provider", function()
     end)
 
     it("does not sort collection members when cover loading is suppressed", function()
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local provider_calls = 0
         local menu = {
             _zen_coll_list = true,
@@ -1371,7 +1371,7 @@ describe("shared folder cover provider", function()
     end)
 
     it("uses virtual-group size without building member descriptors when suppressed", function()
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local result = FolderCover.build({}, {
             _zen_files = { "/library/a.epub", "/library/b.epub" },
         }, "Author", 80, 120, { load_covers = false })
@@ -1382,7 +1382,7 @@ describe("shared folder cover provider", function()
     end)
 
     it("preserves numeric collection counts when cover loading is suppressed", function()
-        local FolderCover = require("modules/filebrowser/folder_cover")
+        local FolderCover = require("modules/library/cover_art/folder_cover")
         local result = FolderCover.build({ _zen_coll_list = true }, {
             name = "favorites", mandatory = 3,
         }, "Favorites", 80, 120, { load_covers = false })

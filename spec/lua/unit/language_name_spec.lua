@@ -15,17 +15,17 @@ describe("language names", function()
                 return code == "fra" and "French" or code
             end,
         })
-        ZenSpec.unload("common/language_name")
+        ZenSpec.unload("common/books/language_name")
     end)
 
     after_each(function()
-        ZenSpec.unload("common/language_name")
+        ZenSpec.unload("common/books/language_name")
         package.loaded["ui/language"] = saved_language
         package.loaded["ui/data/isolanguage"] = saved_iso_language
     end)
 
     it("writes out two- and three-letter language codes", function()
-        local LanguageName = require("common/language_name")
+        local LanguageName = require("common/books/language_name")
 
         assert.are.equal("English", LanguageName.get("en"))
         assert.are.equal("English", LanguageName.get("en-US"))

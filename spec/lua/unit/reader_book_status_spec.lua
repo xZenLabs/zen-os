@@ -1,14 +1,14 @@
 describe("reader book status", function()
     local dependencies = {
-        "modules/reader/patches/book_status",
+        "modules/reader/book_status",
         "ui/widget/bookstatuswidget",
         "apps/reader/modules/readerstatus",
-        "common/archive_actions",
-        "common/book_status",
-        "common/library_navigation",
-        "common/plugin_root",
+        "common/books/archive_actions",
+        "common/books/book_status",
+        "common/reader/library_navigation",
+        "common/core/plugin_root",
         "common/ui/zen_icon_button",
-        "common/utils",
+        "common/core/utils",
         "gettext",
         "libs/libkoreader-lfs",
         "ui/size",
@@ -196,22 +196,22 @@ describe("reader book status", function()
         }
         ZenSpec.replace("ui/widget/bookstatuswidget", BookStatusWidget)
         ZenSpec.replace("apps/reader/modules/readerstatus", ReaderStatus)
-        ZenSpec.replace("common/archive_actions", {
+        ZenSpec.replace("common/books/archive_actions", {
             canArchive = function() return archive_available end,
             markCompleteAndArchive = function()
                 archive_calls = archive_calls + 1
             end,
         })
-        ZenSpec.replace("common/book_status", {
+        ZenSpec.replace("common/books/book_status", {
             invalidate = function(file) invalidated[#invalidated + 1] = file end,
         })
-        ZenSpec.replace("common/library_navigation", {
+        ZenSpec.replace("common/reader/library_navigation", {
             showFromReader = function()
                 library_opens = library_opens + 1
             end,
         })
-        ZenSpec.replace("common/plugin_root", "/plugin")
-        ZenSpec.replace("common/utils", {
+        ZenSpec.replace("common/core/plugin_root", "/plugin")
+        ZenSpec.replace("common/core/utils", {
             getUserIconsDir = function() return "/user-icons/" end,
             resolveIcon = function(icons_dir, name)
                 if icons_dir == "/plugin/icons/" and (name == "home" or name == "library") then
@@ -340,20 +340,20 @@ describe("reader book status", function()
     end)
 
     it("leaves the end-of-document default to the End of book patch", function()
-        ZenSpec.applyFeature("modules/reader/patches/book_status")
+        ZenSpec.applyFeature("modules/reader/book_status")
 
         assert.is_nil(G_reader_settings:readSetting("end_document_action"))
     end)
 
     it("preserves saved end-of-document actions across launches", function()
-        ZenSpec.applyFeature("modules/reader/patches/book_status")
+        ZenSpec.applyFeature("modules/reader/book_status")
         for _i, action in ipairs({
             "zen_end_book", "nothing", "pop-up", "book_status", "delete_file", "next_file",
             "goto_beginning", "file_browser", "mark_read", "book_status_file_browser",
         }) do
             G_reader_settings:saveSetting("end_document_action", action)
-            ZenSpec.unload("modules/reader/patches/book_status")
-            ZenSpec.applyFeature("modules/reader/patches/book_status")
+            ZenSpec.unload("modules/reader/book_status")
+            ZenSpec.applyFeature("modules/reader/book_status")
 
             assert.are.equal(action, G_reader_settings:readSetting("end_document_action"))
         end
@@ -362,7 +362,7 @@ describe("reader book status", function()
     it("adds the header and restart controls to hardware focus navigation", function()
         G_reader_settings:saveSetting("collate", "natural")
         rawset(_G, "__ZEN_UI_NAVBAR_DEFAULT_TAB_ICON", function() return "home" end)
-        ZenSpec.applyFeature("modules/reader/patches/book_status")
+        ZenSpec.applyFeature("modules/reader/book_status")
         local status = make_status()
 
         BookStatusWidget.getStatusContent(status, 400)
@@ -377,7 +377,7 @@ describe("reader book status", function()
 
     it("adds the archive action when the current book can be archived", function()
         archive_available = true
-        ZenSpec.applyFeature("modules/reader/patches/book_status")
+        ZenSpec.applyFeature("modules/reader/book_status")
         local status = make_status()
         status.ui.document.file = "/books/current.epub"
 
@@ -392,7 +392,7 @@ describe("reader book status", function()
     end)
 
     it("fits the content to the screen and shrinks the review only when needed", function()
-        ZenSpec.applyFeature("modules/reader/patches/book_status")
+        ZenSpec.applyFeature("modules/reader/book_status")
         local status = make_status()
 
         local content = BookStatusWidget.getStatusContent(status, 400)
@@ -416,7 +416,7 @@ describe("reader book status", function()
 
     it("opens the next sequential file on page-forward from book status", function()
         G_reader_settings:saveSetting("collate", "natural")
-        ZenSpec.applyFeature("modules/reader/patches/book_status")
+        ZenSpec.applyFeature("modules/reader/book_status")
         local status = make_status()
 
         BookStatusWidget.getStatusContent(status, 400)
@@ -431,7 +431,7 @@ describe("reader book status", function()
 
     it("keeps page-forward at the library fallback for non-sequential collation", function()
         G_reader_settings:saveSetting("collate", "access")
-        ZenSpec.applyFeature("modules/reader/patches/book_status")
+        ZenSpec.applyFeature("modules/reader/book_status")
         local status = make_status()
 
         BookStatusWidget.getStatusContent(status, 400)
@@ -448,7 +448,7 @@ describe("reader book status", function()
         screen_mode = "landscape"
         screen_width = 800
         G_reader_settings:saveSetting("collate", "access")
-        ZenSpec.applyFeature("modules/reader/patches/book_status")
+        ZenSpec.applyFeature("modules/reader/book_status")
         local status = make_status()
 
         BookStatusWidget.getStatusContent(status, screen_width)
@@ -462,7 +462,7 @@ describe("reader book status", function()
     end)
 
     it("invalidates cached status after reader and status-widget writes", function()
-        ZenSpec.applyFeature("modules/reader/patches/book_status")
+        ZenSpec.applyFeature("modules/reader/book_status")
         local reader_status = { document = { file = "/books/end.epub" } }
         local status_widget = make_status()
         status_widget.ui.document.file = "/books/manual.epub"
@@ -476,7 +476,7 @@ describe("reader book status", function()
     end)
 
     it("pushes finished end-of-book progress only when automatic KOSync is configured", function()
-        ZenSpec.applyFeature("modules/reader/patches/book_status")
+        ZenSpec.applyFeature("modules/reader/book_status")
         local settings = {
             auto_sync = true,
             username = "reader",

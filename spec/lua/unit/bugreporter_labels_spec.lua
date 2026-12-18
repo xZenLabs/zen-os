@@ -13,15 +13,15 @@ describe("bug reporter labels", function()
 
     local module_names = {
         "android",
-        "common/restart",
-        "common/utils",
-        "common/zen_logger",
+        "common/core/restart",
+        "common/core/utils",
+        "common/core/zen_logger",
         "datastorage",
         "dbg",
         "gettext",
         "ltn12",
         "modules/settings/zen_bugreporter",
-        "modules/settings/zen_settings_utils",
+        "modules/settings/utils",
         "modules/settings/zen_updater",
         "ssl.https",
         "ui/uimanager",
@@ -46,15 +46,15 @@ describe("bug reporter labels", function()
             tickAfterNext = function(self, callback) self.submit_callback = callback end,
         }
         ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function()
                 return { dbg = function() end, warn = function() end }
             end,
-            redactNetworkLog = require("common/zen_logger").redactNetworkLog,
+            redactNetworkLog = require("common/core/zen_logger").redactNetworkLog,
         })
         ZenSpec.replace("ui/uimanager", UIManager)
-        ZenSpec.replace("common/restart", {})
-        ZenSpec.replace("common/utils", {
+        ZenSpec.replace("common/core/restart", {})
+        ZenSpec.replace("common/core/utils", {
             truncateUtf8Bytes = function(value) return value end,
             utf8SafeSuffix = function(value, max_bytes) return value:sub(-max_bytes) end,
         })
@@ -67,7 +67,7 @@ describe("bug reporter labels", function()
         ZenSpec.replace("ui/widget/confirmbox", {
             new = function(_, props) return props end,
         })
-        ZenSpec.replace("modules/settings/zen_settings_utils", {
+        ZenSpec.replace("modules/settings/utils", {
             get_plugin_version = function() return version end,
             get_koreader_version = function() return "2026.01" end,
             get_device_model_name = function() return "Test device" end,
@@ -397,7 +397,7 @@ describe("bug reporter labels", function()
                 debug_calls[#debug_calls + 1] = enabled and "verbose" or "quiet"
             end,
         })
-        package.loaded["common/restart"].request = function() restarted = true end
+        package.loaded["common/core/restart"].request = function() restarted = true end
 
         require("modules/settings/zen_bugreporter").show_dialog({})
         UIManager.widget.ok_callback()

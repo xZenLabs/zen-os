@@ -16,10 +16,10 @@ describe("TouchMenu panel gestures", function()
         "ui/widget/focusmanager",
         "ui/widget/horizontalspan",
         "ui/widget/touchmenu",
-        "common/shared_state",
+        "common/core/shared_state",
         "common/ui/zen_slider",
         "common/ui/button_feedback",
-        "modules/menu/patches/touch_menu_panel",
+        "modules/interface/touch_menu/panel",
     }
 
     local function new_menu()
@@ -103,11 +103,11 @@ describe("TouchMenu panel gestures", function()
         ZenSpec.replace("ui/widget/focusmanager", { NOT_FOCUS = 0 })
         ZenSpec.replace("ui/widget/horizontalspan", { new = function(_self, values) return values end })
         ZenSpec.replace("ui/widget/touchmenu", TouchMenu)
-        ZenSpec.replace("common/shared_state", { get = function() end })
+        ZenSpec.replace("common/core/shared_state", { get = function() end })
         ZenSpec.replace("common/ui/button_feedback", { flashButton = function() end })
         ZenSpec.unload("common/ui/zen_slider")
-        ZenSpec.unload("modules/menu/patches/touch_menu_panel")
-        require("modules/menu/patches/touch_menu_panel").install({})
+        ZenSpec.unload("modules/interface/touch_menu/panel")
+        require("modules/interface/touch_menu/panel").install({})
     end)
 
     after_each(function()
@@ -389,7 +389,7 @@ describe("TouchMenu panel gestures", function()
         local Device = require("device")
         local screen = Device.screen
         local config = { accent_color = "#204080" }
-        require("modules/menu/patches/touch_menu_panel").install({ config = config })
+        require("modules/interface/touch_menu/panel").install({ config = config })
         local menu = new_menu()
         local region = { x = 0, y = 0, w = 600, h = 400 }
         menu.dimen = {

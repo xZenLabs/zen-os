@@ -3,7 +3,7 @@ describe("theme preview", function()
     local saved_modules
     local module_names = {
         "device", "ui/size", "ui/widget/container/centercontainer", "ui/widget/container/framecontainer",
-        "common/ui/color_text_widget", "common/reader_themes", "common/ui/theme_preview",
+        "common/ui/color_text_widget", "common/reader/themes", "common/ui/theme_preview",
     }
     local function widget() return { new = function(_, spec) return spec end } end
 
@@ -18,7 +18,7 @@ describe("theme preview", function()
         ZenSpec.replace("ui/widget/container/centercontainer", widget())
         ZenSpec.replace("ui/widget/container/framecontainer", widget())
         ZenSpec.replace("common/ui/color_text_widget", widget())
-        ZenSpec.replace("common/reader_themes", {
+        ZenSpec.replace("common/reader/themes", {
             getPreviewColors = function(_, key)
                 if key == "sepia" then return "text", "background" end
             end,

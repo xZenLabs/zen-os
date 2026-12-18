@@ -77,15 +77,15 @@ M.SVG = {
 }
 
 function M.iconPath(name)
-    local root = name and require("common/plugin_root")
-    return root and require("common/utils").resolveIcon(root .. "/icons/", name)
+    local root = name and require("common/core/plugin_root")
+    return root and require("common/core/utils").resolveIcon(root .. "/icons/", name)
 end
 
 local glyph_svg
 local function svg_name(glyph)
     if not glyph_svg then
         glyph_svg = {}
-        local glyphs = require("common/inline_icon_map")
+        local glyphs = require("common/ui/icons/inline_icon_map")
         for key, svg in pairs(M.SVG) do
             if glyphs[key] then glyph_svg[glyphs[key]] = svg end
         end

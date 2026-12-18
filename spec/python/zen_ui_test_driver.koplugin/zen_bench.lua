@@ -81,7 +81,7 @@ end
 
 local function zen_home()
     local plugin = zen_plugin()
-    return plugin and require("common/shared_state").get(plugin, "home")
+    return plugin and require("common/core/shared_state").get(plugin, "home")
 end
 
 local function home_on_top()

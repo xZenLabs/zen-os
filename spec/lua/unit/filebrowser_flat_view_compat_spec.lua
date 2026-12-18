@@ -35,7 +35,7 @@ describe("filebrowser flat view compatibility patch", function()
         }
         ZenSpec.replace("ui/widget/filechooser", FileChooser)
         ZenSpec.replace("ffi/util", { realpath = function(path) return path end })
-        ZenSpec.replace("common/paths", {
+        ZenSpec.replace("common/core/paths", {
             isInHomeDir = function(path)
                 return path == "/library" or path:sub(1, 9) == "/library/"
             end,
@@ -49,7 +49,7 @@ describe("filebrowser flat view compatibility patch", function()
         })
         FileManager = { instance = { file_chooser = active_chooser } }
         ZenSpec.replace("apps/filemanager/filemanager", FileManager)
-        ZenSpec.replace("common/book_walker", {
+        ZenSpec.replace("common/books/book_walker", {
             walk = function(path, options)
                 walked.path = path
                 walked.include_hidden = options.include_hidden
@@ -66,8 +66,8 @@ describe("filebrowser flat view compatibility patch", function()
             end,
         })
 
-        ZenSpec.unload("modules/filebrowser/patches/browser_flat_view_compat")
-        ZenSpec.applyFeature("modules/filebrowser/patches/browser_flat_view_compat")
+        ZenSpec.unload("modules/library/browser/flat_view_compat")
+        ZenSpec.applyFeature("modules/library/browser/flat_view_compat")
     end)
 
     it("rebuilds the eligible startup listing after installing the patch", function()
@@ -174,7 +174,7 @@ describe("filebrowser flat view compatibility patch", function()
 
         before_each(function()
             asked = nil
-            ZenSpec.replace("common/book_sources", {
+            ZenSpec.replace("common/books/book_sources", {
                 booksWithoutFile = function(folders, present)
                     asked = { folders = folders, present = present }
                     return {
@@ -190,7 +190,7 @@ describe("filebrowser flat view compatibility patch", function()
         end)
 
         after_each(function()
-            ZenSpec.unload("common/book_sources")
+            ZenSpec.unload("common/books/book_sources")
         end)
 
         local function chooser(hidden)
@@ -235,7 +235,7 @@ describe("filebrowser flat view compatibility patch", function()
         end)
 
         it("keeps listing files when the book sources fail", function()
-            ZenSpec.replace("common/book_sources", {
+            ZenSpec.replace("common/books/book_sources", {
                 booksWithoutFile = function() error("source failed") end,
             })
             local files = {}
@@ -249,7 +249,7 @@ describe("filebrowser flat view compatibility patch", function()
 
         before_each(function()
             asked = {}
-            ZenSpec.replace("common/book_sources", {
+            ZenSpec.replace("common/books/book_sources", {
                 booksWithoutFile = function(folders, present)
                     asked[#asked + 1] = { folders = folders, present = present }
                     return {
@@ -262,7 +262,7 @@ describe("filebrowser flat view compatibility patch", function()
         end)
 
         after_each(function()
-            ZenSpec.unload("common/book_sources")
+            ZenSpec.unload("common/books/book_sources")
         end)
 
         local function chooser(name)
@@ -304,7 +304,7 @@ describe("filebrowser flat view compatibility patch", function()
             assert(lfs.mkdir(dir))
             local handle = assert(io.open(dir .. "/Cloud.epub", "w"))
             handle:close()
-            ZenSpec.replace("common/book_sources", {
+            ZenSpec.replace("common/books/book_sources", {
                 booksWithoutFile = function()
                     return {
                         { file = dir .. "/Cloud.epub", name = "Cloud.epub", folder = dir,

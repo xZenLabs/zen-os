@@ -7,14 +7,14 @@ describe("library settings", function()
         "device",
         "ui/uimanager",
         "datastorage",
-        "common/paths",
-        "common/library_font_path",
-        "common/shared_state",
-        "common/inline_icon_map",
+        "common/core/paths",
+        "common/ui/fonts/library_font_path",
+        "common/core/shared_state",
+        "common/ui/icons/inline_icon_map",
         "common/ui/icon_menu_item",
         "modules/settings/sections/library_settings/status_bar_settings",
-        "modules/settings/zen_settings_apply",
-        "modules/settings/zen_settings_utils",
+        "modules/settings/apply",
+        "modules/settings/utils",
         "apps/filemanager/filemanager",
         "fontlist",
         "ui/font",
@@ -25,12 +25,12 @@ describe("library settings", function()
         "ui/widget/pathchooser",
         "ui/widget/spinwidget",
         "common/ui/background",
-        "common/book_status",
-        "common/tbr_index",
+        "common/books/book_status",
+        "common/books/tbr_index",
         "bookinfomanager",
-        "common/cover_utils",
+        "common/books/cover_utils",
         "ui/widget/filechooser",
-        "common/ui/mosaic_layout_dialog",
+        "modules/settings/sections/library_settings/mosaic_layout_dialog",
         "common/ui/zen_arrange_list",
         "common/ui/color_wheel_widget",
     }
@@ -56,23 +56,23 @@ describe("library settings", function()
         ZenSpec.replace("datastorage", {
             getFullDataDir = function() return "/koreader" end,
         })
-        ZenSpec.replace("common/paths", {})
-        ZenSpec.replace("common/shared_state", {})
-        ZenSpec.replace("common/inline_icon_map", {})
+        ZenSpec.replace("common/core/paths", {})
+        ZenSpec.replace("common/core/shared_state", {})
+        ZenSpec.replace("common/ui/icons/inline_icon_map", {})
         ZenSpec.replace("common/ui/icon_menu_item", {
             decorate = function(item) return item end,
         })
         ZenSpec.replace("modules/settings/sections/library_settings/status_bar_settings", {
             build = function() return {} end,
         })
-        ZenSpec.replace("modules/settings/zen_settings_apply", {})
-        ZenSpec.replace("modules/settings/zen_settings_utils", {
+        ZenSpec.replace("modules/settings/apply", {})
+        ZenSpec.replace("modules/settings/utils", {
             newImagePathChooser = function(options)
                 options._image_layout = true
                 return options
             end,
         })
-        ZenSpec.unload("common/library_font_path")
+        ZenSpec.unload("common/ui/fonts/library_font_path")
         ZenSpec.unload("modules/settings/sections/library_settings")
     end)
 
@@ -220,7 +220,7 @@ describe("library settings", function()
 
     it("toggles uniform covers from the outer row and keeps only ratios in its submenu", function()
         local saves, restarts = 0, 0
-        package.loaded["modules/settings/zen_settings_apply"].prompt_restart = function()
+        package.loaded["modules/settings/apply"].prompt_restart = function()
             restarts = restarts + 1
         end
         local config = { features = {}, browser_hide_up_folder = {}, uniform_cover_ratio = "3:4" }
@@ -286,14 +286,14 @@ describe("library settings", function()
     it("persists both mosaic orientations and list density without an open library", function()
         local saved, shown = {}, nil
         local fc_class = {}
-        ZenSpec.replace("common/cover_utils", { MAX_FILES_PER_PAGE = 12 })
+        ZenSpec.replace("common/books/cover_utils", { MAX_FILES_PER_PAGE = 12 })
         ZenSpec.replace("bookinfomanager", {
             getSetting = function(_self, key) return saved[key] end,
             saveSetting = function(_self, key, value) saved[key] = value end,
         })
         ZenSpec.replace("apps/filemanager/filemanager", {})
         ZenSpec.replace("ui/widget/filechooser", fc_class)
-        ZenSpec.replace("common/ui/mosaic_layout_dialog", { new = function(options) return options end })
+        ZenSpec.replace("modules/settings/sections/library_settings/mosaic_layout_dialog", { new = function(options) return options end })
         ZenSpec.replace("ui/widget/spinwidget", { new = function(_self, options) return options end })
         package.loaded["ui/uimanager"].show = function(_self, options) shown = options end
         local items = require("modules/settings/sections/library_settings").build({
@@ -350,7 +350,7 @@ describe("library settings", function()
     it("selects page-number style and persists its nested controls", function()
         local saves, reinitializations = 0, 0
         package.loaded["ui/uimanager"].setDirty = function() end
-        package.loaded["modules/settings/zen_settings_apply"].reinit_filemanager = function()
+        package.loaded["modules/settings/apply"].reinit_filemanager = function()
             reinitializations = reinitializations + 1
         end
         local config = { features = {}, browser_hide_up_folder = {}, zen_scroll_bar = { style = "bar" } }
@@ -371,7 +371,7 @@ describe("library settings", function()
     it("toggles page buttons for bar and dots only", function()
         local saves, reinitializations = 0, 0
         package.loaded["ui/uimanager"].setDirty = function() end
-        package.loaded["modules/settings/zen_settings_apply"].reinit_filemanager = function()
+        package.loaded["modules/settings/apply"].reinit_filemanager = function()
             reinitializations = reinitializations + 1
         end
         local config = { features = {}, browser_hide_up_folder = {}, zen_scroll_bar = { style = "page_number" } }
@@ -446,7 +446,7 @@ describe("library settings", function()
                 invalidations = invalidations + 1
             end,
         }
-        package.loaded["common/shared_state"].get = function() return home end
+        package.loaded["common/core/shared_state"].get = function() return home end
         ZenSpec.replace("apps/filemanager/filemanager", {
             instance = {
                 file_chooser = {
@@ -509,9 +509,9 @@ describe("library settings", function()
 
     it("defaults file updates to the saved status and refreshes statuses when toggled", function()
         local saves, clears, index_clears, item_clears, rebuilds, refreshes, menu_updates = 0, 0, 0, 0, 0, 0, 0
-        ZenSpec.replace("common/book_status", { clearCache = function() clears = clears + 1 end })
-        ZenSpec.replace("common/tbr_index", { invalidateStatusCache = function() index_clears = index_clears + 1 end })
-        package.loaded["common/shared_state"].get = function()
+        ZenSpec.replace("common/books/book_status", { clearCache = function() clears = clears + 1 end })
+        ZenSpec.replace("common/books/tbr_index", { invalidateStatusCache = function() index_clears = index_clears + 1 end })
+        package.loaded["common/core/shared_state"].get = function()
             return {
                 rebuildActive = function() rebuilds = rebuilds + 1 end,
             }
@@ -663,7 +663,7 @@ describe("library settings", function()
         local saves = 0
         local refreshes = 0
         local restart_prompts = 0
-        package.loaded["modules/settings/zen_settings_apply"].prompt_restart = function()
+        package.loaded["modules/settings/apply"].prompt_restart = function()
             restart_prompts = restart_prompts + 1
         end
         ZenSpec.replace("apps/filemanager/filemanager", {
@@ -700,12 +700,12 @@ describe("library settings", function()
         local saves = 0
         local refreshes = 0
         local rebuilds = 0
-        package.loaded["modules/settings/zen_settings_apply"].defer_until_settings_close =
+        package.loaded["modules/settings/apply"].defer_until_settings_close =
             function(key, callback)
                 assert.are.equal("home_rebuild", key)
                 deferred = callback
             end
-        package.loaded["common/shared_state"].get = function()
+        package.loaded["common/core/shared_state"].get = function()
             return { rebuildActive = function() rebuilds = rebuilds + 1 end }
         end
         ZenSpec.replace("apps/filemanager/filemanager", {
@@ -745,9 +745,9 @@ describe("library settings", function()
         local saves = 0
         local refreshes = 0
         local rebuilds = 0
-        package.loaded["modules/settings/zen_settings_apply"].defer_until_settings_close =
+        package.loaded["modules/settings/apply"].defer_until_settings_close =
             function(_key, callback) deferred = callback end
-        package.loaded["common/shared_state"].get = function()
+        package.loaded["common/core/shared_state"].get = function()
             return { rebuildActive = function() rebuilds = rebuilds + 1 end }
         end
         ZenSpec.replace("apps/filemanager/filemanager", {

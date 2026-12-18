@@ -32,26 +32,26 @@ describe("quick settings Wi-Fi", function()
         "ui/widget/notification",
         "ui/widget/textwidget",
         "ui/uimanager",
-        "modules/filebrowser/patches/library_font",
+        "common/ui/fonts/library_font",
         "ui/widget/verticalgroup",
         "ui/widget/verticalspan",
-        "common/utils",
-        "common/shutdown",
-        "common/restart",
-        "common/shared_state",
-        "modules/menu/bluetooth/bluetooth",
-        "modules/menu/patches/brightness_slider",
-        "modules/menu/patches/warmth_slider",
+        "common/core/utils",
+        "common/core/shutdown",
+        "common/core/restart",
+        "common/core/shared_state",
+        "modules/interface/bluetooth/bluetooth",
+        "modules/interface/quick_settings/brightness_slider",
+        "modules/interface/quick_settings/warmth_slider",
         "gettext",
         "dispatcher",
-        "common/dispatch_action",
-        "common/settings_transition",
-        "modules/menu/app_launcher/native_menu",
-        "modules/menu/app_launcher/plugin_scan",
-        "common/plugin_root",
-        "modules/menu/patches/touch_menu_panel",
-        "modules/menu/network_switcher",
-        "modules/menu/bluetooth_switcher",
+        "common/core/dispatch",
+        "common/ui/settings_transition",
+        "modules/interface/app_launcher/native_menu",
+        "modules/interface/app_launcher/plugin_scan",
+        "common/core/plugin_root",
+        "modules/interface/touch_menu/panel",
+        "modules/interface/network/switcher",
+        "modules/interface/bluetooth/switcher",
         "ui/widget/touchmenu",
         "apps/filemanager/filemanagermenu",
         "apps/reader/modules/readermenu",
@@ -98,24 +98,24 @@ describe("quick settings Wi-Fi", function()
             new = function(_, options) return options end,
         })
         ZenSpec.replace("ui/widget/textwidget", no_op)
-        ZenSpec.replace("modules/filebrowser/patches/library_font", no_op)
+        ZenSpec.replace("common/ui/fonts/library_font", no_op)
         ZenSpec.replace("ui/widget/verticalgroup", no_op)
         ZenSpec.replace("ui/widget/verticalspan", no_op)
-        ZenSpec.replace("common/shutdown", no_op)
-        ZenSpec.replace("common/restart", no_op)
-        ZenSpec.replace("common/shared_state", { get = function() end })
-        ZenSpec.replace("modules/menu/bluetooth/bluetooth", {
+        ZenSpec.replace("common/core/shutdown", no_op)
+        ZenSpec.replace("common/core/restart", no_op)
+        ZenSpec.replace("common/core/shared_state", { get = function() end })
+        ZenSpec.replace("modules/interface/bluetooth/bluetooth", {
             isChanging = function() return bluetooth_changing end,
         })
-        ZenSpec.replace("modules/menu/patches/brightness_slider", function() end)
-        ZenSpec.replace("modules/menu/patches/warmth_slider", function() end)
+        ZenSpec.replace("modules/interface/quick_settings/brightness_slider", function() end)
+        ZenSpec.replace("modules/interface/quick_settings/warmth_slider", function() end)
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.replace("dispatcher", no_op)
-        ZenSpec.replace("common/dispatch_action", no_op)
-        ZenSpec.replace("common/settings_transition", {
+        ZenSpec.replace("common/core/dispatch", no_op)
+        ZenSpec.replace("common/ui/settings_transition", {
             close = function() transition_closes = transition_closes + 1 end,
         })
-        ZenSpec.replace("modules/menu/app_launcher/native_menu", {
+        ZenSpec.replace("modules/interface/app_launcher/native_menu", {
             exists = function(id, scope)
                 return native_available and id == "network" and scope == "active"
             end,
@@ -128,17 +128,17 @@ describe("quick settings Wi-Fi", function()
                 end
             end,
         })
-        ZenSpec.replace("modules/menu/app_launcher/plugin_scan", no_op)
-        ZenSpec.replace("common/plugin_root", "/tmp/zen-ui")
-        ZenSpec.replace("common/utils", {
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", no_op)
+        ZenSpec.replace("common/core/plugin_root", "/tmp/zen-ui")
+        ZenSpec.replace("common/core/utils", {
             deepcopy = deepcopy,
             resolveIcon = function() end,
             getIconPickerList = function() return {} end,
             resolveLocalIcon = function() end,
         })
         ZenSpec.replace("ui/event", { new = function(_, name) return { name = name } end })
-        ZenSpec.replace("modules/menu/patches/touch_menu_panel", { install = function() end })
-        ZenSpec.replace("modules/menu/network_switcher", {
+        ZenSpec.replace("modules/interface/touch_menu/panel", { install = function() end })
+        ZenSpec.replace("modules/interface/network/switcher", {
             open = function(callback, settings_subpage, plugin)
                 switcher_calls = switcher_calls + 1
                 assert.is_function(callback)
@@ -220,15 +220,15 @@ describe("quick settings Wi-Fi", function()
                 },
             },
         }
-        ZenSpec.unload("modules/menu/patches/quick_settings")
-        ZenSpec.applyFeature("modules/menu/patches/quick_settings")
+        ZenSpec.unload("modules/interface/quick_settings")
+        ZenSpec.applyFeature("modules/interface/quick_settings")
     end)
 
     after_each(function()
         for _i, name in ipairs(module_names) do
             package.loaded[name] = original_modules[name]
         end
-        ZenSpec.unload("modules/menu/patches/quick_settings")
+        ZenSpec.unload("modules/interface/quick_settings")
         _G.__ZEN_UI_PLUGIN = original_plugin
         _G.__ZEN_UI_QUICK_SETTINGS = original_quick_settings
         _G.G_reader_settings = original_settings
@@ -336,7 +336,7 @@ describe("quick settings Wi-Fi", function()
     end)
 
     it("reads cached Bluetooth state for the Controls tile", function()
-        local Bluetooth = package.loaded["modules/menu/bluetooth/bluetooth"]
+        local Bluetooth = package.loaded["modules/interface/bluetooth/bluetooth"]
         local cached, live = true, 0
         Bluetooth.getCachedState = function() return cached end
         Bluetooth.isEnabled = function() live = live + 1; return false end
@@ -371,7 +371,7 @@ describe("quick settings Wi-Fi", function()
     end
 
     it("dims both radios during a toggle even while their old state is on", function()
-        local Bluetooth = package.loaded["modules/menu/bluetooth/bluetooth"]
+        local Bluetooth = package.loaded["modules/interface/bluetooth/bluetooth"]
         local changing = true
         bluetooth_changing = true
         Bluetooth.isEnabled = function() return true end
@@ -411,12 +411,12 @@ describe("quick settings Wi-Fi", function()
 
     it("keeps Bluetooth tap as power control and opens the manager on hold", function()
         local toggles, opens, updates = 0, 0, 0
-        package.loaded["modules/menu/bluetooth/bluetooth"].toggle = function(callback)
+        package.loaded["modules/interface/bluetooth/bluetooth"].toggle = function(callback)
             toggles = toggles + 1
             callback(true)
             return true
         end
-        ZenSpec.replace("modules/menu/bluetooth_switcher", { open = function(callback, subpage)
+        ZenSpec.replace("modules/interface/bluetooth/switcher", { open = function(callback, subpage)
             opens = opens + 1
             assert.is_false(subpage)
             callback()
@@ -433,7 +433,7 @@ describe("quick settings Wi-Fi", function()
         assert.are.equal(1, opens)
         assert.are.equal(2, updates)
 
-        package.loaded["modules/menu/bluetooth/bluetooth"].toggle = function(callback)
+        package.loaded["modules/interface/bluetooth/bluetooth"].toggle = function(callback)
             callback(false, "Bluetooth power did not change.")
         end
         assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("bluetooth", touch_menu))

@@ -12,10 +12,10 @@ describe("Rakuyomi reader return", function()
         "ui/geometry",
         "device",
         "ui/uimanager",
-        "common/zen_logger",
-        "common/library_navigation",
-        "common/paths",
-        "common/utils",
+        "common/core/zen_logger",
+        "common/reader/library_navigation",
+        "common/core/paths",
+        "common/core/utils",
         "ui/event",
         "gettext",
     }
@@ -47,7 +47,7 @@ describe("Rakuyomi reader return", function()
             _window_stack = {},
             nextTick = function(_self, callback) callback() end,
         })
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function() return { warn = function() end } end,
         })
         ZenSpec.replace("gettext", function(text) return text end)
@@ -60,7 +60,7 @@ describe("Rakuyomi reader return", function()
                 },
             },
         }
-        ZenSpec.replace("common/library_navigation", {
+        ZenSpec.replace("common/reader/library_navigation", {
             restoreEnabled = function(plugin) return plugin.config.features.restore_library_view end,
             showFromReader = function(reader, plugin, opts)
                 assert.are.equal(require("apps/reader/readerui").instance, reader)
@@ -71,8 +71,8 @@ describe("Rakuyomi reader return", function()
                 return true
             end,
         })
-        ZenSpec.unload("modules/filebrowser/patches/rakuyomi")
-        ZenSpec.applyFeature("modules/filebrowser/patches/rakuyomi")
+        ZenSpec.unload("modules/library/integrations/rakuyomi")
+        ZenSpec.applyFeature("modules/library/integrations/rakuyomi")
         local Rakuyomi = _G.__ZEN_UI_RAKUYOMI
         Rakuyomi.isChapterFile = function() return true end
         Rakuyomi.openChapterListingFromFile = function(path, hide_top_close)
@@ -104,7 +104,7 @@ describe("Rakuyomi reader return", function()
         end
         _G.__ZEN_UI_PLUGIN = original_plugin
         _G.__ZEN_UI_RAKUYOMI = original_rakuyomi
-        ZenSpec.unload("modules/filebrowser/patches/rakuyomi")
+        ZenSpec.unload("modules/library/integrations/rakuyomi")
     end)
 
     it("returns directly to the chapter list when enabled", function()
@@ -130,14 +130,14 @@ describe("Rakuyomi reader return", function()
             local reader = require("apps/reader/readerui").instance
             reader.handleEvent = function() end
             reader.onClose = function() error("Home must return through Rakuyomi") end
-            ZenSpec.replace("common/paths", { isInHomeDir = function() return false end })
-            ZenSpec.replace("common/utils", { closeWidgetsAbove = function() end })
+            ZenSpec.replace("common/core/paths", { isInHomeDir = function() return false end })
+            ZenSpec.replace("common/core/utils", { closeWidgetsAbove = function() end })
             ZenSpec.replace("ui/event", { new = function(_self, name) return { name = name } end })
             require("ui/uimanager").scheduleIn = function(_self, _delay, callback) callback() end
-            ZenSpec.unload("common/library_navigation")
+            ZenSpec.unload("common/reader/library_navigation")
             local menu_closed = false
 
-            require("common/library_navigation").openDefault(reader, _G.__ZEN_UI_PLUGIN, function()
+            require("common/reader/library_navigation").openDefault(reader, _G.__ZEN_UI_PLUGIN, function()
                 menu_closed = true
             end)
 

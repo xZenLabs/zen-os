@@ -37,9 +37,9 @@ describe("book sources in file search, against KOReader's getList", function()
             touch(root .. folder .. "/marker.epub")
         end
 
-        stub("common/zen_logger", { now = function() return 0 end,
+        stub("common/core/zen_logger", { now = function() return 0 end,
             new = function() return { warn = function() end } end })
-        stub("common/book_sources_kindle", { books = function() return {} end })
+        stub("common/books/book_sources_kindle", { books = function() return {} end })
         FileChooser = {
             show_hidden = false,
             show_unsupported = false,
@@ -67,8 +67,8 @@ describe("book sources in file search, against KOReader's getList", function()
         ZenSpec.unload("apps/filemanager/filemanagerfilesearcher")
         FileSearcher = require("apps/filemanager/filemanagerfilesearcher")
 
-        ZenSpec.unload("common/book_sources")
-        BookSources = require("common/book_sources")
+        ZenSpec.unload("common/books/book_sources")
+        BookSources = require("common/books/book_sources")
         -- A cloud book in every folder of the tree, and one outside it.
         local catalog = { { file = root .. "-elsewhere/cloud.epub", info = {} } }
         for _i, folder in ipairs(FOLDERS) do
@@ -83,7 +83,7 @@ describe("book sources in file search, against KOReader's getList", function()
 
     after_each(function()
         for i = #made, 1, -1 do os.remove(made[i]) end
-        for _i, name in ipairs({ "apps/filemanager/filemanagerfilesearcher", "common/book_sources",
+        for _i, name in ipairs({ "apps/filemanager/filemanagerfilesearcher", "common/books/book_sources",
                 "ui/widget/filechooser", "document/documentregistry", "gettext" }) do
             ZenSpec.unload(name)
         end

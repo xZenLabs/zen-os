@@ -13,8 +13,8 @@ describe("Open Library metadata client", function()
     local OpenLibrary
 
     before_each(function()
-        ZenSpec.unload("modules/filebrowser/metadata/open_library")
-        OpenLibrary = require("modules/filebrowser/metadata/open_library")
+        ZenSpec.unload("modules/library/metadata/open_library")
+        OpenLibrary = require("modules/library/metadata/open_library")
     end)
 
     it("builds title and ISBN queries and normalizes works", function()
@@ -263,7 +263,7 @@ describe("Open Library metadata client", function()
     end)
 
     it("follows only the pinned Open Library archive redirect chain", function()
-        local Http = require("modules/filebrowser/metadata/http")
+        local Http = require("modules/library/metadata/http")
         local original_request, original_download = Http.request, Http.download
         local calls = 0
         Http.request = function(options)

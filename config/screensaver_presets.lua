@@ -2,7 +2,7 @@
 -- icons_dir is resolved at runtime so paths work on any device.
 
 local function get(icons_dir)
-    local utils = require("common/utils")
+    local utils = require("common/core/utils")
     local zen_cover_svg = utils.resolveLocalIcon(icons_dir, "zen_cover")
         or (icons_dir .. "zen_cover.svg")
     local zen_cover_light_svg = utils.resolveLocalIcon(icons_dir, "zen_cover_light")

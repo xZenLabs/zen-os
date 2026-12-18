@@ -37,8 +37,8 @@ describe("reader themes", function()
                 toggleNightMode = function(self) self.night_mode = not self.night_mode end,
             },
         })
-        ZenSpec.unload("common/reader_themes")
-        Themes = require("common/reader_themes")
+        ZenSpec.unload("common/reader/themes")
+        Themes = require("common/reader/themes")
     end)
 
     after_each(function()
@@ -319,8 +319,8 @@ describe("reader themes", function()
         assert.matches("#dadada", Themes.appendCss(plugin, "base", document), 1, true)
 
         ZenSpec.replace("version", { getNormalizedCurrentVersion = function() return 202603000000 end })
-        ZenSpec.unload("common/reader_themes")
-        local older_themes = require("common/reader_themes")
+        ZenSpec.unload("common/reader/themes")
+        local older_themes = require("common/reader/themes")
         plugin.config.reader_themes.dark_mode = "light_tan"
         assert.matches("#17233a", older_themes.appendCss(plugin, "base", document), 1, true)
     end)
@@ -346,8 +346,8 @@ describe("reader themes", function()
             end,
         }
         ZenSpec.replace("apps/reader/readerui", ReaderUI)
-        ZenSpec.unload("modules/reader/patches/reader_themes")
-        ZenSpec.applyFeature("modules/reader/patches/reader_themes")
+        ZenSpec.unload("modules/reader/themes")
+        ZenSpec.applyFeature("modules/reader/themes")
         local waveform
         local UIManager = require("ui/uimanager")
         UIManager.forceRePaint = function()
@@ -418,8 +418,8 @@ describe("reader themes", function()
             }
             if fail_refresh then error("refresh failed", 0) end
         end
-        ZenSpec.unload("modules/reader/patches/reader_themes")
-        ZenSpec.applyFeature("modules/reader/patches/reader_themes")
+        ZenSpec.unload("modules/reader/themes")
+        ZenSpec.applyFeature("modules/reader/themes")
 
         for _i, dark_mode in ipairs({ false, true }) do
             Screen.night_mode = dark_mode
@@ -509,9 +509,9 @@ describe("reader themes", function()
             end,
         }
         ZenSpec.replace("apps/reader/readerui", ReaderUI)
-        ZenSpec.unload("modules/reader/patches/reader_themes")
+        ZenSpec.unload("modules/reader/themes")
 
-        assert.is_true(ZenSpec.applyFeature("modules/reader/patches/reader_themes"))
+        assert.is_true(ZenSpec.applyFeature("modules/reader/themes"))
         CreDocument:setStyleSheet("epub.css", "base")
         assert.matches("#252525", received_css, 1, true)
 

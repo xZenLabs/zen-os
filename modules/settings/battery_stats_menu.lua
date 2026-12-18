@@ -3,7 +3,7 @@ local _ = require("gettext")
 local M = {}
 
 function M.buildItems()
-    local BatteryStats = require("common/battery_stats")
+    local BatteryStats = require("common/device/battery_stats")
     local stats = BatteryStats.snapshot()
     local missing = "-"
     if not stats then return {{ text = missing, keep_menu_open = true }} end
@@ -100,7 +100,7 @@ end
 function M.open(plugin)
     return require("modules/settings/battery_page").show(plugin, {
         close_all_callback = function()
-            pcall(function() require("modules/settings/zen_settings_page").closeActive() end)
+            pcall(function() require("modules/settings/page").closeActive() end)
         end,
     })
 end

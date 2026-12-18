@@ -10,14 +10,14 @@ describe("cached Wi-Fi state", function()
         original_time = os.time
         now = 1000
         rawset(os, "time", function(t) return t and original_time(t) or now end)
-        ZenSpec.unload("common/wifi_state")
-        WifiState = require("common/wifi_state")
+        ZenSpec.unload("common/device/wifi_state")
+        WifiState = require("common/device/wifi_state")
     end)
 
     after_each(function()
         rawset(os, "time", original_time)
         ZenSpec.unload("ui/network/manager")
-        ZenSpec.unload("common/wifi_state")
+        ZenSpec.unload("common/device/wifi_state")
     end)
 
     it("skips the connection probe while the radio is off", function()

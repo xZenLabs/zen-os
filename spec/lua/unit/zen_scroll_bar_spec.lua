@@ -19,7 +19,7 @@ describe("Zen scroll bar", function()
         "ui/uimanager",
         "common/ui/zen_pager",
         "common/ui/zen_dialog",
-        "common/ui/zen_scroll_bar",
+        "modules/library/zen_scroll_bar",
     }
 
     local function find_zone(menu, id)
@@ -125,12 +125,12 @@ describe("Zen scroll bar", function()
             options.onShowKeyboard = function() end
             return options
         end)
-        ZenSpec.unload("common/ui/zen_scroll_bar")
-        ZenSpec.applyFeature("common/ui/zen_scroll_bar")
+        ZenSpec.unload("modules/library/zen_scroll_bar")
+        ZenSpec.applyFeature("modules/library/zen_scroll_bar")
     end)
 
     after_each(function()
-        ZenSpec.unload("common/ui/zen_scroll_bar")
+        ZenSpec.unload("modules/library/zen_scroll_bar")
         for _i, name in ipairs(module_names) do
             package.loaded[name] = saved_modules[name] or nil
         end

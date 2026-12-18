@@ -5,9 +5,9 @@ describe("top menu swipe zones", function()
         "ui/widget/touchmenu",
         "device",
         "config/manager",
-        "modules/menu/app_launcher/model",
-        "common/gestures",
-        "modules/menu/patches/top_menu_swipe_zones",
+        "modules/interface/app_launcher/model",
+        "common/core/gestures",
+        "modules/interface/top_menu_swipe_zones",
     }
     local TABS = { { id = "zen_ui" }, { id = "quicksettings" }, { id = "app_launcher" }, { id = "history" } }
     local saved, config, launcher, features, ReaderMenu, FileManagerMenu
@@ -36,12 +36,12 @@ describe("top menu swipe zones", function()
         ZenSpec.replace("ui/widget/touchmenu", { init = function(self) self.opened_on = self.last_index end })
         ZenSpec.replace("device", { screen = { getWidth = function() return 1000 end } })
         ZenSpec.replace("config/manager", { get = function() return config end })
-        ZenSpec.replace("modules/menu/app_launcher/model", { ensure = function() return launcher end })
-        ZenSpec.unload("common/gestures")
-        ZenSpec.unload("modules/menu/patches/top_menu_swipe_zones")
+        ZenSpec.replace("modules/interface/app_launcher/model", { ensure = function() return launcher end })
+        ZenSpec.unload("common/core/gestures")
+        ZenSpec.unload("modules/interface/top_menu_swipe_zones")
         -- menu.lua exposes the plugin only while patches apply.
         _G.__ZEN_UI_PLUGIN = { config = { features = features } }
-        ZenSpec.applyFeature("modules/menu/patches/top_menu_swipe_zones")
+        ZenSpec.applyFeature("modules/interface/top_menu_swipe_zones")
         _G.__ZEN_UI_PLUGIN = nil
     end)
 

@@ -1,5 +1,5 @@
 describe("frontlight slider", function()
-    local setFrontlightIntensity = require("common/utils").setFrontlightIntensity
+    local setFrontlightIntensity = require("common/core/utils").setFrontlightIntensity
     local dirty_calls
     local replaced_modules = {
         "ffi/blitbuffer",
@@ -20,9 +20,9 @@ describe("frontlight slider", function()
         "common/ui/zen_slider",
         "common/ui/slider_step_button",
         "common/ui/accent",
-        "common/utils",
-        "common/widget_resources",
-        "modules/filebrowser/patches/library_font",
+        "common/core/utils",
+        "common/ui/widget_resources",
+        "common/ui/fonts/library_font",
         "gettext",
     }
 
@@ -96,7 +96,7 @@ describe("frontlight slider", function()
             dirty_calls[#dirty_calls + 1] = { mode = "drag", region = region, colored = colored }
         end
         ZenSpec.replace("common/ui/zen_slider", slider_class)
-        ZenSpec.replace("common/utils", {
+        ZenSpec.replace("common/core/utils", {
             resolveIcon = function(_dir, name) return "/icons/zen/selected/" .. name .. ".svg" end,
             setFrontlightIntensity = setFrontlightIntensity,
             withoutFrontlightBroadcast = function(powerd, fn)
@@ -106,19 +106,19 @@ describe("frontlight slider", function()
                 powerd.stateChanged = state_changed
             end,
         })
-        ZenSpec.replace("common/widget_resources", { paintFrameBorderOnTop = function() end })
-        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+        ZenSpec.replace("common/ui/widget_resources", { paintFrameBorderOnTop = function() end })
+        ZenSpec.replace("common/ui/fonts/library_font", {
             getFontName = function() return "ffont" end,
         })
         ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.unload("modules/menu/patches/brightness_slider")
+        ZenSpec.unload("modules/interface/quick_settings/brightness_slider")
         ZenSpec.unload("common/ui/slider_step_button")
-        ZenSpec.unload("modules/menu/patches/warmth_slider")
+        ZenSpec.unload("modules/interface/quick_settings/warmth_slider")
     end)
 
     after_each(function()
-        ZenSpec.unload("modules/menu/patches/brightness_slider")
-        ZenSpec.unload("modules/menu/patches/warmth_slider")
+        ZenSpec.unload("modules/interface/quick_settings/brightness_slider")
+        ZenSpec.unload("modules/interface/quick_settings/warmth_slider")
         for _i, name in ipairs(replaced_modules) do ZenSpec.unload(name) end
     end)
 
@@ -213,7 +213,7 @@ describe("frontlight slider", function()
         local powerd = power_device()
         local opts = slider_opts(powerd)
 
-        local group = require("modules/menu/patches/brightness_slider")(touch_menu(), opts)
+        local group = require("modules/interface/quick_settings/brightness_slider")(touch_menu(), opts)
         assert.are.equal(1, #opts.refs.sliders)
         assert.are.equal(0, #opts.refs.toggles)
         assert.is_true(has_label(group, "Brightness"))
@@ -243,7 +243,7 @@ describe("frontlight slider", function()
         opts.show_frontlight = false
         opts.show_warmth = true
 
-        local group = require("modules/menu/patches/brightness_slider")(touch_menu(), opts)
+        local group = require("modules/interface/quick_settings/brightness_slider")(touch_menu(), opts)
         assert.are.equal(1, #opts.refs.sliders)
         assert.are.equal(0, #opts.refs.toggles)
         assert.is_true(has_label(group, "Warmth"))
@@ -262,8 +262,8 @@ describe("frontlight slider", function()
         opts.show_warmth = true
         opts.unified = false
 
-        local brightness_group = require("modules/menu/patches/brightness_slider")(touch_menu(), opts)
-        local warmth_group = require("modules/menu/patches/warmth_slider")(touch_menu(), opts)
+        local brightness_group = require("modules/interface/quick_settings/brightness_slider")(touch_menu(), opts)
+        local warmth_group = require("modules/interface/quick_settings/warmth_slider")(touch_menu(), opts)
 
         assert.are.equal(2, #opts.refs.sliders)
         assert.are.equal(0, #opts.refs.toggles)
@@ -324,7 +324,7 @@ describe("frontlight slider", function()
         local menu = touch_menu()
         local calls = 0
         menu._zen_status_timer = function() calls = calls + 1 end
-        require("modules/menu/patches/brightness_slider")(menu, opts)
+        require("modules/interface/quick_settings/brightness_slider")(menu, opts)
         opts.refs.sliders[1].slider.on_change(12)
         assert.are.equal(0, calls)
     end)
@@ -357,7 +357,7 @@ describe("frontlight slider", function()
         ZenSpec.replace("ui/widget/iconwidget", widget_class({ free = function() end }))
         local opts = slider_opts(power_device())
         opts.show_frontlight, opts.show_warmth = true, true
-        require("modules/menu/patches/brightness_slider")(touch_menu(), opts)
+        require("modules/interface/quick_settings/brightness_slider")(touch_menu(), opts)
         local brightness, warmth = opts.refs.toggles[1].toggle, opts.refs.toggles[2].toggle
         assert.are.equal("/icons/zen/selected/brightness.svg", brightness[1].file)
         assert.are.equal("/icons/zen/selected/warmth.svg", warmth[1].file)
@@ -433,7 +433,7 @@ describe("frontlight slider", function()
         opts.show_warmth = true
 
         local menu = touch_menu()
-        local group = require("modules/menu/patches/brightness_slider")(menu, opts)
+        local group = require("modules/interface/quick_settings/brightness_slider")(menu, opts)
         local slider = opts.refs.sliders[1].slider
         local switch = find_widget(group, function(widget)
             return type(widget[1]) == "table" and widget[1][1] == opts.refs.toggles[1].toggle

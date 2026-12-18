@@ -7,16 +7,16 @@ describe("bundled UI font paths", function()
 
     before_each(function()
         saved_defaults = package.loaded["config/defaults"]
-        saved_root = package.loaded["common/plugin_root"]
-        saved_module = package.loaded["common/library_font_path"]
-        ZenSpec.replace("common/plugin_root", ZenSpec.root)
-        ZenSpec.unload("common/library_font_path")
+        saved_root = package.loaded["common/core/plugin_root"]
+        saved_module = package.loaded["common/ui/fonts/library_font_path"]
+        ZenSpec.replace("common/core/plugin_root", ZenSpec.root)
+        ZenSpec.unload("common/ui/fonts/library_font_path")
     end)
 
     after_each(function()
         package.loaded["config/defaults"] = saved_defaults
-        package.loaded["common/plugin_root"] = saved_root
-        package.loaded["common/library_font_path"] = saved_module
+        package.loaded["common/core/plugin_root"] = saved_root
+        package.loaded["common/ui/fonts/library_font_path"] = saved_module
     end)
 
     it("loads bundled absolute paths with stable KOReader's fonts-directory prefix", function()
@@ -30,7 +30,7 @@ describe("bundled UI font paths", function()
             fontdir = "./fonts",
             getFontList = function() return fonts end,
         }
-        local paths = require("common/library_font_path")
+        local paths = require("common/ui/fonts/library_font_path")
         paths.registerFontAliases(Font, FontList)
 
         for i = 1, 2 do
@@ -66,7 +66,7 @@ describe("bundled UI font paths", function()
                 end
             end,
         }
-        local paths = require("common/library_font_path")
+        local paths = require("common/ui/fonts/library_font_path")
         local added = paths.installBundled(FontList)
 
         local face = paths.BUNDLED_DEFAULT
@@ -93,7 +93,7 @@ describe("bundled UI font paths", function()
     end)
     it("keeps the language-specific default when sharing font settings helpers", function()
         ZenSpec.replace("config/defaults", { library_font = { font_face = "default" } })
-        local paths = require("common/library_font_path")
+        local paths = require("common/ui/fonts/library_font_path")
         assert.are.equal("default", paths.ensureConfig({}).font_face)
         assert.are.equal("default", paths.resolveConfigured("default"))
         local face, file = paths.pickerDefault({ isFontRegistered = function() return true end })

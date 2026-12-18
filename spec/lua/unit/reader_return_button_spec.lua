@@ -1,11 +1,11 @@
 describe("temporary reader return button", function()
     local saved, Button, button, ui, enabled, timers, queued, dirty, returns
     local painted_frame, saved_settings
-    local names = { "modules/reader/return_button", "modules/reader/references", "ffi/blitbuffer",
+    local names = { "modules/reader/references/return_button", "modules/reader/references/api", "ffi/blitbuffer",
         "common/ui/color_text_widget", "ui/font", "ui/widget/container/framecontainer", "ui/geometry",
-        "common/reader_themes", "device", "ui/size", "ui/uimanager", "ui/widget/widget", "gettext", "ffi/util",
-        "common/ui/button_feedback", "common/ui/color_icon_widget", "common/utils", "common/plugin_root",
-        "ui/widget/horizontalgroup", "ui/widget/horizontalspan", "common/reader_status_bar", "common/ui/button_labels",
+        "common/reader/themes", "device", "ui/size", "ui/uimanager", "ui/widget/widget", "gettext", "ffi/util",
+        "common/ui/button_feedback", "modules/reader/widgets/color_icon_widget", "common/core/utils", "common/core/plugin_root",
+        "ui/widget/horizontalgroup", "ui/widget/horizontalspan", "common/reader/status_bar", "common/ui/button_labels",
         "apps/reader/modules/readerview" }
 
     before_each(function()
@@ -25,16 +25,16 @@ describe("temporary reader return button", function()
             screen = { bb = {}, getWidth = function() return 600 end,
             getHeight = function() return 800 end,
             scaleBySize = function(_self, size) return size end } })
-        ZenSpec.replace("common/plugin_root", ZenSpec.root)
-        ZenSpec.replace("common/utils", { resolveLocalIcon = function(dir, name) return dir .. name .. ".svg" end })
-        for _i, name in ipairs({ "common/ui/color_icon_widget", "common/ui/color_text_widget",
+        ZenSpec.replace("common/core/plugin_root", ZenSpec.root)
+        ZenSpec.replace("common/core/utils", { resolveLocalIcon = function(dir, name) return dir .. name .. ".svg" end })
+        for _i, name in ipairs({ "modules/reader/widgets/color_icon_widget", "common/ui/color_text_widget",
             "ui/widget/horizontalgroup", "ui/widget/horizontalspan" }) do
             ZenSpec.replace(name, { new = function(_self, spec) return spec end })
         end
         ZenSpec.replace("ui/font", { getFace = function(_self, name, size)
             return { name = name, size = size }
         end })
-        ZenSpec.replace("common/reader_themes", { getTextColor = function() return "sepia" end,
+        ZenSpec.replace("common/reader/themes", { getTextColor = function() return "sepia" end,
             getBackgroundColor = function() return "paper" end })
         ZenSpec.replace("ui/widget/container/framecontainer", { new = function(_self, spec)
             painted_frame = spec
@@ -60,13 +60,13 @@ describe("temporary reader return button", function()
         })
         ZenSpec.replace("common/ui/button_feedback", { flashButton = function() end })
         ZenSpec.replace("common/ui/button_labels", { alignIcon = function(icon, label) icon.aligned_label = label end })
-        ZenSpec.replace("modules/reader/references", { enabled = function() return enabled and ui or false end,
+        ZenSpec.replace("modules/reader/references/api", { enabled = function() return enabled and ui or false end,
             locationPage = function(_ui, location) return location.page end,
             pageLabel = function(_ui, page) return tostring(page) end,
             goBack = function() returns = returns + 1 end })
-        ZenSpec.unload("modules/reader/return_button")
-        ZenSpec.unload("common/reader_status_bar")
-        Button = require("modules/reader/return_button")
+        ZenSpec.unload("modules/reader/references/return_button")
+        ZenSpec.unload("common/reader/status_bar")
+        Button = require("modules/reader/references/return_button")
         ui = { page = 3, view = { footer = { horizontal_margin = 10,
             settings = { text_font_size = 14, text_font_bold = false },
             footer_text_face = { name = "NotoSans-Bold.ttf", size = 14 },

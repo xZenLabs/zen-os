@@ -107,14 +107,14 @@ describe("responsive keyboard patch", function()
         }
         ZenSpec.replace("ui/widget/virtualkeyboard", VirtualKeyboard)
         ZenSpec.unload("device/gesturedetector")
-        ZenSpec.unload("modules/global/patches/responsive_keyboard")
-        ZenSpec.applyFeature("modules/global/patches/responsive_keyboard")
+        ZenSpec.unload("modules/system/keyboard")
+        ZenSpec.applyFeature("modules/system/keyboard")
         GestureDetector = require("device/gesturedetector")
     end)
 
     after_each(function()
         G_reader_settings.isFalse = original_settings_is_false
-        ZenSpec.unload("modules/global/patches/responsive_keyboard")
+        ZenSpec.unload("modules/system/keyboard")
         ZenSpec.unload("device/gesturedetector")
         ZenSpec.unload("ui/widget/virtualkeyboard")
         ZenSpec.unload("ui/uimanager")

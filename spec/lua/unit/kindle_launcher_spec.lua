@@ -17,9 +17,9 @@ describe("Kindle launcher installation", function()
     end
 
     before_each(function()
-        original_db = package.loaded["common/db_connection"]
-        original_pending = package.loaded["modules/menu/app_launcher/zenpm_pending"]
-        original_launcher = package.loaded["common/kindle_launcher"]
+        original_db = package.loaded["common/data/db_connection"]
+        original_pending = package.loaded["modules/interface/app_launcher/zenpm_pending"]
+        original_launcher = package.loaded["common/device/kindle_launcher"]
         original_storage = package.loaded["datastorage"]
         original_sqlite = package.loaded["lua-ljsqlite3/init"]
         original_config = package.loaded["config/manager"]
@@ -32,7 +32,7 @@ describe("Kindle launcher installation", function()
                 return true
             end,
         })
-        ZenSpec.replace("common/db_connection", {
+        ZenSpec.replace("common/data/db_connection", {
             isAvailable = function() return false end,
             open = function(path)
                 assert.are.equal("/zenpm.sqlite3", path)
@@ -53,11 +53,11 @@ describe("Kindle launcher installation", function()
                 }
             end,
         })
-        ZenSpec.replace("modules/menu/app_launcher/zenpm_pending", {
+        ZenSpec.replace("modules/interface/app_launcher/zenpm_pending", {
             paths = function() return { "/zenpm.sqlite3" } end,
         })
-        ZenSpec.unload("common/kindle_launcher")
-        Launcher = require("common/kindle_launcher")
+        ZenSpec.unload("common/device/kindle_launcher")
+        Launcher = require("common/device/kindle_launcher")
 
         root = os.tmpname()
         os.remove(root)
@@ -67,9 +67,9 @@ describe("Kindle launcher installation", function()
     end)
 
     after_each(function()
-        package.loaded["common/db_connection"] = original_db
-        package.loaded["modules/menu/app_launcher/zenpm_pending"] = original_pending
-        package.loaded["common/kindle_launcher"] = original_launcher
+        package.loaded["common/data/db_connection"] = original_db
+        package.loaded["modules/interface/app_launcher/zenpm_pending"] = original_pending
+        package.loaded["common/device/kindle_launcher"] = original_launcher
         package.loaded["datastorage"] = original_storage
         package.loaded["lua-ljsqlite3/init"] = original_sqlite
         package.loaded["config/manager"] = original_config
@@ -106,8 +106,8 @@ describe("Kindle launcher installation", function()
         assert.is_true(Launcher.install(root, destination))
         config = { _meta = { kindle_launcher_added = saved } }
         recorded, saved = nil, nil
-        ZenSpec.unload("common/kindle_launcher")
-        Launcher = require("common/kindle_launcher")
+        ZenSpec.unload("common/device/kindle_launcher")
+        Launcher = require("common/device/kindle_launcher")
 
         local bundled = "#!/bin/sh\n# Version: 1.2.0\necho updated\n"
         write(root .. "/kindle-launcher/ZenReader.sh", bundled)
@@ -150,8 +150,8 @@ describe("Kindle launcher installation", function()
         assert(os.remove(destination))
         config = { _meta = { kindle_launcher_added = saved } }
         recorded = nil
-        ZenSpec.unload("common/kindle_launcher")
-        Launcher = require("common/kindle_launcher")
+        ZenSpec.unload("common/device/kindle_launcher")
+        Launcher = require("common/device/kindle_launcher")
 
         assert.is_true(Launcher.install(root, destination))
         assert.is_nil(lfs.attributes(destination, "mode"))

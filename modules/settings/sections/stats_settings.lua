@@ -1,11 +1,11 @@
 local _ = require("gettext")
 local UIManager = require("ui/uimanager")
-local StatsSettings = require("modules/filebrowser/patches/stats_settings")
+local StatsSettings = require("modules/library/stats/settings")
 local PresetStore = require("config/preset_store")
-local HomePresets = require("modules/filebrowser/patches/home/home_presets")
-local ReadingGoals = require("common/reading_goals")
-local SharedState = require("common/shared_state")
-local icons = require("common/inline_icon_map")
+local HomePresets = require("modules/library/home/presets")
+local ReadingGoals = require("common/books/reading_goals")
+local SharedState = require("common/core/shared_state")
+local icons = require("common/ui/icons/inline_icon_map")
 local IconItem = require("common/ui/icon_menu_item")
 
 local M = {}
@@ -40,7 +40,7 @@ local function label_for(id)
 end
 
 local function refresh_active_pages(plugin)
-    local StatsPage = require("modules/filebrowser/patches/stats_page")
+    local StatsPage = require("modules/library/stats")
     if StatsPage.rebuildActive then StatsPage.rebuildActive() end
     local home = SharedState.get(plugin, "home")
     if home and home.rebuildActive then home.rebuildActive() end
@@ -49,7 +49,7 @@ end
 function M.build(ctx)
     local plugin = ctx and ctx.plugin or rawget(_G, "__ZEN_UI_PLUGIN")
     local settings_apply = ctx and ctx.settings_apply
-        or require("modules/settings/zen_settings_apply")
+        or require("modules/settings/apply")
 
     local function refresh_active_pages_on_menu_close()
         if not settings_apply.defer_until_settings_close then return end
@@ -271,7 +271,7 @@ function M.build(ctx)
     end
 
     open_widget_settings = function(id, owning_plugin)
-        local settings_page = require("modules/settings/zen_settings_page")
+        local settings_page = require("modules/settings/page")
         local standalone_route = settings_page.rememberStandaloneArrangeRoute({
             { text = _("Extras"), occurrence = 1 },
             { text = _("Stats"), occurrence = 1 },

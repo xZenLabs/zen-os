@@ -6,10 +6,10 @@ describe("Bluetooth button mapping", function()
         originals = {}
         for _i, name in ipairs({
             "device", "dispatcher", "ui/widget/infomessage", "ui/uimanager", "common/ui/zen_arrange_list",
-            "common/dispatcher_menu", "common/ui/glyph_icons", "common/hid_keys", "common/inline_icon_map",
-            "common/library_destination", "common/ui/icon_menu_item", "common/ui/zen_menu_picker",
-            "common/plugin_root", "ffi/util", "gettext", "modules/menu/bluetooth_keys",
-            "modules/menu/app_launcher/native_menu",
+            "common/core/dispatcher_menu", "common/ui/glyph_icons", "common/device/hid_keys", "common/ui/icons/inline_icon_map",
+            "common/ui/library_destination", "common/ui/icon_menu_item", "common/ui/zen_menu_picker",
+            "common/core/plugin_root", "ffi/util", "gettext", "modules/interface/bluetooth/keys",
+            "modules/interface/app_launcher/native_menu",
         }) do originals[name] = package.loaded[name] or false end
         quick_settings = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
         shown, lists, pending, refreshes, bindings, pickers = {}, {}, nil, 0, {}, {}
@@ -24,19 +24,19 @@ describe("Bluetooth button mapping", function()
             lists[#lists + 1] = opts
             return { _zen_menu_proxy = { updateItems = function() refreshes = refreshes + 1 end } }
         end })
-        ZenSpec.replace("common/dispatcher_menu", {
+        ZenSpec.replace("common/core/dispatcher_menu", {
             addSubMenu = function(_dispatcher, _caller, items) items[1] = { text = "Nothing" } end,
             wrap = function() end,
         })
         ZenSpec.replace("common/ui/glyph_icons", { path = function() end, iconPath = function() end })
-        ZenSpec.replace("common/library_destination", {})
+        ZenSpec.replace("common/ui/library_destination", {})
         ZenSpec.replace("common/ui/icon_menu_item", { decorate = function(item, glyph)
             item.icon_glyph = glyph
             return item
         end })
         ZenSpec.replace("common/ui/zen_menu_picker", function(opts) pickers[#pickers + 1] = opts end)
-        ZenSpec.replace("common/plugin_root", "/zen")
-        ZenSpec.replace("common/hid_keys", {
+        ZenSpec.replace("common/core/plugin_root", "/zen")
+        ZenSpec.replace("common/device/hid_keys", {
             SCREENS = { "reader", "library" }, COMMON = { reader = {}, library = {} },
             list = function() return bindings end,
             add = function(_address, code) return { code = code } end,
@@ -49,12 +49,12 @@ describe("Bluetooth button mapping", function()
                 if assigned then return assigned[2].label, assigned[2].type end
             end,
         })
-        ZenSpec.replace("common/inline_icon_map", {})
+        ZenSpec.replace("common/ui/icons/inline_icon_map", {})
         ZenSpec.replace("ffi/util", { template = function(text, value)
             return (text:gsub("%%1", tostring(value)))
         end })
         ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.unload("modules/menu/bluetooth_keys")
+        ZenSpec.unload("modules/interface/bluetooth/keys")
     end)
 
     after_each(function()
@@ -63,7 +63,7 @@ describe("Bluetooth button mapping", function()
     end)
 
     it("waits for a tap on Map a button unless asked to capture right away", function()
-        local Mapping = require("modules/menu/bluetooth_keys")
+        local Mapping = require("modules/interface/bluetooth/keys")
         Mapping.show(device, {})
         assert.are.equal("Map a button", lists[1].item_table[1].text)
         assert.is_nil(pending)
@@ -85,7 +85,7 @@ describe("Bluetooth button mapping", function()
     end)
 
     it("asks for a press in the device's own words when it has them", function()
-        require("modules/menu/bluetooth_keys").show({ address = "android", name = "Map buttons",
+        require("modules/interface/bluetooth/keys").show({ address = "android", name = "Map buttons",
             prompt = "Press a button…" }, {}, true)
         assert.are.equal("Press a button…", shown[1].text)
     end)
@@ -100,7 +100,7 @@ describe("Bluetooth button mapping", function()
         rawset(_G, "__ZEN_UI_QUICK_SETTINGS", { getItems = function()
             return { { id = "wifi", label = "Wi-Fi" } }
         end })
-        local Mapping = require("modules/menu/bluetooth_keys")
+        local Mapping = require("modules/interface/bluetooth/keys")
         Mapping.show(device, {})
         lists[1].item_table[2].callback()
         local reader, library = lists[2].item_table[1], lists[2].item_table[2]
@@ -125,7 +125,7 @@ describe("Bluetooth button mapping", function()
         assert.are.equal("Action", reader.sub_item_table[3].text_func())
 
         -- No book open: the reader's menu list is cut short and the picker says so.
-        ZenSpec.replace("modules/menu/app_launcher/native_menu", { scan = function(scope)
+        ZenSpec.replace("modules/interface/app_launcher/native_menu", { scan = function(scope)
             return { { id = "typeset", title = "Typesetting", text = "Typesetting" } }, scope == "reader" and "hint" or nil
         end })
         reader.sub_item_table[5].callback()
@@ -139,7 +139,7 @@ describe("Bluetooth button mapping", function()
         rawset(_G, "__ZEN_UI_QUICK_SETTINGS", { getItems = function()
             return { { id = "wifi", label = "Wi-Fi" } }
         end })
-        local Mapping = require("modules/menu/bluetooth_keys")
+        local Mapping = require("modules/interface/bluetooth/keys")
         Mapping.show(device, {})
         lists[1].item_table[2].callback()
         local done_visible = lists[2].done_visible_func

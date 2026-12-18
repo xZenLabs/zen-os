@@ -1,4 +1,4 @@
-local ArrangeState = require("common/arrange_state")
+local ArrangeState = require("common/ui/arrange_state")
 
 describe("arrange state", function()
     it("detects reorder, additions, and removals by stable item identity", function()

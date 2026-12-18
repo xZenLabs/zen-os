@@ -1,4 +1,4 @@
-local DispatcherMenu = require("common/dispatcher_menu")
+local DispatcherMenu = require("common/core/dispatcher_menu")
 
 describe("dispatcher menu persistence", function()
     it("keeps unavailable actions visible and updates their enabled state", function()

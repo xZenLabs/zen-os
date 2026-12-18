@@ -8,9 +8,9 @@ describe("glyph icons", function()
         "ui/widget/horizontalspan",
         "ui/widget/iconwidget",
         "ui/widget/textwidget",
-        "common/plugin_root",
+        "common/core/plugin_root",
         "ui/widget/buttondialog",
-        "common/utils",
+        "common/core/utils",
         "common/ui/glyph_icons",
     }
 
@@ -34,8 +34,8 @@ describe("glyph icons", function()
         ZenSpec.replace("device", {
             screen = { scaleBySize = function(_self, value) return value end },
         })
-        ZenSpec.replace("common/plugin_root", "/zen")
-        ZenSpec.replace("common/utils", {})
+        ZenSpec.replace("common/core/plugin_root", "/zen")
+        ZenSpec.replace("common/core/utils", {})
         ZenSpec.unload("common/ui/glyph_icons")
     end)
 
@@ -47,7 +47,7 @@ describe("glyph icons", function()
 
     it("maps each glyph to one bundled SVG icon", function()
         local GlyphIcons = require("common/ui/glyph_icons")
-        local glyphs = require("common/inline_icon_map")
+        local glyphs = require("common/ui/icons/inline_icon_map")
         local by_glyph = {}
         for key, name in pairs(GlyphIcons.SVG) do
             assert.is_not_nil(glyphs[key], key)
@@ -62,11 +62,11 @@ describe("glyph icons", function()
 
     it("aligns button dialog glyphs and renders mapped ones as pack-resolved icons", function()
         local resolved = {}
-        package.loaded["common/utils"].resolveIcon = function(dir, name)
+        package.loaded["common/core/utils"].resolveIcon = function(dir, name)
             resolved[#resolved + 1] = name
             return dir .. name .. ".svg"
         end
-        local glyphs = require("common/inline_icon_map")
+        local glyphs = require("common/ui/icons/inline_icon_map")
         local function button(text, enabled, align)
             return {
                 text = text, enabled = enabled, align = align,
@@ -112,8 +112,8 @@ describe("glyph icons", function()
     end)
 
     it("aligns ButtonDialogs with glyph buttons once installed", function()
-        package.loaded["common/utils"].resolveIcon = function(dir, name) return dir .. name .. ".svg" end
-        local glyphs = require("common/inline_icon_map")
+        package.loaded["common/core/utils"].resolveIcon = function(dir, name) return dir .. name .. ".svg" end
+        local glyphs = require("common/ui/icons/inline_icon_map")
         local function dialog(text)
             return { buttontable = { buttons_layout = { { {
                 text = text, align = "left",

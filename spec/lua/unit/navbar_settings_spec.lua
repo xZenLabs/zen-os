@@ -99,12 +99,12 @@ describe("navbar settings", function()
         ZenSpec.replace("ui/widget/pathchooser", {
             new = function(_self, opts) return opts end,
         })
-        ZenSpec.replace("modules/settings/zen_settings_utils", {
+        ZenSpec.replace("modules/settings/utils", {
             buildColorSubMenu = function(opts) return opts end,
             get_current_dir = function() return "/current" end,
             get_last_dir = function() return "/last" end,
         })
-        ZenSpec.replace("common/utils", {
+        ZenSpec.replace("common/core/utils", {
             copyDefaultCustomTabIcon = function() end,
             getIconPickerList = function() return {} end,
             getIconDisplayName = function(name)
@@ -120,7 +120,7 @@ describe("navbar settings", function()
                 return preferred and "approved_zenfm" or "lightning"
             end,
         })
-        ZenSpec.replace("common/paths", {
+        ZenSpec.replace("common/core/paths", {
             getHomeDir = function() return "/home" end,
             getArchiveDir = function() end,
         })
@@ -129,20 +129,20 @@ describe("navbar settings", function()
                 return path:match("^(.*)/([^/]*)$")
             end,
         })
-        ZenSpec.replace("common/inline_icon_map", setmetatable({}, {
+        ZenSpec.replace("common/ui/icons/inline_icon_map", setmetatable({}, {
             __index = function(_self, key) return key end,
         }))
         ZenSpec.replace("common/ui/icon_menu_item", {
             decorate = function(item) return item end,
         })
-        ZenSpec.replace("modules/menu/app_launcher/plugin_scan", {
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {
             scan = function() return {} end,
             exists = function() return false end,
             installed = function()
                 return kindle_available and { kindle = true } or {}
             end,
         })
-        ZenSpec.replace("modules/menu/app_launcher/native_menu", {
+        ZenSpec.replace("modules/interface/app_launcher/native_menu", {
             scan = function(scope)
                 assert.are.equal("filemanager", scope)
                 return {
@@ -150,7 +150,7 @@ describe("navbar settings", function()
                 }
             end,
         })
-        ZenSpec.replace("common/dispatcher_menu", {
+        ZenSpec.replace("common/core/dispatcher_menu", {
             addSubMenu = function(dispatcher, ...)
                 return dispatcher:addSubMenu(...)
             end,
@@ -158,12 +158,12 @@ describe("navbar settings", function()
                 dispatcher_update = on_update
             end,
         })
-        ZenSpec.replace("common/library_destination", {
+        ZenSpec.replace("common/ui/library_destination", {
             folderLabel = function(path) return path:match("([^/]+)$") or path end,
             chooseFolder = function(callback) choose_folder = callback end,
             chooseTag = function(callback) choose_tag = callback end,
         })
-        ZenSpec.replace("common/tbr_index", {
+        ZenSpec.replace("common/books/tbr_index", {
             showOrder = function(options) tbr_order_options = options end,
         })
         ZenSpec.replace("dispatcher", {
@@ -172,7 +172,7 @@ describe("navbar settings", function()
             end,
             menuTextFunc = function() return dispatcher_text end,
         })
-        ZenSpec.replace("common/ui/zen_icon_picker", function(_items, current, on_select)
+        ZenSpec.replace("modules/settings/zen_icon_picker", function(_items, current, on_select)
             icon_picker_options = { current = current, on_select = on_select }
         end)
         ZenSpec.replace("common/ui/zen_arrange_list", {
@@ -181,7 +181,7 @@ describe("navbar settings", function()
         ZenSpec.replace("common/ui/zen_menu_picker", function(opts)
             picker_options = opts
         end)
-        ZenSpec.replace("common/plugin_root", "/plugin")
+        ZenSpec.replace("common/core/plugin_root", "/plugin")
         ZenSpec.unload("modules/settings/sections/library_settings/navbar_settings")
     end)
 

@@ -6,10 +6,10 @@ local _ = require("gettext")
 local UIManager = require("ui/uimanager")
 local Device = require("device")
 local ConfirmBox = require("ui/widget/confirmbox")
-local restart = require("common/restart")
+local restart = require("common/core/restart")
 local PresetStore = require("config/preset_store")
-local utils = require("modules/settings/zen_settings_utils")
-local icons = require("common/inline_icon_map")
+local utils = require("modules/settings/utils")
+local icons = require("common/ui/icons/inline_icon_map")
 
 -- Disables the built-in autowarmth plugin if it's running, then prompts restart.
 -- Uses the same dialog style as incompatible_plugins_check.
@@ -187,7 +187,7 @@ function M.build(ctx)
 
     local _icons_dir
     do
-        local root = require("common/plugin_root")
+        local root = require("common/core/plugin_root")
         if root then
             local lfs = require("libs/libkoreader-lfs")
             if lfs.attributes(root .. "/icons/zen_ui.svg", "mode") == "file" then

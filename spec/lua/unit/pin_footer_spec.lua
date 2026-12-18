@@ -1,9 +1,9 @@
 describe("bottom status-bar pin control", function()
     local saved, saved_settings, PinFooter, Footer, screen, painted, color_screen, pins
-    local names = { "modules/reader/pin_footer", "modules/reader/references", "device", "ui/font", "ui/geometry",
-        "ui/size", "ui/uimanager", "gettext", "ffi/blitbuffer", "common/plugin_root", "common/utils",
-        "common/ui/button_labels", "common/ui/color_icon_widget", "common/ui/color_text_widget",
-        "common/reader_status_bar", "common/reader_themes", "ui/widget/horizontalgroup", "ui/widget/horizontalspan",
+    local names = { "modules/reader/references/pin_footer", "modules/reader/references/api", "device", "ui/font", "ui/geometry",
+        "ui/size", "ui/uimanager", "gettext", "ffi/blitbuffer", "common/core/plugin_root", "common/core/utils",
+        "common/ui/button_labels", "modules/reader/widgets/color_icon_widget", "common/ui/color_text_widget",
+        "common/reader/status_bar", "common/reader/themes", "ui/widget/horizontalgroup", "ui/widget/horizontalspan",
         "apps/reader/modules/readerfooter", "apps/reader/modules/readerview" }
 
     before_each(function()
@@ -22,12 +22,12 @@ describe("bottom status-bar pin control", function()
         ZenSpec.replace("ui/uimanager", {})
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.replace("ffi/blitbuffer", { COLOR_BLACK = "black" })
-        ZenSpec.replace("common/plugin_root", ZenSpec.root)
-        ZenSpec.replace("common/utils", { resolveLocalIcon = function(dir, name) return dir .. name .. ".svg" end })
+        ZenSpec.replace("common/core/plugin_root", ZenSpec.root)
+        ZenSpec.replace("common/core/utils", { resolveLocalIcon = function(dir, name) return dir .. name .. ".svg" end })
         ZenSpec.replace("common/ui/button_labels", { alignIcon = function() end })
-        ZenSpec.replace("common/reader_status_bar", {})
-        ZenSpec.replace("common/reader_themes", { getTextColor = function() end })
-        ZenSpec.replace("modules/reader/references", { enabled = function() return true end,
+        ZenSpec.replace("common/reader/status_bar", {})
+        ZenSpec.replace("common/reader/themes", { getTextColor = function() end })
+        ZenSpec.replace("modules/reader/references/api", { enabled = function() return true end,
             pinLocations = function() return pins end })
         local widget = { new = function(_self, spec)
             spec.getSize = function()
@@ -35,7 +35,7 @@ describe("bottom status-bar pin control", function()
             end
             return spec
         end }
-        ZenSpec.replace("common/ui/color_icon_widget", widget)
+        ZenSpec.replace("modules/reader/widgets/color_icon_widget", widget)
         ZenSpec.replace("common/ui/color_text_widget", widget)
         ZenSpec.replace("ui/widget/horizontalspan", { new = function(_self, spec)
             spec.getSize = function() return { w = spec.width, h = 0 } end
@@ -77,8 +77,8 @@ describe("bottom status-bar pin control", function()
         }
         ZenSpec.replace("apps/reader/modules/readerfooter", Footer)
         ZenSpec.replace("apps/reader/modules/readerview", { paintTo = function() end })
-        ZenSpec.unload("modules/reader/pin_footer")
-        PinFooter = require("modules/reader/pin_footer")
+        ZenSpec.unload("modules/reader/references/pin_footer")
+        PinFooter = require("modules/reader/references/pin_footer")
         PinFooter.apply()
     end)
 

@@ -10,7 +10,7 @@ local IconWidget = require("ui/widget/iconwidget")
 local Pill       = require("common/ui/pill")
 local RenderText = require("ui/rendertext")
 local Screen     = require("device").screen
-local library_font = require("modules/filebrowser/patches/library_font")
+local library_font = require("common/ui/fonts/library_font")
 
 local M = {}
 

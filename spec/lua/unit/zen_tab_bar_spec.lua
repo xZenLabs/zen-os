@@ -4,9 +4,9 @@ describe("shared Reader controls", function()
         "device", "ui/font", "ui/geometry", "ui/gesturerange", "ffi/blitbuffer", "ui/uimanager",
         "ui/widget/button", "ui/widget/container/inputcontainer", "ui/widget/container/framecontainer",
         "ui/widget/container/centercontainer", "ui/widget/horizontalgroup", "ui/widget/iconwidget",
-        "ui/widget/linewidget", "ui/widget/textwidget", "common/ui/accent", "common/widget_resources",
+        "ui/widget/linewidget", "ui/widget/textwidget", "common/ui/accent", "common/ui/widget_resources",
         "common/ui/zen_button", "common/ui/zen_action_button", "common/ui/zen_tab_bar", "common/ui/zen_slider",
-        "common/ui/slider_step_button", "modules/filebrowser/patches/library_font",
+        "common/ui/slider_step_button", "common/ui/fonts/library_font",
     }
     before_each(function()
         originals = {}
@@ -33,8 +33,8 @@ describe("shared Reader controls", function()
             color = function() return "accent" end, foreground = function() return "foreground" end,
             styleIcon = function(icon, selected) icon.accent = selected end,
         })
-        ZenSpec.replace("common/widget_resources", { paintFrameBorderOnTop = function(frame) frame.border_on_top = true end })
-        ZenSpec.replace("modules/filebrowser/patches/library_font", { getFontName = function() return "Library font" end })
+        ZenSpec.replace("common/ui/widget_resources", { paintFrameBorderOnTop = function(frame) frame.border_on_top = true end })
+        ZenSpec.replace("common/ui/fonts/library_font", { getFontName = function() return "Library font" end })
         ZenSpec.replace("common/ui/zen_button", {
             paintFilled = function(...) painted = { ... }; painted.style = "filled" end,
             paintOutlined = function(...) painted = { ... }; painted.style = "outlined" end,

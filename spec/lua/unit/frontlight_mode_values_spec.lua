@@ -13,8 +13,8 @@ describe("frontlight light/dark mode values", function()
         _G.__ZEN_UI_PLUGIN = original_plugin
         _G.__ZEN_UI_BRIGHTNESS_SCHEDULE = nil
         _G.__ZEN_UI_WARMTH_SCHEDULE = nil
-        ZenSpec.unload("modules/global/patches/brightness_schedule")
-        ZenSpec.unload("modules/global/patches/warmth_schedule")
+        ZenSpec.unload("modules/system/schedules/brightness_schedule")
+        ZenSpec.unload("modules/system/schedules/warmth_schedule")
         ZenSpec.unload("ui/uimanager")
         ZenSpec.unload("device")
     end)
@@ -64,7 +64,7 @@ describe("frontlight light/dark mode values", function()
         ZenSpec.replace("device", { screen = screen, powerd = powerd })
         ZenSpec.replace("ui/uimanager", make_ui_manager())
 
-        ZenSpec.applyFeature("modules/global/patches/brightness_schedule")
+        ZenSpec.applyFeature("modules/system/schedules/brightness_schedule")
         assert.are.same({ 42 }, powerd.values)
 
         screen:toggleNightMode()
@@ -100,7 +100,7 @@ describe("frontlight light/dark mode values", function()
         ZenSpec.replace("device", { screen = screen, powerd = powerd })
         ZenSpec.replace("ui/uimanager", make_ui_manager())
 
-        ZenSpec.applyFeature("modules/global/patches/brightness_schedule")
+        ZenSpec.applyFeature("modules/system/schedules/brightness_schedule")
         assert.are.equal(1, powerd.off_calls)
         assert.is_false(powerd.is_on)
 
@@ -141,7 +141,7 @@ describe("frontlight light/dark mode values", function()
         ZenSpec.replace("device", { screen = screen, powerd = powerd })
         ZenSpec.replace("ui/uimanager", make_ui_manager())
 
-        ZenSpec.applyFeature("modules/global/patches/brightness_schedule")
+        ZenSpec.applyFeature("modules/system/schedules/brightness_schedule")
         assert.are.same({ 31 }, powerd.values)
 
         screen:toggleNightMode()
@@ -185,7 +185,7 @@ describe("frontlight light/dark mode values", function()
         ZenSpec.replace("device", { screen = screen, powerd = powerd })
         ZenSpec.replace("ui/uimanager", make_ui_manager())
 
-        ZenSpec.applyFeature("modules/global/patches/brightness_schedule")
+        ZenSpec.applyFeature("modules/system/schedules/brightness_schedule")
         assert.are.equal(7, powerd.hardware_intensity)
 
         powerd.hardware_intensity = 40
@@ -217,7 +217,7 @@ describe("frontlight light/dark mode values", function()
         ZenSpec.replace("device", { screen = screen, powerd = powerd })
         ZenSpec.replace("ui/uimanager", make_ui_manager())
 
-        ZenSpec.applyFeature("modules/global/patches/warmth_schedule")
+        ZenSpec.applyFeature("modules/system/schedules/warmth_schedule")
         assert.are.same({ 30 }, powerd.values)
 
         screen:toggleNightMode()
@@ -257,7 +257,7 @@ describe("frontlight light/dark mode values", function()
         ZenSpec.replace("device", { screen = screen, powerd = powerd })
         ZenSpec.replace("ui/uimanager", make_ui_manager())
 
-        ZenSpec.applyFeature("modules/global/patches/warmth_schedule")
+        ZenSpec.applyFeature("modules/system/schedules/warmth_schedule")
         assert.are.equal(80, powerd.hardware_warmth)
 
         powerd.hardware_warmth = 30
@@ -283,7 +283,7 @@ describe("frontlight light/dark mode values", function()
         ZenSpec.replace("device", { screen = screen, powerd = powerd })
         ZenSpec.replace("ui/uimanager", make_ui_manager())
 
-        ZenSpec.applyFeature("modules/global/patches/brightness_schedule")
+        ZenSpec.applyFeature("modules/system/schedules/brightness_schedule")
         screen:toggleNightMode()
         assert.is_nil(powerd.calls)
     end)

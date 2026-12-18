@@ -6,21 +6,21 @@ describe("filebrowser CoverBrowser subprocess compatibility patch", function()
         warnings = {}
         BookInfoManager = {}
         ZenSpec.replace("bookinfomanager", BookInfoManager)
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function()
                 return {
                     warn = function(message) table.insert(warnings, message) end,
                 }
             end,
         })
-        ZenSpec.unload("modules/filebrowser/patches/coverbrowser_subprocess_compat")
+        ZenSpec.unload("modules/library/integrations/coverbrowser_subprocess_compat")
     end)
 
     it("preserves successful return values for both extraction paths", function()
         BookInfoManager.extractBookInfo = function(_, value) return value, "cover" end
         BookInfoManager.extractInBackground = function() return true, 2, 3, 4, 5 end
 
-        ZenSpec.applyFeature("modules/filebrowser/patches/coverbrowser_subprocess_compat")
+        ZenSpec.applyFeature("modules/library/integrations/coverbrowser_subprocess_compat")
 
         assert.are.same({ "book", "cover" }, {
             BookInfoManager:extractBookInfo("book"),
@@ -35,7 +35,7 @@ describe("filebrowser CoverBrowser subprocess compatibility patch", function()
         BookInfoManager.extractBookInfo = function()
             error("DrawContext: setIsolateSMask is unavailable")
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/coverbrowser_subprocess_compat")
+        ZenSpec.applyFeature("modules/library/integrations/coverbrowser_subprocess_compat")
 
         assert.is_nil(BookInfoManager:extractBookInfo())
         assert.are.equal(1, #warnings)
@@ -44,7 +44,7 @@ describe("filebrowser CoverBrowser subprocess compatibility patch", function()
 
     it("rethrows unrelated extraction failures", function()
         BookInfoManager.extractInBackground = function() error("corrupt document") end
-        ZenSpec.applyFeature("modules/filebrowser/patches/coverbrowser_subprocess_compat")
+        ZenSpec.applyFeature("modules/library/integrations/coverbrowser_subprocess_compat")
 
         local ok, err = pcall(function()
             BookInfoManager:extractInBackground()
@@ -60,9 +60,9 @@ describe("filebrowser CoverBrowser subprocess compatibility patch", function()
             calls = calls + 1
             return true
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/coverbrowser_subprocess_compat")
+        ZenSpec.applyFeature("modules/library/integrations/coverbrowser_subprocess_compat")
         local wrapped = BookInfoManager.extractBookInfo
-        ZenSpec.applyFeature("modules/filebrowser/patches/coverbrowser_subprocess_compat")
+        ZenSpec.applyFeature("modules/library/integrations/coverbrowser_subprocess_compat")
 
         assert.is_true(rawequal(wrapped, BookInfoManager.extractBookInfo))
         assert.is_true(BookInfoManager:extractBookInfo())

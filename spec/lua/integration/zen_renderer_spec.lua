@@ -190,14 +190,14 @@ describe("Zen renderer", function()
                 return buffer
             end,
         })
-        ZenSpec.replace("common/cover_render_cache", {
+        ZenSpec.replace("common/data/cover_render_cache", {
             hasExact = function() return render_exact end,
             hasReusable = function() return render_reusable or render_exact end,
             render = function() return nil end,
             drop = function() end,
             releaseOnFree = ZenSpec.releaseOnFree,
         })
-        ZenSpec.replace("common/cover_decode_cache", {
+        ZenSpec.replace("common/data/cover_decode_cache", {
             getFreshMetadata = function() return fresh_metadata end,
         })
         ZenSpec.replace("ui/widget/progresswidget", {
@@ -208,7 +208,7 @@ describe("Zen renderer", function()
                 return values
             end,
         })
-        ZenSpec.replace("common/ui/corner_banner", {
+        ZenSpec.replace("modules/library/cover_art/corner_banner", {
             paint = function(_bb, _left, _right, _top, _height, span, thick, label)
                 banner_labels[#banner_labels + 1] = label
                 banner_sizes[#banner_sizes + 1] = { span = span, thick = thick }
@@ -216,13 +216,13 @@ describe("Zen renderer", function()
             end,
         })
         ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("common/book_status", {
+        ZenSpec.replace("common/books/book_status", {
             getFileStatusData = function()
                 return { effective_status = resolved_status, sidecar_checked = true }
             end,
             getEffectiveStatus = function(status) return status end,
         })
-        ZenSpec.replace("common/cover_utils", {
+        ZenSpec.replace("common/books/cover_utils", {
             BORDER_SIZE = 2,
             getRatio = function() return 2 / 3 end,
             calcDims = function(width, height) return calc_dimensions(width, height) end,
@@ -234,7 +234,7 @@ describe("Zen renderer", function()
                 end
             end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/home/widgets/cover_common", {
+        ZenSpec.replace("modules/library/cover_art/cover_common", {
             BORDER_SIZE = 2,
             make_cover_widget = function(book, width, height, options)
                 cover_books[#cover_books + 1] = book
@@ -266,12 +266,12 @@ describe("Zen renderer", function()
                 return _G.__ZEN_UI_PLUGIN.config.features.browser_cover_rounded_corners == true
             end,
         })
-        ZenSpec.unload("modules/filebrowser/folder_cover")
+        ZenSpec.unload("modules/library/cover_art/folder_cover")
         local shared_folder_overlay =
-            require("modules/filebrowser/folder_cover").overlayName
+            require("modules/library/cover_art/folder_cover").overlayName
         local shared_queue_hydration =
-            require("modules/filebrowser/folder_cover").queueHydration
-        ZenSpec.replace("modules/filebrowser/folder_cover", {
+            require("modules/library/cover_art/folder_cover").queueHydration
+        ZenSpec.replace("modules/library/cover_art/folder_cover", {
             isBook = function(entry)
                 return entry.is_file == true or type(entry.file) == "string"
                     or (entry.attr and entry.attr.mode == "file")
@@ -318,7 +318,7 @@ describe("Zen renderer", function()
                 background_menus[#background_menus + 1] = menu
             end,
         })
-        ZenSpec.replace("common/utils", setmetatable({
+        ZenSpec.replace("common/core/utils", setmetatable({
             formatPageCount = function(pages) return pages .. " p." end,
             getStablePageCount = function(_path, pages) return pages end,
             getBadgeColor = function() return 2 end,
@@ -326,8 +326,8 @@ describe("Zen renderer", function()
             getBadgeScale = function(config)
                 return config.browser_cover_badges.badge_size == "extra_large" and 1.5 or 1
             end,
-        }, { __index = dofile(ZenSpec.root .. "/common/utils.lua") }))
-        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+        }, { __index = dofile(ZenSpec.root .. "/common/core/utils.lua") }))
+        ZenSpec.replace("common/ui/fonts/library_font", {
             getFontName = function() return "cfont" end,
             getBaseSize = function() return 18 end,
             getFace = function(size) return { size = size } end,
@@ -340,11 +340,11 @@ describe("Zen renderer", function()
         _G.__ZEN_UI_PLUGIN = {
             config = { features = { browser_cover_mosaic_uniform = true } },
         }
-        ZenSpec.unload("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.unload("modules/library/zen_renderer")
     end)
 
     it("uses Zen tiles for books, folders, and virtual groups", function()
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
         local menu = {
             name = "filemanager",
             _zen_coll_list = true,
@@ -388,7 +388,7 @@ describe("Zen renderer", function()
 
     it("dims only folders whose books are all finished", function()
         _G.__ZEN_UI_PLUGIN.config.browser_cover_badges = { dim_finished_books = true }
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
         local menu = {
             name = "filemanager",
             item_table = {
@@ -431,7 +431,7 @@ describe("Zen renderer", function()
     it("dims a finished book without cached cover metadata", function()
         resolved_status = "complete"
         _G.__ZEN_UI_PLUGIN.config.browser_cover_badges = { dim_finished_books = true }
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
         local menu = {
             name = "filemanager",
             item_table = { { title = "Finished", is_file = true, path = "/finished.epub" } },
@@ -469,8 +469,8 @@ describe("Zen renderer", function()
         ZenSpec.replace("apps/filemanager/filemanager", { setupLayout = function() end })
         ZenSpec.replace("ui/widget/container/rightcontainer", class())
         _G.__ZEN_UI_PLUGIN.config.browser_cover_badges = { dim_finished_books = true }
-        ZenSpec.unload("modules/filebrowser/patches/browser_list_item_layout")
-        ZenSpec.applyFeature("modules/filebrowser/patches/browser_list_item_layout")
+        ZenSpec.unload("modules/library/browser/list_item_layout")
+        ZenSpec.applyFeature("modules/library/browser/list_item_layout")
 
         local dimmed
         ListMenuItem.paintTo({
@@ -541,9 +541,9 @@ describe("Zen renderer", function()
             values.setMaxWidth = function() end
             return values
         end
-        require("modules/filebrowser/patches/home/widgets/cover_common").decorate_cover_frame =
+        require("modules/library/cover_art/cover_common").decorate_cover_frame =
             function(frame) return frame end
-        require("modules/filebrowser/patches/library_font").getScale = function() return 1 end
+        require("common/ui/fonts/library_font").getScale = function() return 1 end
         local textbox = require("ui/widget/textboxwidget")
         local textbox_new = textbox.new
         textbox.new = function(self, values)
@@ -555,15 +555,15 @@ describe("Zen renderer", function()
         ZenSpec.replace("device", { screen = {
             scaleBySize = function(_self, value) return value end,
         } })
-        ZenSpec.unload("modules/filebrowser/patches/browser_list_item_layout")
-        ZenSpec.applyFeature("modules/filebrowser/patches/browser_list_item_layout")
+        ZenSpec.unload("modules/library/browser/list_item_layout")
+        ZenSpec.applyFeature("modules/library/browser/list_item_layout")
         return ListMenuItem
     end
 
     it("leases cached list-row covers without reading the cover blob", function()
         local leased, released = {}, {}
         local shared_bb = { getWidth = function() return 30 end }
-        local RenderCache = require("common/cover_render_cache")
+        local RenderCache = require("common/data/cover_render_cache")
         RenderCache.getShared = function(_self, path, width, height)
             leased[#leased + 1] = { path, width, height }
             return shared_bb
@@ -615,7 +615,7 @@ describe("Zen renderer", function()
             return values
         end
         ZenSpec.replace("ui/widget/horizontalgroup", HorizontalGroup)
-        require("common/book_status").getFileStatusData = function()
+        require("common/books/book_status").getFileStatusData = function()
             return { effective_status = "reading", percent_finished = 0.22, sidecar_checked = true }
         end
         fresh_metadata = { title = "Reading" }
@@ -654,7 +654,7 @@ describe("Zen renderer", function()
 
     it("defers cold list folder previews to the shared hydration queue", function()
         local ListMenuItem = load_list_layout()
-        require("modules/filebrowser/folder_cover").title = function(_entry, text) return text end
+        require("modules/library/cover_art/folder_cover").title = function(_entry, text) return text end
         local requests = 0
         local menu = {
             _zen_request_cover_hydration = function() requests = requests + 1 end,
@@ -691,7 +691,7 @@ describe("Zen renderer", function()
             cover_w = 600,
             cover_h = 900,
         }
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
         local menu = {
             name = "filemanager",
             item_table = { { title = "Cached", is_file = true, path = "/cached.epub" } },
@@ -717,7 +717,7 @@ describe("Zen renderer", function()
             cover_w = 600,
             cover_h = 900,
         }
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
         local menu = {
             name = "filemanager",
             item_table = { { title = "Cached", is_file = true, path = "/cached.epub" } },
@@ -742,7 +742,7 @@ describe("Zen renderer", function()
             cover_fetched = "Y",
             has_cover = false,
         }
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
         local menu = {
             name = "filemanager",
             item_table = {
@@ -786,14 +786,14 @@ describe("Zen renderer", function()
             end,
             isCachedCoverInvalid = function() return false end,
         })
-        ZenSpec.replace("common/book_status", {
+        ZenSpec.replace("common/books/book_status", {
             getFileStatusData = function()
                 status_reads = status_reads + 1
                 return { effective_status = "new", sidecar_checked = true }
             end,
         })
-        ZenSpec.unload("modules/filebrowser/patches/zen_renderer")
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.unload("modules/library/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
         local menu = {
             name = "filemanager",
             item_table = { { title = "Deferred", is_file = true, path = "/deferred.epub" } },
@@ -826,7 +826,7 @@ describe("Zen renderer", function()
     end)
 
     it("uses cached-only folder previews during the initial page pass", function()
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
         local menu = {
             name = "filemanager",
             item_table = {
@@ -849,7 +849,7 @@ describe("Zen renderer", function()
     end)
 
     it("queues a cold folder and loads it only during folder hydration", function()
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
         local menu = {
             name = "filemanager",
             item_table = {
@@ -884,7 +884,7 @@ describe("Zen renderer", function()
     end)
 
     it("keeps folder previews in the initial pass after preloading", function()
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
         local menu = {
             name = "filemanager",
             item_table = {
@@ -907,7 +907,7 @@ describe("Zen renderer", function()
     it("uses non-uniform sizing for group previews when configured", function()
         _G.__ZEN_UI_PLUGIN.config.features.browser_cover_mosaic_uniform = false
         calc_dimensions = function() return 64, 96 end
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
         local menu = {
             name = "authors",
             item_table = { { title = "Author", _zen_files = { "/book.epub" } } },
@@ -926,7 +926,7 @@ describe("Zen renderer", function()
     end)
 
     it("uses Zen folder tiles and the library background for opted-in choosers", function()
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
         local menu = {
             _zen_renderer = true,
             item_table = {
@@ -947,7 +947,7 @@ describe("Zen renderer", function()
     end)
 
     it("checks a mosaic background once per second and after its setting changes", function()
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
         local Background = require("common/ui/background")
         local checks = 0
         Background.library_path = function()
@@ -982,7 +982,7 @@ describe("Zen renderer", function()
     it("bounds two-line folder name labels to their cover when title strips are off", function()
         _G.__ZEN_UI_PLUGIN.config.browser_folder_cover = { name_opaque = true }
         _G.__ZEN_UI_PLUGIN.config.features.browser_cover_rounded_corners = true
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
         local function folder_menu(title)
             return {
                 name = "filemanager",
@@ -1081,7 +1081,7 @@ describe("Zen renderer", function()
     end)
 
     it("supplies the rendered book cover before opening a Zen mosaic tile", function()
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
         local captured_cover
         local selected_entry
         rawset(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER", function(cover)
@@ -1116,7 +1116,7 @@ describe("Zen renderer", function()
         ZenSpec.replace("apps/filemanager/filemanager", {
             instance = { selected_files = {} },
         })
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
         local captured_cover
         rawset(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER", function(cover)
             captured_cover = cover
@@ -1152,8 +1152,8 @@ describe("Zen renderer", function()
             isCachedCoverInvalid = function() return mode == "undersized" end,
         })
         _G.__ZEN_UI_PLUGIN.config.browser_page_count = { show_page_count = true }
-        ZenSpec.unload("modules/filebrowser/patches/zen_renderer")
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.unload("modules/library/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
 
         local function build()
             local menu = {
@@ -1189,7 +1189,7 @@ describe("Zen renderer", function()
         require("apps/filemanager/filemanager").instance = {
             selected_files = { ["/book.epub"] = true },
         }
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
         local menu = {
             name = "filemanager",
             item_table = { { title = "Book", is_file = true, path = "/book.epub", dim = true } },
@@ -1222,7 +1222,7 @@ describe("Zen renderer", function()
     end)
 
     it("paints status, page, and series badges at the configured scale", function()
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
         _G.__ZEN_UI_PLUGIN.config.browser_cover_badges = {
             show_mosaic_progress = true,
             show_native_progress_bar = true,
@@ -1292,7 +1292,7 @@ describe("Zen renderer", function()
         assert.are.equal(11, item._zen_series_badge.size)
         assert.is_true(item._zen_favorite_badge.size > 8)
 
-        local utils = require("common/utils")
+        local utils = require("common/core/utils")
         utils.getBadgeColor = function() return "accent" end
         utils.getBadgeTextColor = function() return 0 end
         local accent_fill = false
@@ -1306,12 +1306,12 @@ describe("Zen renderer", function()
         end
     end)
 
-    -- Replaces common/badge_icon with one whose pack has pack_icons (name ->
+    -- Replaces common/ui/icons/badge_icon with one whose pack has pack_icons (name ->
     -- path; "/broken.svg" can't be drawn) and that records what it paints.
     local function fake_badge_icon(pack_icons, icon_paints)
-        local real = package.loaded["common/badge_icon"]
-        finally(function() package.loaded["common/badge_icon"] = real end)
-        ZenSpec.replace("common/badge_icon", {
+        local real = package.loaded["common/ui/icons/badge_icon"]
+        finally(function() package.loaded["common/ui/icons/badge_icon"] = real end)
+        ZenSpec.replace("common/ui/icons/badge_icon", {
             paintPack = function(_bb, name, cx, cy, size)
                 local icon = pack_icons[name]
                 if not icon then return false end
@@ -1325,7 +1325,7 @@ describe("Zen renderer", function()
         _G.__ZEN_UI_PLUGIN.config.browser_cover_badges = { show_favorite_badge = true }
         local pack_icons, icon_paints = {}, {}
         fake_badge_icon(pack_icons, icon_paints)
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
         local item = setmetatable({
             _zen_cover_frame = { dimen = { x = 0, y = 0, w = 100, h = 150 }, bordersize = 1 },
             _zen_effective_status = "new",
@@ -1367,12 +1367,12 @@ describe("Zen renderer", function()
     it("draws the read status badge from the icon pack's status icons when it has them", function()
         _G.__ZEN_UI_PLUGIN.config.browser_cover_badges = { show_mosaic_progress = true }
         local pack_icons, icon_paints, checks = {}, {}, 0
-        local utils = require("common/utils")
+        local utils = require("common/core/utils")
         local real_check = utils.paintBadgeCheck
         finally(function() utils.paintBadgeCheck = real_check end)
         utils.paintBadgeCheck = function() checks = checks + 1 end
         fake_badge_icon(pack_icons, icon_paints)
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
         local item = setmetatable({
             _zen_cover_frame = { dimen = { x = 0, y = 0, w = 100, h = 150 }, bordersize = 1 },
             _zen_is_book = true,
@@ -1383,7 +1383,7 @@ describe("Zen renderer", function()
             paintRect = function() end,
             paintRoundedRect = function() end,
         }
-        local icons = require("common/inline_icon_map")
+        local icons = require("common/ui/icons/inline_icon_map")
         local function paint(status, percent)
             item._zen_effective_status, item.percent_finished = status, percent
             painted_text = {}
@@ -1421,7 +1421,7 @@ describe("Zen renderer", function()
     end)
 
     it("fits a 100% progress label inside the badge at every badge and font size", function()
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
         package.loaded["ui/font"].getFace = function(_self, _name, size) return { size = size } end
         local textwidget = package.loaded["ui/widget/textwidget"]
         local text_new = textwidget.new
@@ -1433,7 +1433,7 @@ describe("Zen renderer", function()
             end
             return values
         end
-        local utils = require("common/utils")
+        local utils = require("common/core/utils")
         local saved_color = utils.getBadgeColor
         utils.getBadgeColor = function() return "fill" end
         local item_class = MosaicMenu._zen_mosaic_item_class
@@ -1549,10 +1549,10 @@ describe("Zen renderer", function()
         }
         _G.__ZEN_UI_PLUGIN.config.browser_page_count = { show_page_count = true }
         _G.__ZEN_UI_PLUGIN.config.browser_series_badge = { show_series_badge = true }
-        ZenSpec.unload("common/book_status")
-        ZenSpec.unload("common/utils")
-        ZenSpec.unload("modules/filebrowser/patches/zen_renderer")
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.unload("common/books/book_status")
+        ZenSpec.unload("common/core/utils")
+        ZenSpec.unload("modules/library/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
         local menu = {
             item_table = { { title = "Book", is_file = true, path = "/book.epub" } },
             item_group = {}, layout = {}, items_to_update = {}, page = 1,
@@ -1582,7 +1582,7 @@ describe("Zen renderer", function()
     end)
 
     it("honors finished dimming and the new-banner setting", function()
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
         _G.__ZEN_UI_PLUGIN.config.browser_cover_badges = {
             dim_finished_books = true,
             show_mosaic_progress = true,
@@ -1620,7 +1620,7 @@ describe("Zen renderer", function()
     end)
 
     it("shows keyboard focus while idle underlines are hidden", function()
-        ZenSpec.applyFeature("modules/filebrowser/patches/zen_renderer")
+        ZenSpec.applyFeature("modules/library/zen_renderer")
         local item = setmetatable({ _underline_container = {} }, {
             __index = MosaicMenu._zen_mosaic_item_class,
         })

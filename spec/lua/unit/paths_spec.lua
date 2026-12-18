@@ -1,4 +1,4 @@
-local Paths = require("common/paths")
+local Paths = require("common/core/paths")
 
 describe("paths", function()
     before_each(function()

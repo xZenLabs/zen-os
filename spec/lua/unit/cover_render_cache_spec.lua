@@ -25,8 +25,8 @@ describe("final cover render cache", function()
                 return scaled
             end,
         })
-        ZenSpec.unload("common/cover_render_cache")
-        Cache = require("common/cover_render_cache")
+        ZenSpec.unload("common/data/cover_render_cache")
+        Cache = require("common/data/cover_render_cache")
         Cache:clear()
         Cache:setByteBudget(100)
     end)

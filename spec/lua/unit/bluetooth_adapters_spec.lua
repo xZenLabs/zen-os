@@ -4,14 +4,14 @@ describe("Bluetooth device adapters", function()
     before_each(function()
         originals = {}
         for _i, name in ipairs({
-            "ui/uimanager", "libopenlipclua", "common/zen_logger", "modules/menu/bluetooth_adapters/common",
-            "modules/menu/bluetooth_adapters/kindle", "modules/menu/bluetooth_adapters/pocketbook",
-            "modules/menu/bluetooth_adapters/kobo",
-            "device", "liblipclua", "modules/menu/bluetooth/bluetooth",
-            "modules/menu/bluetooth/kobo_bluetooth", "modules/menu/bluetooth_switcher",
-            "modules/menu/bluetooth/kobo_agent",
-            "modules/menu/bluetooth/bluez", "common/hid_keys",
-            "modules/menu/bluetooth_adapters/kindle_hid", "common/restart", "ui/event",
+            "ui/uimanager", "libopenlipclua", "common/core/zen_logger", "modules/interface/bluetooth/adapters/common",
+            "modules/interface/bluetooth/adapters/kindle", "modules/interface/bluetooth/adapters/pocketbook",
+            "modules/interface/bluetooth/adapters/kobo",
+            "device", "liblipclua", "modules/interface/bluetooth/bluetooth",
+            "modules/interface/bluetooth/kobo_bluetooth", "modules/interface/bluetooth/switcher",
+            "modules/interface/bluetooth/kobo_agent",
+            "modules/interface/bluetooth/bluez", "common/device/hid_keys",
+            "modules/interface/bluetooth/adapters/kindle_hid", "common/core/restart", "ui/event",
             "ui/widget/confirmbox", "ui/widget/infomessage",
         }) do originals[name] = package.loaded[name] or false end
         commands, scheduled, unscheduled = {}, {}, {}
@@ -23,9 +23,9 @@ describe("Bluetooth device adapters", function()
             end,
             unschedule = function(_self, callback) unscheduled[#unscheduled + 1] = callback end,
         })
-        ZenSpec.unload("modules/menu/bluetooth_adapters/common")
-        ZenSpec.unload("modules/menu/bluetooth_adapters/kindle")
-        ZenSpec.unload("modules/menu/bluetooth_adapters/pocketbook")
+        ZenSpec.unload("modules/interface/bluetooth/adapters/common")
+        ZenSpec.unload("modules/interface/bluetooth/adapters/kindle")
+        ZenSpec.unload("modules/interface/bluetooth/adapters/pocketbook")
     end)
 
     after_each(function()
@@ -60,7 +60,7 @@ describe("Bluetooth device adapters", function()
             if command:find(" pair '", 1, true) then paired = true end
             return 0
         end)
-        local adapter = require("modules/menu/bluetooth_adapters/pocketbook").new()
+        local adapter = require("modules/interface/bluetooth/adapters/pocketbook").new()
         local devices = adapter.getDeviceList()
         assert.are.same({ "Page turner", false, true, false },
             { devices[1].name, devices[1].paired, devices[1].hid, devices[1].le })
@@ -92,7 +92,7 @@ describe("Bluetooth device adapters", function()
             if command:find(" pair '", 1, true) then paired = true end
             return 0
         end)
-        local adapter = require("modules/menu/bluetooth_adapters/pocketbook").new()
+        local adapter = require("modules/interface/bluetooth/adapters/pocketbook").new()
         local devices = adapter.getDeviceList()
         assert.are.same({ "Page turner", false, true, true },
             { devices[1].name, devices[1].paired, devices[1].hid, devices[1].le })
@@ -153,7 +153,7 @@ describe("Bluetooth device adapters", function()
                 close = function() assert.is_false(scanning) end,
             }
         end })
-        local adapter = require("modules/menu/bluetooth_adapters/kindle").new()
+        local adapter = require("modules/interface/bluetooth/adapters/kindle").new()
         assert.are.same({}, adapter.getDeviceList(true)) -- known only: no discoveries
         local devices = adapter.getDeviceList()
         assert.are.equal(1, #devices)
@@ -176,7 +176,7 @@ describe("Bluetooth device adapters", function()
         assert.are.equal("DiscoverA2DP:0", commands[4])
         scheduled[1].callback()
         assert.are.same({ false }, scan_results)
-        local next_adapter = require("modules/menu/bluetooth_adapters/kindle").new()
+        local next_adapter = require("modules/interface/bluetooth/adapters/kindle").new()
         next_adapter.scan(function(ok) scan_results[#scan_results + 1] = ok end)
         scheduled[2].callback()
         assert.are.same({ false, true }, scan_results)
@@ -187,8 +187,8 @@ describe("Bluetooth device adapters", function()
     it("disconnects Kindle devices before powering off after a scan", function()
         local scanning, connected, powered, disconnect_requested = false, true, true, false
         ZenSpec.replace("device", { isKindle = function() return true end })
-        ZenSpec.replace("modules/menu/bluetooth/kobo_bluetooth", {})
-        ZenSpec.replace("modules/menu/bluetooth_switcher", {})
+        ZenSpec.replace("modules/interface/bluetooth/kobo_bluetooth", {})
+        ZenSpec.replace("modules/interface/bluetooth/switcher", {})
         ZenSpec.replace("libopenlipclua", { open_no_name = function()
             return {
                 new_hasharray = function() return { destroy = function() end } end,
@@ -230,9 +230,9 @@ describe("Bluetooth device adapters", function()
                 close = function() end,
             }
         end })
-        ZenSpec.unload("modules/menu/bluetooth/bluetooth")
-        local Bluetooth = require("modules/menu/bluetooth/bluetooth")
-        local adapter = require("modules/menu/bluetooth_adapters/kindle").new()
+        ZenSpec.unload("modules/interface/bluetooth/bluetooth")
+        local Bluetooth = require("modules/interface/bluetooth/bluetooth")
+        local adapter = require("modules/interface/bluetooth/adapters/kindle").new()
         local found
         adapter.scan(function(ok)
             assert.is_true(ok)
@@ -268,7 +268,7 @@ describe("Bluetooth device adapters", function()
                 close = function() end,
             }
         end })
-        local devices, err = require("modules/menu/bluetooth_adapters/kindle").new().getDeviceList()
+        local devices, err = require("modules/interface/bluetooth/adapters/kindle").new().getDeviceList()
         assert.is_nil(err)
         assert.are.equal(1, #devices)
         assert.is_true(devices[1].paired)
@@ -290,7 +290,7 @@ describe("Bluetooth device adapters", function()
                 close = function() end,
             }
         end })
-        local devices, err = require("modules/menu/bluetooth_adapters/kindle").new().getDeviceList()
+        local devices, err = require("modules/interface/bluetooth/adapters/kindle").new().getDeviceList()
         assert.is_nil(err)
         assert.are.equal(1, #devices)
         assert.are.equal("Page turner", devices[1].name)
@@ -317,7 +317,7 @@ describe("Bluetooth device adapters", function()
                 close = function() end,
             }
         end })
-        local devices, err = require("modules/menu/bluetooth_adapters/kindle").new().getDeviceList()
+        local devices, err = require("modules/interface/bluetooth/adapters/kindle").new().getDeviceList()
         assert.is_nil(err)
         assert.are.equal(2, #devices)
         assert.are.equal("Failed pair", devices[1].name)
@@ -341,7 +341,7 @@ describe("Bluetooth device adapters", function()
                 if files[path] ~= nil then return files[path] or nil end
                 return real.attributes(path, ...)
             end }, { __index = real }))
-            ZenSpec.replace("modules/menu/bluetooth_adapters/kindle_hid", {
+            ZenSpec.replace("modules/interface/bluetooth/adapters/kindle_hid", {
                 radioNeedsAudio = function() return true end,
                 audioDiesOnHid = function() return true end,
                 isSupported = function() return false end,
@@ -368,13 +368,13 @@ describe("Bluetooth device adapters", function()
                 if command == STOP then files[mark] = "file" elseif command == START then files[mark] = false end
                 return 0
             end)
-            Kindle = require("modules/menu/bluetooth_adapters/kindle")
+            Kindle = require("modules/interface/bluetooth/adapters/kindle")
         end)
 
         local function on_older_btfd() -- the adapter reads the firmware once, as it loads
             files[old_btfd] = "file"
-            ZenSpec.unload("modules/menu/bluetooth_adapters/kindle")
-            Kindle = require("modules/menu/bluetooth_adapters/kindle")
+            ZenSpec.unload("modules/interface/bluetooth/adapters/kindle")
+            Kindle = require("modules/interface/bluetooth/adapters/kindle")
         end
 
         local function power(enabled)
@@ -417,15 +417,15 @@ describe("Bluetooth device adapters", function()
 
         it("runs again on 5.20, which outlives a HID link, where an older ZenOS stopped it", function()
             files[mark] = "file"
-            ZenSpec.unload("modules/menu/bluetooth_adapters/kindle")
-            Kindle = require("modules/menu/bluetooth_adapters/kindle")
+            ZenSpec.unload("modules/interface/bluetooth/adapters/kindle")
+            Kindle = require("modules/interface/bluetooth/adapters/kindle")
             assert.are.same({}, commands) -- 5.19 keeps it stopped
-            ZenSpec.replace("modules/menu/bluetooth_adapters/kindle_hid", {
+            ZenSpec.replace("modules/interface/bluetooth/adapters/kindle_hid", {
                 radioNeedsAudio = function() return true end,
                 audioDiesOnHid = function() return false end,
             })
-            ZenSpec.unload("modules/menu/bluetooth_adapters/kindle")
-            Kindle = require("modules/menu/bluetooth_adapters/kindle")
+            ZenSpec.unload("modules/interface/bluetooth/adapters/kindle")
+            Kindle = require("modules/interface/bluetooth/adapters/kindle")
             assert.are.same({ START }, commands) -- or btfd waits 10 s for it on every wake
             power(true)
             assert.are.same({ { START }, { "BTenable=1:6" }, 0.5 }, { commands, sets, verified.delays[1] })
@@ -442,7 +442,7 @@ describe("Bluetooth device adapters", function()
 
         it("is stopped through a Bluetooth restart when a HID device links while it runs", function()
             local requested = {}
-            ZenSpec.replace("modules/menu/bluetooth/bluetooth", {
+            ZenSpec.replace("modules/interface/bluetooth/bluetooth", {
                 isChanging = function() return false end,
                 setEnabled = function(enabled, complete)
                     requested[#requested + 1] = enabled
@@ -461,10 +461,10 @@ describe("Bluetooth device adapters", function()
     end)
 
     it("logs the Kindle daemons' last words when the radio goes off under a HID link", function()
-        ZenSpec.replace("modules/menu/bluetooth_adapters/kindle_hid", { radioNeedsAudio = function() return true end })
+        ZenSpec.replace("modules/interface/bluetooth/adapters/kindle_hid", { radioNeedsAudio = function() return true end })
         local Device = { screen_saver_mode = false }
         ZenSpec.replace("device", Device)
-        local Kindle = require("modules/menu/bluetooth_adapters/kindle")
+        local Kindle = require("modules/interface/bluetooth/adapters/kindle")
         local state, reads = 1, 0
         Kindle.readState = function() return state end
         local captured
@@ -504,7 +504,7 @@ describe("Bluetooth device adapters", function()
                 close = function() end,
             }
         end })
-        local adapter = require("modules/menu/bluetooth_adapters/kindle").new()
+        local adapter = require("modules/interface/bluetooth/adapters/kindle").new()
         adapter.hid_found = {{ address = address, hid = true, le = true }}
         local devices, err = adapter.getDeviceList()
         assert.is_nil(err)
@@ -516,7 +516,7 @@ describe("Bluetooth device adapters", function()
 
     it("captures HID devices with every Kindle scan where supported", function()
         local address = "AA:BB:CC:DD:EE:FF"
-        ZenSpec.replace("modules/menu/bluetooth_adapters/kindle_hid", {
+        ZenSpec.replace("modules/interface/bluetooth/adapters/kindle_hid", {
             isSupported = function() return true end,
             startCapture = function() commands[#commands + 1] = "capture:1" end,
             finishCapture = function()
@@ -541,7 +541,7 @@ describe("Bluetooth device adapters", function()
                 close = function() end,
             }
         end })
-        local adapter = require("modules/menu/bluetooth_adapters/kindle").new()
+        local adapter = require("modules/interface/bluetooth/adapters/kindle").new()
         local devices
         adapter.scan(function(ok) devices = ok and adapter.getDeviceList() end)
         assert.are.same({ "capture:1" }, commands) -- live before the inquiry starts
@@ -559,14 +559,14 @@ describe("Bluetooth device adapters", function()
 
     it("restarts the whole Kindle under the restart notice, without the sleep screen", function()
         local UIManager, action = package.loaded["ui/uimanager"], nil
-        ZenSpec.replace("common/restart", { request = function(opts) action = opts.action end })
+        ZenSpec.replace("common/core/restart", { request = function(opts) action = opts.action end })
         ZenSpec.replace("ui/event", { new = function(_self, name) return name end })
         ZenSpec.replace("device", { saveSettings = function() commands[#commands + 1] = "save" end })
         UIManager.broadcastEvent = function(_self, event) commands[#commands + 1] = event end
         UIManager.quit = function() commands[#commands + 1] = "quit" end
         UIManager.reboot_action = function() error("sleep screen shown") end
         execute_stub = stub(os, "execute", function(command) commands[#commands + 1] = command end)
-        require("modules/menu/bluetooth_adapters/kindle").new().reboot()
+        require("modules/interface/bluetooth/adapters/kindle").new().reboot()
         assert.are.same({}, commands) -- nothing until the notice has painted
         action()
         assert.is_true(UIManager._entered_poweroff_stage) -- no "Restoring Kindle GUI" screen
@@ -581,13 +581,13 @@ describe("Bluetooth device adapters", function()
         UIManager.tickAfterNext = function(_self, callback) callback() end
         ZenSpec.replace("ui/widget/confirmbox", { new = function(_self, spec) return spec end })
         ZenSpec.replace("ui/widget/infomessage", { new = function(_self, spec) return spec end })
-        ZenSpec.replace("modules/menu/bluetooth_adapters/kindle_hid", {
+        ZenSpec.replace("modules/interface/bluetooth/adapters/kindle_hid", {
             passthroughInstalled = function() return true end,
             isSupported = function() return supported end,
             removePassthrough = function() removed = removed + 1; return gone end,
             reboot = function() rebooted = rebooted + 1 end,
         })
-        local Kindle = require("modules/menu/bluetooth_adapters/kindle")
+        local Kindle = require("modules/interface/bluetooth/adapters/kindle")
         assert.is_true(Kindle.conflict() and Kindle.isAvailable())
         Kindle.resolveConflict(function() declined = declined + 1 end)
         -- No HID support of ours to stand in for it: it keeps Bluetooth, nothing to offer or open.
@@ -614,7 +614,7 @@ describe("Bluetooth device adapters", function()
 
     it("confirms a Kindle HID connect from its input node and fails unconfirmed", function()
         local address, linked, rescans = "AA:BB:CC:DD:EE:FF", false, 0
-        ZenSpec.replace("common/hid_keys", {
+        ZenSpec.replace("common/device/hid_keys", {
             rescan = function() rescans = rescans + 1 end,
             connected = function(candidate) return linked and candidate == address end,
         })
@@ -634,7 +634,7 @@ describe("Bluetooth device adapters", function()
                 close = function() end,
             }
         end })
-        local adapter = require("modules/menu/bluetooth_adapters/kindle").new()
+        local adapter = require("modules/interface/bluetooth/adapters/kindle").new()
         local results = {}
         local function done(ok) results[#results + 1] = ok end
         adapter.connect({ address = address, hid = true }, done)
@@ -652,7 +652,7 @@ describe("Bluetooth device adapters", function()
 
     it("reports unsupported Kindle hash properties", function()
         ZenSpec.replace("libopenlipclua", {})
-        local adapter = require("modules/menu/bluetooth_adapters/kindle").new()
+        local adapter = require("modules/interface/bluetooth/adapters/kindle").new()
         local devices, err = adapter.getDeviceList()
         assert.is_nil(devices)
         assert.is_truthy(err:find("not supported", 1, true))
@@ -660,7 +660,7 @@ describe("Bluetooth device adapters", function()
 
     it("rejects unknown Kindle device schemas instead of showing an empty list", function()
         local warnings = {}
-        ZenSpec.replace("common/zen_logger", { new = function()
+        ZenSpec.replace("common/core/zen_logger", { new = function()
             return { info = function() end, warn = function(...)
                 local parts = {}
                 for _i, part in ipairs({ ... }) do parts[#parts + 1] = tostring(part) end
@@ -681,7 +681,7 @@ describe("Bluetooth device adapters", function()
                 close = function() end,
             }
         end })
-        local devices, err = require("modules/menu/bluetooth_adapters/kindle").new().getDeviceList()
+        local devices, err = require("modules/interface/bluetooth/adapters/kindle").new().getDeviceList()
         assert.is_nil(devices)
         assert.is_truthy(err:find("not supported", 1, true))
         assert.is_truthy(warnings[1]:find("ListDiscovered reply shape", 1, true))
@@ -690,7 +690,7 @@ describe("Bluetooth device adapters", function()
 
     it("trusts a Kobo device before pairing it, as the MTK service demands", function()
         local actions = {}
-        ZenSpec.replace("modules/menu/bluetooth/kobo_bluetooth", {
+        ZenSpec.replace("modules/interface/bluetooth/kobo_bluetooth", {
             finishScan = function() end,
             pairsOnConnect = function() return false end,
             deviceAction = function(action)
@@ -702,9 +702,9 @@ describe("Bluetooth device adapters", function()
                 return {{ address = "11:22:33:44:55:66", paired = actions[#actions] == "pair" }}
             end,
         })
-        ZenSpec.unload("modules/menu/bluetooth_adapters/kobo")
+        ZenSpec.unload("modules/interface/bluetooth/adapters/kobo")
         local result
-        require("modules/menu/bluetooth_adapters/kobo").new().pair(
+        require("modules/interface/bluetooth/adapters/kobo").new().pair(
             { address = "11:22:33:44:55:66" }, function(ok) result = ok end)
         assert.are.same({ "trust", "pair" }, actions)
         assert.is_true(result)
@@ -712,12 +712,12 @@ describe("Bluetooth device adapters", function()
 
     it("pairs an MTK device as it connects, in the background, relaying the passkey it asks for", function()
         local log, outcome, linked = {}, nil, false
-        ZenSpec.replace("modules/menu/bluetooth/kobo_agent", {
+        ZenSpec.replace("modules/interface/bluetooth/kobo_agent", {
             start = function() log[#log + 1] = "agent" end,
             poll = function(on_code) if on_code then on_code("123456") end end,
             stop = function() log[#log + 1] = "agent off" end,
         })
-        ZenSpec.replace("modules/menu/bluetooth/kobo_bluetooth", {
+        ZenSpec.replace("modules/interface/bluetooth/kobo_bluetooth", {
             finishScan = function() log[#log + 1] = "scan off" end,
             stopScan = function() end,
             pairsOnConnect = function() return true end,
@@ -729,8 +729,8 @@ describe("Bluetooth device adapters", function()
             end,
             getDeviceList = function() return {{ address = "11:22:33:44:55:66", connected = linked }} end,
         })
-        ZenSpec.unload("modules/menu/bluetooth_adapters/kobo")
-        local adapter = require("modules/menu/bluetooth_adapters/kobo").new()
+        ZenSpec.unload("modules/interface/bluetooth/adapters/kobo")
+        local adapter = require("modules/interface/bluetooth/adapters/kobo").new()
         local device, results, codes = { address = "11:22:33:44:55:66", path = "/dev" }, {}, {}
         local function record(ok, err) results[#results + 1] = { ok, err } end
         adapter.onPasskey = function(code) codes[#codes + 1] = code end
@@ -756,7 +756,7 @@ describe("Bluetooth device adapters", function()
     end)
 
     it("bounds state verification and cancels pending callbacks", function()
-        local Common = require("modules/menu/bluetooth_adapters/common")
+        local Common = require("modules/interface/bluetooth/adapters/common")
         local adapter = { getDeviceList = function()
             return {{ address = "11:22:33:44:55:66", connected = false }}
         end }

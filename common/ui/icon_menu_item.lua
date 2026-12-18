@@ -22,7 +22,7 @@ local VerticalGroup = require("ui/widget/verticalgroup")
 local ZenToggle = require("common/ui/zen_toggle")
 
 local Screen = Device.screen
-local find_upvalue = require("common/utils").findUpvalueTable
+local find_upvalue = require("common/core/utils").findUpvalueTable
 
 local M = {}
 

@@ -1,13 +1,13 @@
 local _ = require("gettext")
 local NetworkMgr = require("ui/network/manager")
-local Bluetooth = require("modules/menu/bluetooth/bluetooth")
-local ColorStyle = require("common/color_style")
+local Bluetooth = require("modules/interface/bluetooth/bluetooth")
+local ColorStyle = require("common/device/color_style")
 local Device = require("device")
 local Event = require("ui/event")
 local UIManager = require("ui/uimanager")
 local advanced_section = require("modules/settings/sections/advanced_settings")
 local updates_section = require("modules/settings/sections/updates_settings")
-local icons = require("common/inline_icon_map")
+local icons = require("common/ui/icons/inline_icon_map")
 local IconItem = require("common/ui/icon_menu_item")
 
 local M = {}
@@ -25,13 +25,13 @@ function M.build(ctx, extras_items)
                     touch_menu:updateItems()
                     if touch_menu._zen_status_refresh then touch_menu:_zen_status_refresh() end
                 end
-                require("modules/menu/network_switcher").toggleWifi({
+                require("modules/interface/network/switcher").toggleWifi({
                     updateItems = refresh,
                 }, refresh, true, plugin)
             end,
             _zen_settings_submenu = true,
             callback = function()
-                require("modules/menu/network_switcher").open(nil, true, plugin)
+                require("modules/interface/network/switcher").open(nil, true, plugin)
             end,
             keep_menu_open = true,
         }, icons.wifi_on),
@@ -59,17 +59,17 @@ function M.build(ctx, extras_items)
             end,
             _zen_settings_submenu = true,
             callback = function()
-                require("modules/menu/bluetooth_switcher").open(nil, true, plugin)
+                require("modules/interface/bluetooth/switcher").open(nil, true, plugin)
             end,
             keep_menu_open = true,
         }, icons.bluetooth_on))
-    elseif Device.isAndroid and Device:isAndroid() and require("common/hid_keys").supported() then
+    elseif Device.isAndroid and Device:isAndroid() and require("common/device/hid_keys").supported() then
         -- Android pairs remotes itself and tells no device apart: one list of mappings for them all.
         table.insert(items, IconItem.decorate({
             text = _("Map buttons"),
             _zen_settings_submenu = true,
             callback = function()
-                require("modules/menu/bluetooth_keys").show({
+                require("modules/interface/bluetooth/keys").show({
                     address = "android", name = _("Map buttons"), prompt = _("Press a button…"),
                 }, plugin)
             end,

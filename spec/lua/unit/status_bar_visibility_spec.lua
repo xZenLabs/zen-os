@@ -66,7 +66,7 @@ describe("file manager status bar visibility", function()
             isConnected = function(self) return self.connected end,
         }
         replace("ui/network/manager", NetworkMgr)
-        replace("common/wifi_state", ZenSpec.uncachedWifiState())
+        replace("common/device/wifi_state", ZenSpec.uncachedWifiState())
         replace("common/ui/battery_icon", { stateKey = function() return "B" end })
         replace("ui/widget/overlapgroup", {})
         replace("ui/widget/container/rightcontainer", {})
@@ -90,33 +90,33 @@ describe("file manager status bar visibility", function()
         replace("ui/widget/linewidget", {})
         replace("ui/size", {})
         replace("ui/widget/verticalgroup", {})
-        replace("common/clock_timer", {})
-        replace("modules/filebrowser/patches/library_font", {
+        replace("common/core/clock_timer", {})
+        replace("common/ui/fonts/library_font", {
             getFace = function(size) return { size = size } end,
         })
-        replace("common/date_format", {
+        replace("common/core/date_format", {
             format = function() return "August 8th" end,
         })
-        replace("common/utils", { deepcopy = function(value) return value end })
-        replace("common/paths", {})
-        replace("common/shared_state", {
+        replace("common/core/utils", { deepcopy = function(value) return value end })
+        replace("common/core/paths", {})
+        replace("common/core/shared_state", {
             register = function() end,
             registerLoader = function() end,
         })
-        replace("common/status_bar_registry", {})
+        replace("common/ui/status_bar_registry", {})
         replace("common/ui/background", {})
-        replace("modules/menu/bluetooth/bluetooth", {
+        replace("modules/interface/bluetooth/bluetooth", {
             getState = function() end,
             getCachedState = function() end,
         })
-        replace("common/inline_icon_map", {})
+        replace("common/ui/icons/inline_icon_map", {})
         replace("ui/rendertext", {})
         replace("gettext", setmetatable({
             pgettext = function(_, text) return text end,
         }, {
             __call = function(_, text) return text end,
         }))
-        replace("common/zen_logger", {
+        replace("common/core/zen_logger", {
             new = function()
                 return { dbg = function() end, info = function() end, warn = function() end }
             end,
@@ -127,10 +127,10 @@ describe("file manager status bar visibility", function()
             value = package.loaded["common/ui/color_text_widget"],
         }
         ZenSpec.unload("common/ui/color_text_widget")
-        original_modules["modules/filebrowser/patches/status_bar"] = {
-            value = package.loaded["modules/filebrowser/patches/status_bar"],
+        original_modules["modules/library/status_bar"] = {
+            value = package.loaded["modules/library/status_bar"],
         }
-        ZenSpec.unload("modules/filebrowser/patches/status_bar")
+        ZenSpec.unload("modules/library/status_bar")
         _G.__ZEN_UI_PLUGIN = {
             config = {
                 features = { status_bar = true },
@@ -149,9 +149,9 @@ describe("file manager status bar visibility", function()
 
     it("renders the configured date item", function()
         local status_api
-        local SharedState = require("common/shared_state")
+        local SharedState = require("common/core/shared_state")
         SharedState.register = function(_plugin, api) status_api = api end
-        ZenSpec.applyFeature("modules/filebrowser/patches/status_bar")
+        ZenSpec.applyFeature("modules/library/status_bar")
 
         local build_group = get_upvalue(status_api.buildStatusRow, "_buildGroup")
         local group = build_group({ "date" }, { size = 14 }, false)
@@ -163,14 +163,14 @@ describe("file manager status bar visibility", function()
 
     it("keeps nested back buttons bound to their own views", function()
         local status_api
-        require("common/shared_state").register = function(_plugin, api) status_api = api end
+        require("common/core/shared_state").register = function(_plugin, api) status_api = api end
         local Button = {
             _doFeedbackHighlight = function() end,
             _undoFeedbackHighlight = function() end,
             new = function(self, values) return setmetatable(values, { __index = self }) end,
         }
         replace("ui/widget/button", Button)
-        ZenSpec.applyFeature("modules/filebrowser/patches/status_bar")
+        ZenSpec.applyFeature("modules/library/status_bar")
 
         local make_back = assert(get_upvalue(status_api.createStatusRowCustomBack,
             "makeBackButton"))
@@ -188,11 +188,11 @@ describe("file manager status bar visibility", function()
 
     it("routes all back hitboxes through the button's tap feedback", function()
         local status_api
-        require("common/shared_state").register = function(_plugin, api) status_api = api end
+        require("common/core/shared_state").register = function(_plugin, api) status_api = api end
         _G.__ZEN_UI_PLUGIN.config.status_bar = {
             left_order = {}, center_order = {}, right_order = {}, show_bottom_border = false,
         }
-        replace("common/paths", {
+        replace("common/core/paths", {
             getHomeDir = function() return "/library" end,
             normPath = function(path) return path end,
             isHomeLocked = function() return false end,
@@ -220,7 +220,7 @@ describe("file manager status bar visibility", function()
             end,
         })
         UIManager.scheduleIn = function(_self, _delay, callback) callback() end
-        ZenSpec.applyFeature("modules/filebrowser/patches/status_bar")
+        ZenSpec.applyFeature("modules/library/status_bar")
         assert.is_true(replace_upvalue(status_api.createStatusRow, "_buildGroup", function() end))
         assert.is_true(replace_upvalue(status_api.createStatusRowCustomBack, "_buildGroup", function() end))
         local function navigate() navigations = navigations + 1 end
@@ -240,7 +240,7 @@ describe("file manager status bar visibility", function()
 
     it("tracks the painted origin of embedded status rows", function()
         local status_api, painted
-        require("common/shared_state").register = function(_plugin, api) status_api = api end
+        require("common/core/shared_state").register = function(_plugin, api) status_api = api end
         local Container = {
             new = function(_self, values) return values or {} end,
         }
@@ -253,7 +253,7 @@ describe("file manager status bar visibility", function()
                 return values
             end,
         })
-        ZenSpec.applyFeature("modules/filebrowser/patches/status_bar")
+        ZenSpec.applyFeature("modules/library/status_bar")
         assert.is_true(replace_upvalue(status_api.buildStatusRow, "_buildGroup",
             function() return nil, {}, {} end))
 
@@ -265,7 +265,7 @@ describe("file manager status bar visibility", function()
 
     it("tracks the painted origin of bordered embedded status rows", function()
         local status_api, painted
-        require("common/shared_state").register = function(_plugin, api) status_api = api end
+        require("common/core/shared_state").register = function(_plugin, api) status_api = api end
         local Container = {
             new = function(_self, values) return values or {} end,
         }
@@ -282,7 +282,7 @@ describe("file manager status bar visibility", function()
                 return values
             end,
         })
-        ZenSpec.applyFeature("modules/filebrowser/patches/status_bar")
+        ZenSpec.applyFeature("modules/library/status_bar")
         assert.is_true(replace_upvalue(status_api.buildStatusRow, "_buildGroup",
             function() return nil, {}, {} end))
 
@@ -295,8 +295,8 @@ describe("file manager status bar visibility", function()
     it("limits embedded refreshes to changed and shifted status items", function()
         local status_api
         require("ui/geometry").new = function(_self, values) return values end
-        require("common/shared_state").register = function(_plugin, api) status_api = api end
-        ZenSpec.applyFeature("modules/filebrowser/patches/status_bar")
+        require("common/core/shared_state").register = function(_plugin, api) status_api = api end
+        ZenSpec.applyFeature("modules/library/status_bar")
 
         local previous = {
             _zen_status_item_values = { date = "same", wifi = "same", battery = "99" },
@@ -339,8 +339,8 @@ describe("file manager status bar visibility", function()
         UIManager.setDirty = function(_self, _kind, _refresh, region)
             dirty[#dirty + 1] = region
         end
-        require("common/shared_state").register = function(_plugin, api) status_api = api end
-        ZenSpec.applyFeature("modules/filebrowser/patches/status_bar")
+        require("common/core/shared_state").register = function(_plugin, api) status_api = api end
+        ZenSpec.applyFeature("modules/library/status_bar")
 
         local region = { x = 35, y = 20, w = 10, h = 14 }
         status_api.repaintTitleBar({ dimen = { x = 0, y = 0, w = 600, h = 70 } }, { region })
@@ -366,8 +366,8 @@ describe("file manager status bar visibility", function()
         framebuffer:fill(Blitbuffer.ColorRGB32(247, 248, 249, 255))
         local expected = framebuffer:copy()
         require("ui/geometry").new = function(_self, values) return values end
-        require("common/shared_state").register = function(_plugin, api) status_api = api end
-        require("common/clock_timer").bind = function(_menu, callback) tick = callback end
+        require("common/core/shared_state").register = function(_plugin, api) status_api = api end
+        require("common/core/clock_timer").bind = function(_menu, callback) tick = callback end
         require("device").screen.bb = framebuffer
         UIManager.widgetRepaint = function() error("must not repaint the whole row") end
         UIManager.setDirty = function(_self, owner, mode, region)
@@ -375,7 +375,7 @@ describe("file manager status bar visibility", function()
             assert.are.equal("ui", mode)
             dirty[#dirty + 1] = region
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/status_bar")
+        ZenSpec.applyFeature("modules/library/status_bar")
 
         local function row(time, width)
             return {
@@ -448,7 +448,7 @@ describe("file manager status bar visibility", function()
             left_order = {}, center_order = {}, right_order = {},
         }
 
-        ZenSpec.applyFeature("modules/filebrowser/patches/status_bar")
+        ZenSpec.applyFeature("modules/library/status_bar")
 
         assert.is_true(_G.__ZEN_UI_PLUGIN.config.features.status_bar)
         assert.are.same({}, _G.__ZEN_UI_PLUGIN.config.status_bar.left_order)
@@ -460,8 +460,8 @@ describe("file manager status bar visibility", function()
 
     it("unsubscribes its minute callback when FileManager closes", function()
         local unsubscribed
-        require("common/clock_timer").unsubscribe = function(key) unsubscribed = key end
-        ZenSpec.applyFeature("modules/filebrowser/patches/status_bar")
+        require("common/core/clock_timer").unsubscribe = function(key) unsubscribed = key end
+        ZenSpec.applyFeature("modules/library/status_bar")
 
         FileManager:onCloseWidget()
 
@@ -470,19 +470,19 @@ describe("file manager status bar visibility", function()
 
     it("defaults Bluetooth before Wi-Fi and hides it when off or unsupported", function()
         local status_api
-        require("common/shared_state").register = function(_plugin, api) status_api = api end
+        require("common/core/shared_state").register = function(_plugin, api) status_api = api end
         local cached_state
         local state_reads = 0
-        local Bluetooth = require("modules/menu/bluetooth/bluetooth")
+        local Bluetooth = require("modules/interface/bluetooth/bluetooth")
         Bluetooth.getState = function()
             state_reads = state_reads + 1
             cached_state = true
             return cached_state
         end
         Bluetooth.getCachedState = function() return cached_state end
-        require("common/inline_icon_map").bluetooth_on = "bluetooth-on"
+        require("common/ui/icons/inline_icon_map").bluetooth_on = "bluetooth-on"
         _G.__ZEN_UI_PLUGIN.config.status_bar = { left_order = { "time" }, center_order = {} }
-        ZenSpec.applyFeature("modules/filebrowser/patches/status_bar")
+        ZenSpec.applyFeature("modules/library/status_bar")
         assert.are.same({ "bluetooth", "wifi", "battery" }, _G.__ZEN_UI_PLUGIN.config.status_bar.right_order)
 
         local build_group = get_upvalue(status_api.buildStatusRow, "_buildGroup")
@@ -498,10 +498,10 @@ describe("file manager status bar visibility", function()
 
     it("only hides Wi-Fi when it is fully off", function()
         local status_api
-        local SharedState = require("common/shared_state")
+        local SharedState = require("common/core/shared_state")
         SharedState.register = function(_plugin, api) status_api = api end
         _G.__ZEN_UI_PLUGIN.config.status_bar.wifi_hide_when_off = true
-        ZenSpec.applyFeature("modules/filebrowser/patches/status_bar")
+        ZenSpec.applyFeature("modules/library/status_bar")
 
         local build_group = get_upvalue(status_api.buildStatusRow, "_buildGroup")
 
@@ -529,14 +529,14 @@ describe("file manager status bar visibility", function()
 
     it("keeps Wi-Fi gray while changing or disconnected with the radio on", function()
         local status_api
-        require("common/shared_state").register = function(_plugin, api) status_api = api end
-        local Bluetooth = require("modules/menu/bluetooth/bluetooth")
+        require("common/core/shared_state").register = function(_plugin, api) status_api = api end
+        local Bluetooth = require("modules/interface/bluetooth/bluetooth")
         local changing = true
         Bluetooth.isChanging = function() return changing end
         NetworkMgr.isWifiChanging = function() return changing end
-        require("common/inline_icon_map").bluetooth_on = "bluetooth-on"
+        require("common/ui/icons/inline_icon_map").bluetooth_on = "bluetooth-on"
         _G.__ZEN_UI_PLUGIN.config.status_bar.wifi_hide_when_off = true
-        ZenSpec.applyFeature("modules/filebrowser/patches/status_bar")
+        ZenSpec.applyFeature("modules/library/status_bar")
         local build_group = get_upvalue(status_api.buildStatusRow, "_buildGroup")
 
         for _i, wifi_on in ipairs({ false, true }) do
@@ -557,10 +557,10 @@ describe("file manager status bar visibility", function()
 
     it("refreshes the settings Wi-Fi icon after reconnecting while a toast is visible", function()
         local status_api
-        require("common/shared_state").register = function(_plugin, api) status_api = api end
+        require("common/core/shared_state").register = function(_plugin, api) status_api = api end
         local changing = true
         NetworkMgr.isWifiChanging = function() return changing end
-        ZenSpec.applyFeature("modules/filebrowser/patches/status_bar")
+        ZenSpec.applyFeature("modules/library/status_bar")
         local build_group = get_upvalue(status_api.buildStatusRow, "_buildGroup")
         local icon
         local refreshes = 0
@@ -584,7 +584,7 @@ describe("file manager status bar visibility", function()
     end)
 
     it("does not repaint behind a Home page that hides its status bar", function()
-        ZenSpec.applyFeature("modules/filebrowser/patches/status_bar")
+        ZenSpec.applyFeature("modules/library/status_bar")
         UIManager._window_stack = {
             { widget = { _zen_home_show_status_bar = false } },
             { widget = { toast = true, invisible = true } },
@@ -599,7 +599,7 @@ describe("file manager status bar visibility", function()
     end)
 
     it("builds hidden status rows without repainting them over the top widget", function()
-        ZenSpec.applyFeature("modules/filebrowser/patches/status_bar")
+        ZenSpec.applyFeature("modules/library/status_bar")
 
         local repaint_count = 0
         local next_row = { getSize = function() return { h = 1 } end }
@@ -638,7 +638,7 @@ describe("file manager status bar visibility", function()
 
     it("skips unchanged minute paints and repaints only changed title-row items", function()
         require("ui/geometry").new = function(_self, values) return values end
-        ZenSpec.applyFeature("modules/filebrowser/patches/status_bar")
+        ZenSpec.applyFeature("modules/library/status_bar")
 
         local function item(height)
             return { getSize = function() return { w = 600, h = height } end }
@@ -689,8 +689,8 @@ describe("file manager status bar visibility", function()
         FileManager.setupLayout = function() end
         FileManager.updateTitleBarPath = function(self, path) self.updated_path = path end
         UIManager.nextTick = function(_self, callback) next_tick = callback end
-        require("common/clock_timer").subscribe = function() end
-        ZenSpec.applyFeature("modules/filebrowser/patches/status_bar")
+        require("common/core/clock_timer").subscribe = function() end
+        ZenSpec.applyFeature("modules/library/status_bar")
 
         local next_row = { getSize = function() return { h = 1 } end }
         assert.is_true(replace_upvalue(FileManager._updateStatusBar,
@@ -727,10 +727,10 @@ describe("file manager status bar visibility", function()
 
     it("updates minute subscriptions when the visible title items change", function()
         local subscribed, unsubscribed = 0, 0
-        local timer = require("common/clock_timer")
+        local timer = require("common/core/clock_timer")
         timer.subscribe = function() subscribed = subscribed + 1 end
         timer.unsubscribe = function() unsubscribed = unsubscribed + 1 end
-        ZenSpec.applyFeature("modules/filebrowser/patches/status_bar")
+        ZenSpec.applyFeature("modules/library/status_bar")
 
         local function item()
             return { getSize = function() return { w = 600, h = 1 } end }
@@ -770,12 +770,12 @@ describe("file manager status bar visibility", function()
     it("routes the real-folder chevron through onFolderUp", function()
         local status_api
         local back_callback
-        ZenSpec.replace("common/paths", {
+        ZenSpec.replace("common/core/paths", {
             getHomeDir = function() return "/library" end,
             normPath = function(path) return path end,
             isHomeLocked = function() return true end,
         })
-        ZenSpec.replace("common/shared_state", {
+        ZenSpec.replace("common/core/shared_state", {
             register = function(_plugin, api) status_api = api end,
             registerLoader = function() end,
         })
@@ -787,7 +787,7 @@ describe("file manager status bar visibility", function()
         })
         UIManager.scheduleIn = function(_, _, callback) callback() end
 
-        ZenSpec.applyFeature("modules/filebrowser/patches/status_bar")
+        ZenSpec.applyFeature("modules/library/status_bar")
 
         local folder_up_calls = 0
         local direct_change_calls = 0
@@ -811,12 +811,12 @@ describe("file manager status bar visibility", function()
         local status_api
         local back_callback
         _G.__ZEN_UI_PLUGIN.config.features.browser_hide_underline = true
-        ZenSpec.replace("common/paths", {
+        ZenSpec.replace("common/core/paths", {
             getHomeDir = function() return "/library" end,
             normPath = function(path) return path end,
             isHomeLocked = function() return true end,
         })
-        ZenSpec.replace("common/shared_state", {
+        ZenSpec.replace("common/core/shared_state", {
             register = function(_plugin, api) status_api = api end,
             registerLoader = function() end,
         })
@@ -828,7 +828,7 @@ describe("file manager status bar visibility", function()
         })
         UIManager.scheduleIn = function(_, _, callback) callback() end
 
-        ZenSpec.applyFeature("modules/filebrowser/patches/status_bar")
+        ZenSpec.applyFeature("modules/library/status_bar")
 
         local unfocus_calls = 0
         local focused_item = {
@@ -864,12 +864,12 @@ describe("file manager status bar visibility", function()
         _G.__ZEN_UI_PLUGIN.config.status_bar = {
             left_order = {}, center_order = {}, right_order = {},
         }
-        ZenSpec.replace("common/paths", {
+        ZenSpec.replace("common/core/paths", {
             getHomeDir = function() return "/library" end,
             normPath = function(path) return path end,
             isHomeLocked = function() return false end,
         })
-        ZenSpec.replace("common/shared_state", {
+        ZenSpec.replace("common/core/shared_state", {
             register = function(_plugin, api) status_api = api end,
             registerLoader = function() end,
         })
@@ -880,7 +880,7 @@ describe("file manager status bar visibility", function()
             end,
         })
 
-        ZenSpec.applyFeature("modules/filebrowser/patches/status_bar")
+        ZenSpec.applyFeature("modules/library/status_bar")
         assert.is_true(replace_upvalue(status_api.createStatusRow,
             "_buildGroup", function() error("row build stopped") end))
 
@@ -898,7 +898,7 @@ describe("file manager status bar visibility", function()
         require("device").getPowerDevice = function()
             return { getCapacity = function() return 73 end }
         end
-        ZenSpec.applyFeature("modules/filebrowser/patches/status_bar")
+        ZenSpec.applyFeature("modules/library/status_bar")
         local build_group = get_upvalue(get_upvalue(FileManager._updateStatusBar,
             "createStatusRow"), "_buildGroup")
         local item_fetchers = get_upvalue(build_group, "item_fetchers")
@@ -919,12 +919,12 @@ describe("file manager status bar visibility", function()
         _G.__ZEN_UI_PLUGIN.config.status_bar = {
             left_order = {}, center_order = {}, right_order = {},
         }
-        ZenSpec.replace("common/paths", {
+        ZenSpec.replace("common/core/paths", {
             getHomeDir = function() return "/library" end,
             normPath = function(path) return path end,
             isHomeLocked = function() return false end,
         })
-        ZenSpec.replace("common/shared_state", {
+        ZenSpec.replace("common/core/shared_state", {
             register = function(_plugin, api) status_api = api end,
             registerLoader = function() end,
         })
@@ -935,7 +935,7 @@ describe("file manager status bar visibility", function()
             end,
         })
 
-        ZenSpec.applyFeature("modules/filebrowser/patches/status_bar")
+        ZenSpec.applyFeature("modules/library/status_bar")
         assert.is_true(replace_upvalue(status_api.createStatusRow,
             "_buildGroup", function() error("row build stopped") end))
 

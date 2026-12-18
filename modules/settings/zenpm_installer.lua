@@ -3,8 +3,8 @@
 local _ = require("gettext")
 local Archiver = require("ffi/archiver")
 local json = require("json")
-local logger = require("common/zen_logger").new("zenpm_installer")
-local PLUGIN_ROOT = require("common/plugin_root")
+local logger = require("common/core/zen_logger").new("zenpm_installer")
+local PLUGIN_ROOT = require("common/core/plugin_root")
 
 local M = {}
 
@@ -291,7 +291,7 @@ local function install_asset(asset, plugins_dir, zip_path)
 end
 
 local function restart_koreader()
-    require("common/restart").request()
+    require("common/core/restart").request()
 end
 
 local function show_install_prompt(plugin)
@@ -407,7 +407,7 @@ function M.build_item(plugin)
         return {
             text = _("Open ZenPM"),
             callback = function()
-                require("common/settings_transition").close()
+                require("common/ui/settings_transition").close()
                 local UIManager = require("ui/uimanager")
                 UIManager:nextTick(function()
                     UIManager:broadcastEvent(require("ui/event"):new("OpenZenPM"))

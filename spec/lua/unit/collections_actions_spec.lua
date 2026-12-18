@@ -13,13 +13,13 @@ describe("ZenOS collection actions", function()
     local saved_modules
     local replaced_modules = {
         "gettext",
-        "common/zen_logger",
-        "common/inline_icon_map",
-        "common/cover_utils",
-        "modules/filebrowser/patches/library_font",
+        "common/core/zen_logger",
+        "common/ui/icons/inline_icon_map",
+        "common/books/cover_utils",
+        "common/ui/fonts/library_font",
         "common/ui/background",
-        "common/shared_state",
-        "common/tbr_index",
+        "common/core/shared_state",
+        "common/books/tbr_index",
         "readcollection",
         "apps/filemanager/filemanagercollection",
         "apps/filemanager/filemanager",
@@ -56,30 +56,30 @@ describe("ZenOS collection actions", function()
         collection_manager = setmetatable({}, { __index = FileManagerCollection })
 
         ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function()
                 return { dbg = function() end }
             end,
         })
-        ZenSpec.replace("common/inline_icon_map", {
+        ZenSpec.replace("common/ui/icons/inline_icon_map", {
             rename = "rename",
             delete = "delete",
             filename = "filename",
             arrow_right = ">",
         })
-        ZenSpec.replace("common/cover_utils", {})
-        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+        ZenSpec.replace("common/books/cover_utils", {})
+        ZenSpec.replace("common/ui/fonts/library_font", {
             scaleValue = function(value) return value end,
             getFontName = function() return "sans" end,
         })
         ZenSpec.replace("common/ui/background", { applyToMenu = function() end })
-        ZenSpec.replace("common/shared_state", {
+        ZenSpec.replace("common/core/shared_state", {
             get = function() end,
             register = function(_plugin, entries)
                 shared_collections = entries.collections
             end,
         })
-        ZenSpec.replace("common/tbr_index", {
+        ZenSpec.replace("common/books/tbr_index", {
             collectionName = function() return tbr_collection_name end,
         })
         local reading_entries = {}
@@ -133,8 +133,8 @@ describe("ZenOS collection actions", function()
         ZenSpec.replace("device", { isTouchDevice = function() return false end })
 
         _G.__ZEN_UI_PLUGIN = { config = { features = { collections = true } } }
-        ZenSpec.unload("modules/filebrowser/patches/collections")
-        ZenSpec.applyFeature("modules/filebrowser/patches/collections")
+        ZenSpec.unload("modules/library/collections")
+        ZenSpec.applyFeature("modules/library/collections")
         collection_manager:onShowCollList()
     end
 
@@ -148,7 +148,7 @@ describe("ZenOS collection actions", function()
 
     after_each(function()
         _G.__ZEN_UI_PLUGIN = nil
-        ZenSpec.unload("modules/filebrowser/patches/collections")
+        ZenSpec.unload("modules/library/collections")
         for _i, name in ipairs(replaced_modules) do
             package.loaded[name] = saved_modules[name] or nil
         end

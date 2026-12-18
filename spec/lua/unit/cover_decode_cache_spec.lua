@@ -15,8 +15,8 @@ describe("decoded cover cache", function()
     end
 
     before_each(function()
-        ZenSpec.unload("common/cover_decode_cache")
-        Cache = require("common/cover_decode_cache")
+        ZenSpec.unload("common/data/cover_decode_cache")
+        Cache = require("common/data/cover_decode_cache")
         Cache:clear()
         Cache:setByteBudget(10)
     end)

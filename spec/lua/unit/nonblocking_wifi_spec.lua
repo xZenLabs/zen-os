@@ -9,10 +9,10 @@ describe("background Wi-Fi toggles", function()
         "device", "ui/uimanager", "ui/network/manager", "ui/widget/networksetting",
         "ui/widget/infomessage", "ui/widget/confirmbox", "ui/widget/multiconfirmbox",
         "ui/event", "ui/bidi", "datastorage", "luasettings", "util", "logger", "gettext",
-        "ffi", "ffi/util", "common/zen_logger", "modules/global/patches/nonblocking_wifi",
+        "ffi", "ffi/util", "common/core/zen_logger", "modules/system/wifi/nonblocking_wifi",
         "lj-wpaclient/wpaclient", "ui/network/wpa_supplicant", "ffi/crypto", "ffi/sha2",
-        "modules/menu/network_adapters/kobo", "modules/settings/zen_settings_utils",
-        "modules/menu/network_switcher", "ffi/inkview", "modules/global/patches/connection_alerts",
+        "modules/interface/network/adapters/kobo", "modules/settings/utils",
+        "modules/interface/network/switcher", "ffi/inkview", "modules/system/wifi/connection_alerts",
     }
 
     local function snapshot(value)
@@ -169,7 +169,7 @@ describe("background Wi-Fi toggles", function()
         ZenSpec.replace("luasettings", {})
         ZenSpec.replace("util", { fixUtf8 = function(value) return value end })
         ZenSpec.replace("logger", logger)
-        ZenSpec.replace("common/zen_logger", { new = function() return logger end })
+        ZenSpec.replace("common/core/zen_logger", { new = function() return logger end })
         ZenSpec.replace("gettext", function(value) return value end)
         ZenSpec.unload("ui/network/manager")
         NetworkMgr = require("ui/network/manager")
@@ -193,9 +193,9 @@ describe("background Wi-Fi toggles", function()
             },
         })
         alerts_hidden = false
-        ZenSpec.replace("modules/global/patches/connection_alerts", { hidden = function() return alerts_hidden end })
-        ZenSpec.unload("modules/global/patches/nonblocking_wifi")
-        ZenSpec.applyFeature("modules/global/patches/nonblocking_wifi")
+        ZenSpec.replace("modules/system/wifi/connection_alerts", { hidden = function() return alerts_hidden end })
+        ZenSpec.unload("modules/system/wifi/nonblocking_wifi")
+        ZenSpec.applyFeature("modules/system/wifi/nonblocking_wifi")
     end)
 
     after_each(function()
@@ -218,7 +218,7 @@ describe("background Wi-Fi toggles", function()
             ZenSpec.unload("ui/network/manager")
             NetworkMgr = require("ui/network/manager")
             NetworkMgr.getAllSavedNetworks = function() return ZenSpec.memorySettings() end
-            ZenSpec.applyFeature("modules/global/patches/nonblocking_wifi")
+            ZenSpec.applyFeature("modules/system/wifi/nonblocking_wifi")
         end)
 
         for _i, method in ipairs({ "toggleWifiOn", "restoreWifiAsync" }) do
@@ -296,7 +296,7 @@ describe("background Wi-Fi toggles", function()
             ZenSpec.unload("ui/network/manager")
             NetworkMgr = require("ui/network/manager")
             NetworkMgr.getAllSavedNetworks = function() return ZenSpec.memorySettings() end
-            ZenSpec.applyFeature("modules/global/patches/nonblocking_wifi")
+            ZenSpec.applyFeature("modules/system/wifi/nonblocking_wifi")
 
             NetworkMgr:restoreWifiAsync()
             finish_worker()
@@ -596,8 +596,8 @@ describe("background Wi-Fi toggles", function()
             UIManager.broadcastEvent = function(_self, event) events[#events + 1] = event.handler end
             ZenSpec.unload("ui/network/manager")
             NetworkMgr = require("ui/network/manager")
-            ZenSpec.applyFeature("modules/global/patches/nonblocking_wifi")
-            ZenSpec.replace("modules/menu/network_switcher", {
+            ZenSpec.applyFeature("modules/system/wifi/nonblocking_wifi")
+            ZenSpec.replace("modules/interface/network/switcher", {
                 open = function() error("Power toggles must not open PocketBook settings") end,
             })
         end)
@@ -735,7 +735,7 @@ describe("background Wi-Fi toggles", function()
         local ssid = "Café"
         ZenSpec.replace("ffi/crypto", {})
         ZenSpec.replace("ffi/sha2", {})
-        ZenSpec.replace("modules/settings/zen_settings_utils", {
+        ZenSpec.replace("modules/settings/utils", {
             get_device_ip_address = function() return connected and "192.168.1.10" or nil end,
         })
         ZenSpec.replace("lj-wpaclient/wpaclient", {
@@ -761,7 +761,7 @@ describe("background Wi-Fi toggles", function()
             end,
         })
         ZenSpec.unload("ui/network/wpa_supplicant")
-        ZenSpec.unload("modules/menu/network_adapters/kobo")
+        ZenSpec.unload("modules/interface/network/adapters/kobo")
         require("ui/network/wpa_supplicant").init(NetworkMgr, { ctrl_interface = "/test/wlan0" })
         NetworkMgr.getAllSavedNetworks = function() return ZenSpec.memorySettings() end
         NetworkMgr.obtainIP = function()
@@ -773,7 +773,7 @@ describe("background Wi-Fi toggles", function()
             assert.are.equal(250000, delay)
             association_polls = association_polls + 1
         end
-        require("modules/menu/network_adapters/kobo").install(NetworkMgr)
+        require("modules/interface/network/adapters/kobo").install(NetworkMgr)
         NetworkMgr:toggleWifiOn(nil, false, true)
         finish_worker()
         tick()

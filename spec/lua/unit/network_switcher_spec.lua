@@ -54,15 +54,15 @@ describe("network switcher", function()
         "lj-wpaclient/wpaclient",
         "ui/network/wpa_supplicant",
         "util",
-        "common/inline_icon_map",
-        "common/plugin_root",
+        "common/ui/icons/inline_icon_map",
+        "common/core/plugin_root",
         "common/ui/icon_menu_item",
         "common/ui/zen_settings_titlebar",
-        "common/utils",
-        "common/zen_logger",
-        "modules/menu/network_adapters/kindle",
-        "modules/menu/network_adapters/kobo",
-        "modules/settings/zen_settings_utils",
+        "common/core/utils",
+        "common/core/zen_logger",
+        "modules/interface/network/adapters/kindle",
+        "modules/interface/network/adapters/kobo",
+        "modules/settings/utils",
         "gettext",
     }
 
@@ -422,7 +422,7 @@ describe("network switcher", function()
                 verification_sleeps = verification_sleeps + 1
             end,
         })
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function()
                 return {
                     dbg = function(...) logs[#logs + 1] = { "dbg", ... } end,
@@ -436,15 +436,15 @@ describe("network switcher", function()
             getSettingsFontSize = function() return 27 end,
             installMenuPatch = function() end,
         })
-        ZenSpec.replace("common/inline_icon_map", {
+        ZenSpec.replace("common/ui/icons/inline_icon_map", {
             delete = "delete",
             details = "details",
             edit = "edit",
             wifi_off = "wifi-off",
             wifi_on = "wifi-on",
         })
-        ZenSpec.replace("common/plugin_root", "/tmp/zen-ui")
-        ZenSpec.replace("common/utils", {
+        ZenSpec.replace("common/core/plugin_root", "/tmp/zen-ui")
+        ZenSpec.replace("common/core/utils", {
             resolveIcon = function(_path, name)
                 return "/icons/zen/selected/" .. name .. ".svg"
             end,
@@ -453,7 +453,7 @@ describe("network switcher", function()
                 return path .. name .. ".svg"
             end,
         })
-        ZenSpec.replace("modules/settings/zen_settings_utils", {
+        ZenSpec.replace("modules/settings/utils", {
             get_device_ip_address = function()
                 ip_calls = ip_calls + 1
                 if ip_calls == 1 then return "192.168.1.10" end
@@ -462,14 +462,14 @@ describe("network switcher", function()
             end,
         })
         ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.unload("modules/menu/network_switcher")
+        ZenSpec.unload("modules/interface/network/switcher")
     end)
 
     after_each(function()
         for _i, name in ipairs(module_names) do
             package.loaded[name] = original_modules[name]
         end
-        ZenSpec.unload("modules/menu/network_switcher")
+        ZenSpec.unload("modules/interface/network/switcher")
         for _i, entry in ipairs(logs) do
             for _j, value in pairs(entry) do
                 if type(value) == "string" then
@@ -507,7 +507,7 @@ describe("network switcher", function()
                     if queued_only then return callback(action()) end
                     work, complete = action, callback
                 end
-                assert.is_true(require("modules/menu/network_switcher").open(function(network)
+                assert.is_true(require("modules/interface/network/switcher").open(function(network)
                     reported_network = network
                 end))
                 finish_scan()
@@ -541,7 +541,7 @@ describe("network switcher", function()
             require("ui/uimanager"):show({ text = text })
         end
         NetworkMgr.runWifiAsync = function(_self, action, callback) work, complete = action, callback end
-        assert.is_true(require("modules/menu/network_switcher").open())
+        assert.is_true(require("modules/interface/network/switcher").open())
         finish_scan()
         network_menu.item_table[1].callback()
         assert.is_nil(password_dialog)
@@ -563,11 +563,11 @@ describe("network switcher", function()
             isKindle = function() return false end,
         })
         NetworkMgr.current_ssid = nil
-        ZenSpec.replace("modules/settings/zen_settings_utils", {
+        ZenSpec.replace("modules/settings/utils", {
             get_device_ip_address = function() end,
         })
         local reported_network
-        assert.is_true(require("modules/menu/network_switcher").open(function(network)
+        assert.is_true(require("modules/interface/network/switcher").open(function(network)
             reported_network = network
         end))
         finish_scan()
@@ -587,7 +587,7 @@ describe("network switcher", function()
         NetworkMgr.current_ssid = nil
         local complete
         NetworkMgr.runWifiAsync = function(_self, _action, callback) complete = callback end
-        assert.is_true(require("modules/menu/network_switcher").open())
+        assert.is_true(require("modules/interface/network/switcher").open())
         finish_scan()
         network_menu.item_table[1].callback()
         network_menu:onClose()
@@ -600,7 +600,7 @@ describe("network switcher", function()
         local work, complete, notices = nil, nil, 0
         NetworkMgr.runWifiAsync = function(_self, action, callback) work, complete = action, callback end
         NetworkMgr.showWifiStarting = function() notices = notices + 1 end
-        assert.is_true(require("modules/menu/network_switcher").open())
+        assert.is_true(require("modules/interface/network/switcher").open())
         scan_task()
         assert.are.equal(1, notices)
         assert.is_false(NetworkMgr.wifi_on)
@@ -614,7 +614,7 @@ describe("network switcher", function()
     it("refreshes the list when the Wi-Fi toggle replaces a pending scan startup", function()
         NetworkMgr.wifi_on, NetworkMgr.current_ssid = false, nil
         NetworkMgr.runWifiAsync = function() end
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
         Switcher.toggleWifi = function(touch_menu)
             NetworkMgr.wifi_on, NetworkMgr.current_ssid = true, "Home"
             touch_menu:updateItems()
@@ -641,7 +641,7 @@ describe("network switcher", function()
                 self.current_ssid = "Home"
                 callback()
             end
-            local Switcher = require("modules/menu/network_switcher")
+            local Switcher = require("modules/interface/network/switcher")
             Switcher.open = function() error("Saved Wi-Fi should rejoin without the switcher") end
 
             Switcher.toggleWifi({ updateItems = function() updates = updates + 1 end })
@@ -679,7 +679,7 @@ describe("network switcher", function()
                 self:turnOnWifi()
                 UIManager:show(dialog)
             end
-            local Switcher = require("modules/menu/network_switcher")
+            local Switcher = require("modules/interface/network/switcher")
 
             assert.is_true(Switcher.toggleWifi({}, function() end, false, {}))
             assert.are.equal(1, attempts)
@@ -716,7 +716,7 @@ describe("network switcher", function()
                 callback()
             end
         end
-        require("modules/menu/network_switcher").open(function() changed = changed + 1 end, true)
+        require("modules/interface/network/switcher").open(function() changed = changed + 1 end, true)
         scan_task()
         local original_menu = network_menu
         local toggle = network_menu.custom_title_bar.toggle
@@ -773,7 +773,7 @@ describe("network switcher", function()
             self.wifi_on = true
             return true
         end
-        require("modules/menu/network_switcher").open(nil, true)
+        require("modules/interface/network/switcher").open(nil, true)
         scan_task()
         assert.are.equal("Home", network_menu.item_table[1].text)
 
@@ -794,7 +794,7 @@ describe("network switcher", function()
             isKindle = function() return false end,
         })
         NetworkMgr.getConfiguredNetworks = function() return {} end
-        require("modules/menu/network_switcher").open(nil, true, {})
+        require("modules/interface/network/switcher").open(nil, true, {})
         scan_task()
         NetworkMgr.turnOnWifi = function() error("Events must not turn Wi-Fi on") end
         NetworkMgr.getNetworkList = function() error("Events must not scan") end
@@ -829,7 +829,7 @@ describe("network switcher", function()
     end)
 
     it("keeps scan results and repaints the power toggle during external changes", function()
-        require("modules/menu/network_switcher").open()
+        require("modules/interface/network/switcher").open()
         finish_scan()
         local scans = kindle_scans
         NetworkMgr.current_ssid = "Guest"
@@ -869,7 +869,7 @@ describe("network switcher", function()
             assert.is_true(interactive)
             complete_shutdown = callback
         end
-        assert.is_true(require("modules/menu/network_switcher").open(nil, true, {}))
+        assert.is_true(require("modules/interface/network/switcher").open(nil, true, {}))
         scan_task()
         local status_wifi_on = true
         local status_refreshes = 0
@@ -919,7 +919,7 @@ describe("network switcher", function()
         end
         NetworkMgr.getNetworkList = function() error("Saved Wi-Fi should reconnect before listing") end
         local changed = 0
-        assert.is_true(require("modules/menu/network_switcher").open(function()
+        assert.is_true(require("modules/interface/network/switcher").open(function()
             changed = changed + 1
         end, true))
         scan_task()
@@ -967,7 +967,7 @@ describe("network switcher", function()
                 return { callback = function() self:toggleWifiOn() end }
             end
             NetworkMgr.toggleWifiOff = function(self, callback) self:turnOffWifi() callback() end
-            require("modules/menu/network_switcher").open()
+            require("modules/interface/network/switcher").open()
             scan_task()
             local original_menu = network_menu
             local toggle = network_menu.custom_title_bar.toggle
@@ -994,7 +994,7 @@ describe("network switcher", function()
                 NetworkMgr.wifi_on = false
             end }
         end
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
 
         Switcher.toggleWifi({}, nil, false, {})
         assert.are.equal(1, calls)
@@ -1034,7 +1034,7 @@ describe("network switcher", function()
                         menu:updateItems()
                     end }
                 end
-                local Switcher = require("modules/menu/network_switcher")
+                local Switcher = require("modules/interface/network/switcher")
                 Switcher.open = function() error("Recovery should not open the network picker") end
                 local touch_menu = { updateItems = function() updates = updates + 1 end }
 
@@ -1074,7 +1074,7 @@ describe("network switcher", function()
                 menu:updateItems()
             end }
         end
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
         Switcher.open = function() error("Kobo toggle should not open the Zen switcher") end
 
         Switcher.toggleWifi(touch_menu, nil, true, {})
@@ -1102,7 +1102,7 @@ describe("network switcher", function()
             assert.is_true(interactive)
             completed, fallback = callback, on_failure
         end
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
         local opened = 0
         local on_connected, plugin = function() end, {}
         Switcher.open = function(callback, settings_subpage, owner)
@@ -1159,7 +1159,7 @@ describe("network switcher", function()
             self.current_ssid = profiles[1].ssid
             callback()
         end
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
         assert.is_true(Switcher.open())
         scan_task()
         network_menu.item_table[1].callback()
@@ -1193,7 +1193,7 @@ describe("network switcher", function()
         NetworkMgr.getWifiMenuTable = function()
             error("KOReader Wi-Fi toggle should not run")
         end
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
 
         assert.is_true(Switcher.toggleWifi({}, function() end, true, {}))
         assert.are.equal("network_switcher", network_menu.name)
@@ -1247,7 +1247,7 @@ describe("network switcher", function()
                 end
             end }
         end
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
         Switcher.open = function(callback, settings_subpage, plugin)
             switcher_calls = switcher_calls + 1
             assert.is_false(NetworkMgr.pending_connection)
@@ -1293,7 +1293,7 @@ describe("network switcher", function()
                 self:turnOffWifi()
                 callback()
             end
-            local Switcher = require("modules/menu/network_switcher")
+            local Switcher = require("modules/interface/network/switcher")
             Switcher.open = function() error("Power toggles must not open PocketBook settings") end
             local touch_menu = { updateItems = function() updates = updates + 1 end }
 
@@ -1328,7 +1328,7 @@ describe("network switcher", function()
             end,
         })
 
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
         assert.is_true(Switcher.open(function() callbacks = callbacks + 1 end))
         assert.is_true(Switcher.open(nil, true, {}))
 
@@ -1349,14 +1349,14 @@ describe("network switcher", function()
             hasWifiToggle = function() return false end,
             isPocketBook = function() return true end,
         })
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
         assert.is_false(Switcher.open())
         assert.are.equal("Network selection is not supported on this device.", shown[1].text)
         assert.is_nil(scan_task)
     end)
 
     it("opens connected Wi-Fi without scanning or changing the connection", function()
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
         assert.is_true(Switcher.open())
         scan_task()
 
@@ -1390,7 +1390,7 @@ describe("network switcher", function()
     end)
 
     it("logs Kobo link and packet state without probes or network identifiers", function()
-        ZenSpec.replace("modules/settings/zen_settings_utils", {
+        ZenSpec.replace("modules/settings/utils", {
             get_device_ip_address = function() return "192.168.1.23" end,
         })
         local now, input = 0, nil
@@ -1406,8 +1406,8 @@ describe("network switcher", function()
             isEnabled = function() return enabled end,
             dbg = function(...) logs[#logs + 1] = { ... } end,
         }
-        ZenSpec.replace("common/zen_logger", { new = function() return logger end })
-        require("modules/menu/network_adapters/kobo").install(NetworkMgr)
+        ZenSpec.replace("common/core/zen_logger", { new = function() return logger end })
+        require("modules/interface/network/adapters/kobo").install(NetworkMgr)
         local values = {
             ["/sys/class/net/wlan0/operstate"] = "up",
             ["/sys/class/net/wlan0/statistics/rx_packets"] = "120",
@@ -1475,7 +1475,7 @@ describe("network switcher", function()
     }) do
         it(case.name, function()
             local ip = "192.168.1.10"
-            ZenSpec.replace("modules/settings/zen_settings_utils", {
+            ZenSpec.replace("modules/settings/utils", {
                 get_device_ip_address = function() return ip end,
             })
             NetworkMgr.hasDefaultRoute = function()
@@ -1487,7 +1487,7 @@ describe("network switcher", function()
                 if case.actual_ssid then self.current_ssid = case.actual_ssid end
             end
             local reported_network, reported_ip
-            local Switcher = require("modules/menu/network_switcher")
+            local Switcher = require("modules/interface/network/switcher")
             assert.is_true(Switcher.open(function(network, address)
                 reported_network, reported_ip = network, address
             end))
@@ -1547,7 +1547,7 @@ describe("network switcher", function()
             return {{ ssid = "Home", connected = true }}
         end
 
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
         assert.is_true(Switcher.open())
         scan_task()
         assert.are.equal(0, scans)
@@ -1588,7 +1588,7 @@ describe("network switcher", function()
             self.current_ssid = nil
         end
         local refreshes = 0
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
         assert.is_true(Switcher.open(function() refreshes = refreshes + 1 end))
         scan_task()
         network_menu.item_table[1].callback()
@@ -1653,7 +1653,7 @@ describe("network switcher", function()
             end,
         })
 
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
         assert.is_true(Switcher.open())
         scan_task()
         network_menu.item_table[1].callback()
@@ -1705,7 +1705,7 @@ describe("network switcher", function()
                 }
             end,
         })
-        require("modules/menu/network_adapters/kobo").install(NetworkMgr)
+        require("modules/interface/network/adapters/kobo").install(NetworkMgr)
         for _i, case in ipairs({ "none", "multiple", "preferred", "scan", "rejected", "single" }) do
             profiles = case == "none" and {} or {{ ssid = "Home", id = "7" }}
             if case == "multiple" then profiles[2] = { ssid = "Guest", id = "8" } end
@@ -1764,7 +1764,7 @@ describe("network switcher", function()
             end,
         })
 
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
         assert.is_true(Switcher.open())
         scan_task()
         network_menu.item_table[1].callback()
@@ -1810,7 +1810,7 @@ describe("network switcher", function()
                 assert.are.equal(NetworkMgr, self)
                 attempts = attempts + 1
             end
-            ZenSpec.replace("modules/settings/zen_settings_utils", {
+            ZenSpec.replace("modules/settings/utils", {
                 get_device_ip_address = function()
                     return attempts >= case.success_on and case.address or nil
                 end,
@@ -1818,7 +1818,7 @@ describe("network switcher", function()
             NetworkMgr.hasDefaultRoute = function()
                 return not case.address and attempts >= case.success_on
             end
-            local Kobo = require("modules/menu/network_adapters/kobo")
+            local Kobo = require("modules/interface/network/adapters/kobo")
             Kobo.install(NetworkMgr)
             local obtain_ip, is_connected = NetworkMgr.obtainIP, NetworkMgr.isConnected
             Kobo.install(NetworkMgr)
@@ -1871,8 +1871,8 @@ describe("network switcher", function()
                     }
                 end,
             })
-            local Kobo = require("modules/menu/network_adapters/kobo")
-            local adapter = Kobo.new(NetworkMgr, require("common/zen_logger").new())
+            local Kobo = require("modules/interface/network/adapters/kobo")
+            local adapter = Kobo.new(NetworkMgr, require("common/core/zen_logger").new())
             local network = { ssid = "Home", wpa_supplicant_id = "4" }
             local connected, reason = adapter.connect(network)
             assert.are.equal(recovered, connected)
@@ -1947,7 +1947,7 @@ describe("network switcher", function()
                 end,
             })
 
-            local Switcher = require("modules/menu/network_switcher")
+            local Switcher = require("modules/interface/network/switcher")
             assert.is_true(Switcher.open())
             scan_task()
             network_menu.item_table[1].callback()
@@ -2002,8 +2002,8 @@ describe("network switcher", function()
                 }
             end,
         })
-        local adapter = require("modules/menu/network_adapters/kobo").new(
-            NetworkMgr, require("common/zen_logger").new())
+        local adapter = require("modules/interface/network/adapters/kobo").new(
+            NetworkMgr, require("common/core/zen_logger").new())
         assert.is_true(adapter.connect({ ssid = "Home", wpa_supplicant_id = "7" }))
         assert.are.equal(4, polls)
         local diagnostics = {}
@@ -2040,7 +2040,7 @@ describe("network switcher", function()
             starts = starts + 1
             return self:reconnectOrShowNetworkMenu()
         end
-        local Kobo = require("modules/menu/network_adapters/kobo")
+        local Kobo = require("modules/interface/network/adapters/kobo")
         Kobo.install(NetworkMgr)
         local reconnect = NetworkMgr.reconnectOrShowNetworkMenu
         assert.is_true(NetworkMgr:authenticateNetwork(network))
@@ -2081,7 +2081,7 @@ describe("network switcher", function()
             assert.is_false(NetworkMgr.pending_connection)
             action, callback = work, complete
         end
-        assert.is_true(require("modules/menu/network_switcher").open())
+        assert.is_true(require("modules/interface/network/switcher").open())
         scan_task()
         assert.are.equal(0, scans)
         assert.are.equal("Searching for networks…", network_menu.item_table[1].text)
@@ -2118,7 +2118,7 @@ describe("network switcher", function()
             pending = nil
             self.pending_connection = false
         end
-        require("modules/menu/network_switcher").open()
+        require("modules/interface/network/switcher").open()
         scan_task()
         network_menu.item_table[1].callback()
         assert.is_function(pending)
@@ -2154,7 +2154,7 @@ describe("network switcher", function()
             return true
         end
         NetworkMgr.runWifiAsync = function(_self, action, callback) callback(action()) end
-        require("modules/menu/network_switcher").open()
+        require("modules/interface/network/switcher").open()
         scan_task()
         assert.are.equal(1, starts)
         assert.are.equal("Home", network_menu.item_table[1].text)
@@ -2180,8 +2180,8 @@ describe("network switcher", function()
                 }
             end,
         })
-        local adapter = require("modules/menu/network_adapters/kobo").new(NetworkMgr,
-            package.loaded["common/zen_logger"].new())
+        local adapter = require("modules/interface/network/adapters/kobo").new(NetworkMgr,
+            package.loaded["common/core/zen_logger"].new())
         assert.are.equal(2, #adapter.getNetworkList())
         assert.is_nil(selected)
         assert.is_true(adapter.connect({ ssid = "Guest" }))
@@ -2193,8 +2193,8 @@ describe("network switcher", function()
         ZenSpec.replace("lj-wpaclient/wpaclient", {
             new = function() error("A scan must not disable connected profiles") end,
         })
-        local adapter = require("modules/menu/network_adapters/kobo").new(NetworkMgr,
-            package.loaded["common/zen_logger"].new())
+        local adapter = require("modules/interface/network/adapters/kobo").new(NetworkMgr,
+            package.loaded["common/core/zen_logger"].new())
         assert.are.equal("Home", adapter.getNetworkList()[1].ssid)
         assert.are.equal("Home", NetworkMgr.current_ssid)
     end)
@@ -2219,8 +2219,8 @@ describe("network switcher", function()
                 }
             end,
         })
-        local adapter = require("modules/menu/network_adapters/kobo").new(NetworkMgr,
-            package.loaded["common/zen_logger"].new())
+        local adapter = require("modules/interface/network/adapters/kobo").new(NetworkMgr,
+            package.loaded["common/core/zen_logger"].new())
         adapter.getNetworkList()
         assert.is_true(paused)
         assert.is_true(adapter.forgetNetwork({ ssid = "Guest" }))
@@ -2240,7 +2240,7 @@ describe("network switcher", function()
             if queued_only then return callback(action()) end
             complete = callback
         end
-        assert.is_true(require("modules/menu/network_switcher").open())
+        assert.is_true(require("modules/interface/network/switcher").open())
         scan_task()
         local network = network_menu.item_table[1].network
         network_menu.item_table[1].callback()
@@ -2277,7 +2277,7 @@ describe("network switcher", function()
                 { ssid = "Other", flags = "[WPA2]", signal_quality = 20 },
             }
         end
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
         assert.is_true(Switcher.open())
         scan_task()
         assert.are.equal(2, #network_menu.item_table)
@@ -2332,7 +2332,7 @@ describe("network switcher", function()
                     }
                 end,
             })
-            assert.is_true(require("modules/menu/network_switcher").open())
+            assert.is_true(require("modules/interface/network/switcher").open())
             scan_task()
             assert.are.equal(2, scans)
             assert.are.same(state == "DISCONNECTED" and { "DISABLE_NETWORK all", "RECONNECT" }
@@ -2410,8 +2410,8 @@ describe("network switcher", function()
         ZenSpec.replace("util", {})
         ZenSpec.unload("ui/network/wpa_supplicant")
         NetworkMgr.authenticateNetwork = require("ui/network/wpa_supplicant").authenticateNetwork
-        local Kobo = require("modules/menu/network_adapters/kobo")
-        local adapter = Kobo.new(NetworkMgr, require("common/zen_logger").new())
+        local Kobo = require("modules/interface/network/adapters/kobo")
+        local adapter = Kobo.new(NetworkMgr, require("common/core/zen_logger").new())
         local network = { ssid = "Home", wpa_supplicant_id = "7", password = "new-password" }
 
         assert.is_true(adapter.disconnect(network, true))
@@ -2514,7 +2514,7 @@ describe("network switcher", function()
             }
             return queued
         end
-        local bounded = Kobo.new(NetworkMgr, require("common/zen_logger").new())
+        local bounded = Kobo.new(NetworkMgr, require("common/core/zen_logger").new())
         authenticated, err = bounded.connect(network, true)
         assert.is_false(authenticated)
         assert.are.equal("Timed out", err)
@@ -2552,7 +2552,7 @@ describe("network switcher", function()
             end }
         end
         NetworkMgr.isOnline = function() return true end
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
         assert.is_true(Switcher.open())
         scan_task()
         network_menu.item_table[1].callback()
@@ -2594,7 +2594,7 @@ describe("network switcher", function()
 
     it("scans automatically when there is no current network", function()
         NetworkMgr.current_ssid = nil
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
         assert.is_true(Switcher.open())
         scan_task()
         assert.are.equal(1, kindle_scans)
@@ -2613,7 +2613,7 @@ describe("network switcher", function()
             reads = reads + 1
             error("network name unavailable")
         end
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
         assert.is_true(Switcher.open())
         scan_task()
         for _i = 1, 8 do
@@ -2631,7 +2631,7 @@ describe("network switcher", function()
         it("cancels network-name retries on " .. action, function()
             NetworkMgr.getCurrentNetwork = function() return { ssid = "" } end
             NetworkMgr.toggleWifiOff = function(self, callback) self:turnOffWifi() callback() end
-            assert.is_true(require("modules/menu/network_switcher").open())
+            assert.is_true(require("modules/interface/network/switcher").open())
             scan_task()
             assert.are.equal(1, #scheduled)
             local pending = scheduled[1]
@@ -2651,7 +2651,7 @@ describe("network switcher", function()
     end
 
     it("cancels an active scan and accepts idle results after reopening", function()
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
         assert.is_true(Switcher.open())
         scan_task()
         network_menu.custom_title_bar.action.callback()
@@ -2675,7 +2675,7 @@ describe("network switcher", function()
     end)
 
     it("restarts a pending scan from the title bar without overlapping polls", function()
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
         assert.is_true(Switcher.open())
         local refresh = network_menu.custom_title_bar.action
         assert.are.equal("/tmp/zen-ui/icons/quick_sync.svg", refresh.file)
@@ -2699,7 +2699,7 @@ describe("network switcher", function()
     end)
 
     it("uses settings back navigation when opened from Settings", function()
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
         local plugin = {}
         assert.is_true(Switcher.open(nil, true, plugin))
         assert.is_true(network_menu.custom_title_bar.back_visible)
@@ -2707,11 +2707,11 @@ describe("network switcher", function()
         assert.are.equal(plugin, network_menu.custom_title_bar.plugin)
         -- Hold returns to the settings root, which closes this subpage; without a page it just closes.
         local SettingsPage = { backToRoot = function() return true end }
-        local original_page = package.loaded["modules/settings/zen_settings_page"]
-        package.loaded["modules/settings/zen_settings_page"] = SettingsPage
+        local original_page = package.loaded["modules/settings/page"]
+        package.loaded["modules/settings/page"] = SettingsPage
         assert.is_true(network_menu.custom_title_bar.back_hold_callback())
         assert.are.equal(network_menu.custom_title_bar.back_callback, network_menu.onCloseZenSettingsSubpages)
-        package.loaded["modules/settings/zen_settings_page"] = original_page
+        package.loaded["modules/settings/page"] = original_page
 
         network_menu.custom_title_bar.back_callback()
         scan_task()
@@ -2728,7 +2728,7 @@ describe("network switcher", function()
     end)
 
     it("prompts, saves, switches, and verifies an unsaved network", function()
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
         assert.is_true(Switcher.open(function(network, ip)
             connected_network = network
             connected_ip = ip
@@ -2850,7 +2850,7 @@ describe("network switcher", function()
         native_profiles = {}
         NetworkMgr.current_ssid = nil
         kindle_guest_security = "SAE"
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
         assert.is_true(Switcher.open())
         finish_scan()
 
@@ -2873,7 +2873,7 @@ describe("network switcher", function()
 
     it("shows the Kindle profile creation error when joining a new network", function()
         kindle_guest_security = "SAE"
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
         assert.is_true(Switcher.open())
         finish_scan()
         network_menu.item_table[2].callback()
@@ -2900,7 +2900,7 @@ describe("network switcher", function()
         native_profiles.Guest = { essid = "Guest", netid = 22, psk = "old-password" }
         fail_first_auth = true
 
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
         assert.is_true(Switcher.open())
         finish_scan()
         network_menu.item_table[2].callback()
@@ -2940,7 +2940,7 @@ describe("network switcher", function()
             psk = string.rep("ab", 32),
         }
 
-        local Switcher = require("modules/menu/network_switcher")
+        local Switcher = require("modules/interface/network/switcher")
         assert.is_true(Switcher.open())
         finish_scan()
 

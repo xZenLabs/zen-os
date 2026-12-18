@@ -28,7 +28,7 @@ describe("file browser item-table cache", function()
     local change_listeners
 
     local module_names = {
-        "common/cover_utils",
+        "common/books/cover_utils",
         "ui/widget/container/alphacontainer", "ui/bidi", "ffi/blitbuffer",
         "ui/widget/container/bottomcontainer", "ui/widget/container/centercontainer",
         "device", "ui/widget/filechooser", "ui/widget/container/framecontainer",
@@ -37,11 +37,11 @@ describe("file browser item-table cache", function()
         "ui/widget/overlapgroup", "ui/widget/container/rightcontainer", "ui/size",
         "ui/widget/textboxwidget", "ui/widget/textwidget", "ui/widget/container/topcontainer",
         "ui/widget/verticalgroup", "ui/widget/verticalspan", "ffi/util",
-        "libs/libkoreader-lfs", "common/history_index", "common/zen_logger",
-        "common/paths", "modules/filebrowser/patches/library_font", "common/utils",
+        "libs/libkoreader-lfs", "modules/library/sorting/history_index", "common/core/zen_logger",
+        "common/core/paths", "common/ui/fonts/library_font", "common/core/utils",
         "gettext", "apps/filemanager/filemanager", "luasettings",
         "config/preset_store", "ui/uimanager", "version",
-        "common/shared_state", "common/book_sources", "common/book_status",
+        "common/core/shared_state", "common/books/book_sources", "common/books/book_status",
     }
 
     local function new_filechooser_class()
@@ -90,8 +90,8 @@ describe("file browser item-table cache", function()
     local function apply_new_filechooser()
         FileChooser = new_filechooser_class()
         ZenSpec.replace("ui/widget/filechooser", FileChooser)
-        ZenSpec.unload("modules/filebrowser/patches/browser_item_table_cache")
-        ZenSpec.applyFeature("modules/filebrowser/patches/browser_item_table_cache")
+        ZenSpec.unload("modules/library/browser/item_table_cache")
+        ZenSpec.applyFeature("modules/library/browser/item_table_cache")
         return setmetatable({ name = "filemanager" }, { __index = FileChooser })
     end
 
@@ -135,7 +135,7 @@ describe("file browser item-table cache", function()
         saved_plugin = _G.__ZEN_UI_PLUGIN
 
         FileChooser = new_filechooser_class()
-        ZenSpec.replace("common/cover_utils", { BORDER_SIZE = 2 })
+        ZenSpec.replace("common/books/cover_utils", { BORDER_SIZE = 2 })
         for _i, name in ipairs({
             "ui/widget/container/alphacontainer", "ui/bidi", "ffi/blitbuffer",
             "ui/widget/container/bottomcontainer", "ui/widget/container/centercontainer",
@@ -143,7 +143,7 @@ describe("file browser item-table cache", function()
             "ui/widget/horizontalspan", "ui/widget/imagewidget", "ui/widget/container/leftcontainer",
             "ui/widget/linewidget", "ui/widget/overlapgroup", "ui/widget/container/rightcontainer",
             "ui/widget/textboxwidget", "ui/widget/textwidget", "ui/widget/container/topcontainer",
-            "ui/widget/verticalgroup", "ui/widget/verticalspan", "common/utils",
+            "ui/widget/verticalgroup", "ui/widget/verticalspan", "common/core/utils",
         }) do
             ZenSpec.replace(name, {})
         end
@@ -188,22 +188,22 @@ describe("file browser item-table cache", function()
             end,
         })
         ZenSpec.replace("ui/bidi", { filename = filename_wrap, directory = directory_wrap })
-        ZenSpec.replace("common/history_index", {
+        ZenSpec.replace("modules/library/sorting/history_index", {
             load = function() return history_times end,
             fileTime = function(index, path) return index[path] end,
             maxDescendantTimes = function() return descendant_times end,
         })
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             now = function() return fake_now end,
             new = function()
                 return { measure = function() end, dbg = function() end, warn = function() end }
             end,
         })
-        ZenSpec.replace("common/paths", {
+        ZenSpec.replace("common/core/paths", {
             getHomeDir = function() return "/library" end,
             normPath = function(path) return path end,
         })
-        ZenSpec.replace("common/shared_state", {
+        ZenSpec.replace("common/core/shared_state", {
             get = function(_plugin, key)
                 if key ~= "home" then return end
                 return {
@@ -216,7 +216,7 @@ describe("file browser item-table cache", function()
                 }
             end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/library_font", {})
+        ZenSpec.replace("common/ui/fonts/library_font", {})
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.replace("apps/filemanager/filemanager", { setupLayout = function() end })
         ZenSpec.replace("luasettings", {
@@ -236,7 +236,7 @@ describe("file browser item-table cache", function()
             end,
         })
         ZenSpec.replace("version", { version = "test-koreader" })
-        ZenSpec.replace("common/book_sources", {
+        ZenSpec.replace("common/books/book_sources", {
             listingKey = function(path) return listing_keys[path] or "" end,
             onChanged = function(listener) change_listeners[#change_listeners + 1] = listener end,
         })
@@ -258,15 +258,15 @@ describe("file browser item-table cache", function()
                 browser_hide_up_folder = { hide_up_folder = true, lock_home_folder = "zen" },
             },
         }
-        ZenSpec.unload("modules/filebrowser/patches/browser_item_table_cache")
-        ZenSpec.applyFeature("modules/filebrowser/patches/browser_item_table_cache")
+        ZenSpec.unload("modules/library/browser/item_table_cache")
+        ZenSpec.applyFeature("modules/library/browser/item_table_cache")
     end)
 
     after_each(function()
         if FileChooser and FileChooser._zen_cancel_item_table_cache_persist then
             FileChooser:_zen_cancel_item_table_cache_persist()
         end
-        ZenSpec.unload("modules/filebrowser/patches/browser_item_table_cache")
+        ZenSpec.unload("modules/library/browser/item_table_cache")
         _G.__ZEN_UI_DEFER_FILEMANAGER_LISTING = nil
         _G.__ZEN_UI_LAST_READ_FILE = nil
         for _i, name in ipairs(module_names) do
@@ -595,7 +595,7 @@ describe("file browser item-table cache", function()
             local real = package.loaded["readhistory"]
             finally(function() package.loaded["readhistory"] = real end)
             package.loaded["readhistory"] = { hist = { { file = "/library/a.epub", time = 1 } } }
-            local HistoryIndex = package.loaded["common/history_index"]
+            local HistoryIndex = package.loaded["modules/library/sorting/history_index"]
             local load, loads = HistoryIndex.load, 0
             HistoryIndex.load = function(...) loads = loads + 1 return load(...) end
             collate_mode = "access"
@@ -615,7 +615,7 @@ describe("file browser item-table cache", function()
             local real = package.loaded["readhistory"]
             finally(function() package.loaded["readhistory"] = real end)
             package.loaded["readhistory"] = { hist = { { file = "/library/a.epub", time = 1 } } }
-            local HistoryIndex = package.loaded["common/history_index"]
+            local HistoryIndex = package.loaded["modules/library/sorting/history_index"]
             local load, loads = HistoryIndex.load, 0
             HistoryIndex.load = function(...) loads = loads + 1 return load(...) end
             collate_mode = "access"
@@ -753,7 +753,7 @@ describe("file browser item-table cache", function()
         source_items["/library"] = {
             { text = "real.epub", path = "/library/real.epub", attr = { mode = "file", modification = 1 } },
         }
-        package.loaded["common/book_sources"].isLibraryBook = function(path)
+        package.loaded["common/books/book_sources"].isLibraryBook = function(path)
             return path == "/library/cloud.epub"
         end
         local lfs = package.loaded["libs/libkoreader-lfs"]
@@ -770,7 +770,7 @@ describe("file browser item-table cache", function()
             return "/real" .. path
         end
         local normalized
-        package.loaded["common/history_index"].load = function(normalize)
+        package.loaded["modules/library/sorting/history_index"].load = function(normalize)
             normalized = { normalize("/library/cloud.epub"), normalize("/library/deleted.epub"),
                 normalize("/library/real.epub") }
             return history_times
@@ -1283,7 +1283,7 @@ describe("file browser item-table cache", function()
 
     it("rebuilds a status-filtered listing after a status change", function()
         local revision = 1
-        package.loaded["common/book_status"] = { revision = function() return revision end }
+        package.loaded["common/books/book_status"] = { revision = function() return revision end }
         local chooser = setmetatable({
             name = "filemanager", show_filter = { status = { reading = true } },
         }, { __index = FileChooser })

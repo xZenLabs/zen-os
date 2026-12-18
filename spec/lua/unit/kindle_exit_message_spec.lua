@@ -2,10 +2,10 @@ describe("Kindle exit message", function()
     local originals, getenv_stub, execute_stub, buffer, Device, UIManager, events, framework, message
     local module_names = {
         "device", "ui/uimanager", "ui/font", "ui/widget/textboxwidget", "gettext",
-        "ui/widget/imagewidget", "common/plugin_root", "common/utils",
+        "ui/widget/imagewidget", "common/core/plugin_root", "common/core/utils",
         "util",
-        "common/zen_logger", "modules/global/patches/kindle_exit_message",
-        "modules/menu/bluetooth_adapters/kindle",
+        "common/core/zen_logger", "modules/system/kindle/exit_message",
+        "modules/interface/bluetooth/adapters/kindle",
     }
     local audio_restores
 
@@ -47,8 +47,8 @@ describe("Kindle exit message", function()
         ZenSpec.replace("ui/uimanager", UIManager)
         ZenSpec.replace("gettext", function(text) return "translated: " .. text end)
         ZenSpec.replace("ui/font", { getFace = function() return {} end })
-        ZenSpec.replace("common/plugin_root", ZenSpec.root)
-        ZenSpec.replace("common/utils", { resolveLocalIcon = function(directory, name)
+        ZenSpec.replace("common/core/plugin_root", ZenSpec.root)
+        ZenSpec.replace("common/core/utils", { resolveLocalIcon = function(directory, name)
             assert.are.equal(ZenSpec.root .. "/icons/", directory)
             assert.are.equal("zen_ui", name)
             return directory .. name .. ".svg"
@@ -76,14 +76,14 @@ describe("Kindle exit message", function()
             values.free = function() events[#events + 1] = "free" end
             return values
         end })
-        ZenSpec.replace("common/zen_logger", { new = function()
+        ZenSpec.replace("common/core/zen_logger", { new = function()
             return { warn = function() events[#events + 1] = "warning" end }
         end })
         audio_restores = 0
-        ZenSpec.replace("modules/menu/bluetooth_adapters/kindle", {
+        ZenSpec.replace("modules/interface/bluetooth/adapters/kindle", {
             restoreAudio = function() audio_restores = audio_restores + 1 end,
         })
-        ZenSpec.unload("modules/global/patches/kindle_exit_message")
+        ZenSpec.unload("modules/system/kindle/exit_message")
     end)
 
     after_each(function()
@@ -94,7 +94,7 @@ describe("Kindle exit message", function()
     end)
 
     it("paints and completes the refresh before closing the framebuffer", function()
-        ZenSpec.applyFeature("modules/global/patches/kindle_exit_message")
+        ZenSpec.applyFeature("modules/system/kindle/exit_message")
         local code, result = Device:exit(23)
 
         assert.are.same({ "exit", "beforePaint", "clear", "logo", "paint", "refresh", "refreshWaitForLast",
@@ -107,7 +107,7 @@ describe("Kindle exit message", function()
     end)
 
     it("also handles an implicit normal exit", function()
-        ZenSpec.applyFeature("modules/global/patches/kindle_exit_message")
+        ZenSpec.applyFeature("modules/system/kindle/exit_message")
         UIManager._exit_code = nil
         Device:exit()
         assert.is_truthy(message)
@@ -119,7 +119,7 @@ describe("Kindle exit message", function()
             events[#events + 1] = "mode_restored"
             self.screen:close()
         end
-        ZenSpec.applyFeature("modules/global/patches/kindle_exit_message")
+        ZenSpec.applyFeature("modules/system/kindle/exit_message")
         Device:exit()
         assert.are.same({ "close", "mode_restored", "beforePaint", "clear", "logo", "paint",
             "refresh", "refreshWaitForLast", "afterPaint", "free", "logo_free", "close" }, events)
@@ -142,7 +142,7 @@ describe("Kindle exit message", function()
             execute_stub = stub(os, "execute", function(command)
                 assert.are.equal("quoted helper command >>crash.log 2>&1 &", command)
                 assert.are.equal("sh", arguments[1])
-                assert.are.equal(ZenSpec.root .. "/modules/global/kindle_restore_screen.sh", arguments[2])
+                assert.are.equal(ZenSpec.root .. "/modules/system/kindle/exit_message/kindle_restore_screen.sh", arguments[2])
                 assert.are.equal("12", arguments[4])
                 assert.are.equal("/dev/fb0", arguments[5])
                 local screen = assert(io.open(arguments[3] .. "/screen", "rb"))
@@ -153,7 +153,7 @@ describe("Kindle exit message", function()
                 blank:close()
                 return status
             end)
-            ZenSpec.applyFeature("modules/global/patches/kindle_exit_message")
+            ZenSpec.applyFeature("modules/system/kindle/exit_message")
             Device:exit()
             assert.is_false(Device.screen.night_mode)
             assert.are.equal("close", events[#events])
@@ -169,7 +169,7 @@ describe("Kindle exit message", function()
     end
 
     it("skips restart, reboot, power-off, and other special exits", function()
-        ZenSpec.applyFeature("modules/global/patches/kindle_exit_message")
+        ZenSpec.applyFeature("modules/system/kindle/exit_message")
         for _i, code in ipairs({ 85, 86, 88, 1 }) do
             UIManager._exit_code = code
             Device:exit()
@@ -182,7 +182,7 @@ describe("Kindle exit message", function()
     end)
 
     it("skips the message when the Kindle framework is still running", function()
-        ZenSpec.applyFeature("modules/global/patches/kindle_exit_message")
+        ZenSpec.applyFeature("modules/system/kindle/exit_message")
         framework = "no"
         Device:exit()
         framework = nil
@@ -192,7 +192,7 @@ describe("Kindle exit message", function()
     end)
 
     it("continues device teardown if rendering fails", function()
-        ZenSpec.applyFeature("modules/global/patches/kindle_exit_message")
+        ZenSpec.applyFeature("modules/system/kindle/exit_message")
         Device.screen.clear = function() error("framebuffer unavailable") end
         local code, result = Device:exit(23)
         assert.are.same({ "exit", "beforePaint", "warning", "close" }, events)
@@ -203,12 +203,12 @@ describe("Kindle exit message", function()
     it("installs once and leaves other devices unchanged", function()
         local original_exit = Device.exit
         Device.isKindle = function() return false end
-        ZenSpec.applyFeature("modules/global/patches/kindle_exit_message")
+        ZenSpec.applyFeature("modules/system/kindle/exit_message")
         assert.are.equal(original_exit, Device.exit)
         Device.isKindle = function() return true end
-        ZenSpec.applyFeature("modules/global/patches/kindle_exit_message")
+        ZenSpec.applyFeature("modules/system/kindle/exit_message")
         local patched = Device.exit
-        ZenSpec.applyFeature("modules/global/patches/kindle_exit_message")
+        ZenSpec.applyFeature("modules/system/kindle/exit_message")
         assert.are.equal(patched, Device.exit)
     end)
 end)

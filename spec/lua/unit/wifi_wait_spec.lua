@@ -29,13 +29,13 @@ describe("Wi-Fi wait", function()
             end,
             unschedule = function(_self, callback) unscheduled[callback] = true end,
         })
-        ZenSpec.unload("common/wifi_wait")
-        WifiWait = require("common/wifi_wait")
+        ZenSpec.unload("common/device/wifi_wait")
+        WifiWait = require("common/device/wifi_wait")
     end)
 
     after_each(function()
         package.loaded["ui/network/manager"], package.loaded["ui/uimanager"] = saved[1], saved[2]
-        ZenSpec.unload("common/wifi_wait")
+        ZenSpec.unload("common/device/wifi_wait")
     end)
 
     it("runs immediately when connected", function()

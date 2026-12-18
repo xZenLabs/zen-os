@@ -70,18 +70,18 @@ describe("stats settings", function()
             nextTick = function(_self, callback) callback() end,
         })
         ZenSpec.replace("ui/widget/spinwidget", { new = function(_self, opts) return opts end })
-        ZenSpec.replace("modules/filebrowser/patches/stats_settings", StatsSettings)
+        ZenSpec.replace("modules/library/stats/settings", StatsSettings)
         ZenSpec.replace("config/preset_store", {
             getSettings = function() return { goals = {} } end,
             saveSettings = function() end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/home/home_presets", {})
-        ZenSpec.replace("common/reading_goals", {
+        ZenSpec.replace("modules/library/home/presets", {})
+        ZenSpec.replace("common/books/reading_goals", {
             normalize = function(goals) return goals end,
             settingsItems = function() return {} end,
         })
-        ZenSpec.replace("common/shared_state", { get = function() end })
-        ZenSpec.replace("common/inline_icon_map", {
+        ZenSpec.replace("common/core/shared_state", { get = function() end })
+        ZenSpec.replace("common/ui/icons/inline_icon_map", {
             divider = "divider",
             widgets = "widgets",
             edit = "edit",
@@ -97,7 +97,7 @@ describe("stats settings", function()
         ZenSpec.replace("common/ui/zen_arrange_list", {
             show = function(opts) arrange_options = opts end,
         })
-        ZenSpec.replace("modules/settings/zen_settings_page", {
+        ZenSpec.replace("modules/settings/page", {
             rememberStandaloneArrangeRoute = function(path, opener, arrange_path)
                 remembered_routes[#remembered_routes + 1] = {
                     path = path,
@@ -108,7 +108,7 @@ describe("stats settings", function()
             end,
             show = function() end,
         })
-        ZenSpec.replace("modules/settings/zen_settings_apply", {
+        ZenSpec.replace("modules/settings/apply", {
             defer_until_settings_close = function() end,
         })
         ZenSpec.unload("modules/settings/sections/stats_settings")
@@ -212,15 +212,15 @@ describe("stats settings", function()
     end)
 
     it("enables Edit mode by default and preserves an explicit opt-out", function()
-        local original = package.loaded["modules/filebrowser/patches/stats_settings"]
-        ZenSpec.unload("modules/filebrowser/patches/stats_settings")
-        local settings = require("modules/filebrowser/patches/stats_settings")
+        local original = package.loaded["modules/library/stats/settings"]
+        ZenSpec.unload("modules/library/stats/settings")
+        local settings = require("modules/library/stats/settings")
         assert.is_true(settings.defaultSettings().edit_mode)
         assert.is_true(settings.normalize({}).edit_mode)
         assert.is_true(settings.load().edit_mode)
         assert.is_true(settings.normalize({ edit_mode = true }).edit_mode)
         assert.is_false(settings.normalize({ edit_mode = false }).edit_mode)
-        package.loaded["modules/filebrowser/patches/stats_settings"] = original
+        package.loaded["modules/library/stats/settings"] = original
     end)
 
     it("persists edit mode", function()

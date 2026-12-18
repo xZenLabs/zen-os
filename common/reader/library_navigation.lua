@@ -1,0 +1,195 @@
+local paths = require("common/core/paths")
+
+local M = {}
+
+local function closeConfigMenuForTransition(ui)
+    local was_tearing_down = ui.tearing_down
+    ui.tearing_down = true
+    local ok, err = pcall(
+        ui.handleEvent, ui, require("ui/event"):new("CloseConfigMenu"))
+    ui.tearing_down = was_tearing_down
+    if not ok then error(err) end
+end
+
+local function closeReaderOverlays(ui)
+    local was_tearing_down = ui.tearing_down
+    ui.tearing_down = true
+    local ok, err = pcall(
+        require("common/core/utils").closeWidgetsAbove, ui.dialog or ui)
+    ui.tearing_down = was_tearing_down
+    if not ok then error(err) end
+end
+
+local function hideRestoredItemUnderline(plugin)
+    local features = plugin and plugin.config and plugin.config.features
+    if type(features) ~= "table" or features.browser_hide_underline ~= true then return end
+    local ok_fm, FileManager = pcall(require, "apps/filemanager/filemanager")
+    if not ok_fm or not FileManager then return end
+    local chooser = FileManager.instance and FileManager.instance.file_chooser
+    local selected = chooser and chooser.selected
+    local row = selected and chooser.layout and chooser.layout[selected.y]
+    local item = row and row[selected.x]
+    if item and type(item.onUnfocus) == "function" then item:onUnfocus() end
+end
+
+function M.restoreEnabled(plugin)
+    local features = plugin and plugin.config and plugin.config.features
+    return type(features) == "table" and features.restore_library_view == true
+end
+
+function M.defaultTabIcon(plugin)
+    local get_icon = rawget(_G, "__ZEN_UI_NAVBAR_DEFAULT_TAB_ICON")
+    if type(get_icon) == "function" then
+        local icon = get_icon()
+        if type(icon) == "string" and icon ~= "" then return icon end
+    end
+    local menu = plugin and plugin.config and plugin.config.menu
+    local icon = type(menu) == "table" and menu.library_home_icon
+    return (type(icon) == "string" and icon ~= "") and icon or "library"
+end
+
+function M.openDefault(ui, plugin, close_menu)
+    local was_tearing_down = ui and ui.tearing_down
+    if ui and ui.document then ui.tearing_down = true end
+    require("ui/uimanager"):scheduleIn(0, function()
+        close_menu()
+        if ui and ui.document then ui.tearing_down = was_tearing_down end
+        if not ui then return end
+        if ui.document then
+            M.showFromReader(ui, plugin, {
+                force_default = not M.restoreEnabled(plugin)
+                    or not paths.isInHomeDir(ui.document.file),
+            })
+        else
+            local is_default_active = rawget(_G, "__ZEN_UI_NAVBAR_IS_DEFAULT_TAB_ACTIVE")
+            if type(is_default_active) == "function" and is_default_active() then
+                local resolve = rawget(_G, "__ZEN_UI_NAVBAR_RESOLVE_DEFAULT_TAB")
+                if type(resolve) ~= "function" or resolve() ~= "books" then return end
+            end
+            local fm = require("apps/filemanager/filemanager").instance
+            if fm then require("common/core/utils").closeWidgetsAbove(fm) end
+            local open_default = rawget(_G, "__ZEN_UI_NAVBAR_OPEN_DEFAULT_TAB")
+            if type(open_default) == "function" then
+                open_default()
+            else
+                local home_dir = paths.getHomeDir()
+                if fm and fm.file_chooser and home_dir then
+                    fm.file_chooser.path_items[home_dir] = nil
+                    fm.file_chooser:changeToPath(home_dir)
+                end
+            end
+        end
+    end)
+end
+
+function M.returnToRakuyomiReader(plugin)
+    local rakuyomi = plugin and plugin.config and plugin.config.rakuyomi
+    if not rakuyomi or rakuyomi.open_on_manga_exit ~= true then return false end
+    local ok, MangaReader = pcall(require, "MangaReader")
+    if not ok or type(MangaReader) ~= "table"
+            or MangaReader.is_showing ~= true
+            or not MangaReader.chapter
+            or type(MangaReader.onReturn) ~= "function" then
+        return false
+    end
+    local returned, err = pcall(MangaReader.onReturn, MangaReader)
+    if not returned then
+        require("common/core/zen_logger").new("library_navigation").warn("Rakuyomi return failed", err)
+    end
+    return returned
+end
+
+function M.showFromReader(ui, plugin, opts)
+    if not ui or not ui.document then return false end
+
+    opts = type(opts) == "table" and opts or {}
+    local file = ui.document.file
+    local open_home = opts.open_home == true
+    local force_default = opts.force_default == true
+    local target_tab = opts.target_tab
+    local target_folder = opts.target_folder
+    local target_tag = opts.target_tag
+    local restore = M.restoreEnabled(plugin)
+    local outside_home = file and not paths.isInHomeDir(file)
+    local default_requested = false
+    _G.__ZEN_UI_LAST_READ_FILE = file
+
+    closeConfigMenuForTransition(ui)
+    closeReaderOverlays(ui)
+    if not opts.after_close and M.returnToRakuyomiReader(plugin) then
+        return true
+    end
+
+    local can_show_file_manager = type(ui.showFileManager) == "function"
+    if can_show_file_manager then
+        if open_home then
+            _G.__ZEN_UI_OPEN_HOME_AFTER_FILEMANAGER = true
+        elseif target_tab then
+            _G.__ZEN_UI_OPEN_TARGET_TAB = target_tab
+        elseif target_folder then
+            _G.__ZEN_UI_OPEN_TARGET_FOLDER = target_folder
+        elseif target_tag then
+            _G.__ZEN_UI_OPEN_TARGET_TAG = target_tag
+        elseif force_default then
+            _G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB = true
+            default_requested = true
+        elseif not restore and not outside_home then
+            _G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB = true
+            default_requested = true
+        elseif outside_home and not restore then
+            _G.__ZEN_UI_KEEP_BOOK_LOCATION = true
+        end
+    end
+
+    ui:onClose()
+    -- onClose flushed doc_settings; prime status caches so Home skips re-parsing the sidecar.
+    if file and ui.doc_settings then
+        pcall(function()
+            if require("common/books/book_status").prime(file, ui.doc_settings) then
+                require("common/books/tbr_index").refreshPath(file, ui.doc_settings)
+            end
+        end)
+    end
+    if opts.after_close then opts.after_close() end
+    if can_show_file_manager then
+        ui:showFileManager(file)
+        hideRestoredItemUnderline(plugin)
+        -- KOReader bypasses FileManager.showFiles when an instance survived teardown.
+        if default_requested and rawget(_G, "__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB") == true then
+            local open_default = rawget(_G, "__ZEN_UI_NAVBAR_OPEN_DEFAULT_TAB")
+            if type(open_default) == "function" then
+                _G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB = nil
+                _G.__ZEN_UI_LIBRARY_STATE = nil
+                open_default()
+            end
+        end
+        if target_folder and rawget(_G, "__ZEN_UI_OPEN_TARGET_FOLDER") ~= nil then
+            local ok_fm, FileManager = pcall(require, "apps/filemanager/filemanager")
+            local fm = ok_fm and FileManager and FileManager.instance
+            if fm and fm.file_chooser then
+                _G.__ZEN_UI_OPEN_TARGET_FOLDER = nil
+                local open_folder = rawget(_G, "__ZEN_UI_NAVBAR_OPEN_FOLDER")
+                if type(open_folder) == "function" then
+                    open_folder(target_folder)
+                else
+                    local direct_archive = paths.isArchiveRoot(target_folder)
+                    fm.file_chooser._zen_direct_archive_root = direct_archive
+                        and paths.getArchiveDir() or nil
+                    fm.file_chooser._zen_opening_archive_root = direct_archive or nil
+                    fm.file_chooser:changeToPath(target_folder)
+                end
+            end
+        end
+        if target_tag and rawget(_G, "__ZEN_UI_OPEN_TARGET_TAG") ~= nil then
+            local ok_shared, SharedState = pcall(require, "common/core/shared_state")
+            local GroupView = ok_shared and SharedState.get(plugin, "group_view") or nil
+            if GroupView and type(GroupView.showTagDetail) == "function" then
+                _G.__ZEN_UI_OPEN_TARGET_TAG = nil
+                GroupView.showTagDetail(target_tag)
+            end
+        end
+    end
+    return true
+end
+
+return M

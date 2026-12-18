@@ -11,17 +11,17 @@ describe("reader lookup menus", function()
         ZenSpec.replace("apps/reader/readerui", { handleEvent = function() return "reader" end })
         ZenSpec.replace("apps/reader/modules/readerview", { paintTo = function() end })
         ZenSpec.replace("apps/reader/modules/readerbookmark", {})
-        ZenSpec.replace("modules/reader/highlight_handles", {
+        ZenSpec.replace("modules/reader/highlights/menu/handles", {
             attach = function() end,
             suppressReaderTaps = function(highlight) highlight.suppressed = (highlight.suppressed or 0) + 1 end,
         })
-        ZenSpec.replace("common/zen_logger", { new = logger_stub })
+        ZenSpec.replace("common/core/zen_logger", { new = logger_stub })
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.replace("device", { screen = { scaleBySize = function(_self, size) return size end } })
         ZenSpec.replace("ui/widget/iconwidget", {
             init = function(self) self.file = self.file or "resources/icons/icon-not-found.svg" end,
         })
-        require("common/icon_packs").bootstrap()
+        require("common/ui/icons/icon_packs").bootstrap()
         ZenSpec.replace("ui/event", {
             new = function(_, name, ...)
                 return { handler = "on" .. name, args = { ... }, name = name }
@@ -40,8 +40,8 @@ describe("reader lookup menus", function()
 
     after_each(function()
         _G.__ZEN_UI_PLUGIN = nil
-        ZenSpec.unload("modules/reader/patches/highlight_menu")
-        ZenSpec.unload("modules/reader/patches/dict_quick_lookup")
+        ZenSpec.unload("modules/reader/highlights/menu")
+        ZenSpec.unload("modules/reader/dict_quick_lookup")
     end)
 
     describe("highlight tap grace period", function()
@@ -56,7 +56,7 @@ describe("reader lookup menus", function()
             }
             ZenSpec.replace("apps/reader/modules/readerhighlight", ReaderHighlight)
             _G.__ZEN_UI_PLUGIN = { config = { features = { highlight_lookup = true } } }
-            ZenSpec.applyFeature("modules/reader/patches/highlight_menu")
+            ZenSpec.applyFeature("modules/reader/highlights/menu")
             highlight = setmetatable({}, { __index = ReaderHighlight })
         end)
 
@@ -127,7 +127,7 @@ describe("reader lookup menus", function()
                         dict_quick_lookup = { allow_unknown_items = true, bottom_sheet = false },
                     },
                 }
-                ZenSpec.applyFeature("modules/reader/patches/dict_quick_lookup")
+                ZenSpec.applyFeature("modules/reader/dict_quick_lookup")
                 local widget = {
                     word = "original", lookupword = "lookup",
                     ui = {
@@ -158,7 +158,7 @@ describe("reader lookup menus", function()
                 package.loaded["ui/uimanager"].nextTick = function(_, callback)
                     deferred[#deferred + 1] = callback
                 end
-                ZenSpec.replace("common/zen_logger", { new = function()
+                ZenSpec.replace("common/core/zen_logger", { new = function()
                     local logger = logger_stub()
                     logger.err = function(...) errors[#errors + 1] = { ... } end
                     return logger
@@ -296,7 +296,7 @@ describe("reader lookup menus", function()
     end
 
     it("preserves lookup callback arguments and return values", function()
-        local callback = require("modules/reader/lookup_plugin_items").safeCallback(function(a, b)
+        local callback = require("modules/reader/selection/lookup_plugin_items").safeCallback(function(a, b)
             assert.are.equal("word", a)
             assert.is_nil(b)
             return true, nil, "handled"
@@ -313,7 +313,7 @@ describe("reader lookup menus", function()
         ZenSpec.replace("ui/widget/buttondialog", {
             new = function(_, spec) dialog_spec = spec; return spec end,
         })
-        ZenSpec.replace("common/zen_logger", { new = function()
+        ZenSpec.replace("common/core/zen_logger", { new = function()
             local logger = logger_stub()
             logger.err = function(...) errors[#errors + 1] = { ... } end
             return logger
@@ -327,7 +327,7 @@ describe("reader lookup menus", function()
                 highlight_lookup = { show_wikipedia = true },
             },
         }
-        ZenSpec.applyFeature("modules/reader/patches/highlight_menu")
+        ZenSpec.applyFeature("modules/reader/highlights/menu")
         ReaderHighlight.onShowHighlightMenu({
             selected_text = { text = "word" }, hold_pos = {}, ui = {},
             lookupWikipedia = function() error("Wikipedia failed") end,
@@ -375,7 +375,7 @@ describe("reader lookup menus", function()
                 getWidth = function() return 600 end, getHeight = function() return screen_height end,
                 scaleBySize = function(_self, size) return size end,
             } })
-            ZenSpec.replace("common/date_format", { formatISODate = function(value)
+            ZenSpec.replace("common/core/date_format", { formatISODate = function(value)
                 assert.are.equal("2026-10-18 12:01:00", value)
                 return "October 18 2026"
             end })
@@ -415,7 +415,7 @@ describe("reader lookup menus", function()
             }} } }, getBookmarkPageString = function(_self, page) return tostring(page) end },
                 { __index = ReaderBookmark })
             _G.__ZEN_UI_PLUGIN = { config = { features = { highlight_lookup = true } } }
-            ZenSpec.applyFeature("modules/reader/patches/highlight_menu")
+            ZenSpec.applyFeature("modules/reader/highlights/menu")
         end)
 
         it("keeps Save and moves cancellation to the X and standard dismissal", function()
@@ -479,7 +479,7 @@ describe("reader lookup menus", function()
                 highlight_lookup = { show_wikipedia = true },
             },
         }
-        ZenSpec.applyFeature("modules/reader/patches/highlight_menu")
+        ZenSpec.applyFeature("modules/reader/highlights/menu")
 
         local calls, events = {}, {}
         local highlight = {
@@ -519,7 +519,7 @@ describe("reader lookup menus", function()
         assert.are.equal("LookupWord", events[1].name)
         assert.same({ "deterministic", true }, events[1].args)
         local opened
-        ZenSpec.replace("modules/settings/zen_settings_page", { show = function(plugin, options)
+        ZenSpec.replace("modules/settings/page", { show = function(plugin, options)
             opened = { plugin = plugin, path = options.path }
         end })
         dialog_spec.buttons[1][5].callback()
@@ -540,7 +540,7 @@ describe("reader lookup menus", function()
         ZenSpec.replace("apps/reader/modules/readerhighlight", ReaderHighlight)
         ZenSpec.replace("ui/widget/buttondialog", { new = function(_, spec) return spec end })
         _G.__ZEN_UI_PLUGIN = { config = { features = { highlight_lookup = false } } }
-        ZenSpec.applyFeature("modules/reader/patches/highlight_menu")
+        ZenSpec.applyFeature("modules/reader/highlights/menu")
         assert.are.equal("stock", ReaderHighlight.onShowHighlightMenu({}))
         assert.are.equal(1, stock_calls)
 
@@ -559,7 +559,7 @@ describe("reader lookup menus", function()
         _G.__ZEN_UI_PLUGIN = {
             config = { features = { highlight_lookup = true }, highlight_lookup = {} },
         }
-        ZenSpec.applyFeature("modules/reader/patches/highlight_menu")
+        ZenSpec.applyFeature("modules/reader/highlights/menu")
 
         local saved, selected = false, false
         local select_callback = function() selected = true end
@@ -621,7 +621,7 @@ describe("reader lookup menus", function()
         _G.__ZEN_UI_PLUGIN = {
             config = { features = { highlight_lookup = true }, highlight_lookup = { choose_color = true } },
         }
-        ZenSpec.applyFeature("modules/reader/patches/highlight_menu")
+        ZenSpec.applyFeature("modules/reader/highlights/menu")
 
         local saved, closed = nil, false
         local highlight = {
@@ -680,7 +680,7 @@ describe("reader lookup menus", function()
                 highlight_lookup = { allow_unknown_items = true },
             },
         }
-        ZenSpec.applyFeature("modules/reader/patches/highlight_menu")
+        ZenSpec.applyFeature("modules/reader/highlights/menu")
 
         local extended_index, highlight_text_edited
         local highlight = {
@@ -728,7 +728,7 @@ describe("reader lookup menus", function()
         _G.__ZEN_UI_PLUGIN = {
             config = { features = { highlight_lookup = true }, highlight_lookup = {} },
         }
-        ZenSpec.applyFeature("modules/reader/patches/highlight_menu")
+        ZenSpec.applyFeature("modules/reader/highlights/menu")
 
         local highlight = {
             selected_text = {
@@ -770,7 +770,7 @@ describe("reader lookup menus", function()
                 highlight_lookup = { show_koassistant = false },
             },
         }
-        ZenSpec.applyFeature("modules/reader/patches/highlight_menu")
+        ZenSpec.applyFeature("modules/reader/highlights/menu")
 
         local highlight = {
             selected_text = { text = "plugins" },
@@ -867,7 +867,7 @@ describe("reader lookup menus", function()
                 dict_quick_lookup = { allow_unknown_items = true },
             },
         }
-        ZenSpec.applyFeature("modules/reader/patches/dict_quick_lookup")
+        ZenSpec.applyFeature("modules/reader/dict_quick_lookup")
 
         local result = DictQuickLookup.buildButtonLayout({
             highlight = {},
@@ -894,7 +894,7 @@ describe("reader lookup menus", function()
         ZenSpec.replace("apps/reader/modules/readerhighlight", {})
         ZenSpec.replace("ui/translator", {})
         _G.__ZEN_UI_PLUGIN = { config = { features = {}, dict_quick_lookup = { swipe_to_close = true } } }
-        ZenSpec.applyFeature("modules/reader/patches/dict_quick_lookup")
+        ZenSpec.applyFeature("modules/reader/dict_quick_lookup")
 
         local widget = setmetatable({
             dict_frame = { dimen = Geom:new{ x = 0, y = 100, w = 100, h = 100 } },
@@ -939,7 +939,7 @@ describe("reader lookup menus", function()
                 highlight_lookup = {},
             },
         }
-        ZenSpec.applyFeature("modules/reader/patches/dict_quick_lookup")
+        ZenSpec.applyFeature("modules/reader/dict_quick_lookup")
 
         local events = {}
         local result = DictQuickLookup.buildButtonLayout({
@@ -974,7 +974,7 @@ describe("reader lookup menus", function()
                 highlight_lookup = { show_koassistant = false },
             },
         }
-        ZenSpec.applyFeature("modules/reader/patches/dict_quick_lookup")
+        ZenSpec.applyFeature("modules/reader/dict_quick_lookup")
 
         local result = DictQuickLookup.buildButtonLayout({ highlight = {} })
         assert.are.equal("xray_lookup", result[2][1].id)
@@ -1021,7 +1021,7 @@ describe("reader lookup menus", function()
                 highlight_lookup = { show_koassistant = false },
             },
         }
-        ZenSpec.applyFeature("modules/reader/patches/dict_quick_lookup")
+        ZenSpec.applyFeature("modules/reader/dict_quick_lookup")
 
         local lookup = {
             lookupword = "plugins",
@@ -1077,7 +1077,7 @@ describe("reader lookup menus", function()
                 highlight_lookup = {},
             },
         }
-        ZenSpec.applyFeature("modules/reader/patches/dict_quick_lookup")
+        ZenSpec.applyFeature("modules/reader/dict_quick_lookup")
 
         local lookup = {
             lookupword = "本",
@@ -1109,7 +1109,7 @@ describe("reader lookup menus", function()
         _G.__ZEN_UI_PLUGIN = {
             config = { features = { dict_quick_lookup = true }, highlight_lookup = {} },
         }
-        ZenSpec.applyFeature("modules/reader/patches/dict_quick_lookup")
+        ZenSpec.applyFeature("modules/reader/dict_quick_lookup")
 
         local lookup = {
             highlight = {

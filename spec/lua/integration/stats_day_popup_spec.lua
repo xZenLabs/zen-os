@@ -84,26 +84,26 @@ describe("stats day popup page buttons", function()
             _onPageScrollToRow = function() error("Cards have no button rows") end,
         })
         ZenSpec.replace("common/ui/background", { tile_bg = function(color) return color end })
-        ZenSpec.replace("common/db_stats", {
+        ZenSpec.replace("common/data/db_stats", {
             dayShift = function() return 0 end,
             queryBooksForPeriod = function() return books end,
         })
-        ZenSpec.replace("common/utils", { resolveLocalIcon = function() end, resolveIcon = function() end })
-        ZenSpec.replace("common/shared_state", { registerLoader = function() end })
+        ZenSpec.replace("common/core/utils", { resolveLocalIcon = function() end, resolveIcon = function() end })
+        ZenSpec.replace("common/core/shared_state", { registerLoader = function() end })
         ZenSpec.replace("common/ui/zen_modal_close", {
             installTitleBar = function() end,
             addToFocusLayout = function() end,
         })
         for _i, name in ipairs({
-            "pluginloader", "modules/filebrowser/patches/standalone_page",
-            "common/db_library", "common/db_bookinfo", "common/widget_resources",
-            "common/ui/zen_line_graph", "modules/filebrowser/patches/stats_settings",
-            "config/preset_store", "modules/filebrowser/patches/home/widgets/reading_goals",
-            "common/inline_icon_map",
+            "pluginloader", "modules/library/pages/standalone_page",
+            "common/data/db_library", "common/data/db_bookinfo", "common/ui/widget_resources",
+            "modules/library/stats/zen_line_graph", "modules/library/stats/settings",
+            "config/preset_store", "modules/library/home/widgets/reading_goals",
+            "common/ui/icons/inline_icon_map",
         }) do
             ZenSpec.replace(name, {})
         end
-        ZenSpec.unload("modules/filebrowser/patches/stats_page")
+        ZenSpec.unload("modules/library/stats")
     end)
 
     after_each(function()
@@ -114,7 +114,7 @@ describe("stats day popup page buttons", function()
     end)
 
     local function open_popup()
-        local StatsPage = require("modules/filebrowser/patches/stats_page")
+        local StatsPage = require("modules/library/stats")
         local build_content = upvalue(StatsPage.create, "buildContent")
         upvalue(build_content, "showCalendarDaySummary")(nil, os.time(), "divider")
         local scroll = shown_dialog.cropping_widget

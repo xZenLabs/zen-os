@@ -13,12 +13,12 @@ describe("library font", function()
         saved_modules = {}
         for _i, name in ipairs({
             "ui/font",
-            "common/zen_logger",
-            "common/plugin_root",
-            "common/library_font_path",
+            "common/core/zen_logger",
+            "common/core/plugin_root",
+            "common/ui/fonts/library_font_path",
             "config/defaults",
             "config/manager",
-            "modules/filebrowser/patches/library_font",
+            "common/ui/fonts/library_font",
         }) do
             saved_modules[name] = package.loaded[name] or false
         end
@@ -32,11 +32,11 @@ describe("library font", function()
         default_font_missing = false
         saved_configs = {}
         rawset(_G, "__ZEN_UI_LIBRARY_FONT_CFG", cfg)
-        ZenSpec.replace("common/plugin_root", plugin_root)
+        ZenSpec.replace("common/core/plugin_root", plugin_root)
         ZenSpec.replace("config/defaults", {
             library_font = { font_face = default_font, font_size = 18 },
         })
-        ZenSpec.unload("common/library_font_path")
+        ZenSpec.unload("common/ui/fonts/library_font_path")
         ZenSpec.replace("ui/font", {
             getFace = function(_self, name, size)
                 calls[#calls + 1] = { name, size }
@@ -48,7 +48,7 @@ describe("library font", function()
                 return { orig_font = name, orig_size = size }
             end,
         })
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function()
                 return {
                     warn = function(...)
@@ -64,7 +64,7 @@ describe("library font", function()
                 saved_configs[#saved_configs + 1] = config
             end,
         })
-        ZenSpec.unload("modules/filebrowser/patches/library_font")
+        ZenSpec.unload("common/ui/fonts/library_font")
     end)
 
     after_each(function()
@@ -75,7 +75,7 @@ describe("library font", function()
     end)
 
     it("uses and caches a loadable custom font", function()
-        local library_font = require("modules/filebrowser/patches/library_font")
+        local library_font = require("common/ui/fonts/library_font")
 
         assert.are.equal("Custom-Regular.ttf", library_font.getFontName())
         assert.are.equal("Custom-Regular.ttf", library_font.getFontName())
@@ -84,7 +84,7 @@ describe("library font", function()
     end)
 
     it("temporarily applies the library face to menu fonts", function()
-        local library_font = require("modules/filebrowser/patches/library_font")
+        local library_font = require("common/ui/fonts/library_font")
         local Font = require("ui/font")
         local get_face = Font.getFace
         local mapped, untouched
@@ -101,7 +101,7 @@ describe("library font", function()
 
     it("resolves and caches a portable bundled font path", function()
         cfg.font_face = "fonts/Custom-Regular.ttf"
-        local library_font = require("modules/filebrowser/patches/library_font")
+        local library_font = require("common/ui/fonts/library_font")
 
         local resolved = plugin_root .. "/fonts/Custom-Regular.ttf"
         assert.are.equal(resolved, library_font.getFontName())
@@ -112,7 +112,7 @@ describe("library font", function()
 
     it("leaves an external absolute font path unchanged", function()
         cfg.font_face = "/mnt/fonts/Custom-Regular.ttf"
-        local library_font = require("modules/filebrowser/patches/library_font")
+        local library_font = require("common/ui/fonts/library_font")
 
         assert.are.equal(cfg.font_face, library_font.getFontName())
         assert.are.same({ { cfg.font_face, 18 } }, calls)
@@ -120,7 +120,7 @@ describe("library font", function()
 
     it("uses the default alias without probing it as a custom font", function()
         cfg.font_face = "cfont"
-        local library_font = require("modules/filebrowser/patches/library_font")
+        local library_font = require("common/ui/fonts/library_font")
 
         assert.are.equal("cfont", library_font.getFontName())
         assert.are.equal(0, #calls)
@@ -130,7 +130,7 @@ describe("library font", function()
     it("restores the default when the configured font file is missing", function()
         cfg.font_face = "fonts/Missing-Regular.ttf"
         cfg.font_size = 24
-        local library_font = require("modules/filebrowser/patches/library_font")
+        local library_font = require("common/ui/fonts/library_font")
 
         assert.are.equal(resolved_default_font, library_font.getFontName())
         local face = library_font.getFace(16)
@@ -149,7 +149,7 @@ describe("library font", function()
 
     it("restores the default when the font loader raises an error", function()
         cfg.font_face = "fonts/Broken-Regular.ttf"
-        local library_font = require("modules/filebrowser/patches/library_font")
+        local library_font = require("common/ui/fonts/library_font")
 
         assert.are.equal(resolved_default_font, library_font.getFontName())
         assert.are.equal(default_font, cfg.font_face)
@@ -159,7 +159,7 @@ describe("library font", function()
     it("uses the KOReader default when the restored bundled font is unavailable", function()
         cfg.font_face = "fonts/Missing-Regular.ttf"
         default_font_missing = true
-        local library_font = require("modules/filebrowser/patches/library_font")
+        local library_font = require("common/ui/fonts/library_font")
 
         assert.are.equal("cfont", library_font.getFontName())
         local face = library_font.getFace(16)
@@ -169,7 +169,7 @@ describe("library font", function()
     end)
 
     it("resolves legacy absolute plugin paths in widget style fonts", function()
-        local library_font = require("modules/filebrowser/patches/library_font")
+        local library_font = require("common/ui/fonts/library_font")
         local legacy = "/mnt/us/koreader/plugins/zen_ui.koplugin/" .. default_font
 
         assert.are.equal(resolved_default_font, library_font.resolveStyleFont(legacy))
@@ -179,7 +179,7 @@ describe("library font", function()
     end)
 
     it("falls back when a widget style font cannot load", function()
-        local library_font = require("modules/filebrowser/patches/library_font")
+        local library_font = require("common/ui/fonts/library_font")
         local missing = plugin_root .. "/fonts/Missing-Regular.ttf"
 
         assert.are.equal("smallinfofont", library_font.getStyleFace(missing, 12, "smallinfofont").orig_font)

@@ -9,13 +9,13 @@ describe("Reader defaults", function()
         original_settings = G_reader_settings
         for _i, name in ipairs({
             "apps/reader/readerui",
-            "common/plugin_root",
-            "common/reader_defaults",
-            "common/reader_status_bar",
+            "common/core/plugin_root",
+            "common/reader/defaults",
+            "common/reader/status_bar",
             "config/preset_store",
             "device",
             "document/credocument",
-            "modules/reader/patches/reader_footer_presets",
+            "common/reader/footer_presets",
         }) do
             original_modules[name] = package.loaded[name]
         end
@@ -24,7 +24,7 @@ describe("Reader defaults", function()
         ZenSpec.replace("device", {
             hasColorScreen = function() return true end,
         })
-        ZenSpec.replace("common/plugin_root", "/plugins/zenos.koplugin")
+        ZenSpec.replace("common/core/plugin_root", "/plugins/zenos.koplugin")
         ZenSpec.replace("config/preset_store", {
             saveSettings = function(kind, settings)
                 assert.are.equal("reader", kind)
@@ -35,20 +35,20 @@ describe("Reader defaults", function()
                 active_preset = name
             end,
         })
-        ZenSpec.unload("modules/reader/patches/reader_footer_presets")
-        ZenSpec.unload("common/reader_defaults")
+        ZenSpec.unload("common/reader/footer_presets")
+        ZenSpec.unload("common/reader/defaults")
     end)
 
     after_each(function()
         for _i, name in ipairs({
             "apps/reader/readerui",
-            "common/plugin_root",
-            "common/reader_defaults",
-            "common/reader_status_bar",
+            "common/core/plugin_root",
+            "common/reader/defaults",
+            "common/reader/status_bar",
             "config/preset_store",
             "device",
             "document/credocument",
-            "modules/reader/patches/reader_footer_presets",
+            "common/reader/footer_presets",
         }) do
             package.loaded[name] = original_modules[name]
         end
@@ -74,7 +74,7 @@ describe("Reader defaults", function()
         }
         local status_font = "/plugins/zenos.koplugin/fonts/hyperreadable/Hyperreadable-SemiBold.ttf"
 
-        require("common/reader_defaults").apply(settings, config)
+        require("common/reader/defaults").apply(settings, config)
 
         assert.are.equal("Readerly R", settings:readSetting("cre_font"))
         assert.are.same({30, 30}, settings:readSetting("copt_h_page_margins"))
@@ -126,10 +126,10 @@ describe("Reader defaults", function()
         ZenSpec.replace("device", {
             hasColorScreen = function() return false end,
         })
-        ZenSpec.unload("modules/reader/patches/reader_footer_presets")
+        ZenSpec.unload("common/reader/footer_presets")
         local settings = ZenSpec.memorySettings()
 
-        require("common/reader_defaults").apply(settings, {})
+        require("common/reader/defaults").apply(settings, {})
 
         assert.are.equal(1, settings:readSetting("footer").container_bottom_padding)
     end)
@@ -137,7 +137,7 @@ describe("Reader defaults", function()
     it("saves the Colorsoft CBZ/PDF defaults", function()
         local settings = ZenSpec.memorySettings({ kopt_contrast = 1, kopt_page_scroll = 1 })
 
-        require("common/reader_defaults").apply(settings, {})
+        require("common/reader/defaults").apply(settings, {})
 
         assert.are.equal(2.5, settings:readSetting("kopt_contrast"))
         assert.are.equal(1, settings:readSetting("kopt_nightmode_document"))
@@ -150,7 +150,7 @@ describe("Reader defaults", function()
     end)
 
     it("applies CBZ/PDF defaults to active and deferred paged readers", function()
-        local ReaderDefaults = require("common/reader_defaults")
+        local ReaderDefaults = require("common/reader/defaults")
         for _i, deferred in ipairs({ false, true }) do
             local events = {}
             local saved = false
@@ -193,7 +193,7 @@ describe("Reader defaults", function()
         local settings = ZenSpec.memorySettings({ language = "ru_RU" })
         _G.G_reader_settings = settings
 
-        require("common/reader_defaults").apply(settings, {})
+        require("common/reader/defaults").apply(settings, {})
 
         assert.is_true(settings:readSetting("footer").text_font_bold)
     end)
@@ -221,7 +221,7 @@ describe("Reader defaults", function()
         }
         ZenSpec.replace("apps/reader/readerui", { instance = reader })
 
-        require("common/reader_defaults").apply(settings, config)
+        require("common/reader/defaults").apply(settings, config)
 
         assert.are.equal("Noto Serif CJK", settings:readSetting("cre_font"))
         assert.are.equal("NotoSansCJK-Regular.ttc", settings:readSetting("footer").text_font_face)
@@ -268,7 +268,7 @@ describe("Reader defaults", function()
             saveSettings = function() saved = true end,
         }
 
-        local applied = require("common/reader_defaults").applyDeferredToReader(reader)
+        local applied = require("common/reader/defaults").applyDeferredToReader(reader)
 
         assert.is_true(applied)
         assert.is_true(saved)
@@ -291,10 +291,10 @@ describe("Reader defaults", function()
 
     it("names Zen's reading font only for languages its bundled fonts cover", function()
         _G.G_reader_settings = ZenSpec.memorySettings()
-        assert.are.same({ "Readerly R", 23 }, { require("common/reader_defaults").font() })
+        assert.are.same({ "Readerly R", 23 }, { require("common/reader/defaults").font() })
 
         _G.G_reader_settings = ZenSpec.memorySettings({ language = "ru_RU" })
-        assert.are.same({ nil, 23 }, { require("common/reader_defaults").font() })
+        assert.are.same({ nil, 23 }, { require("common/reader/defaults").font() })
     end)
 
     it("opens the deferred book in the font saved after the preset", function()
@@ -310,7 +310,7 @@ describe("Reader defaults", function()
             rolling = {},
         }
 
-        assert.is_true(require("common/reader_defaults").applyDeferredToReader(reader))
+        assert.is_true(require("common/reader/defaults").applyDeferredToReader(reader))
 
         assert.are.equal("Bitter", reader.font.font_face)
         assert.are.equal("Bitter", calls.face)
@@ -377,10 +377,10 @@ describe("Reader defaults", function()
             hasColorScreen = function() return true end,
             screen = { scaleBySize = function(_self, value) return value * 2 end },
         })
-        ZenSpec.unload("modules/reader/patches/reader_footer_presets")
-        ZenSpec.unload("common/reader_defaults")
+        ZenSpec.unload("common/reader/footer_presets")
+        ZenSpec.unload("common/reader/defaults")
 
-        local applied = require("common/reader_defaults").apply(ZenSpec.memorySettings(), {})
+        local applied = require("common/reader/defaults").apply(ZenSpec.memorySettings(), {})
 
         assert.are.equal("(ZenOS) Chapter Time + %", loaded_preset.name)
         assert.is_true(loaded_preset.footer.chapter_time_to_read)
@@ -410,7 +410,7 @@ describe("Reader defaults", function()
     end)
 
     it("uses device-aware margins in every built-in footer preset", function()
-        local color_presets = require("modules/reader/patches/reader_footer_presets")
+        local color_presets = require("common/reader/footer_presets")
         for _i, preset in ipairs(color_presets) do
             assert.are.equal(6, preset.footer.container_bottom_padding)
             assert.is_false(preset.footer.reclaim_height)
@@ -419,8 +419,8 @@ describe("Reader defaults", function()
         ZenSpec.replace("device", {
             hasColorScreen = function() return false end,
         })
-        ZenSpec.unload("modules/reader/patches/reader_footer_presets")
-        local monochrome_presets = require("modules/reader/patches/reader_footer_presets")
+        ZenSpec.unload("common/reader/footer_presets")
+        local monochrome_presets = require("common/reader/footer_presets")
         for _i, preset in ipairs(monochrome_presets) do
             assert.are.equal(1, preset.footer.container_bottom_padding)
             assert.is_false(preset.footer.reclaim_height)

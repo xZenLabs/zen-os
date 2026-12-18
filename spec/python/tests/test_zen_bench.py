@@ -76,13 +76,13 @@ def test_load_cost_per_module(tmp_path: Path) -> None:
     runtime, home = tmp_path / "runtime", tmp_path / "home"
     (runtime / "plugins" / "zenos.koplugin" / "common").mkdir(parents=True)
     (runtime / "plugins" / "zenos.koplugin" / "common" / "utils.lua").touch()
-    log = [["device", "require", 10, 3000, 2000, True], ["common/utils", "require", 20, 1500, 1500, True],
+    log = [["device", "require", 10, 3000, 2000, True], ["common/core/utils", "require", 20, 1500, 1500, True],
            ["modules/ui/feed_view", "require", 30, 200, 200, False],
            ["modules/ui/feed_view", "require", 40, 300, 300, False],
            [f"{home}/settings/x.lua", "dofile", 50, 100, 100, False],
            ["plugins/zenos.koplugin/main.lua", "dofile", 60, 9000, 4000, True]]
     tagged = zen_bench._tag_loads(log, runtime, home)
-    assert [row[0] for row in tagged if row[6]] == ["common/utils", "plugins/zenos.koplugin/main.lua"]
+    assert [row[0] for row in tagged if row[6]] == ["common/core/utils", "plugins/zenos.koplugin/main.lua"]
     assert tagged[4][0] == "$KO_HOME/settings/x.lua"
     modules = zen_bench.analyze_loads(tagged)
     assert modules["modules/ui/feed_view"]["failed"] == 2
@@ -150,7 +150,7 @@ def test_report_renders_with_baseline(tmp_path: Path) -> None:
 
 def test_report_renders_boot_load_cost() -> None:
     modules = zen_bench.analyze_loads([["device", "require", 0, 3000, 2000, True, False],
-                                       ["common/utils", "require", 0, 1500, 1500, True, True],
+                                       ["common/core/utils", "require", 0, 1500, 1500, True, True],
                                        ["nope", "require", 0, 100, 100, False, False]])
     run = {"process": {}, "memory": {"post_init_idle": {"forced_gc_live_heap_mib": 14.0}},
            "boot": {"modules": modules, "tasks": {"main.lua:9": [1, 4.0, 4.0, 300.0]}},
@@ -161,7 +161,7 @@ def test_report_renders_boot_load_cost() -> None:
     assert "| Live Lua heap after init | 14.0 MiB | 14.0 MiB | 14.0–14.0 MiB |" in report
     assert "| ZenOS | 1 | 1.5 ms |" in report
     assert "Failed `require` calls: 1 (0.1 ms): `nope`" in report
-    assert "| `common/utils` | 1.5 ms | `common/utils` | 1.5 ms |" in report
+    assert "| `common/core/utils` | 1.5 ms | `common/core/utils` | 1.5 ms |" in report
     assert "| `device` | 2.0 ms | `device` | 3.0 ms |" in report
     assert "| `main.lua:9` | 1.0 | 4.0 ms | 4.0 ms | 300 ms |" in report
     assert "| `warm.lua:3` | 2.0 | 6.0 ms | 5.0 ms | 520 ms |" in report

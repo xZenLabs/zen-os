@@ -9,13 +9,13 @@ describe("file browser guard patches", function()
 
     before_each(function()
         original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-        original_memory_policy = package.loaded["common/memory_policy"]
+        original_memory_policy = package.loaded["common/data/memory_policy"]
         _G.G_reader_settings = ZenSpec.memorySettings()
     end)
 
     after_each(function()
         _G.__ZEN_UI_PLUGIN = original_plugin
-        package.loaded["common/memory_policy"] = original_memory_policy
+        package.loaded["common/data/memory_policy"] = original_memory_policy
     end)
 
     it("shows hidden and unsupported files only outside the library home", function()
@@ -35,7 +35,7 @@ describe("file browser guard patches", function()
             end,
         }
         ZenSpec.replace("ui/widget/filechooser", FileChooser)
-        ZenSpec.replace("common/paths", {
+        ZenSpec.replace("common/core/paths", {
             getHomeDir = function() return "/library" end,
             normPath = function(path) return path end,
         })
@@ -43,7 +43,7 @@ describe("file browser guard patches", function()
             config = { developer = { show_hidden_outside_home = true } },
         }
 
-        apply_patch("modules/filebrowser/patches/browser_show_hidden")
+        apply_patch("modules/library/browser/show_hidden")
         local chooser = { name = "filemanager", path = "/library" }
         assert.are.equal("stock", FileChooser.getList(chooser, "/library/series/", "natural"))
         assert.is_false(observed[1].hidden)
@@ -63,7 +63,7 @@ describe("file browser guard patches", function()
             getList = function() return {} end,
         }
         ZenSpec.replace("ui/widget/filechooser", FileChooser)
-        ZenSpec.replace("common/paths", {
+        ZenSpec.replace("common/core/paths", {
             getHomeDir = function() return "/library" end,
             normPath = function(path) return path end,
         })
@@ -71,7 +71,7 @@ describe("file browser guard patches", function()
             config = { developer = { show_hidden_outside_home = true } },
         }
 
-        apply_patch("modules/filebrowser/patches/browser_show_hidden")
+        apply_patch("modules/library/browser/show_hidden")
         FileChooser.getList({ name = "move_chooser" }, "/mnt/usb")
         assert.is_false(FileChooser.show_hidden)
         assert.is_false(FileChooser.show_unsupported)
@@ -92,8 +92,8 @@ describe("file browser guard patches", function()
         ZenSpec.replace("ui/widget/filechooser", FileChooser)
         local plugin = { config = { kindle = { hide_library_folder = true } } }
 
-        ZenSpec.unload("modules/filebrowser/patches/kindle_virtual_library")
-        ZenSpec.applyFeature("modules/filebrowser/patches/kindle_virtual_library", plugin)
+        ZenSpec.unload("modules/library/integrations/kindle_library")
+        ZenSpec.applyFeature("modules/library/integrations/kindle_library", plugin)
         local chooser = { name = "filemanager" }
         setmetatable(chooser, { __index = FileChooser })
 
@@ -118,7 +118,7 @@ describe("file browser guard patches", function()
             dispatched = dispatched + 1
         end
         ZenSpec.replace("dispatcher", Dispatcher)
-        ZenSpec.replace("modules/menu/app_launcher/plugin_scan", {
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {
             exists = function() return false end,
             installed = function() return { kindle = true } end,
             resolve = function(key, method)
@@ -127,8 +127,8 @@ describe("file browser guard patches", function()
                 end
             end,
         })
-        ZenSpec.unload("modules/filebrowser/patches/kindle_virtual_library")
-        local Kindle = require("modules/filebrowser/patches/kindle_virtual_library")
+        ZenSpec.unload("modules/library/integrations/kindle_library")
+        local Kindle = require("modules/library/integrations/kindle_library")
 
         assert.is_true(Kindle.isAvailable())
         assert.is_true(Kindle.open())
@@ -148,9 +148,9 @@ describe("file browser guard patches", function()
                 end,
             },
         })
-        ZenSpec.replace("modules/menu/app_launcher/plugin_scan", {})
-        ZenSpec.unload("modules/filebrowser/patches/kindle_virtual_library")
-        local Kindle = require("modules/filebrowser/patches/kindle_virtual_library")
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {})
+        ZenSpec.unload("modules/library/integrations/kindle_library")
+        local Kindle = require("modules/library/integrations/kindle_library")
 
         assert.is_true(Kindle.open())
         assert.are.same({ filemanager, true }, shown)
@@ -164,9 +164,9 @@ describe("file browser guard patches", function()
         ZenSpec.replace("ui/widget/filechooser", {
             _zen_kindle_virtual_folder_filter_patched = true,
         })
-        ZenSpec.replace("modules/menu/app_launcher/plugin_scan", {})
-        ZenSpec.unload("modules/filebrowser/patches/kindle_virtual_library")
-        ZenSpec.applyFeature("modules/filebrowser/patches/kindle_virtual_library", {
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {})
+        ZenSpec.unload("modules/library/integrations/kindle_library")
+        ZenSpec.applyFeature("modules/library/integrations/kindle_library", {
             config = {},
             ui = {
                 document = {},
@@ -186,11 +186,11 @@ describe("file browser guard patches", function()
         ZenSpec.replace("ui/widget/filechooser", {
             _zen_kindle_virtual_folder_filter_patched = true,
         })
-        ZenSpec.replace("modules/menu/app_launcher/plugin_scan", {})
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {})
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.replace("ui/uimanager", { nextTick = function() end })
-        ZenSpec.unload("modules/filebrowser/patches/kindle_virtual_library")
-        ZenSpec.applyFeature("modules/filebrowser/patches/kindle_virtual_library", { config = {} })
+        ZenSpec.unload("modules/library/integrations/kindle_library")
+        ZenSpec.applyFeature("modules/library/integrations/kindle_library", { config = {} })
 
         Menu.init({ name = "kindle_library", title = "Folder" })
 
@@ -198,9 +198,9 @@ describe("file browser guard patches", function()
     end)
 
     it("reads Kindle thumbnail dimensions without decoding the image", function()
-        ZenSpec.replace("modules/menu/app_launcher/plugin_scan", {})
-        ZenSpec.unload("modules/filebrowser/patches/kindle_virtual_library")
-        local Kindle = require("modules/filebrowser/patches/kindle_virtual_library")
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {})
+        ZenSpec.unload("modules/library/integrations/kindle_library")
+        local Kindle = require("modules/library/integrations/kindle_library")
         local jpeg = string.char(
             0xFF, 0xD8, 0xFF, 0xE0, 0, 2,
             0xFF, 0xC0, 0, 7, 8, 3, 32, 2, 88)
@@ -213,7 +213,7 @@ describe("file browser guard patches", function()
     end)
 
     it("memoizes Kindle thumbnail dimensions until the file changes", function()
-        ZenSpec.replace("modules/menu/app_launcher/plugin_scan", {})
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {})
         local mtime = 1
         ZenSpec.replace("libs/libkoreader-lfs", {
             attributes = function() return mtime end,
@@ -229,8 +229,8 @@ describe("file browser guard patches", function()
             opens = opens + 1
             return { read = function() return jpeg end, close = function() end }
         end)
-        ZenSpec.unload("modules/filebrowser/patches/kindle_virtual_library")
-        local Kindle = require("modules/filebrowser/patches/kindle_virtual_library")
+        ZenSpec.unload("modules/library/integrations/kindle_library")
+        local Kindle = require("modules/library/integrations/kindle_library")
 
         local ok, err = pcall(function()
             assert.are.same({ "/mnt/us/system/thumbnails/thumbnail_KEY_EBOK_portrait.jpg",
@@ -246,7 +246,7 @@ describe("file browser guard patches", function()
     end)
 
     it("lists the real paths exposed by the Kindle virtual library", function()
-        ZenSpec.replace("modules/menu/app_launcher/plugin_scan", {})
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {})
         ZenSpec.replace("lua/open_file_ext", {
             virtual_library = {
                 getBookEntries = function(_, force)
@@ -259,8 +259,8 @@ describe("file browser guard patches", function()
                 end,
             },
         })
-        ZenSpec.unload("modules/filebrowser/patches/kindle_virtual_library")
-        local Kindle = require("modules/filebrowser/patches/kindle_virtual_library")
+        ZenSpec.unload("modules/library/integrations/kindle_library")
+        local Kindle = require("modules/library/integrations/kindle_library")
 
         assert.are.same({
             "/cache/converted.epub",
@@ -278,7 +278,7 @@ describe("file browser guard patches", function()
         }
         local source = "/mnt/us/documents/book.kfx"
         local cached = "/cache/book.epub"
-        ZenSpec.replace("modules/menu/app_launcher/plugin_scan", {})
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {})
         ZenSpec.replace("bookinfomanager", BookInfoManager)
         ZenSpec.replace("util", {
             splitFilePathName = function() return "/mnt/us/documents/", "book.kfx" end,
@@ -312,8 +312,8 @@ describe("file browser guard patches", function()
                 end,
             },
         })
-        ZenSpec.unload("modules/filebrowser/patches/kindle_virtual_library")
-        local Kindle = require("modules/filebrowser/patches/kindle_virtual_library")
+        ZenSpec.unload("modules/library/integrations/kindle_library")
+        local Kindle = require("modules/library/integrations/kindle_library")
         Kindle._thumbnailPath = function()
             return "/native-cover.jpg", 600, 800
         end
@@ -341,17 +341,17 @@ describe("file browser guard patches", function()
     it("decorates Kindle Library like a regular folder view", function()
         local shown, saved_mode, reopened, updated, status_options, file_dialog_args
         local update_calls = 0
-        ZenSpec.replace("modules/menu/app_launcher/plugin_scan", {})
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {})
         ZenSpec.replace("common/ui/background", {
             applyToMenu = function(menu) menu.background_applied = true end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/standalone_page", {
+        ZenSpec.replace("modules/library/pages/standalone_page", {
             enable_filemanager_dispatch = function(menu) menu.fm_dispatch_enabled = true end,
             hide_page_arrow = function(menu) menu.arrow_hidden = true end,
             suppress_page_info_tap = function(menu) menu.page_info_suppressed = true end,
             apply_status_row = function(_, options) status_options = options end,
         })
-        ZenSpec.replace("common/shared_state", {
+        ZenSpec.replace("common/core/shared_state", {
             get = function(_, key) return key end,
         })
         ZenSpec.replace("device", {
@@ -366,8 +366,8 @@ describe("file browser guard patches", function()
             show = function(_, widget) shown = widget end,
             close = function() end,
         })
-        ZenSpec.replace("common/inline_icon_map", { delete = "delete-icon" })
-        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+        ZenSpec.replace("common/ui/icons/inline_icon_map", { delete = "delete-icon" })
+        ZenSpec.replace("common/ui/fonts/library_font", {
             scaleValue = function(value) return value * 2 end,
             getFontName = function() return "library" end,
         })
@@ -377,8 +377,8 @@ describe("file browser guard patches", function()
             end,
             saveSetting = function(_, _, mode) saved_mode = mode end,
         })
-        ZenSpec.unload("modules/filebrowser/patches/kindle_virtual_library")
-        local Kindle = require("modules/filebrowser/patches/kindle_virtual_library")
+        ZenSpec.unload("modules/library/integrations/kindle_library")
+        local Kindle = require("modules/library/integrations/kindle_library")
         local catalog_book = {
             id = "cc:1",
             source_path = "/mnt/us/documents/book.kfx",
@@ -484,7 +484,7 @@ describe("file browser guard patches", function()
         }
         ZenSpec.replace("ui/widget/filechooser", FileChooser)
         ZenSpec.replace("ui/bidi", { mirroredUILayout = function() return false end })
-        ZenSpec.replace("common/paths", {
+        ZenSpec.replace("common/core/paths", {
             normPath = function(path) return path end,
             isHomeRoot = function(path) return path == "/library" end,
             isHomeLocked = function() return home_locked end,
@@ -496,7 +496,7 @@ describe("file browser guard patches", function()
             },
         }
 
-        apply_patch("modules/filebrowser/patches/browser_hide_up_folder")
+        apply_patch("modules/library/browser/hide_up_folder")
         local folder_up_calls = 0
         local button = { setIcon = function(self, icon) self.icon = icon end }
         local chooser = {
@@ -530,7 +530,7 @@ describe("file browser guard patches", function()
         }
         ZenSpec.replace("ui/widget/filechooser", FileChooser)
         ZenSpec.replace("ui/bidi", { mirroredUILayout = function() return false end })
-        ZenSpec.replace("common/paths", {
+        ZenSpec.replace("common/core/paths", {
             normPath = function(path) return path end,
             isHomeRoot = function() return true end,
             isHomeLocked = function() return true end,
@@ -542,7 +542,7 @@ describe("file browser guard patches", function()
             },
         }
 
-        apply_patch("modules/filebrowser/patches/browser_hide_up_folder")
+        apply_patch("modules/library/browser/hide_up_folder")
         local button = { setIcon = function(self, icon) self.icon = icon end }
         local chooser = {
             name = "filemanager",
@@ -568,7 +568,7 @@ describe("file browser guard patches", function()
         }
         ZenSpec.replace("ui/widget/filechooser", FileChooser)
         ZenSpec.replace("ui/bidi", { mirroredUILayout = function() return false end })
-        ZenSpec.replace("common/paths", {
+        ZenSpec.replace("common/core/paths", {
             normPath = function(path) return path end,
             isHomeRoot = function() return false end,
             isHomeLocked = function() return false end,
@@ -580,7 +580,7 @@ describe("file browser guard patches", function()
             },
         }
 
-        apply_patch("modules/filebrowser/patches/browser_hide_up_folder")
+        apply_patch("modules/library/browser/hide_up_folder")
         local button = { setIcon = function(self, icon) self.icon = icon end }
         local chooser = {
             name = "filemanager",
@@ -623,7 +623,7 @@ describe("file browser guard patches", function()
         }
         ZenSpec.replace("ui/widget/container/movablecontainer", MovableContainer)
 
-        apply_patch("modules/filebrowser/patches/disable_modal_drag")
+        apply_patch("modules/library/disable_modal_drag")
         local frame = { bordersize = 1 }
         local instance = { frame }
         assert.are.equal("initialized", MovableContainer.init(instance, "initialized"))
@@ -646,7 +646,7 @@ describe("file browser guard patches", function()
             config = { developer = { allow_modal_drag = true } },
         }
 
-        apply_patch("modules/filebrowser/patches/disable_modal_drag")
+        apply_patch("modules/library/disable_modal_drag")
         assert.is_true(MovableContainer.init == stock_init)
         assert.is_true(MovableContainer.onMovableTouch == stock_touch)
         assert.is_nil(MovableContainer._zen_no_drag_patched)
@@ -673,7 +673,7 @@ describe("file browser guard patches", function()
         ZenSpec.replace("covermenu", CoverMenu)
         ZenSpec.replace("mosaicmenu", { _updateItemsBuildUI = function() end })
         ZenSpec.replace("listmenu", { _updateItemsBuildUI = list_builder })
-        ZenSpec.replace("common/shared_state", {
+        ZenSpec.replace("common/core/shared_state", {
             register = function(_, values) shared = values end,
         })
         ZenSpec.replace("userpatch", {
@@ -684,7 +684,7 @@ describe("file browser guard patches", function()
         })
         _G.__ZEN_UI_PLUGIN = { config = {} }
 
-        apply_patch("modules/filebrowser/patches/browser_hide_underline")
+        apply_patch("modules/library/browser/hide_underline")
         assert.is_true(shared.hide_underline_active)
         assert.is_function(shared.hideMenuUnderlines)
         assert.is_function(registered)
@@ -728,7 +728,7 @@ describe("file browser guard patches", function()
         ZenSpec.replace("ui/widget/menu", Menu)
         ZenSpec.replace("ui/widget/filechooser", FileChooser)
 
-        apply_patch("modules/filebrowser/patches/menu_single_page_scroll_guard")
+        apply_patch("modules/library/menu_single_page_scroll_guard")
         assert.is_true(Menu.onNextPage({ page_num = 1 }))
         assert.is_true(Menu.onPrevPage({}))
         assert.are.equal("next", Menu.onNextPage({ page_num = 2 }))
@@ -751,16 +751,16 @@ describe("file browser guard patches", function()
             open = function() return { readSetting = function() return { status = "complete" } end } end,
         })
         ZenSpec.replace("ui/widget/booklist", { setBookInfoCacheProperty = function() end })
-        ZenSpec.replace("common/book_status", {
+        ZenSpec.replace("common/books/book_status", {
             acknowledgeNewVersion = function() return false end,
             invalidate = function() end,
         })
-        ZenSpec.replace("common/tbr_index", {
+        ZenSpec.replace("common/books/tbr_index", {
             isExplicit = function() return false end,
             refreshPath = function() end,
         })
-        ZenSpec.replace("common/memory_policy", { releaseForReader = function() end })
-        ZenSpec.replace("common/book_sources", {
+        ZenSpec.replace("common/data/memory_policy", { releaseForReader = function() end })
+        ZenSpec.replace("common/books/book_sources", {
             open = function(path, ui)
                 asked[#asked + 1] = { path, ui }
                 if path == "/books/broken.epub" then error("boom") end
@@ -768,7 +768,7 @@ describe("file browser guard patches", function()
             end,
         })
 
-        apply_patch("modules/filebrowser/patches/status_on_open")
+        apply_patch("modules/library/status_on_open")
         local filemanagerutil = require("apps/filemanager/filemanagerutil")
         assert.is_nil(filemanagerutil.openFile("fm", "/books/cloud-1.epub"))
         assert.are.same({}, opened)
@@ -810,11 +810,11 @@ describe("file browser guard patches", function()
                 cached[#cached + 1] = { file, key, value }
             end,
         })
-        ZenSpec.replace("common/book_status", {
+        ZenSpec.replace("common/books/book_status", {
             acknowledgeNewVersion = function() return false end,
             invalidate = function(file) invalidated[#invalidated + 1] = file end,
         })
-        ZenSpec.replace("common/tbr_index", {
+        ZenSpec.replace("common/books/tbr_index", {
             isExplicit = function(file) return tbr_books[file] == true end,
             setExplicit = function(file, enabled)
                 tbr_books[file] = enabled == true
@@ -822,7 +822,7 @@ describe("file browser guard patches", function()
             end,
             refreshPath = function() end,
         })
-        ZenSpec.replace("common/memory_policy", {
+        ZenSpec.replace("common/data/memory_policy", {
             releaseForReader = function() reader_releases = reader_releases + 1 end,
         })
         ZenSpec.replace("apps/reader/readerui", {
@@ -832,7 +832,7 @@ describe("file browser guard patches", function()
             end,
         })
 
-        apply_patch("modules/filebrowser/patches/status_on_open")
+        apply_patch("modules/library/status_on_open")
         assert.are.equal("opened", filemanagerutil.openFile({}, "new"))
         assert.are.equal("opened", filemanagerutil.openFile({}, "tbr"))
         assert.are.equal("opened", filemanagerutil.openFile({}, "abandoned"))

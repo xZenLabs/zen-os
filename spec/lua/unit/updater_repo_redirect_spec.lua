@@ -31,9 +31,9 @@ describe("updater repository redirects", function()
         original_ltn12 = package.loaded["ltn12"]
         original_archiver = package.loaded["ffi/archiver"]
         original_icon_item = package.loaded["common/ui/icon_menu_item"]
-        original_logger = package.loaded["common/zen_logger"]
-        original_plugin_root = package.loaded["common/plugin_root"]
-        original_restart = package.loaded["common/restart"]
+        original_logger = package.loaded["common/core/zen_logger"]
+        original_plugin_root = package.loaded["common/core/plugin_root"]
+        original_restart = package.loaded["common/core/restart"]
         original_changelog = package.loaded["config/changelog"]
         original_zen_screen = package.loaded["common/ui/zen_screen"]
         original_network_manager = package.loaded["ui/network/manager"]
@@ -59,8 +59,8 @@ describe("updater repository redirects", function()
         ZenSpec.replace("common/ui/icon_menu_item", {
             decorate = function(item) return item end,
         })
-        ZenSpec.replace("common/plugin_root", "/plugins/zenos.koplugin")
-        ZenSpec.replace("common/restart", {}) -- the install loads it up front
+        ZenSpec.replace("common/core/plugin_root", "/plugins/zenos.koplugin")
+        ZenSpec.replace("common/core/restart", {}) -- the install loads it up front
         ZenSpec.replace("config/manager", {
             get = function() return config end,
             load = function() return config end,
@@ -82,7 +82,7 @@ describe("updater repository redirects", function()
                 return values
             end,
         })
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function()
                 local updater_logger = {}
                 for _i, level in ipairs({ "dbg", "info", "warn", "err" }) do
@@ -167,9 +167,9 @@ describe("updater repository redirects", function()
         package.loaded["ltn12"] = original_ltn12
         package.loaded["ffi/archiver"] = original_archiver
         package.loaded["common/ui/icon_menu_item"] = original_icon_item
-        package.loaded["common/zen_logger"] = original_logger
-        package.loaded["common/plugin_root"] = original_plugin_root
-        package.loaded["common/restart"] = original_restart
+        package.loaded["common/core/zen_logger"] = original_logger
+        package.loaded["common/core/plugin_root"] = original_plugin_root
+        package.loaded["common/core/restart"] = original_restart
         package.loaded["config/changelog"] = original_changelog
         package.loaded["common/ui/zen_screen"] = original_zen_screen
         package.loaded["ui/network/manager"] = original_network_manager
@@ -349,7 +349,7 @@ describe("updater repository redirects", function()
         local dir = os.tmpname()
         os.remove(dir)
         assert(require("lfs").mkdir(dir))
-        ZenSpec.replace("common/plugin_root", dir .. "/zenos.koplugin")
+        ZenSpec.replace("common/core/plugin_root", dir .. "/zenos.koplugin")
         local ltn12 = package.loaded["ltn12"]
         ltn12.sink.null = function() return function() return 1 end end
         ltn12.sink.file = function(handle)
@@ -501,7 +501,7 @@ describe("updater repository redirects", function()
 
     it("selects the compatibility asset while running from the legacy folder", function()
         asset_name = "zen_ui.koplugin.zip"
-        ZenSpec.replace("common/plugin_root", "/plugins/zen_ui.koplugin")
+        ZenSpec.replace("common/core/plugin_root", "/plugins/zen_ui.koplugin")
         ZenSpec.unload("modules/settings/zen_updater")
         local updater = require("modules/settings/zen_updater")
 
@@ -569,7 +569,7 @@ describe("updater repository redirects", function()
         local meta = assert(io.open(root .. "/_meta.lua", "w"))
         meta:write('return { version = "2.0.0" }')
         meta:close()
-        ZenSpec.replace("common/plugin_root", root)
+        ZenSpec.replace("common/core/plugin_root", root)
         local releases = {}
         for day, tag in ipairs({ "v1.0.0", "v2.0.0", "v3.0.0", "v4.0.0-beta1", "v4.0.0" }) do
             table.insert(releases, 1, string.format([[{
@@ -637,7 +637,7 @@ describe("updater repository redirects", function()
 
         local action = updater.build_update_available_action(plugin)
         assert.is_true(action.zen_button)
-        assert.are.equal(require("common/inline_icon_map").upgrade .. "  Update available", action.text)
+        assert.are.equal(require("common/ui/icons/inline_icon_map").upgrade .. "  Update available", action.text)
         local received
         updater.run_update = function(value) received = value end
         action.callback()

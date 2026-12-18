@@ -15,8 +15,8 @@ describe("stable page count", function()
                 error("supplied sidecar metadata should be reused")
             end,
         })
-        ZenSpec.unload("common/utils")
-        Utils = require("common/utils")
+        ZenSpec.unload("common/core/utils")
+        Utils = require("common/core/utils")
     end)
 
     it("prefers page counts from the supplied sidecar", function()

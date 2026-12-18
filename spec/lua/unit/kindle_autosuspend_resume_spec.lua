@@ -5,7 +5,7 @@ describe("Kindle AutoSuspend resume", function()
     local scheduled, suspends, now, t1_resets
     local module_names = {
         "device", "ui/uimanager", "pluginloader", "ui/network/manager", "pluginshare",
-        "modules/global/patches/kindle_autosuspend_resume",
+        "modules/system/kindle/autosuspend_resume",
     }
 
     before_each(function()
@@ -45,7 +45,7 @@ describe("Kindle AutoSuspend resume", function()
         ZenSpec.replace("pluginshare", {})
         AutoSuspend = dofile("plugins/autosuspend.koplugin/main.lua")
         ZenSpec.replace("pluginloader", { loadPlugins = function() return { AutoSuspend } end })
-        ZenSpec.unload("modules/global/patches/kindle_autosuspend_resume")
+        ZenSpec.unload("modules/system/kindle/autosuspend_resume")
     end)
 
     after_each(function()
@@ -70,7 +70,7 @@ describe("Kindle AutoSuspend resume", function()
         assert.are.equal(1, suspends)
         suspends = 0
 
-        ZenSpec.applyFeature("modules/global/patches/kindle_autosuspend_resume")
+        ZenSpec.applyFeature("modules/system/kindle/autosuspend_resume")
         autosuspend:onResume()
 
         assert.are.equal(0, suspends)
@@ -93,9 +93,9 @@ describe("Kindle AutoSuspend resume", function()
             assert.are.equal(now, self.last_action_time)
             return arg, "resumed"
         end })
-        ZenSpec.applyFeature("modules/global/patches/kindle_autosuspend_resume")
+        ZenSpec.applyFeature("modules/system/kindle/autosuspend_resume")
         local patched = AutoSuspend.onResume
-        ZenSpec.applyFeature("modules/global/patches/kindle_autosuspend_resume")
+        ZenSpec.applyFeature("modules/system/kindle/autosuspend_resume")
         assert.are.equal(patched, AutoSuspend.onResume)
 
         local result, state = AutoSuspend:onResume("argument")
@@ -107,14 +107,14 @@ describe("Kindle AutoSuspend resume", function()
     it("leaves other devices unchanged", function()
         Device.isKindle = function() return false end
         local original = AutoSuspend.onResume
-        ZenSpec.applyFeature("modules/global/patches/kindle_autosuspend_resume")
+        ZenSpec.applyFeature("modules/system/kindle/autosuspend_resume")
         assert.are.equal(original, AutoSuspend.onResume)
     end)
 
     it("does nothing when AutoSuspend is disabled", function()
         ZenSpec.replace("pluginloader", { loadPlugins = function() return {} end })
         local original = AutoSuspend.onResume
-        ZenSpec.applyFeature("modules/global/patches/kindle_autosuspend_resume")
+        ZenSpec.applyFeature("modules/system/kindle/autosuspend_resume")
         assert.are.equal(original, AutoSuspend.onResume)
     end)
 end)

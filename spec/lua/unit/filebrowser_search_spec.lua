@@ -58,7 +58,7 @@ describe("file browser search", function()
             end,
             show = function() end,
         })
-        ZenSpec.replace("common/paths", {
+        ZenSpec.replace("common/core/paths", {
             getHomeDir = function() return "/library" end,
             normPath = function(path) return path end,
         })
@@ -78,13 +78,13 @@ describe("file browser search", function()
         ZenSpec.replace("util", { stringLower = string.lower })
         ZenSpec.replace("document/documentregistry", { hasProvider = function() return false end })
 
-        ZenSpec.unload("modules/filebrowser/patches/search")
-        ZenSpec.applyFeature("modules/filebrowser/patches/search")
+        ZenSpec.unload("modules/library/search")
+        ZenSpec.applyFeature("modules/library/search")
     end)
 
     after_each(function()
         _G.__ZEN_UI_PLUGIN = nil
-        ZenSpec.unload("modules/filebrowser/patches/search")
+        ZenSpec.unload("modules/library/search")
         ZenSpec.unload("ui/trapper")
     end)
 
@@ -153,7 +153,7 @@ describe("file browser search", function()
 
         before_each(function()
             calls = { results = {}, opened = {}, prepared = 0 }
-            ZenSpec.replace("common/book_sources", {
+            ZenSpec.replace("common/books/book_sources", {
                 searchResults = function(searcher, path, text, found)
                     calls.results[#calls.results + 1] = { searcher = searcher, path = path, text = text,
                         found = found }
@@ -167,7 +167,7 @@ describe("file browser search", function()
         end)
 
         after_each(function()
-            ZenSpec.unload("common/book_sources")
+            ZenSpec.unload("common/books/book_sources")
         end)
 
         it("adds them to each home folder's results, after the files found there", function()
@@ -193,7 +193,7 @@ describe("file browser search", function()
         end)
 
         it("keeps the files found when a source's results fail", function()
-            package.loaded["common/book_sources"].searchResults = function() error("source failed") end
+            package.loaded["common/books/book_sources"].searchResults = function() error("source failed") end
             local FileManagerFileSearcher = require("apps/filemanager/filemanagerfilesearcher")
             FileManagerFileSearcher.ui = { coverbrowser = {} }
             FileManagerFileSearcher:onShowFileSearch()
@@ -213,8 +213,8 @@ describe("file browser search", function()
                     updateItems = function() end,
                 }
             end
-            ZenSpec.unload("modules/filebrowser/patches/search")
-            ZenSpec.applyFeature("modules/filebrowser/patches/search")
+            ZenSpec.unload("modules/library/search")
+            ZenSpec.applyFeature("modules/library/search")
             FileManagerFileSearcher.search_results = {
                 { is_file = true, path = "/library/cloud.epub" },
                 { is_file = true, path = "/library/book.epub" },
@@ -252,8 +252,8 @@ describe("file browser search", function()
                 show_dir = function() return true end,
                 show_file = function() return true end,
             })
-            ZenSpec.unload("common/book_sources")
-            BookSources = require("common/book_sources")
+            ZenSpec.unload("common/books/book_sources")
+            BookSources = require("common/books/book_sources")
             BookSources.register("spec_cloud", {
                 library = true,
                 books = function()
@@ -277,7 +277,7 @@ describe("file browser search", function()
 
         after_each(function()
             BookSources.unregister("spec_cloud")
-            ZenSpec.unload("common/book_sources")
+            ZenSpec.unload("common/books/book_sources")
             ZenSpec.unload("ui/widget/filechooser")
             require("apps/filemanager/filemanagerfilesearcher").search_string = nil
         end)

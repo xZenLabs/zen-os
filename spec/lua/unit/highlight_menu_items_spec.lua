@@ -2,8 +2,8 @@ describe("highlight submenu items", function()
     local Items
     before_each(function()
         ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.unload("modules/reader/highlight_menu_items")
-        Items = require("modules/reader/highlight_menu_items")
+        ZenSpec.unload("modules/reader/selection/highlight_menu_items")
+        Items = require("modules/reader/selection/highlight_menu_items")
     end)
 
     it("keeps upstream callbacks and bindings while hiding arrows by default", function()

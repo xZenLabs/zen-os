@@ -36,13 +36,13 @@ describe("Zen arrange list settings resume", function()
         "common/ui/button_feedback",
         "common/ui/truncated_text_message",
         "common/ui/zen_settings_titlebar",
-        "modules/global/patches/menu_top_swipe",
+        "modules/system/menu_top_swipe",
         "common/ui/zen_toggle",
         "common/ui/zen_pager",
-        "common/utils",
-        "common/arrange_state",
-        "common/dispatcher_menu",
-        "modules/settings/zen_settings_page",
+        "common/core/utils",
+        "common/ui/arrange_state",
+        "common/core/dispatcher_menu",
+        "modules/settings/page",
     }
 
     local function class()
@@ -131,19 +131,19 @@ describe("Zen arrange list settings resume", function()
         ZenSpec.replace("common/ui/button_feedback", { flash = function() end })
         ZenSpec.replace("common/ui/truncated_text_message", { show = function() end })
         ZenSpec.replace("common/ui/zen_settings_titlebar", {})
-        ZenSpec.replace("modules/global/patches/menu_top_swipe", {
+        ZenSpec.replace("modules/system/menu_top_swipe", {
             getTapHeight = function() return 0 end,
         })
         ZenSpec.replace("common/ui/zen_toggle", {})
         ZenSpec.replace("common/ui/zen_pager", {})
-        ZenSpec.replace("common/utils", {})
-        ZenSpec.replace("common/arrange_state", {
+        ZenSpec.replace("common/core/utils", {})
+        ZenSpec.replace("common/ui/arrange_state", {
             SUBMENU_CARET = " >",
             stripSubmenuCaret = function(text) return text end,
             stripValueSuffix = function(text) return text end,
         })
-        ZenSpec.replace("common/dispatcher_menu", { flush = function() end })
-        ZenSpec.replace("modules/settings/zen_settings_page", {
+        ZenSpec.replace("common/core/dispatcher_menu", { flush = function() end })
+        ZenSpec.replace("modules/settings/page", {
             claimArrangeRoute = function()
                 return {
                     opener = { text = "Arrange" },
@@ -396,7 +396,7 @@ describe("Zen arrange list settings resume", function()
             picker.handleEvent = function(_picker, event) passed[#passed + 1] = event.handler end -- the rows
             return picker
         end
-        package.loaded["modules/global/patches/menu_top_swipe"].handleTap = function() end
+        package.loaded["modules/system/menu_top_swipe"].handleTap = function() end
         local root = ArrangeList.show{ allow_arrange = false, item_table = { { text = "First" } } }
 
         assert.is_true(root:handleEvent({ handler = "onTap", args = { nil, { ges = "tap", pos = { x = 50, y = 9 } } } }))
@@ -405,7 +405,7 @@ describe("Zen arrange list settings resume", function()
     end)
 
     it("shows help on root and nested widget setting holds without toggling", function()
-        ZenSpec.unload("common/arrange_state")
+        ZenSpec.unload("common/ui/arrange_state")
         ZenSpec.unload("common/ui/zen_arrange_list")
         ArrangeList = require("common/ui/zen_arrange_list")
         local sort = package.loaded["ui/widget/sortwidget"]
@@ -486,7 +486,7 @@ describe("Zen arrange list settings resume", function()
     end)
 
     it("runs native hold callbacks on root and nested menu-mode rows", function()
-        ZenSpec.unload("common/arrange_state")
+        ZenSpec.unload("common/ui/arrange_state")
         ZenSpec.unload("common/ui/zen_arrange_list")
         ArrangeList = require("common/ui/zen_arrange_list")
         local sort = package.loaded["ui/widget/sortwidget"]
@@ -561,7 +561,7 @@ describe("Zen arrange list settings resume", function()
         end }
         package.loaded["device"].screen = { isColorScreen = function() return false end }
         ZenSpec.unload("common/ui/button_feedback")
-        ZenSpec.unload("common/arrange_state")
+        ZenSpec.unload("common/ui/arrange_state")
         ZenSpec.unload("common/ui/zen_arrange_list")
         ArrangeList = require("common/ui/zen_arrange_list")
         local sort = package.loaded["ui/widget/sortwidget"]
@@ -748,7 +748,7 @@ describe("Zen arrange list settings resume", function()
 
     it("restores descendants of a callback-backed settings leaf", function()
         local callback_parent
-        require("modules/settings/zen_settings_page").claimArrangeRoute = function()
+        require("modules/settings/page").claimArrangeRoute = function()
             return {
                 opener = { text = "Arrange" },
                 path = { "First", "Tabs", "TBR", "Order" },
@@ -808,7 +808,7 @@ describe("Zen arrange list settings resume", function()
 
     it("does not reveal deferred parents while closing the whole arrange stack", function()
         local settings_parent = { _deferred_arrange_parent = true }
-        require("modules/settings/zen_settings_page").claimArrangeRoute = function()
+        require("modules/settings/page").claimArrangeRoute = function()
             return {
                 opener = { text = "Arrange" },
                 path = { "First", "Second" },
@@ -842,7 +842,7 @@ describe("Zen arrange list settings resume", function()
         local settings_parent = { title = "Controls", _deferred_arrange_parent = true }
         settings_parent.invisible = true
         ui_manager:show(settings_parent)
-        require("modules/settings/zen_settings_page").claimArrangeRoute = function()
+        require("modules/settings/page").claimArrangeRoute = function()
             return {
                 opener = { text = "Arrange" },
                 path = { "First" },

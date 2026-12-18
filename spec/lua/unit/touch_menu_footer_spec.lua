@@ -8,10 +8,10 @@ describe("TouchMenu footer", function()
     local module_names = {
         "apps/filemanager/filemanager",
         "apps/reader/readerui",
-        "common/plugin_root",
-        "common/reader_themes",
+        "common/core/plugin_root",
+        "common/reader/themes",
         "common/ui/hatching",
-        "common/utils",
+        "common/core/utils",
         "device",
         "ffi/blitbuffer",
         "ui/geometry",
@@ -21,7 +21,7 @@ describe("TouchMenu footer", function()
         "ui/widget/container/inputcontainer",
         "ui/widget/iconwidget",
         "ui/widget/touchmenu",
-        "modules/menu/patches/touch_menu_footer",
+        "modules/interface/touch_menu_footer",
     }
 
     before_each(function()
@@ -84,8 +84,8 @@ describe("TouchMenu footer", function()
         _G.__ZEN_UI_PLUGIN = {
             config = { quick_settings = { background_hatching = true } },
         }
-        ZenSpec.replace("common/plugin_root", "/plugin")
-        ZenSpec.replace("common/utils", {
+        ZenSpec.replace("common/core/plugin_root", "/plugin")
+        ZenSpec.replace("common/core/utils", {
             resolveIcon = function(directory, name)
                 resolved = { directory, name }
                 return "/pack/large_chevron_up.svg"
@@ -111,10 +111,10 @@ describe("TouchMenu footer", function()
         })
         ZenSpec.replace("ui/widget/touchmenu", TouchMenu)
         ZenSpec.unload("common/ui/hatching")
-        ZenSpec.unload("common/reader_themes")
-        ZenSpec.unload("modules/menu/patches/touch_menu_footer")
+        ZenSpec.unload("common/reader/themes")
+        ZenSpec.unload("modules/interface/touch_menu_footer")
 
-        ZenSpec.applyFeature("modules/menu/patches/touch_menu_footer")
+        ZenSpec.applyFeature("modules/interface/touch_menu_footer")
         local menu = setmetatable({}, { __index = TouchMenu })
         menu:init()
 

@@ -5,7 +5,7 @@ describe("rounded KOReader scrollbars", function()
     local module_names = {
         "device", "ui/bidi", "ui/geometry", "ui/gesturerange", "ui/size",
         "ui/widget/container/inputcontainer", "ui/widget/verticalscrollbar",
-        "ui/widget/horizontalscrollbar", "modules/global/patches/rounded_scrollbars",
+        "ui/widget/horizontalscrollbar", "modules/system/style/rounded_scrollbars",
     }
 
     before_each(function()
@@ -27,8 +27,8 @@ describe("rounded KOReader scrollbars", function()
         HorizontalScrollBar = assert(loadfile("frontend/ui/widget/horizontalscrollbar.lua"))()
         ZenSpec.replace("ui/widget/verticalscrollbar", VerticalScrollBar)
         ZenSpec.replace("ui/widget/horizontalscrollbar", HorizontalScrollBar)
-        ZenSpec.unload("modules/global/patches/rounded_scrollbars")
-        ZenSpec.applyFeature("modules/global/patches/rounded_scrollbars")
+        ZenSpec.unload("modules/system/style/rounded_scrollbars")
+        ZenSpec.applyFeature("modules/system/style/rounded_scrollbars")
         bb = {
             paintBorder = function(_self, ...) borders[#borders + 1] = { ... } end,
             paintRoundedRect = function(_self, ...) fills[#fills + 1] = { ... } end,

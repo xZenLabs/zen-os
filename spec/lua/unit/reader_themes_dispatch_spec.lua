@@ -5,13 +5,13 @@ describe("reader themes dispatcher action", function()
     before_each(function()
         applied = {}
         ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("modules/settings/zen_settings_apply", {
+        ZenSpec.replace("modules/settings/apply", {
             apply_feature_toggle = function(plugin, feature, enabled)
                 applied[#applied + 1] = { plugin = plugin, feature = feature, enabled = enabled }
             end,
         })
-        ZenSpec.unload("common/dispatch_action")
-        Dispatch = require("common/dispatch_action")
+        ZenSpec.unload("common/core/dispatch")
+        Dispatch = require("common/core/dispatch")
     end)
 
     it("registers a reader-only toggle with active state", function()

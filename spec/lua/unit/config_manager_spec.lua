@@ -18,9 +18,9 @@ describe("config manager folder-path migration", function()
 
     before_each(function()
         saved_device = package.loaded.device
-        saved_footer_presets = package.loaded["modules/reader/patches/reader_footer_presets"]
+        saved_footer_presets = package.loaded["common/reader/footer_presets"]
         ZenSpec.replace("device", { hasColorScreen = function() return false end })
-        ZenSpec.unload("modules/reader/patches/reader_footer_presets")
+        ZenSpec.unload("common/reader/footer_presets")
         settings_file = { data = {}, flush = function() end }
         written_settings = nil
         write_error = nil
@@ -54,7 +54,7 @@ describe("config manager folder-path migration", function()
             migrateStores = function() return false end,
         })
         launcher_store = {}
-        ZenSpec.replace("modules/menu/app_launcher/store", {
+        ZenSpec.replace("modules/interface/app_launcher/store", {
             load = function() return launcher_store end,
             save = function(cfg) launcher_store = cfg return cfg end,
         })
@@ -67,14 +67,14 @@ describe("config manager folder-path migration", function()
                 return false
             end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/home/home_presets", {
+        ZenSpec.replace("modules/library/home/presets", {
             DEFAULT_PRESET_NAME = "Zen Default",
             BOOKSHELF_PRESET_NAME = "Bookshelf",
             applyMosaicTitlesToStrips = function() end,
             defaultHomePage = function() return { quotes = { font_size = 12 } } end,
             normalizeStripConfig = function() return false end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/home/home_quotes", {
+        ZenSpec.replace("modules/library/home/quotes", {
             ensureFile = function() return false end,
         })
         reload_manager()
@@ -82,7 +82,7 @@ describe("config manager folder-path migration", function()
 
     after_each(function()
         package.loaded.device = saved_device
-        package.loaded["modules/reader/patches/reader_footer_presets"] = saved_footer_presets
+        package.loaded["common/reader/footer_presets"] = saved_footer_presets
     end)
 
     it("loads complete defaults for a fresh install", function()
@@ -865,7 +865,7 @@ describe("config manager folder-path migration", function()
         settings_file.data = {
             _meta = { library_font_hyperreadable_default_migrated = true },
             library_font = {
-                font_face = (require("common/plugin_root") or "")
+                font_face = (require("common/core/plugin_root") or "")
                     .. "/fonts/hyperreadable/Hyperreadable-Regular.ttf",
                 font_size = 20,
             },

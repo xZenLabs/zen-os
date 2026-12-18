@@ -4,12 +4,12 @@ describe("global frontlight settings", function()
         "ui/uimanager",
         "device",
         "ui/widget/confirmbox",
-        "common/restart",
+        "common/core/restart",
         "config/preset_store",
-        "modules/settings/zen_settings_utils",
-        "common/inline_icon_map",
+        "modules/settings/utils",
+        "common/ui/icons/inline_icon_map",
         "common/ui/icon_menu_item",
-        "common/plugin_root",
+        "common/core/plugin_root",
         "libs/libkoreader-lfs",
     }
     local originals
@@ -36,14 +36,14 @@ describe("global frontlight settings", function()
             hasNaturalLight = function() return true end,
         })
         ZenSpec.replace("ui/widget/confirmbox", {})
-        ZenSpec.replace("common/restart", {})
+        ZenSpec.replace("common/core/restart", {})
         ZenSpec.replace("config/preset_store", {})
-        ZenSpec.replace("modules/settings/zen_settings_utils", {
+        ZenSpec.replace("modules/settings/utils", {
             fmt_time = function(h, m) return h .. ":" .. m end,
         })
-        ZenSpec.replace("common/inline_icon_map", {})
+        ZenSpec.replace("common/ui/icons/inline_icon_map", {})
         ZenSpec.replace("common/ui/icon_menu_item", {})
-        ZenSpec.replace("common/plugin_root", "/missing")
+        ZenSpec.replace("common/core/plugin_root", "/missing")
         ZenSpec.replace("libs/libkoreader-lfs", {
             attributes = function() return nil end,
         })

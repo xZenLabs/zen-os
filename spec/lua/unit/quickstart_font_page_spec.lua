@@ -1,9 +1,9 @@
 describe("Quickstart font page", function()
     local original, FontPage, previews, applied, dirty, scheduled, shown, closed
     local modules = {
-        "common/quickstart/font_page", "common/ui/accent", "common/ui/slider_step_button",
+        "modules/onboarding/pages/font_page", "common/ui/accent", "common/ui/slider_step_button",
         "common/ui/zen_action_button", "common/ui/zen_anchored_menu", "common/ui/zen_icon_button",
-        "common/ui/zen_slider", "common/utils", "common/plugin_root", "ui/widget/spinwidget",
+        "common/ui/zen_slider", "common/core/utils", "common/core/plugin_root", "ui/widget/spinwidget",
         "device", "gettext", "ui/font", "ui/geometry",
         "ui/gesturerange", "ui/uimanager", "ui/widget/container/framecontainer",
         "ui/widget/container/inputcontainer", "ui/widget/container/leftcontainer",
@@ -46,8 +46,8 @@ describe("Quickstart font page", function()
             show = function(_self, widget) shown[#shown + 1] = widget end,
             close = function(_self, widget) closed[#closed + 1] = widget end,
         })
-        ZenSpec.replace("common/plugin_root", "/plugins/zenos.koplugin")
-        ZenSpec.replace("common/utils", { resolveIcon = function(dir, name) return dir .. name .. ".svg" end })
+        ZenSpec.replace("common/core/plugin_root", "/plugins/zenos.koplugin")
+        ZenSpec.replace("common/core/utils", { resolveIcon = function(dir, name) return dir .. name .. ".svg" end })
         ZenSpec.replace("common/ui/zen_icon_button", Widget:extend{
             init = function(self) self.dimen = { x = 500, y = 400, w = 40, h = 40 } end,
         })
@@ -62,8 +62,8 @@ describe("Quickstart font page", function()
             function values:paintTo() end
             return values
         end })
-        ZenSpec.unload("common/quickstart/font_page")
-        FontPage = require("common/quickstart/font_page")
+        ZenSpec.unload("modules/onboarding/pages/font_page")
+        FontPage = require("modules/onboarding/pages/font_page")
     end)
 
     after_each(function()

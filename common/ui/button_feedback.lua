@@ -4,7 +4,7 @@ local Screen = Device.screen
 local UIManager = require("ui/uimanager")
 local Blitbuffer = require("ffi/blitbuffer")
 local Accent = require("common/ui/accent")
-local logger = require("common/zen_logger").new("button_feedback")
+local logger = require("common/core/zen_logger").new("button_feedback")
 
 local M = {}
 local submitted_marker, submitted_buffer

@@ -4,7 +4,7 @@ describe("interface accent", function()
     local Blitbuffer = require("ffi/blitbuffer")
     local originals, plugin, screen, Accent
     local modules = {
-        "device", "ui/uimanager", "config/manager", "common/utils", "common/ui/accent",
+        "device", "ui/uimanager", "config/manager", "common/core/utils", "common/ui/accent",
         "common/ui/zen_slider", "common/ui/zen_toggle", "common/ui/zen_button",
         "ui/font", "ui/widget/textwidget",
     }
@@ -22,7 +22,7 @@ describe("interface accent", function()
         ZenSpec.replace("ui/uimanager", {})
         ZenSpec.replace("config/manager", { get = function() return nil end })
         ZenSpec.unload("common/ui/accent")
-        ZenSpec.unload("common/utils")
+        ZenSpec.unload("common/core/utils")
         ZenSpec.unload("common/ui/zen_slider")
         ZenSpec.unload("common/ui/zen_toggle")
         ZenSpec.unload("common/ui/zen_button")
@@ -248,7 +248,7 @@ describe("interface accent", function()
     end)
 
     it("uses the accent and its opacity for badges without a custom color", function()
-        local utils = require("common/utils")
+        local utils = require("common/core/utils")
         local config = {
             accent_color = "#204080", accent_opacity = 100,
             browser_cover_badges = {},
@@ -270,7 +270,7 @@ describe("interface accent", function()
     end)
 
     it("preserves custom badge colors and contrast when the accent changes", function()
-        local utils = require("common/utils")
+        local utils = require("common/core/utils")
         local config = {
             accent_color = "#204080", accent_opacity = 50,
             browser_cover_badges = { badge_color = { 255, 255, 0 } },
@@ -296,7 +296,7 @@ describe("interface accent", function()
     end)
 
     it("blends custom badge opacity and keeps it independent of the accent", function()
-        local utils = require("common/utils")
+        local utils = require("common/core/utils")
         local config = {
             accent_color = "#204080", accent_opacity = 60,
             browser_cover_badges = { badge_color = { 0, 0, 0 }, badge_opacity = 50 },

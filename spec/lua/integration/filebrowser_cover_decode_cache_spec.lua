@@ -50,15 +50,15 @@ describe("CoverBrowser decoded cover cache patch", function()
             extractInBackground = function() end,
         }
         ZenSpec.replace("bookinfomanager", BookInfoManager)
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             now = function() return current_time end,
         })
-        ZenSpec.unload("common/cover_decode_cache")
-        Cache = require("common/cover_decode_cache")
+        ZenSpec.unload("common/data/cover_decode_cache")
+        Cache = require("common/data/cover_decode_cache")
         Cache:clear()
         Cache:setByteBudget(Cache.DEFAULT_BYTE_BUDGET)
-        ZenSpec.unload("modules/filebrowser/patches/cover_decode_cache")
-        ZenSpec.applyFeature("modules/filebrowser/patches/cover_decode_cache")
+        ZenSpec.unload("modules/library/covers/cover_decode_cache")
+        ZenSpec.applyFeature("modules/library/covers/cover_decode_cache")
     end)
 
     after_each(function()
@@ -125,7 +125,7 @@ describe("CoverBrowser decoded cover cache patch", function()
         }
         BookInfoManager.db_conn = {}
         BookInfoManager.get_stmt = stock_stmt
-        ZenSpec.replace("common/db_bookinfo", {
+        ZenSpec.replace("common/data/db_bookinfo", {
             getMetadataStatement = function() return metadata_stmt end,
         })
 

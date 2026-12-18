@@ -44,8 +44,8 @@ describe("app launcher book switcher page", function()
 
     before_each(function()
         originals = {}
-        ZenSpec.unload("modules/menu/app_launcher/book_switcher_page")
-        ZenSpec.unload("modules/menu/app_launcher/store")
+        ZenSpec.unload("modules/interface/app_launcher/book_switcher_page")
+        ZenSpec.unload("modules/interface/app_launcher/store")
         rawset(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER", nil)
         rawset(_G, "__ZEN_UI_CANCEL_OPENING_BANNER", nil)
     end)
@@ -53,15 +53,15 @@ describe("app launcher book switcher page", function()
     after_each(function()
         rawset(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER", nil)
         rawset(_G, "__ZEN_UI_CANCEL_OPENING_BANNER", nil)
-        ZenSpec.unload("modules/menu/app_launcher/book_switcher_page")
-        ZenSpec.unload("modules/menu/app_launcher/store")
+        ZenSpec.unload("modules/interface/app_launcher/book_switcher_page")
+        ZenSpec.unload("modules/interface/app_launcher/store")
         for name, original in pairs(originals) do
             package.loaded[name] = original == false and nil or original
         end
     end)
 
     it("places the optional page from page order and honors reader-only visibility", function()
-        local Page = require("modules/menu/app_launcher/book_switcher_page")
+        local Page = require("modules/interface/app_launcher/book_switcher_page")
         local cfg = {
             show_book_switcher = true,
             page_order = { "buttons", "book_switcher", "book_details" },
@@ -78,7 +78,7 @@ describe("app launcher book switcher page", function()
     end)
 
     it("drops the removed book details page from launcher plans a book details launcher page", function()
-        local Plan = require("modules/menu/app_launcher/page_plan")
+        local Plan = require("modules/interface/app_launcher/page_plan")
         local cfg = {
             show_book_switcher = true,
             show_book_details = true,
@@ -94,17 +94,17 @@ describe("app launcher book switcher page", function()
     end)
 
     it("shares reader panels, exclusions, removal, and deferred book opening", function()
-        local Page = require("modules/menu/app_launcher/book_switcher_page")
+        local Page = require("modules/interface/app_launcher/book_switcher_page")
         local cfg = { show_book_switcher = false, book_switcher_hidden = {} }
         local calls, options, queued = {}, nil, nil
         local ui = { document = { file = "/library/current.epub" } }
         local plugin = { config = {} }
-        replace("modules/menu/app_launcher/model", {
+        replace("modules/interface/app_launcher/model", {
             ensure = function() return cfg end,
             save = function(value) assert.are.equal(cfg, value); calls[#calls + 1] = "save" end,
         })
         replace("ui/uimanager", { nextTick = function(_self, callback) queued = callback end })
-        replace("common/settings_transition", { close = function() calls[#calls + 1] = "settings" end })
+        replace("common/ui/settings_transition", { close = function() calls[#calls + 1] = "settings" end })
         replace("apps/filemanager/filemanagerutil", { openFile = function(reader, path)
             assert.are.equal(ui, reader)
             assert.are.equal("/library/other.epub", path)
@@ -136,7 +136,7 @@ describe("app launcher book switcher page", function()
     end)
 
     it("maps the library cover renderer settings onto the page", function()
-        local Page = require("modules/menu/app_launcher/book_switcher_page")
+        local Page = require("modules/interface/app_launcher/book_switcher_page")
         assert.are.same({ uniform = true, show_title = true, show_author = false },
             Page.rendererOptions({
                 features = { browser_cover_mosaic_uniform = true },
@@ -160,7 +160,7 @@ describe("app launcher book switcher page", function()
         })
         replace("config/preset_store", { rootDir = function() return "/settings" end })
 
-        local Store = require("modules/menu/app_launcher/store")
+        local Store = require("modules/interface/app_launcher/store")
         local cfg = Store.load()
         assert.is_false(cfg.show_book_switcher)
         assert.is_false(cfg.book_switcher_reader_only)
@@ -218,7 +218,7 @@ describe("app launcher book switcher page", function()
         replace("luasettings", { open = function() return settings_file end })
         replace("config/preset_store", { rootDir = function() return "/settings" end })
 
-        local cfg = require("modules/menu/app_launcher/store").load()
+        local cfg = require("modules/interface/app_launcher/store").load()
         assert.are.same({ "book_switcher", "buttons" }, cfg.page_order)
         assert.is_nil(cfg.book_switcher_first)
         assert.are.equal(4, cfg.book_switcher_count)
@@ -267,13 +267,13 @@ describe("app launcher book switcher page", function()
                 return "file"
             end,
         })
-        replace("common/paths", {
+        replace("common/core/paths", {
             isInHomeDir = function(path)
                 return path:sub(1, 7) == "/books/"
                     or path:sub(1, 12) == "/additional/"
             end,
         })
-        replace("common/book_status", {
+        replace("common/books/book_status", {
             isImageFile = function(path) return path:lower():match("%.jpeg$") ~= nil end,
             getEffectiveStatusFromFile = function(path)
                 return path == "/books/finished.epub" and "complete" or "reading"
@@ -293,16 +293,16 @@ describe("app launcher book switcher page", function()
                 }
             end,
         })
-        replace("modules/filebrowser/patches/rakuyomi", {
+        replace("modules/library/integrations/rakuyomi", {
             getMetadata = function(path)
                 if path == "/additional/two.cbz" then return { title = "Chapter Two" } end
             end,
         })
-        replace("modules/filebrowser/patches/kindle_virtual_library", {
+        replace("modules/library/integrations/kindle_library", {
             isBookPath = function(path) return path == "/kindle/cache.epub" end,
         })
 
-        local Page = require("modules/menu/app_launcher/book_switcher_page")
+        local Page = require("modules/interface/app_launcher/book_switcher_page")
         local cfg = { book_switcher_hidden = { ["/books/hidden.epub"] = true } }
         local books = Page.loadBooks(4, "/books/one.epub", cfg)
 
@@ -340,21 +340,21 @@ describe("app launcher book switcher page", function()
                 if path == "/books/one.epub" then return "file" end
             end,
         })
-        replace("common/paths", {
+        replace("common/core/paths", {
             isInHomeDir = function(path) return path:sub(1, 7) == "/books/" end,
         })
-        replace("common/book_status", {
+        replace("common/books/book_status", {
             isImageFile = function() return false end,
             getEffectiveStatusFromFile = function() return "reading" end,
         })
         replace("bookinfomanager", { getBookInfo = function() return nil end })
-        replace("modules/filebrowser/patches/rakuyomi", { getMetadata = function() end })
-        local real_sources = package.loaded["common/book_sources"]
+        replace("modules/library/integrations/rakuyomi", { getMetadata = function() end })
+        local real_sources = package.loaded["common/books/book_sources"]
         finally(function()
-            package.loaded["common/book_sources"] = real_sources
-            package.loaded["modules/menu/app_launcher/book_switcher_page"] = nil -- holds the stub
+            package.loaded["common/books/book_sources"] = real_sources
+            package.loaded["modules/interface/app_launcher/book_switcher_page"] = nil -- holds the stub
         end)
-        replace("common/book_sources", {
+        replace("common/books/book_sources", {
             owns = function(path)
                 return path == "/books/cloud-1.epub" or path == "/books/cloud-2.epub"
             end,
@@ -366,7 +366,7 @@ describe("app launcher book switcher page", function()
             end,
         })
 
-        local Page = require("modules/menu/app_launcher/book_switcher_page")
+        local Page = require("modules/interface/app_launcher/book_switcher_page")
         local books = Page.loadBooks(4, nil, {})
 
         assert.are.same({ "/books/cloud-2.epub", "/books/cloud-1.epub", "/books/one.epub" },
@@ -417,12 +417,12 @@ describe("app launcher book switcher page", function()
             close = function(_self, widget) closed = widget end,
         })
         replace("ui/widget/buttondialog", widget_class("dialog"))
-        replace("modules/filebrowser/patches/library_font", {
+        replace("common/ui/fonts/library_font", {
             getFace = function(size) return { size = size } end,
             getFontName = function() return "library" end,
             scaleValue = function(value) return value end,
         })
-        replace("modules/filebrowser/patches/home/widgets/cover_common", {
+        replace("modules/library/cover_art/cover_common", {
             BORDER_SIZE = 2,
             make_cover_widget = function(book, width, height, options)
                 cover_options[#cover_options + 1] = {
@@ -449,7 +449,7 @@ describe("app launcher book switcher page", function()
             { path = "/books/three.epub", title = "Three", authors = "Third" },
             { path = "/books/four.epub", title = "Four", authors = "Fourth" },
         }
-        local Page = require("modules/menu/app_launcher/book_switcher_page")
+        local Page = require("modules/interface/app_launcher/book_switcher_page")
         local options = {
             width = 600,
             height = 500,

@@ -10,7 +10,7 @@
 local getFullRefreshMode = require("common/ui/refresh")
 local Device = require("device")
 local Blitbuffer = require("ffi/blitbuffer")
-local logger = require("common/zen_logger").new("background")
+local logger = require("common/core/zen_logger").new("background")
 local _ = require("gettext")
 local Screen = Device.screen
 

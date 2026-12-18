@@ -20,16 +20,16 @@ describe("settings menu organization", function()
         local shown_dialog, reset_calls, menu_updates, has_current_capacity, missing_stats, is_charging
         replace("ui/uimanager", { show = function(_, dialog) shown_dialog = dialog end })
         replace("ui/widget/confirmbox", { new = function(_, dialog) return dialog end })
-        replace("common/shutdown", {})
-        replace("modules/settings/zen_settings_apply", {})
-        replace("modules/menu/app_launcher/native_menu", {
+        replace("common/core/shutdown", {})
+        replace("modules/settings/apply", {})
+        replace("modules/interface/app_launcher/native_menu", {
             settingsItems = function() return items({ "Settings", "Tools" }) end,
         })
         replace("modules/settings/zen_updater", {
             init_banner = function() end,
             build_update_available_action = function() end,
         })
-        replace("common/battery_stats", {
+        replace("common/device/battery_stats", {
             snapshot = function()
                 if missing_stats == "none" then return nil end
                 if missing_stats == "partial" then return { samples = 0 } end
@@ -54,10 +54,10 @@ describe("settings menu organization", function()
                 [3600] = "1h\u{2009}0m",
             })[seconds]
         end })
-        local interface_icon = require("common/inline_icon_map").settings_global
+        local interface_icon = require("common/ui/icons/inline_icon_map").settings_global
         assert.are.equal("\u{EC73}", interface_icon)
-        assert.are.equal("\u{E77F}", require("common/inline_icon_map").battery)
-        replace("common/inline_icon_map", {
+        assert.are.equal("\u{E77F}", require("common/ui/icons/inline_icon_map").battery)
+        replace("common/ui/icons/inline_icon_map", {
             settings = "gear", settings_global = interface_icon, battery = "battery_icon",
         })
         replace("common/ui/icon_menu_item", {
@@ -70,10 +70,10 @@ describe("settings menu organization", function()
         replace("device", {})
         replace("ui/network/manager", {})
         replace("ui/event", {})
-        replace("modules/menu/bluetooth/bluetooth", {
+        replace("modules/interface/bluetooth/bluetooth", {
             isAvailable = function() return has_bluetooth end,
         })
-        replace("modules/settings/zen_settings_utils", false)
+        replace("modules/settings/utils", false)
         for _i, section in ipairs({
             "library_settings/home_settings", "library_settings/navbar_settings",
             "app_launcher_settings",
@@ -136,9 +136,9 @@ describe("settings menu organization", function()
             end,
         })
 
-        local original_builder = package.loaded["modules/settings/zen_settings"]
-        ZenSpec.unload("modules/settings/zen_settings")
-        local builder = require("modules/settings/zen_settings")
+        local original_builder = package.loaded["modules/settings/settings"]
+        ZenSpec.unload("modules/settings/settings")
+        local builder = require("modules/settings/settings")
         for _i, available in ipairs({ false, true }) do
             reset_calls, menu_updates, has_current_capacity, missing_stats = 0, 0, true, nil
             is_charging = false
@@ -240,7 +240,7 @@ describe("settings menu organization", function()
             assert.are.same({ "Version", "Device", "Setup Guide", "Report a Bug" }, labels(root[8].sub_item_table))
             assert.are.same({ zenpm_label, "Zen OPDS", "Zen Search", "Zen Keyboard", "Stats", "Rakuyomi", "Lockdown mode" }, labels(root[6].sub_item_table))
         end
-        package.loaded["modules/settings/zen_settings"] = original_builder
+        package.loaded["modules/settings/settings"] = original_builder
         for name, original in pairs(originals) do package.loaded[name] = original.value end
     end)
 end)

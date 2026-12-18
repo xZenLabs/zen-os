@@ -50,8 +50,8 @@ describe("highlight handles", function()
 
     before_each(function()
         originals = {}
-        for _i, name in ipairs({ "device", "ui/bidi", "ui/uimanager", "common/ui/accent", "common/reader_themes",
-            "modules/reader/highlight_handles", "util" }) do
+        for _i, name in ipairs({ "device", "ui/bidi", "ui/uimanager", "common/ui/accent", "common/reader/themes",
+            "modules/reader/highlights/menu/handles", "util" }) do
             originals[name] = package.loaded[name] or false
         end
         tasks, writes, events, dirty, reopened = {}, {}, {}, {}, 0
@@ -72,8 +72,8 @@ describe("highlight handles", function()
             unschedule = function(_self, callback) tasks[callback] = nil end,
             close = function(_self, widget) if widget.onCloseWidget then widget:onCloseWidget() end end,
         })
-        ZenSpec.unload("modules/reader/highlight_handles")
-        Handles = require("modules/reader/highlight_handles")
+        ZenSpec.unload("modules/reader/highlights/menu/handles")
+        Handles = require("modules/reader/highlights/menu/handles")
     end)
 
     after_each(function()
@@ -97,7 +97,7 @@ describe("highlight handles", function()
         local controller = loadFixture()
         local Blitbuffer = require("ffi/blitbuffer")
         for _i, color in ipairs({ false, Blitbuffer.ColorRGB32(0x3f, 0x35, 0x24, 0xff) }) do
-            ZenSpec.replace("common/reader_themes", { getTextColor = function(plugin)
+            ZenSpec.replace("common/reader/themes", { getTextColor = function(plugin)
                 assert.are.equal(rawget(_G, "__ZEN_UI_PLUGIN"), plugin)
                 return color or nil
             end })

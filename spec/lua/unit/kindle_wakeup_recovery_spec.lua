@@ -4,7 +4,7 @@ describe("Kindle wakeup recovery", function()
     local old_handle, fresh_handle
     local module_names = {
         "device", "device/wakeupmgr", "device/kindle/mockrtc", "ui/uimanager",
-        "liblipclua", "common/zen_logger", "modules/global/patches/kindle_wakeup_recovery",
+        "liblipclua", "common/core/zen_logger", "modules/system/kindle/wakeup_recovery",
     }
 
     before_each(function()
@@ -71,10 +71,10 @@ describe("Kindle wakeup recovery", function()
             if open_error then error("LIPC unavailable") end
             return fresh_handle
         end })
-        ZenSpec.replace("common/zen_logger", { new = function()
+        ZenSpec.replace("common/core/zen_logger", { new = function()
             return { warn = function() end }
         end })
-        ZenSpec.unload("modules/global/patches/kindle_wakeup_recovery")
+        ZenSpec.unload("modules/system/kindle/wakeup_recovery")
     end)
 
     after_each(function()
@@ -90,7 +90,7 @@ describe("Kindle wakeup recovery", function()
     end
 
     it("recovers a missed screensaver exit after reconnecting to powerd", function()
-        ZenSpec.applyFeature("modules/global/patches/kindle_wakeup_recovery")
+        ZenSpec.applyFeature("modules/system/kindle/wakeup_recovery")
         finish_wakeup()
         assert.is_false(Device.screen_saver_mode)
         assert.is_false(Device.input_inhibited)
@@ -103,7 +103,7 @@ describe("Kindle wakeup recovery", function()
 
     it("recovers a missed exit with a healthy connection", function()
         state = "active"
-        ZenSpec.applyFeature("modules/global/patches/kindle_wakeup_recovery")
+        ZenSpec.applyFeature("modules/system/kindle/wakeup_recovery")
         finish_wakeup()
         assert.are.equal(1, resumes)
         assert.are.equal(0, reconnects)
@@ -112,7 +112,7 @@ describe("Kindle wakeup recovery", function()
 
     it("preserves background wakeup alarms without resuming the UI", function()
         fresh_state = "screenSaver"
-        ZenSpec.applyFeature("modules/global/patches/kindle_wakeup_recovery")
+        ZenSpec.applyFeature("modules/system/kindle/wakeup_recovery")
         finish_wakeup()
         assert.is_true(Device.screen_saver_mode)
         assert.is_true(Device.input_inhibited)
@@ -125,7 +125,7 @@ describe("Kindle wakeup recovery", function()
 
     it("does not resume when powerd remains unavailable", function()
         fresh_state = nil
-        ZenSpec.applyFeature("modules/global/patches/kindle_wakeup_recovery")
+        ZenSpec.applyFeature("modules/system/kindle/wakeup_recovery")
         finish_wakeup()
         assert.is_true(Device.input_inhibited)
         assert.are.equal(0, resumes)
@@ -134,7 +134,7 @@ describe("Kindle wakeup recovery", function()
     end)
 
     it("does not resume for sleeping or unknown power states", function()
-        ZenSpec.applyFeature("modules/global/patches/kindle_wakeup_recovery")
+        ZenSpec.applyFeature("modules/system/kindle/wakeup_recovery")
         for _i, value in ipairs({ "screenSaver", "suspended", "readyToSuspend", "", "unknown" }) do
             state = value
             finish_wakeup()
@@ -146,7 +146,7 @@ describe("Kindle wakeup recovery", function()
 
     it("tolerates a failed reconnect", function()
         open_error = true
-        ZenSpec.applyFeature("modules/global/patches/kindle_wakeup_recovery")
+        ZenSpec.applyFeature("modules/system/kindle/wakeup_recovery")
         assert.has_no.errors(finish_wakeup)
         assert.is_nil(powerd.lipc_handle)
         assert.is_true(Device.input_inhibited)
@@ -156,7 +156,7 @@ describe("Kindle wakeup recovery", function()
 
     it("tolerates an unavailable replacement handle", function()
         fresh_handle = nil
-        ZenSpec.applyFeature("modules/global/patches/kindle_wakeup_recovery")
+        ZenSpec.applyFeature("modules/system/kindle/wakeup_recovery")
         assert.has_no.errors(finish_wakeup)
         assert.is_nil(powerd.lipc_handle)
         assert.is_true(Device.input_inhibited)
@@ -165,7 +165,7 @@ describe("Kindle wakeup recovery", function()
 
     it("does not repeat a normal screensaver exit", function()
         state = "active"
-        ZenSpec.applyFeature("modules/global/patches/kindle_wakeup_recovery")
+        ZenSpec.applyFeature("modules/system/kindle/wakeup_recovery")
         Device:outofScreenSaver()
         finish_wakeup()
         assert.are.equal(1, resumes)
@@ -174,20 +174,20 @@ describe("Kindle wakeup recovery", function()
     end)
 
     it("installs once", function()
-        ZenSpec.applyFeature("modules/global/patches/kindle_wakeup_recovery")
+        ZenSpec.applyFeature("modules/system/kindle/wakeup_recovery")
         local patched = powerd.checkUnexpectedWakeup
-        ZenSpec.applyFeature("modules/global/patches/kindle_wakeup_recovery")
+        ZenSpec.applyFeature("modules/system/kindle/wakeup_recovery")
         assert.are.equal(patched, powerd.checkUnexpectedWakeup)
     end)
 
     it("leaves other devices and native screensavers unchanged", function()
         local original = powerd.checkUnexpectedWakeup
         Device.isKindle = function() return false end
-        ZenSpec.applyFeature("modules/global/patches/kindle_wakeup_recovery")
+        ZenSpec.applyFeature("modules/system/kindle/wakeup_recovery")
         assert.are.equal(original, powerd.checkUnexpectedWakeup)
         Device.isKindle = function() return true end
         Device.supportsScreensaver = function() return false end
-        ZenSpec.applyFeature("modules/global/patches/kindle_wakeup_recovery")
+        ZenSpec.applyFeature("modules/system/kindle/wakeup_recovery")
         assert.are.equal(original, powerd.checkUnexpectedWakeup)
     end)
 end)

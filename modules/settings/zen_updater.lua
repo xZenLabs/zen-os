@@ -6,11 +6,11 @@ local _ = require("gettext")
 local Archiver = require("ffi/archiver")
 local ffiutil = require("ffi/util")
 local json = require("json")
-local logger = require("common/zen_logger").new("zen_updater")
+local logger = require("common/core/zen_logger").new("zen_updater")
 local ConfigManager = require("config/manager")
-local icons = require("common/inline_icon_map")
+local icons = require("common/ui/icons/inline_icon_map")
 local MarkdownText = require("common/ui/markdown_text")
-local WifiWait = require("common/wifi_wait")
+local WifiWait = require("common/device/wifi_wait")
 local T = ffiutil.template
 
 local GITHUB_OWNER = "xZenLabs"
@@ -33,7 +33,7 @@ local TRUSTED_DL_HOSTS = {
 
 -- Resolve the plugin root directory from this file's own path so the module
 -- works regardless of where KOReader is installed.
-local PLUGIN_ROOT = require("common/plugin_root")
+local PLUGIN_ROOT = require("common/core/plugin_root")
 local CANONICAL_PLUGIN_NAME = "zenos.koplugin"
 local LEGACY_PLUGIN_NAME = "zen_ui.koplugin"
 local CURRENT_PLUGIN_NAME = PLUGIN_ROOT:gsub("/+$", ""):match("([^/]+)$")
@@ -1350,7 +1350,7 @@ end
 local function _do_install(screen, plugin_root, plugins_dir)
     local UIManager = require("ui/uimanager")
     local Trapper   = require("ui/trapper")
-    local restart   = require("common/restart") -- loaded now: after the swap the new tree may not have it
+    local restart   = require("common/core/restart") -- loaded now: after the swap the new tree may not have it
     local ok_nm, NetworkMgr = pcall(require, "ui/network/manager")
 
     local function has_network()

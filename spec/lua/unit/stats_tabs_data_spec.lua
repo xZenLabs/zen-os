@@ -8,8 +8,8 @@ describe("stats tabs data", function()
             local fn = os[name]
             if type(fn) == "table" and type(fn.revert) == "function" then fn:revert() end
         end
-        ZenSpec.unload("modules/filebrowser/patches/stats_tabs/data")
-        Data = require("modules/filebrowser/patches/stats_tabs/data")
+        ZenSpec.unload("modules/library/stats/tabs/data")
+        Data = require("modules/library/stats/tabs/data")
     end)
 
     -- page_stat_data rows: { id_book, start_time, duration, page, total_pages }

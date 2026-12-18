@@ -4,8 +4,8 @@
 
 local _ = require("gettext")
 local UIManager = require("ui/uimanager")
-local utils = require("modules/settings/zen_settings_utils")
-local paths = require("common/paths")
+local utils = require("modules/settings/utils")
+local paths = require("common/core/paths")
 
 local M = {}
 
@@ -172,7 +172,7 @@ function M.build(ctx)
     })
 
     -- Kindle only: undoes the root filesystem changes of the Bluetooth switcher's HID setup.
-    local Hid = require("modules/menu/bluetooth_adapters/kindle_hid")
+    local Hid = require("modules/interface/bluetooth/adapters/kindle_hid")
     if Hid.isSupported() then
         table.insert(items, {
             text = _("Disable Bluetooth HID passthrough"),

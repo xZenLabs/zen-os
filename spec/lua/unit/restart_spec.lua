@@ -25,18 +25,18 @@ describe("restart notice", function()
         ZenSpec.replace("ui/event", { new = function(_, name) return { name = name } end })
         ZenSpec.replace("ui/uimanager", UIManager)
         ZenSpec.replace("ui/widget/infomessage", { new = function(_, props) return props end })
-        ZenSpec.unload("common/restart")
+        ZenSpec.unload("common/core/restart")
     end)
 
     after_each(function()
         for _i, name in ipairs(module_names) do
             package.loaded[name] = original_modules[name]
         end
-        ZenSpec.unload("common/restart")
+        ZenSpec.unload("common/core/restart")
     end)
 
     it("renders a notice before broadcasting the restart", function()
-        require("common/restart").request()
+        require("common/core/restart").request()
 
         assert.are.equal("Restarting...", UIManager.widget.text)
         assert.are.equal(0, #UIManager.events)
@@ -48,7 +48,7 @@ describe("restart notice", function()
     end)
 
     it("can restart without replacing an existing progress screen", function()
-        require("common/restart").request{ show_notice = false }
+        require("common/core/restart").request{ show_notice = false }
 
         assert.is_nil(UIManager.widget)
         assert.are.equal(0, #UIManager.events)
@@ -61,7 +61,7 @@ describe("restart notice", function()
 
     it("runs a custom action under the same notice instead of restarting", function()
         local ran = 0
-        require("common/restart").request{ action = function() ran = ran + 1 end }
+        require("common/core/restart").request{ action = function() ran = ran + 1 end }
 
         assert.are.equal("Restarting...", UIManager.widget.text)
         UIManager.restart_callback()

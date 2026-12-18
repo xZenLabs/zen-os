@@ -14,7 +14,7 @@ describe("glyph fallback for faces that fail to render", function()
             return { face = face.hash, charcode = charcode, bold = bold }
         end }
         ZenSpec.replace("ui/rendertext", RenderText)
-        ZenSpec.applyFeature("modules/global/patches/glyph_fallback")
+        ZenSpec.applyFeature("modules/system/style/glyph_fallback")
     end)
 
     after_each(function()

@@ -6,12 +6,12 @@ local _ = require("gettext")
 local T = require("ffi/util").template
 local UIManager = require("ui/uimanager")
 local getFullRefreshMode = require("common/ui/refresh")
-local dispatch_action = require("common/dispatch_action")
-local utils = require("modules/settings/zen_settings_utils")
-local constants = require("common/constants")
+local dispatch_action = require("common/core/dispatch")
+local utils = require("modules/settings/utils")
+local constants = require("common/core/constants")
 local PresetStore = require("config/preset_store")
-local ReaderThemes = require("common/reader_themes")
-local HighlightColors = require("modules/reader/highlight_colors")
+local ReaderThemes = require("common/reader/themes")
+local HighlightColors = require("modules/reader/highlights/names/colors")
 local ThemePreview = require("common/ui/theme_preview")
 local Blitbuffer = require("ffi/blitbuffer")
 local CenterContainer = require("ui/widget/container/centercontainer")
@@ -24,14 +24,14 @@ local LeftContainer = require("ui/widget/container/leftcontainer")
 local LineWidget = require("ui/widget/linewidget")
 local OverlapGroup = require("ui/widget/overlapgroup")
 local RightContainer = require("ui/widget/container/rightcontainer")
-local icons = require("common/inline_icon_map")
+local icons = require("common/ui/icons/inline_icon_map")
 local IconItem = require("common/ui/icon_menu_item")
 local Screen = require("device").screen
 local Size = require("ui/size")
 local ColorTextWidget = require("common/ui/color_text_widget")
 local TextWidget = require("ui/widget/textwidget")
-local Bluetooth = require("modules/menu/bluetooth/bluetooth")
-local BottomSwipe = require("common/reader_bottom_swipe")
+local Bluetooth = require("modules/interface/bluetooth/bluetooth")
+local BottomSwipe = require("common/reader/bottom_swipe")
 
 local M = {}
 
@@ -109,7 +109,7 @@ function M.build(ctx)
 
     local function save_highlights()
         plugin:saveConfig()
-        require("modules/reader/patches/highlight_names")(plugin)
+        require("modules/reader/highlights/names")(plugin)
         local ok, ReaderUI = pcall(require, "apps/reader/readerui")
         local reader = ok and ReaderUI.instance
         if reader and reader.view and type(reader.view.resetHighlightBoxesCache) == "function" then
@@ -315,7 +315,7 @@ function M.build(ctx)
                 _zen_settings_submenu = true,
                 keep_menu_open = true,
                 callback = function()
-                    local MenuItems = require("modules/reader/highlight_menu_items")
+                    local MenuItems = require("modules/reader/selection/highlight_menu_items")
                     local settings = highlight_settings()
                     settings.submenu_enabled = settings.submenu_enabled or {}
                     local labels, sort_items = MenuItems.labels(), {}
@@ -1366,7 +1366,7 @@ function M.build(ctx)
         return {
             text = _("Zen Presets"),
             sub_item_table_func = function()
-                footer = footer or require("common/reader_status_bar").getFooterForSettings()
+                footer = footer or require("common/reader/status_bar").getFooterForSettings()
                 local function resolve_preset_font(preset)
                     if not (preset.footer and preset.footer.text_font_face) then return preset end
                     local ok_fc, FontChooser = pcall(require, "ui/widget/fontchooser")
@@ -1477,7 +1477,7 @@ function M.build(ctx)
                     })
                 end
 
-                local footer_presets = require("modules/reader/patches/reader_footer_presets")
+                local footer_presets = require("common/reader/footer_presets")
                 for _i, preset in ipairs(footer_presets) do
                     table.insert(presets_items, {
                         text = _(preset.name), -- lint: allow gettext-literal name is data from reader_footer_presets
@@ -1717,7 +1717,7 @@ function M.build(ctx)
             text = _("Top status bar"),
             enabled_func = function()
                 return config.features.status_bar == true
-                    and require("common/status_bar_registry").hasItems(config.status_bar)
+                    and require("common/ui/status_bar_registry").hasItems(config.status_bar)
             end,
             checked_func = function()
                 return not config.page_browser or config.page_browser.show_status_bar ~= false
@@ -1732,7 +1732,7 @@ function M.build(ctx)
             _zen_settings_submenu = true,
             keep_menu_open = true,
             callback = function()
-                require("modules/reader/page_browser_tabs").show(config, plugin,
+                require("modules/reader/page_browser/tabs").show(config, plugin,
                     require("apps/reader/readerui").instance)
             end,
         }, {
@@ -1787,7 +1787,7 @@ function M.build(ctx)
                 text = _("Pinned page options"),
                 sub_item_table_func = function()
                     local reader = reference_settings_reader()
-                    return require("modules/reader/pin_settings").items(reader, plugin, function()
+                    return require("modules/reader/references/pin_settings").items(reader, plugin, function()
                         local state = reader._zen_references
                         if state and state.drawer and not state.drawer.footnote then state.drawer:reload() end
                     end)
@@ -1843,7 +1843,7 @@ function M.build(ctx)
                 not dispatch_action.isBottomStatusBarEnabled(plugin))
         end,
         sub_item_table_func = function()
-            local footer = require("common/reader_status_bar").getFooterForSettings()
+            local footer = require("common/reader/status_bar").getFooterForSettings()
 
             local ok_fc, FontChooser = pcall(require, "ui/widget/fontchooser")
             if not ok_fc then FontChooser = nil end
@@ -1954,7 +1954,7 @@ function M.build(ctx)
                     footer:refreshFooter(true, true)
                 end,
             })
-            local ReaderStatusBar = require("common/reader_status_bar")
+            local ReaderStatusBar = require("common/reader/status_bar")
             local tap_hide_options = {
                 { false, _("Off") },
                 { "bottom", _("Bottom") },

@@ -16,17 +16,17 @@ describe("OPDS header", function()
         "ui/size", "ui/widget/textboxwidget", "ui/widget/textwidget",
         "ui/widget/container/topcontainer", "ui/uimanager", "ui/widget/verticalgroup",
         "ui/widget/verticalspan", "common/ui/zen_icon_button",
-        "common/ui/zen_modal_close", "common/zen_logger", "device", "opdsparser",
-        "common/cover_utils", "common/utils", "common/plugin_root", "common/tbr_index",
+        "common/ui/zen_modal_close", "common/core/zen_logger", "device", "opdsparser",
+        "common/books/cover_utils", "common/core/utils", "common/core/plugin_root", "common/books/tbr_index",
         "libs/libkoreader-lfs", "ui/renderimage", "ui/trapper", "ffi", "ffi/util",
         "ui/network/manager", "ui/widget/infomessage", "gettext",
-        "common/opds_cover_cache", "json",
+        "modules/system/opds/cover_cache", "json",
         "socket.http", "ltn12", "socketutil",
-        "common/reader_themes", "apps/reader/readerui",
+        "common/reader/themes", "apps/reader/readerui",
         "ui/widget/buttondialog", "ui/widget/confirmbox", "ui/widget/container/leftcontainer",
         "ui/widget/notification", "opdspse", "ui/widget/textviewer", "socket.url", "util",
         "ui/widget/iconwidget", "common/ui/glyph_icons",
-        "modules/filebrowser/patches/library_font",
+        "common/ui/fonts/library_font",
     }
 
     local function get_upvalue(fn, target)
@@ -121,7 +121,7 @@ describe("OPDS header", function()
             remove = function(key) cover_bytes[key] = nil end,
             clear = function(creds) cleared_scope = creds end,
         }
-        ZenSpec.replace("common/opds_cover_cache", CoverCache)
+        ZenSpec.replace("modules/system/opds/cover_cache", CoverCache)
         ZenSpec.replace("json", { decode = function(feed)
             if feed == "{}" then return { metadata = { title = "JSON catalog" } } end
             error("Invalid JSON")
@@ -231,7 +231,7 @@ describe("OPDS header", function()
             allowStandby = function() standby = standby - 1 end,
         })
         ZenSpec.replace("ui/network/manager", NetworkMgr)
-        ZenSpec.replace("common/reader_themes", { isActiveInReader = function() return false end })
+        ZenSpec.replace("common/reader/themes", { isActiveInReader = function() return false end })
         ZenSpec.replace("ui/widget/infomessage", Base)
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.replace("ffi", {
@@ -281,7 +281,7 @@ describe("OPDS header", function()
             end,
         })
         ZenSpec.replace("common/ui/zen_modal_close", { installDialog = function() end })
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function() return { dbg = function() end, warn = function() end } end,
         })
         ZenSpec.replace("device", {
@@ -293,7 +293,7 @@ describe("OPDS header", function()
             hasKeys = function() return true end,
         })
         ZenSpec.replace("opdsparser", { parse = function(_, feed) return { body = feed } end })
-        ZenSpec.replace("common/cover_utils", {
+        ZenSpec.replace("common/books/cover_utils", {
             BORDER_SIZE = 1,
             getRatio = function() return 2 / 3 end,
             calcDims = function(w, h) return math.floor(math.min(w, h * 2 / 3)), h end,
@@ -301,34 +301,34 @@ describe("OPDS header", function()
                 return { key = key, w = w, h = h, no_fallback = no_fallback, metadata = metadata }
             end,
         })
-        ZenSpec.replace("common/utils", setmetatable({
+        ZenSpec.replace("common/core/utils", setmetatable({
             resolveLocalIcon = function(dir, name) return dir .. name .. ".svg" end,
-        }, { __index = dofile(ZenSpec.root .. "/common/utils.lua") }))
-        ZenSpec.replace("common/plugin_root", "/zen-ui")
-        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+        }, { __index = dofile(ZenSpec.root .. "/common/core/utils.lua") }))
+        ZenSpec.replace("common/core/plugin_root", "/zen-ui")
+        ZenSpec.replace("common/ui/fonts/library_font", {
             scaleValue = function(value) return value * 2 end,
             getScale = function() return 2 end,
             getFontName = function() return "library" end,
         })
-        ZenSpec.replace("common/tbr_index", {
+        ZenSpec.replace("common/books/tbr_index", {
             getInventoryPaths = function() return inventory_paths end,
         })
         ZenSpec.replace("libs/libkoreader-lfs", {
             attributes = function(path) return existing_files[path] end,
         })
-        ZenSpec.unload("modules/global/patches/opds")
-        ZenSpec.unload("modules/global/patches/opds_browser")
+        ZenSpec.unload("modules/system/opds")
+        ZenSpec.unload("modules/system/opds/browser")
         _G.G_reader_settings = ZenSpec.memorySettings()
         _G.__ZEN_UI_PLUGIN = {
             config = { opds = {} },
             saveConfig = function() saved = saved + 1 end,
         }
-        ZenSpec.applyFeature("modules/global/patches/opds_browser")
+        ZenSpec.applyFeature("modules/system/opds/browser")
     end)
 
     after_each(function()
-        ZenSpec.unload("modules/global/patches/opds")
-        ZenSpec.unload("modules/global/patches/opds_browser")
+        ZenSpec.unload("modules/system/opds")
+        ZenSpec.unload("modules/system/opds/browser")
         _G.__ZEN_UI_PLUGIN = nil
         for _i, name in ipairs(replaced) do package.loaded[name] = originals[name] end
     end)
@@ -336,9 +336,9 @@ describe("OPDS header", function()
     it("defers the patch body until the first browser init", function()
         local Deferred = { init = function(self) self.stock_init = true end }
         ZenSpec.replace("opdsbrowser", Deferred)
-        ZenSpec.unload("modules/global/patches/opds_browser")
+        ZenSpec.unload("modules/system/opds/browser")
         local loaded = 0
-        package.preload["modules/global/patches/opds_browser"] = function()
+        package.preload["modules/system/opds/browser"] = function()
             loaded = loaded + 1
             local Browser_ = require("opdsbrowser")
             return function()
@@ -347,7 +347,7 @@ describe("OPDS header", function()
             end
         end
         local ok, err = pcall(function()
-            ZenSpec.applyFeature("modules/global/patches/opds")
+            ZenSpec.applyFeature("modules/system/opds")
             assert.are.equal(0, loaded)
             local first, second = {}, {}
             Deferred.init(first)
@@ -356,7 +356,7 @@ describe("OPDS header", function()
             assert.is_true(first.stock_init and first.zen)
             assert.is_true(second.stock_init and second.zen)
         end)
-        package.preload["modules/global/patches/opds_browser"] = nil
+        package.preload["modules/system/opds/browser"] = nil
         assert(ok, err)
     end)
 
@@ -433,7 +433,7 @@ describe("OPDS header", function()
         local plugin = _G.__ZEN_UI_PLUGIN
         plugin.config.features = { status_bar = true }
         plugin.config.status_bar = { right_order = { "battery" } }
-        require("common/shared_state").register(plugin, { buildStatusRow = function(width)
+        require("common/core/shared_state").register(plugin, { buildStatusRow = function(width)
             local row = {}
             function row:getSize() return { w = width, h = 18 } end
             function row:paintTo(_bb, x, y) self.painted = { x = x, y = y } end
@@ -527,7 +527,7 @@ describe("OPDS header", function()
         Screen.waveform_full, Screen.waveform_flashnight = 2, 8
         local reader = { document = {} }
         ZenSpec.replace("apps/reader/readerui", { instance = reader })
-        ZenSpec.unload("common/reader_themes")
+        ZenSpec.unload("common/reader/themes")
         local plugin = _G.__ZEN_UI_PLUGIN
         plugin.config.features = { reader_themes = true }
         plugin.config.reader_themes = { dark_mode = "dark_graphite", light_mode = "light_tan" }
@@ -862,7 +862,7 @@ describe("OPDS header", function()
         browser.close_callback = function() closed_by_callback = true end
         browser:showDownloads(items[1])
         local read_now = browser.download_dialog.buttons[1][1]
-        assert.are.equal(require("common/inline_icon_map").reading .. "  Read now", read_now.text)
+        assert.are.equal(require("common/ui/icons/inline_icon_map").reading .. "  Read now", read_now.text)
         read_now.callback()
         assert.is_true(closed_by_callback)
         assert.are.equal("/downloads/Book 1.epub", opened)

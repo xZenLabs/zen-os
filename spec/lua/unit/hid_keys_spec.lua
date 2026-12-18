@@ -1,8 +1,8 @@
 describe("HID button mappings", function()
-    local names = { "device", "ui/uimanager", "config/manager", "dispatcher", "common/zen_logger",
-        "common/hid_keys", "common/hid_pads", "apps/reader/readerui", "ffi/util", "libs/libkoreader-lfs",
-        "modules/menu/app_launcher/entry_action", "modules/menu/bluetooth_adapters/kindle_hid",
-        "modules/menu/bluetooth/bluetooth", "common/utils", "ui/event" }
+    local names = { "device", "ui/uimanager", "config/manager", "dispatcher", "common/core/zen_logger",
+        "common/device/hid_keys", "common/device/hid_pads", "apps/reader/readerui", "ffi/util", "libs/libkoreader-lfs",
+        "modules/interface/app_launcher/entry_action", "modules/interface/bluetooth/adapters/kindle_hid",
+        "modules/interface/bluetooth/bluetooth", "common/core/utils", "ui/event" }
     local originals, Keys, hook, config, ticks, executed, saved, activity, bluetooth
 
     local function press(code, value)
@@ -42,11 +42,11 @@ describe("HID button mappings", function()
                 return actions.zen_ui_show_book_switcher and "ZenOS: Book switcher" or "Next page"
             end,
         })
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function() return { dbg = function() end, info = function() end, warn = function() end } end,
         })
         bluetooth = { reads = 0 } -- on: the radio; cached: what the facade last read
-        ZenSpec.replace("modules/menu/bluetooth/bluetooth", {
+        ZenSpec.replace("modules/interface/bluetooth/bluetooth", {
             getCachedState = function() return bluetooth.cached end,
             getState = function()
                 bluetooth.reads, bluetooth.cached = bluetooth.reads + 1, bluetooth.on
@@ -54,8 +54,8 @@ describe("HID button mappings", function()
             end,
         })
         package.loaded["apps/reader/readerui"] = nil
-        ZenSpec.unload("common/hid_keys")
-        Keys = require("common/hid_keys")
+        ZenSpec.unload("common/device/hid_keys")
+        Keys = require("common/device/hid_keys")
         Keys.init()
     end)
 
@@ -201,7 +201,7 @@ describe("HID button mappings", function()
 
     it("keeps one assignment per screen and launches entries", function()
         local launched = {}
-        ZenSpec.replace("modules/menu/app_launcher/entry_action", function(entry) launched[#launched + 1] = entry end)
+        ZenSpec.replace("modules/interface/app_launcher/entry_action", function(entry) launched[#launched + 1] = entry end)
         local address = "AA:BB:CC:DD:EE:FF"
         local binding = Keys.add(address, 304)
         local tag = { type = "tag", tag = "Sci-fi", label = "Sci-fi" }
@@ -250,7 +250,7 @@ describe("HID button mappings", function()
             end
         end
         ZenSpec.replace("ui/event", { new = function(_self, name) return name end })
-        ZenSpec.replace("common/utils", { closeWidgetsAbove = function(anchor)
+        ZenSpec.replace("common/core/utils", { closeWidgetsAbove = function(anchor)
             local stack = UIManager._window_stack
             while stack[#stack].widget ~= anchor do UIManager:close(stack[#stack].widget) end
         end })
@@ -518,14 +518,14 @@ describe("HID button mappings", function()
         local device, opens = require("device"), 0
         device.isKindle = function() return true end
         device.input._zen_hid_keys_hook, device.input.open = nil, function() opens = opens + 1 end
-        ZenSpec.replace("modules/menu/bluetooth_adapters/kindle_hid", {
+        ZenSpec.replace("modules/interface/bluetooth/adapters/kindle_hid", {
             passthroughInstalled = function() return true end,
         })
         ZenSpec.replace("ffi/util", { realpath = function()
             return "/sys/devices/virtual/misc/uhid/0005:045E:0B13.0007/input/input8/event2"
         end })
-        ZenSpec.unload("common/hid_keys")
-        Keys, hook = require("common/hid_keys"), nil
+        ZenSpec.unload("common/device/hid_keys")
+        Keys, hook = require("common/device/hid_keys"), nil
         Keys.init()
         Keys.onInsert("/dev/input/event2")
         assert.is_false(Keys.supported())
@@ -537,8 +537,8 @@ describe("HID button mappings", function()
         local device = require("device")
         device.isAndroid = function() return true end
         device.input.input, device.input._zen_hid_keys_hook = { is_ffi = true }, nil
-        ZenSpec.unload("common/hid_keys")
-        Keys = require("common/hid_keys")
+        ZenSpec.unload("common/device/hid_keys")
+        Keys = require("common/device/hid_keys")
         Keys.init()
         local captured = {}
         Keys.capture(function(code) captured[#captured + 1] = code end)
@@ -556,8 +556,8 @@ describe("HID button mappings", function()
     it("names Android's keys, which are not the kernel's codes", function()
         local device = require("device")
         device.isAndroid = function() return true end
-        ZenSpec.unload("common/hid_keys")
-        Keys = require("common/hid_keys")
+        ZenSpec.unload("common/device/hid_keys")
+        Keys = require("common/device/hid_keys")
         local found = {}
         for _i, code in ipairs({ 24, 93, 23, 96, 107, 29, 54, 7, 16, 131, 142, 73, 304, 545 }) do
             found[#found + 1] = Keys.name(Keys.add("android", code))

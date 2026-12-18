@@ -1,15 +1,15 @@
 local defaults = require("config/defaults")
-local HomePresets = require("modules/filebrowser/patches/home/home_presets")
+local HomePresets = require("modules/library/home/presets")
 local PresetStore = require("config/preset_store")
 local HardcoverToken = require("config/hardcover_token")
 local GoogleBooksKey = require("config/google_books_key")
-local HomeQuotes = require("modules/filebrowser/patches/home/home_quotes")
-local utils = require("common/utils")
-local FontLanguage = require("common/font_language")
-local LibraryFontPath = require("common/library_font_path")
-local plugin_root = require("common/plugin_root") or ""
-local BrandMigration = require("common/brand_migration")
-local PluginScan = require("modules/menu/app_launcher/plugin_scan")
+local HomeQuotes = require("modules/library/home/quotes")
+local utils = require("common/core/utils")
+local FontLanguage = require("common/ui/fonts/font_language")
+local LibraryFontPath = require("common/ui/fonts/library_font_path")
+local plugin_root = require("common/core/plugin_root") or ""
+local BrandMigration = require("common/core/brand_migration")
+local PluginScan = require("modules/interface/app_launcher/plugin_scan")
 
 local LEGACY_KEY = "zen_ui_config"  -- legacy G_reader_settings key; cleanup only
 local HYPERREADABLE_LIBRARY_FONT = LibraryFontPath.BUNDLED_DEFAULT
@@ -941,13 +941,13 @@ end
 
 -- Book info card fields moved from the launcher store to reader_controls.book_info.
 local function migrate_launcher_book_info(cfg)
-    local ok, Store = pcall(require, "modules/menu/app_launcher/store")
+    local ok, Store = pcall(require, "modules/interface/app_launcher/store")
     if not ok then return false end
     local launcher = Store.load()
     if launcher.book_details_order == nil and launcher.book_details_enabled == nil then return false end
     cfg.reader_controls = type(cfg.reader_controls) == "table" and cfg.reader_controls or {}
     if cfg.reader_controls.book_info == nil then
-        cfg.reader_controls.book_info = require("modules/menu/reader_controls/book_info").normalize{
+        cfg.reader_controls.book_info = require("modules/interface/reader_controls/book_info").normalize{
             order = launcher.book_details_order, enabled = launcher.book_details_enabled,
         }
     end
@@ -1122,7 +1122,7 @@ local function migrate_changed_defaults(cfg)
     end
 
     if cfg._meta.reader_vertical_margins_migrated ~= true then
-        local ReaderDefaults = require("common/reader_defaults")
+        local ReaderDefaults = require("common/reader/defaults")
         if ReaderDefaults.isZenPreset(PresetStore.getActivePreset("reader")) then
             local g = rawget(_G, "G_reader_settings")
             if g then
@@ -1355,7 +1355,7 @@ function M.load()
     local migrated_group, migrated_owned
     stored, migrated_group = migrate_legacy_group_view_keys(stored)
     stored, migrated_owned = migrate_legacy_owned_keys(stored)
-    local migrated_page_browser_tabs = require("modules/reader/page_browser_tabs").migrate(stored)
+    local migrated_page_browser_tabs = require("modules/reader/page_browser/tabs").migrate(stored)
     local cfg = merged_with_defaults(stored)
     local installed_plugins = PluginScan.installed()
     local installed_plugins_changed = installed_plugins ~= nil
@@ -1435,7 +1435,7 @@ end
 function M.movePathSettings(from_path, to_path)
     if type(from_path) ~= "string" or type(to_path) ~= "string" then return false end
 
-    local paths = require("common/paths")
+    local paths = require("common/core/paths")
     local function normalize(path)
         path = paths.normPath(path:gsub("/+$", ""))
         return path ~= "" and path or "/"

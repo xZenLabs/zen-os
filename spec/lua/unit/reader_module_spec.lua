@@ -64,7 +64,7 @@ describe("reader module initialization", function()
             end)
         end
         ZenSpec.replace("apps/reader/readerui", {})
-        ZenSpec.unload("common/on_require")
+        ZenSpec.unload("common/core/on_require")
         ZenSpec.unload("modules/reader/reader")
         return require("modules/reader/reader")
     end

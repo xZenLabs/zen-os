@@ -28,15 +28,15 @@ describe("library navigation", function()
         ZenSpec.replace("ui/uimanager", {
             scheduleIn = function(_self, _delay, callback) callback() end,
         })
-        ZenSpec.replace("common/utils", {
+        ZenSpec.replace("common/core/utils", {
             closeWidgetsAbove = function(anchor)
                 assert.is_true(anchor.tearing_down)
                 anchor.overlays_closed = true
             end,
         })
-        ZenSpec.unload("common/paths")
-        ZenSpec.unload("common/library_navigation")
-        Navigation = require("common/library_navigation")
+        ZenSpec.unload("common/core/paths")
+        ZenSpec.unload("common/reader/library_navigation")
+        Navigation = require("common/reader/library_navigation")
     end)
 
     local function reader(file)
@@ -64,7 +64,7 @@ describe("library navigation", function()
         local order = {}
         local fm = {}
         ZenSpec.replace("apps/filemanager/filemanager", { instance = fm })
-        ZenSpec.replace("common/utils", {
+        ZenSpec.replace("common/core/utils", {
             closeWidgetsAbove = function(anchor)
                 assert.are.equal(fm, anchor)
                 order[#order + 1] = "overlays"
@@ -114,7 +114,7 @@ describe("library navigation", function()
         }
         local fm = { file_chooser = chooser }
         ZenSpec.replace("apps/filemanager/filemanager", { instance = fm })
-        ZenSpec.replace("common/utils", { closeWidgetsAbove = function() end })
+        ZenSpec.replace("common/core/utils", { closeWidgetsAbove = function() end })
         Navigation.openDefault(fm, nil, function() end)
         assert.are.equal("/library", chooser.path)
         assert.is_nil(chooser.path_items["/library"])
@@ -132,7 +132,7 @@ describe("library navigation", function()
         local ui = reader()
         local dialog = {}
         ui.dialog = dialog
-        ZenSpec.replace("common/utils", {
+        ZenSpec.replace("common/core/utils", {
             closeWidgetsAbove = function(anchor)
                 assert.are.equal(dialog, anchor)
                 assert.is_true(ui.tearing_down)
@@ -205,7 +205,7 @@ describe("library navigation", function()
                 changeToPath = function(_self, path) folders[#folders + 1] = path end,
             },
         } })
-        ZenSpec.replace("common/shared_state", {
+        ZenSpec.replace("common/core/shared_state", {
             get = function()
                 return {
                     showTagDetail = function(tag) tags[#tags + 1] = tag end,
@@ -230,7 +230,7 @@ describe("library navigation", function()
         ZenSpec.replace("apps/filemanager/filemanager", { instance = {
             file_chooser = chooser,
         } })
-        local Paths = require("common/paths")
+        local Paths = require("common/core/paths")
         Paths.getArchiveDir = function() return "/archive" end
         Paths.isArchiveRoot = function(path) return path == "/archive" end
 

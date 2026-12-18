@@ -4,7 +4,7 @@ local CenterContainer = require("ui/widget/container/centercontainer")
 local ColorTextWidget = require("common/ui/color_text_widget")
 local FrameContainer = require("ui/widget/container/framecontainer")
 local Geom = require("ui/geometry")
-local ReaderThemes = require("common/reader_themes")
+local ReaderThemes = require("common/reader/themes")
 local Screen = require("device").screen
 local Size = require("ui/size")
 

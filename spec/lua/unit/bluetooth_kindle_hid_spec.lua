@@ -1,5 +1,5 @@
 describe("Kindle HID discovery capture", function()
-    local Hid = require("modules/menu/bluetooth_adapters/kindle_hid")
+    local Hid = require("modules/interface/bluetooth/adapters/kindle_hid")
 
     local function record(hex)
         local packet = hex:gsub("%x%x", function(byte) return string.char(tonumber(byte, 16)) end)
@@ -251,8 +251,8 @@ describe("Kindle HID discovery capture", function()
         end)
 
         it("runs the CLI's stand-in in KOReader's luajit where the firmware dropped the binary", function()
-            local host = './luajit "' .. require("common/plugin_root")
-                .. '/modules/menu/bluetooth_adapters/kindle_ace_cli.lua"'
+            local host = './luajit "' .. require("common/core/plugin_root")
+                .. '/modules/interface/bluetooth/adapters/kindle_ace_cli.lua"'
             files["/usr/bin/ace_bt_cli"] = nil
             assert.is_false(Hid.isSupported())
             files["/usr/lib/libace_bt.so"] = "" -- firmware 5.19, with or without the CLI's module

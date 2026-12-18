@@ -191,7 +191,7 @@ M.rules = {
         check = function(file, report)
             file.each("Call", function(node)
                 if requires(node, "logger") then
-                    report(node.line, 'log through require("common/zen_logger").new(…), not KOReader\'s logger')
+                    report(node.line, 'log through require("common/core/zen_logger").new(…), not KOReader\'s logger')
                 end
             end)
         end,

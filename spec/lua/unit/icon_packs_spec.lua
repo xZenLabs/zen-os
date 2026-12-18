@@ -3,7 +3,7 @@ local Archiver = require("ffi/archiver")
 local lfs = require("libs/libkoreader-lfs")
 
 describe("ZenOS icon packs", function()
-    local IconPacks = require("common/icon_packs")
+    local IconPacks = require("common/ui/icons/icon_packs")
     local icons_root
     local packs_root
 
@@ -511,9 +511,9 @@ describe("ZenOS icon packs", function()
 
     it("clears cached badge icons when the icons change", function()
         local cleared = 0
-        local original = package.loaded["common/badge_icon"]
-        finally(function() package.loaded["common/badge_icon"] = original end)
-        package.loaded["common/badge_icon"] = { clear = function() cleared = cleared + 1 end }
+        local original = package.loaded["common/ui/icons/badge_icon"]
+        finally(function() package.loaded["common/ui/icons/badge_icon"] = original end)
+        package.loaded["common/ui/icons/badge_icon"] = { clear = function() cleared = cleared + 1 end }
         make_pack("selected", "home", "selected")
         IconPacks.initialize({ features = { custom_icons_enabled = true }, custom_icons = { active_pack = "selected" } })
         assert.are.equal(1, cleared)
@@ -554,7 +554,7 @@ describe("ZenOS icon packs", function()
             write_file(selected .. "/" .. name .. ".png", "custom PNG")
             write_file(icons_root .. "/" .. name .. ".svg", "loose SVG")
         end
-        local utils = require("common/utils")
+        local utils = require("common/core/utils")
         for _i, entry in ipairs({
             { enabled = true, pack = "selected", dir = selected .. "/", ext = ".png" },
             { enabled = true, pack = "", dir = icons_root .. "/", ext = ".svg" },
@@ -573,7 +573,7 @@ describe("ZenOS icon packs", function()
     it("falls back to KOReader icons when neither the pack nor Zen supplies them", function()
         local plugin_icons = ZenSpec.root .. "/icons/"
         local stock_icons = lfs.currentdir() .. "/resources/icons/"
-        local utils = require("common/utils")
+        local utils = require("common/core/utils")
         IconPacks.initialize({ features = { custom_icons_enabled = false } })
 
         assert.are.equal(stock_icons .. "mdlight/star.empty.svg", utils.resolveIcon(plugin_icons, "star.empty"))
@@ -751,7 +751,7 @@ describe("ZenOS icon packs", function()
         end
         IconPacks.initialize({ features = { custom_icons_enabled = false } })
         local home
-        for _i, item in ipairs(require("common/utils").getIconPickerList(plugin_root)) do
+        for _i, item in ipairs(require("common/core/utils").getIconPickerList(plugin_root)) do
             assert.are_not.equal(".", item.name:sub(1, 1))
             assert.are_not.equal("home.bak", item.name)
             if item.name == "home" then home = item end
@@ -764,7 +764,7 @@ describe("ZenOS icon packs", function()
             features = { custom_icons_enabled = false },
             custom_icons = { active_pack = "" },
         })
-        local utils = require("common/utils")
+        local utils = require("common/core/utils")
 
         assert.are.equal("zenfm", utils.suggestIcon(
             ZenSpec.root, "ZenFM", "lightning", false,
@@ -775,7 +775,7 @@ describe("ZenOS icon packs", function()
     end)
 
     it("strips current and legacy Zen action prefixes", function()
-        local utils = require("common/utils")
+        local utils = require("common/core/utils")
 
         assert.are.equal("Open folder", utils.stripZenPrefix("ZenOS: Open folder"))
         assert.are.equal("Home", utils.stripZenPrefix("Zen UI - Home"))

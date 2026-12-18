@@ -2,28 +2,28 @@ local M = {}
 local initialized = false
 
 local PATCH_MODULES = {
-    library_navigation = "modules/reader/patches/library_navigation",
-    opening_banner = "modules/reader/patches/opening_banner",
-    book_status = "modules/reader/patches/book_status",
-    end_book = "modules/reader/patches/end_book",
-    reader_top_status_bar = "modules/reader/patches/reader_top_status_bar",
-    reader_themes = "modules/reader/patches/reader_themes",
-    screensaver_cover = "modules/reader/patches/screensaver_cover",
-    reader_footer = "modules/reader/patches/reader_footer",
-    reader_footer_time_format = "modules/reader/patches/reader_footer_time_format",
-    reader_footer_cbz_hide = "modules/reader/patches/reader_footer_cbz_hide",
-    reader_flash_cbz = "modules/reader/patches/reader_flash_cbz",
-    reader_bar_refresh = "modules/reader/patches/reader_bar_refresh",
-    margin_hold_guard = "modules/reader/patches/margin_hold_guard",
-    bookmarks = "modules/reader/patches/bookmarks",
-    page_browser = "modules/reader/patches/page_browser",
-    reader_references = "modules/reader/patches/reader_references",
-    stable_page_statistics = "modules/reader/patches/stable_page_statistics",
-    highlight_names = "modules/reader/patches/highlight_names",
-    night_highlights = "modules/reader/patches/night_highlights",
-    highlight_menu = "modules/reader/patches/highlight_menu",
-    dict_quick_lookup = "modules/reader/patches/dict_quick_lookup",
-    status_on_open = "modules/reader/patches/status_on_open",
+    library_navigation = "modules/reader/library_navigation",
+    opening_banner = "modules/reader/opening_banner",
+    book_status = "modules/reader/book_status",
+    end_book = "modules/reader/end_book",
+    reader_top_status_bar = "modules/reader/status_bar",
+    reader_themes = "modules/reader/themes",
+    screensaver_cover = "modules/reader/screensaver_cover",
+    reader_footer = "modules/reader/footer/layout",
+    reader_footer_time_format = "modules/reader/footer/time_format",
+    reader_footer_cbz_hide = "modules/reader/footer/cbz_hide",
+    reader_flash_cbz = "modules/reader/flash_cbz",
+    reader_bar_refresh = "modules/reader/bar_refresh",
+    margin_hold_guard = "modules/reader/margin_hold_guard",
+    bookmarks = "modules/reader/bookmarks",
+    page_browser = "modules/reader/page_browser",
+    reader_references = "modules/reader/references",
+    stable_page_statistics = "modules/reader/stable_page_statistics",
+    highlight_names = "modules/reader/highlights/names",
+    night_highlights = "modules/reader/highlights/night_highlights",
+    highlight_menu = "modules/reader/highlights/menu",
+    dict_quick_lookup = "modules/reader/dict_quick_lookup",
+    status_on_open = "modules/reader/status_on_open",
 }
 
 local function is_feature_enabled(plugin, key)
@@ -58,7 +58,7 @@ end
 
 -- Also patch library-side UI (statistics, opening-banner tap hooks, book status,
 -- end-book menu, screensaver, dictionary), so they apply at boot. Patches that
--- target reader-only classes defer themselves via common/on_require.
+-- target reader-only classes defer themselves via common/core/on_require.
 local BOOT_FEATURES = {
     "stable_page_statistics", "opening_banner", "book_status", "end_book", "screensaver_cover",
     "dict_quick_lookup",
@@ -119,7 +119,7 @@ local function apply_reader(logger, plugin)
     local color_kindle = Device.isKindle and Device:isKindle()
         and Device.hasColorScreen and Device:hasColorScreen()
     local reader_controls = plugin.config and type(plugin.config.reader_controls) == "table"
-    if reader_controls then require("modules/menu/reader_controls/profiles").install(plugin) end
+    if reader_controls then require("modules/interface/reader_controls/profiles").install(plugin) end
     if is_feature_enabled(plugin, "reader_themes") or color_kindle or reader_controls then
         apply_runtime(logger, plugin, runtime_patches, "reader_themes")
     end
@@ -131,7 +131,7 @@ function M.init(logger, plugin)
     end
     initialized = true
     apply(logger, plugin, BOOT_FEATURES)
-    require("common/on_require").whenLoaded("apps/reader/readerui", function() apply_reader(logger, plugin) end)
+    require("common/core/on_require").whenLoaded("apps/reader/readerui", function() apply_reader(logger, plugin) end)
     return true
 end
 

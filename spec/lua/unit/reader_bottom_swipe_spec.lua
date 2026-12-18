@@ -1,5 +1,5 @@
 describe("reader bottom swipe", function()
-    local BottomSwipe = require("common/reader_bottom_swipe")
+    local BottomSwipe = require("common/reader/bottom_swipe")
 
     it("preserves legacy settings and lets an explicit choice override them", function()
         for _i, case in ipairs({
@@ -69,14 +69,14 @@ describe("reader bottom swipe", function()
             nextTick = function(_self, callback) callback() end,
             show = function() error("unexpected unavailable action") end,
         })
-        ZenSpec.replace("common/settings_transition", { close = function() closed = closed + 1 end })
+        ZenSpec.replace("common/ui/settings_transition", { close = function() closed = closed + 1 end })
         ZenSpec.replace("dispatcher", { execute = function(_self, action) executed.action = action end })
-        ZenSpec.replace("modules/menu/app_launcher/plugin_scan", {
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {
             resolve = function(key, method)
                 return function() executed.plugin = { key, method } end
             end,
         })
-        ZenSpec.replace("modules/menu/app_launcher/native_menu", {
+        ZenSpec.replace("modules/interface/app_launcher/native_menu", {
             resolve = function(id, context)
                 scope = context
                 return function() executed.menu = id end
@@ -87,8 +87,8 @@ describe("reader bottom swipe", function()
             executed.control = id
             return true
         end }
-        ZenSpec.unload("modules/menu/app_launcher/entry_action")
-        local activate = require("modules/menu/app_launcher/entry_action")
+        ZenSpec.unload("modules/interface/app_launcher/entry_action")
+        local activate = require("modules/interface/app_launcher/entry_action")
         local action = { show_menu = true }
         assert.is_true(activate({ type = "action", action = action }, nil, {}, "reader"))
         assert.is_true(activate({ type = "plugin", plugin = { key = "test", method = "open" } }, nil, {}, "reader"))

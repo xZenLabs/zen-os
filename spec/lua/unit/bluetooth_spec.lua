@@ -6,10 +6,10 @@ describe("Bluetooth state cache", function()
     before_each(function()
         originals = {}
         for _i, name in ipairs({
-            "device", "modules/menu/bluetooth/kobo_bluetooth", "common/zen_logger", "modules/menu/bluetooth/bluetooth",
-            "modules/menu/bluetooth_switcher", "modules/menu/bluetooth_adapters/kindle",
-            "modules/menu/bluetooth_adapters/kobo", "modules/menu/bluetooth_adapters/pocketbook",
-            "modules/menu/bluetooth_adapters/common", "ui/uimanager", "ui/event", "liblipclua", "libopenlipclua",
+            "device", "modules/interface/bluetooth/kobo_bluetooth", "common/core/zen_logger", "modules/interface/bluetooth/bluetooth",
+            "modules/interface/bluetooth/switcher", "modules/interface/bluetooth/adapters/kindle",
+            "modules/interface/bluetooth/adapters/kobo", "modules/interface/bluetooth/adapters/pocketbook",
+            "modules/interface/bluetooth/adapters/common", "ui/uimanager", "ui/event", "liblipclua", "libopenlipclua",
             "libs/libkoreader-lfs",
         }) do
             originals[name] = package.loaded[name] or false
@@ -18,7 +18,7 @@ describe("Bluetooth state cache", function()
         ZenSpec.replace("device", { isKindle = function() return false end })
         ZenSpec.replace("ui/event", { new = function(_self, name) return { name = name } end })
         ZenSpec.replace("ui/uimanager", { broadcastEvent = function() end, forceRePaint = function() end })
-        ZenSpec.replace("modules/menu/bluetooth/kobo_bluetooth", {
+        ZenSpec.replace("modules/interface/bluetooth/kobo_bluetooth", {
             getState = function()
                 reads = reads + 1
                 return state
@@ -26,14 +26,14 @@ describe("Bluetooth state cache", function()
             isAvailable = function() return true end,
             onSuspend = function() end,
         })
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function() return { info = function() end, warn = function() end } end,
         })
         ZenSpec.replace("libopenlipclua", {})
         for _i, name in ipairs({ "kindle", "kobo", "pocketbook", "common" }) do
-            ZenSpec.unload("modules/menu/bluetooth_adapters/" .. name)
+            ZenSpec.unload("modules/interface/bluetooth/adapters/" .. name)
         end
-        ZenSpec.unload("modules/menu/bluetooth/bluetooth")
+        ZenSpec.unload("modules/interface/bluetooth/bluetooth")
     end)
 
     after_each(function()
@@ -41,7 +41,7 @@ describe("Bluetooth state cache", function()
     end)
 
     it("serves paint-time reads without querying hardware", function()
-        local Bluetooth = require("modules/menu/bluetooth/bluetooth")
+        local Bluetooth = require("modules/interface/bluetooth/bluetooth")
         assert.is_nil(Bluetooth.getCachedState())
         assert.is_false(Bluetooth.getState())
         assert.is_false(Bluetooth.getCachedState())
@@ -74,8 +74,8 @@ describe("Bluetooth state cache", function()
             enabled = true
             return 0
         end)
-        ZenSpec.unload("modules/menu/bluetooth/bluetooth")
-        local Bluetooth = require("modules/menu/bluetooth/bluetooth")
+        ZenSpec.unload("modules/interface/bluetooth/bluetooth")
+        local Bluetooth = require("modules/interface/bluetooth/bluetooth")
         local calls = 0
         assert.is_true(Bluetooth.setEnabled(true, function(ok)
             assert.is_true(ok)
@@ -91,7 +91,7 @@ describe("Bluetooth state cache", function()
         ZenSpec.replace("device", { isKindle = function() return true end })
         local scheduled, requests = {}, {}
         local cancelled = false
-        ZenSpec.replace("modules/menu/bluetooth_switcher", { cancelScan = function()
+        ZenSpec.replace("modules/interface/bluetooth/switcher", { cancelScan = function()
             cancelled = true
         end })
         local request_ok, btenable_ok = true, true
@@ -121,7 +121,7 @@ describe("Bluetooth state cache", function()
                 close = function() end,
             }
         end })
-        local Bluetooth = require("modules/menu/bluetooth/bluetooth")
+        local Bluetooth = require("modules/interface/bluetooth/bluetooth")
         local results = {}
         local no_shell = stub(os, "execute", function() error("unexpected shell fallback") end)
         assert.is_true(Bluetooth.setEnabled(false, function(ok) results[#results + 1] = ok end))
@@ -161,7 +161,7 @@ describe("Bluetooth state cache", function()
         assert.are.same({ true, true, true, false }, results)
         assert.is_true(Bluetooth.getState())
 
-        require("modules/menu/bluetooth_adapters/kindle").new = function()
+        require("modules/interface/bluetooth/adapters/kindle").new = function()
             return {
                 getDeviceList = function() return { { address = "AA:BB:CC:DD:EE:FF", connected = true } } end,
                 disconnect = function(_device, callback) callback(true) end,
@@ -205,7 +205,7 @@ describe("Bluetooth state cache", function()
             time_stub:revert()
             shell_stub:revert()
         end)
-        return require("modules/menu/bluetooth/bluetooth"), clock
+        return require("modules/interface/bluetooth/bluetooth"), clock
     end
 
     it("turns the Kindle radio back on when switching Wi-Fi off took it down", function()
@@ -327,7 +327,7 @@ describe("Bluetooth state cache", function()
                 close = function() end,
             }
         end })
-        local Bluetooth = require("modules/menu/bluetooth/bluetooth")
+        local Bluetooth = require("modules/interface/bluetooth/bluetooth")
         local shell_stub = stub(os, "execute", function() return 1 end)
         local results = {}
         Bluetooth.setEnabled(false, function(ok) results[#results + 1] = ok end)
@@ -365,14 +365,14 @@ describe("Bluetooth state cache", function()
     end)
 
     it("reports pending before requesting Bluetooth power and clears it before completion", function()
-        local Bluetooth = require("modules/menu/bluetooth/bluetooth")
+        local Bluetooth = require("modules/interface/bluetooth/bluetooth")
         local finish
         local states = {}
         package.loaded["ui/uimanager"].broadcastEvent = function(_self, event)
             assert.are.equal("BluetoothStateChanged", event.name)
             states[#states + 1] = Bluetooth.isChanging()
         end
-        package.loaded["modules/menu/bluetooth/kobo_bluetooth"].setEnabled = function(_enabled, callback)
+        package.loaded["modules/interface/bluetooth/kobo_bluetooth"].setEnabled = function(_enabled, callback)
             assert.is_true(Bluetooth.isChanging())
             finish = callback
             return true
@@ -395,14 +395,14 @@ describe("Bluetooth state cache", function()
     it("offers the backend's way out of a conflict instead of reporting Bluetooth unavailable", function()
         local conflict, offered, reasons, radio_state = true, 0, {}, nil
         ZenSpec.replace("device", { isKindle = function() return true end })
-        ZenSpec.replace("modules/menu/bluetooth_adapters/kindle", {
+        ZenSpec.replace("modules/interface/bluetooth/adapters/kindle", {
             readState = function() return radio_state end,
             setPower = function() error("radio requested") end,
             conflict = function() return conflict end,
             isAvailable = function() return conflict end,
             resolveConflict = function() offered = offered + 1 end,
         })
-        local Bluetooth = require("modules/menu/bluetooth/bluetooth")
+        local Bluetooth = require("modules/interface/bluetooth/bluetooth")
         local function toggle()
             return Bluetooth.toggle(function(_ok, reason) reasons[#reasons + 1] = reason end)
         end
@@ -419,9 +419,9 @@ describe("Bluetooth state cache", function()
     end)
 
     it("keeps a newer Bluetooth request pending when the previous request completes", function()
-        local Bluetooth = require("modules/menu/bluetooth/bluetooth")
+        local Bluetooth = require("modules/interface/bluetooth/bluetooth")
         local callbacks = {}
-        package.loaded["modules/menu/bluetooth/kobo_bluetooth"].setEnabled = function(_enabled, callback)
+        package.loaded["modules/interface/bluetooth/kobo_bluetooth"].setEnabled = function(_enabled, callback)
             callbacks[#callbacks + 1] = callback
             return true
         end
@@ -435,9 +435,9 @@ describe("Bluetooth state cache", function()
     end)
 
     it("turns the radio back on after a sleep that powered it off", function()
-        local Bluetooth = require("modules/menu/bluetooth/bluetooth")
+        local Bluetooth = require("modules/interface/bluetooth/bluetooth")
         local UIManager = package.loaded["ui/uimanager"]
-        local Kobo = package.loaded["modules/menu/bluetooth/kobo_bluetooth"]
+        local Kobo = package.loaded["modules/interface/bluetooth/kobo_bluetooth"]
         local timers, requests, powered_off = {}, {}, true
         UIManager.scheduleIn = function(_self, delay, callback)
             assert.are.equal(2, delay)

@@ -7,24 +7,24 @@ local _ = require("gettext")
 local T = require("ffi/util").template
 local UIManager = require("ui/uimanager")
 local getFullRefreshMode = require("common/ui/refresh")
-local utils = require("modules/settings/zen_settings_utils")
-local icon_utils = require("common/utils")
-local plugin_root = require("common/plugin_root")
-local paths = require("common/paths")
-local icons = require("common/inline_icon_map")
+local utils = require("modules/settings/utils")
+local icon_utils = require("common/core/utils")
+local plugin_root = require("common/core/plugin_root")
+local paths = require("common/core/paths")
+local icons = require("common/ui/icons/inline_icon_map")
 local IconItem = require("common/ui/icon_menu_item")
-local NativeMenu = require("modules/menu/app_launcher/native_menu")
-local PluginScan = require("modules/menu/app_launcher/plugin_scan")
+local NativeMenu = require("modules/interface/app_launcher/native_menu")
+local PluginScan = require("modules/interface/app_launcher/plugin_scan")
 local Accent = require("common/ui/accent")
-local DispatcherMenu = require("common/dispatcher_menu")
-local ButtonModel = require("common/nav_button_model")
-local Destination = require("common/library_destination")
-local OptionalProvider = require("common/optional_provider")
+local DispatcherMenu = require("common/core/dispatcher_menu")
+local ButtonModel = require("common/ui/nav_button_model")
+local Destination = require("common/ui/library_destination")
+local OptionalProvider = require("common/core/optional_provider")
 
 local M = {}
 
 local function suggest_icon(label, strip_zen_prefix, preferred)
-    local ok_root, root = pcall(require, "common/plugin_root")
+    local ok_root, root = pcall(require, "common/core/plugin_root")
     return icon_utils.suggestIcon(
         ok_root and root or nil, label, "lightning", strip_zen_prefix, preferred)
 end
@@ -35,7 +35,7 @@ function M.build(ctx)
     local settings_apply = ctx.settings_apply
 
     local function sync_default_tab_icon()
-        local ok_root, root = pcall(require, "common/plugin_root")
+        local ok_root, root = pcall(require, "common/core/plugin_root")
         icon_utils.copyDefaultCustomTabIcon(ok_root and root and root .. "/icons/" or nil, config.navbar)
     end
 
@@ -252,7 +252,7 @@ function M.build(ctx)
     end
 
     local function is_tab_available(id)
-        return id ~= "kindle" or OptionalProvider.call("modules/filebrowser/patches/kindle_virtual_library", "isAvailable") == true
+        return id ~= "kindle" or OptionalProvider.call("modules/library/integrations/kindle_library", "isAvailable") == true
     end
 
     local function countEnabledTabs()
@@ -722,13 +722,13 @@ function M.build(ctx)
     local CUSTOM_TAB_ICONS
     local function getCustomTabIcons()
         if CUSTOM_TAB_ICONS then return CUSTOM_TAB_ICONS end
-        local ok_root, root = pcall(require, "common/plugin_root")
+        local ok_root, root = pcall(require, "common/core/plugin_root")
         local excluded = { zen_ui_light = true, zen_ui_update = true }
         CUSTOM_TAB_ICONS = icon_utils.getIconPickerList(ok_root and root or nil, excluded)
         return CUSTOM_TAB_ICONS
     end
 
-    local _icon_picker = require("common/ui/zen_icon_picker")
+    local _icon_picker = require("modules/settings/zen_icon_picker")
     local function showTabIconPicker(ct, on_select)
         _icon_picker(getCustomTabIcons(), ct.icon, on_select)
     end
@@ -1279,7 +1279,7 @@ function M.build(ctx)
             _zen_settings_submenu = true,
             keep_menu_open = true,
             callback = function(touchmenu_instance)
-                require("common/tbr_index").showOrder({
+                require("common/books/tbr_index").showOrder({
                     plugin = ctx.plugin,
                     settings_resume = touchmenu_instance
                         and touchmenu_instance._zen_settings_resume,

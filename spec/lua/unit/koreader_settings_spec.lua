@@ -1,7 +1,7 @@
 describe("KOReader settings bridge", function()
     local Settings, UI, owner, page, classes, saved
     local names = {
-        "gettext", "ui/uimanager", "modules/menu/app_launcher/native_menu",
+        "gettext", "ui/uimanager", "modules/interface/app_launcher/native_menu",
         "modules/settings/koreader_settings", "modules/settings/koreader_layout",
         "ui/widget/spinwidget", "ui/widget/doublespinwidget", "ui/widget/radiobuttonwidget",
         "ui/widget/radiobuttontable", "ui/widget/buttontable", "ui/widget/menu",
@@ -43,7 +43,7 @@ describe("KOReader settings bridge", function()
             end,
         }
         ZenSpec.replace("ui/uimanager", UI)
-        ZenSpec.replace("modules/menu/app_launcher/native_menu", {
+        ZenSpec.replace("modules/interface/app_launcher/native_menu", {
             isSettingsOwner = function(candidate) return candidate == owner end,
         })
         for _i, name in ipairs({ "spinwidget", "doublespinwidget", "radiobuttonwidget", "radiobuttontable",

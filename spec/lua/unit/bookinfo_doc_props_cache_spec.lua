@@ -3,7 +3,7 @@ describe("book info document property cache", function()
     local module_names = {
         "apps/filemanager/filemanagerbookinfo",
         "apps/filemanager/filemanagerutil",
-        "common/docprops_cache",
+        "common/data/docprops_cache",
         "docsettings",
         "document/document",
         "document/documentregistry",
@@ -20,7 +20,7 @@ describe("book info document property cache", function()
         ZenSpec.replace("libs/libkoreader-lfs", {
             attributes = function() return { size = 123, modification = 456 } end,
         })
-        ZenSpec.replace("common/docprops_cache", {
+        ZenSpec.replace("common/data/docprops_cache", {
             withDB = function(callback)
                 return callback({
                     prepare = function()
@@ -66,12 +66,12 @@ describe("book info document property cache", function()
         })
         ZenSpec.replace("document/document", {})
 
-        ZenSpec.unload("modules/filebrowser/patches/cache_bookinfo_get_doc_props")
-        ZenSpec.applyFeature("modules/filebrowser/patches/cache_bookinfo_get_doc_props")
+        ZenSpec.unload("modules/library/cache_bookinfo_get_doc_props")
+        ZenSpec.applyFeature("modules/library/cache_bookinfo_get_doc_props")
     end)
 
     after_each(function()
-        ZenSpec.unload("modules/filebrowser/patches/cache_bookinfo_get_doc_props")
+        ZenSpec.unload("modules/library/cache_bookinfo_get_doc_props")
         for _i, name in ipairs(module_names) do package.loaded[name] = originals[name] end
     end)
 
@@ -88,7 +88,7 @@ describe("book info document property cache", function()
                 }
             end,
         }
-        require("common/docprops_cache").withDB = function(callback) return callback(db) end
+        require("common/data/docprops_cache").withDB = function(callback) return callback(db) end
 
         BookInfo:getDocProps("/books/book.epub")
         BookInfo:getDocProps("/books/book.epub")

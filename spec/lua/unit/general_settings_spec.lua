@@ -5,10 +5,10 @@ describe("General settings", function()
 
     before_each(function()
         original_device = package.loaded["device"] or false
-        original_color_style = package.loaded["common/color_style"] or false
+        original_color_style = package.loaded["common/device/color_style"] or false
         ZenSpec.replace("device", {})
         color_supported, vivid, saves = false, true, 0
-        ZenSpec.replace("common/color_style", {
+        ZenSpec.replace("common/device/color_style", {
             isSupported = function() return color_supported end,
             isVivid = function() return vivid end,
             setVivid = function(_config, on)
@@ -21,11 +21,11 @@ describe("General settings", function()
         shown, open_battery = nil, nil
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.replace("ui/network/manager", { isWifiOn = function() return wifi_on end })
-        ZenSpec.replace("modules/menu/network_switcher", {
+        ZenSpec.replace("modules/interface/network/switcher", {
             toggleWifi = function(...) toggle_wifi = { ... } end,
             open = function(...) open_wifi = { ... } end,
         })
-        ZenSpec.replace("modules/menu/bluetooth/bluetooth", {
+        ZenSpec.replace("modules/interface/bluetooth/bluetooth", {
             isAvailable = function() return bluetooth_available end,
             getCachedState = function() return bluetooth_cached end,
             isEnabled = function() return bluetooth_on end,
@@ -36,7 +36,7 @@ describe("General settings", function()
                 callback(true)
             end,
         })
-        ZenSpec.replace("modules/menu/bluetooth_switcher", {
+        ZenSpec.replace("modules/interface/bluetooth/switcher", {
             open = function(...) open_bluetooth = { ... } end,
         })
         ZenSpec.replace("ui/event", { new = function(_self, name) return name end })
@@ -54,7 +54,7 @@ describe("General settings", function()
         ZenSpec.replace("modules/settings/battery_stats_menu", {
             open = function(...) open_battery = { ... } end,
         })
-        ZenSpec.replace("common/inline_icon_map", setmetatable({}, {
+        ZenSpec.replace("common/ui/icons/inline_icon_map", setmetatable({}, {
             __index = function(_self, key) return key end,
         }))
         ZenSpec.replace("common/ui/icon_menu_item", {
@@ -65,7 +65,7 @@ describe("General settings", function()
 
     after_each(function()
         package.loaded["device"] = original_device or nil
-        package.loaded["common/color_style"] = original_color_style or nil
+        package.loaded["common/device/color_style"] = original_color_style or nil
         ZenSpec.unload("modules/settings/sections/general_settings")
     end)
 
@@ -100,7 +100,7 @@ describe("General settings", function()
         assert.is_false(toggle.checked_func())
         assert.are.equal(1, saves)
         -- A switch the screen refused is not saved.
-        package.loaded["common/color_style"].setVivid = function() return false end
+        package.loaded["common/device/color_style"].setVivid = function() return false end
         toggle.callback()
         assert.is_false(toggle.checked_func())
         assert.are.equal(1, saves)
@@ -142,11 +142,11 @@ describe("General settings", function()
     end)
 
     it("keeps the Settings context when Kindle reconnect needs network selection", function()
-        local original_adapter = package.loaded["modules/menu/network_adapters/kindle"]
+        local original_adapter = package.loaded["modules/interface/network/adapters/kindle"]
         local original_network_setting = package.loaded["ui/widget/networksetting"]
-        local switcher_stub = package.loaded["modules/menu/network_switcher"]
+        local switcher_stub = package.loaded["modules/interface/network/switcher"]
         ZenSpec.replace("device", {})
-        ZenSpec.replace("modules/menu/network_adapters/kindle", {
+        ZenSpec.replace("modules/interface/network/adapters/kindle", {
             isSupported = function() return true end,
         })
         local NetworkSetting = {}
@@ -166,8 +166,8 @@ describe("General settings", function()
             wifi_on = true
             UIManager:show(setmetatable({}, NetworkSetting))
         end
-        ZenSpec.unload("modules/menu/network_switcher")
-        local switcher = require("modules/menu/network_switcher")
+        ZenSpec.unload("modules/interface/network/switcher")
+        local switcher = require("modules/interface/network/switcher")
         local opened
         switcher.open = function(callback, subpage, plugin)
             opened = { callback, subpage, plugin }
@@ -179,8 +179,8 @@ describe("General settings", function()
         assert.is_function(opened[1])
         assert.is_true(opened[2])
         assert.are.equal(plugin, opened[3])
-        ZenSpec.replace("modules/menu/network_switcher", switcher_stub)
-        package.loaded["modules/menu/network_adapters/kindle"] = original_adapter
+        ZenSpec.replace("modules/interface/network/switcher", switcher_stub)
+        package.loaded["modules/interface/network/adapters/kindle"] = original_adapter
         package.loaded["ui/widget/networksetting"] = original_network_setting
     end)
 
@@ -200,7 +200,7 @@ describe("General settings", function()
         bluetooth_on = true
         assert.is_false(bluetooth.checked_func())
         assert.are.same({ 2, 2, 2 }, { bluetooth_toggles, updates, events })
-        package.loaded["modules/menu/bluetooth/bluetooth"].toggle = function(callback)
+        package.loaded["modules/interface/bluetooth/bluetooth"].toggle = function(callback)
             callback(false, "Bluetooth power did not change.")
         end
         bluetooth.checkmark_callback({ updateItems = function() updates = updates + 1 end })
@@ -212,12 +212,12 @@ describe("General settings", function()
     end)
 
     it("offers button mapping on Android, which has no Bluetooth page", function()
-        local originals = { "common/hid_keys", "modules/menu/bluetooth_keys" }
+        local originals = { "common/device/hid_keys", "modules/interface/bluetooth/keys" }
         for _i, name in ipairs(originals) do originals[name] = package.loaded[name] or false end
         local mapped
         package.loaded["device"].isAndroid = function() return true end
-        ZenSpec.replace("common/hid_keys", { supported = function() return true end })
-        ZenSpec.replace("modules/menu/bluetooth_keys", { show = function(...) mapped = { ... } end })
+        ZenSpec.replace("common/device/hid_keys", { supported = function() return true end })
+        ZenSpec.replace("modules/interface/bluetooth/keys", { show = function(...) mapped = { ... } end })
         local plugin = {}
         local row = require("modules/settings/sections/general_settings").build({ plugin = plugin }, {})[2]
         assert.are.equal("Map buttons", row.text)

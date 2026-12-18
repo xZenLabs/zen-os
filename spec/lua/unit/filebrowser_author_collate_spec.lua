@@ -37,8 +37,8 @@ describe("filebrowser author collates", function()
         }
         ZenSpec.replace("ui/widget/booklist", BookList)
         ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.unload("modules/filebrowser/patches/add_sort_title_natural")
-        ZenSpec.applyFeature("modules/filebrowser/patches/add_sort_title_natural")
+        ZenSpec.unload("modules/library/add_sort_title_natural")
+        ZenSpec.applyFeature("modules/library/add_sort_title_natural")
     end)
 
     it("orders by first name for authors and by last name for authors_last", function()
@@ -72,7 +72,7 @@ describe("filebrowser author collates", function()
 
     it("does not wrap the author collates twice", function()
         local first = BookList.collates.authors.init_sort_func
-        ZenSpec.applyFeature("modules/filebrowser/patches/add_sort_title_natural")
+        ZenSpec.applyFeature("modules/library/add_sort_title_natural")
         assert.are.equal(first, BookList.collates.authors.init_sort_func)
     end)
 end)

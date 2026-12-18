@@ -1,8 +1,8 @@
 describe("Automatic font sizes", function()
     local original, home, active_preset, saved_home, stats, saved_stats
-    local modules = { "common/auto_font_sizes", "config/preset_store", "config/defaults",
-        "modules/filebrowser/patches/home/home_presets", "modules/filebrowser/patches/stats_settings",
-        "modules/reader/end_book_data" }
+    local modules = { "modules/onboarding/pages/auto_font_sizes", "config/preset_store", "config/defaults",
+        "modules/library/home/presets", "modules/library/stats/settings",
+        "modules/reader/end_book/data" }
 
     local function default_home()
         return { modules = {
@@ -22,7 +22,7 @@ describe("Automatic font sizes", function()
             getActivePreset = function() return active_preset end,
             saveSettings = function(_kind, settings) saved_home = settings end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/home/home_presets", {
+        ZenSpec.replace("modules/library/home/presets", {
             defaultHomePage = default_home,
             getBuiltinPresets = function()
                 local bookshelf = default_home()
@@ -33,7 +33,7 @@ describe("Automatic font sizes", function()
         })
         stats = { font_size = 15, font_size_override = false, layout = "tabs",
             widgets = { options = { goal_progress = {} } } }
-        ZenSpec.replace("modules/filebrowser/patches/stats_settings", {
+        ZenSpec.replace("modules/library/stats/settings", {
             load = function() return stats end,
             save = function(settings) saved_stats = settings end,
             defaultSettings = function() return { font_size = 15, widgets = { options = {} } } end,
@@ -52,10 +52,10 @@ describe("Automatic font sizes", function()
                     text_styles = { label = { font_face = "default", font_size = 14, bold = false } } },
             } },
         })
-        ZenSpec.replace("modules/reader/end_book_data", {
+        ZenSpec.replace("modules/reader/end_book/data", {
             FEATURED_TEXT_STYLES = { title = { font_face = "default", font_size = 15, bold = true } },
         })
-        ZenSpec.unload("common/auto_font_sizes")
+        ZenSpec.unload("modules/onboarding/pages/auto_font_sizes")
     end)
 
     after_each(function()
@@ -63,11 +63,11 @@ describe("Automatic font sizes", function()
     end)
 
     local function apply(config)
-        return require("common/auto_font_sizes").apply(config)
+        return require("modules/onboarding/pages/auto_font_sizes").apply(config)
     end
 
     it("leaves shipped sizes alone without writing any store", function()
-        local config = require("common/utils").deepcopy(require("config/defaults"))
+        local config = require("common/core/utils").deepcopy(require("config/defaults"))
 
         assert.is_false(apply(config))
         assert.are.same(require("config/defaults"), config)

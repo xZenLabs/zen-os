@@ -1,6 +1,6 @@
 describe("device system statistics", function()
     local originals, settings, files, disk_usage, disk_path, Utils
-    local module_names = { "device", "util", "datastorage", "ui/uimanager", "modules/settings/zen_settings_utils" }
+    local module_names = { "device", "util", "datastorage", "ui/uimanager", "modules/settings/utils" }
 
     before_each(function()
         originals = {}
@@ -20,8 +20,8 @@ describe("device system statistics", function()
                 return nil, "File not found"
             end,
         })
-        ZenSpec.unload("modules/settings/zen_settings_utils")
-        Utils = require("modules/settings/zen_settings_utils")
+        ZenSpec.unload("modules/settings/utils")
+        Utils = require("modules/settings/utils")
     end)
 
     after_each(function()

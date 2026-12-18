@@ -15,8 +15,8 @@ describe("book info grouping cache", function()
         prepared_queries = {}
         kindle_paths = {}
         kindle_metadata = {}
-        original_memory_policy = package.loaded["common/memory_policy"]
-        ZenSpec.replace("common/memory_policy", {
+        original_memory_policy = package.loaded["common/data/memory_policy"]
+        ZenSpec.replace("common/data/memory_policy", {
             limitGroupCache = function() return limit_group_cache end,
         })
         ZenSpec.replace("libs/libkoreader-lfs", {
@@ -32,7 +32,7 @@ describe("book info grouping cache", function()
                 return key and attr and attr[key] or attr
             end,
         })
-        ZenSpec.replace("common/paths", {
+        ZenSpec.replace("common/core/paths", {
             getHomeDir = function() return "/books" end,
             normPath = function(path) return path end,
             isInHomeDir = function() return true end,
@@ -42,7 +42,7 @@ describe("book info grouping cache", function()
                 return code == "eng" and "en" or code
             end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/kindle_virtual_library", {
+        ZenSpec.replace("modules/library/integrations/kindle_library", {
             getBookPaths = function() return kindle_paths end,
         })
         ZenSpec.replace("bookinfomanager", {
@@ -96,7 +96,7 @@ describe("book info grouping cache", function()
         ZenSpec.replace("readhistory", {
             hist = { { file = "/books/b.epub" } },
         })
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             now = function() return now_value end,
             new = function()
                 return {
@@ -107,14 +107,14 @@ describe("book info grouping cache", function()
                 }
             end,
         })
-        ZenSpec.unload("common/book_sources")
-        ZenSpec.unload("common/book_sources_kindle")
-        ZenSpec.unload("common/db_bookinfo")
-        DbBookInfo = require("common/db_bookinfo")
+        ZenSpec.unload("common/books/book_sources")
+        ZenSpec.unload("common/books/book_sources_kindle")
+        ZenSpec.unload("common/data/db_bookinfo")
+        DbBookInfo = require("common/data/db_bookinfo")
     end)
 
     after_each(function()
-        package.loaded["common/memory_policy"] = original_memory_policy
+        package.loaded["common/data/memory_policy"] = original_memory_policy
     end)
 
     it("only groups a sole series when requested and it contains multiple books", function()
@@ -217,7 +217,7 @@ describe("book info grouping cache", function()
     it("includes registered book sources and rebuilds groups when they change", function()
         local path = "/books/cloud-1.epub"
         local books = {}
-        local BookSources = require("common/book_sources")
+        local BookSources = require("common/books/book_sources")
         BookSources.register("cloud", { books = function() return books end })
         local before = DbBookInfo.getGroupedByAuthor()
 
@@ -235,7 +235,7 @@ describe("book info grouping cache", function()
     end)
 
     it("does not add a source's book that the database already lists", function()
-        require("common/book_sources").register("dup", {
+        require("common/books/book_sources").register("dup", {
             books = function()
                 return { { file = "/books/a.epub", info = { authors = "Other Author" } } }
             end,
@@ -254,7 +254,7 @@ describe("book info grouping cache", function()
                     "Le Guin, Ursula K.", " \n " },
             }
         end
-        require("common/book_sources").register("cloud", { books = function()
+        require("common/books/book_sources").register("cloud", { books = function()
             return {
                 { file = "/books/cloud-1.epub", info = { authors = { "Brandon Sanderson", "Janci Patterson" } } },
                 { file = "/books/cloud-2.epub", info = { authors = "Robert Jordan\nTeresa Patterson" } },
@@ -362,7 +362,7 @@ describe("book info grouping cache", function()
     end)
 
     it("queries raw and normalized Android directory aliases", function()
-        require("common/paths").normPath = function(path)
+        require("common/core/paths").normPath = function(path)
             return path:gsub("^/sdcard/", "/storage/emulated/0/")
         end
 

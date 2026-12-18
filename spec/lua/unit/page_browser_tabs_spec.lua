@@ -2,8 +2,8 @@ describe("page browser tabs", function()
     local Tabs
     before_each(function()
         ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.unload("modules/reader/page_browser_tabs")
-        Tabs = require("modules/reader/page_browser_tabs")
+        ZenSpec.unload("modules/reader/page_browser/tabs")
+        Tabs = require("modules/reader/page_browser/tabs")
     end)
 
     local function ids(entries)

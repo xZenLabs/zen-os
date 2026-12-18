@@ -3,8 +3,8 @@ describe("mosaic layout preview", function()
     local dependencies = {
         "gettext", "device", "ffi/blitbuffer", "ui/font", "ui/uimanager", "ui/geometry", "ui/gesturerange",
         "ui/widget/buttondialog", "ui/widget/textwidget", "ui/widget/verticalgroup", "ui/widget/verticalspan",
-        "ui/widget/container/centercontainer", "ui/widget/container/widgetcontainer", "common/cover_utils",
-        "common/ui/zen_slider", "common/ui/mosaic_layout_dialog",
+        "ui/widget/container/centercontainer", "ui/widget/container/widgetcontainer", "common/books/cover_utils",
+        "common/ui/zen_slider", "modules/settings/sections/library_settings/mosaic_layout_dialog",
     }
     before_each(function()
         saved = {}
@@ -31,7 +31,7 @@ describe("mosaic layout preview", function()
         ZenSpec.replace("ui/font", { getFace = function() return {} end })
         ZenSpec.replace("ui/uimanager", { setDirty = function() end })
         ZenSpec.replace("ffi/blitbuffer", { COLOR_WHITE = 1, COLOR_BLACK = 0, COLOR_LIGHT_GRAY = 2, COLOR_DARK_GRAY = 3 })
-        ZenSpec.replace("common/cover_utils", { getRatio = function() return 2 / 3 end })
+        ZenSpec.replace("common/books/cover_utils", { getRatio = function() return 2 / 3 end })
         -- Each dialog owns its gesture tables, as native ButtonDialog does.
         local button_dialog = widget:extend{}
         function button_dialog:new(values)
@@ -41,14 +41,14 @@ describe("mosaic layout preview", function()
         end
         ZenSpec.replace("ui/widget/buttondialog", button_dialog)
         ZenSpec.unload("common/ui/zen_slider")
-        ZenSpec.unload("common/ui/mosaic_layout_dialog")
+        ZenSpec.unload("modules/settings/sections/library_settings/mosaic_layout_dialog")
     end)
     after_each(function()
         for _i, name in ipairs(dependencies) do package.loaded[name] = saved[name] end
     end)
     it("snaps to allowed stops, redraws covers, and saves only on Accept", function()
         local applied
-        local dialog = require("common/ui/mosaic_layout_dialog").new{
+        local dialog = require("modules/settings/sections/library_settings/mosaic_layout_dialog").new{
             title = "Portrait", portrait = true, columns = 3, rows = 3,
             callback = function(columns, rows) applied = { columns, rows } end,
         }
@@ -80,7 +80,7 @@ describe("mosaic layout preview", function()
         assert.are.same({ 8, 8 }, applied)
         assert.is_true(dialog.closed)
 
-        local cancelled = require("common/ui/mosaic_layout_dialog").new{
+        local cancelled = require("modules/settings/sections/library_settings/mosaic_layout_dialog").new{
             title = "Landscape", portrait = false, columns = 4, rows = 2,
             callback = function() error("Cancel must not save") end,
         }

@@ -1,5 +1,5 @@
 describe("common utils deep merge", function()
-    local utils = require("common/utils")
+    local utils = require("common/core/utils")
 
     it("fills an empty map from map defaults", function()
         local target = {}
@@ -25,7 +25,7 @@ describe("common utils deep merge", function()
 end)
 
 describe("common utils html font root", function()
-    local utils = require("common/utils")
+    local utils = require("common/core/utils")
 
     local lfs = require("libs/libkoreader-lfs")
     local dir = lfs.dir
@@ -61,7 +61,7 @@ describe("common utils html font root", function()
 end)
 
 describe("common utils icon sizing", function()
-    local utils = require("common/utils")
+    local utils = require("common/core/utils")
 
     it("optically enlarges ZenFM, ZenPM, and Zen UI icons", function()
         assert.are.equal(1.25, utils.iconOpticalScale("zenfm"))
@@ -75,18 +75,18 @@ describe("common utils icon sizing", function()
     end)
 
     it("keeps icon-pack replacements of logo icons at their requested size", function()
-        local saved = package.loaded["common/icon_packs"]
-        package.loaded["common/icon_packs"] = {
+        local saved = package.loaded["common/ui/icons/icon_packs"]
+        package.loaded["common/ui/icons/icon_packs"] = {
             isPackIcon = function(path) return path == "/icons/zen/pack/zenfm.svg" end,
         }
         assert.are.equal(1, utils.iconOpticalScale("zenfm", "/icons/zen/pack/zenfm.svg"))
         assert.are.equal(1.25, utils.iconOpticalScale("zenfm", "/plugins/zenos/icons/zenfm.svg"))
-        package.loaded["common/icon_packs"] = saved
+        package.loaded["common/ui/icons/icon_packs"] = saved
     end)
 end)
 
 describe("common utils badge font sizing", function()
-    local utils = require("common/utils")
+    local utils = require("common/core/utils")
     local saved_device
 
     local function stub_device(scale)
@@ -153,7 +153,7 @@ describe("common utils badge font sizing", function()
 end)
 
 describe("common utils badge text centring", function()
-    local utils = require("common/utils")
+    local utils = require("common/core/utils")
     local saved_render
 
     before_each(function() saved_render = package.loaded["ui/rendertext"] end)
@@ -199,7 +199,7 @@ describe("common utils badge text centring", function()
 end)
 
 describe("Controls menu tab placement", function()
-    local utils = require("common/utils")
+    local utils = require("common/core/utils")
 
     it("replaces tabs only while Controls is available outside the guided tour", function()
         local config = {
@@ -219,7 +219,7 @@ describe("Controls menu tab placement", function()
 end)
 
 describe("common utils frontlight broadcast", function()
-    local utils = require("common/utils")
+    local utils = require("common/core/utils")
 
     it("silences powerd broadcasts only while fn runs, even when it errors", function()
         local Class = { broadcasts = 0 }

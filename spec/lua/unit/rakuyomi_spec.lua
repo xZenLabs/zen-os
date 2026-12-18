@@ -16,7 +16,7 @@ describe("Rakuyomi availability", function()
         original_docsettings = package.loaded.docsettings
         ZenSpec.replace("apps/filemanager/filemanagerbookinfo", { getCoverImage = function() end })
         ZenSpec.replace("docsettings", { findCustomCoverFile = function() end })
-        ZenSpec.unload("modules/filebrowser/patches/rakuyomi")
+        ZenSpec.unload("modules/library/integrations/rakuyomi")
     end)
 
     after_each(function()
@@ -26,7 +26,7 @@ describe("Rakuyomi availability", function()
         package.loaded["extensions/CbzDocument"] = original_cbz_document
         package.loaded["apps/filemanager/filemanagerbookinfo"] = original_bookinfo
         package.loaded.docsettings = original_docsettings
-        ZenSpec.unload("modules/filebrowser/patches/rakuyomi")
+        ZenSpec.unload("modules/library/integrations/rakuyomi")
     end)
 
     it("exports the availability API used by ZenOS initialization", function()
@@ -34,7 +34,7 @@ describe("Rakuyomi availability", function()
             instance = { rakuyomi = {} },
         }
 
-        local Rakuyomi = require("modules/filebrowser/patches/rakuyomi")
+        local Rakuyomi = require("modules/library/integrations/rakuyomi")
 
         assert.is_table(Rakuyomi)
         assert.is_function(Rakuyomi.is_available)
@@ -60,7 +60,7 @@ describe("Rakuyomi availability", function()
         ZenSpec.replace("document/documentregistry", DocumentRegistry)
         ZenSpec.replace("extensions/CbzDocument", cbz_provider)
 
-        local Rakuyomi = require("modules/filebrowser/patches/rakuyomi")
+        local Rakuyomi = require("modules/library/integrations/rakuyomi")
         Rakuyomi.isChapterFile = function(path)
             return path == "/library/chapter.cbz"
         end
@@ -94,7 +94,7 @@ describe("Rakuyomi availability", function()
             end,
         })
 
-        local Rakuyomi = require("modules/filebrowser/patches/rakuyomi")
+        local Rakuyomi = require("modules/library/integrations/rakuyomi")
         Rakuyomi.isChapterFile = function() return true end
 
         local metadata = Rakuyomi.getMetadata("/library/chapter.cbz")
@@ -123,7 +123,7 @@ describe("Rakuyomi availability", function()
         ZenSpec.replace("document/documentregistry", DocumentRegistry)
         ZenSpec.replace("extensions/CbzDocument", {})
 
-        local Rakuyomi = require("modules/filebrowser/patches/rakuyomi")
+        local Rakuyomi = require("modules/library/integrations/rakuyomi")
         Rakuyomi.isChapterFile = function() return true end
         assert.is_true(Rakuyomi.installMetadataIntegration())
 
@@ -147,7 +147,7 @@ describe("Rakuyomi availability", function()
         })
         ZenSpec.replace("extensions/CbzDocument", {})
 
-        local Rakuyomi = require("modules/filebrowser/patches/rakuyomi")
+        local Rakuyomi = require("modules/library/integrations/rakuyomi")
         Rakuyomi.isChapterFile = function() return true end
         assert.is_true(Rakuyomi.installMetadataIntegration())
 
@@ -159,7 +159,7 @@ describe("Rakuyomi availability", function()
 end)
 
 describe("Rakuyomi series reading direction", function()
-    local names = { "modules/filebrowser/patches/rakuyomi", "MangaReader", "Backend",
+    local names = { "modules/library/integrations/rakuyomi", "MangaReader", "Backend",
         "RakuyomiShared", "ui/trapper", "extensions/CbzDocument" }
     local saved, settings, Rakuyomi, MangaReader, Backend, callbacks, ui, series, initialized, received
     local viewers = { [0] = "DefaultViewer", "Rtl", "Ltr", "Vertical", "Scroll" }
@@ -213,8 +213,8 @@ describe("Rakuyomi series reading direction", function()
         ZenSpec.replace("RakuyomiShared", { getOrigin = function()
             return { chapter_id = "chapter", manga_id = { source_id = "source", manga_id = "series" } }
         end })
-        ZenSpec.unload("modules/filebrowser/patches/rakuyomi")
-        Rakuyomi = require("modules/filebrowser/patches/rakuyomi")
+        ZenSpec.unload("modules/library/integrations/rakuyomi")
+        Rakuyomi = require("modules/library/integrations/rakuyomi")
         Rakuyomi.isChapterFile = function(file) return file == ui.document.file end
         Rakuyomi.installReadingDirectionPatch()
     end)
@@ -303,8 +303,8 @@ describe("Rakuyomi series covers", function()
     local lfs = require("libs/libkoreader-lfs")
     local json = require("rapidjson")
     local names = {
-        "modules/filebrowser/patches/rakuyomi", "datastorage", "util", "bookinfomanager",
-        "document/documentregistry", "apps/filemanager/filemanagerbookinfo", "docsettings", "common/cover_utils",
+        "modules/library/integrations/rakuyomi", "datastorage", "util", "bookinfomanager",
+        "document/documentregistry", "apps/filemanager/filemanagerbookinfo", "docsettings", "common/books/cover_utils",
     }
     local saved, root, files, Rakuyomi, BookInfo, BookInfoManager, chapter, poster, custom_cover
     local readable, hidden, native_cover_reads, loads
@@ -357,14 +357,14 @@ describe("Rakuyomi series covers", function()
         ZenSpec.replace("apps/filemanager/filemanagerbookinfo", BookInfo)
         ZenSpec.replace("bookinfomanager", BookInfoManager)
         ZenSpec.replace("document/documentregistry", { getProvider = function() return {} end })
-        ZenSpec.replace("common/cover_utils", { loadExplicitCover = function(path, max_w, max_h)
+        ZenSpec.replace("common/books/cover_utils", { loadExplicitCover = function(path, max_w, max_h)
             assert.equals(poster, path)
             if max_w then assert.same({ 100, 150 }, { max_w, max_h }) end
             loads = loads + 1
             if readable then return { data = "series cover", w = max_w and 80 or 600, h = max_h or 900 } end
         end })
-        ZenSpec.unload("modules/filebrowser/patches/rakuyomi")
-        Rakuyomi = require("modules/filebrowser/patches/rakuyomi")
+        ZenSpec.unload("modules/library/integrations/rakuyomi")
+        Rakuyomi = require("modules/library/integrations/rakuyomi")
         assert.is_true(Rakuyomi.installMetadataIntegration())
     end)
 
@@ -450,10 +450,10 @@ describe("Rakuyomi series covers", function()
 end)
 
 describe("Rakuyomi recent Home series", function()
-    local names = { "modules/filebrowser/patches/rakuyomi", "apps/filemanager/filemanager", "pluginloader",
-        "config/manager", "ChapterListing", "LibraryView", "Backend", "docsettings", "common/cover_utils",
+    local names = { "modules/library/integrations/rakuyomi", "apps/filemanager/filemanager", "pluginloader",
+        "config/manager", "ChapterListing", "LibraryView", "Backend", "docsettings", "common/books/cover_utils",
         "utils/findLastRead", "utils/getChapterDisplayName", "RakuyomiShared", "apps/reader/readerui",
-        "libs/libkoreader-lfs", "ui/uimanager", "MangaReader", "common/shared_state", "ui/trapper", "ErrorDialog",
+        "libs/libkoreader-lfs", "ui/uimanager", "MangaReader", "common/core/shared_state", "ui/trapper", "ErrorDialog",
         "chapters/findNextChapter", "bookinfomanager", "document/documentregistry",
         "apps/filemanager/filemanagerbookinfo", "gettext+" }
     local saved, Rakuyomi, config, listing, opened_callback, starts, resumes, initialized, errors, resumed_manga
@@ -493,7 +493,7 @@ describe("Rakuyomi recent Home series", function()
         end)
         ZenSpec.replace("MangaReader", {})
         ZenSpec.replace("ui/uimanager", { nextTick = function(_self, callback) queued[#queued + 1] = callback end })
-        ZenSpec.replace("common/shared_state", { get = function(_plugin, key)
+        ZenSpec.replace("common/core/shared_state", { get = function(_plugin, key)
             assert.equals("home", key)
             return { invalidateBookCache = function(path, history_changed)
                 assert.is_true(history_changed)
@@ -537,12 +537,12 @@ describe("Rakuyomi recent Home series", function()
                 end }
             end,
         })
-        ZenSpec.replace("common/cover_utils", { loadExplicitCover = function(path)
+        ZenSpec.replace("common/books/cover_utils", { loadExplicitCover = function(path)
             assert.equals("/posters/series cover.jpg", path)
             return { data = "series cover", w = 200, h = 300 }
         end })
-        ZenSpec.unload("modules/filebrowser/patches/rakuyomi")
-        Rakuyomi = require("modules/filebrowser/patches/rakuyomi")
+        ZenSpec.unload("modules/library/integrations/rakuyomi")
+        Rakuyomi = require("modules/library/integrations/rakuyomi")
         Rakuyomi.getSeriesCoverPath = function() return "/posters/series cover.jpg" end
         Rakuyomi.installResumePatch()
     end)
@@ -572,8 +572,8 @@ describe("Rakuyomi recent Home series", function()
         listing:openChapterOnReader({ id = "next", chapter_num = 13, file = file })
         opened_callback()
         assert.equals("Series title", Rakuyomi.getRecentSeries()[1].manga.title)
-        ZenSpec.unload("modules/filebrowser/patches/rakuyomi")
-        assert.equals(13, require("modules/filebrowser/patches/rakuyomi").getRecentSeries()[1].chapter.chapter_num)
+        ZenSpec.unload("modules/library/integrations/rakuyomi")
+        assert.equals(13, require("modules/library/integrations/rakuyomi").getRecentSeries()[1].chapter.chapter_num)
         assert.equals(0, starts)
     end)
 
@@ -657,7 +657,7 @@ describe("Rakuyomi recent Home series", function()
         assert.equals('Ch. 12.5 "Chapter title"', book.chapter_label)
         assert.same({ "series cover", 200, 300, "Y" },
             { book.cover_bb, book.cover_w, book.cover_h, book.has_cover })
-        require("common/cover_utils").loadExplicitCover = function() end
+        require("common/books/cover_utils").loadExplicitCover = function() end
         local fallback = BookInfoManager:getBookInfo(file, true)
         assert.equals("Manga author", fallback.authors)
         assert.equals("Manga description", fallback.description)
@@ -891,7 +891,7 @@ describe("Rakuyomi recent Home series", function()
 end)
 
 describe("Rakuyomi resume selection", function()
-    local names = { "modules/filebrowser/patches/rakuyomi", "utils/findLastRead", "ChapterListing", "LibraryView",
+    local names = { "modules/library/integrations/rakuyomi", "utils/findLastRead", "ChapterListing", "LibraryView",
         "ui/uimanager" }
     local saved, Rakuyomi, ChapterListing, LibraryView, native_find
 
@@ -931,7 +931,7 @@ describe("Rakuyomi resume selection", function()
         ZenSpec.replace("ChapterListing", ChapterListing)
         ZenSpec.replace("LibraryView", LibraryView)
         ZenSpec.replace("ui/uimanager", {})
-        Rakuyomi = require("modules/filebrowser/patches/rakuyomi")
+        Rakuyomi = require("modules/library/integrations/rakuyomi")
     end)
 
     after_each(function()
@@ -996,7 +996,7 @@ end)
 
 describe("Rakuyomi chapter end", function()
     local names = {
-        "modules/filebrowser/patches/rakuyomi", "extensions/CbzDocument", "RakuyomiShared",
+        "modules/library/integrations/rakuyomi", "extensions/CbzDocument", "RakuyomiShared",
         "Backend", "ChapterListing", "LibraryView", "chapters/findNextChapter", "ErrorDialog", "ui/uimanager", "ui/trapper",
     }
     local saved, reader_settings, Rakuyomi, ui, backend, listing, next_chapter, queued, shown, errors
@@ -1067,7 +1067,7 @@ describe("Rakuyomi chapter end", function()
             show = function(_self, widget) shown[#shown + 1] = widget end,
         })
         ZenSpec.replace("ui/trapper", { wrap = function(_self, callback) callback() end })
-        Rakuyomi = require("modules/filebrowser/patches/rakuyomi")
+        Rakuyomi = require("modules/library/integrations/rakuyomi")
         Rakuyomi.isChapterFile = function(file) return file == path end
     end)
 
@@ -1202,7 +1202,7 @@ describe("Rakuyomi chapter end", function()
 end)
 
 describe("Rakuyomi loading dialog cancellation", function()
-    local names = { "modules/filebrowser/patches/rakuyomi", "LoadingDialog", "ui/widget/confirmbox" }
+    local names = { "modules/library/integrations/rakuyomi", "LoadingDialog", "ui/widget/confirmbox" }
     local saved, Rakuyomi, LoadingDialog, BaseConfirmBox, cancels
 
     before_each(function()
@@ -1236,8 +1236,8 @@ describe("Rakuyomi loading dialog cancellation", function()
         LoadingDialog = native_dialogs()
         ZenSpec.replace("LoadingDialog", LoadingDialog)
         ZenSpec.replace("ui/widget/confirmbox", BaseConfirmBox)
-        ZenSpec.unload("modules/filebrowser/patches/rakuyomi")
-        Rakuyomi = require("modules/filebrowser/patches/rakuyomi")
+        ZenSpec.unload("modules/library/integrations/rakuyomi")
+        Rakuyomi = require("modules/library/integrations/rakuyomi")
     end)
 
     after_each(function()
@@ -1265,7 +1265,7 @@ describe("Rakuyomi loading dialog cancellation", function()
 end)
 
 describe("Rakuyomi RAM chapter transitions", function()
-    local names = { "modules/filebrowser/patches/rakuyomi", "ChapterListing", "MangaReader", "Backend",
+    local names = { "modules/library/integrations/rakuyomi", "ChapterListing", "MangaReader", "Backend",
         "RakuyomiShared", "apps/reader/readerui", "ui/uimanager", "ui/trapper", "datastorage", "util", "ErrorDialog",
         "LoadingDialog", "gettext+" }
     local saved, Rakuyomi, ChapterListing, MangaReader, ReaderUI, Backend, reader, queued, shown, errors, events, listing
@@ -1362,8 +1362,8 @@ describe("Rakuyomi RAM chapter transitions", function()
         ZenSpec.replace("datastorage", { getFullDataDir = function() return "/data" end })
         ZenSpec.replace("util", { readFromFile = function() return '{"storage_path":"custom/downloads"}' end })
         ZenSpec.replace("ErrorDialog", { show = function(_self, message) errors[#errors + 1] = message end })
-        ZenSpec.unload("modules/filebrowser/patches/rakuyomi")
-        Rakuyomi = require("modules/filebrowser/patches/rakuyomi")
+        ZenSpec.unload("modules/library/integrations/rakuyomi")
+        Rakuyomi = require("modules/library/integrations/rakuyomi")
         Rakuyomi.installChapterOpenPatch()
     end)
 

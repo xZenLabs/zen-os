@@ -25,8 +25,8 @@ describe("battery stats", function()
     before_each(function()
         originals = {}
         for _i, name in ipairs({
-            "device", "luasettings", "config/preset_store", "ui/uimanager", "common/battery_stats",
-            "ffi/util", "common/zen_logger",
+            "device", "luasettings", "config/preset_store", "ui/uimanager", "common/device/battery_stats",
+            "ffi/util", "common/core/zen_logger",
         }) do originals[name] = { value = package.loaded[name] } end
         original_time = os.time
         now, level, charging, stored, writes, scheduled = 1000000, 100, false, { events = {} }, 0, {}
@@ -66,8 +66,8 @@ describe("battery stats", function()
             end,
             unschedule = function() end,
         })
-        ZenSpec.unload("common/battery_stats")
-        BatteryStats = require("common/battery_stats")
+        ZenSpec.unload("common/device/battery_stats")
+        BatteryStats = require("common/device/battery_stats")
     end)
 
     after_each(function()
@@ -560,7 +560,7 @@ describe("battery stats", function()
 
     it("keeps samples if history cannot be opened, written, flushed, synced, or closed", function()
         local original_open = io.open
-        ZenSpec.replace("common/zen_logger", { new = function() return { warn = function() end } end })
+        ZenSpec.replace("common/core/zen_logger", { new = function() return { warn = function() end } end })
         BatteryStats.start()
         for i = 2, 512 do
             now = now + 1800
@@ -885,15 +885,15 @@ describe("battery stats", function()
 
     it("keeps Wi-Fi, Bluetooth and both apart from plain awake use", function()
         local radios = { bt = false, wifi = false }
-        local saved_bt, saved_net = package.loaded["modules/menu/bluetooth/bluetooth"], package.loaded["ui/network/manager"]
-        ZenSpec.replace("modules/menu/bluetooth/bluetooth", {
+        local saved_bt, saved_net = package.loaded["modules/interface/bluetooth/bluetooth"], package.loaded["ui/network/manager"]
+        ZenSpec.replace("modules/interface/bluetooth/bluetooth", {
             getState = function() return radios.bt end,
         })
         ZenSpec.replace("ui/network/manager", {
             isWifiOn = function() return radios.wifi end,
         })
-        ZenSpec.unload("common/battery_stats")
-        BatteryStats = require("common/battery_stats")
+        ZenSpec.unload("common/device/battery_stats")
+        BatteryStats = require("common/device/battery_stats")
         BatteryStats.start()
         local function hour(drop, bt, wifi)
             radios.bt, radios.wifi = bt, wifi
@@ -917,7 +917,7 @@ describe("battery stats", function()
             if math.floor(point[3] / 16) % 2 == 1 then wifi_marked = true end
         end
         assert.is_true(wifi_marked)
-        package.loaded["modules/menu/bluetooth/bluetooth"] = saved_bt
+        package.loaded["modules/interface/bluetooth/bluetooth"] = saved_bt
         package.loaded["ui/network/manager"] = saved_net
     end)
 

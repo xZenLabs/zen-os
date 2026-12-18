@@ -1,7 +1,7 @@
 require("ffi/loadlib")
 
 local Archiver = require("ffi/archiver")
-local ComicInfo = require("common/comic_info")
+local ComicInfo = require("common/books/comic_info")
 
 local XML = [==[<?xml version="1.0" encoding="utf-8"?>
 <ComicInfo xmlns:xsd="http://www.w3.org/2001/XMLSchema">
@@ -75,7 +75,7 @@ describe("comic info", function()
 
         before_each(function()
             saved = { package.loaded["document/pdfdocument"], package.loaded["bookinfomanager"],
-                package.loaded["common/docprops_cache"] }
+                package.loaded["common/data/docprops_cache"] }
             meta, metadata, saves, statements, terminated = {}, { comic_info = true }, 0, {}, 0
             ZenSpec.replace("document/pdfdocument", {
                 getDocumentProps = function() return { title = "", author = "" } end,
@@ -85,14 +85,14 @@ describe("comic info", function()
                 terminateBackgroundJobs = function() terminated = terminated + 1 end,
                 openDbConnection = function(self) self.db_conn = db end,
             })
-            ZenSpec.replace("common/docprops_cache", { withDB = function(callback) return callback(db) end })
+            ZenSpec.replace("common/data/docprops_cache", { withDB = function(callback) return callback(db) end })
             ComicInfo.install({ config = { _meta = meta, metadata = metadata },
                 saveConfig = function() saves = saves + 1 end })
         end)
 
         after_each(function()
             package.loaded["document/pdfdocument"], package.loaded["bookinfomanager"] = saved[1], saved[2]
-            package.loaded["common/docprops_cache"] = saved[3]
+            package.loaded["common/data/docprops_cache"] = saved[3]
         end)
 
         it("fills cbz properties and leaves other documents and subclasses alone", function()

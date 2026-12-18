@@ -13,7 +13,7 @@
 --   * built from ZenOS components: ZenTabBar for the range, ZenButton for
 --     the menus, TitleStyle for the header; curve and bar use the accent color
 --
--- Data: common/battery_stats.lua (snapshot + curve). Nothing is computed twice.
+-- Data: common/device/battery_stats.lua (snapshot + curve). Nothing is computed twice.
 
 local Blitbuffer     = require("ffi/blitbuffer")
 local Device         = require("device")
@@ -27,7 +27,7 @@ local Accent         = require("common/ui/accent")
 local Stroke         = require("common/ui/zen_stroke")
 local TitleStyle     = require("common/ui/zen_title_style")
 local ZenTabBar      = require("common/ui/zen_tab_bar")
-local utils          = require("common/utils")
+local utils          = require("common/core/utils")
 local lfs            = require("libs/libkoreader-lfs")
 local PresetStore    = require("config/preset_store")
 local _              = require("gettext")
@@ -42,7 +42,7 @@ local GREY = Blitbuffer.COLOR_GRAY_5
 local GRID = Blitbuffer.Color8(0xDD)
 local BAND = Blitbuffer.Color8(0xCC)
 
-local icons_dir = require("common/plugin_root") .. "/icons/"
+local icons_dir = require("common/core/plugin_root") .. "/icons/"
 
 local function stock_icon(name)
     return utils.resolveLocalIcon(lfs.currentdir() .. "/resources/icons/mdlight/", name)
@@ -222,7 +222,7 @@ function BatteryPage:init()
 end
 
 function BatteryPage:_load()
-    local BS = require("common/battery_stats")
+    local BS = require("common/device/battery_stats")
     self.stats = BS.snapshot()
     full_mah = self.stats and self.stats.full_mah or nil
     local curve = {}
@@ -717,7 +717,7 @@ function BatteryPage:_showMenu()
             if touchmenu and touchmenu.closeMenu then touchmenu:closeMenu() end
         end,
     }
-    local menu = require("modules/settings/zen_settings_page").show(self.plugin, {
+    local menu = require("modules/settings/page").show(self.plugin, {
         title = _("Battery"),
         root_items = items,
     })
@@ -851,7 +851,7 @@ function BatteryPage:_onSwipe(ges)
     elseif ges.direction == "east" then i = math.max(1, i - 1)
     elseif ges.direction == "south" then
         -- swipe down from the top: the pull-down menu, as on the other pages
-        local ok, TopSwipe = pcall(require, "modules/global/patches/menu_top_swipe")
+        local ok, TopSwipe = pcall(require, "modules/system/menu_top_swipe")
         if ok and TopSwipe and type(TopSwipe.handleSwipe) == "function" then
             pcall(TopSwipe.handleSwipe, ges)
         end

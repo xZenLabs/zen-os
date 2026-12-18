@@ -3,7 +3,7 @@ describe("Kindle battery capacity fallback", function()
     local module_names = {
         "device", "device/wakeupmgr", "luasettings", "ui/uimanager",
         "dispatcher", "ui/widget/confirmbox", "ui/widget/keyvaluepage",
-        "modules/global/patches/kindle_battery_capacity",
+        "modules/system/kindle/battery_capacity",
     }
 
     local function write_capacity(value)
@@ -38,7 +38,7 @@ describe("Kindle battery capacity fallback", function()
         for _i, name in ipairs({ "dispatcher", "ui/widget/confirmbox", "ui/widget/keyvaluepage" }) do
             ZenSpec.replace(name, {})
         end
-        ZenSpec.unload("modules/global/patches/kindle_battery_capacity")
+        ZenSpec.unload("modules/system/kindle/battery_capacity")
     end)
 
     after_each(function()
@@ -51,7 +51,7 @@ describe("Kindle battery capacity fallback", function()
         level = nil
         assert.has_error(function() BatteryStat:onSuspend() end)
 
-        ZenSpec.applyFeature("modules/global/patches/kindle_battery_capacity")
+        ZenSpec.applyFeature("modules/system/kindle/battery_capacity")
         assert.has_no.errors(function() BatteryStat:onSuspend() end)
         assert.is_true(BatteryStat:stat().was_suspending)
         assert.are.equal(1, BatteryStat:stat().awake.percentage)
@@ -64,14 +64,14 @@ describe("Kindle battery capacity fallback", function()
     end)
 
     it("preserves successful LIPC readings, including zero", function()
-        ZenSpec.applyFeature("modules/global/patches/kindle_battery_capacity")
+        ZenSpec.applyFeature("modules/system/kindle/battery_capacity")
         assert.are.equal(80, powerd:getCapacityHW())
         level = 0
         assert.are.equal(0, powerd:getCapacityHW())
     end)
 
     it("returns to LIPC when it recovers", function()
-        ZenSpec.applyFeature("modules/global/patches/kindle_battery_capacity")
+        ZenSpec.applyFeature("modules/system/kindle/battery_capacity")
         level = nil
         assert.are.equal(79, powerd:getCapacityHW())
         level = 78
@@ -79,7 +79,7 @@ describe("Kindle battery capacity fallback", function()
     end)
 
     it("does not invent a percentage when both sources are unavailable", function()
-        ZenSpec.applyFeature("modules/global/patches/kindle_battery_capacity")
+        ZenSpec.applyFeature("modules/system/kindle/battery_capacity")
         level = nil
         write_capacity("unavailable\n")
         assert.is_nil(powerd:getCapacityHW())
@@ -88,20 +88,20 @@ describe("Kindle battery capacity fallback", function()
     end)
 
     it("installs once", function()
-        ZenSpec.applyFeature("modules/global/patches/kindle_battery_capacity")
+        ZenSpec.applyFeature("modules/system/kindle/battery_capacity")
         local patched = powerd.getCapacityHW
-        ZenSpec.applyFeature("modules/global/patches/kindle_battery_capacity")
+        ZenSpec.applyFeature("modules/system/kindle/battery_capacity")
         assert.are.equal(patched, powerd.getCapacityHW)
     end)
 
     it("leaves other devices and Kindles without a battery file unchanged", function()
         local original = powerd.getCapacityHW
         Device.isKindle = function() return false end
-        ZenSpec.applyFeature("modules/global/patches/kindle_battery_capacity")
+        ZenSpec.applyFeature("modules/system/kindle/battery_capacity")
         assert.are.equal(original, powerd.getCapacityHW)
         Device.isKindle = function() return true end
         powerd.batt_capacity_file = nil
-        ZenSpec.applyFeature("modules/global/patches/kindle_battery_capacity")
+        ZenSpec.applyFeature("modules/system/kindle/battery_capacity")
         assert.are.equal(original, powerd.getCapacityHW)
     end)
 end)

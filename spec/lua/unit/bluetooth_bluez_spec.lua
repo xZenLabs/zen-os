@@ -19,8 +19,8 @@ describe("BlueZ D-Bus helpers", function()
     end
 
     before_each(function()
-        ZenSpec.unload("modules/menu/bluetooth/bluez")
-        Bluez = require("modules/menu/bluetooth/bluez")
+        ZenSpec.unload("modules/interface/bluetooth/bluez")
+        Bluez = require("modules/interface/bluetooth/bluez")
     end)
 
     it("reads Device1 properties, transport and HID class from managed objects", function()

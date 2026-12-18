@@ -4,13 +4,13 @@ describe("book sources", function()
     before_each(function()
         warnings = {}
         kindle_books = {}
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             now = function() return 0 end,
             new = function()
                 return { warn = function(...) warnings[#warnings + 1] = { ... } end }
             end,
         })
-        ZenSpec.replace("common/book_sources_kindle", {
+        ZenSpec.replace("common/books/book_sources_kindle", {
             books = function() return kindle_books end,
             owns = function(path) return path == "/kindle/book.azw3" end,
             showContextMenu = function() return true end,
@@ -18,8 +18,8 @@ describe("book sources", function()
                 if path == "/kindle/book.azw3" then return { title = "K", authors = "A" } end
             end,
         })
-        ZenSpec.unload("common/book_sources")
-        BookSources = require("common/book_sources")
+        ZenSpec.unload("common/books/book_sources")
+        BookSources = require("common/books/book_sources")
     end)
 
     it("lists the built-in Kindle source first, then registered sources", function()
@@ -579,14 +579,14 @@ describe("book sources", function()
             local function cache(name)
                 return { drop = function(_self, path) cover_drops[#cover_drops + 1] = name .. ":" .. path end }
             end
-            ZenSpec.replace("common/cover_decode_cache", cache("decode"))
-            ZenSpec.replace("common/cover_render_cache", cache("render"))
+            ZenSpec.replace("common/data/cover_decode_cache", cache("decode"))
+            ZenSpec.replace("common/data/cover_render_cache", cache("render"))
         end)
 
         after_each(function()
             ZenSpec.unload("bookinfomanager")
-            ZenSpec.unload("common/cover_decode_cache")
-            ZenSpec.unload("common/cover_render_cache")
+            ZenSpec.unload("common/data/cover_decode_cache")
+            ZenSpec.unload("common/data/cover_render_cache")
         end)
 
         it("answers getBookInfo for sources' books and falls through for others", function()

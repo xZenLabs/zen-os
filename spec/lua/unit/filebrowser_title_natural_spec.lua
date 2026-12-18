@@ -19,8 +19,8 @@ describe("filebrowser natural title sort patch", function()
         }
         ZenSpec.replace("ui/widget/booklist", BookList)
         ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.unload("modules/filebrowser/patches/add_sort_title_natural")
-        ZenSpec.applyFeature("modules/filebrowser/patches/add_sort_title_natural")
+        ZenSpec.unload("modules/library/add_sort_title_natural")
+        ZenSpec.applyFeature("modules/library/add_sort_title_natural")
     end)
 
     it("adds natural numeric ordering after removing leading articles", function()
@@ -77,7 +77,7 @@ describe("filebrowser natural title sort patch", function()
     end)
 
     it("does not wrap regular title sorting more than once", function()
-        ZenSpec.applyFeature("modules/filebrowser/patches/add_sort_title_natural")
+        ZenSpec.applyFeature("modules/library/add_sort_title_natural")
         local less = BookList.collates.title.init_sort_func()
 
         assert.is_true(less(

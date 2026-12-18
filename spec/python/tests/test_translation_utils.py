@@ -186,10 +186,10 @@ class TranslationUtilsTest(unittest.TestCase):
             )
 
     def test_type_labels_prioritize_specific_uses(self):
-        back = [("modules/menu/patches/app_launcher.lua", 1, "Button label in the Launcher panel.", "button")]
+        back = [("modules/interface/app_launcher.lua", 1, "Button label in the Launcher panel.", "button")]
         settings = [
-            ("modules/menu/app_launcher/native_menu.lua", 1, "Menu entry in the Launcher menu selector.", "menu"),
-            ("modules/settings/zen_settings_page.lua", 2, "Title in the Zen Settings menu.", "title"),
+            ("modules/interface/app_launcher/native_menu.lua", 1, "Menu entry in the Launcher menu selector.", "menu"),
+            ("modules/settings/page.lua", 2, "Title in the Zen Settings menu.", "title"),
         ]
         self.assertTrue(translation_utils.format_entry("Back", sources=back).startswith("#. Type: button\n"))
         settings_entry = translation_utils.format_entry("Settings", sources=settings)
@@ -227,7 +227,7 @@ class TranslationUtilsTest(unittest.TestCase):
             str(root / "modules/settings/sections/about_settings.lua"),
         )}
         goals = {item[0]: item[2] for item in translation_utils.extract_from_file(
-            str(root / "common/reading_goals.lua"),
+            str(root / "common/books/reading_goals.lua"),
         )}
         self.assertIn("total device storage", device["Storage"])
         self.assertIn("remaining, used, and total", device["Storage"])

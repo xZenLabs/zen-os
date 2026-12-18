@@ -1,5 +1,5 @@
-local FontLanguage = require("common/font_language")
-local LibraryFontPath = require("common/library_font_path")
+local FontLanguage = require("common/ui/fonts/font_language")
+local LibraryFontPath = require("common/ui/fonts/library_font_path")
 local library_font_default = FontLanguage.supportsBundledFonts()
     and LibraryFontPath.BUNDLED_DEFAULT or "default"
 

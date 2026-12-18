@@ -4,7 +4,7 @@ local HorizontalGroup = require("ui/widget/horizontalgroup")
 local HorizontalSpan = require("ui/widget/horizontalspan")
 local Pill = require("common/ui/pill")
 local TextWidget = require("ui/widget/textwidget")
-local utils = require("common/utils")
+local utils = require("common/core/utils")
 
 local M = {}
 

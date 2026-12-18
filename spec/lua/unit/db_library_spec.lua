@@ -16,10 +16,10 @@ describe("library statistics", function()
         open_calls = 0
         mtime = 1000
 
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function() return { info = function() end, warn = function() end } end,
         })
-        ZenSpec.replace("common/paths", {
+        ZenSpec.replace("common/core/paths", {
             getHomeDir = function() return "/books" end,
             isInHomeDir = function() return true end,
         })
@@ -28,7 +28,7 @@ describe("library statistics", function()
                 return { modification = mtime, size = 128 }
             end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/rakuyomi", {
+        ZenSpec.replace("modules/library/integrations/rakuyomi", {
             isChapterFile = function(path) return path == "/books/chapter.cbz" end,
         })
         ZenSpec.replace("readhistory", {
@@ -52,17 +52,17 @@ describe("library statistics", function()
                 return { data = { summary = summaries[file] } }
             end,
         })
-        ZenSpec.unload("common/db_library")
+        ZenSpec.unload("common/data/db_library")
     end)
 
     after_each(function()
-        package.loaded["common/book_sources"] = nil
-        ZenSpec.unload("common/db_library")
-        ZenSpec.unload("modules/filebrowser/patches/rakuyomi")
+        package.loaded["common/books/book_sources"] = nil
+        ZenSpec.unload("common/data/db_library")
+        ZenSpec.unload("modules/library/integrations/rakuyomi")
     end)
 
     it("counts completed books by date but excludes Rakuyomi chapters", function()
-        local counts = require("common/db_library").getBookCounts()
+        local counts = require("common/data/db_library").getBookCounts()
 
         assert.are.equal(4, counts.finished)
         assert.are.equal(3, counts.finished_this_month)
@@ -72,7 +72,7 @@ describe("library statistics", function()
     end)
 
     it("excludes every CBZ and CBR from goal completion counts", function()
-        local counts = require("common/db_library").getBookCounts(true)
+        local counts = require("common/data/db_library").getBookCounts(true)
 
         assert.are.equal(2, counts.finished)
         assert.are.equal(1, counts.finished_this_month)
@@ -93,7 +93,7 @@ describe("library statistics", function()
                 return { data = {} }
             end,
         })
-        local counts = require("common/db_library").getBookCounts()
+        local counts = require("common/data/db_library").getBookCounts()
 
         assert.are.equal(1, counts.reading)
         assert.are.equal(0, counts.finished)
@@ -101,7 +101,7 @@ describe("library statistics", function()
     end)
 
     it("reuses parsed sidecar summaries on later scans", function()
-        local LibraryDB = require("common/db_library")
+        local LibraryDB = require("common/data/db_library")
         LibraryDB.getBookCounts()
         local parsed = open_calls
 
@@ -112,7 +112,7 @@ describe("library statistics", function()
     end)
 
     it("re-parses only changed sidecars and keeps one entry per sidecar", function()
-        local LibraryDB = require("common/db_library")
+        local LibraryDB = require("common/data/db_library")
         LibraryDB.getBookCounts()
         local parsed = open_calls
 
@@ -141,7 +141,7 @@ describe("library statistics", function()
             if sidecar_file:find("comic", 1, true) then settings.data.summary.modified = year .. "-01-02" end
             return settings
         end
-        local LibraryDB = require("common/db_library")
+        local LibraryDB = require("common/data/db_library")
 
         local finished = LibraryDB.finishedIn(year)
 
@@ -196,7 +196,7 @@ describe("library statistics", function()
                 hist = { { file = "/books/complete.epub" }, { file = "/books/reading.epub" } },
                 reload = function() end,
             })
-            package.loaded["common/book_sources"] = {
+            package.loaded["common/books/book_sources"] = {
                 statusRevision = function() return revision end,
                 books = function() return source_books end,
                 status = function(path) return statuses[path] end,
@@ -204,7 +204,7 @@ describe("library statistics", function()
         end)
 
         it("counts books without a sidecar by their source's status", function()
-            local counts = require("common/db_library").getBookCounts()
+            local counts = require("common/data/db_library").getBookCounts()
 
             assert.are.equal(4, counts.finished)
             assert.are.equal(3, counts.finished_this_month)
@@ -216,7 +216,7 @@ describe("library statistics", function()
         it("counts a source book with progress but no status as reading", function()
             statuses["/cloud/progress.epub"] = { percent_finished = 0.3 }
             source_books[#source_books + 1] = { file = "/cloud/progress.epub", info = {} }
-            local counts = require("common/db_library").getBookCounts()
+            local counts = require("common/data/db_library").getBookCounts()
 
             assert.are.equal(3, counts.reading)
             assert.are.equal(4, counts.finished)
@@ -224,14 +224,14 @@ describe("library statistics", function()
         end)
 
         it("leaves out the sources' comics when asked to", function()
-            local counts = require("common/db_library").getBookCounts(true)
+            local counts = require("common/data/db_library").getBookCounts(true)
 
             assert.are.equal(3, counts.finished)
             assert.are.equal(2, counts.finished_this_month)
         end)
 
         it("recounts as soon as a source reports a change", function()
-            local LibraryDB = require("common/db_library")
+            local LibraryDB = require("common/data/db_library")
             assert.are.equal(2, LibraryDB.getBookCounts().reading)
 
             statuses["/cloud/now.epub"] = { status = "complete", finished_at = os.date("%Y-%m-%d") }

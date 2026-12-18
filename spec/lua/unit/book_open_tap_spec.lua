@@ -29,11 +29,11 @@ describe("Double-tap book opening", function()
         ZenSpec.replace("config/manager", {
             get = function() return config end,
         })
-        ZenSpec.unload("common/book_open_tap")
+        ZenSpec.unload("common/ui/book_open_tap")
     end)
 
     after_each(function()
-        ZenSpec.unload("common/book_open_tap")
+        ZenSpec.unload("common/ui/book_open_tap")
         package.loaded["ui/time"] = saved_modules.time
         package.loaded["device/gesturedetector"] = saved_modules.gesture_detector
         package.loaded["config/manager"] = saved_modules.config_manager
@@ -41,7 +41,7 @@ describe("Double-tap book opening", function()
     end)
 
     it("opens only after two rapid taps on the same book", function()
-        local BookOpenTap = require("common/book_open_tap")
+        local BookOpenTap = require("common/ui/book_open_tap")
 
         assert.is_false(BookOpenTap.willOpen("/books/one.epub", 0))
         assert.is_false(BookOpenTap.shouldOpen("/books/one.epub"))
@@ -54,7 +54,7 @@ describe("Double-tap book opening", function()
     end)
 
     it("rejects late and mismatched second taps", function()
-        local BookOpenTap = require("common/book_open_tap")
+        local BookOpenTap = require("common/ui/book_open_tap")
 
         assert.is_false(BookOpenTap.shouldOpen("/books/one.epub"))
         now = 0.3
@@ -66,7 +66,7 @@ describe("Double-tap book opening", function()
     end)
 
     it("keeps single-tap opening when disabled", function()
-        local BookOpenTap = require("common/book_open_tap")
+        local BookOpenTap = require("common/ui/book_open_tap")
         config.developer.double_tap = false
 
         assert.is_true(BookOpenTap.willOpen("/books/one.epub"))
@@ -74,7 +74,7 @@ describe("Double-tap book opening", function()
     end)
 
     it("opens the single-tap menu only after the double-tap interval", function()
-        local BookOpenTap = require("common/book_open_tap")
+        local BookOpenTap = require("common/ui/book_open_tap")
         config.developer.single_tap_action = "menu"
         local menus = 0
         local show_menu = function() menus = menus + 1 end
@@ -90,7 +90,7 @@ describe("Double-tap book opening", function()
     end)
 
     it("cancels the menu on a double tap or reset", function()
-        local BookOpenTap = require("common/book_open_tap")
+        local BookOpenTap = require("common/ui/book_open_tap")
         config.developer.single_tap_action = "menu"
         local show_menu = function() error("unexpected context menu") end
 
@@ -103,7 +103,7 @@ describe("Double-tap book opening", function()
     end)
 
     it("replaces the pending menu when another book is tapped", function()
-        local BookOpenTap = require("common/book_open_tap")
+        local BookOpenTap = require("common/ui/book_open_tap")
         config.developer.single_tap_action = "menu"
         local selected
         BookOpenTap.shouldOpen("/books/one.epub", 0, function() selected = "one" end)
@@ -115,7 +115,7 @@ describe("Double-tap book opening", function()
     end)
 
     it("does not open menus when either setting is disabled", function()
-        local BookOpenTap = require("common/book_open_tap")
+        local BookOpenTap = require("common/ui/book_open_tap")
         local show_menu = function() error("unexpected context menu") end
         BookOpenTap.shouldOpen("/books/one.epub", 0, show_menu)
         assert.is_nil(next(scheduled))
@@ -134,7 +134,7 @@ describe("Double-tap book opening", function()
     end)
 
     it("opens on single tap and shows the menu on double tap when inverted", function()
-        local BookOpenTap = require("common/book_open_tap")
+        local BookOpenTap = require("common/ui/book_open_tap")
         config.developer.single_tap_action = "open"
         local menus, opens = 0, 0
         local show_menu = function() menus = menus + 1 end
@@ -157,7 +157,7 @@ describe("Double-tap book opening", function()
     end)
 
     it("lets the replayed tap prepare the opening banner", function()
-        local BookOpenTap = require("common/book_open_tap")
+        local BookOpenTap = require("common/ui/book_open_tap")
         config.developer.single_tap_action = "open"
         local will_open
         BookOpenTap.shouldOpen("/books/one.epub", 0, function() end, function()
@@ -168,14 +168,14 @@ describe("Double-tap book opening", function()
     end)
 
     it("opens at once without a menu when single tap opens", function()
-        local BookOpenTap = require("common/book_open_tap")
+        local BookOpenTap = require("common/ui/book_open_tap")
         config.developer.single_tap_action = "open"
         assert.is_true(BookOpenTap.shouldOpen("/books/one.epub", 0))
         assert.is_nil(next(scheduled))
     end)
 
     it("derives the double-tap action from the single-tap action", function()
-        local BookOpenTap = require("common/book_open_tap")
+        local BookOpenTap = require("common/ui/book_open_tap")
         assert.are.same({ "none", "open" }, { BookOpenTap.tapActions({}) })
         assert.are.same({ "menu", "open" }, { BookOpenTap.tapActions({ single_tap_action = "menu" }) })
         assert.are.same({ "open", "menu" }, { BookOpenTap.tapActions({ single_tap_action = "open" }) })

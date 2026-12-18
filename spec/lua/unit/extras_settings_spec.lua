@@ -15,15 +15,15 @@ describe("Extras settings", function()
             { id = "plain", name = "Monochrome" },
             { id = "color-id-only", name = "Standard", color = false },
         } }
-        replace("common/icon_packs", {
+        replace("common/ui/icons/icon_packs", {
             scan = function() return scan end,
             getLastScan = function() return scan end,
         })
-        replace("modules/filebrowser/patches/rakuyomi", { is_available = function() return true end })
+        replace("modules/library/integrations/rakuyomi", { is_available = function() return true end })
         replace("modules/settings/sections/global_settings", { build_extras_items = function() return {} end })
         replace("modules/settings/sections/stats_settings", { build = function() return { text = "Stats" } end })
         replace("modules/settings/zenpm_installer", { build_item = function() return nil end })
-        replace("common/inline_icon_map", { settings_opds = "opds-icon", custom_icons = "custom-icons" })
+        replace("common/ui/icons/inline_icon_map", { settings_opds = "opds-icon", custom_icons = "custom-icons" })
         replace("common/ui/icon_menu_item", {
             decorate = function(item, glyph)
                 item.icon_glyph = glyph

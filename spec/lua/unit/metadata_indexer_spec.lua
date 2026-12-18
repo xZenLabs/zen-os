@@ -11,8 +11,8 @@ describe("metadata indexer", function()
     local saved_modules
     local replaced_modules = {
         "ui/uimanager",
-        "common/paths",
-        "common/tbr_index",
+        "common/core/paths",
+        "common/books/tbr_index",
         "bookinfomanager",
     }
 
@@ -35,10 +35,10 @@ describe("metadata indexer", function()
         ZenSpec.replace("ui/uimanager", {
             scheduleIn = function(_, _delay, task) tasks[#tasks + 1] = task end,
         })
-        ZenSpec.replace("common/paths", {
+        ZenSpec.replace("common/core/paths", {
             normPath = function(path) return (path:gsub("^/sdcard/", "/storage/emulated/0/")) end,
         })
-        ZenSpec.replace("common/tbr_index", {
+        ZenSpec.replace("common/books/tbr_index", {
             scheduleAudit = function(_, on_complete) on_complete() end,
             getInventoryPaths = function() return inventory end,
         })
@@ -58,12 +58,12 @@ describe("metadata indexer", function()
                 return true
             end,
         })
-        ZenSpec.unload("common/metadata_indexer")
-        Indexer = require("common/metadata_indexer")
+        ZenSpec.unload("modules/library/group_view/metadata_indexer")
+        Indexer = require("modules/library/group_view/metadata_indexer")
     end)
 
     after_each(function()
-        ZenSpec.unload("common/metadata_indexer")
+        ZenSpec.unload("modules/library/group_view/metadata_indexer")
         for _i, name in ipairs(replaced_modules) do
             package.loaded[name] = saved_modules[name] or nil
         end

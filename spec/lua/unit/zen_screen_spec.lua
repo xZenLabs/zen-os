@@ -23,12 +23,12 @@ describe("Zen screen", function()
         "ui/widget/scrolltextwidget",
         "ui/widget/textboxwidget",
         "ui/widget/textwidget",
-        "common/plugin_root",
+        "common/core/plugin_root",
         "common/zen_screen",
         "common/ui/zen_button",
         "common/ui/zen_title_style",
         "common/ui/zen_screen",
-        "common/zen_logger",
+        "common/core/zen_logger",
     }
 
     local InputContainer = {}
@@ -141,7 +141,7 @@ describe("Zen screen", function()
             text_widgets[#text_widgets + 1] = values
             return text_widget(values)
         end })
-        ZenSpec.replace("common/plugin_root", "/plugin")
+        ZenSpec.replace("common/core/plugin_root", "/plugin")
         ZenSpec.replace("common/ui/zen_button", {
             paintFilled = function(_bb, x, y, w, h) return { x = x, y = y, w = w, h = h } end,
             paintOutlined = function(_bb, x, y, w, h) return { x = x, y = y, w = w, h = h } end,
@@ -157,7 +157,7 @@ describe("Zen screen", function()
             HEADER_HEIGHT = 58,
             getTitleFace = function() return { name = "settings_title" } end,
         })
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function()
                 return { info = function() end }
             end,

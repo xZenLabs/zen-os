@@ -1,5 +1,5 @@
 describe("filebrowser optional provider initialization", function()
-    local names = { "modules/filebrowser/patches/rakuyomi", "modules/filebrowser/patches/kindle_virtual_library" }
+    local names = { "modules/library/integrations/rakuyomi", "modules/library/integrations/kindle_library" }
     local saved, preloads
 
     before_each(function()
@@ -18,9 +18,9 @@ describe("filebrowser optional provider initialization", function()
     local function verify_startup()
         local applied = {}
         local globals = {}
-        local chunk = assert(loadfile(ZenSpec.root .. "/modules/filebrowser/filebrowser.lua"))
+        local chunk = assert(loadfile(ZenSpec.root .. "/modules/library/library.lua"))
         setfenv(chunk, setmetatable({ _G = globals, require = function(name)
-            if name == "common/optional_provider" then return require(name) end
+            if name == "common/core/optional_provider" then return require(name) end
             for _i, provider in ipairs(names) do
                 if name == provider then return require(name) end
             end
@@ -29,8 +29,8 @@ describe("filebrowser optional provider initialization", function()
         local Filebrowser = chunk()
         local logger = { warn = function() end }
         assert.is_true(Filebrowser.init(logger, { config = { features = { navbar = true } } }))
-        assert.is_true(applied["modules/filebrowser/patches/home_page"])
-        assert.is_true(applied["modules/filebrowser/patches/navbar"])
+        assert.is_true(applied["modules/library/home"])
+        assert.is_true(applied["modules/interface/navbar"])
         assert.is_nil(globals.__ZEN_UI_PLUGIN)
     end
 

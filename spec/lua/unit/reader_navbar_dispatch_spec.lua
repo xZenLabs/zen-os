@@ -7,7 +7,7 @@ describe("reader navbar dispatch", function()
         calls = {}
         reader = { document = { file = "/library/Book.epub" } }
         ZenSpec.replace("apps/reader/readerui", { instance = reader })
-        ZenSpec.replace("common/library_navigation", {
+        ZenSpec.replace("common/reader/library_navigation", {
             showFromReader = function(received_reader, plugin, opts)
                 calls[#calls + 1] = {
                     reader = received_reader,
@@ -17,8 +17,8 @@ describe("reader navbar dispatch", function()
                 return true
             end,
         })
-        ZenSpec.unload("common/dispatch_action")
-        Dispatch = require("common/dispatch_action")
+        ZenSpec.unload("common/core/dispatch")
+        Dispatch = require("common/core/dispatch")
     end)
 
     it("returns from the reader to the requested navbar group tab", function()
@@ -124,9 +124,9 @@ describe("reader navbar dispatch", function()
     it("opens the requested book tab or pinned preview and ignores reader actions in the library", function()
         local tabs, pinned = {}, nil
         reader.thumbnail = { onShowPageBrowser = function(_self, kind) tabs[#tabs + 1] = kind or false; return true end }
-        local original = package.loaded["modules/reader/references"]
-        ZenSpec.replace("modules/reader/references", { openPinned = function(ui) pinned = ui; return true end })
-        finally(function() package.loaded["modules/reader/references"] = original end)
+        local original = package.loaded["modules/reader/references/api"]
+        ZenSpec.replace("modules/reader/references/api", { openPinned = function(ui) pinned = ui; return true end })
+        finally(function() package.loaded["modules/reader/references/api"] = original end)
         assert.is_true(Dispatch.onShowZenUIPageBrowser())
         assert.is_true(Dispatch.onShowZenUIAnnotations())
         assert.is_true(Dispatch.onShowZenUIBookmarks())
@@ -143,9 +143,9 @@ describe("reader navbar dispatch", function()
 
     it("opens current-book annotations in the reader and all books in the library", function()
         local opened
-        local original = package.loaded["modules/reader/annotation_viewer"]
-        ZenSpec.replace("modules/reader/annotation_viewer", { show = function(plugin, ui) opened = { plugin, ui } end })
-        finally(function() package.loaded["modules/reader/annotation_viewer"] = original end)
+        local original = package.loaded["modules/reader/annotations/viewer"]
+        ZenSpec.replace("modules/reader/annotations/viewer", { show = function(plugin, ui) opened = { plugin, ui } end })
+        finally(function() package.loaded["modules/reader/annotations/viewer"] = original end)
         local plugin = { config = {} }
         assert.is_true(Dispatch.onShowZenUIAnnotationViewer(plugin))
         assert.are.equal(plugin, opened[1])

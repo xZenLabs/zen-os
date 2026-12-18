@@ -7,21 +7,21 @@ local T = require("ffi/util").template
 local Device = require("device")
 local UIManager = require("ui/uimanager")
 local defaults = require("config/defaults")
-local icons = require("common/inline_icon_map")
+local icons = require("common/ui/icons/inline_icon_map")
 local IconItem = require("common/ui/icon_menu_item")
-local NativeMenu = require("modules/menu/app_launcher/native_menu")
-local PluginScan = require("modules/menu/app_launcher/plugin_scan")
-local ActionFilter = require("modules/menu/app_launcher/action_filter")
-local DispatcherMenu = require("common/dispatcher_menu")
-local icon_utils = require("common/utils")
-local plugin_root = require("common/plugin_root")
-local Destination = require("common/library_destination")
-local Bluetooth = require("modules/menu/bluetooth/bluetooth")
+local NativeMenu = require("modules/interface/app_launcher/native_menu")
+local PluginScan = require("modules/interface/app_launcher/plugin_scan")
+local ActionFilter = require("modules/interface/app_launcher/action_filter")
+local DispatcherMenu = require("common/core/dispatcher_menu")
+local icon_utils = require("common/core/utils")
+local plugin_root = require("common/core/plugin_root")
+local Destination = require("common/ui/library_destination")
+local Bluetooth = require("modules/interface/bluetooth/bluetooth")
 
 local M = {}
 
 local function suggest_icon(label, strip_zen_prefix, preferred)
-    local ok_root, root = pcall(require, "common/plugin_root")
+    local ok_root, root = pcall(require, "common/core/plugin_root")
     return icon_utils.suggestIcon(
         ok_root and root or nil, label, "lightning", strip_zen_prefix, preferred)
 end
@@ -762,13 +762,13 @@ function M.build(ctx)
     local CUSTOM_BUTTON_ICONS
     local function getCustomButtonIcons()
         if CUSTOM_BUTTON_ICONS then return CUSTOM_BUTTON_ICONS end
-        local ok_root, root = pcall(require, "common/plugin_root")
+        local ok_root, root = pcall(require, "common/core/plugin_root")
         local excluded = { zen_ui_light = true, zen_ui_update = true }
         CUSTOM_BUTTON_ICONS = icon_utils.getIconPickerList(ok_root and root or nil, excluded)
         return CUSTOM_BUTTON_ICONS
     end
 
-    local _icon_picker = require("common/ui/zen_icon_picker")
+    local _icon_picker = require("modules/settings/zen_icon_picker")
     local function showIconPickerDialog(cb, on_select)
         _icon_picker(getCustomButtonIcons(), cb.icon, on_select)
     end
@@ -1048,7 +1048,7 @@ function M.build(ctx)
     build_control_sub_items = function(id)
         local items = id == "rotate" and buildRotateButtonSubItems()
             or id == "screenshot" and buildScreenshotButtonSubItems()
-            or id == "incognito" and require("modules/global/patches/incognito_mode").timeoutMenuItems(zen_plugin)
+            or id == "incognito" and require("modules/system/incognito_mode").timeoutMenuItems(zen_plugin)
             or id == "tailscale" and buildTailscaleButtonSubItems()
             or {}
         items[#items + 1] = IconItem.decorate({

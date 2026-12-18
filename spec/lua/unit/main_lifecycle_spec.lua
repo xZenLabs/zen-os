@@ -98,7 +98,7 @@ describe("ZenOS main lifecycle", function()
         local config = require("config/manager").get()
         local index = find_tab(menu, "app_launcher")
         if not config.features.app_launcher
-                or require("common/utils").controlReplacesMenuTab(config, "launcher") then
+                or require("common/core/utils").controlReplacesMenuTab(config, "launcher") then
             if index then table.remove(menu.tab_item_table, index) end
         elseif not index then
             local controls = find_tab(menu, "quicksettings")
@@ -178,47 +178,47 @@ describe("ZenOS main lifecycle", function()
             ["apps/filemanager/filemanager"] = {},
             ["apps/filemanager/filemanagermenu"] = FileManagerMenu,
             ["apps/reader/modules/readermenu"] = ReaderMenu,
-            ["common/plugin_root"] = plugin_root,
-            ["common/i18n"] = recorder("i18n"),
-            ["common/inject_icons"] = true,
-            ["common/icon_packs"] = {
+            ["common/core/plugin_root"] = plugin_root,
+            ["common/core/i18n"] = recorder("i18n"),
+            ["common/ui/icons/inject_icons"] = true,
+            ["common/ui/icons/icon_packs"] = {
                 initialize = function() called("icon_packs.initialize") end,
                 resolve = function(name, dir) return dir .. name .. ".svg" end,
             },
             ["common/ui/glyph_icons"] = recorder("glyph_icons"),
-            ["common/battery_stats"] = recorder("battery"),
-            ["common/hid_keys"] = recorder("hid_keys"),
-            ["common/clock_timer"] = recorder("clock_timer"),
-            ["common/reader_default_sync"] = recorder("reader_default_sync"),
-            ["common/cover_utils"] = recorder("cover_utils"),
-            ["common/tbr_index"] = recorder("tbr_index"),
-            ["common/book_sources"] = recorder("book_sources"),
-            ["common/docprops_cache"] = recorder("docprops_cache"),
-            ["common/db_stats"] = {
+            ["common/device/battery_stats"] = recorder("battery"),
+            ["common/device/hid_keys"] = recorder("hid_keys"),
+            ["common/core/clock_timer"] = recorder("clock_timer"),
+            ["common/reader/default_sync"] = recorder("reader_default_sync"),
+            ["common/books/cover_utils"] = recorder("cover_utils"),
+            ["common/books/tbr_index"] = recorder("tbr_index"),
+            ["common/books/book_sources"] = recorder("book_sources"),
+            ["common/data/docprops_cache"] = recorder("docprops_cache"),
+            ["common/data/db_stats"] = {
                 queryYearDuration = function() return year_duration end,
                 readingYear = function() return 2026 end,
             },
             ["common/ui/wrapped_screen"] = screen("wrapped"),
             ["common/ui/zen_screen"] = screen("update"),
-            ["common/quickstart/quickstart_screen"] = screen("quickstart"),
-            ["common/quickstart/menu_tour"] = recorder("menu_tour"),
-            ["common/quickstart/quickstart_pages"] = {
+            ["modules/onboarding/screen"] = screen("quickstart"),
+            ["modules/onboarding/tours/menu_tour"] = recorder("menu_tour"),
+            ["modules/onboarding/pages"] = {
                 CHANGELOGS = changelogs,
                 build_install_pages = function() return { { id = "welcome" } } end,
                 build_update_pages = function() return update_pages end,
                 finish = function(plugin) called("quickstart.finish", plugin) end,
             },
-            ["modules/filebrowser/patches/incompatible_plugins_check"] = function() return incompatible end,
-            ["modules/filebrowser/filebrowser"] = area,
-            ["modules/menu/menu"] = area,
+            ["modules/library/integrations/incompatible_plugins_check"] = function() return incompatible end,
+            ["modules/library/library"] = area,
+            ["modules/interface/interface"] = area,
             ["modules/reader/reader"] = area,
-            ["modules/global/global"] = area,
-            ["modules/reader/book_note"] = recorder("book_note"),
-            ["modules/menu/app_launcher/model"] = recorder("launcher_model"),
-            ["modules/menu/bluetooth/bluetooth"] = recorder("bluetooth"),
-            ["modules/menu/bluetooth_adapters/kindle_hid"] = recorder("kindle_hid", { teardown = true }),
-            ["modules/global/patches/incognito_mode"] = recorder("incognito"),
-            ["modules/settings/zen_settings_page"] = recorder("settings_page"),
+            ["modules/system/system"] = area,
+            ["modules/reader/annotations/book_note"] = recorder("book_note"),
+            ["modules/interface/app_launcher/model"] = recorder("launcher_model"),
+            ["modules/interface/bluetooth/bluetooth"] = recorder("bluetooth"),
+            ["modules/interface/bluetooth/adapters/kindle_hid"] = recorder("kindle_hid", { teardown = true }),
+            ["modules/system/incognito_mode"] = recorder("incognito"),
+            ["modules/settings/page"] = recorder("settings_page"),
         }
         for name, module in pairs(fakes) do package.loaded[name] = module end
     end
@@ -237,7 +237,7 @@ describe("ZenOS main lifecycle", function()
         install_fakes()
         _G.__ZEN_UI_QUICK_SETTINGS = { syncTab = sync_controls_tab }
         if root_conflict then
-            local BrandMigration = require("common/brand_migration")
+            local BrandMigration = require("common/core/brand_migration")
             BrandMigration.checkRootConflict = function()
                 return { inert = true, status = "plugin_conflict" }
             end
@@ -732,7 +732,7 @@ describe("ZenOS main lifecycle", function()
 
         it("opens Zen Settings and the Library from their tabs after closing the menu", function()
             local plugin = boot_with()
-            local navigation = require("common/library_navigation")
+            local navigation = require("common/reader/library_navigation")
             navigation.openDefault = function(host, for_plugin, close_menu)
                 called("library.openDefault", host, for_plugin)
                 close_menu()
@@ -845,8 +845,8 @@ describe("ZenOS main lifecycle", function()
         local function boot_with_views(host)
             local plugin = boot(host)
             home, group_view = recorder("home"), recorder("group_view")
-            require("common/shared_state").register(plugin, { home = home, group_view = group_view })
-            require("modules/filebrowser/patches/home/home_quotes").invalidateAnnotations = function(file)
+            require("common/core/shared_state").register(plugin, { home = home, group_view = group_view })
+            require("modules/library/home/quotes").invalidateAnnotations = function(file)
                 called("quotes.invalidateAnnotations", file)
             end
             log, args = {}, {}
@@ -984,7 +984,7 @@ describe("ZenOS main lifecycle", function()
         -- An update swaps the tree under a running plugin: old handlers may find a module gone.
         it("finishes suspend and resume when the incognito module no longer loads", function()
             local plugin = boot_with_views()
-            break_module("modules/global/patches/incognito_mode")
+            break_module("modules/system/incognito_mode")
             plugin:onSuspend()
             plugin:onResume()
             assert.same({ "battery.suspend", "updater.cancel_wakeup_check", "filechooser.flush",
@@ -995,9 +995,9 @@ describe("ZenOS main lifecycle", function()
 
         it("finishes the book handlers when their modules no longer load", function()
             local plugin = boot_with_views()
-            break_module("modules/filebrowser/patches/home/home_quotes")
-            break_module("common/tbr_index")
-            break_module("common/book_sources")
+            break_module("modules/library/home/quotes")
+            break_module("common/books/tbr_index")
+            break_module("common/books/book_sources")
             plugin:onCloseDocument()
             plugin:onAnnotationsModified()
             plugin:onBookMetadataChanged()

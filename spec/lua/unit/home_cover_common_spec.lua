@@ -52,7 +52,7 @@ describe("home cover rendering", function()
             ZenSpec.replace(name, widget_class())
         end
         ZenSpec.replace("ui/font", { getFace = function() return {} end })
-        ZenSpec.replace("common/cover_utils", {
+        ZenSpec.replace("common/books/cover_utils", {
             BORDER_SIZE = 1,
             getRatio = function() return 2 / 3 end,
             fitDims = function(max_w, max_h, source_w, source_h)
@@ -66,7 +66,7 @@ describe("home cover rendering", function()
             end,
             getEmptyPlaceholderText = function() return "Empty" end,
         })
-        ZenSpec.replace("common/cover_render_cache", {
+        ZenSpec.replace("common/data/cover_render_cache", {
             get = function() end,
             getShared = function() end,
             renderShared = function(_, path, source, width, height)
@@ -79,7 +79,7 @@ describe("home cover rendering", function()
             end,
             releaseOnFree = ZenSpec.releaseOnFree,
         })
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/cover_common")
+        ZenSpec.unload("modules/library/cover_art/cover_common")
     end)
 
     after_each(function()
@@ -87,7 +87,7 @@ describe("home cover rendering", function()
     end)
 
     it("snapshots only four packed corner squares", function()
-        local Cover = require("modules/filebrowser/patches/home/widgets/cover_common")
+        local Cover = require("modules/library/cover_art/cover_common")
         local frame = Cover.make_cover_widget(
             { path = "/library/alpha.epub" }, 100, 150, { uniform = false })
         local target = {
@@ -102,7 +102,7 @@ describe("home cover rendering", function()
     end)
 
     it("reads the rounded-corner setting again when an existing cover repaints", function()
-        local Cover = require("modules/filebrowser/patches/home/widgets/cover_common")
+        local Cover = require("modules/library/cover_art/cover_common")
         local frame = Cover.make_cover_widget(
             { path = "/library/alpha.epub" }, 100, 150, { uniform = false })
         local target = {
@@ -121,7 +121,7 @@ describe("home cover rendering", function()
     end)
 
     it("uses a gray border for a dimmed cover", function()
-        local Cover = require("modules/filebrowser/patches/home/widgets/cover_common")
+        local Cover = require("modules/library/cover_art/cover_common")
         local frame = Cover.make_cover_widget(
             { path = "/library/finished.epub" }, 100, 150, { uniform = false })
         local colors = {}
@@ -140,7 +140,7 @@ describe("home cover rendering", function()
     end)
 
     it("keeps the corner radius fixed for smaller list covers", function()
-        local Cover = require("modules/filebrowser/patches/home/widgets/cover_common")
+        local Cover = require("modules/library/cover_art/cover_common")
         local target = {
             getType = function() return "bb8" end,
             blitFrom = function() end,
@@ -158,7 +158,7 @@ describe("home cover rendering", function()
     end)
 
     it("fits a non-uniform frame to the real cover aspect ratio", function()
-        local Cover = require("modules/filebrowser/patches/home/widgets/cover_common")
+        local Cover = require("modules/library/cover_art/cover_common")
         local frame, width, height = Cover.make_cover_widget({
             path = "/library/landscape.epub",
             cover_bb = {
@@ -179,7 +179,7 @@ describe("home cover rendering", function()
     it("uses a cached real cover as a non-disposable image", function()
         local shared = { free = function() end }
         local releases = 0
-        local RenderCache = require("common/cover_render_cache")
+        local RenderCache = require("common/data/cover_render_cache")
         RenderCache.getShared = function(_self, path, width, height)
             render_request = { path = path, width = width, height = height }
             return shared
@@ -189,7 +189,7 @@ describe("home cover rendering", function()
             release_request = { path = path, bb = bb }
             return true
         end
-        local Cover = require("modules/filebrowser/patches/home/widgets/cover_common")
+        local Cover = require("modules/library/cover_art/cover_common")
         local frame = Cover.make_cover_widget({
             path = "/library/cached.epub",
             cover_w = 600,
@@ -216,9 +216,9 @@ describe("home cover rendering", function()
             getHeight = function() return 149 end,
             free = function() end,
         }
-        local RenderCache = require("common/cover_render_cache")
+        local RenderCache = require("common/data/cover_render_cache")
         RenderCache.getShared = function() return shared end
-        local Cover = require("modules/filebrowser/patches/home/widgets/cover_common")
+        local Cover = require("modules/library/cover_art/cover_common")
         local frame = Cover.make_cover_widget({
             path = "/library/rounded.epub",
             cover_w = 600,
@@ -232,7 +232,7 @@ describe("home cover rendering", function()
 
     it("reuses a compatible larger cached render without decoding the source", function()
         local compatible = { free = function() end }
-        local RenderCache = require("common/cover_render_cache")
+        local RenderCache = require("common/data/cover_render_cache")
         RenderCache.get = function(_self, path, width, height)
             render_request = { path = path, width = width, height = height }
             return compatible
@@ -240,7 +240,7 @@ describe("home cover rendering", function()
         RenderCache.renderShared = function()
             error("compatible render should avoid source decoding")
         end
-        local Cover = require("modules/filebrowser/patches/home/widgets/cover_common")
+        local Cover = require("modules/library/cover_art/cover_common")
         local result = { Cover.make_cover_widget({
             path = "/library/compatible.epub",
             cover_w = 600,
@@ -262,12 +262,12 @@ describe("home cover rendering", function()
     it("prefers an exact cached render and frees an unused supplied source", function()
         local shared = { free = function() end }
         local source_frees = 0
-        local RenderCache = require("common/cover_render_cache")
+        local RenderCache = require("common/data/cover_render_cache")
         RenderCache.getShared = function() return shared end
         RenderCache.renderShared = function()
             error("exact render should avoid source scaling")
         end
-        local Cover = require("modules/filebrowser/patches/home/widgets/cover_common")
+        local Cover = require("modules/library/cover_art/cover_common")
         local frame = Cover.make_cover_widget({
             path = "/library/exact.epub",
             cover_w = 600,
@@ -281,7 +281,7 @@ describe("home cover rendering", function()
     end)
 
     it("uses one cheap generated fallback while a real cover is pending", function()
-        local Cover = require("modules/filebrowser/patches/home/widgets/cover_common")
+        local Cover = require("modules/library/cover_art/cover_common")
         local result = { Cover.make_cover_widget({
             path = "/library/pending.epub",
             cover_w = 600,

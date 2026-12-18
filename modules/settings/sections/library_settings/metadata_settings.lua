@@ -1,5 +1,5 @@
 local UIManager = require("ui/uimanager")
-local icons = require("common/inline_icon_map")
+local icons = require("common/ui/icons/inline_icon_map")
 local IconItem = require("common/ui/icon_menu_item")
 local HardcoverStore = require("config/hardcover_token")
 local GoogleBooksStore = require("config/google_books_key")
@@ -208,8 +208,8 @@ function M.build(ctx)
                 callback = function(touchmenu_instance)
                     metadata.comic_info = metadata.comic_info == false
                     save(touchmenu_instance)
-                    require("common/comic_info").resetCache()
-                    require("modules/settings/zen_settings_apply").prompt_restart()
+                    require("common/books/comic_info").resetCache()
+                    require("modules/settings/apply").prompt_restart()
                 end,
             },
         },

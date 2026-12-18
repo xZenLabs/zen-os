@@ -53,24 +53,24 @@ describe("statistics database", function()
             end,
             close = function() end,
         }
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function()
                 return { warn = function() end, info = function() end, perf = function() end }
             end,
             now = os.clock,
         })
-        ZenSpec.replace("common/db_connection", {
+        ZenSpec.replace("common/data/db_connection", {
             getStatsDbPath = function() return "/stats.sqlite3" end,
             open = function() return conn end,
         })
-        ZenSpec.unload("common/db_stats")
+        ZenSpec.unload("common/data/db_stats")
     end)
 
     after_each(function()
         rawset(os, "time", original_time)
         rawset(os, "date", original_date)
         _G.G_reader_settings = original_settings
-        ZenSpec.unload("common/db_stats")
+        ZenSpec.unload("common/data/db_stats")
     end)
 
     -- The latest query for raw rows.
@@ -81,7 +81,7 @@ describe("statistics database", function()
     end
 
     it("uses live Statistics settings, falls back to saved settings, and respects the switch", function()
-        local StatsDB = require("common/db_stats")
+        local StatsDB = require("common/data/db_stats")
         assert.are.equal(0, StatsDB.dayShift())
         G_reader_settings:saveSetting("statistics", {
             calendar_use_day_time_shift = true,
@@ -103,7 +103,7 @@ describe("statistics database", function()
             calendar_day_start_hour = 4,
             calendar_day_start_minute = 30,
         })
-        local StatsDB = require("common/db_stats")
+        local StatsDB = require("common/data/db_stats")
         local function at(year, month, day)
             return original_time({ year = year, month = month, day = day, hour = 4, min = 30, sec = 0 })
         end
@@ -128,7 +128,7 @@ describe("statistics database", function()
         G_reader_settings:saveSetting("statistics", {
             calendar_use_day_time_shift = true, calendar_day_start_hour = 4,
         })
-        local StatsDB = require("common/db_stats")
+        local StatsDB = require("common/data/db_stats")
         for _i, case in ipairs({ { 1, 30, 23 }, { 2, 31, 24 } }) do
             week_settings.week_start_day = case[1]
             now = original_time({ year = 2026, month = 8, day = case[2], hour = 3 })
@@ -140,7 +140,7 @@ describe("statistics database", function()
     end)
 
     it("builds one query containing only the requested book details", function()
-        local StatsDB = require("common/db_stats")
+        local StatsDB = require("common/data/db_stats")
         local stats_plugin = {
             settings = { is_enabled = true },
             id_curr_book = 42,
@@ -175,7 +175,7 @@ describe("statistics database", function()
     end)
 
     it("loads path-based average and total reading times together", function()
-        local StatsDB = require("common/db_stats")
+        local StatsDB = require("common/data/db_stats")
         row_values = { 10, 600, 900, 200 }
 
         local average, pages, read_time = StatsDB.queryBookAveragePageTime(
@@ -189,7 +189,7 @@ describe("statistics database", function()
     end)
 
     it("starts weeks on the selected day across month and year boundaries", function()
-        local StatsDB = require("common/db_stats")
+        local StatsDB = require("common/data/db_stats")
         for _i, case in ipairs({
             { 2026, 8, 31, 2, 2026, 8, 30, 2026, 8, 31 },
             { 2026, 8, 30, 1, 2026, 8, 30, 2026, 8, 24 },
@@ -231,7 +231,7 @@ describe("statistics database", function()
 
         scan_books = { [1] = { "Dune", "Frank Herbert", "N/A", 0, 300 } }
         for page = 1, 4 do scan_rows[page] = { 1, page, now, 60, 300 } end
-        local stats = require("common/db_stats").queryHomeStats({
+        local stats = require("common/data/db_stats").queryHomeStats({
             today_pages = true,
             today_duration = true,
         }, true)
@@ -243,7 +243,7 @@ describe("statistics database", function()
         assert.is_truthy(scan_sql():find("'" .. cbr_hash .. "'", 1, true))
     end)
     it("sums the year's reading time from the raw table without flushing", function()
-        local StatsDB = require("common/db_stats")
+        local StatsDB = require("common/data/db_stats")
         live_stats_plugin = { insertDB = function() flushes = flushes + 1 end }
         row_values = { 5400 }
         assert.are.equal(5400, StatsDB.queryYearDuration())
@@ -253,12 +253,12 @@ describe("statistics database", function()
         -- An empty year sums to NULL; a missing database reads as no time.
         row_values = {}
         assert.are.equal(0, StatsDB.queryYearDuration())
-        package.loaded["common/db_connection"].open = function() return nil, "missing" end
+        package.loaded["common/data/db_connection"].open = function() return nil, "missing" end
         assert.are.equal(0, StatsDB.queryYearDuration())
     end)
 
     it("aggregates the calendar-year recap in one pass over the year's rows", function()
-        local StatsDB = require("common/db_stats")
+        local StatsDB = require("common/data/db_stats")
         local function at(month, day, hour)
             return original_time({ year = 2026, month = month, day = day, hour = hour, min = 0, sec = 0 })
         end
@@ -277,7 +277,7 @@ describe("statistics database", function()
             [1] = { "Dune", "Frank Herbert\nBrian Herbert", "Dune #1", 12, 300 },
             [2] = { "Emma", "Jane Austen", "N/A", 0, 90 },
         }
-        ZenSpec.replace("common/db_bookinfo", { addCacheInfo = function(top_books)
+        ZenSpec.replace("common/data/db_bookinfo", { addCacheInfo = function(top_books)
             top_books[1].keywords, top_books[2].keywords = "Science Fiction\n Classics\nClassics ", "Classics"
         end })
 

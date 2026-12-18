@@ -85,15 +85,15 @@ describe("managed folder cover files", function()
             error("folder cover references must not remove files")
         end)
 
-        ZenSpec.unload("common/folder_cover_files")
-        FolderCoverFiles = require("common/folder_cover_files")
+        ZenSpec.unload("common/books/folder_cover_files")
+        FolderCoverFiles = require("common/books/folder_cover_files")
     end)
 
     after_each(function()
         rawset(os, "rename", original_rename)
         rawset(os, "remove", original_remove)
         _G.__ZEN_UI_PLUGIN = original_plugin
-        ZenSpec.unload("common/folder_cover_files")
+        ZenSpec.unload("common/books/folder_cover_files")
     end)
 
     it("matches only exact managed image names case-insensitively", function()

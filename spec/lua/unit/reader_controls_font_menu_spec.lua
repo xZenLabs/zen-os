@@ -1,7 +1,7 @@
 describe("reader font family menu", function()
     local Menus, reader, anchor, shown, calls, original, has_layout
-    local modules = { "modules/menu/reader_controls/menus", "modules/menu/reader_controls/settings",
-        "modules/menu/reader_controls/profiles", "common/reader_themes", "ui/uimanager",
+    local modules = { "modules/interface/reader_controls/menus", "modules/interface/reader_controls/settings",
+        "modules/interface/reader_controls/profiles", "common/reader/themes", "ui/uimanager",
         "ui/widget/confirmbox", "ui/widget/buttondialog", "device",
         "ui/widget/container/scrollablecontainer", "ui/geometry", "common/ui/zen_anchored_menu",
         "util", "gettext" }
@@ -9,9 +9,9 @@ describe("reader font family menu", function()
     before_each(function()
         original, calls, has_layout = {}, {}, true
         for _i, name in ipairs(modules) do original[name] = package.loaded[name] end
-        ZenSpec.replace("modules/menu/reader_controls/settings", {})
-        ZenSpec.replace("modules/menu/reader_controls/profiles", {})
-        ZenSpec.replace("common/reader_themes", {})
+        ZenSpec.replace("modules/interface/reader_controls/settings", {})
+        ZenSpec.replace("modules/interface/reader_controls/profiles", {})
+        ZenSpec.replace("common/reader/themes", {})
         ZenSpec.replace("ui/widget/confirmbox", {})
         ZenSpec.replace("util", {})
         ZenSpec.replace("gettext", function(text) return text end)
@@ -61,9 +61,9 @@ describe("reader font family menu", function()
                 }
             end
         end
-        ZenSpec.unload("modules/menu/reader_controls/menus")
+        ZenSpec.unload("modules/interface/reader_controls/menus")
         ZenSpec.unload("common/ui/zen_anchored_menu")
-        Menus = require("modules/menu/reader_controls/menus")
+        Menus = require("modules/interface/reader_controls/menus")
     end)
 
     after_each(function()

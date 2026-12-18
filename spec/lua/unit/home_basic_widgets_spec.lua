@@ -78,11 +78,11 @@ describe("home basic widgets", function()
         }) do
             ZenSpec.replace(name, widget_class(name))
         end
-        ZenSpec.replace("common/utils", {
+        ZenSpec.replace("common/core/utils", {
             resolveLocalIcon = function() return nil end,
             resolveIcon = function() return nil end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+        ZenSpec.replace("common/ui/fonts/library_font", {
             getFontName = function() return "smallinfofont" end,
             getStyleFace = function(face, size)
                 return require("ui/font"):getFace(face == "default" and "smallinfofont" or face, size)
@@ -90,8 +90,8 @@ describe("home basic widgets", function()
         })
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.replace("ui/gesturerange", widget_class("gesture"))
-        ZenSpec.unload("common/widget_resources")
-        ZenSpec.unload("common/date_format")
+        ZenSpec.unload("common/ui/widget_resources")
+        ZenSpec.unload("common/core/date_format")
     end
 
     local function texts()
@@ -131,11 +131,11 @@ describe("home basic widgets", function()
             shortDayOfWeekToLongTranslation = { Mon = "Monday" },
             longMonthTranslation = { January = "January" },
         })
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/datetime")
+        ZenSpec.unload("modules/library/home/widgets/datetime")
         local refresh
         local repaint_widget
         local refresh_keys
-        local component = require("modules/filebrowser/patches/home/widgets/datetime")
+        local component = require("modules/library/home/widgets/datetime")
         local widget = component.build({
             width = 500,
             height = 120,
@@ -181,8 +181,8 @@ describe("home basic widgets", function()
             shortDayOfWeekToLongTranslation = { Mon = "Monday" },
             longMonthTranslation = { January = "January" },
         })
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/datetime")
-        require("modules/filebrowser/patches/home/widgets/datetime").build({
+        ZenSpec.unload("modules/library/home/widgets/datetime")
+        require("modules/library/home/widgets/datetime").build({
             width = 300, height = 60, is_first_row = false,
             module_cfg = { max_font_size = 52 },
         })
@@ -214,8 +214,8 @@ describe("home basic widgets", function()
             longMonthTranslation = { August = "Agosto" },
         })
 
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/datetime")
-        require("modules/filebrowser/patches/home/widgets/datetime").build({
+        ZenSpec.unload("modules/library/home/widgets/datetime")
+        require("modules/library/home/widgets/datetime").build({
             width = 300, height = 60,
         })
         assert.is_true(has_text("Viernes, 15 de agosto"))
@@ -231,8 +231,8 @@ describe("home basic widgets", function()
             shortDayOfWeekToLongTranslation = { Mon = "Monday" },
             longMonthTranslation = { January = "January" },
         })
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/datetime")
-        require("modules/filebrowser/patches/home/widgets/datetime").build({
+        ZenSpec.unload("modules/library/home/widgets/datetime")
+        require("modules/library/home/widgets/datetime").build({
             width = 500,
             height = 120,
             module_cfg = {
@@ -258,8 +258,8 @@ describe("home basic widgets", function()
     end)
 
     it("reports movable stats content bounds while aligning dividers to the text", function()
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/stats_triplet")
-        local component = require("modules/filebrowser/patches/home/widgets/stats_triplet")
+        ZenSpec.unload("modules/library/home/widgets/stats_triplet")
+        local component = require("modules/library/home/widgets/stats_triplet")
         local content_bounds
         local ctx = {
             width = 600,
@@ -322,8 +322,8 @@ describe("home basic widgets", function()
     end)
 
     it("puts existing icons before end-book stats and includes them in auto-sizing", function()
-        ZenSpec.unload("common/utils")
-        local utils = require("common/utils")
+        ZenSpec.unload("common/core/utils")
+        local utils = require("common/core/utils")
         local text_class = widget_class("ui/widget/textwidget")
         ZenSpec.replace("ui/widget/textwidget", {
             new = function(_self, values)
@@ -331,8 +331,8 @@ describe("home basic widgets", function()
                 return text_class:new(values)
             end,
         })
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/stats_triplet")
-        local component = require("modules/filebrowser/patches/home/widgets/stats_triplet")
+        ZenSpec.unload("modules/library/home/widgets/stats_triplet")
+        local component = require("modules/library/home/widgets/stats_triplet")
         local ctx = {
             width = 300, height = 120,
             config = { middle_stats_triplet = { "book_days", "book_duration", "book_page_minutes" } },
@@ -370,11 +370,11 @@ describe("home basic widgets", function()
     end)
 
     it("uses pack icons for all metrics", function()
-        require("common/utils").resolveIcon = function(_dir, name)
+        require("common/core/utils").resolveIcon = function(_dir, name)
             return "/icons/zen/selected/" .. name .. ".svg"
         end
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/stats_triplet")
-        require("modules/filebrowser/patches/home/widgets/stats_triplet").build({
+        ZenSpec.unload("modules/library/home/widgets/stats_triplet")
+        require("modules/library/home/widgets/stats_triplet").build({
             width = 300, height = 120,
             config = { middle_stats_triplet = { "book_days", "book_page_minutes", "streak" } },
             data = { stats = { book_days = "3", book_page_minutes = "1.5", streak = 2 } },
@@ -404,8 +404,8 @@ describe("home basic widgets", function()
                 return values
             end,
         })
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/stats_triplet")
-        local component = require("modules/filebrowser/patches/home/widgets/stats_triplet")
+        ZenSpec.unload("modules/library/home/widgets/stats_triplet")
+        local component = require("modules/library/home/widgets/stats_triplet")
         local function rendered_label_size()
             for i = #created, 1, -1 do
                 if created[i].text == "Pages today" then
@@ -452,8 +452,8 @@ describe("home basic widgets", function()
     end)
 
     it("insets outlined stats cards to the shared home content width", function()
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/stats_triplet")
-        local component = require("modules/filebrowser/patches/home/widgets/stats_triplet")
+        ZenSpec.unload("modules/library/home/widgets/stats_triplet")
+        local component = require("modules/library/home/widgets/stats_triplet")
         local ctx = {
             width = 600,
             height = 120,
@@ -484,10 +484,10 @@ describe("home basic widgets", function()
     end)
 
     it("renders quote attribution and navigates with horizontal swipes", function()
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/quotes")
+        ZenSpec.unload("modules/library/home/widgets/quotes")
         local previous, next_quote, opened_settings = 0, 0, 0
         local content_bounds
-        local component = require("modules/filebrowser/patches/home/widgets/quotes")
+        local component = require("modules/library/home/widgets/quotes")
         local widget = component.build({
             width = 400,
             height = 120,
@@ -564,14 +564,14 @@ describe("home basic widgets", function()
     end)
 
     it("swaps the next quote into its own row without a Home rebuild", function()
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/quotes")
+        ZenSpec.unload("modules/library/home/widgets/quotes")
         local quotes_list = { { text = "First.", author = "A" }, { text = "Second.", author = "B" } }
         local index, refreshed, content_bounds = 1, {}, nil
         local step = function(_self, delta, refresh)
             index = index + delta
             if refresh then refresh() end
         end
-        local widget = require("modules/filebrowser/patches/home/widgets/quotes").build({
+        local widget = require("modules/library/home/widgets/quotes").build({
             width = 400,
             height = 120,
             config = { quotes = { show_author = true } },
@@ -600,8 +600,8 @@ describe("home basic widgets", function()
     end)
 
     it("reports quote bounds independent of quote length", function()
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/quotes")
-        local component = require("modules/filebrowser/patches/home/widgets/quotes")
+        ZenSpec.unload("modules/library/home/widgets/quotes")
+        local component = require("modules/library/home/widgets/quotes")
         local function bounds_for(text)
             local bounds
             component.build({
@@ -629,8 +629,8 @@ describe("home basic widgets", function()
     end)
 
     it("gives the bottom quote row a content-independent fixed height", function()
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/quotes")
-        local component = require("modules/filebrowser/patches/home/widgets/quotes")
+        ZenSpec.unload("modules/library/home/widgets/quotes")
+        local component = require("modules/library/home/widgets/quotes")
         local quote_text = "Short."
         local ctx = {
             width = 400,
@@ -661,8 +661,8 @@ describe("home basic widgets", function()
     end)
 
     it("seeds automatic quote sizing in the default home preset", function()
-        ZenSpec.unload("modules/filebrowser/patches/home/home_presets")
-        local preset = require("modules/filebrowser/patches/home/home_presets").defaultHomePage()
+        ZenSpec.unload("modules/library/home/presets")
+        local preset = require("modules/library/home/presets").defaultHomePage()
         assert.are.equal(10, preset.rows.capacity_units)
         assert.are.equal(2, preset.rows.layout_schema_version)
         assert.is_true(preset.modules.datetime.automatic_font_size)
@@ -714,8 +714,8 @@ describe("home basic widgets", function()
                 return values
             end,
         })
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/quotes")
-        local component = require("modules/filebrowser/patches/home/widgets/quotes")
+        ZenSpec.unload("modules/library/home/widgets/quotes")
+        local component = require("modules/library/home/widgets/quotes")
         local ctx = {
             width = 400,
             height = 66,
@@ -770,8 +770,8 @@ describe("home basic widgets", function()
     it("controls quote authors and titles independently", function()
         local function render_attribution(show_author, show_title)
             created = {}
-            ZenSpec.unload("modules/filebrowser/patches/home/widgets/quotes")
-            require("modules/filebrowser/patches/home/widgets/quotes").build({
+            ZenSpec.unload("modules/library/home/widgets/quotes")
+            require("modules/library/home/widgets/quotes").build({
                 width = 400,
                 height = 100,
                 config = {
@@ -802,8 +802,8 @@ describe("home basic widgets", function()
     end)
 
     it("renders the empty-history quote fallback without an author", function()
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/quotes")
-        local component = require("modules/filebrowser/patches/home/widgets/quotes")
+        ZenSpec.unload("modules/library/home/widgets/quotes")
+        local component = require("modules/library/home/widgets/quotes")
         component.build({
             width = 400,
             height = 100,
@@ -816,14 +816,14 @@ describe("home basic widgets", function()
     end)
 
     it("opens annotation quotes when tapped", function()
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/quotes")
+        ZenSpec.unload("modules/library/home/widgets/quotes")
         local opened
         local quote = {
             text = "Saved highlight",
             is_annotation = true,
             filepath = "/books/test.epub",
         }
-        local component = require("modules/filebrowser/patches/home/widgets/quotes")
+        local component = require("modules/library/home/widgets/quotes")
         local widget = component.build({
             width = 400,
             height = 100,
@@ -842,8 +842,8 @@ describe("home basic widgets", function()
     end)
 
     it("shows up to three quote lines when the widget has room", function()
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/quotes")
-        local component = require("modules/filebrowser/patches/home/widgets/quotes")
+        ZenSpec.unload("modules/library/home/widgets/quotes")
+        local component = require("modules/library/home/widgets/quotes")
         local content_bounds
         local widget = component.build({
             width = 400,

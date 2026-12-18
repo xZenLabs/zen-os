@@ -1,6 +1,6 @@
 describe("Color style", function()
     local lfs = require("libs/libkoreader-lfs")
-    local module_names = { "device", "ui/uimanager", "common/color_style" }
+    local module_names = { "device", "ui/uimanager", "common/device/color_style" }
     local originals, dir, Device, dirty, exits
 
     local function path(name) return dir .. "/" .. name end
@@ -21,8 +21,8 @@ describe("Color style", function()
 
     -- A fresh module, as after a KOReader start, pointed at the fake kernel files.
     local function start()
-        ZenSpec.unload("common/color_style")
-        local ColorStyle = require("common/color_style")
+        ZenSpec.unload("common/device/color_style")
+        local ColorStyle = require("common/device/color_style")
         ColorStyle.stash = path("stash")
         ColorStyle.kindle.param = path("param")
         ColorStyle.kindle.vivid = path("vivid")

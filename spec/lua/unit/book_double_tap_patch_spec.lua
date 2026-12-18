@@ -19,8 +19,8 @@ describe("Double-tap book item patch", function()
         saved_modules = {}
         for _i, name in ipairs({
             "apps/filemanager/filemanager",
-            "common/book_open_tap",
-            "common/cover_utils",
+            "common/ui/book_open_tap",
+            "common/books/cover_utils",
             "listmenu",
             "mosaicmenu",
             "ui/widget/menu",
@@ -44,7 +44,7 @@ describe("Double-tap book item patch", function()
         ListItem = item_class()
         MosaicItem = item_class()
 
-        ZenSpec.replace("common/book_open_tap", {
+        ZenSpec.replace("common/ui/book_open_tap", {
             reset = function() resets = resets + 1 end,
             shouldOpen = function(_path, _time, on_menu, on_open)
                 menu_callback, open_callback = on_menu, on_open
@@ -53,7 +53,7 @@ describe("Double-tap book item patch", function()
                 return result
             end,
         })
-        ZenSpec.replace("common/cover_utils", {
+        ZenSpec.replace("common/books/cover_utils", {
             getUpvalue = function(fn) return fn() end,
         })
         ZenSpec.replace("ui/widget/menu", {
@@ -66,12 +66,12 @@ describe("Double-tap book item patch", function()
             _zen_mosaic_item_class = MosaicItem,
         })
         ZenSpec.replace("apps/filemanager/filemanager", { instance = nil })
-        ZenSpec.unload("modules/filebrowser/patches/book_double_tap")
-        ZenSpec.applyFeature("modules/filebrowser/patches/book_double_tap")
+        ZenSpec.unload("modules/library/book_double_tap")
+        ZenSpec.applyFeature("modules/library/book_double_tap")
     end)
 
     after_each(function()
-        ZenSpec.unload("modules/filebrowser/patches/book_double_tap")
+        ZenSpec.unload("modules/library/book_double_tap")
         for name, module in pairs(saved_modules) do
             package.loaded[name] = module
         end

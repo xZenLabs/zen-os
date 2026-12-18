@@ -26,8 +26,8 @@ describe("settings title bar", function()
         "ui/uimanager",
         "ui/widget/verticalgroup",
         "ui/widget/verticalspan",
-        "common/clock_timer",
-        "common/shared_state",
+        "common/core/clock_timer",
+        "common/core/shared_state",
         "common/ui/icon_menu_item",
         "common/ui/button_feedback",
         "common/ui/zen_icon_button",
@@ -36,9 +36,9 @@ describe("settings title bar", function()
         "common/ui/zen_toggle",
         "common/ui/zen_settings_titlebar",
         "common/ui/zen_title_style",
-        "common/widget_resources",
-        "common/utils",
-        "common/plugin_root",
+        "common/ui/widget_resources",
+        "common/core/utils",
+        "common/core/plugin_root",
         "gettext",
         "apps/filemanager/filemanager",
     }
@@ -70,7 +70,7 @@ describe("settings title bar", function()
                 unscheduled[#unscheduled + 1] = callback
             end,
         })
-        ZenSpec.replace("common/clock_timer", { unbind = function() end })
+        ZenSpec.replace("common/core/clock_timer", { unbind = function() end })
         ZenSpec.replace("common/ui/button_feedback", { flash = function() end })
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.unload("ui/geometry")
@@ -130,10 +130,10 @@ describe("settings title bar", function()
         style.getTitleFace = function() return {} end
         local icon_item = package.loaded["common/ui/icon_menu_item"]
         icon_item.SETTINGS_TOGGLE_WIDTH, icon_item.SETTINGS_TOGGLE_HEIGHT = 50, 25
-        package.loaded["common/widget_resources"].free = function() end
-        package.loaded["common/utils"].resolveLocalIcon = function() return "/zen/icon.svg" end
-        package.loaded["common/utils"].resolveIcon = function() return "/zen/icon.svg" end
-        package.loaded["common/plugin_root"] = "/zen"
+        package.loaded["common/ui/widget_resources"].free = function() end
+        package.loaded["common/core/utils"].resolveLocalIcon = function() return "/zen/icon.svg" end
+        package.loaded["common/core/utils"].resolveIcon = function() return "/zen/icon.svg" end
+        package.loaded["common/core/plugin_root"] = "/zen"
         options.ges_events = {}
         local title_bar = setmetatable(options, SettingsTitleBar)
         title_bar:init()
@@ -362,7 +362,7 @@ describe("settings title bar", function()
             return { solid_wifi = not changing }
         end
         setmetatable(title_bar, SettingsTitleBar)
-        require("common/widget_resources").replaceChild = function(container, index, widget)
+        require("common/ui/widget_resources").replaceChild = function(container, index, widget)
             container[index] = widget
         end
         InputContainer.paintTo = function(self)

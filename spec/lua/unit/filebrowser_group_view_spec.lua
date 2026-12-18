@@ -1,4 +1,4 @@
-local group_paths_by_series = require("common/db_bookinfo").groupPathsBySeries
+local group_paths_by_series = require("common/data/db_bookinfo").groupPathsBySeries
 
 describe("file browser group views", function()
     local SortFixtures = require("sort_fixtures")
@@ -28,22 +28,22 @@ describe("file browser group views", function()
     local replaced_modules = {
         "gettext",
         "config/manager",
-        "common/book_status",
-        "common/history_index",
-        "common/inline_icon_map",
-        "common/language_name",
-        "common/metadata_indexer",
-        "common/paths",
-        "common/shared_state",
-        "modules/filebrowser/patches/standalone_page",
-        "modules/filebrowser/patches/kindle_virtual_library",
-        "modules/filebrowser/patches/library_font",
-        "common/db_bookinfo",
-        "common/tbr_index",
+        "common/books/book_status",
+        "modules/library/sorting/history_index",
+        "common/ui/icons/inline_icon_map",
+        "common/books/language_name",
+        "modules/library/group_view/metadata_indexer",
+        "common/core/paths",
+        "common/core/shared_state",
+        "modules/library/pages/standalone_page",
+        "modules/library/integrations/kindle_library",
+        "common/ui/fonts/library_font",
+        "common/data/db_bookinfo",
+        "common/books/tbr_index",
         "bookinfomanager",
         "covermenu",
         "listmenu",
-        "common/cover_utils",
+        "common/books/cover_utils",
         "ui/widget/menu",
         "ui/uimanager",
         "ui/widget/buttondialog",
@@ -56,7 +56,7 @@ describe("file browser group views", function()
         "apps/filemanager/filemanager",
         "ui/widget/filechooser",
         "ui/widget/booklist",
-        "common/book_sources",
+        "common/books/book_sources",
     }
 
     local function find_menu(name)
@@ -97,31 +97,31 @@ describe("file browser group views", function()
             load = function() return config end,
             save = function(cfg) config = cfg end,
         })
-        ZenSpec.replace("common/book_status", {
+        ZenSpec.replace("common/books/book_status", {
             getEffectiveStatusFromFile = function(path) return statuses[path] end,
             includeNewInTBREnabled = function() return false end,
         })
-        ZenSpec.replace("common/history_index", {
+        ZenSpec.replace("modules/library/sorting/history_index", {
             load = function() return groups.history or {} end,
             fileTime = function(index, path) return index[path] end,
         })
-        ZenSpec.replace("common/inline_icon_map", { filename = "filename", arrow_right = ">" })
-        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+        ZenSpec.replace("common/ui/icons/inline_icon_map", { filename = "filename", arrow_right = ">" })
+        ZenSpec.replace("common/ui/fonts/library_font", {
             scaleValue = function(value) return value * 2 end,
             getFontName = function() return "library" end,
         })
-        ZenSpec.replace("common/language_name", {
+        ZenSpec.replace("common/books/language_name", {
             get = function(language)
                 return language == "en" and "English" or language
             end,
         })
-        ZenSpec.replace("common/metadata_indexer", {
+        ZenSpec.replace("modules/library/group_view/metadata_indexer", {
             start = function(is_wanted, on_indexed)
                 indexer = { is_wanted = is_wanted, on_indexed = on_indexed }
             end,
         })
-        ZenSpec.replace("common/paths", { normPath = function(path) return path end })
-        ZenSpec.replace("common/shared_state", {
+        ZenSpec.replace("common/core/paths", { normPath = function(path) return path end })
+        ZenSpec.replace("common/core/shared_state", {
             registerLoader = function() end,
             register = function(_, exports)
                 api = exports.group_view
@@ -134,7 +134,7 @@ describe("file browser group views", function()
                 end
             end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/standalone_page", {
+        ZenSpec.replace("modules/library/pages/standalone_page", {
             create_menu = function(spec)
                 spec.page = spec.page or 1
                 spec.update_count = 0
@@ -154,14 +154,14 @@ describe("file browser group views", function()
                 end
             end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/kindle_virtual_library", {
+        ZenSpec.replace("modules/library/integrations/kindle_library", {
             isBookPath = function(path) return path == groups.kindle_path end,
             showBookContextMenu = function(_menu, item)
                 kindle_context_item = item
                 return true
             end,
         })
-        ZenSpec.replace("common/db_bookinfo", {
+        ZenSpec.replace("common/data/db_bookinfo", {
             getGroupedByAuthor = function() return groups.authors or {} end,
             getGroupedBySeries = function() return groups.series or {} end,
             getGroupedByLanguage = function() return groups.languages or {} end,
@@ -180,7 +180,7 @@ describe("file browser group views", function()
                 return groups.tbr or {}
             end,
         })
-        ZenSpec.replace("common/tbr_index", {
+        ZenSpec.replace("common/books/tbr_index", {
             getAll = function(options)
                 tbr_get_options = options
                 return groups.tbr or {}
@@ -209,7 +209,7 @@ describe("file browser group views", function()
             _recalculateDimen = function() end,
             _updateItemsBuildUI = function() end,
         })
-        ZenSpec.replace("common/cover_utils", {
+        ZenSpec.replace("common/books/cover_utils", {
             getFilesPerPage = function() return 10 end,
         })
         ZenSpec.replace("ui/widget/menu", {
@@ -271,8 +271,8 @@ describe("file browser group views", function()
 
         _G.__ZEN_UI_PLUGIN = plugin
         _G.__ZEN_UI_LIBRARY_STATE = nil
-        ZenSpec.unload("modules/filebrowser/patches/group_view")
-        ZenSpec.applyFeature("modules/filebrowser/patches/group_view")
+        ZenSpec.unload("modules/library/group_view")
+        ZenSpec.applyFeature("modules/library/group_view")
         _G.__ZEN_UI_PLUGIN = nil
     end
 
@@ -286,7 +286,7 @@ describe("file browser group views", function()
     after_each(function()
         _G.__ZEN_UI_PLUGIN = nil
         _G.__ZEN_UI_LIBRARY_STATE = nil
-        ZenSpec.unload("modules/filebrowser/patches/group_view")
+        ZenSpec.unload("modules/library/group_view")
         for _i, name in ipairs(replaced_modules) do
             package.loaded[name] = saved_modules[name] or nil
         end
@@ -294,7 +294,7 @@ describe("file browser group views", function()
 
     it("normalizes last-name sort keys", function()
         install_group_view({})
-        local author_sort = require("common/author_sort")
+        local author_sort = require("common/books/author_sort")
         assert.are.equal("Me", author_sort.key("Test Me (Test company)", "authors_last"))
         assert.are.equal("Rodrigo Martinez", author_sort.key("Miguel Rodrigo Martinez&#x20;", "authors_last"))
     end)
@@ -1112,9 +1112,9 @@ describe("file browser group views", function()
 
     it("refreshes open group pages, book lists and To Be Read when book sources change", function()
         local listeners = {}
-        package.loaded["common/book_sources"] = setmetatable({
+        package.loaded["common/books/book_sources"] = setmetatable({
             onChanged = function(listener) listeners[#listeners + 1] = listener end,
-        }, { __index = require("common/book_sources") })
+        }, { __index = require("common/books/book_sources") })
         local groups = {
             authors = { { author = "Ada", files = { "/a.epub" } } },
             tbr = { "/a.epub" },
@@ -1149,9 +1149,9 @@ describe("file browser group views", function()
 
     it("keeps a source's new books when a refreshed book list reopens for a filter", function()
         local listeners = {}
-        package.loaded["common/book_sources"] = setmetatable({
+        package.loaded["common/books/book_sources"] = setmetatable({
             onChanged = function(listener) listeners[#listeners + 1] = listener end,
-        }, { __index = require("common/book_sources") })
+        }, { __index = require("common/books/book_sources") })
         local groups = { authors = { { author = "Ada", files = { "/a.epub" } } } }
         install_group_view(groups)
         config.features.automatic_series_grouping = false
@@ -1179,9 +1179,9 @@ describe("file browser group views", function()
 
     it("refreshes a series opened from an author's list with that author's books", function()
         local listeners = {}
-        package.loaded["common/book_sources"] = setmetatable({
+        package.loaded["common/books/book_sources"] = setmetatable({
             onChanged = function(listener) listeners[#listeners + 1] = listener end,
-        }, { __index = require("common/book_sources") })
+        }, { __index = require("common/books/book_sources") })
         local groups = {
             authors = {
                 { author = "Ada", files = { "/first.epub", "/solo.epub" } },

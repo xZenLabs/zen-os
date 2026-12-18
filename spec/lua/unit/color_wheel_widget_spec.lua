@@ -11,7 +11,7 @@ describe("color picker opacity", function()
         "ui/widget/container/framecontainer", "ui/widget/container/widgetcontainer",
         "ui/widget/focusmanager", "ui/widget/horizontalgroup", "ui/widget/horizontalspan",
         "ui/widget/textwidget", "ui/widget/titlebar", "ui/widget/verticalgroup",
-        "ui/widget/verticalspan", "common/reader_themes", "common/ui/zen_button",
+        "ui/widget/verticalspan", "common/reader/themes", "common/ui/zen_button",
         "common/ui/zen_slider", "common/ui/zen_solid_circle", "common/ui/color_wheel_widget",
     }
 
@@ -76,7 +76,7 @@ describe("color picker opacity", function()
         })
         ZenSpec.replace("ui/uimanager", { setDirty = function() end, close = function() end })
         ZenSpec.replace("common/ui/zen_button", {})
-        ZenSpec.replace("common/reader_themes", { colorToHsv = function() return 240, 1, 1 end })
+        ZenSpec.replace("common/reader/themes", { colorToHsv = function() return 240, 1, 1 end })
         ZenSpec.replace("gettext", function(text) return text end)
         _G.G_reader_settings = ZenSpec.memorySettings()
         Picker = require("common/ui/color_wheel_widget")

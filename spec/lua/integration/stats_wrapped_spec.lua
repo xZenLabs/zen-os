@@ -14,8 +14,8 @@ expose("Reading Wrapped statistics", function()
 
     before_each(function()
         originals = {}
-        for _i, name in ipairs({ "common/db_stats", "common/db_connection", "common/zen_logger",
-                "common/db_bookinfo", "pluginloader", "config/preset_store" }) do
+        for _i, name in ipairs({ "common/data/db_stats", "common/data/db_connection", "common/core/zen_logger",
+                "common/data/db_bookinfo", "pluginloader", "config/preset_store" }) do
             originals[name] = { value = package.loaded[name] }
         end
         original_time, original_date, original_settings = os.time, os.date, _G.G_reader_settings
@@ -46,24 +46,24 @@ expose("Reading Wrapped statistics", function()
             ts = ts + 37 * 60
         end
         db:exec("INSERT INTO page_stat_data VALUES " .. table.concat(values, ",") .. ";")
-        ZenSpec.replace("common/db_connection", {
+        ZenSpec.replace("common/data/db_connection", {
             getStatsDbPath = function() return ":memory:" end,
             -- No exec: the recap must not fall back to querying the view.
             open = function()
                 return { prepare = function(_self, sql) return db:prepare(sql) end, close = function() end }
             end,
         })
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function() return { warn = function(...) error(table.concat({ ... }, " ")) end, perf = function() end } end,
             now = os.clock,
         })
-        ZenSpec.replace("common/db_bookinfo", { addCacheInfo = function() end })
+        ZenSpec.replace("common/data/db_bookinfo", { addCacheInfo = function() end })
         ZenSpec.replace("pluginloader", { getPluginInstance = function()
             return { settings = { calendar_use_day_time_shift = true, calendar_day_start_hour = 4, calendar_day_start_minute = 30 } }
         end })
         ZenSpec.replace("config/preset_store", { getSettings = function() return {} end })
-        ZenSpec.unload("common/db_stats")
-        StatsDB = require("common/db_stats")
+        ZenSpec.unload("common/data/db_stats")
+        StatsDB = require("common/data/db_stats")
     end)
 
     after_each(function()

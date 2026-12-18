@@ -6,11 +6,11 @@
 
 local JSON = require("json")
 local _ = require("gettext")
-local ZenLogger = require("common/zen_logger")
+local ZenLogger = require("common/core/zen_logger")
 local logger = ZenLogger.new("zen_bugreporter")
 local UIManager = require("ui/uimanager")
-local restart = require("common/restart")
-local zen_utils = require("common/utils")
+local restart = require("common/core/restart")
+local zen_utils = require("common/core/utils")
 local updater = require("modules/settings/zen_updater")
 
 local PROXY_URL       = "https://zen-reporter.misty-mud-afb2.workers.dev/"
@@ -379,7 +379,7 @@ function M._do_submit(ctx, bug_title, description, github_username)
 
     UIManager:tickAfterNext(function()
         -- Gather system info.
-        local ok_u, sutils = pcall(require, "modules/settings/zen_settings_utils")
+        local ok_u, sutils = pcall(require, "modules/settings/utils")
         local plugin = ctx and ctx.plugin
         local zen_ver  = ok_u and sutils.get_plugin_version(plugin)  or "?"
         local ko_ver   = ok_u and sutils.get_koreader_version()       or "?"

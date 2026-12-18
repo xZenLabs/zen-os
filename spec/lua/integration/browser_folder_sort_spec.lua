@@ -36,16 +36,16 @@ describe("browser folder sort patch", function()
             save = function(value) config = value end,
         })
         ZenSpec.replace("ffi/util", { realpath = function(path) return path end })
-        ZenSpec.replace("common/history_index", {
+        ZenSpec.replace("modules/library/sorting/history_index", {
             load = function() return {} end,
             maxDescendantTimes = function() return {} end,
         })
-        ZenSpec.replace("common/paths", {
+        ZenSpec.replace("common/core/paths", {
             normPath = function(path) return path end,
             getHomeDir = function() return "/library" end,
         })
-        ZenSpec.unload("modules/filebrowser/patches/browser_folder_sort")
-        ZenSpec.applyFeature("modules/filebrowser/patches/browser_folder_sort")
+        ZenSpec.unload("modules/library/browser/folder_sort")
+        ZenSpec.applyFeature("modules/library/browser/folder_sort")
     end)
 
     it("persists normalized overrides and applies reverse sorting outside home", function()
@@ -69,8 +69,8 @@ describe("browser folder sort patch", function()
     it("applies accented title ordering in both directions through per-folder overrides", function()
         require("ffi/loadlib")
         ZenSpec.replace("ui/widget/booklist", { collates = FileChooser.collates })
-        ZenSpec.unload("modules/filebrowser/patches/add_sort_title_natural")
-        ZenSpec.applyFeature("modules/filebrowser/patches/add_sort_title_natural")
+        ZenSpec.unload("modules/library/add_sort_title_natural")
+        ZenSpec.applyFeature("modules/library/add_sort_title_natural")
         fixture.metadata[fixture.paths.zeta].display_title = "Čapek 10"
         fixture.metadata[fixture.paths.alpha].display_title = "The Čapek 2"
         fixture.metadata[fixture.paths.middle].display_title = "Ținut"

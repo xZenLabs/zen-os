@@ -334,7 +334,7 @@ function M.annotation_viewer_action(params)
         browser:onClose()
         return true
     elseif params.action == "more" then
-        require("modules/reader/annotation_viewer").showMenu(browser)
+        require("modules/reader/annotations/viewer").showMenu(browser)
         return true
     elseif params.action == "open" then
         ui:switchDocument(params.file)
@@ -460,7 +460,7 @@ function M.reader_marks()
     local indexes = {}
     for i, box in ipairs(ui.view.highlight.visible_boxes or {}) do indexes[i] = box.index end
     return { ok = true, annotations = #ui.annotation.annotations, indexes = indexes,
-        pinned = require("modules/reader/references").isPinned(ui, ui:getCurrentPage()) }
+        pinned = require("modules/reader/references/api").isPinned(ui, ui:getCurrentPage()) }
 end
 
 function M.page_browser_key(key)
@@ -666,14 +666,14 @@ function M.reader_controls(params)
     if params.action == "open" then
         ui.menu:onShowReaderControls()
     elseif params.action == "toc" then
-        UIManager:show(require("modules/reader/zen_toc_widget"):new{
-            ui = ui, font_size = require("modules/reader/toc_tree").fontSize(plugin, ui),
-            show_page_counts = require("modules/reader/toc_tree").showsCounts(plugin),
+        UIManager:show(require("modules/reader/toc/widget"):new{
+            ui = ui, font_size = require("modules/reader/toc/tree").fontSize(plugin, ui),
+            show_page_counts = require("modules/reader/toc/tree").showsCounts(plugin),
         })
     elseif params.action == "bookmarks" then
         ui.bookmark:onShowBookmark()
     elseif params.action == "book_info" then
-        require("modules/reader/book_details").show(ui, { config = plugin.config, plugin = plugin })
+        require("modules/reader/book_details/book_details").show(ui, { config = plugin.config, plugin = plugin })
     elseif params.action == "bottom_swipe" then
         plugin.config.reader_bottom_swipe.mode = "reader_controls"
         ui.config:onSwipeShowConfigMenu{ direction = "north" }
@@ -776,7 +776,7 @@ function M.reader_controls(params)
     elseif params.action == "setting_menu" then
         local dialog = setting_menu()
         if not dialog then return { ok = false } end
-        local settings = require("modules/menu/reader_controls/settings")
+        local settings = require("modules/interface/reader_controls/settings")
         local option = settings.options(ui)[dialog._reader_setting]
         local params_config = option and option.more_options_param or {}
         local function current()
@@ -830,14 +830,14 @@ function M.reader_controls(params)
                 or not settings.syncedMargins(ui, dialog._reader_setting)),
             scrollable = dialog.cropping_widget ~= nil, default_value = default }
     elseif params.action == "inject_color_option" and tm then
-        table.insert(require("modules/menu/reader_controls/settings").panel(ui, "appbar.contrast").options, {
+        table.insert(require("modules/interface/reader_controls/settings").panel(ui, "appbar.contrast").options, {
             name = "zen_test_color", name_text = "Native test color", labels = { "None", "Light", "Strong" },
             values = { 2, 4, 8 }, default_value = 2,
         })
         ui.document.configurable.zen_test_color = 2
         tm:updateItems(1)
     elseif params.action == "dithering_option" and tm then
-        local options = require("modules/menu/reader_controls/settings").options(ui)
+        local options = require("modules/interface/reader_controls/settings").options(ui)
         for _i, name in ipairs({ "hw_dithering", "sw_dithering" }) do options[name].show = name == params.name end
         tm:updateItems(1)
     elseif params.action == "inject_rakuyomi_option" and tm then
@@ -950,18 +950,18 @@ function M.reader_controls(params)
     elseif params.action == "next_page" and tm then
         tm:onNextPage()
     elseif params.action == "setting" then
-        require("modules/menu/reader_controls/settings").apply(ui, params.name, params.value)
+        require("modules/interface/reader_controls/settings").apply(ui, params.name, params.value)
     elseif params.action == "defaults" then
-        require("modules/menu/reader_controls/settings").saveDefaults(ui, params.selected or {})
+        require("modules/interface/reader_controls/settings").saveDefaults(ui, params.selected or {})
     elseif params.action == "capture" then
-        ui.profiles.data[params.name] = require("modules/menu/reader_controls/profiles").capture(ui,
+        ui.profiles.data[params.name] = require("modules/interface/reader_controls/profiles").capture(ui,
             plugin, params.name, true)
         ui.profiles.updated = true
         ui.profiles:onFlushSettings()
     elseif params.action == "apply_profile" then
         ui.profiles:onProfileExecute(params.name, { qm_show = false })
     elseif params.action == "theme" then
-        require("common/reader_themes").restore(plugin, params.theme)
+        require("common/reader/themes").restore(plugin, params.theme)
         ui:saveSettings()
     end
     tm = active_controls()
@@ -995,7 +995,7 @@ function M.reader_controls(params)
             if widget.slider then
                 -- Unsynced L/R margins render as h_page_margins_left / _right side sliders.
                 local name, side = id:match("^(h_page_margins)_(%a+)$")
-                local spec = require("modules/menu/reader_controls/settings").slider(ui, name or id, nil,
+                local spec = require("modules/interface/reader_controls/settings").slider(ui, name or id, nil,
                     side and (side == "left" and 1 or 2))
                 local visible_presets = 0
                 for _k, value in ipairs(spec.option.values or {}) do
@@ -1059,7 +1059,7 @@ function M.reader_controls(params)
     for _i, tab in ipairs(ui.menu.tab_item_table or {}) do
         tabs[#tabs + 1] = tab.id
     end
-    local native_settings = require("modules/menu/reader_controls/settings")
+    local native_settings = require("modules/interface/reader_controls/settings")
     local options = native_settings.options(ui)
     local color_options = {}
     local color_panel = native_settings.panel(ui, "appbar.contrast")
@@ -1170,7 +1170,7 @@ function M.reader_controls(params)
         pager = pager and { x = pager.x, y = pager.y, w = pager.w, h = pager.h },
         pager_buttons = pager_buttons,
         global_themes = plugin.config.reader_themes,
-        theme = require("common/reader_themes").capture(plugin),
+        theme = require("common/reader/themes").capture(plugin),
         default_size = G_reader_settings:readSetting("copt_font_size"),
         default_font = G_reader_settings:readSetting("cre_font"),
         default_margins = G_reader_settings:readSetting("copt_h_page_margins"),
@@ -1385,7 +1385,7 @@ end
 function M.reference_action(params)
     local ui = reader()
     if not ui then return { ok = false, error = "no reader" } end
-    local References = require("modules/reader/references")
+    local References = require("modules/reader/references/api")
     local state = ui._zen_references
     local drawer = state and state.drawer
     -- Synthetic taps land instantly; skip the link double-tap guard.
@@ -1434,7 +1434,7 @@ function M.reference_action(params)
         footer:applyFooterMode(params.enabled and footer.mode_list.page_progress or footer.mode_list.off)
         footer:refreshFooter(true, true)
     elseif action == "pin_preset" then
-        local presets = require("modules/reader/patches/reader_footer_presets")
+        local presets = require("common/reader/footer_presets")
         ui.view.footer:loadPreset(require("util").tableDeepCopy(presets[params.index]))
     elseif action == "pin_menu" then drawer:showMenu()
     elseif action == "pin_popup_action" then
@@ -1539,7 +1539,7 @@ function M.reference_action(params)
     elseif action == "footer_progress_only" or action == "footer_tap" or action == "footer_state" then
         local footer = ui.view.footer
         if params.preset then
-            local presets = require("modules/reader/patches/reader_footer_presets")
+            local presets = require("common/reader/footer_presets")
             footer:loadPreset(require("util").tableDeepCopy(presets[params.preset]))
         elseif action == "footer_progress_only" then
             for _i, mode in ipairs(footer.mode_index) do footer.settings[mode] = false end
@@ -1564,9 +1564,9 @@ function M.reference_action(params)
             header_painted = ui.view._zen_header_dimen ~= nil,
             bar = footer.progress_bar.dimen and { x = footer.progress_bar.dimen.x, w = footer.progress_bar.dimen.w },
             pin = footer._zen_pin_dimen and { x = footer._zen_pin_dimen.x, w = footer._zen_pin_dimen.w },
-            margins = { require("common/reader_status_bar").getHorizontalMargins(ui.document, 0, plugin) },
+            margins = { require("common/reader/status_bar").getHorizontalMargins(ui.document, 0, plugin) },
             screen_w = require("device").screen:getWidth(),
-            zen_enabled = require("common/dispatch_action").isBottomStatusBarEnabled(plugin) } }
+            zen_enabled = require("common/core/dispatch").isBottomStatusBarEnabled(plugin) } }
     elseif action == "header_refresh" then
         ui:onNetworkConnected()
     elseif action == "bookmark" then
@@ -1574,7 +1574,7 @@ function M.reference_action(params)
     elseif action == "line_spacing" then
         ui.font:onSetLineSpace(params.value)
     elseif action == "paint" then
-        local ColorIcon = require("common/ui/color_icon_widget")
+        local ColorIcon = require("modules/reader/widgets/color_icon_widget")
         local ColorText = require("common/ui/color_text_widget")
         local paint = ColorIcon.paintTo
         local paint_text = ColorText.paintTo
@@ -1718,7 +1718,7 @@ function M.reference_action(params)
         page = ui:getCurrentPage(), page_count = ui.document:getPageCount(),
         navigation_updates = navigation_updates, top_menu_open = top_menu_open,
         confirm_text = (confirm_box() or {}).text,
-        footer_left_margin = require("common/reader_status_bar").getHorizontalMargins(ui.document,
+        footer_left_margin = require("common/reader/status_bar").getHorizontalMargins(ui.document,
             footer.horizontal_margin, require("pluginloader"):getPluginInstance("zenos")),
         location = ui.rolling and ui.document:getXPointer() or nil,
         pin = References.pinnedPage(ui), history = #(ui.link.location_stack or {}),

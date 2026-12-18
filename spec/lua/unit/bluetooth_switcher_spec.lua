@@ -6,15 +6,15 @@ describe("Bluetooth switcher", function()
     before_each(function()
         originals = {}
         for _i, name in ipairs({
-            "device", "modules/menu/bluetooth/bluetooth", "modules/menu/bluetooth_adapters/kindle",
-            "modules/menu/bluetooth_adapters/kobo", "modules/menu/bluetooth_adapters/pocketbook",
+            "device", "modules/interface/bluetooth/bluetooth", "modules/interface/bluetooth/adapters/kindle",
+            "modules/interface/bluetooth/adapters/kobo", "modules/interface/bluetooth/adapters/pocketbook",
             "ui/uimanager", "ui/event", "ui/widget/menu", "ui/widget/buttondialog",
             "ui/widget/confirmbox", "ui/widget/infomessage", "common/ui/icon_menu_item",
             "ui/size",
-            "common/ui/zen_settings_titlebar", "common/inline_icon_map", "common/utils",
-            "common/plugin_root", "ffi/util", "gettext", "modules/menu/bluetooth_switcher",
-            "common/hid_keys", "modules/menu/bluetooth_keys", "modules/settings/zen_settings_page",
-            "common/zen_logger",
+            "common/ui/zen_settings_titlebar", "common/ui/icons/inline_icon_map", "common/core/utils",
+            "common/core/plugin_root", "ffi/util", "gettext", "modules/interface/bluetooth/switcher",
+            "common/device/hid_keys", "modules/interface/bluetooth/keys", "modules/settings/page",
+            "common/core/zen_logger",
         }) do originals[name] = package.loaded[name] or false end
         shown, scheduled, events, changed = {}, {}, {}, 0
         menu, conflict, decline = nil, false, nil
@@ -40,23 +40,23 @@ describe("Bluetooth switcher", function()
             end
         end
         ZenSpec.replace("device", { isKindle = function() return true end })
-        ZenSpec.replace("modules/menu/bluetooth/bluetooth", {
+        ZenSpec.replace("modules/interface/bluetooth/bluetooth", {
             isEnabled = function() return state end,
             getCachedState = function() return state end,
             setEnabled = function(enabled, done)
-                if not enabled then require("modules/menu/bluetooth_switcher").cancelScan() end
+                if not enabled then require("modules/interface/bluetooth/switcher").cancelScan() end
                 state = enabled
                 done(true)
                 return true
             end,
         })
-        ZenSpec.replace("modules/menu/bluetooth_adapters/kindle", {
+        ZenSpec.replace("modules/interface/bluetooth/adapters/kindle", {
             isSupported = function() return true end, new = function() return adapter end,
             conflict = function() return conflict end,
             resolveConflict = function(proceed) decline = proceed end,
         })
-        ZenSpec.replace("modules/menu/bluetooth_adapters/kobo", { isSupported = function() return false end })
-        ZenSpec.replace("modules/menu/bluetooth_adapters/pocketbook", { isSupported = function() return false end })
+        ZenSpec.replace("modules/interface/bluetooth/adapters/kobo", { isSupported = function() return false end })
+        ZenSpec.replace("modules/interface/bluetooth/adapters/pocketbook", { isSupported = function() return false end })
         ZenSpec.replace("ui/uimanager", {
             show = function(_self, widget) shown[#shown + 1] = widget end,
             close = function() end, forceRePaint = function() end,
@@ -89,20 +89,20 @@ describe("Bluetooth switcher", function()
             spec.init = function() end
             return spec
         end })
-        ZenSpec.replace("common/inline_icon_map", {
+        ZenSpec.replace("common/ui/icons/inline_icon_map", {
             details = "i", wifi_off = "x", connect = "+", delete = "d", bluetooth_on = "b",
         })
-        ZenSpec.replace("common/utils", { resolveIcon = function(_path, name)
+        ZenSpec.replace("common/core/utils", { resolveIcon = function(_path, name)
             return "/icons/zen/selected/" .. name .. ".svg"
         end, resolveLocalIcon = function(_path, name)
             return name .. ".svg"
         end })
-        ZenSpec.replace("common/plugin_root", "/tmp/zen-ui")
+        ZenSpec.replace("common/core/plugin_root", "/tmp/zen-ui")
         ZenSpec.replace("ffi/util", { template = function(text, value)
             return text:gsub("%%1", tostring(value))
         end })
         ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.unload("modules/menu/bluetooth_switcher")
+        ZenSpec.unload("modules/interface/bluetooth/switcher")
     end)
 
     after_each(function()
@@ -111,7 +111,7 @@ describe("Bluetooth switcher", function()
 
     it("offers a conflicting Bluetooth stack's removal before the page, which opens if declined", function()
         conflict = true
-        assert.is_true(require("modules/menu/bluetooth_switcher").open(nil, true, {}))
+        assert.is_true(require("modules/interface/bluetooth/switcher").open(nil, true, {}))
         assert.is_nil(menu)
         assert.are.equal(0, adapter.scanned)
         decline()
@@ -120,7 +120,7 @@ describe("Bluetooth switcher", function()
     end)
 
     it("sorts devices, pairs and connects, and cleans up discovery", function()
-        local Switcher = require("modules/menu/bluetooth_switcher")
+        local Switcher = require("modules/interface/bluetooth/switcher")
         assert.is_true(Switcher.open(function() changed = changed + 1 end, true, {}))
         assert.are.equal("bluetooth_switcher", menu.name)
         assert.is_true(menu.custom_title_bar.back_visible)
@@ -151,7 +151,7 @@ describe("Bluetooth switcher", function()
 
     it("leaves out unpaired devices that never announced a name, and logs what is known of them", function()
         local lines = {}
-        ZenSpec.replace("common/zen_logger", { new = function()
+        ZenSpec.replace("common/core/zen_logger", { new = function()
             return { info = function(...)
                 local parts = { ... }
                 for index, part in ipairs(parts) do parts[index] = tostring(part) end
@@ -168,7 +168,7 @@ describe("Bluetooth switcher", function()
                 { address = available, name = "Headphones" },
             }
         end
-        require("modules/menu/bluetooth_switcher").open()
+        require("modules/interface/bluetooth/switcher").open()
         assert.are.same({}, lines) -- only a finished scan is logged
         adapter.scan_done(true)
         local listed = {}
@@ -182,7 +182,7 @@ describe("Bluetooth switcher", function()
     end)
 
     it("taps disconnected devices and holds for their actions", function()
-        require("modules/menu/bluetooth_switcher").open()
+        require("modules/interface/bluetooth/switcher").open()
         assert.is_true(menu.custom_title_bar.close_visible)
         local paired_row = menu.item_table[2]
         assert.is_false(paired_row._zen_has_submenu)
@@ -209,7 +209,7 @@ describe("Bluetooth switcher", function()
         local pending_pair, pending_connect
         adapter.pair = function(_device, done) pending_pair = done end
         adapter.connect = function(_device, done) pending_connect = done end
-        require("modules/menu/bluetooth_switcher").open()
+        require("modules/interface/bluetooth/switcher").open()
         local device = menu.item_table[3].device
         menu.item_table[3].callback()
         assert.are.equal("Headphones", menu.item_table[3].text)
@@ -241,7 +241,7 @@ describe("Bluetooth switcher", function()
         local pending, closed_widgets = nil, {}
         package.loaded["ui/uimanager"].close = function(_self, widget) closed_widgets[#closed_widgets + 1] = widget end
         adapter.pair = function(_device, done) pending = done end
-        require("modules/menu/bluetooth_switcher").open()
+        require("modules/interface/bluetooth/switcher").open()
         menu.item_table[3].callback()
         adapter.onPasskey("123456")
         local notice = shown[#shown]
@@ -253,7 +253,7 @@ describe("Bluetooth switcher", function()
     end)
 
     it("keeps the name of a device whose stack stops giving it once paired", function()
-        require("modules/menu/bluetooth_switcher").open()
+        require("modules/interface/bluetooth/switcher").open()
         adapter.scan_done(true)
         local row = menu.item_table[3]
         assert.are.equal("Headphones", row.text)
@@ -273,7 +273,7 @@ describe("Bluetooth switcher", function()
     it("shows a failed connection beneath its device without replacing the list", function()
         local connect_done
         adapter.connect = function(_device, done) connect_done = done end
-        require("modules/menu/bluetooth_switcher").open()
+        require("modules/interface/bluetooth/switcher").open()
         adapter.scan_done(true)
 
         menu:onMenuSelect(menu.item_table[2], { x = 0.95 })
@@ -294,13 +294,13 @@ describe("Bluetooth switcher", function()
     it("powers on before scanning and confirms forget", function()
         state = false
         local mappings, saves = {}, 0
-        ZenSpec.replace("common/hid_keys", {
+        ZenSpec.replace("common/device/hid_keys", {
             supported = function() return false end,
             list = function(address) return mappings[address] or {} end,
             clear = function(address) mappings[address] = nil end,
             save = function() saves = saves + 1 end,
         })
-        require("modules/menu/bluetooth_switcher").open()
+        require("modules/interface/bluetooth/switcher").open()
         assert.is_true(state)
         assert.are.equal(1, adapter.scanned)
         local function forget(name)
@@ -341,7 +341,7 @@ describe("Bluetooth switcher", function()
         local needed, setup_ok = true, false
         adapter.hidSetupNeeded = function() return needed end
         adapter.setupHid = function() return setup_ok end
-        require("modules/menu/bluetooth_switcher").open()
+        require("modules/interface/bluetooth/switcher").open()
         local row = menu.item_table[3]
         row.device.hid = true
 
@@ -383,12 +383,12 @@ describe("Bluetooth switcher", function()
 
     it("pairs HID devices without asking once set up and still guards button mapping", function()
         local mapped, needed = 0, false
-        ZenSpec.replace("common/hid_keys", { supported = function() return true end })
-        ZenSpec.replace("modules/menu/bluetooth_keys", { show = function() mapped = mapped + 1 end })
+        ZenSpec.replace("common/device/hid_keys", { supported = function() return true end })
+        ZenSpec.replace("modules/interface/bluetooth/keys", { show = function() mapped = mapped + 1 end })
         adapter.hidSetupNeeded = function() return needed end
         adapter.hidRebootNeeded = function() return false end
         adapter.setupHid = function() return true end
-        require("modules/menu/bluetooth_switcher").open()
+        require("modules/interface/bluetooth/switcher").open()
         local available_row = menu.item_table[3]
         available_row.device.hid = true
         local shown_count = #shown
@@ -420,11 +420,11 @@ describe("Bluetooth switcher", function()
 
     it("offers button mapping whenever a BTLE or HID device connects", function()
         local mapped, supported = {}, true
-        ZenSpec.replace("common/hid_keys", { supported = function() return supported end })
-        ZenSpec.replace("modules/menu/bluetooth_keys", { show = function(device, _plugin, capture)
+        ZenSpec.replace("common/device/hid_keys", { supported = function() return supported end })
+        ZenSpec.replace("modules/interface/bluetooth/keys", { show = function(device, _plugin, capture)
             mapped[#mapped + 1] = { device.name, capture }
         end })
-        require("modules/menu/bluetooth_switcher").open()
+        require("modules/interface/bluetooth/switcher").open()
         local remote, headphones = menu.item_table[2], menu.item_table[3]
         local function connect(row)
             row.device.connected = false
@@ -460,30 +460,30 @@ describe("Bluetooth switcher", function()
 
     it("shows power and scan failures without starting background work", function()
         state = false
-        package.loaded["modules/menu/bluetooth/bluetooth"].setEnabled = function(_enabled, done)
+        package.loaded["modules/interface/bluetooth/bluetooth"].setEnabled = function(_enabled, done)
             done(false, "Power denied")
             return false
         end
-        require("modules/menu/bluetooth_switcher").open()
+        require("modules/interface/bluetooth/switcher").open()
         assert.are.equal("Power denied", menu.item_table[1].text)
         assert.are.equal(0, adapter.scanned)
 
         state = true
-        require("modules/menu/bluetooth_switcher").open()
+        require("modules/interface/bluetooth/switcher").open()
         adapter.scan_done(false, "Radio busy")
         assert.are.equal("Speaker", menu.item_table[1].text)
         assert.are.equal("Radio busy", menu.item_table[4].text)
 
         adapter.scanned = 0
         adapter.getDeviceList = function() return nil, "Unsupported firmware" end
-        require("modules/menu/bluetooth_switcher").open()
+        require("modules/interface/bluetooth/switcher").open()
         assert.are.equal("Unsupported firmware", menu.item_table[1].text)
         assert.are.equal(0, adapter.scanned)
     end)
 
     it("keeps an empty Kindle list in the searching state until scanning finishes", function()
         adapter.getDeviceList = function() return {} end
-        require("modules/menu/bluetooth_switcher").open()
+        require("modules/interface/bluetooth/switcher").open()
         assert.are.equal(1, adapter.scanned)
         assert.are.equal("Searching for devices…", menu.item_table[1].text)
         adapter.scan_done(true)
@@ -491,7 +491,7 @@ describe("Bluetooth switcher", function()
     end)
 
     it("rescans from the title bar without overlapping discovery", function()
-        require("modules/menu/bluetooth_switcher").open()
+        require("modules/interface/bluetooth/switcher").open()
         local refresh = menu.custom_title_bar.action
         assert.are.equal("quick_sync.svg", refresh.file)
         refresh.callback()
@@ -508,7 +508,7 @@ describe("Bluetooth switcher", function()
     end)
 
     it("toggles Bluetooth from the title bar, cancels discovery, and scans again", function()
-        require("modules/menu/bluetooth_switcher").open(function() changed = changed + 1 end, true)
+        require("modules/interface/bluetooth/switcher").open(function() changed = changed + 1 end, true)
         local old_scan = adapter.scan_done
         adapter.cancelScan = function() adapter.cancelled = true end
         local toggle = menu.custom_title_bar.toggle
@@ -534,8 +534,8 @@ describe("Bluetooth switcher", function()
     end)
 
     it("keeps the Bluetooth toggle on and shows a failed power-off request", function()
-        require("modules/menu/bluetooth_switcher").open()
-        package.loaded["modules/menu/bluetooth/bluetooth"].setEnabled = function(_enabled, done)
+        require("modules/interface/bluetooth/switcher").open()
+        package.loaded["modules/interface/bluetooth/bluetooth"].setEnabled = function(_enabled, done)
             done(false, "Power denied")
         end
         menu.custom_title_bar.toggle.callback()
@@ -553,7 +553,7 @@ describe("Bluetooth switcher", function()
             if not discovered then return nil, "Kindle list unavailable" end
             return {{ address = available, name = "Headphones" }}
         end
-        require("modules/menu/bluetooth_switcher").open()
+        require("modules/interface/bluetooth/switcher").open()
         assert.are.equal(1, adapter.scanned)
         assert.are.equal(1, reads) -- known devices; a failed read stays quiet
         assert.are.equal("Searching for devices…", menu.item_table[1].text)
@@ -565,8 +565,8 @@ describe("Bluetooth switcher", function()
 
     it("lists paired Kindle devices before the scan finishes and keeps them usable", function()
         local mapped, known_reads = 0, 0
-        ZenSpec.replace("common/hid_keys", { supported = function() return true end })
-        ZenSpec.replace("modules/menu/bluetooth_keys", { show = function() mapped = mapped + 1 end })
+        ZenSpec.replace("common/device/hid_keys", { supported = function() return true end })
+        ZenSpec.replace("modules/interface/bluetooth/keys", { show = function() mapped = mapped + 1 end })
         adapter.id = "kindle"
         adapter.getDeviceList = function(known_only)
             if not known_only then
@@ -578,7 +578,7 @@ describe("Bluetooth switcher", function()
             known_reads = known_reads + 1
             return {{ address = paired, name = "Page turner", paired = true, connected = true, hid = true }}
         end
-        require("modules/menu/bluetooth_switcher").open()
+        require("modules/interface/bluetooth/switcher").open()
         assert.are.equal(1, known_reads)
         assert.are.same({ "Page turner", "Searching for devices…" },
             { menu.item_table[1].text, menu.item_table[2].text })
@@ -595,36 +595,36 @@ describe("Bluetooth switcher", function()
 
     it("returns to the settings root on Back hold and closes with it", function()
         local roots, page_open = 0, true
-        ZenSpec.replace("modules/settings/zen_settings_page", { backToRoot = function()
+        ZenSpec.replace("modules/settings/page", { backToRoot = function()
             roots = roots + 1
             return page_open
         end })
-        require("modules/menu/bluetooth_switcher").open(nil, true, {})
+        require("modules/interface/bluetooth/switcher").open(nil, true, {})
         assert.is_true(menu.custom_title_bar.back_hold_callback())
         assert.are.equal(1, roots)
         assert.is_false(adapter.closed) -- the settings page closes it through the event
         menu:onCloseZenSettingsSubpages()
         assert.is_true(adapter.closed)
 
-        require("modules/menu/bluetooth_switcher").open(nil, true, {})
+        require("modules/interface/bluetooth/switcher").open(nil, true, {})
         adapter.closed, page_open = false, false
         menu.custom_title_bar.back_hold_callback()
         assert.is_true(adapter.closed)
 
-        require("modules/menu/bluetooth_switcher").open()
+        require("modules/interface/bluetooth/switcher").open()
         assert.is_nil(menu.onCloseZenSettingsSubpages)
     end)
 
     it("shows a concise Kindle error if the post-scan list cannot be read", function()
         adapter.id = "kindle"
         adapter.getDeviceList = function() return nil, "Firmware property failure" end
-        require("modules/menu/bluetooth_switcher").open()
+        require("modules/interface/bluetooth/switcher").open()
         adapter.scan_done(true)
         assert.are.equal("Could not read Bluetooth devices.", menu.item_table[1].text)
     end)
 
     it("cancels discovery without closing the settings switcher", function()
-        local Switcher = require("modules/menu/bluetooth_switcher")
+        local Switcher = require("modules/interface/bluetooth/switcher")
         adapter.cancelScan = function()
             adapter.cancelled = true
             adapter.scan_done(false, "Cancelled.")
@@ -647,7 +647,7 @@ describe("Bluetooth switcher", function()
         adapter.scan = function(done)
             done(false, "Kindle live scanning is unavailable.")
         end
-        require("modules/menu/bluetooth_switcher").open()
+        require("modules/interface/bluetooth/switcher").open()
         assert.are.equal("Speaker", menu.item_table[1].text)
         assert.are.equal("Kindle live scanning is unavailable.", menu.item_table[4].text)
         assert.is_false(menu.item_table[4].select_enabled)

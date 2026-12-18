@@ -7,33 +7,33 @@ describe("Quickstart pages", function()
 
     local module_names = {
         "bookinfomanager",
-        "common/auto_font_sizes",
-        "common/cover_utils",
-        "common/paths",
-        "common/quickstart/book_sample",
-        "common/quickstart/font_page",
-        "common/reader_font",
+        "modules/onboarding/pages/auto_font_sizes",
+        "common/books/cover_utils",
+        "common/core/paths",
+        "modules/onboarding/pages/book_sample",
+        "modules/onboarding/pages/font_page",
+        "common/reader/font",
         "document/credocument",
         "libs/libkoreader-lfs",
-        "modules/filebrowser/patches/library_font",
-        "modules/menu/reader_controls/menus",
+        "common/ui/fonts/library_font",
+        "modules/interface/reader_controls/menus",
         "modules/settings/sections/interface_settings",
         "ui/widget/textboxwidget",
         "ui/widget/textwidget",
         "ui/widget/verticalgroup",
         "ui/widget/verticalspan",
-        "common/plugin_root",
-        "common/quickstart/quickstart_pages",
-        "common/reader_defaults",
-        "common/shared_state",
+        "common/core/plugin_root",
+        "modules/onboarding/pages",
+        "common/reader/defaults",
+        "common/core/shared_state",
         "common/ui/accent",
-        "common/zen_logger",
+        "common/core/zen_logger",
         "config/manager",
         "config/preset_store",
         "config/screensaver_presets",
         "device",
         "gettext",
-        "modules/settings/zen_settings_apply",
+        "modules/settings/apply",
         "ui/uimanager",
     }
 
@@ -47,21 +47,21 @@ describe("Quickstart pages", function()
         saved_configs, navbar_refreshes, home_rebuilds = {}, 0, 0
 
         ZenSpec.replace("bookinfomanager", {})
-        ZenSpec.replace("common/cover_utils", {})
-        ZenSpec.replace("common/paths", {
+        ZenSpec.replace("common/books/cover_utils", {})
+        ZenSpec.replace("common/core/paths", {
             getHomeDir = function() return "/books" end,
             getConfiguredHomeDir = function()
                 return G_reader_settings:readSetting("home_dir")
             end,
         })
-        ZenSpec.replace("common/plugin_root", "/plugins/zenos.koplugin")
+        ZenSpec.replace("common/core/plugin_root", "/plugins/zenos.koplugin")
         reader_apply_result = nil
         zen_font = "Readerly R"
-        ZenSpec.replace("common/reader_defaults", {
+        ZenSpec.replace("common/reader/defaults", {
             apply = function() return reader_apply_result end,
             font = function() return zen_font, 23 end,
         })
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function() return { warn = function() end } end,
         })
         ZenSpec.replace("config/manager", {
@@ -75,7 +75,7 @@ describe("Quickstart pages", function()
             screen = { isColorScreen = function() return color_screen end },
         })
         ZenSpec.unload("common/ui/accent")
-        ZenSpec.replace("common/shared_state", {
+        ZenSpec.replace("common/core/shared_state", {
             get = function()
                 return { rebuildActive = function() home_rebuilds = home_rebuilds + 1 end }
             end,
@@ -84,13 +84,13 @@ describe("Quickstart pages", function()
             setDirty = function() end,
         })
         ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("modules/settings/zen_settings_apply", {
+        ZenSpec.replace("modules/settings/apply", {
             apply_feature_toggle = function() end,
             refresh_navbar_on_menu_close = function() navbar_refreshes = navbar_refreshes + 1 end,
             defer_until_settings_close = function(_key, callback) callback() end,
         })
         auto_result, auto_configs, font_saves = true, {}, {}
-        ZenSpec.replace("common/auto_font_sizes", {
+        ZenSpec.replace("modules/onboarding/pages/auto_font_sizes", {
             apply = function(config)
                 auto_configs[#auto_configs + 1] = config
                 return auto_result
@@ -99,9 +99,9 @@ describe("Quickstart pages", function()
         ZenSpec.replace("modules/settings/sections/interface_settings", {
             saveLibraryFont = function(config, plugin) font_saves[#font_saves + 1] = { config, plugin } end,
         })
-        ZenSpec.replace("common/quickstart/font_page", { new = function(_self, opts) return opts end })
-        ZenSpec.replace("common/quickstart/book_sample", { get = function() return "Sample prose" end })
-        ZenSpec.replace("common/reader_font", {
+        ZenSpec.replace("modules/onboarding/pages/font_page", { new = function(_self, opts) return opts end })
+        ZenSpec.replace("modules/onboarding/pages/book_sample", { get = function() return "Sample prose" end })
+        ZenSpec.replace("common/reader/font", {
             resolve = function(name) return { name = name } end,
             getFace = function(info, size) return { orig_font = info.name, size = size } end,
         })
@@ -109,7 +109,7 @@ describe("Quickstart pages", function()
             default_font = "Noto Serif",
             engineInit = function() return { getFontFaces = function() return { "Bitter", "Noto Serif" } end } end,
         })
-        ZenSpec.unload("common/quickstart/quickstart_pages")
+        ZenSpec.unload("modules/onboarding/pages")
         _G.G_reader_settings = ZenSpec.memorySettings()
         original_defaults = rawget(_G, "G_defaults")
         _G.G_defaults = { readSetting = function() return 22 end }
@@ -132,7 +132,7 @@ describe("Quickstart pages", function()
             features = {},
             navbar = { show_tabs = {} },
         }
-        local pages = require("common/quickstart/quickstart_pages").build_install_pages({
+        local pages = require("modules/onboarding/pages").build_install_pages({
             config = config,
             plugin = {},
         })
@@ -150,7 +150,7 @@ describe("Quickstart pages", function()
     end
 
     local function install_pages()
-        return require("common/quickstart/quickstart_pages").build_install_pages({
+        return require("modules/onboarding/pages").build_install_pages({
             config = {
                 _meta = { quickstart_completed = false },
                 features = {},
@@ -280,7 +280,7 @@ describe("Quickstart pages", function()
     it("previews and saves the interface font size", function()
         local faces = {}
         package.loaded["device"].screen.scaleBySize = function(_self, value) return value end
-        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+        ZenSpec.replace("common/ui/fonts/library_font", {
             getFace = function(size) faces[#faces + 1] = size; return size end,
         })
         local Widget = { new = function(_self, values) return values end }
@@ -316,7 +316,7 @@ describe("Quickstart pages", function()
             saved[#saved + 1] = key
             return save(self, key, value)
         end
-        ZenSpec.replace("modules/menu/reader_controls/menus", {
+        ZenSpec.replace("modules/interface/reader_controls/menus", {
             fontMenu = function(items, anchor) menu = { items = items, anchor = anchor } end,
         })
         ZenSpec.replace("ui/widget/textboxwidget", { new = function(_self, values) return values end })
@@ -367,7 +367,7 @@ describe("Quickstart pages", function()
     end)
 
     it("does not add accent setup after updates on monochrome or color screens", function()
-        local pages_mod = require("common/quickstart/quickstart_pages")
+        local pages_mod = require("modules/onboarding/pages")
 
         assert.are.same({}, pages_mod.build_update_pages("4.2.0"))
         color_screen = true
@@ -377,7 +377,7 @@ describe("Quickstart pages", function()
 
     it("preserves version-specific update pages without adding accent setup", function()
         color_screen = true
-        local pages_mod = require("common/quickstart/quickstart_pages")
+        local pages_mod = require("modules/onboarding/pages")
         local feature_page = { title = "What's new" }
         pages_mod.UPDATE_PAGES["4.2.0-beta1"] = { feature_page }
         local pages = pages_mod.build_update_pages("4.2.0-beta1")
@@ -390,7 +390,7 @@ describe("Quickstart pages", function()
     it("keeps the saved accent until the embedded picker applies a selection", function()
         color_screen = true
         local config = { accent_enabled = false, accent_color = "#AABBCC", accent_opacity = 65 }
-        local page = require("common/quickstart/quickstart_pages").build_accent_page({ config = config })
+        local page = require("modules/onboarding/pages").build_accent_page({ config = config })
 
         assert.are.equal("#AABBCC", page.color_picker.hex)
         assert.are.equal(65, page.color_picker.opacity)
@@ -409,7 +409,7 @@ describe("Quickstart pages", function()
         package.loaded["device"].screen.night_mode = true
         local config = { accent_color = "#204080", accent_opacity = 80,
             accent_night_enabled = true, accent_night_color = "#CC8844", accent_night_opacity = 40 }
-        local page = require("common/quickstart/quickstart_pages").build_accent_page({ config = config })
+        local page = require("modules/onboarding/pages").build_accent_page({ config = config })
 
         assert.are.equal("#204080", page.color_picker.hex)
         assert.are.equal(80, page.color_picker.opacity)
@@ -424,7 +424,7 @@ describe("Quickstart pages", function()
     it("saves and enables the chosen accent and refreshes navigation and Home", function()
         color_screen = true
         local config = { accent_enabled = false, accent_color = "#000000", accent_opacity = 100 }
-        local page = require("common/quickstart/quickstart_pages").build_accent_page({ config = config })
+        local page = require("modules/onboarding/pages").build_accent_page({ config = config })
 
         assert.are.equal("#3399FF", page.color_picker.hex)
         assert.are.equal(0, #saved_configs)
@@ -451,7 +451,7 @@ describe("Quickstart pages", function()
 
     it("makes a books folder under the device storage root the home folder", function()
         local made = {}
-        package.loaded["common/paths"].getHomeDir = function() return "/mnt/us" end
+        package.loaded["common/core/paths"].getHomeDir = function() return "/mnt/us" end
         ZenSpec.replace("libs/libkoreader-lfs", {
             attributes = function() return nil end,
             mkdir = function(path) made[#made + 1] = path; return true end,
@@ -477,12 +477,12 @@ describe("Quickstart pages", function()
     it("writes the guide's choices to disk and redraws the pages behind it", function()
         local saves, flushes, deferred, events = 0, 0, {}, {}
         G_reader_settings.flush = function() flushes = flushes + 1 end
-        package.loaded["modules/settings/zen_settings_apply"].defer_until_settings_close =
+        package.loaded["modules/settings/apply"].defer_until_settings_close =
             function(key, callback) deferred[key] = callback end
         package.loaded["ui/uimanager"].broadcastEvent = function(_self, event) events[#events + 1] = event.handler end
         local plugin = { config = {}, saveConfig = function() saves = saves + 1 end }
 
-        require("common/quickstart/quickstart_pages").finish(plugin)
+        require("modules/onboarding/pages").finish(plugin)
 
         assert.are.same({ quickstart_completed = true, quickstart_menu_tour_pending = true,
             quickstart_reader_tour_pending = true }, plugin.config._meta)

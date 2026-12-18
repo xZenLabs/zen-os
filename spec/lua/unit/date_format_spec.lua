@@ -29,8 +29,8 @@ describe("date format", function()
             shortDayOfWeekToLongTranslation = { Sat = "Saturday" },
             longMonthTranslation = { August = translated_month or "August", October = translated_month or "October" },
         })
-        ZenSpec.unload("common/date_format")
-        return require("common/date_format")
+        ZenSpec.unload("common/core/date_format")
+        return require("common/core/date_format")
     end
 
     before_each(function()
@@ -42,7 +42,7 @@ describe("date format", function()
     after_each(function()
         if date_stub then date_stub:revert() end
         date_stub = nil
-        ZenSpec.unload("common/date_format")
+        ZenSpec.unload("common/core/date_format")
         package.loaded["datetime"] = original_datetime
         package.loaded["gettext"] = original_gettext
         _G.G_reader_settings = original_settings

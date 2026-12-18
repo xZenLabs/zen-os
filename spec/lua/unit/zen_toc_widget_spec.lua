@@ -92,7 +92,7 @@ describe("Zen TOC hardware focus", function()
         ZenSpec.unload("ui/geometry")
         ZenSpec.replace("ui/widget/container/inputcontainer", input_container())
         ZenSpec.replace("datastorage", { getDataDir = function() return "/koreader" end })
-        ZenSpec.replace("common/utils", {
+        ZenSpec.replace("common/core/utils", {
             resolveLocalIcon = function(_, name) return "/icons/" .. name .. ".svg" end,
             resolveIcon = function(_, name) return "/active-icons/" .. name .. ".svg" end,
         })
@@ -170,23 +170,23 @@ describe("Zen TOC hardware focus", function()
                 return (origin or 0) + width - 20 - 8 - 28
             end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/library_font", {
+        ZenSpec.replace("common/ui/fonts/library_font", {
             getFace = function(size)
                 return require("ui/font"):getFace("LibraryFont", size)
             end,
         })
-        ZenSpec.unload("common/reader_font")
-        ZenSpec.unload("modules/reader/zen_toc_widget")
-        ZenTocWidget = require("modules/reader/zen_toc_widget")
+        ZenSpec.unload("common/reader/font")
+        ZenSpec.unload("modules/reader/toc/widget")
+        ZenTocWidget = require("modules/reader/toc/widget")
     end)
 
     after_each(function()
         package.loaded["common/ui/button_feedback"] = saved_feedback
-        ZenSpec.unload("modules/reader/zen_toc_widget")
-        ZenSpec.unload("modules/filebrowser/patches/library_font")
-        ZenSpec.unload("common/reader_font")
+        ZenSpec.unload("modules/reader/toc/widget")
+        ZenSpec.unload("common/ui/fonts/library_font")
+        ZenSpec.unload("common/reader/font")
         ZenSpec.unload("datastorage")
-        ZenSpec.unload("common/utils")
+        ZenSpec.unload("common/core/utils")
     end)
 
     local function new_widget(on_goto, close_all_callback, show_back)

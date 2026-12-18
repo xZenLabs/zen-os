@@ -2,11 +2,11 @@ describe("reading goals settings", function()
     before_each(function()
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.replace("ui/uimanager", { show = function() end })
-        ZenSpec.unload("common/reading_goals")
+        ZenSpec.unload("common/books/reading_goals")
     end)
 
     it("migrates a legacy goal and keeps every selected period", function()
-        local Goals = require("common/reading_goals")
+        local Goals = require("common/books/reading_goals")
         local goals = Goals.normalize({
             metric = "time",
             period = "weekly",
@@ -26,7 +26,7 @@ describe("reading goals settings", function()
     end)
 
     it("offers each goal period as a submenu with its own metric and targets", function()
-        local Goals = require("common/reading_goals")
+        local Goals = require("common/books/reading_goals")
         local items = Goals.settingsItems({ periods = { "daily" } }, function() end)
 
         assert.are.equal("Daily", items[1].text)
@@ -46,7 +46,7 @@ describe("reading goals settings", function()
     end)
 
     it("shares one CBZ/CBR exclusion toggle", function()
-        local Goals = require("common/reading_goals")
+        local Goals = require("common/books/reading_goals")
         local goals = { periods = { "daily" } }
         local saves = 0
         local item = Goals.settingsItems(goals, function() saves = saves + 1 end)[5]
@@ -67,9 +67,9 @@ describe("reading goals settings", function()
         ZenSpec.replace("ui/widget/spinwidget", {
             new = function(_self, widget) return widget end,
         })
-        ZenSpec.unload("common/reading_goals")
+        ZenSpec.unload("common/books/reading_goals")
 
-        local Goals = require("common/reading_goals")
+        local Goals = require("common/books/reading_goals")
         local items = Goals.settingsItems({ periods = { "daily" } }, function() end)
         local update_count = 0
         local touchmenu = {
@@ -151,7 +151,7 @@ describe("reading goals widget", function()
             getWidth = function() return 800 end,
             getHeight = function() return 600 end,
         } })
-        ZenSpec.replace("common/widget_resources", { free = function() end })
+        ZenSpec.replace("common/ui/widget_resources", { free = function() end })
         ZenSpec.replace("common/ui/zen_modal_close", {
             installTitleBar = function(title_bar, _parent, callback)
                 title_bar.right_button = {
@@ -189,11 +189,11 @@ describe("reading goals widget", function()
                 return values
             end,
         })
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/reading_goals")
+        ZenSpec.unload("modules/library/home/widgets/reading_goals")
     end)
 
     it("stacks every selected goal period", function()
-        local widget = require("modules/filebrowser/patches/home/widgets/reading_goals")
+        local widget = require("modules/library/home/widgets/reading_goals")
         assert.are.equal("xs", widget.size)
         local opened_settings = 0
         local goal_widget = widget.build({
@@ -252,7 +252,7 @@ describe("reading goals widget", function()
     end)
 
     it("caps its configured font size", function()
-        local widget = require("modules/filebrowser/patches/home/widgets/reading_goals")
+        local widget = require("modules/library/home/widgets/reading_goals")
         widget.build({
             width = 600,
             height = 160,
@@ -281,8 +281,8 @@ describe("reading goals widget", function()
                 return values
             end,
         })
-        ZenSpec.unload("modules/filebrowser/patches/home/widgets/reading_goals")
-        local widget = require("modules/filebrowser/patches/home/widgets/reading_goals")
+        ZenSpec.unload("modules/library/home/widgets/reading_goals")
+        local widget = require("modules/library/home/widgets/reading_goals")
         widget.build({
             width = 600,
             height = 36,
@@ -298,7 +298,7 @@ describe("reading goals widget", function()
     end)
 
     it("truncates narrow rows without shrinking below ten points", function()
-        local widget = require("modules/filebrowser/patches/home/widgets/reading_goals")
+        local widget = require("modules/library/home/widgets/reading_goals")
         widget.build({
             width = 120,
             height = 120,
@@ -319,7 +319,7 @@ describe("reading goals widget", function()
     end)
 
     it("uses the eleven-point 3.3 default font size", function()
-        local widget = require("modules/filebrowser/patches/home/widgets/reading_goals")
+        local widget = require("modules/library/home/widgets/reading_goals")
         widget.build({
             width = 600,
             height = 160,
@@ -334,7 +334,7 @@ describe("reading goals widget", function()
     end)
 
     it("shows completed books for monthly and yearly goals", function()
-        local widget = require("modules/filebrowser/patches/home/widgets/reading_goals")
+        local widget = require("modules/library/home/widgets/reading_goals")
         widget.build({
             width = 600,
             height = 160,

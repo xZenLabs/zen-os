@@ -2,18 +2,18 @@ describe("statistics book records", function()
     local real_sources
 
     before_each(function()
-        real_sources = package.loaded["common/book_sources"]
-        ZenSpec.replace("common/zen_logger", {
+        real_sources = package.loaded["common/books/book_sources"]
+        ZenSpec.replace("common/core/zen_logger", {
             new = function() return { warn = function() end, info = function() end } end,
         })
-        ZenSpec.replace("common/tbr_index", {
+        ZenSpec.replace("common/books/tbr_index", {
             getByStatuses = function(statuses)
                 if statuses.tbr then return {} end
                 return { "/books/local.epub", "/cloud/read.epub", "/cloud/unknown.epub" }
             end,
             isExplicit = function() return false end,
         })
-        ZenSpec.replace("common/paths", { isInHomeDir = function() return true end })
+        ZenSpec.replace("common/core/paths", { isInHomeDir = function() return true end })
         ZenSpec.replace("readhistory", { hist = {} })
         ZenSpec.replace("libs/libkoreader-lfs", {
             attributes = function() return { modification = 1, size = 10 } end,
@@ -32,16 +32,16 @@ describe("statistics book records", function()
                 } }
             end,
         })
-        ZenSpec.unload("modules/filebrowser/patches/stats_tabs/books")
+        ZenSpec.unload("modules/library/stats/tabs/books")
     end)
 
     after_each(function()
-        package.loaded["common/book_sources"] = real_sources
-        ZenSpec.unload("modules/filebrowser/patches/stats_tabs/books")
+        package.loaded["common/books/book_sources"] = real_sources
+        ZenSpec.unload("modules/library/stats/tabs/books")
     end)
 
     it("adds books without a sidecar from their book source's status", function()
-        package.loaded["common/book_sources"] = {
+        package.loaded["common/books/book_sources"] = {
             status = function(path)
                 if path == "/cloud/read.epub" then
                     return { status = "complete", percent_finished = 1, finished_at = "2026-05-06" }
@@ -54,7 +54,7 @@ describe("statistics book records", function()
             end,
         }
 
-        local records = require("modules/filebrowser/patches/stats_tabs/books").scan()
+        local records = require("modules/library/stats/tabs/books").scan()
 
         assert.are.equal(2, #records)
         assert.are.equal("/books/local.epub", records[1].file)
@@ -66,7 +66,7 @@ describe("statistics book records", function()
     end)
 
     it("takes title and authors from books() when a source has no bookInfo()", function()
-        package.loaded["common/book_sources"] = {
+        package.loaded["common/books/book_sources"] = {
             status = function(path)
                 if path == "/cloud/read.epub" then return { status = "complete" } end
             end,
@@ -78,7 +78,7 @@ describe("statistics book records", function()
             end,
         }
 
-        local records = require("modules/filebrowser/patches/stats_tabs/books").scan()
+        local records = require("modules/library/stats/tabs/books").scan()
 
         assert.are.equal(2, #records)
         assert.are.equal("Listed", records[2].title)
@@ -86,7 +86,7 @@ describe("statistics book records", function()
     end)
 
     it("prefers bookInfo() over books() for a source book", function()
-        package.loaded["common/book_sources"] = {
+        package.loaded["common/books/book_sources"] = {
             status = function(path)
                 if path == "/cloud/read.epub" then return { status = "complete" } end
             end,
@@ -98,21 +98,21 @@ describe("statistics book records", function()
             end,
         }
 
-        local records = require("modules/filebrowser/patches/stats_tabs/books").scan()
+        local records = require("modules/library/stats/tabs/books").scan()
 
         assert.are.equal("Info", records[2].title)
         assert.are.equal("D", records[2].authors)
     end)
 
     it("counts a source book with progress but no status as reading", function()
-        package.loaded["common/book_sources"] = {
+        package.loaded["common/books/book_sources"] = {
             status = function(path)
                 if path == "/cloud/read.epub" then return { percent_finished = 0.3 } end
                 if path == "/cloud/unknown.epub" then return { rating = 4 } end
             end,
         }
 
-        local records = require("modules/filebrowser/patches/stats_tabs/books").scan()
+        local records = require("modules/library/stats/tabs/books").scan()
 
         assert.are.equal(3, #records)
         assert.are.equal("reading", records[2].status)
@@ -121,7 +121,7 @@ describe("statistics book records", function()
     end)
 
     it("reads a sidecar with progress but no status as reading", function()
-        local record_from = require("modules/filebrowser/patches/stats_tabs/books")._record_from
+        local record_from = require("modules/library/stats/tabs/books")._record_from
 
         assert.are.equal("reading", record_from({ summary = {}, percent_finished = 0.4 }).status)
         assert.are.equal("complete",
@@ -130,9 +130,9 @@ describe("statistics book records", function()
     end)
 
     it("skips books without a sidecar when no book source is loaded", function()
-        package.loaded["common/book_sources"] = nil
+        package.loaded["common/books/book_sources"] = nil
 
-        local records = require("modules/filebrowser/patches/stats_tabs/books").scan()
+        local records = require("modules/library/stats/tabs/books").scan()
 
         assert.are.equal(1, #records)
         assert.are.equal("/books/local.epub", records[1].file)

@@ -4,8 +4,8 @@ describe("settings utilities", function()
     before_each(function()
         ZenSpec.replace("device", {})
         ZenSpec.replace("ui/uimanager", {})
-        ZenSpec.unload("modules/settings/zen_settings_utils")
-        Utils = require("modules/settings/zen_settings_utils")
+        ZenSpec.unload("modules/settings/utils")
+        Utils = require("modules/settings/utils")
     end)
 
     it("normalizes values and reads and writes nested paths", function()
@@ -80,7 +80,7 @@ describe("settings utilities", function()
 
     it("uses the library layout for image pickers and falls back from classic to mosaic", function()
         local modules = { "bookinfomanager", "covermenu", "listmenu", "mosaicmenu",
-            "common/cover_utils", "ui/widget/pathchooser" }
+            "common/books/cover_utils", "ui/widget/pathchooser" }
         local originals = {}
         for _i, name in ipairs(modules) do originals[name] = package.loaded[name] end
         local mode = "list_only_meta"
@@ -102,7 +102,7 @@ describe("settings utilities", function()
         ZenSpec.replace("mosaicmenu", {
             _recalculateDimen = mosaic_build, _updateItemsBuildUI = mosaic_build,
         })
-        ZenSpec.replace("common/cover_utils", { getFilesPerPage = function() return 9 end })
+        ZenSpec.replace("common/books/cover_utils", { getFilesPerPage = function() return 9 end })
         ZenSpec.replace("ui/widget/pathchooser", {
             new = function(_self, options) return options end,
         })

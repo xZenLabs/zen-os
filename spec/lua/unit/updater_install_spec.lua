@@ -5,8 +5,8 @@ local sha2 = require("ffi/sha2")
 -- Drives "Update now" over a real plugins folder: only HTTPS, the UI and injected shell faults are fake.
 describe("updater install", function()
     local modules = {
-        "modules/settings/zen_updater", "common/plugin_root", "common/restart", "common/ui/zen_screen",
-        "common/zen_logger", "config/manager", "ssl.https", "ui/network/manager", "ui/trapper", "ui/uimanager",
+        "modules/settings/zen_updater", "common/core/plugin_root", "common/core/restart", "common/ui/zen_screen",
+        "common/core/zen_logger", "config/manager", "ssl.https", "ui/network/manager", "ui/trapper", "ui/uimanager",
     }
     local PLUGIN = "zenos.koplugin"
     local original, real_execute
@@ -118,14 +118,14 @@ describe("updater install", function()
 
         config = { updater = {} }
         activation = nil
-        ZenSpec.replace("common/plugin_root", active)
-        ZenSpec.replace("common/restart", { request = function(opts) restart_opts = opts end })
+        ZenSpec.replace("common/core/plugin_root", active)
+        ZenSpec.replace("common/core/restart", { request = function(opts) restart_opts = opts end })
         ZenSpec.replace("config/manager", {
             get = function() return config end,
             load = function() return config end,
             save = function() end,
         })
-        ZenSpec.replace("common/zen_logger", { new = function()
+        ZenSpec.replace("common/core/zen_logger", { new = function()
             local function discard() end
             return {
                 dbg = discard,
@@ -165,8 +165,8 @@ describe("updater install", function()
             local moved = cmd:match('^mv "(.-)" ')
             if moved == active then
                 -- The running tree is gone from here on: a require by path would load the new package's file.
-                package.loaded["common/restart"] = nil
-                package.preload["common/restart"] = function() error("common/restart required after the swap") end
+                package.loaded["common/core/restart"] = nil
+                package.preload["common/core/restart"] = function() error("common/core/restart required after the swap") end
             elseif moved == staged then
                 if activation == "fail" then return 1 end
                 local rc = real_execute(cmd)
@@ -179,7 +179,7 @@ describe("updater install", function()
 
     after_each(function()
         os.execute = real_execute -- luacheck: ignore
-        package.preload["common/restart"] = nil
+        package.preload["common/core/restart"] = nil
         for _i, name in ipairs(modules) do package.loaded[name] = original[name] end
         os.execute(("rm -rf %q"):format(root))
     end)
@@ -192,7 +192,7 @@ describe("updater install", function()
         assert.are.equal("999.0.0", active_version())
         assert.is_nil(lfs.attributes(active .. "/common/restart.lua"))
         assert.are.same({ PLUGIN }, plugins_dir_entries())
-        assert.is_function(package.preload["common/restart"]) -- the swap was seen, so a late require would have failed
+        assert.is_function(package.preload["common/core/restart"]) -- the swap was seen, so a late require would have failed
         assert.are.same({ show_notice = false }, restart_opts)
         assert.are.equal("999.0.0", config.updater.just_updated_version)
     end)

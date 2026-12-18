@@ -7,7 +7,7 @@ describe("floating book notes", function()
         os.remove(root)
         assert(lfs.mkdir(root))
         modules = {}
-        for _i, name in ipairs({ "docsettings", "ffi/util", "modules/reader/book_note" }) do
+        for _i, name in ipairs({ "docsettings", "ffi/util", "modules/reader/annotations/book_note" }) do
             modules[name] = package.loaded[name] or false
         end
         ZenSpec.replace("docsettings", {
@@ -20,8 +20,8 @@ describe("floating book notes", function()
             fsyncOpenedFile = function() return sync_ok end,
             fsyncDirectory = function() return true end,
         })
-        ZenSpec.unload("modules/reader/book_note")
-        Note = require("modules/reader/book_note")
+        ZenSpec.unload("modules/reader/annotations/book_note")
+        Note = require("modules/reader/annotations/book_note")
     end)
 
     after_each(function()

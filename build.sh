@@ -18,10 +18,10 @@ stage_plugin() {
     --include '/kindle-launcher/ZenReader.sh' \
     --include '/kindle-launcher/LICENSE' \
     --exclude '/kindle-launcher/*' \
-    --include '/modules/global/kindle_restore_screen.sh' \
+    --include '/modules/system/kindle/exit_message/kindle_restore_screen.sh' \
     --exclude '*.sh' \
     --include 'LICENSE.md' \
-    --include '/modules/filebrowser/metadata/LICENSES.md' \
+    --include '/modules/library/metadata/LICENSES.md' \
     --exclude '*.md' \
     --exclude '*.zip' \
     --exclude '*.py' \

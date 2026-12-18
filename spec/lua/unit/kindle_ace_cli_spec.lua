@@ -1,5 +1,5 @@
 describe("Kindle ACE Bluetooth CLI host", function()
-    local HOST = ZenSpec.root .. "/modules/menu/bluetooth_adapters/kindle_ace_cli.lua"
+    local HOST = ZenSpec.root .. "/modules/interface/bluetooth/adapters/kindle_ace_cli.lua"
 
     -- Stands in for the module's exported command table: C arrays are 0-based and end on a nil name.
     local function run(lines)

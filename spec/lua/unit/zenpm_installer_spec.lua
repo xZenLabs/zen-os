@@ -14,8 +14,8 @@ describe("ZenPM installer asset selection", function()
     local original_event
 
     before_each(function()
-        original_logger = package.loaded["common/zen_logger"]
-        original_root = package.loaded["common/plugin_root"]
+        original_logger = package.loaded["common/core/zen_logger"]
+        original_root = package.loaded["common/core/plugin_root"]
         original_archiver = package.loaded["ffi/archiver"]
         original_network_manager = package.loaded["ui/network/manager"]
         original_confirmbox = package.loaded["ui/widget/confirmbox"]
@@ -24,10 +24,10 @@ describe("ZenPM installer asset selection", function()
         original_zen_screen = package.loaded["common/ui/zen_screen"]
         original_pluginloader = package.loaded["pluginloader"]
         original_device = package.loaded["device"]
-        original_settings_transition = package.loaded["common/settings_transition"]
+        original_settings_transition = package.loaded["common/ui/settings_transition"]
         original_event = package.loaded["ui/event"]
-        ZenSpec.replace("common/zen_logger", { new = function() return { info = function() end, warn = function() end } end })
-        ZenSpec.replace("common/plugin_root", "/plugins/zenos.koplugin")
+        ZenSpec.replace("common/core/zen_logger", { new = function() return { info = function() end, warn = function() end } end })
+        ZenSpec.replace("common/core/plugin_root", "/plugins/zenos.koplugin")
         ZenSpec.replace("ffi/archiver", {})
         ZenSpec.replace("pluginloader", { getPluginInstance = function() return nil end })
         ZenSpec.replace("device", {})
@@ -36,8 +36,8 @@ describe("ZenPM installer asset selection", function()
     end)
 
     after_each(function()
-        package.loaded["common/zen_logger"] = original_logger
-        package.loaded["common/plugin_root"] = original_root
+        package.loaded["common/core/zen_logger"] = original_logger
+        package.loaded["common/core/plugin_root"] = original_root
         package.loaded["ffi/archiver"] = original_archiver
         package.loaded["ui/network/manager"] = original_network_manager
         package.loaded["ui/widget/confirmbox"] = original_confirmbox
@@ -46,7 +46,7 @@ describe("ZenPM installer asset selection", function()
         package.loaded["common/ui/zen_screen"] = original_zen_screen
         package.loaded["pluginloader"] = original_pluginloader
         package.loaded["device"] = original_device
-        package.loaded["common/settings_transition"] = original_settings_transition
+        package.loaded["common/ui/settings_transition"] = original_settings_transition
         package.loaded["ui/event"] = original_event
         ZenSpec.unload("modules/settings/zenpm_installer")
     end)
@@ -139,7 +139,7 @@ describe("ZenPM installer asset selection", function()
             return {}
         end
         local calls, next_tick = {}, nil
-        ZenSpec.replace("common/settings_transition", {
+        ZenSpec.replace("common/ui/settings_transition", {
             close = function() calls[#calls + 1] = "close" end,
         })
         ZenSpec.replace("ui/event", { new = function(_self, name) return { name = name } end })

@@ -42,12 +42,12 @@ describe("home quotes", function()
         ZenSpec.replace("luasettings", {
             open = function() return state end,
         })
-        ZenSpec.replace("modules/filebrowser/patches/home/quote_list", {
+        ZenSpec.replace("modules/library/home/quote_list", {
             { text = "Default quote", author = "Default author" },
         })
         dofile_stub = stub(_G, "dofile")
-        ZenSpec.unload("modules/filebrowser/patches/home/home_quotes")
-        HomeQuotes = require("modules/filebrowser/patches/home/home_quotes")
+        ZenSpec.unload("modules/library/home/quotes")
+        HomeQuotes = require("modules/library/home/quotes")
     end)
 
     after_each(function()
@@ -263,10 +263,10 @@ describe("home quotes", function()
     end)
 
     it("loads the default quote list lazily", function()
-        ZenSpec.unload("modules/filebrowser/patches/home/quote_list")
-        ZenSpec.unload("modules/filebrowser/patches/home/home_quotes")
-        HomeQuotes = require("modules/filebrowser/patches/home/home_quotes")
-        assert.is_nil(package.loaded["modules/filebrowser/patches/home/quote_list"])
+        ZenSpec.unload("modules/library/home/quote_list")
+        ZenSpec.unload("modules/library/home/quotes")
+        HomeQuotes = require("modules/library/home/quotes")
+        assert.is_nil(package.loaded["modules/library/home/quote_list"])
     end)
 
     it("reuses the quote list until custom files change", function()

@@ -2,7 +2,7 @@ local lfs = require("lfs")
 
 describe("OPDS cover disk cache", function()
     local Cache, directory, originals
-    local modules = { "common/opds_cover_cache", "datastorage", "util", "libs/libkoreader-lfs" }
+    local modules = { "modules/system/opds/cover_cache", "datastorage", "util", "libs/libkoreader-lfs" }
 
     before_each(function()
         originals = {}
@@ -16,8 +16,8 @@ describe("OPDS cover disk cache", function()
             lfs.mkdir(directory .. "/cache")
             lfs.mkdir(path)
         end })
-        ZenSpec.unload("common/opds_cover_cache")
-        Cache = require("common/opds_cover_cache")
+        ZenSpec.unload("modules/system/opds/cover_cache")
+        Cache = require("modules/system/opds/cover_cache")
     end)
 
     after_each(function()
@@ -37,8 +37,8 @@ describe("OPDS cover disk cache", function()
         local creds = { url = "https://example.test/opds", username = "user", password = "secret" }
         local key = Cache.key("https://example.test/cover", creds)
         Cache.put(key, "cover bytes")
-        ZenSpec.unload("common/opds_cover_cache")
-        Cache = require("common/opds_cover_cache")
+        ZenSpec.unload("modules/system/opds/cover_cache")
+        Cache = require("modules/system/opds/cover_cache")
         assert.are.equal("cover bytes", Cache.get(key))
         assert.is_nil(Cache.get(Cache.key("https://example.test/cover", {
             url = creds.url, username = "other", password = "secret",
@@ -74,8 +74,8 @@ describe("OPDS cover disk cache", function()
         Cache.put(other, "other")
         assert(lfs.touch(directory .. "/cache/zen-opds-covers/" .. expired,
             os.time() - Cache.MAX_AGE - 1, os.time() - Cache.MAX_AGE - 1))
-        ZenSpec.unload("common/opds_cover_cache")
-        Cache = require("common/opds_cover_cache")
+        ZenSpec.unload("modules/system/opds/cover_cache")
+        Cache = require("modules/system/opds/cover_cache")
         assert.is_nil(Cache.get(expired))
         Cache.clear(first)
         assert.is_nil(Cache.get(current))

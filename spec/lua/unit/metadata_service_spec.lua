@@ -4,13 +4,13 @@ describe("metadata service", function()
     local saved = {}
     local test_root
     local dependencies = {
-        "apps/reader/readerui", "bookinfomanager", "common/cover_utils", "device",
-        "common/book_sources", "docsettings", "ffi/util", "modules/filebrowser/metadata/epub",
+        "apps/reader/readerui", "bookinfomanager", "common/books/cover_utils", "device",
+        "common/books/book_sources", "docsettings", "ffi/util", "modules/library/metadata/epub",
         "ui/event", "ui/uimanager",
     }
 
     setup(function()
-        Service = require("modules/filebrowser/metadata/service")
+        Service = require("modules/library/metadata/service")
     end)
 
     local function remove_tree(path)
@@ -190,11 +190,11 @@ describe("metadata service", function()
         local notified = {}
         mock_docsettings(stored, false)
         ZenSpec.replace("apps/reader/readerui", { instance = nil })
-        ZenSpec.replace("modules/filebrowser/metadata/epub", {
+        ZenSpec.replace("modules/library/metadata/epub", {
             read = function() error("the book file must not be read") end,
             write = function() error("the book file must not be written") end,
         })
-        ZenSpec.replace("common/book_sources", {
+        ZenSpec.replace("common/books/book_sources", {
             suppliesMetadata = function(path) return path == test_root .. "/book.epub" end,
             metadataEdited = function(path) notified[#notified + 1] = path end,
         })
@@ -377,7 +377,7 @@ describe("metadata service", function()
         local written
         ZenSpec.replace("apps/reader/readerui", { instance = nil })
         mock_docsettings({}, false)
-        ZenSpec.replace("modules/filebrowser/metadata/epub", {
+        ZenSpec.replace("modules/library/metadata/epub", {
             read = function()
                 return { title = "Original", language = "en", isbn = "9780441013593" }
             end,
@@ -444,7 +444,7 @@ describe("metadata service", function()
         }
         ZenSpec.replace("docsettings", DocSettings)
         ZenSpec.replace("apps/reader/readerui", { instance = nil })
-        ZenSpec.replace("modules/filebrowser/metadata/epub", {
+        ZenSpec.replace("modules/library/metadata/epub", {
             read = function()
                 return { title = "Original", authors = {}, genres = {}, language = "en" }
             end,
@@ -474,7 +474,7 @@ describe("metadata service", function()
         }
         mock_docsettings(stored, true)
         ZenSpec.replace("apps/reader/readerui", { instance = nil })
-        ZenSpec.replace("modules/filebrowser/metadata/epub", {
+        ZenSpec.replace("modules/library/metadata/epub", {
             read = function()
                 return { title = "Old embedded", language = "en", publisher = "Old House" }
             end,
@@ -514,7 +514,7 @@ describe("metadata service", function()
         local written
         ZenSpec.replace("apps/reader/readerui", { instance = nil })
         mock_docsettings({}, false)
-        ZenSpec.replace("modules/filebrowser/metadata/epub", {
+        ZenSpec.replace("modules/library/metadata/epub", {
             read = function()
                 return {
                     title = "Original",
@@ -560,7 +560,7 @@ describe("metadata service", function()
         mock_docsettings(stored, true)
         local written
         ZenSpec.replace("apps/reader/readerui", { instance = nil })
-        ZenSpec.replace("modules/filebrowser/metadata/epub", {
+        ZenSpec.replace("modules/library/metadata/epub", {
             read = function()
                 return { title = "Original", language = "en", description = "Plain" }
             end,
@@ -597,7 +597,7 @@ describe("metadata service", function()
         local read_count = 0
         local restore_options
         ZenSpec.replace("apps/reader/readerui", { instance = nil })
-        ZenSpec.replace("modules/filebrowser/metadata/epub", {
+        ZenSpec.replace("modules/library/metadata/epub", {
             read = function()
                 read_count = read_count + 1
                 return read_count == 1
@@ -636,7 +636,7 @@ describe("metadata service", function()
     it("rebuilds missing book details before refreshing the library", function()
         local extracted
         ZenSpec.replace("device", { screen = { getHeight = function() return 800 end } })
-        ZenSpec.replace("common/cover_utils", { getRatio = function() return 2 / 3 end })
+        ZenSpec.replace("common/books/cover_utils", { getRatio = function() return 2 / 3 end })
         ZenSpec.replace("bookinfomanager", {
             getBookInfo = function() return nil end,
             extractBookInfo = function(_self, file, cover_specs)

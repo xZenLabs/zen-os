@@ -30,12 +30,12 @@ describe("metadata settings", function()
 
     before_each(function()
         for _i, name in ipairs({
-            "device", "ui/uimanager", "common/inline_icon_map",
+            "device", "ui/uimanager", "common/ui/icons/inline_icon_map",
             "common/ui/icon_menu_item", "config/hardcover_token",
             "config/google_books_key", "gettext",
             "ui/widget/confirmbox", "ui/widget/infomessage", "ui/widget/inputdialog",
             "modules/settings/sections/library_settings/metadata_settings",
-            "common/comic_info", "modules/settings/zen_settings_apply",
+            "common/books/comic_info", "modules/settings/apply",
         }) do
             saved[name] = package.loaded[name] or false
         end
@@ -47,7 +47,7 @@ describe("metadata settings", function()
         credentials = { hardcover = "", google = "" }
         credential_error = nil
         ZenSpec.replace("ui/uimanager", ui_manager)
-        ZenSpec.replace("common/inline_icon_map", { edit = "edit" })
+        ZenSpec.replace("common/ui/icons/inline_icon_map", { edit = "edit" })
         ZenSpec.replace("common/ui/icon_menu_item", {
             decorate = function(item) return item end,
         })
@@ -188,10 +188,10 @@ describe("metadata settings", function()
 
     it("saves the ComicInfo setting before re-indexing comics and asking to restart", function()
         local calls = {}
-        ZenSpec.replace("common/comic_info", {
+        ZenSpec.replace("common/books/comic_info", {
             resetCache = function() calls[#calls + 1] = "reset" end,
         })
-        ZenSpec.replace("modules/settings/zen_settings_apply", {
+        ZenSpec.replace("modules/settings/apply", {
             prompt_restart = function() calls[#calls + 1] = "restart" end,
         })
         local config = {}

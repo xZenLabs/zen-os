@@ -8,15 +8,15 @@ describe("Zen mode settings apply", function()
         "ui/event",
         "ui/uimanager",
         "ui/widget/confirmbox",
-        "common/restart",
-        "common/shared_state",
-        "common/tbr_index",
+        "common/core/restart",
+        "common/core/shared_state",
+        "common/books/tbr_index",
         "ui/widget/touchmenu",
         "apps/filemanager/filemanager",
         "apps/reader/readerui",
-        "modules/reader/patches/reader_top_status_bar",
-        "modules/menu/patches/zen_mode",
-        "modules/settings/zen_settings_apply",
+        "modules/reader/status_bar",
+        "modules/interface/zen_mode",
+        "modules/settings/apply",
     }
 
     before_each(function()
@@ -43,11 +43,11 @@ describe("Zen mode settings apply", function()
         ZenSpec.replace("ui/widget/confirmbox", {
             new = function(_self, values) return values end,
         })
-        ZenSpec.replace("common/restart", {})
+        ZenSpec.replace("common/core/restart", {})
         ZenSpec.replace("ui/widget/touchmenu", {})
         ZenSpec.replace("apps/filemanager/filemanager", {})
         ZenSpec.replace("apps/reader/readerui", { instance = nil })
-        ZenSpec.unload("modules/settings/zen_settings_apply")
+        ZenSpec.unload("modules/settings/apply")
     end)
 
     after_each(function()
@@ -61,7 +61,7 @@ describe("Zen mode settings apply", function()
         local refreshes = 0
         local restart_prompts = 0
         local plugin = { config = { features = { zen_mode = true } } }
-        ZenSpec.replace("common/shared_state", {
+        ZenSpec.replace("common/core/shared_state", {
             register = function() end,
             get = function(_plugin, key)
                 if key == "refreshZenModeMenus" then
@@ -69,14 +69,14 @@ describe("Zen mode settings apply", function()
                 end
             end,
         })
-        ZenSpec.replace("modules/menu/patches/zen_mode", function()
+        ZenSpec.replace("modules/interface/zen_mode", function()
             applies = applies + 1
         end)
         package.loaded["ui/uimanager"].show = function()
             restart_prompts = restart_prompts + 1
         end
 
-        require("modules/settings/zen_settings_apply").apply_feature_toggle(plugin, "zen_mode", true)
+        require("modules/settings/apply").apply_feature_toggle(plugin, "zen_mode", true)
 
         assert.are.equal(1, applies)
         assert.are.equal(1, refreshes)
@@ -97,11 +97,11 @@ describe("Zen mode settings apply", function()
             handleEvent = function(_self, event) handled_event = event end,
         }
         package.loaded["apps/reader/readerui"].instance = reader
-        ZenSpec.replace("modules/reader/patches/reader_top_status_bar", function()
+        ZenSpec.replace("modules/reader/status_bar", function()
             applied = applied + 1
         end)
 
-        require("modules/settings/zen_settings_apply").apply_feature_toggle(
+        require("modules/settings/apply").apply_feature_toggle(
             { config = { features = { reader_top_status_bar = true } } },
             "reader_top_status_bar",
             true
@@ -128,7 +128,7 @@ describe("Zen mode settings apply", function()
         _G.__ZEN_UI_REINJECT_NAVBARS = function()
             reinjections = reinjections + 1
         end
-        ZenSpec.replace("common/shared_state", {
+        ZenSpec.replace("common/core/shared_state", {
             get = function(_plugin, key)
                 if key == "home" then
                     return {
@@ -140,7 +140,7 @@ describe("Zen mode settings apply", function()
             end,
         })
 
-        local settings_apply = require("modules/settings/zen_settings_apply")
+        local settings_apply = require("modules/settings/apply")
         settings_apply.set_plugin({})
         settings_apply.refresh_navbar_on_menu_close()
 
@@ -168,7 +168,7 @@ describe("Zen mode settings apply", function()
         end
         _G.__ZEN_UI_SETTINGS_PAGE = {}
 
-        local settings_apply = require("modules/settings/zen_settings_apply")
+        local settings_apply = require("modules/settings/apply")
         settings_apply.refresh_tbr_on_menu_close()
 
         assert.are.equal(0, repaints)
@@ -195,7 +195,7 @@ describe("Zen mode settings apply", function()
             scheduled[#scheduled + 1] = { delay = delay, callback = callback }
         end
 
-        local settings_apply = require("modules/settings/zen_settings_apply")
+        local settings_apply = require("modules/settings/apply")
         settings_apply.defer_until_settings_close("home_rebuild", function()
             callbacks = callbacks + 1
         end)

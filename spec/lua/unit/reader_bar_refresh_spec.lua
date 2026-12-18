@@ -46,8 +46,8 @@ describe("reader bar refresh", function()
             getWidth = function() return W end,
             getHeight = function() return H end,
         } })
-        ZenSpec.unload("modules/reader/patches/reader_bar_refresh")
-        ZenSpec.applyFeature("modules/reader/patches/reader_bar_refresh")
+        ZenSpec.unload("modules/reader/bar_refresh")
+        ZenSpec.applyFeature("modules/reader/bar_refresh")
         view = setmetatable({
             top_bar = true,
             footer_visible = true,
@@ -57,7 +57,7 @@ describe("reader bar refresh", function()
 
     after_each(function()
         for _i, name in ipairs(replaced) do package.loaded[name] = saved[name] end
-        ZenSpec.unload("modules/reader/patches/reader_bar_refresh")
+        ZenSpec.unload("modules/reader/bar_refresh")
     end)
 
     it("refreshes the bars without the page-turn waveform", function()

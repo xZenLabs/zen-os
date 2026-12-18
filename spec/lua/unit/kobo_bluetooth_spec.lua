@@ -7,9 +7,9 @@ describe("Kobo Bluetooth control", function()
     before_each(function()
         saved_modules = {}
         for _i, name in ipairs({
-            "device", "common/zen_logger", "ui/uimanager", "ui/event",
+            "device", "common/core/zen_logger", "ui/uimanager", "ui/event",
             "ui/network/manager", "pluginloader", "apps/reader/readerui",
-            "apps/filemanager/filemanager", "modules/menu/bluetooth/kobo_bluetooth",
+            "apps/filemanager/filemanager", "modules/interface/bluetooth/kobo_bluetooth",
         }) do
             saved_modules[name] = package.loaded[name] or false
         end
@@ -27,7 +27,7 @@ describe("Kobo Bluetooth control", function()
             isMTK = function() return true end,
         }
         ZenSpec.replace("device", device)
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function() return { info = function() end, warn = function() end } end,
             now = os.clock,
         })
@@ -81,8 +81,8 @@ describe("Kobo Bluetooth control", function()
             if command:find("Powered variant:boolean:false", 1, true) then powered = false end
             return 0
         end)
-        ZenSpec.unload("modules/menu/bluetooth/kobo_bluetooth")
-        bluetooth = require("modules/menu/bluetooth/kobo_bluetooth")
+        ZenSpec.unload("modules/interface/bluetooth/kobo_bluetooth")
+        bluetooth = require("modules/interface/bluetooth/kobo_bluetooth")
     end)
 
     after_each(function()
@@ -328,8 +328,8 @@ describe("Kobo Bluetooth control", function()
 
         -- A sleep that cuts the wait short still owes the radio to the next wake-up.
         powered, wifi_on = false, false
-        ZenSpec.unload("modules/menu/bluetooth/kobo_bluetooth")
-        bluetooth = require("modules/menu/bluetooth/kobo_bluetooth")
+        ZenSpec.unload("modules/interface/bluetooth/kobo_bluetooth")
+        bluetooth = require("modules/interface/bluetooth/kobo_bluetooth")
         assert.is_true(bluetooth.setEnabled(true))
         assert.is_true(bluetooth.onSuspend())
         assert.is_false(bluetooth.getState())
@@ -350,12 +350,12 @@ describe("Kobo Bluetooth control", function()
             for index, part in ipairs(parts) do parts[index] = tostring(part) end
             lines[#lines + 1] = table.concat(parts, " ")
         end
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function() return { info = capture, warn = capture } end, now = os.clock,
         })
         local function reload() -- a fresh module: the state is cached for two seconds
-            ZenSpec.unload("modules/menu/bluetooth/kobo_bluetooth")
-            bluetooth = require("modules/menu/bluetooth/kobo_bluetooth")
+            ZenSpec.unload("modules/interface/bluetooth/kobo_bluetooth")
+            bluetooth = require("modules/interface/bluetooth/kobo_bluetooth")
         end
         local function logged(text) return table.concat(lines, "\n"):find(text, 1, true) ~= nil end
 

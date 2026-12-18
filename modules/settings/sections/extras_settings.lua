@@ -4,12 +4,12 @@
 
 local _ = require("gettext")
 local T = require("ffi/util").template
-local IconPacks = require("common/icon_packs")
-local Rakuyomi = require("modules/filebrowser/patches/rakuyomi")
+local IconPacks = require("common/ui/icons/icon_packs")
+local Rakuyomi = require("modules/library/integrations/rakuyomi")
 local global_settings = require("modules/settings/sections/global_settings")
 local stats_settings = require("modules/settings/sections/stats_settings")
 local zenpm_installer = require("modules/settings/zenpm_installer")
-local icons = require("common/inline_icon_map")
+local icons = require("common/ui/icons/inline_icon_map")
 local IconItem = require("common/ui/icon_menu_item")
 
 local M = {}
@@ -34,7 +34,7 @@ function M.build(ctx)
         icon_glyph = icons.settings_stats,
         text = _("Reading Wrapped"),
         callback = function()
-            local ok, Wrapped = pcall(require, "common/reading_wrapped")
+            local ok, Wrapped = pcall(require, "common/books/reading_wrapped")
             if ok then Wrapped.show() end
         end,
     })

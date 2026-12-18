@@ -19,7 +19,7 @@ expose("statistics reading day cutoff", function()
 
     before_each(function()
         originals = {}
-        for _i, name in ipairs({ "common/db_stats", "common/db_connection", "common/zen_logger",
+        for _i, name in ipairs({ "common/data/db_stats", "common/data/db_connection", "common/core/zen_logger",
                 "pluginloader", "config/preset_store", "luasettings", "datastorage" }) do
             originals[name] = { value = package.loaded[name] }
         end
@@ -47,7 +47,7 @@ expose("statistics reading day cutoff", function()
         insert(1, 2, timestamp(12, 31, 4, 30), 30)
         insert(1, 2, timestamp(12, 31, 23), 40)
         insert(2, 3, timestamp(1, 1, 4, 29), 50)
-        ZenSpec.replace("common/db_connection", {
+        ZenSpec.replace("common/data/db_connection", {
             getStatsDbPath = function() return ":memory:" end,
             open = function()
                 return {
@@ -67,15 +67,15 @@ expose("statistics reading day cutoff", function()
                 }
             end,
         })
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function() return { warn = function() end, info = function() end } end,
         })
         ZenSpec.replace("pluginloader", { getPluginInstance = function() return stats_plugin end })
         week_settings = {}
         ZenSpec.replace("config/preset_store", { getSettings = function() return week_settings end })
         sqls, store = {}, require("stats_db").dayStore()
-        ZenSpec.unload("common/db_stats")
-        StatsDB = require("common/db_stats")
+        ZenSpec.unload("common/data/db_stats")
+        StatsDB = require("common/data/db_stats")
     end)
 
     after_each(function()

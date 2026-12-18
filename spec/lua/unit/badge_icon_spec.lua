@@ -23,7 +23,7 @@ describe("badge icons", function()
         loaded = {}
         for name, module in pairs(package.loaded) do loaded[name] = module end
         ZenSpec.replace("device", { screen = { scaleBySize = function(_self, size) return size end } })
-        ZenSpec.replace("common/zen_logger", {
+        ZenSpec.replace("common/core/zen_logger", {
             now = function() return 0 end,
             new = function()
                 return {
@@ -32,8 +32,8 @@ describe("badge icons", function()
                 }
             end,
         })
-        ZenSpec.unload("common/badge_icon")
-        BadgeIcon = require("common/badge_icon")
+        ZenSpec.unload("common/ui/icons/badge_icon")
+        BadgeIcon = require("common/ui/icons/badge_icon")
         icon_base = os.tmpname() -- os.tmpname() creates this file
         icon_path = icon_base .. ".svg"
         local f = assert(io.open(icon_path, "w"))
@@ -58,14 +58,14 @@ describe("badge icons", function()
     end
 
     it("finds icons by name in the icon pack", function()
-        ZenSpec.replace("common/icon_packs", {
+        ZenSpec.replace("common/ui/icons/icon_packs", {
             custom = function(n) if n == "favorite_badge" then return "/pack/favorite_badge.svg" end end,
         })
         assert.are.equal("/pack/favorite_badge.svg", BadgeIcon.packIcon("favorite_badge"))
         assert.is_nil(BadgeIcon.packIcon("other"))
-        ZenSpec.replace("common/icon_packs", { custom = function() error("broken") end })
+        ZenSpec.replace("common/ui/icons/icon_packs", { custom = function() error("broken") end })
         assert.is_nil(BadgeIcon.packIcon("favorite_badge"))
-        package.loaded["common/icon_packs"] = nil
+        package.loaded["common/ui/icons/icon_packs"] = nil
         assert.is_nil(BadgeIcon.packIcon("favorite_badge"))
     end)
 
@@ -135,7 +135,7 @@ describe("badge icons", function()
     end)
 
     it("paints the icon pack's icon by name, or says there's none", function()
-        ZenSpec.replace("common/icon_packs", {
+        ZenSpec.replace("common/ui/icons/icon_packs", {
             custom = function(n) if n == "complete_badge" then return icon_path end end,
         })
         local bb = white_bb(100, 100)
@@ -160,13 +160,13 @@ describe("badge icons", function()
 
     it("draws an icon again after an icon pack scan replaced packs", function()
         local listener
-        ZenSpec.replace("common/icon_packs", {
+        ZenSpec.replace("common/ui/icons/icon_packs", {
             onPacksActivated = function(key, fn)
                 if key == "badge_icon" then listener = fn end
             end,
         })
-        ZenSpec.unload("common/badge_icon")
-        BadgeIcon = require("common/badge_icon")
+        ZenSpec.unload("common/ui/icons/badge_icon")
+        BadgeIcon = require("common/ui/icons/badge_icon")
         assert.is_function(listener)
 
         local bb = white_bb(100, 100)

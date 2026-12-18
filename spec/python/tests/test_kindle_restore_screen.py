@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 
-SCRIPT = Path(__file__).resolve().parents[3] / "modules/global/kindle_restore_screen.sh"
+SCRIPT = Path(__file__).resolve().parents[3] / "modules/system/kindle/exit_message/kindle_restore_screen.sh"
 
 
 class KindleRestoreScreenTest(unittest.TestCase):

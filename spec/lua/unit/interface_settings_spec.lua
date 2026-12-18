@@ -8,17 +8,17 @@ describe("Interface settings", function()
         "gettext",
         "ui/uimanager",
         "datastorage",
-        "common/paths",
-        "common/library_font_path",
-        "common/shared_state",
-        "common/inline_icon_map",
+        "common/core/paths",
+        "common/ui/fonts/library_font_path",
+        "common/core/shared_state",
+        "common/ui/icons/inline_icon_map",
         "common/ui/icon_menu_item",
         "modules/settings/sections/library_settings/status_bar_settings",
         "modules/settings/sections/menu_settings",
         "modules/settings/sections/app_launcher_settings",
         "modules/settings/sections/library_settings/navbar_settings",
-        "modules/settings/zen_settings_apply",
-        "modules/settings/zen_settings_utils",
+        "modules/settings/apply",
+        "modules/settings/utils",
         "apps/filemanager/filemanager",
         "fontlist",
         "ui/font",
@@ -29,8 +29,8 @@ describe("Interface settings", function()
         "ui/widget/pathchooser",
         "ui/widget/spinwidget",
         "common/ui/background",
-        "common/book_status",
-        "common/tbr_index",
+        "common/books/book_status",
+        "common/books/tbr_index",
     }
 
     before_each(function()
@@ -45,17 +45,17 @@ describe("Interface settings", function()
         ZenSpec.replace("datastorage", {
             getFullDataDir = function() return "/koreader" end,
         })
-        ZenSpec.replace("common/paths", {})
-        ZenSpec.replace("common/shared_state", {})
-        ZenSpec.replace("common/inline_icon_map", {})
+        ZenSpec.replace("common/core/paths", {})
+        ZenSpec.replace("common/core/shared_state", {})
+        ZenSpec.replace("common/ui/icons/inline_icon_map", {})
         ZenSpec.replace("common/ui/icon_menu_item", {
             decorate = function(item) return item end,
         })
         ZenSpec.replace("modules/settings/sections/library_settings/status_bar_settings", {
             build = function() return {} end,
         })
-        ZenSpec.replace("modules/settings/zen_settings_apply", {})
-        ZenSpec.replace("modules/settings/zen_settings_utils", {
+        ZenSpec.replace("modules/settings/apply", {})
+        ZenSpec.replace("modules/settings/utils", {
             reorder_nested_items_by_text = function() end,
             buildColorSubMenu = function() return {} end,
             newImagePathChooser = function(options)
@@ -66,7 +66,7 @@ describe("Interface settings", function()
         for _i, section in ipairs({ "menu_settings", "app_launcher_settings", "library_settings/navbar_settings" }) do
             ZenSpec.replace("modules/settings/sections/" .. section, { build = function() return { sub_item_table = {} } end })
         end
-        ZenSpec.unload("common/library_font_path")
+        ZenSpec.unload("common/ui/fonts/library_font_path")
         ZenSpec.unload("modules/settings/sections/interface_settings")
     end)
 
@@ -156,8 +156,8 @@ describe("Interface settings", function()
     end)
 
     it("keeps Outlined immediately after Filled on the Interface page", function()
-        ZenSpec.unload("modules/settings/zen_settings_utils")
-        require("modules/settings/zen_settings_utils")
+        ZenSpec.unload("modules/settings/utils")
+        require("modules/settings/utils")
         local active_tab = { text = "Active tab", sub_item_table = {
             { text = "Outlined" }, { text = "Filled" }, { text = "Underline" },
         } }
@@ -177,7 +177,7 @@ describe("Interface settings", function()
         local picker, deferred, saves, updates
         saves, updates = 0, 0
         package.loaded["ui/uimanager"].show = function(_self, widget) picker = widget end
-        package.loaded["modules/settings/zen_settings_apply"].defer_until_settings_close =
+        package.loaded["modules/settings/apply"].defer_until_settings_close =
             function(key, callback) deferred = { key = key, callback = callback } end
         ZenSpec.replace("common/ui/color_wheel_widget", { new = function(_self, options) return options end })
         local config = { features = {}, accent_color = "#204080" }
@@ -242,7 +242,7 @@ describe("Interface settings", function()
     it("toggles the accent on its root row while preserving color settings", function()
         package.loaded["device"].screen.isColorScreen = function() return true end
         local saves, updates, deferred = 0, 0
-        package.loaded["modules/settings/zen_settings_apply"].defer_until_settings_close =
+        package.loaded["modules/settings/apply"].defer_until_settings_close =
             function(key) deferred = key end
         local config = { features = {}, accent_color = "#336699", accent_opacity = 37 }
         local section = require("modules/settings/sections/interface_settings").build({
@@ -272,7 +272,7 @@ describe("Interface settings", function()
         local picker, deferred
         local saves, updates = 0, 0
         package.loaded["ui/uimanager"].show = function(_self, widget) picker = widget end
-        package.loaded["modules/settings/zen_settings_apply"].defer_until_settings_close =
+        package.loaded["modules/settings/apply"].defer_until_settings_close =
             function(key) deferred = key end
         ZenSpec.replace("common/ui/color_wheel_widget", { new = function(_self, options) return options end })
         local config = { features = {}, accent_color = "#204080", accent_opacity = 80,
@@ -321,8 +321,8 @@ describe("Interface settings", function()
             confirmation = widget
         end
         package.loaded["ui/uimanager"].scheduleIn = function() end
-        package.loaded["modules/settings/zen_settings_apply"].reinit_filemanager = function() end
-        package.loaded["modules/settings/zen_settings_apply"].prompt_restart = function() end
+        package.loaded["modules/settings/apply"].reinit_filemanager = function() end
+        package.loaded["modules/settings/apply"].prompt_restart = function() end
         ZenSpec.replace("ui/widget/confirmbox", {
             new = function(_self, options) return options end,
         })
@@ -360,15 +360,15 @@ describe("Interface settings", function()
     it("lists Library fonts inside settings and stores portable paths", function()
         local name_path
         local saves = 0
-        local plugin_root = assert(require("common/plugin_root"))
+        local plugin_root = assert(require("common/core/plugin_root"))
         local font_path = "fonts/hyperreadable/Hyperreadable-Regular.ttf"
         local resolved_font_path = plugin_root .. "/" .. font_path
         local selected = plugin_root .. "/fonts/hyperreadable/Hyperreadable-Bold.ttf"
         local stock_font_path = "./fonts/noto/NotoSans-Regular.ttf"
         local external_path = "/mnt/fonts/External-Regular.ttf"
         package.loaded["ui/uimanager"].scheduleIn = function() end
-        package.loaded["modules/settings/zen_settings_apply"].reinit_filemanager = function() end
-        package.loaded["modules/settings/zen_settings_apply"].prompt_restart = function() end
+        package.loaded["modules/settings/apply"].reinit_filemanager = function() end
+        package.loaded["modules/settings/apply"].prompt_restart = function() end
         ZenSpec.replace("ui/widget/fontchooser", {
             getFontNameText = function(path)
                 name_path = path
@@ -470,7 +470,7 @@ describe("Interface settings", function()
         })
 
         local font_path = "fonts/Custom-Regular.ttf"
-        local resolved_font_path = assert(require("common/plugin_root")) .. "/" .. font_path
+        local resolved_font_path = assert(require("common/core/plugin_root")) .. "/" .. font_path
         local config = {
             browser_hide_up_folder = {},
             features = {},
@@ -518,11 +518,11 @@ describe("Interface settings", function()
             invalidateNavbar = function() navbar_invalidations = navbar_invalidations + 1 end,
             rebuildActive = function() home_rebuilds = home_rebuilds + 1 end,
         }
-        package.loaded["common/shared_state"].get = function() return home end
+        package.loaded["common/core/shared_state"].get = function() return home end
         _G.__ZEN_UI_REINJECT_NAVBARS = function()
             navbar_reinjections = navbar_reinjections + 1
         end
-        package.loaded["modules/settings/zen_settings_utils"].show_value_picker =
+        package.loaded["modules/settings/utils"].show_value_picker =
             function(title, value, callback, min, max)
                 picker = {
                     title = title,
@@ -532,10 +532,10 @@ describe("Interface settings", function()
                     max = max,
                 }
             end
-        package.loaded["modules/settings/zen_settings_apply"].reinit_filemanager_on_menu_close =
+        package.loaded["modules/settings/apply"].reinit_filemanager_on_menu_close =
             function() reinitializations = reinitializations + 1 end
         local deferred = {}
-        package.loaded["modules/settings/zen_settings_apply"].defer_until_settings_close =
+        package.loaded["modules/settings/apply"].defer_until_settings_close =
             function(key, callback)
                 if not deferred[key] then scheduled = scheduled + 1 end
                 deferred[key] = callback
@@ -633,10 +633,10 @@ describe("Interface settings", function()
         package.loaded["ui/uimanager"].scheduleIn = function()
             scheduled = scheduled + 1
         end
-        package.loaded["modules/settings/zen_settings_apply"].reinit_filemanager_on_menu_close =
+        package.loaded["modules/settings/apply"].reinit_filemanager_on_menu_close =
             function() reinitializations = reinitializations + 1 end
         local deferred = {}
-        package.loaded["modules/settings/zen_settings_apply"].defer_until_settings_close =
+        package.loaded["modules/settings/apply"].defer_until_settings_close =
             function(key, callback)
                 if not deferred[key] then scheduled = scheduled + 1 end
                 deferred[key] = callback

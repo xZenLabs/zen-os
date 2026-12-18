@@ -1,6 +1,6 @@
 require("ffi/loadlib")
-local AuthorSort = require("common/author_sort")
-local sort_key = require("common/sort_key")
+local AuthorSort = require("common/books/author_sort")
+local sort_key = require("common/books/sort_key")
 
 describe("author sort", function()
     it("keeps compound surnames and honors explicit surname-first names", function()

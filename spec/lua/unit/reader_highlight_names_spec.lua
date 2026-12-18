@@ -1,16 +1,16 @@
 describe("reader highlight names", function()
     local function apply(plugin)
-        return ZenSpec.applyFeature("modules/reader/patches/highlight_names", plugin)
+        return ZenSpec.applyFeature("modules/reader/highlights/names", plugin)
     end
 
     before_each(function()
         _G.__ZEN_UI_PLUGIN = nil
-        ZenSpec.unload("modules/reader/patches/highlight_names")
+        ZenSpec.unload("modules/reader/highlights/names")
     end)
 
     after_each(function()
         _G.__ZEN_UI_PLUGIN = nil
-        ZenSpec.unload("modules/reader/patches/highlight_names")
+        ZenSpec.unload("modules/reader/highlights/names")
     end)
 
     it("applies configured names without replacing native color customizations", function()
@@ -53,7 +53,7 @@ describe("reader highlight names", function()
 
     it("exposes added slots, hides deleted ones, and keeps both resolvable", function()
         local Blitbuffer = require("ffi/blitbuffer")
-        local Colors = require("modules/reader/highlight_colors")
+        local Colors = require("modules/reader/highlights/names/colors")
         local ReaderHighlight = {
             highlight_colors = { { "Red", "red" }, { "Blue", "blue" } },
             getHighlightColorString = function(_self, color_name) return color_name end,
@@ -105,7 +105,7 @@ describe("reader highlight names", function()
             config = { highlight_lookup = { color_names = { yellow = "Funny" } } },
         }
 
-        ZenSpec.applyFeature("modules/reader/patches/highlight_names")
+        ZenSpec.applyFeature("modules/reader/highlights/names")
 
         assert.are.equal("Funny", ReaderHighlight.highlight_colors[1][1])
     end)
@@ -187,7 +187,7 @@ describe("reader highlight names", function()
         }
         ZenSpec.replace("apps/reader/modules/readerhighlight", ReaderHighlight)
 
-        ZenSpec.applyFeature("modules/reader/patches/highlight_names", {
+        ZenSpec.applyFeature("modules/reader/highlights/names", {
             config = { highlight_lookup = { color_codes = { red = "#ff63a8" } } },
         })
 
@@ -205,7 +205,7 @@ describe("reader highlight names", function()
         }
         ZenSpec.replace("apps/reader/modules/readerhighlight", ReaderHighlight)
 
-        ZenSpec.applyFeature("modules/reader/patches/highlight_names")
+        ZenSpec.applyFeature("modules/reader/highlights/names")
 
         assert.are.equal(color, ReaderHighlight:getHighlightColorList()[1])
     end)

@@ -14,8 +14,8 @@ describe("Google Books metadata client", function()
     local original_sleep
 
     before_each(function()
-        ZenSpec.unload("modules/filebrowser/metadata/google_books")
-        GoogleBooks = require("modules/filebrowser/metadata/google_books")
+        ZenSpec.unload("modules/library/metadata/google_books")
+        GoogleBooks = require("modules/library/metadata/google_books")
     end)
 
     after_each(function()

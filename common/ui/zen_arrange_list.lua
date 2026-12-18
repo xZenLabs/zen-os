@@ -28,13 +28,13 @@ local IconItem = require("common/ui/icon_menu_item")
 local ButtonFeedback = require("common/ui/button_feedback")
 local SettingsTitleBar = require("common/ui/zen_settings_titlebar")
 local TruncatedTextMessage = require("common/ui/truncated_text_message")
-local TopMenu = require("modules/global/patches/menu_top_swipe")
+local TopMenu = require("modules/system/menu_top_swipe")
 local ZenToggle = require("common/ui/zen_toggle")
 local pager = require("common/ui/zen_pager")
-local utils = require("common/utils")
-local ArrangeState = require("common/arrange_state")
-local DispatcherMenu = require("common/dispatcher_menu")
-local icons = require("common/inline_icon_map")
+local utils = require("common/core/utils")
+local ArrangeState = require("common/ui/arrange_state")
+local DispatcherMenu = require("common/core/dispatcher_menu")
+local icons = require("common/ui/icons/inline_icon_map")
 
 local M = {}
 local show_submenu
@@ -58,7 +58,7 @@ local function discard_background_refreshes(count)
 end
 
 local function get_plus_icon_path()
-    local ok_root, root = pcall(require, "common/plugin_root")
+    local ok_root, root = pcall(require, "common/core/plugin_root")
     if ok_root and root then
         return utils.resolveIcon(root .. "/icons/", "plus")
     end
@@ -777,7 +777,7 @@ end
 local function remember_settings_resume(sort_widget)
     local resume = sort_widget and sort_widget._zen_settings_resume
     if not (resume and resume.opener) then return end
-    local ok, settings_page = pcall(require, "modules/settings/zen_settings_page")
+    local ok, settings_page = pcall(require, "modules/settings/page")
     if ok and settings_page.noteArrangeRoute then
         settings_page.noteArrangeRoute(resume)
     end
@@ -1585,7 +1585,7 @@ show_submenu = function(title, items, refresh, opts)
         end,
         close_callback = function()
             close_submenu_and_arrange()
-            require("modules/settings/zen_settings_page").closeActive()
+            require("modules/settings/page").closeActive()
             return true
         end,
     })
@@ -1760,7 +1760,7 @@ function M.show(opts)
     local settings_resume = type(opts.settings_resume) == "table"
         and opts.settings_resume or nil
     if not settings_resume and not menu_mode and rawget(_G, "__ZEN_UI_SETTINGS_PAGE") then
-        local ok_settings_page, settings_page = pcall(require, "modules/settings/zen_settings_page")
+        local ok_settings_page, settings_page = pcall(require, "modules/settings/page")
         if ok_settings_page and settings_page.claimArrangeRoute then
             settings_resume = settings_page.claimArrangeRoute()
         end
@@ -1919,7 +1919,7 @@ function M.show(opts)
             if not menu_mode then remember_settings_resume(sort_widget) end
             sort_widget._zen_arrange_close_all()
             if not menu_mode then
-                require("modules/settings/zen_settings_page").closeActive()
+                require("modules/settings/page").closeActive()
             end
             return true
         end,

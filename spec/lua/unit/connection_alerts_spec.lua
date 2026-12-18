@@ -1,6 +1,6 @@
 describe("connection alerts", function()
     local originals, plugin_global, shown, UIManager, Alerts, developer
-    local names = { "gettext", "ui/uimanager", "modules/global/patches/connection_alerts" }
+    local names = { "gettext", "ui/uimanager", "modules/system/wifi/connection_alerts" }
 
     before_each(function()
         originals = {}
@@ -10,10 +10,10 @@ describe("connection alerts", function()
         UIManager = { show = function(_self, widget, mode) shown[#shown + 1] = { widget.text, mode } end }
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.replace("ui/uimanager", UIManager)
-        ZenSpec.unload("modules/global/patches/connection_alerts")
-        Alerts = require("modules/global/patches/connection_alerts")
+        ZenSpec.unload("modules/system/wifi/connection_alerts")
+        Alerts = require("modules/system/wifi/connection_alerts")
         _G.__ZEN_UI_PLUGIN = { config = { developer = developer } }
-        ZenSpec.applyFeature("modules/global/patches/connection_alerts")
+        ZenSpec.applyFeature("modules/system/wifi/connection_alerts")
         _G.__ZEN_UI_PLUGIN = nil
     end)
 
@@ -51,7 +51,7 @@ describe("connection alerts", function()
 
     it("wraps UIManager once across repeated applies", function()
         local wrapped = UIManager.show
-        ZenSpec.applyFeature("modules/global/patches/connection_alerts")
+        ZenSpec.applyFeature("modules/system/wifi/connection_alerts")
         assert.are.equal(wrapped, UIManager.show)
     end)
 end)

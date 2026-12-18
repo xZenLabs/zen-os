@@ -1,7 +1,7 @@
 describe("Quickstart embedded color picker", function()
     local Screen, saved_modules, closed, applied, freed
     local module_names = {
-        "common/quickstart/quickstart_screen", "common/ui/zen_button", "common/ui/zen_title_style",
+        "modules/onboarding/screen", "common/ui/zen_button", "common/ui/zen_title_style",
         "device", "device/input", "gettext", "ui/font", "ui/geometry", "ui/uimanager",
         "ui/widget/container/inputcontainer", "ui/widget/iconwidget", "ui/widget/imagewidget",
         "ui/widget/textboxwidget", "ui/widget/textwidget",
@@ -63,8 +63,8 @@ describe("Quickstart embedded color picker", function()
             DIVIDER_COLOR = require("ffi/blitbuffer").COLOR_BLACK,
             getTitleFace = function() return {} end,
         })
-        ZenSpec.unload("common/quickstart/quickstart_screen")
-        Screen = require("common/quickstart/quickstart_screen")
+        ZenSpec.unload("modules/onboarding/screen")
+        Screen = require("modules/onboarding/screen")
     end)
 
     after_each(function()

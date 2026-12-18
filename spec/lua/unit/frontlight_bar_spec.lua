@@ -1,5 +1,5 @@
 describe("frontlight bar", function()
-    local real_utils = require("common/utils")
+    local real_utils = require("common/core/utils")
     local Event = require("ui/event")
     local Geom = require("ui/geometry")
     local names = {
@@ -7,7 +7,7 @@ describe("frontlight bar", function()
         "ui/widget/container/centercontainer", "ui/widget/container/framecontainer",
         "ui/widget/container/widgetcontainer", "ui/widget/horizontalgroup", "ui/widget/horizontalspan",
         "ui/widget/iconwidget", "ui/widget/textwidget", "common/ui/accent", "common/ui/zen_slider",
-        "common/utils", "modules/global/patches/frontlight_bar",
+        "common/core/utils", "modules/system/frontlight_bar",
     }
     local originals, powerd, DeviceListener, shown, closed, timers, ticks, stock, has_warmth, broken_icon
 
@@ -115,13 +115,13 @@ describe("frontlight bar", function()
             color = function() return 1 end,
             isEnabled = function() return false end,
         })
-        ZenSpec.replace("common/utils", {
+        ZenSpec.replace("common/core/utils", {
             resolveIcon = function(_dir, name) return name end,
             setFrontlightIntensity = real_utils.setFrontlightIntensity,
             withoutFrontlightBroadcast = real_utils.withoutFrontlightBroadcast,
         })
         DeviceListener = require("device/devicelistener")
-        ZenSpec.applyFeature("modules/global/patches/frontlight_bar")
+        ZenSpec.applyFeature("modules/system/frontlight_bar")
     end)
 
     after_each(function()

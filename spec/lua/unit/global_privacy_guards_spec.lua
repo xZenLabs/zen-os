@@ -5,7 +5,7 @@ describe("incognito mode guards", function()
     before_each(function()
         original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
         original_reader_ui = package.loaded["apps/reader/readerui"]
-        ZenSpec.unload("modules/global/patches/incognito_mode")
+        ZenSpec.unload("modules/system/incognito_mode")
         -- Preloaded so apply patches it now, leaving no on_require hook behind.
         ZenSpec.replace("apps/reader/readerui", { showFileManager = function() end })
     end)
@@ -32,7 +32,7 @@ describe("incognito mode guards", function()
             nextTick = function(_self, callback) env.ticks[#env.ticks + 1] = callback end,
             unschedule = function() env.unscheduled = env.unscheduled + 1 end,
         })
-        ZenSpec.replace("common/dispatch_action", {
+        ZenSpec.replace("common/core/dispatch", {
             setIncognitoMode = function(_plugin, enabled, opts)
                 env.expired = { enabled = enabled, timed_out = opts and opts.timed_out }
             end,
@@ -80,8 +80,8 @@ describe("incognito mode guards", function()
         local plugin = { config = { features = { incognito_mode = false } } }
         _G.__ZEN_UI_PLUGIN = plugin
 
-        local Incognito = require("modules/global/patches/incognito_mode")
-        ZenSpec.applyFeature("modules/global/patches/incognito_mode")
+        local Incognito = require("modules/system/incognito_mode")
+        ZenSpec.applyFeature("modules/system/incognito_mode")
         assert.are.equal("history", ReadHistory:addItem("book"))
         assert.are.equal("flush", DocSettings:flush())
         assert.are.equal("init", stats_instance:initData())
@@ -129,8 +129,8 @@ describe("incognito mode guards", function()
         }
         local env = stub_timeout(plugin)
 
-        local Incognito = require("modules/global/patches/incognito_mode")
-        ZenSpec.applyFeature("modules/global/patches/incognito_mode")
+        local Incognito = require("modules/system/incognito_mode")
+        ZenSpec.applyFeature("modules/system/incognito_mode")
         plugin.config.features.incognito_mode = true
         Incognito.afterEnable(plugin)
         assert.are.equal(300, env.delay)
@@ -164,8 +164,8 @@ describe("incognito mode guards", function()
         }
         local env = stub_timeout(plugin)
 
-        local Incognito = require("modules/global/patches/incognito_mode")
-        ZenSpec.applyFeature("modules/global/patches/incognito_mode")
+        local Incognito = require("modules/system/incognito_mode")
+        ZenSpec.applyFeature("modules/system/incognito_mode")
         assert.are.equal(1, env.schedules)
 
         plugin.config.incognito.timeout_at = os.time() - 1
@@ -195,7 +195,7 @@ describe("incognito mode guards", function()
         }
         local env = stub_timeout(plugin)
 
-        ZenSpec.applyFeature("modules/global/patches/incognito_mode")
+        ZenSpec.applyFeature("modules/system/incognito_mode")
         assert.is_nil(env.expired)
         assert.are.equal(0, env.schedules)
     end)
@@ -206,7 +206,7 @@ describe("lockdown mode guards", function()
 
     before_each(function()
         original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-        ZenSpec.unload("modules/global/patches/lockdown_mode")
+        ZenSpec.unload("modules/system/lockdown_mode")
     end)
 
     after_each(function()
@@ -229,7 +229,7 @@ describe("lockdown mode guards", function()
         }
         _G.__ZEN_UI_PLUGIN = plugin
 
-        ZenSpec.applyFeature("modules/global/patches/lockdown_mode")
+        ZenSpec.applyFeature("modules/system/lockdown_mode")
         assert.are.equal("hold", ReaderHighlight:onHold({}, {}))
         assert.are.equal("pan", ReaderHighlight:onHoldPan({}, {}))
 
@@ -253,7 +253,7 @@ describe("lockdown mode guards", function()
         ZenSpec.replace("bookinfomanager", BookInfoManager)
         local lockdown = { magnify_ui = true }
         local plugin = { config = { lockdown = lockdown } }
-        local Lockdown = require("modules/global/patches/lockdown_mode")
+        local Lockdown = require("modules/system/lockdown_mode")
 
         Lockdown.apply_magnify_layout(plugin, true)
         assert.are.same({ 2, 2, 3 }, {

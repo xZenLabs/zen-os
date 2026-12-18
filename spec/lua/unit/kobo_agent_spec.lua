@@ -49,18 +49,18 @@ describe("Kobo pairing agent", function()
 
     before_each(function()
         sent, inbox, registered, closed = {}, {}, true, 0
-        ZenSpec.unload("modules/menu/bluetooth/kobo_agent")
+        ZenSpec.unload("modules/interface/bluetooth/kobo_agent")
     end)
 
     after_each(function()
         if load_stub then load_stub:revert() end
         load_stub = nil
-        ZenSpec.unload("modules/menu/bluetooth/kobo_agent")
+        ZenSpec.unload("modules/interface/bluetooth/kobo_agent")
     end)
 
     it("does without where libdbus is missing or the service will not register it", function()
         load_stub = stub(ffi, "load", function() error("no such library") end)
-        local Agent = require("modules/menu/bluetooth/kobo_agent")
+        local Agent = require("modules/interface/bluetooth/kobo_agent")
         assert.is_false(Agent.start())
         Agent.poll(function() error("nothing to hear") end)
         Agent.stop()
@@ -68,8 +68,8 @@ describe("Kobo pairing agent", function()
         load_stub:revert()
         load_stub = stub(ffi, "load", fake)
         registered = false
-        ZenSpec.unload("modules/menu/bluetooth/kobo_agent")
-        Agent = require("modules/menu/bluetooth/kobo_agent")
+        ZenSpec.unload("modules/interface/bluetooth/kobo_agent")
+        Agent = require("modules/interface/bluetooth/kobo_agent")
         assert.is_false(Agent.start())
         assert.are.equal(1, closed) -- its connection is not left open
     end)
@@ -79,7 +79,7 @@ describe("Kobo pairing agent", function()
             assert.are.equal("/lib/libdbus-1.so.3", path)
             return fake()
         end)
-        local Agent = require("modules/menu/bluetooth/kobo_agent")
+        local Agent = require("modules/interface/bluetooth/kobo_agent")
         assert.is_true(Agent.start())
         assert.are.same({
             "exit=0", -- or libdbus would end KOReader with the bus
