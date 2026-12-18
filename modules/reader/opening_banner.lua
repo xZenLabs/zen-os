@@ -692,7 +692,7 @@ local function apply_opening_banner()
                 -- prevents _gated_quit from firing (UIManager stack never empties),
                 -- causing KOReader to hang when the user quits from any menu.
                 UIManager:close(banner)
-                logger.warn("nextTick fired, creating doShowReader coroutine")
+                logger.info("nextTick fired, creating doShowReader coroutine")
 
                 -- Keep _banner_active=true until doShowReader completes so any
                 -- spurious second showReaderCoroutine call is blocked by the guard.
