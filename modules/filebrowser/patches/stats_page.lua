@@ -127,7 +127,7 @@ local function time_unit(unit)
     if type(_) == "table" and type(_.pgettext) == "function" then
         return _.pgettext("Time", unit)
     end
-    return _(unit)
+    return _(unit) -- lint: allow gettext-literal unit is data, looked up plainly when pgettext is missing
 end
 
 local function formatTime(secs)

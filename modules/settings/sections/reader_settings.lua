@@ -798,6 +798,7 @@ function M.build(ctx)
                 local function cur_sep_label()
                     local key = cur_sep_key()
                     for _i, s in ipairs(constants.SEPARATOR_PRESETS) do
+                        -- lint: allow gettext-literal label is data from SEPARATOR_PRESETS
                         if s.key == key then return _(s.label) end
                     end
                     return key
@@ -807,7 +808,7 @@ function M.build(ctx)
                     if sep.key ~= "custom" then  -- custom not yet wired to reader top bar
                         local key = sep.key
                         table.insert(sub, {
-                            text = _(sep.label),
+                            text = _(sep.label), -- lint: allow gettext-literal label is data from SEPARATOR_PRESETS
                             checked_func = function() return cur_sep_key() == key end,
                             callback = function(touchmenu_instance)
                                 if type(config.reader_top_status_bar) ~= "table" then config.reader_top_status_bar = {} end
@@ -1479,7 +1480,7 @@ function M.build(ctx)
                 local footer_presets = require("modules/reader/patches/reader_footer_presets")
                 for _i, preset in ipairs(footer_presets) do
                     table.insert(presets_items, {
-                        text = _(preset.name),
+                        text = _(preset.name), -- lint: allow gettext-literal name is data from reader_footer_presets
                         radio = true,
                         checked_func = function()
                             return PresetStore.getActivePreset("reader") == preset.name

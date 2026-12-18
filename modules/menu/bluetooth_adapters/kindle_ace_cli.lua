@@ -45,6 +45,7 @@ local function direct()
             local status = ace.aceBT_RegisterBeaconClient(session[0], beacon_callbacks)
             ffi.C.usleep(1000000)
             -- Status 0 cleared the alarm; with an error or no callback it is still pending.
+            -- lint: allow no-print standalone luajit CLI: stdout is its reply
             if ffi.C.alarm(0) == 0 and status == 0 then print("Beacon Client Registered Success") end
         end,
         ["ble startdefbeaconscan"] = function()
@@ -59,13 +60,13 @@ local function direct()
         local bluetooth = 1003 -- uid and gid
         if ffi.C.setgid(bluetooth) ~= 0 or ffi.C.setuid(bluetooth) ~= 0
             or ace.aceBT_openSession(1, session_callbacks, session) ~= 0 then
-            print("no Bluetooth session")
+            print("no Bluetooth session") -- lint: allow no-print standalone luajit CLI: stdout is its reply
             os.exit(1)
         end
     end
     return function(line)
         if commands[line] then return commands[line]() end
-        print("unknown command: " .. line)
+        print("unknown command: " .. line) -- lint: allow no-print standalone luajit CLI: stdout is its reply
     end
 end
 
@@ -90,7 +91,7 @@ local function host(line)
             return ffi.cast("ace_handler", entry.target)(argc, argv)
         end
     end
-    print("unknown command: " .. line)
+    print("unknown command: " .. line) -- lint: allow no-print standalone luajit CLI: stdout is its reply
 end
 
 local run = hosted and host or direct()

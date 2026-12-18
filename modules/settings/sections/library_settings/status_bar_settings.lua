@@ -339,6 +339,7 @@ function M.build(ctx)
                     local key = config.status_bar.separator_key or "dot"
                     for _i, s in ipairs(constants.SEPARATOR_PRESETS) do
                         if s.key == key then
+                            -- lint: allow gettext-literal label is data from SEPARATOR_PRESETS
                             return _("Separator") .. ": " .. _(s.label)
                         end
                     end
@@ -398,6 +399,7 @@ function M.build(ctx)
                         else
                             local pv = preview[key]
                             table.insert(sub, {
+                                -- lint: allow gettext-literal label is data from SEPARATOR_PRESETS
                                 text = _(sep.label) .. (pv and pv ~= "" and ("  '" .. pv .. "'") or ""),
                                 checked_func = function() return config.status_bar.separator_key == key end,
                                 callback = function()

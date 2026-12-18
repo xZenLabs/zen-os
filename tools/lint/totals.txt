@@ -1,4 +1,2 @@
-gettext-literal 10
 logger 6
-no-print 4
 shell-out 23

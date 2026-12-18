@@ -247,7 +247,7 @@ return {
             yearly = _("Yearly"),
         }
         local today = os.time()
-        local month = _(os.date("%B", today))
+        local month = _(os.date("%B", today)) -- lint: allow gettext-literal month name comes from os.date
         local summary_labels = {
             daily = string.format(_("%s goal (%s)"), labels.daily,
                 month .. " " .. os.date("%d", today)),
