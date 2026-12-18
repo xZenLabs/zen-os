@@ -169,7 +169,7 @@ local function loadTranslationsForLang(lang)
     if not lang or usesEnglishSource(lang) then return nil, nil end
 
     local function try(name)
-        local path = _dir .. "../locales/" .. name .. ".po"
+        local path = _dir .. "../../locales/" .. name .. ".po"
         local t, c, n = loadCatalog(path, name)
         if t and n and n > 0 then
             logger.info("loaded " .. path .. " — " .. n .. " entries")

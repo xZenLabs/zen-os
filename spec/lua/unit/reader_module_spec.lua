@@ -55,9 +55,23 @@ describe("reader module initialization", function()
         "highlight_menu",
     }
 
+    local patch_paths = {
+        reader_references = "modules/reader/references",
+        reader_footer = "modules/reader/footer/layout",
+        reader_footer_time_format = "modules/reader/footer/time_format",
+        reader_footer_cbz_hide = "modules/reader/footer/cbz_hide",
+        reader_flash_cbz = "modules/reader/flash_cbz",
+        reader_bar_refresh = "modules/reader/bar_refresh",
+        highlight_names = "modules/reader/highlights/names",
+        night_highlights = "modules/reader/highlights/night_highlights",
+        highlight_menu = "modules/reader/highlights/menu",
+        reader_top_status_bar = "modules/reader/status_bar",
+        reader_themes = "modules/reader/themes",
+    }
+
     local function prepare_patches(calls, failing_name)
         for _i, name in ipairs(patch_names) do
-            ZenSpec.replace("modules/reader/patches/" .. name, function()
+            ZenSpec.replace(patch_paths[name] or "modules/reader/" .. name, function()
                 calls[#calls + 1] = name
                 if name == failing_name then error("failed " .. name) end
                 assert.is_table(_G.__ZEN_UI_PLUGIN)

@@ -74,8 +74,8 @@ def test_summarize_tasks_averages_over_windows() -> None:
 
 def test_load_cost_per_module(tmp_path: Path) -> None:
     runtime, home = tmp_path / "runtime", tmp_path / "home"
-    (runtime / "plugins" / "zenos.koplugin" / "common").mkdir(parents=True)
-    (runtime / "plugins" / "zenos.koplugin" / "common" / "utils.lua").touch()
+    (runtime / "plugins" / "zenos.koplugin" / "common" / "core").mkdir(parents=True)
+    (runtime / "plugins" / "zenos.koplugin" / "common" / "core" / "utils.lua").touch()
     log = [["device", "require", 10, 3000, 2000, True], ["common/core/utils", "require", 20, 1500, 1500, True],
            ["modules/ui/feed_view", "require", 30, 200, 200, False],
            ["modules/ui/feed_view", "require", 40, 300, 300, False],

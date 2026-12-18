@@ -299,7 +299,7 @@ describe("frontlight slider", function()
                 status_values[#status_values + 1] = powerd.intensity
             end
             local module = mode == "warmth" and "warmth_slider" or "brightness_slider"
-            local group = require("modules/menu/patches/" .. module)(menu, opts)
+            local group = require("modules/interface/quick_settings/" .. module)(menu, opts)
             if mode == "unified_warmth" then opts.refs.toggles[2].callback() end
             local slider = opts.refs.sliders[1].slider
             slider.on_change(12)
@@ -334,7 +334,7 @@ describe("frontlight slider", function()
             local opts = slider_opts(power_device())
             opts.show_warmth = module == "warmth_slider"
             local menu = touch_menu()
-            local group = require("modules/menu/patches/" .. module)(menu, opts)
+            local group = require("modules/interface/quick_settings/" .. module)(menu, opts)
             local slider = opts.refs.sliders[1].slider
             slider.dimen = { x = 150, y = 110, w = 300, h = 40 }
             local number_box = find_widget(group, function(widget)
@@ -390,7 +390,7 @@ describe("frontlight slider", function()
         for _i, module in ipairs({ "brightness_slider", "warmth_slider" }) do
             local powerd = power_device()
             local opts = slider_opts(powerd)
-            local group = require("modules/menu/patches/" .. module)(touch_menu(), opts)
+            local group = require("modules/interface/quick_settings/" .. module)(touch_menu(), opts)
             local slider = opts.refs.sliders[1].slider
             local current = module == "brightness_slider" and powerd.intensity or powerd.warmth
             local number_box = find_widget(group, function(widget)

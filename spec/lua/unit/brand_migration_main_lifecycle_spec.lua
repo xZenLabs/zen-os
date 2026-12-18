@@ -89,6 +89,7 @@ describe("ZenOS legacy main lifecycle", function()
         legacy_settings = mkdir(join(settings_dir, "Zen UI"))
         current_settings = join(settings_dir, "ZenOS")
         mkdir(join(legacy_plugin, "common"))
+        mkdir(join(legacy_plugin, "common/core"))
         copy_file(join(ZenSpec.root, "main.lua"), join(legacy_plugin, "main.lua"))
         copy_file(join(ZenSpec.root, "common/core/brand_migration.lua"),
             join(legacy_plugin, "common/core/brand_migration.lua"))

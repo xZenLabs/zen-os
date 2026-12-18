@@ -19,7 +19,7 @@ describe("home component registry", function()
     before_each(function()
         ZenSpec.unload("modules/library/home/components/registry")
         for _i, id in ipairs(module_names) do
-            ZenSpec.replace("modules/filebrowser/patches/home/widgets/" .. id, {
+            ZenSpec.replace("modules/library/home/widgets/" .. id, {
                 id = id,
                 label = id .. " widget",
                 size = module_sizes[id],
