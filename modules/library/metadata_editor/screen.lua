@@ -33,7 +33,7 @@ local ZenModalClose = require("common/ui/zen_modal_close")
 local ZenButton = require("common/ui/zen_button")
 local ZenSettingsTitleBar = require("common/ui/zen_settings_titlebar")
 local CoverWidget = require("modules/library/cover_art/cover_common")
-local logger = require("common/core/zen_logger").new("metadata_editor")
+local logger = require("common/core/zen_logger").new("modules/library/metadata_editor/screen")
 local _ = require("gettext")
 local T = require("ffi/util").template
 

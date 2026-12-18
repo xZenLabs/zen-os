@@ -10,7 +10,7 @@ local function apply_browser_item_table_cache()
     local paths = require("common/core/paths")
     local SharedState = require("common/core/shared_state")
     local zen_logger = require("common/core/zen_logger")
-    local logger = zen_logger.new("browser_item_table_cache")
+    local logger = zen_logger.new("modules/library/browser/item_table_cache")
     local now = zen_logger.now
     local plugin = rawget(_G, "__ZEN_UI_PLUGIN")
 
