@@ -842,8 +842,10 @@ def test_night_mode_inversion_option(extension, night_mode):
             state = driver.command("reader_controls", action="open")
             assert state["section"] == "book_info"
             state = driver.command("reader_controls", action="choose", id=section)
-            assert state["section"] == section
-            assert f"{name}_1" not in state["controls"]
+            assert state["section"] == section and state["page"] == 1
+            # It shares page 1 only when the section fits one page: v2026.03 PDFs lack two contrast sliders.
+            one_page = state["page_num"] == 1
+            assert (f"{name}_1" in state["controls"]) is (night_mode and one_page)
             state = driver.command("reader_controls", action="choose", id=f"{name}_1")
             assert (f"{name}_1" in state["controls"]) is night_mode
             assert (f"{name}_2" in state["controls"]) is night_mode
@@ -853,8 +855,9 @@ def test_night_mode_inversion_option(extension, night_mode):
                     state = driver.command("reader_controls", action="paint")
                     assert state["config"][name] == value
                     assert state["selections"][f"{name}_{index}"]
-            driver.command("reader_controls", action="choose", id=section)
-            assert f"{name}_1" not in driver.command("reader_controls")["controls"]
+            state = driver.command("reader_controls", action="choose", id=section)
+            assert state["page"] == 1
+            assert (f"{name}_1" in state["controls"]) is (night_mode and one_page)
         finally:
             stop(process)
 
