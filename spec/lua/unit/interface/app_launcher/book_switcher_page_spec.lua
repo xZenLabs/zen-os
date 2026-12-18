@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("app launcher book switcher page", function()
     local originals
 
@@ -46,13 +47,13 @@ describe("app launcher book switcher page", function()
         originals = {}
         ZenSpec.unload("modules/interface/app_launcher/book_switcher_page")
         ZenSpec.unload("modules/interface/app_launcher/store")
-        rawset(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER", nil)
-        rawset(_G, "__ZEN_UI_CANCEL_OPENING_BANNER", nil)
+        State.set_opening_banner_cover = nil
+        State.cancel_opening_banner = nil
     end)
 
     after_each(function()
-        rawset(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER", nil)
-        rawset(_G, "__ZEN_UI_CANCEL_OPENING_BANNER", nil)
+        State.set_opening_banner_cover = nil
+        State.cancel_opening_banner = nil
         ZenSpec.unload("modules/interface/app_launcher/book_switcher_page")
         ZenSpec.unload("modules/interface/app_launcher/store")
         for name, original in pairs(originals) do
@@ -435,13 +436,13 @@ describe("app launcher book switcher page", function()
             end,
         })
         replace("gettext", function(text) return text end)
-        rawset(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER", function(cover)
+        State.set_opening_banner_cover = function(cover)
             banner_cover = cover
             return true
-        end)
-        rawset(_G, "__ZEN_UI_CANCEL_OPENING_BANNER", function(suppress_next_open)
+        end
+        State.cancel_opening_banner = function(suppress_next_open)
             banner_released = suppress_next_open
-        end)
+        end
 
         local books = {
             { path = "/books/one.epub", title = "One", authors = "First" },

@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("settings apply close refresh", function()
     local saved_modules, saved_globals
     local dependencies = {
@@ -33,10 +34,10 @@ describe("settings apply close refresh", function()
         ZenSpec.replace("apps/filemanager/filemanager", {
             instance = { id = "fm", reinit = function() events[#events + 1] = "reinit" end },
         })
-        _G.__ZEN_UI_REINJECT_NAVBARS = function(skip_fm)
+        State.reinject_navbars = function(skip_fm)
             events[#events + 1] = "navbars:" .. tostring(skip_fm)
         end
-        _G.__ZEN_UI_REINJECT_FM_NAVBAR = function() events[#events + 1] = "fm_navbar" end
+        State.reinject_fm_navbar = function() events[#events + 1] = "fm_navbar" end
         ZenSpec.unload("modules/settings/apply")
     end)
 
@@ -47,11 +48,11 @@ describe("settings apply close refresh", function()
 
     it("issues one full refresh when a reinit and navbar refresh flush together", function()
         local apply = require("modules/settings/apply")
-        _G.__ZEN_UI_SETTINGS_PAGE = {}
+        State.settings_page = {}
         apply.reinit_filemanager()
         apply.refresh_navbar_on_menu_close()
         assert.is_true(apply.pending_full_refresh())
-        _G.__ZEN_UI_SETTINGS_PAGE = nil
+        State.settings_page = nil
         apply.flush_deferred_on_settings_close()
         while #ticks > 0 do table.remove(ticks, 1)() end
         assert.are.same({ "reinit", "dirty:fm:full", "navbars:true" }, events)
@@ -60,10 +61,10 @@ describe("settings apply close refresh", function()
 
     it("keeps the FM navbar reinjection when no reinit is pending", function()
         local apply = require("modules/settings/apply")
-        _G.__ZEN_UI_SETTINGS_PAGE = {}
+        State.settings_page = {}
         apply.refresh_navbar_on_menu_close()
         assert.is_false(apply.pending_full_refresh())
-        _G.__ZEN_UI_SETTINGS_PAGE = nil
+        State.settings_page = nil
         apply.flush_deferred_on_settings_close()
         while #ticks > 0 do table.remove(ticks, 1)() end
         assert.are.same({ "navbars:nil" }, events)

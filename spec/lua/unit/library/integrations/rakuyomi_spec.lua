@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 require("ffi/loadlib")
 describe("Rakuyomi availability", function()
     local original_filemanager
@@ -469,10 +470,10 @@ describe("Rakuyomi recent Home series", function()
         resumed_manga = nil
         saved_settings = G_reader_settings
         saved_time = os.time
-        saved_cancel_banner = _G.__ZEN_UI_CANCEL_OPENING_BANNER
+        saved_cancel_banner = State.cancel_opening_banner
         saved_shared_preload = package.preload.RakuyomiShared
         banner_cancels = 0
-        _G.__ZEN_UI_CANCEL_OPENING_BANNER = function() banner_cancels = banner_cancels + 1 end
+        State.cancel_opening_banner = function() banner_cancels = banner_cancels + 1 end
         _G.G_reader_settings = ZenSpec.memorySettings({ file_ask_to_open = true })
         queued, invalidated, native_opens = {}, {}, 0
         for _i, name in ipairs(names) do saved[name] = package.loaded[name] end
@@ -549,7 +550,7 @@ describe("Rakuyomi recent Home series", function()
 
     after_each(function()
         _G.G_reader_settings = saved_settings
-        _G.__ZEN_UI_CANCEL_OPENING_BANNER = saved_cancel_banner
+        State.cancel_opening_banner = saved_cancel_banner
         package.preload.RakuyomiShared = saved_shared_preload
         rawset(os, "time", saved_time)
         for _i, name in ipairs(names) do package.loaded[name] = saved[name] end

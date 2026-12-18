@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("global frontlight settings", function()
     local module_names = {
         "gettext",
@@ -22,8 +23,8 @@ describe("global frontlight settings", function()
         for _i, name in ipairs(module_names) do originals[name] = package.loaded[name] end
         original_suntime = package.loaded["suntime"]
         package.loaded["suntime"] = nil
-        original_brightness_state = rawget(_G, "__ZEN_UI_BRIGHTNESS_SCHEDULE")
-        original_warmth_state = rawget(_G, "__ZEN_UI_WARMTH_SCHEDULE")
+        original_brightness_state = State.brightness_schedule
+        original_warmth_state = State.warmth_schedule
 
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.replace("ui/uimanager", {})
@@ -54,8 +55,8 @@ describe("global frontlight settings", function()
         ZenSpec.unload("modules/settings/sections/global_settings")
         for _i, name in ipairs(module_names) do package.loaded[name] = originals[name] end
         package.loaded["suntime"] = original_suntime
-        _G.__ZEN_UI_BRIGHTNESS_SCHEDULE = original_brightness_state
-        _G.__ZEN_UI_WARMTH_SCHEDULE = original_warmth_state
+        State.brightness_schedule = original_brightness_state
+        State.warmth_schedule = original_warmth_state
     end)
 
     local function build_items()
@@ -108,7 +109,7 @@ describe("global frontlight settings", function()
         local items, config, plugin = build_items()
         local schedule_toggle = items[3].sub_item_table[1]
         local reschedules = 0
-        _G.__ZEN_UI_BRIGHTNESS_SCHEDULE = {
+        State.brightness_schedule = {
             reschedule = function() reschedules = reschedules + 1 end,
         }
 
@@ -130,7 +131,7 @@ describe("global frontlight settings", function()
         local reschedules = 0
         config.features.brightness_schedule = true
         config.brightness_schedule.use_mode_values = false
-        _G.__ZEN_UI_BRIGHTNESS_SCHEDULE = {
+        State.brightness_schedule = {
             reschedule = function() reschedules = reschedules + 1 end,
         }
 
@@ -146,7 +147,7 @@ describe("global frontlight settings", function()
         local items, config, plugin = build_items()
         local schedule_toggle = items[4].sub_item_table[1]
         local reschedules = 0
-        _G.__ZEN_UI_WARMTH_SCHEDULE = {
+        State.warmth_schedule = {
             reschedule = function() reschedules = reschedules + 1 end,
         }
 
@@ -168,7 +169,7 @@ describe("global frontlight settings", function()
         local reschedules = 0
         config.features.warmth_schedule = true
         config.warmth_schedule.use_mode_values = false
-        _G.__ZEN_UI_WARMTH_SCHEDULE = {
+        State.warmth_schedule = {
             reschedule = function() reschedules = reschedules + 1 end,
         }
 

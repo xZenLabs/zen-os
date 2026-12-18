@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("Rakuyomi reader return", function()
     local original_modules = {}
     local original_plugin
@@ -73,7 +74,7 @@ describe("Rakuyomi reader return", function()
         })
         ZenSpec.unload("modules/library/integrations/rakuyomi")
         ZenSpec.applyFeature("modules/library/integrations/rakuyomi")
-        local Rakuyomi = _G.__ZEN_UI_RAKUYOMI
+        local Rakuyomi = State.rakuyomi
         Rakuyomi.isChapterFile = function() return true end
         Rakuyomi.openChapterListingFromFile = function(path, hide_top_close)
             opened_chapters = opened_chapters + 1
@@ -94,7 +95,7 @@ describe("Rakuyomi reader return", function()
             original_modules[name] = package.loaded[name]
         end
         original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-        original_rakuyomi = rawget(_G, "__ZEN_UI_RAKUYOMI")
+        original_rakuyomi = State.rakuyomi
     end)
 
     after_each(function()
@@ -103,7 +104,7 @@ describe("Rakuyomi reader return", function()
             package.loaded[name] = original_modules[name]
         end
         _G.__ZEN_UI_PLUGIN = original_plugin
-        _G.__ZEN_UI_RAKUYOMI = original_rakuyomi
+        State.rakuyomi = original_rakuyomi
         ZenSpec.unload("modules/library/integrations/rakuyomi")
     end)
 
@@ -152,19 +153,19 @@ describe("Rakuyomi reader return", function()
             MangaReader:onReturn()
             assert.are.same({ 0, 0, 1 }, { results() })
             assert.is_true(MangaReader.cleaned)
-            _G.__ZEN_UI_RAKUYOMI = nil
+            State.rakuyomi = nil
 
             MangaReader, results = apply_patch(return_enabled)
             MangaReader:onReturn()
             assert.are.same({ 0, 0, 1 }, { results() })
             assert.is_true(MangaReader.cleaned)
-            _G.__ZEN_UI_RAKUYOMI = nil
+            State.rakuyomi = nil
         end
     end)
 
     it("does not reopen the chapter list after the file manager restored it", function()
         local MangaReader, results = apply_patch(true, true)
-        _G.__ZEN_UI_RAKUYOMI_CHAPTER_LIST_RESTORED = true
+        State.rakuyomi_chapter_list_restored = true
         MangaReader:onReturn()
         local opened_chapters, opened_library = results()
         assert.are.equal(0, opened_chapters)
@@ -176,23 +177,23 @@ describe("Rakuyomi reader return", function()
         local ReaderUI = require("apps/reader/readerui")
         MangaReader.chapter = { _zen_rakuyomi_source_tab = "manga" }
         ReaderUI:showReader("/library/chapter.cbz")
-        assert.equals("manga", _G.__ZEN_UI_LIBRARY_SOURCE_TAB)
-        assert.is_true(_G.__ZEN_UI_FORCE_SOURCE_TAB_RESTORE)
-        assert.equals("/library/chapter.cbz", _G.__ZEN_UI_RAKUYOMI_RETURN_FILE)
+        assert.equals("manga", State.library_source_tab)
+        assert.is_true(State.force_source_tab_restore)
+        assert.equals("/library/chapter.cbz", State.rakuyomi_return_file)
 
         MangaReader.chapter = { _zen_rakuyomi_source_tab = "home" }
-        _G.__ZEN_UI_LIBRARY_SOURCE_TAB = nil
+        State.library_source_tab = nil
         ReaderUI:showReader("/library/chapter.cbz")
-        assert.equals("home", _G.__ZEN_UI_LIBRARY_SOURCE_TAB)
-        assert.is_nil(_G.__ZEN_UI_FORCE_SOURCE_TAB_RESTORE)
-        assert.is_nil(_G.__ZEN_UI_RAKUYOMI_RETURN_FILE)
+        assert.equals("home", State.library_source_tab)
+        assert.is_nil(State.force_source_tab_restore)
+        assert.is_nil(State.rakuyomi_return_file)
 
         MangaReader.is_showing = false
-        _G.__ZEN_UI_LIBRARY_SOURCE_TAB = "history"
+        State.library_source_tab = "history"
         ReaderUI:showReader("/library/chapter.cbz")
-        assert.equals("history", _G.__ZEN_UI_LIBRARY_SOURCE_TAB)
-        assert.is_nil(_G.__ZEN_UI_FORCE_SOURCE_TAB_RESTORE)
-        assert.is_nil(_G.__ZEN_UI_RAKUYOMI_RETURN_FILE)
+        assert.equals("history", State.library_source_tab)
+        assert.is_nil(State.force_source_tab_restore)
+        assert.is_nil(State.rakuyomi_return_file)
     end)
 
     it("does not force Rakuyomi restoration and closes the chapter list when reopening is disabled", function()
@@ -203,13 +204,13 @@ describe("Rakuyomi reader return", function()
         UIManager._window_stack = { { widget = listing } }
         UIManager.close = function(_self, widget) closed = widget end
         MangaReader.chapter = { _zen_rakuyomi_source_tab = "manga" }
-        _G.__ZEN_UI_LIBRARY_SOURCE_TAB = "authors"
+        State.library_source_tab = "authors"
 
         require("apps/reader/readerui"):showReader("/library/chapter.cbz")
 
-        assert.equals("authors", _G.__ZEN_UI_LIBRARY_SOURCE_TAB)
-        assert.is_nil(_G.__ZEN_UI_FORCE_SOURCE_TAB_RESTORE)
-        assert.is_nil(_G.__ZEN_UI_RAKUYOMI_RETURN_FILE)
+        assert.equals("authors", State.library_source_tab)
+        assert.is_nil(State.force_source_tab_restore)
+        assert.is_nil(State.rakuyomi_return_file)
         assert.are.equal(listing, closed)
     end)
 end)

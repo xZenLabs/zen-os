@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("Interface settings", function()
     local saved_modules
     local saved_reinject_navbars
@@ -34,7 +35,7 @@ describe("Interface settings", function()
     }
 
     before_each(function()
-        saved_reinject_navbars = rawget(_G, "__ZEN_UI_REINJECT_NAVBARS")
+        saved_reinject_navbars = State.reinject_navbars
         saved_modules = {}
         for _i, name in ipairs(dependencies) do
             saved_modules[name] = package.loaded[name] or false
@@ -71,7 +72,7 @@ describe("Interface settings", function()
     end)
 
     after_each(function()
-        _G.__ZEN_UI_REINJECT_NAVBARS = saved_reinject_navbars
+        State.reinject_navbars = saved_reinject_navbars
         ZenSpec.unload("modules/settings/sections/interface_settings")
         for _i, name in ipairs(dependencies) do
             package.loaded[name] = saved_modules[name] or nil
@@ -519,7 +520,7 @@ describe("Interface settings", function()
             rebuildActive = function() home_rebuilds = home_rebuilds + 1 end,
         }
         package.loaded["common/core/shared_state"].get = function() return home end
-        _G.__ZEN_UI_REINJECT_NAVBARS = function()
+        State.reinject_navbars = function()
             navbar_reinjections = navbar_reinjections + 1
         end
         package.loaded["modules/settings/utils"].show_value_picker =

@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("home strip widget", function()
     local created
     local cover_books
@@ -57,9 +58,9 @@ describe("home strip widget", function()
         screen_width, screen_height = 800, 600
         cover_frame_border = 0
         touch_device = false
-        rawset(_G, "__ZEN_UI_NAVBAR_OPEN_TAB", nil)
+        State.navbar_open_tab = nil
         rawset(_G, "__ZEN_UI_PLUGIN", nil)
-        rawset(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER", nil)
+        State.set_opening_banner_cover = nil
         ZenSpec.replace("common/ui/background", { tile_bg = function(color) return color end })
         ZenSpec.replace("ffi/blitbuffer", {
             COLOR_BLACK = "black", COLOR_WHITE = "white", COLOR_LIGHT_GRAY = "lightgray",
@@ -297,7 +298,7 @@ describe("home strip widget", function()
 
     it("opens cover images in Preview without opening books or showing a banner", function()
         touch_device = true
-        rawset(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER", function() error("Preview showed an opening banner") end)
+        State.set_opening_banner_cover = function() error("Preview showed an opening banner") end
         local opened, target
         local ctx = {
             width = 600, height = 300, component_id = "strip", module_cfg = { count = 4 },
@@ -325,7 +326,7 @@ describe("home strip widget", function()
         opened = nil
         assert.is_true(target.activate())
         assert.are.equal("/library/book.epub", opened)
-        rawset(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER", nil)
+        State.set_opening_banner_cover = nil
     end)
 
     it("dims finished covers even when strip badges are hidden", function()
@@ -1666,10 +1667,10 @@ describe("home strip widget", function()
         local remembered = {}
         local targets
         menu._home_rebuild = function() rebuilt = rebuilt + 1; return true end
-        rawset(_G, "__ZEN_UI_NAVBAR_OPEN_TAB", function(id)
+        State.navbar_open_tab = function(id)
             opened[#opened + 1] = id
             return true
-        end)
+        end
         local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
@@ -1794,10 +1795,10 @@ describe("home strip widget", function()
         local refreshed = 0
         local targets
         local opened = {}
-        rawset(_G, "__ZEN_UI_NAVBAR_OPEN_TAB", function(id)
+        State.navbar_open_tab = function(id)
             opened[#opened + 1] = id
             return true
-        end)
+        end
         local Strip = require("modules/library/home/widgets/strip")
         Strip.build({
             width = 600,
@@ -2436,9 +2437,9 @@ describe("home strip widget", function()
 
     it("supplies the selected strip cover before opening its book", function()
         local captured_cover
-        rawset(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER", function(cover)
+        State.set_opening_banner_cover = function(cover)
             captured_cover = cover
-        end)
+        end
         local book = { path = "/library/alpha.epub", title = "Alpha" }
         local focus_target
         local Strip = require("modules/library/home/widgets/strip")
@@ -2643,7 +2644,7 @@ describe("home strip widget", function()
                 live_cover = child._zen_covers_by_path[book.path]
             end
         end
-        rawset(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER", function(cover) captured = cover end)
+        State.set_opening_banner_cover = function(cover) captured = cover end
         replay()
         assert.are.equal(book.path, opened)
         assert.is_not_nil(live_cover)

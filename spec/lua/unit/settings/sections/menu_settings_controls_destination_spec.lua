@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("Controls destination settings", function()
     local function find_item(section, text)
         for _i, item in ipairs(section.sub_item_table) do
@@ -276,11 +277,11 @@ describe("Controls destination settings", function()
     end)
 
     it("changes and resets the icon of any built-in control", function()
-        local original_controls = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
-        finally(function() rawset(_G, "__ZEN_UI_QUICK_SETTINGS", original_controls) end)
-        rawset(_G, "__ZEN_UI_QUICK_SETTINGS", {
+        local original_controls = State.quick_settings
+        finally(function() State.quick_settings = original_controls end)
+        State.quick_settings = {
             defaultIcon = function(id) return id == "wifi" and "/tmp/zen-ui/icons/quick_wifi.svg" or nil end,
-        })
+        }
         ZenSpec.replace("ui/widget/confirmbox", {
             new = function(_self, options) return options end,
         })

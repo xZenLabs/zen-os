@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("Kindle network profile guard", function()
     local originals, NetworkMgr, warnings, scan
     local module_names = {
@@ -14,7 +15,7 @@ describe("Kindle network profile guard", function()
     before_each(function()
         originals = {}
         for _i, name in ipairs(module_names) do originals[name] = package.loaded[name] end
-        _G.__ZEN_UI_KINDLE_NETWORK_PROFILE_GUARD = nil
+        State.kindle_network_profile_guard = nil
         warnings = {}
         NetworkMgr = { getNetworkList = function(...) return scan(...) end }
         ZenSpec.replace("ui/network/manager", NetworkMgr)
@@ -26,7 +27,7 @@ describe("Kindle network profile guard", function()
 
     after_each(function()
         for _i, name in ipairs(module_names) do package.loaded[name] = originals[name] end
-        _G.__ZEN_UI_KINDLE_NETWORK_PROFILE_GUARD = nil
+        State.kindle_network_profile_guard = nil
     end)
 
     it("passes a successful scan through untouched", function()
@@ -85,6 +86,6 @@ describe("Kindle network profile guard", function()
         apply(false)
 
         assert.are.equal(original, NetworkMgr.getNetworkList)
-        assert.is_nil(rawget(_G, "__ZEN_UI_KINDLE_NETWORK_PROFILE_GUARD"))
+        assert.is_nil(State.kindle_network_profile_guard)
     end)
 end)

@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("Zen renderer", function()
     local MosaicMenu
     local stock_created
@@ -1084,9 +1085,9 @@ describe("Zen renderer", function()
         ZenSpec.applyFeature("modules/library/zen_renderer")
         local captured_cover
         local selected_entry
-        rawset(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER", function(cover)
+        State.set_opening_banner_cover = function(cover)
             captured_cover = cover
-        end)
+        end
         local cover = { dimen = { x = 20, y = 30, w = 80, h = 120 } }
         local entry = { path = "/book.epub" }
         local item = setmetatable({
@@ -1118,9 +1119,9 @@ describe("Zen renderer", function()
         })
         ZenSpec.applyFeature("modules/library/zen_renderer")
         local captured_cover
-        rawset(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER", function(cover)
+        State.set_opening_banner_cover = function(cover)
             captured_cover = cover
-        end)
+        end
         local cover = { dimen = { x = 20, y = 30, w = 80, h = 120 } }
         local entry = { path = "/book.epub" }
         local item = setmetatable({

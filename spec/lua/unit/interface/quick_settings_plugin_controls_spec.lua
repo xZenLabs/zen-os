@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("quick settings plugin controls", function()
     local original_modules
     local original_plugin
@@ -110,10 +111,10 @@ describe("quick settings plugin controls", function()
             original_modules[name] = package.loaded[name]
         end
         original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-        original_quick_settings = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
-        original_open_launcher = rawget(_G, "__ZEN_UI_OPEN_APP_LAUNCHER")
-        original_launcher_preview = rawget(_G, "__ZEN_UI_BUILD_APP_LAUNCHER_PREVIEW")
-        _G.__ZEN_UI_OPEN_APP_LAUNCHER = nil
+        original_quick_settings = State.quick_settings
+        original_open_launcher = State.open_app_launcher
+        original_launcher_preview = State.build_app_launcher_preview
+        State.open_app_launcher = nil
         actions = {}
         dispatched_actions = {}
         launcher_apply_calls = 0
@@ -273,7 +274,7 @@ describe("quick settings plugin controls", function()
         ZenSpec.replace("modules/interface/app_launcher", { apply = function(plugin)
             launcher_apply_calls = launcher_apply_calls + 1
             launcher_apply_plugin = plugin
-            _G.__ZEN_UI_OPEN_APP_LAUNCHER = function(touch_menu)
+            State.open_app_launcher = function(touch_menu)
                 launcher_opens = launcher_opens + 1
                 touch_menu.opened_launcher = true
                 return true
@@ -366,9 +367,9 @@ describe("quick settings plugin controls", function()
         end
         ZenSpec.unload("modules/interface/quick_settings")
         _G.__ZEN_UI_PLUGIN = original_plugin
-        _G.__ZEN_UI_QUICK_SETTINGS = original_quick_settings
-        _G.__ZEN_UI_OPEN_APP_LAUNCHER = original_open_launcher
-        _G.__ZEN_UI_BUILD_APP_LAUNCHER_PREVIEW = original_launcher_preview
+        State.quick_settings = original_quick_settings
+        State.open_app_launcher = original_open_launcher
+        State.build_app_launcher_preview = original_launcher_preview
     end)
 
     -- Plugin 1.5+: the daemon outlives the connection and the toggle follows its backend state.
@@ -393,23 +394,23 @@ describe("quick settings plugin controls", function()
             updateItems = function() updates = updates + 1 end,
         }
 
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.has("tailscale"))
-        assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.isActive("tailscale"))
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("tailscale", touch_menu))
+        assert.is_true(State.quick_settings.has("tailscale"))
+        assert.is_false(State.quick_settings.isActive("tailscale"))
+        assert.is_true(State.quick_settings.activate("tailscale", touch_menu))
         assert.is_equal(1, tailscale.toggle_calls)
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.isActive("tailscale"))
+        assert.is_true(State.quick_settings.isActive("tailscale"))
         assert.is_equal(1, updates)
     end)
 
     it("shows Tailscale as on only while its daemon is connected", function()
         for _i, state in ipairs({ "Stopped", "NoState", "NeedsLogin", "Starting" }) do
             use_backend_state(state)
-            assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.isActive("tailscale"), state)
+            assert.is_false(State.quick_settings.isActive("tailscale"), state)
         end
         use_backend_state("Running")
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.isActive("tailscale"))
+        assert.is_true(State.quick_settings.isActive("tailscale"))
         tailscale.running = false
-        assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.isActive("tailscale"))
+        assert.is_false(State.quick_settings.isActive("tailscale"))
     end)
 
     for _i, linked in ipairs({ false, true }) do
@@ -418,7 +419,7 @@ describe("quick settings plugin controls", function()
             use_backend_state("Stopped")
             NetworkMgr.wifi_on, NetworkMgr.connected = false, false
 
-            _G.__ZEN_UI_QUICK_SETTINGS.activate("tailscale")
+            State.quick_settings.activate("tailscale")
             assert.are.same(linked and { "wifi_on" } or {}, actions)
 
             NetworkMgr.connected = true
@@ -431,7 +432,7 @@ describe("quick settings plugin controls", function()
     it("turns linked Wi-Fi off after disconnecting a connected daemon", function()
         _G.__ZEN_UI_PLUGIN.config.quick_settings.tailscale_toggle_wifi = true
         use_backend_state("Running")
-        _G.__ZEN_UI_QUICK_SETTINGS.activate("tailscale")
+        State.quick_settings.activate("tailscale")
         assert.are.same({ "tailscale_off", "wifi_off" }, actions)
     end)
 
@@ -442,10 +443,10 @@ describe("quick settings plugin controls", function()
             item_table = { panel = true },
             _zen_panel_refs = {},
             updateItems = function()
-                drawn[#drawn + 1] = _G.__ZEN_UI_QUICK_SETTINGS.isActive("tailscale")
+                drawn[#drawn + 1] = State.quick_settings.isActive("tailscale")
             end,
         }
-        _G.__ZEN_UI_QUICK_SETTINGS.activate("tailscale", touch_menu)
+        State.quick_settings.activate("tailscale", touch_menu)
         assert.are.same({ false }, drawn)
         assert.are.equal(1, #scheduled)
 
@@ -453,14 +454,14 @@ describe("quick settings plugin controls", function()
         table.remove(scheduled)()
         assert.are.same({ false, true }, drawn)
 
-        _G.__ZEN_UI_QUICK_SETTINGS.activate("tailscale", touch_menu)
+        State.quick_settings.activate("tailscale", touch_menu)
         assert.are.same({ false, true, false }, drawn)
         assert.are.equal(0, #scheduled)
     end)
 
     it("does not poll Tailscale when no panel is open", function()
         use_backend_state("Stopped")
-        _G.__ZEN_UI_QUICK_SETTINGS.activate("tailscale")
+        State.quick_settings.activate("tailscale")
         assert.are.same({ "tailscale_on" }, actions)
         assert.are.equal(0, #scheduled)
     end)
@@ -469,7 +470,7 @@ describe("quick settings plugin controls", function()
         NetworkMgr.wifi_on = false
         NetworkMgr.connected = false
 
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("tailscale"))
+        assert.is_true(State.quick_settings.activate("tailscale"))
         assert.are.equal(1, NetworkMgr.run_when_connected_calls)
         assert.are.equal(0, tailscale.toggle_calls)
 
@@ -483,7 +484,7 @@ describe("quick settings plugin controls", function()
         NetworkMgr.wifi_on = false
         NetworkMgr.connected = false
 
-        _G.__ZEN_UI_QUICK_SETTINGS.activate("tailscale")
+        State.quick_settings.activate("tailscale")
         assert.are.same({ "wifi_on" }, actions)
         assert.are.equal(0, tailscale.toggle_calls)
 
@@ -491,7 +492,7 @@ describe("quick settings plugin controls", function()
         NetworkMgr.wifi_on_callback()
         assert.are.same({ "wifi_on", "tailscale_on" }, actions)
 
-        _G.__ZEN_UI_QUICK_SETTINGS.activate("tailscale")
+        State.quick_settings.activate("tailscale")
         assert.are.same({ "wifi_on", "tailscale_on", "tailscale_off", "wifi_off" }, actions)
     end)
 
@@ -503,13 +504,13 @@ describe("quick settings plugin controls", function()
             self.running = false
             return true
         end
-        _G.__ZEN_UI_QUICK_SETTINGS.activate("tailscale")
+        State.quick_settings.activate("tailscale")
         assert.are.same({ "tailscale_off", "wifi_off" }, actions)
 
         local updates = 0
         NetworkMgr.wifi_on = true
         NetworkMgr.connected = true
-        _G.__ZEN_UI_QUICK_SETTINGS.activate("tailscale", {
+        State.quick_settings.activate("tailscale", {
             item_table = { panel = true },
             _zen_panel_refs = {},
             updateItems = function() updates = updates + 1 end,
@@ -524,7 +525,7 @@ describe("quick settings plugin controls", function()
             actions[#actions + 1] = "tailscale_connect"
             return true
         end
-        _G.__ZEN_UI_QUICK_SETTINGS.activate("tailscale")
+        State.quick_settings.activate("tailscale")
         assert.are.same({ "tailscale_connect" }, actions)
     end)
 
@@ -535,24 +536,24 @@ describe("quick settings plugin controls", function()
             actions[#actions + 1] = "tailscale_off"
             callback()
         end
-        _G.__ZEN_UI_QUICK_SETTINGS.activate("tailscale")
+        State.quick_settings.activate("tailscale")
         assert.are.same({ "tailscale_off", "wifi_off" }, actions)
     end)
 
     it("offers the off-by-default linked Wi-Fi setting without a hold action", function()
-        local items = _G.__ZEN_UI_QUICK_SETTINGS.getSettingsItems("tailscale")
+        local items = State.quick_settings.getSettingsItems("tailscale")
         assert.are.equal("Toggle Wi-Fi with Tailscale", items[1].text)
         assert.is_false(items[1].checked_func())
 
         items[1].callback()
         assert.is_true(items[1].checked_func())
         assert.are.equal(1, save_calls)
-        assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.hold("tailscale"))
+        assert.is_false(State.quick_settings.hold("tailscale"))
     end)
 
     it("labels autorotate and resolves bundled control icons", function()
         local controls = {}
-        for _i, item in ipairs(_G.__ZEN_UI_QUICK_SETTINGS.getItems()) do
+        for _i, item in ipairs(State.quick_settings.getItems()) do
             controls[item.id] = item
         end
 
@@ -597,7 +598,7 @@ describe("quick settings plugin controls", function()
         end
         ZenSpec.applyFeature("modules/interface/quick_settings")
         local controls = {}
-        for _i, item in ipairs(_G.__ZEN_UI_QUICK_SETTINGS.getItems()) do controls[item.id] = item end
+        for _i, item in ipairs(State.quick_settings.getItems()) do controls[item.id] = item end
         assert.are.equal("/icons/zen/selected/airplane.svg", controls.airplanemode.icon)
         assert.are.equal("/icons/zen/selected/quick_tailscale.svg", controls.tailscale.icon)
         assert.are.equal("/icons/zen/selected/quick_battery.svg", controls.battery_stats.icon)
@@ -606,7 +607,7 @@ describe("quick settings plugin controls", function()
     it("offers Battery Stats as a control and opens the Zen page", function()
         _G.__ZEN_UI_PLUGIN.config._meta = { installed_plugins = {} }
         local controls = {}
-        for _i, item in ipairs(_G.__ZEN_UI_QUICK_SETTINGS.getItems()) do
+        for _i, item in ipairs(State.quick_settings.getItems()) do
             controls[item.id] = item
         end
         assert.are.equal("/tmp/zen-ui/icons/quick_battery.svg", controls.battery_stats.icon)
@@ -616,7 +617,7 @@ describe("quick settings plugin controls", function()
             open = function(plugin) opened_plugin = plugin end,
         })
         local touch_menu = { closeMenu = function() closes = (closes or 0) + 1 end }
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("battery_stats", touch_menu))
+        assert.is_true(State.quick_settings.activate("battery_stats", touch_menu))
         assert.are.equal(1, closes)
         assert.are.equal(_G.__ZEN_UI_PLUGIN, opened_plugin)
     end)
@@ -806,7 +807,7 @@ describe("quick settings plugin controls", function()
         config.launcher_label = "Apps"
         config.launcher_icon = "grid"
         local autorotate, settings, launcher
-        for _i, item in ipairs(_G.__ZEN_UI_QUICK_SETTINGS.getItems()) do
+        for _i, item in ipairs(State.quick_settings.getItems()) do
             if item.id == "gyro" then autorotate = item end
             if item.id == "zen_settings" then settings = item end
             if item.id == "launcher" then launcher = item end
@@ -823,7 +824,7 @@ describe("quick settings plugin controls", function()
     it("applies and reverts icon overrides on any built-in control", function()
         local config = _G.__ZEN_UI_PLUGIN.config.quick_settings
         local function wifi_icon()
-            for _i, item in ipairs(_G.__ZEN_UI_QUICK_SETTINGS.getItems()) do
+            for _i, item in ipairs(State.quick_settings.getItems()) do
                 if item.id == "wifi" then return item.icon end
             end
         end
@@ -833,7 +834,7 @@ describe("quick settings plugin controls", function()
         assert.are.equal("/tmp/zen-ui/icons/atom.svg", wifi_icon())
         config.wifi_icon = nil
         assert.are.equal("quick_wifi", wifi_icon())
-        assert.are.equal("quick_wifi", _G.__ZEN_UI_QUICK_SETTINGS.defaultIcon("wifi"))
+        assert.are.equal("quick_wifi", State.quick_settings.defaultIcon("wifi"))
     end)
 
     it("renders Settings icon changes and resets without a restart", function()
@@ -862,7 +863,7 @@ describe("quick settings plugin controls", function()
     end)
 
     it("lists ZenPM only when installed and opens it after closing the menu", function()
-        local controls = _G.__ZEN_UI_QUICK_SETTINGS
+        local controls = State.quick_settings
         local config = _G.__ZEN_UI_PLUGIN.config
         config._meta = { installed_plugins = {} }
         assert.is_false(controls.has("zenpm"))
@@ -903,26 +904,26 @@ describe("quick settings plugin controls", function()
             item_table = { panel = true },
         }
         local zenfm_item
-        for _i, item in ipairs(_G.__ZEN_UI_QUICK_SETTINGS.getItems()) do
+        for _i, item in ipairs(State.quick_settings.getItems()) do
             if item.id == "zenfm" then zenfm_item = item end
         end
 
         assert.is_table(zenfm_item)
         assert.are.equal("zenfm", zenfm_item.icon)
-        assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.isActive("zenfm"))
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("zenfm", touch_menu))
+        assert.is_false(State.quick_settings.isActive("zenfm"))
+        assert.is_true(State.quick_settings.activate("zenfm", touch_menu))
         assert.are.equal(0, closes)
         assert.are.equal(1, zenfm.toggle_calls)
         assert.are.equal(touch_menu, zenfm.touch_menu)
         assert.are.equal(1, updates)
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.isActive("zenfm"))
+        assert.is_true(State.quick_settings.isActive("zenfm"))
     end)
 
     it("lists ZenFM based on plugin presence without requiring its daemon API", function()
         package.loaded["pluginloader"].loaded_plugins.zenfm = {}
 
         local found = false
-        for _i, item in ipairs(_G.__ZEN_UI_QUICK_SETTINGS.getItems()) do
+        for _i, item in ipairs(State.quick_settings.getItems()) do
             if item.id == "zenfm" then found = true end
         end
 
@@ -934,19 +935,19 @@ describe("quick settings plugin controls", function()
             installed_plugins = { localsend = true },
         }
 
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.has("localsend"))
-        assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.has("notion"))
+        assert.is_true(State.quick_settings.has("localsend"))
+        assert.is_false(State.quick_settings.has("notion"))
     end)
 
     it("shows and dispatches Airplane mode only when its plugin is installed", function()
         _G.__ZEN_UI_PLUGIN.config._meta = { installed_plugins = {} }
-        assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.has("airplanemode"))
+        assert.is_false(State.quick_settings.has("airplanemode"))
 
         _G.__ZEN_UI_PLUGIN.config._meta.installed_plugins.airplanemode = true
         local closes = 0
         local toggle
         require("ui/uimanager").nextTick = function(_self, callback) toggle = callback end
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("airplanemode", {
+        assert.is_true(State.quick_settings.activate("airplanemode", {
             closeMenu = function() closes = closes + 1 end,
             updateItems = function() end,
             item_table = { panel = true },
@@ -965,11 +966,11 @@ describe("quick settings plugin controls", function()
         }
         ZenSpec.replace("utils/flight_utilities", flight)
 
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.isActive("airplanemode"))
+        assert.is_true(State.quick_settings.isActive("airplanemode"))
         flight.active = false
-        assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.isActive("airplanemode"))
+        assert.is_false(State.quick_settings.isActive("airplanemode"))
         flight.active = true
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.isActive("airplanemode"))
+        assert.is_true(State.quick_settings.isActive("airplanemode"))
     end)
 
     it("reads the legacy Airplane mode state from the reader plugin", function()
@@ -979,17 +980,17 @@ describe("quick settings plugin controls", function()
         }
         require("apps/reader/readerui").instance = { airplanemode = airplane }
 
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.isActive("airplanemode"))
+        assert.is_true(State.quick_settings.isActive("airplanemode"))
         airplane.active = false
-        assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.isActive("airplanemode"))
+        assert.is_false(State.quick_settings.isActive("airplanemode"))
     end)
 
     it("handles unavailable or failing Airplane mode status APIs", function()
-        assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.isActive("airplanemode"))
+        assert.is_false(State.quick_settings.isActive("airplanemode"))
         ZenSpec.replace("utils/flight_utilities", {
             getFlightStatus = function() error("settings unavailable") end,
         })
-        assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.isActive("airplanemode"))
+        assert.is_false(State.quick_settings.isActive("airplanemode"))
     end)
 
     it("closes Controls and opens Zen Settings in the same UI tick", function()
@@ -999,7 +1000,7 @@ describe("quick settings plugin controls", function()
         UIManager.nextTick = function(_self, callback)
             callbacks[#callbacks + 1] = callback
         end
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("zen_settings", {
+        assert.is_true(State.quick_settings.activate("zen_settings", {
             closeMenu = function()
                 closes = closes + 1
                 UIManager:nextTick(function()
@@ -1026,20 +1027,20 @@ describe("quick settings plugin controls", function()
         require("apps/filemanager/filemanager").instance = {}
         default_tab_icon = "tab_series"
         local home
-        for _i, item in ipairs(_G.__ZEN_UI_QUICK_SETTINGS.getItems()) do
+        for _i, item in ipairs(State.quick_settings.getItems()) do
             if item.id == "library_home" then home = item end
         end
         assert.are.equal("Home", home.label)
         assert.are.equal("/tmp/zen-ui/icons/tab_series.svg", home.icon)
         local closes = 0
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("library_home", {
+        assert.is_true(State.quick_settings.activate("library_home", {
             closeMenu = function() closes = closes + 1 end,
         }))
         assert.are.equal(reader, library_open.ui)
         assert.are.equal(_G.__ZEN_UI_PLUGIN, library_open.plugin)
         assert.are.equal(1, closes)
         default_tab_icon = "/tmp/zen-ui/icons/archive.svg"
-        for _i, item in ipairs(_G.__ZEN_UI_QUICK_SETTINGS.getItems()) do
+        for _i, item in ipairs(State.quick_settings.getItems()) do
             if item.id == "library_home" then
                 assert.are.equal(default_tab_icon, item.icon)
             end
@@ -1072,8 +1073,8 @@ describe("quick settings plugin controls", function()
         _G.__ZEN_UI_PLUGIN.config.lockdown = { disable_settings_panel = true }
         _G.__ZEN_UI_PLUGIN.config.features.lockdown_mode = true
 
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.isDisabled("zen_settings"))
-        assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.activate("zen_settings"))
+        assert.is_true(State.quick_settings.isDisabled("zen_settings"))
+        assert.is_false(State.quick_settings.activate("zen_settings"))
         assert.are.equal(0, settings_shows)
     end)
 
@@ -1087,7 +1088,7 @@ describe("quick settings plugin controls", function()
             item_table = { panel = true },
         }
 
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("launcher", touch_menu))
+        assert.is_true(State.quick_settings.activate("launcher", touch_menu))
         assert.are.equal(1, launcher_apply_calls)
         assert.are.equal(plugin, launcher_apply_plugin)
         assert.are.equal(1, launcher_opens)
@@ -1109,11 +1110,11 @@ describe("quick settings plugin controls", function()
             assert.are.same({ "quicksettings", "zen_ui" }, ids())
 
             features.quick_settings = false
-            _G.__ZEN_UI_QUICK_SETTINGS.syncTab(menu)
+            State.quick_settings.syncTab(menu)
             assert.are.same({ "zen_ui" }, ids())
 
             features.quick_settings = true
-            _G.__ZEN_UI_QUICK_SETTINGS.syncTab(menu)
+            State.quick_settings.syncTab(menu)
             assert.are.same({ "quicksettings", "zen_ui" }, ids())
             assert.are.equal(case[2], menu.tab_item_table[1]._zen_quick_settings_library)
         end
@@ -1194,7 +1195,7 @@ describe("quick settings plugin controls", function()
                 tab_item_table = menu.tab_item_table,
                 updateItems = function() end,
             }
-            assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("launcher", controls))
+            assert.is_true(State.quick_settings.activate("launcher", controls))
             assert.are.equal(launcher, controls.item_table)
             assert.are.same(case[3], PagePlan.build(1, cfg,
                 controls.item_table._zen_app_launcher_library))
@@ -1202,7 +1203,7 @@ describe("quick settings plugin controls", function()
             plugin.config.features.app_launcher = false
             controls.item_table = { id = "quicksettings" }
             controls.tab_item_table = {}
-            assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("launcher", controls))
+            assert.is_true(State.quick_settings.activate("launcher", controls))
             assert.are.same(case[3], PagePlan.build(1, cfg,
                 controls.item_table._zen_app_launcher_library))
 
@@ -1214,7 +1215,7 @@ describe("quick settings plugin controls", function()
             end
             controls.item_table = { id = "quicksettings" }
             controls.tab_item_table = menu.tab_item_table
-            assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("launcher", controls))
+            assert.is_true(State.quick_settings.activate("launcher", controls))
             assert.are.equal("app_launcher", controls.item_table.id)
             assert.are.same(case[3], PagePlan.build(1, cfg,
                 controls.item_table._zen_app_launcher_library))
@@ -1275,7 +1276,7 @@ describe("quick settings plugin controls", function()
         assert.are.equal(controls, controls_status.parent)
         assert.are.equal(status_row, controls[controls_status.index])
         assert.are.equal(status_row, controls_status.build())
-        local launcher = _G.__ZEN_UI_BUILD_APP_LAUNCHER_PREVIEW
+        local launcher = State.build_app_launcher_preview
         for _i, enabled in ipairs({ true, false }) do
             status_enabled = enabled
             local button_pages = enabled and 2 or 1
@@ -1456,7 +1457,7 @@ describe("quick settings plugin controls", function()
         local saves = save_calls
         local touch_menu = { closeMenu = function() closes = closes + 1 end }
 
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.hold("rotate", touch_menu))
+        assert.is_true(State.quick_settings.hold("rotate", touch_menu))
         local labels = {}
         assert.are.equal("Rotate", shown.title)
         for _i, row in ipairs(shown.buttons) do labels[_i] = #row == 1 and row[1].text end
@@ -1469,7 +1470,7 @@ describe("quick settings plugin controls", function()
         assert.are.equal("90", config.rotate_action)
         assert.are.equal(saves, save_calls)
 
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("rotate", touch_menu))
+        assert.is_true(State.quick_settings.activate("rotate", touch_menu))
         assert.are.same({ Screen.DEVICE_ROTATED_UPSIDE_DOWN, Screen.DEVICE_ROTATED_CLOCKWISE }, modes)
     end)
 
@@ -1479,7 +1480,7 @@ describe("quick settings plugin controls", function()
             closeMenu = function() closes = closes + 1 end,
         }
 
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.hold("zenfm", touch_menu))
+        assert.is_true(State.quick_settings.hold("zenfm", touch_menu))
         assert.are.equal(1, closes)
         assert.are.equal("ZenFM", hosted_menu.title)
         assert.is_false(hosted_menu.back_visible)
@@ -1507,7 +1508,7 @@ describe("quick settings plugin controls", function()
             item_table = { panel = true },
         }
 
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("zen", touch_menu))
+        assert.is_true(State.quick_settings.activate("zen", touch_menu))
         assert.are.same({ "close", "toggle" }, calls)
     end)
 
@@ -1528,9 +1529,9 @@ describe("quick settings plugin controls", function()
             item_table = { panel = true },
         }
 
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("cb_1", touch_menu))
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("cb_2", touch_menu))
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("cb_3", touch_menu))
+        assert.is_true(State.quick_settings.activate("cb_1", touch_menu))
+        assert.is_true(State.quick_settings.activate("cb_2", touch_menu))
+        assert.is_true(State.quick_settings.activate("cb_3", touch_menu))
 
         assert.are.equal(3, closes)
         assert.are.same(config.custom_buttons, destination_entries)

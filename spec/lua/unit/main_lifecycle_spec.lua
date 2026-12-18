@@ -1,4 +1,5 @@
 local Sandbox = require("runtime_sandbox")
+local State = require("common/core/state")
 
 -- main.lua as KOReader runs it: real config, presets and registries in a private data
 -- dir; the screens, the device-facing services and the four feature areas are fakes
@@ -234,7 +235,7 @@ describe("ZenOS main lifecycle", function()
         install_fakes()
         -- The last process got past its first frame: these starts never add up to safe mode.
         os.remove(require("datastorage"):getSettingsDir() .. "/ZenOS/unfinished_boots")
-        _G.__ZEN_UI_QUICK_SETTINGS = { syncTab = sync_controls_tab }
+        State.quick_settings = { syncTab = sync_controls_tab }
         if root_conflict then
             local BrandMigration = require("common/core/brand_migration")
             BrandMigration.checkRootConflict = function()
@@ -735,7 +736,7 @@ describe("ZenOS main lifecycle", function()
             local plugin = boot_with()
             local menu = build(FileManagerMenu)
             plugin.config.quick_settings.show_buttons.launcher = true
-            rawget(_G, "__ZEN_UI_REFRESH_SETTINGS")(true)
+            State.refresh_settings(true)
             assert.same({ "quicksettings", "filemanager_settings", "setting", "tools",
                 "search", "plus_menu", "main", "zen_ui", "zen_library_home" }, tabs(menu))
         end)
@@ -748,7 +749,7 @@ describe("ZenOS main lifecycle", function()
             assert.equals("library", select(2, find_tab(menu, "zen_library_home")).icon)
 
             has_update = true
-            _G.__ZEN_UI_SETTINGS_PAGE = recorder("page")
+            State.settings_page = recorder("page")
             log = {}
             require("modules/settings/zen_updater")._on_update_found()
             assert.equals(plugin_root .. "/icons/zen_ui_update.svg", zen_tab.icon)
@@ -788,8 +789,8 @@ describe("ZenOS main lifecycle", function()
         it("hides the archive tab once when an archive folder appears, and refreshes open views", function()
             local plugin = boot_with(function(config) config.navbar.show_tabs.archive = true end)
             local menu = build(FileManagerMenu)
-            _G.__ZEN_UI_SETTINGS_PAGE = recorder("page")
-            _G.__ZEN_UI_REINJECT_NAVBARS = function() called("navbars.reinject") end
+            State.settings_page = recorder("page")
+            State.reinject_navbars = function() called("navbars.reinject") end
             log = {}
 
             menu:onShowMenu()

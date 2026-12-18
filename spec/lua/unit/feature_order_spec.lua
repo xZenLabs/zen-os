@@ -1,7 +1,8 @@
 -- Load order is behaviour: what the loaders require and apply, in order, and which features
--- they mark in __ZEN_UI_RUNTIME_PATCHES. The expected timelines are recorded data.
+-- they mark in State.runtime_patches. The expected timelines are recorded data.
 -- Tokens: "id" = file loaded and applied on the spot; "require id" / "apply id" = only that;
 -- "id.method" = setup call; "defer readerui" = work queued for the first ReaderUI load.
+local State = require("common/core/state")
 local READERUI = "apps/reader/readerui"
 local PLUGIN_ROOTS = { "^modules/", "^common/", "^config/" }
 
@@ -253,7 +254,7 @@ local function sandbox(case)
     end
     package.preload[READERUI] = nil
     table.insert(package.loaders, 2, searcher)
-    _G.__ZEN_UI_PLUGIN, _G.__ZEN_UI_RUNTIME_PATCHES = nil, nil
+    _G.__ZEN_UI_PLUGIN, State.runtime_patches = nil, nil
     _G.G_reader_settings = ZenSpec.memorySettings(
         case.opds_disabled and { plugins_disabled = { opds = true } } or nil)
     if case.reader_open then package.loaded[READERUI] = {} end
@@ -337,7 +338,7 @@ end
 
 local function marked()
     local ids = {}
-    for id in pairs(rawget(_G, "__ZEN_UI_RUNTIME_PATCHES") or {}) do ids[#ids + 1] = id end
+    for id in pairs(State.runtime_patches or {}) do ids[#ids + 1] = id end
     table.sort(ids)
     return ids
 end

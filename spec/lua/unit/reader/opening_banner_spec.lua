@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("opening banner", function()
     local old_plugin
 
@@ -165,7 +166,7 @@ describe("opening banner", function()
         _G.__ZEN_UI_PLUGIN = { config = config }
         apply_patch()
 
-        local set_cover = rawget(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER")
+        local set_cover = State.set_opening_banner_cover
         for _i, preset in ipairs({
             { "compact", 28, 7 }, { "normal", 30, 8 },
             { "large", 33, 9 }, { "extra_large", 42, 11 },
@@ -192,7 +193,7 @@ describe("opening banner", function()
             browser_cover_badges = {}, opening_banner = { font_size = 12 } } }
         apply_patch()
 
-        local set_cover = rawget(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER")
+        local set_cover = State.set_opening_banner_cover
         assert.is_true(set_cover({
             dimen = { x = 31, y = 47, w = 220, h = 330 }, bordersize = 2,
         }))
@@ -213,7 +214,7 @@ describe("opening banner", function()
             opening_banner = { font_size = 60 } } }
         apply_patch()
 
-        local set_cover = rawget(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER")
+        local set_cover = State.set_opening_banner_cover
         assert.is_true(set_cover({
             dimen = { x = 31, y = 47, w = 220, h = 330 }, bordersize = 2,
         }))
@@ -239,7 +240,7 @@ describe("opening banner", function()
             opening_banner = { font_size = 24 } } }
         apply_patch()
 
-        local set_cover = rawget(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER")
+        local set_cover = State.set_opening_banner_cover
         assert.is_true(set_cover({
             dimen = { x = 31, y = 47, w = 220, h = 330 }, bordersize = 2,
         }))
@@ -262,7 +263,7 @@ describe("opening banner", function()
         _G.__ZEN_UI_PLUGIN = { config = { browser_cover_badges = {} } }
         apply_patch()
 
-        local set_cover = rawget(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER")
+        local set_cover = State.set_opening_banner_cover
         assert.is_true(set_cover({
             dimen = { x = 31, y = 47, w = 220, h = 330 }, bordersize = 2,
         }))
@@ -314,7 +315,7 @@ describe("opening banner", function()
         }
         apply_patch()
 
-        local set_cover = rawget(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER")
+        local set_cover = State.set_opening_banner_cover
         assert.is_function(set_cover)
         assert.is_true(set_cover({
             dimen = { x = 31, y = 47, w = 220, h = 330 },
@@ -350,7 +351,7 @@ describe("opening banner", function()
         G_reader_settings:saveSetting("file_ask_to_open", true)
         apply_patch()
 
-        local set_cover = rawget(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER")
+        local set_cover = State.set_opening_banner_cover
         assert.is_true(set_cover({ dimen = { x = 31, y = 47, w = 220, h = 330 } }))
         assert.are.equal(1, #shown)
 
@@ -386,7 +387,7 @@ describe("opening banner", function()
         local _, _, shown = install_stubs()
         apply_patch()
 
-        local set_cover = rawget(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER")
+        local set_cover = State.set_opening_banner_cover
         assert.is_true(set_cover({
             dimen = { x = 31, y = 47, w = 220, h = 330 },
             bordersize = 2,
@@ -417,8 +418,8 @@ describe("opening banner", function()
         end
         apply_patch()
 
-        local set_cover = rawget(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER")
-        local cancel_banner = rawget(_G, "__ZEN_UI_CANCEL_OPENING_BANNER")
+        local set_cover = State.set_opening_banner_cover
+        local cancel_banner = State.cancel_opening_banner
         assert.is_true(set_cover({ dimen = { x = 31, y = 47, w = 220, h = 330 } }))
         assert.are.equal(1, #shown)
 
@@ -444,7 +445,7 @@ describe("opening banner", function()
         local reader = { doShowReader = function() end }
         apply_patch()
 
-        local set_cover = rawget(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER")
+        local set_cover = State.set_opening_banner_cover
         assert.is_true(set_cover({ dimen = { x = 31, y = 47, w = 220, h = 330 } }))
         assert.are.equal(1, #shown)
         assert.are.equal(10, scheduled[1].seconds)

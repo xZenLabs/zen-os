@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("navigation button model", function()
     local original_plugin
     local original_open_tab
@@ -6,7 +7,7 @@ describe("navigation button model", function()
 
     before_each(function()
         original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-        original_open_tab = rawget(_G, "__ZEN_UI_NAVBAR_OPEN_TAB")
+        original_open_tab = State.navbar_open_tab
         _G.__ZEN_UI_PLUGIN = { marker = "zen" }
         calls = {}
         kindle_available = false
@@ -32,7 +33,7 @@ describe("navigation button model", function()
 
     after_each(function()
         _G.__ZEN_UI_PLUGIN = original_plugin
-        _G.__ZEN_UI_NAVBAR_OPEN_TAB = original_open_tab
+        State.navbar_open_tab = original_open_tab
     end)
 
     it("executes independent folder and tag destinations", function()
@@ -78,7 +79,7 @@ describe("navigation button model", function()
         assert.is_true(Model.isSource(entry))
         assert.same({ kind = "continue" }, Model.sourceDescriptor(entry))
         local opened
-        _G.__ZEN_UI_NAVBAR_OPEN_TAB = function(id) opened = id; return true end
+        State.navbar_open_tab = function(id) opened = id; return true end
         assert.is_true(Model.execute(entry))
         assert.are.equal("continue", opened)
     end)
@@ -104,7 +105,7 @@ describe("navigation button model", function()
 
         kindle_available = true
         local opened
-        _G.__ZEN_UI_NAVBAR_OPEN_TAB = function(id) opened = id; return true end
+        State.navbar_open_tab = function(id) opened = id; return true end
         assert.is_true(Model.isAvailable(kindle))
         assert.is_true(Model.execute(kindle))
         assert.are.equal("kindle", opened)

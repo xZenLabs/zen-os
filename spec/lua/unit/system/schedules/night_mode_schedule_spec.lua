@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("night mode schedule", function()
     local plugin
     local ui_manager
@@ -32,13 +33,13 @@ describe("night mode schedule", function()
         rawset(os, "date", function(fmt, t) return real_date(fmt, t or clock) end)
         scheduled = {}
         _G.G_reader_settings = ZenSpec.memorySettings()
-        _G.__ZEN_UI_NIGHT_SCHEDULE = nil
-        _G.__ZEN_UI_BRIGHTNESS_SCHEDULE = {
+        State.night_schedule = nil
+        State.brightness_schedule = {
             apply_mode_value = function()
                 _G.brightness_mode_reapplies = (_G.brightness_mode_reapplies or 0) + 1
             end,
         }
-        _G.__ZEN_UI_WARMTH_SCHEDULE = {
+        State.warmth_schedule = {
             apply_mode_value = function()
                 _G.warmth_mode_reapplies = (_G.warmth_mode_reapplies or 0) + 1
             end,
@@ -94,9 +95,9 @@ describe("night mode schedule", function()
     after_each(function()
         rawset(os, "time", real_time)
         rawset(os, "date", real_date)
-        _G.__ZEN_UI_NIGHT_SCHEDULE = nil
-        _G.__ZEN_UI_BRIGHTNESS_SCHEDULE = nil
-        _G.__ZEN_UI_WARMTH_SCHEDULE = nil
+        State.night_schedule = nil
+        State.brightness_schedule = nil
+        State.warmth_schedule = nil
         _G.brightness_mode_reapplies = nil
         _G.warmth_mode_reapplies = nil
         _G.__ZEN_UI_PLUGIN = nil
@@ -138,7 +139,7 @@ describe("night mode schedule", function()
         assert.are.equal(1, screen.bb:getInverse())
         screen.bb:fill(Blitbuffer.COLOR_WHITE)
         assert.are.equal(0, tonumber(screen.bb.data[0].r))
-        _G.__ZEN_UI_NIGHT_SCHEDULE.force_reschedule()
+        State.night_schedule.force_reschedule()
         assert.are.equal(1, screen.bb:getInverse())
 
         local cover = Blitbuffer.new(1, 1, Blitbuffer.TYPE_BBRGB32)
@@ -152,7 +153,7 @@ describe("night mode schedule", function()
 
         plugin.config.night_mode_schedule.night_off_h = plugin.config.night_mode_schedule.night_on_h
         plugin.config.night_mode_schedule.night_off_m = plugin.config.night_mode_schedule.night_on_m
-        _G.__ZEN_UI_NIGHT_SCHEDULE.reschedule()
+        State.night_schedule.reschedule()
         assert.is_false(screen.night_mode)
         assert.are.equal(0, screen.bb:getInverse())
         cover:free()
@@ -164,7 +165,7 @@ describe("night mode schedule", function()
         ZenSpec.applyFeature("modules/system/schedules/night_mode_schedule")
         screen.hw_night_mode = false
 
-        _G.__ZEN_UI_NIGHT_SCHEDULE.force_reschedule()
+        State.night_schedule.force_reschedule()
 
         assert.is_true(screen.hw_night_mode)
         assert.are.equal(1, ReaderThemes.applied)
@@ -173,7 +174,7 @@ describe("night mode schedule", function()
 
         screen.night_mode = false
         G_reader_settings:saveSetting("night_mode", false)
-        _G.__ZEN_UI_NIGHT_SCHEDULE.force_reschedule()
+        State.night_schedule.force_reschedule()
 
         assert.is_false(screen.night_mode)
         assert.is_false(screen.hw_night_mode)
@@ -187,13 +188,13 @@ describe("night mode schedule", function()
         toggle_manually(true)
 
         set_clock(23, 30)
-        _G.__ZEN_UI_NIGHT_SCHEDULE.force_reschedule()
+        State.night_schedule.force_reschedule()
         assert.is_true(screen.night_mode)
         assert.is_true(screen.hw_night_mode)
 
         toggle_manually(false)
         clock = clock + 3600
-        _G.__ZEN_UI_NIGHT_SCHEDULE.force_reschedule()
+        State.night_schedule.force_reschedule()
         assert.is_true(screen.night_mode)
         assert.is_true(G_reader_settings:isTrue("night_mode"))
     end)
@@ -203,7 +204,7 @@ describe("night mode schedule", function()
         toggle_manually(true)
 
         clock = clock + 9 * 3600
-        _G.__ZEN_UI_NIGHT_SCHEDULE.force_reschedule()
+        State.night_schedule.force_reschedule()
 
         assert.is_false(screen.night_mode)
         assert.is_false(G_reader_settings:isTrue("night_mode"))
@@ -222,7 +223,7 @@ describe("night mode schedule", function()
         clock = clock + 600
         toggle_manually(false)
         clock = clock + 3000
-        _G.__ZEN_UI_NIGHT_SCHEDULE.force_reschedule()
+        State.night_schedule.force_reschedule()
 
         assert.is_false(screen.night_mode)
     end)
@@ -231,7 +232,7 @@ describe("night mode schedule", function()
         boot_at(23, 0)
         toggle_manually(true)
 
-        _G.__ZEN_UI_NIGHT_SCHEDULE.reschedule()
+        State.night_schedule.reschedule()
 
         assert.is_false(screen.night_mode)
     end)
@@ -248,14 +249,14 @@ describe("night mode schedule", function()
         end
         dirty = 0
 
-        _G.__ZEN_UI_NIGHT_SCHEDULE.force_reschedule()
+        State.night_schedule.force_reschedule()
 
         assert.are.equal(0, dirty)
         assert.are.equal(0, writes)
         assert.are.equal(1, _G.brightness_mode_reapplies)
 
         screen.hw_night_mode = false
-        _G.__ZEN_UI_NIGHT_SCHEDULE.force_reschedule()
+        State.night_schedule.force_reschedule()
 
         assert.are.equal(1, dirty)
         assert.are.equal(1, writes)

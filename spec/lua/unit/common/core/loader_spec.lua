@@ -1,4 +1,5 @@
 -- The loader's contract with a manifest. The real manifest's order is pinned by feature_order_spec.
+local State = require("common/core/state")
 describe("feature loader", function()
     local LOGGER, TRIGGER = "common/core/zen_logger", "spec_loader/trigger"
     local Loader, plugin, log, warnings, modules, saved
@@ -23,16 +24,16 @@ describe("feature loader", function()
         return "spec_loader/" .. name
     end
 
-    local function applied() return rawget(_G, "__ZEN_UI_RUNTIME_PATCHES") or {} end
+    local function applied() return State.runtime_patches or {} end
 
     before_each(function()
         saved = {
             logger = package.loaded[LOGGER], loader = package.loaded["common/core/loader"],
-            plugin = rawget(_G, "__ZEN_UI_PLUGIN"), applied = rawget(_G, "__ZEN_UI_RUNTIME_PATCHES"),
+            plugin = rawget(_G, "__ZEN_UI_PLUGIN"), applied = State.runtime_patches,
         }
         log, warnings, modules = {}, {}, {}
         plugin = { config = { features = { flagged_on = true, flagged_off = false } } }
-        _G.__ZEN_UI_PLUGIN, _G.__ZEN_UI_RUNTIME_PATCHES = nil, nil
+        _G.__ZEN_UI_PLUGIN, State.runtime_patches = nil, nil
         table.insert(package.loaders, 2, searcher)
         ZenSpec.replace(LOGGER, { new = function()
             return { warn = function(...) warnings[#warnings + 1] = { ... } end }
@@ -46,7 +47,7 @@ describe("feature loader", function()
         for name in pairs(modules) do package.loaded[name] = nil end
         package.loaded[TRIGGER], package.preload[TRIGGER] = nil, nil
         package.loaded[LOGGER], package.loaded["common/core/loader"] = saved.logger, saved.loader
-        _G.__ZEN_UI_PLUGIN, _G.__ZEN_UI_RUNTIME_PATCHES = saved.plugin, saved.applied
+        _G.__ZEN_UI_PLUGIN, State.runtime_patches = saved.plugin, saved.applied
     end)
 
     it("applies rows in order with the plugin, which is the active plugin while a feature applies", function()
@@ -118,7 +119,7 @@ describe("feature loader", function()
     end)
 
     it("records tracked rows, and skips a `once` row that is already recorded", function()
-        _G.__ZEN_UI_RUNTIME_PATCHES = { again = true, once = true }
+        State.runtime_patches = { again = true, once = true }
         Loader.boot({
             { id = "untracked", file = feature("untracked") },
             { id = "tracked", file = feature("tracked"), track = true },

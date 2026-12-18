@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("file browser guard patches", function()
     local original_plugin
     local original_memory_policy
@@ -735,9 +736,9 @@ describe("file browser guard patches", function()
         assert.are.equal("previous", Menu.onPrevPage({ page_num = 3 }))
         assert.are.same({ 1, 1 }, { next_calls, previous_calls })
 
-        _G.__ZEN_QUICKSTART_JUST_CLOSED = true
+        State.quickstart_just_closed = true
         assert.is_true(FileChooser.onMenuSelect({}, {}))
-        _G.__ZEN_QUICKSTART_JUST_CLOSED = nil
+        State.quickstart_just_closed = nil
         assert.are.equal("selected", FileChooser.onMenuSelect({}, {}))
     end)
 

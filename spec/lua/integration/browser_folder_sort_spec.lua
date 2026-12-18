@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("browser folder sort patch", function()
     local SortFixtures = require("sort_fixtures")
     local FileChooser
@@ -49,7 +50,7 @@ describe("browser folder sort patch", function()
     end)
 
     it("persists normalized overrides and applies reverse sorting outside home", function()
-        local api = assert(_G.__ZEN_FOLDER_SORT)
+        local api = assert(State.folder_sort)
         api.set("/library/folder/", "title", true)
         assert.are.same({ collate = "title", reverse = true }, api.get("/library/folder"))
         local items = FileChooser:genItemTableFromPath("/library/folder")
@@ -60,7 +61,7 @@ describe("browser folder sort patch", function()
     end)
 
     it("never applies an override to the configured home directory", function()
-        local api = assert(_G.__ZEN_FOLDER_SORT)
+        local api = assert(State.folder_sort)
         api.set("/library", "title", true)
         local items = FileChooser:genItemTableFromPath("/library")
         assert.are.same(fixture.expected.strcoll, SortFixtures.paths_from_entries(items))
@@ -86,7 +87,7 @@ describe("browser folder sort patch", function()
         }
         for mode, order in pairs(expected) do
             for _i, reverse in ipairs({ false, true }) do
-                _G.__ZEN_FOLDER_SORT.set("/library/folder", mode, reverse)
+                State.folder_sort.set("/library/folder", mode, reverse)
                 local items = FileChooser:genItemTableFromPath("/library/folder")
                 assert.are.same(reverse and SortFixtures.reversed(order) or order,
                     SortFixtures.paths_from_entries(items))
@@ -147,7 +148,7 @@ describe("browser folder sort patch", function()
     end)
 
     it("applies every folder sort method in forward and reverse order", function()
-        local api = assert(_G.__ZEN_FOLDER_SORT)
+        local api = assert(State.folder_sort)
         local methods = { "strcoll", "title", "title_natural", "authors", "series", "access", "date_added" }
         for _i, method in ipairs(methods) do
             for _j, reverse in ipairs({ false, true }) do

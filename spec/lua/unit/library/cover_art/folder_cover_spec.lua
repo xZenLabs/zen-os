@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("shared folder cover provider", function()
     local calls
     local cover_mode
@@ -39,7 +40,7 @@ describe("shared folder cover provider", function()
     before_each(function()
         calls = { collect = {}, decorate = 0 }
         cover_mode = "gallery"
-        _G.__ZEN_FOLDER_SORT = nil
+        State.folder_sort = nil
         ZenSpec.replace("common/books/cover_utils", {
             BORDER_SIZE = 2,
             getMode = function()
@@ -114,7 +115,7 @@ describe("shared folder cover provider", function()
     end)
 
     after_each(function()
-        _G.__ZEN_FOLDER_SORT = nil
+        State.folder_sort = nil
         ZenSpec.unload("modules/library/cover_art/folder_cover")
     end)
 
@@ -617,7 +618,7 @@ describe("shared folder cover provider", function()
     it("invalidates ordered descriptors when a folder sort is reversed", function()
         local reverse = false
         local scans = 0
-        _G.__ZEN_FOLDER_SORT = {
+        State.folder_sort = {
             get = function()
                 return { collate = "title", reverse = reverse }
             end,
@@ -670,7 +671,7 @@ describe("shared folder cover provider", function()
 
     it("shares one history snapshot across folder descriptors", function()
         local history_loads = 0
-        _G.__ZEN_FOLDER_SORT = {
+        State.folder_sort = {
             get = function() return { collate = "access", reverse = false } end,
         }
         ZenSpec.replace("readhistory", {
@@ -717,7 +718,7 @@ describe("shared folder cover provider", function()
 
     it("defers expensive sort item hydration until the folder queue runs", function()
         local item_hydrations = 0
-        _G.__ZEN_FOLDER_SORT = {
+        State.folder_sort = {
             get = function() return { collate = "rating", reverse = false } end,
         }
         install_lfs(function()

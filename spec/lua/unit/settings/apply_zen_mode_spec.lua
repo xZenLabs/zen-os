@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("Zen mode settings apply", function()
     local saved_runtime_patches
     local saved_modules
@@ -20,11 +21,11 @@ describe("Zen mode settings apply", function()
     }
 
     before_each(function()
-        saved_runtime_patches = rawget(_G, "__ZEN_UI_RUNTIME_PATCHES")
+        saved_runtime_patches = State.runtime_patches
         saved_reader_settings = rawget(_G, "G_reader_settings")
         saved_modules = {}
         for _i, name in ipairs(dependencies) do saved_modules[name] = package.loaded[name] end
-        _G.__ZEN_UI_RUNTIME_PATCHES = nil
+        State.runtime_patches = nil
         _G.G_reader_settings = ZenSpec.memorySettings({
             alt_status_bar = true,
             copt_status_line = 0,
@@ -51,7 +52,7 @@ describe("Zen mode settings apply", function()
     end)
 
     after_each(function()
-        _G.__ZEN_UI_RUNTIME_PATCHES = saved_runtime_patches
+        State.runtime_patches = saved_runtime_patches
         _G.G_reader_settings = saved_reader_settings
         for _i, name in ipairs(dependencies) do package.loaded[name] = saved_modules[name] end
     end)
@@ -124,8 +125,8 @@ describe("Zen mode settings apply", function()
         UIManager.nextTick = function(_self, callback)
             queued[#queued + 1] = callback
         end
-        _G.__ZEN_UI_SETTINGS_PAGE = {}
-        _G.__ZEN_UI_REINJECT_NAVBARS = function()
+        State.settings_page = {}
+        State.reinject_navbars = function()
             reinjections = reinjections + 1
         end
         ZenSpec.replace("common/core/shared_state", {
@@ -146,14 +147,14 @@ describe("Zen mode settings apply", function()
 
         assert.are.equal(0, reinjections)
         assert.are.equal(0, home_invalidations)
-        _G.__ZEN_UI_SETTINGS_PAGE = nil
+        State.settings_page = nil
         settings_apply.flush_deferred_on_settings_close()
         assert.are.equal(1, #queued)
 
         queued[1]()
         assert.are.equal(1, reinjections)
         assert.are.equal(1, home_invalidations)
-        _G.__ZEN_UI_REINJECT_NAVBARS = nil
+        State.reinject_navbars = nil
     end)
 
     it("repaints TBR surfaces only after settings closes", function()
@@ -166,7 +167,7 @@ describe("Zen mode settings apply", function()
         UIManager.forceRePaint = function()
             repaints = repaints + 1
         end
-        _G.__ZEN_UI_SETTINGS_PAGE = {}
+        State.settings_page = {}
 
         local settings_apply = require("modules/settings/apply")
         settings_apply.refresh_tbr_on_menu_close()
@@ -174,7 +175,7 @@ describe("Zen mode settings apply", function()
         assert.are.equal(0, repaints)
         require("ui/widget/touchmenu"):onCloseWidget()
         assert.are.equal(0, #queued)
-        _G.__ZEN_UI_SETTINGS_PAGE = nil
+        State.settings_page = nil
         settings_apply.flush_deferred_on_settings_close()
         assert.are.equal(1, #queued)
 

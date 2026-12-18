@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("Zen menu picker", function()
     local saved_modules
     local shown
@@ -731,12 +732,12 @@ describe("Zen menu picker", function()
     it("uses its supplied root callback when its header is held", function()
         local root_returns = 0
         local fallback_returns = 0
-        _G.__ZEN_UI_SETTINGS_PAGE = {
+        State.settings_page = {
             backToRootMenu = function() fallback_returns = fallback_returns + 1 end,
         }
         require("ui/uimanager").close = function()
             closed = closed + 1
-            _G.__ZEN_UI_SETTINGS_PAGE = nil
+            State.settings_page = nil
         end
         require("common/ui/zen_menu_picker"){
             items = { { text = "Plugin" } },
@@ -747,17 +748,17 @@ describe("Zen menu picker", function()
         assert.are.equal(1, closed)
         assert.are.equal(1, root_returns)
         assert.are.equal(0, fallback_returns)
-        _G.__ZEN_UI_SETTINGS_PAGE = nil
+        State.settings_page = nil
     end)
 
     it("captures the settings page before closing the picker", function()
         local root_returns = 0
-        _G.__ZEN_UI_SETTINGS_PAGE = {
+        State.settings_page = {
             backToRootMenu = function() root_returns = root_returns + 1 end,
         }
         require("ui/uimanager").close = function()
             closed = closed + 1
-            _G.__ZEN_UI_SETTINGS_PAGE = nil
+            State.settings_page = nil
         end
         require("common/ui/zen_menu_picker"){
             items = { { text = "Plugin" } },

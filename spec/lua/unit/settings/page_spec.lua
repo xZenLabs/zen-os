@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("Zen settings page", function()
     local Page
     local PageModule
@@ -186,7 +187,7 @@ describe("Zen settings page", function()
 
     after_each(function()
         _G.G_reader_settings = saved_reader_settings
-        _G.__ZEN_UI_SETTINGS_PAGE = nil
+        State.settings_page = nil
         ZenSpec.unload("modules/settings/page")
         for _i, name in ipairs(dependency_names) do
             package.loaded[name] = saved_modules[name] or nil
@@ -538,7 +539,7 @@ describe("Zen settings page", function()
         local page = PageModule.show(plugin, { title = "Battery", root_items = root })
 
         assert.is_false(previous._closed)
-        assert.are.equal(page, _G.__ZEN_UI_SETTINGS_PAGE)
+        assert.are.equal(page, State.settings_page)
         assert.are.equal(page, shown_widgets[2])
         assert.are.equal("zen_settings", page.name)
         assert.is_true(page.covers_fullscreen)
@@ -560,7 +561,7 @@ describe("Zen settings page", function()
 
         -- Settings underneath takes over again
         assert.is_false(previous._closed)
-        assert.are.equal(previous, _G.__ZEN_UI_SETTINGS_PAGE)
+        assert.are.equal(previous, State.settings_page)
         local settings = PageModule.show(plugin)
         assert.are.equal(previous, settings)
         assert.are.equal("Settings", settings.title_bar.title)
@@ -570,7 +571,7 @@ describe("Zen settings page", function()
         settings:closeMenu()
         local alone = PageModule.show(plugin, { title = "Battery", root_items = root })
         alone:closeMenu()
-        assert.is_nil(_G.__ZEN_UI_SETTINGS_PAGE)
+        assert.is_nil(State.settings_page)
         assert.are_not.equal(previous, PageModule.show(plugin))
     end)
 
@@ -820,7 +821,7 @@ describe("Zen settings page", function()
             local settings = make_page({})
             assert.is_true(settings:onExit())
             assert.is_true(settings._closed)
-            assert.is_nil(_G.__ZEN_UI_SETTINGS_PAGE)
+            assert.is_nil(State.settings_page)
         end
         assert.are.equal(2, deferred_apply_flushes)
     end)

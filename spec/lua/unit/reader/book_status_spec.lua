@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("reader book status", function()
     local dependencies = {
         "modules/reader/book_status",
@@ -164,7 +165,7 @@ describe("reader book status", function()
         close_widget_calls = 0
         archive_available = false
         archive_calls = 0
-        saved_default_tab_icon = rawget(_G, "__ZEN_UI_NAVBAR_DEFAULT_TAB_ICON")
+        saved_default_tab_icon = State.navbar_default_tab_icon
 
         BookStatusWidget = {
             generateRateGroup = function(self, width)
@@ -333,7 +334,7 @@ describe("reader book status", function()
     after_each(function()
         _G.G_defaults = saved_defaults
         _G.G_reader_settings = saved_reader_settings
-        rawset(_G, "__ZEN_UI_NAVBAR_DEFAULT_TAB_ICON", saved_default_tab_icon)
+        State.navbar_default_tab_icon = saved_default_tab_icon
         for _i, name in ipairs(dependencies) do
             package.loaded[name] = saved_modules[name] or nil
         end
@@ -361,7 +362,7 @@ describe("reader book status", function()
 
     it("adds the header and restart controls to hardware focus navigation", function()
         G_reader_settings:saveSetting("collate", "natural")
-        rawset(_G, "__ZEN_UI_NAVBAR_DEFAULT_TAB_ICON", function() return "home" end)
+        State.navbar_default_tab_icon = function() return "home" end
         ZenSpec.applyFeature("modules/reader/book_status")
         local status = make_status()
 

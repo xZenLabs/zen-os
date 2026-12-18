@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("book sources", function()
     local BookSources, warnings, kindle_books
 
@@ -89,8 +90,8 @@ describe("book sources", function()
 
     it("cancels ZenOS's opening banner when a source opens its book", function()
         local cancels = 0
-        local original_cancel = rawget(_G, "__ZEN_UI_CANCEL_OPENING_BANNER")
-        _G.__ZEN_UI_CANCEL_OPENING_BANNER = function() cancels = cancels + 1 end
+        local original_cancel = State.cancel_opening_banner
+        State.cancel_opening_banner = function() cancels = cancels + 1 end
         local handles = true
         BookSources.register("cloud", {
             books = function() return {} end,
@@ -104,7 +105,7 @@ describe("book sources", function()
         assert.is_false(BookSources.open("/books/cloud-1.epub"))
         assert.is_false(BookSources.open("/books/local.epub"))
         assert.are.equal(1, cancels)
-        _G.__ZEN_UI_CANCEL_OPENING_BANNER = original_cancel
+        State.cancel_opening_banner = original_cancel
     end)
 
     it("lets a source's handler open files and show ZenOS's dialog as usual", function()

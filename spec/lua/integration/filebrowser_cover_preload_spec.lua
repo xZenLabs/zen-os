@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("filebrowser cover preloading", function()
     local scheduled
     local scheduled_delays
@@ -114,8 +115,8 @@ describe("filebrowser cover preloading", function()
         db_closes = 0
         device = { screen_saver_mode = false }
         original_memory_policy = package.loaded["common/data/memory_policy"]
-        _G.__ZEN_UI_SUPPRESS_FILEMANAGER_COVERS = nil
-        _G.__ZEN_UI_HIDDEN_HOME_BOOTSTRAP = nil
+        State.suppress_filemanager_covers = nil
+        State.hidden_home_bootstrap = nil
 
         ZenSpec.replace("covermenu", {
             updateItems = function(menu, ...)
@@ -487,8 +488,8 @@ describe("filebrowser cover preloading", function()
 
     after_each(function()
         package.loaded["common/data/memory_policy"] = original_memory_policy
-        _G.__ZEN_UI_SUPPRESS_FILEMANAGER_COVERS = nil
-        _G.__ZEN_UI_HIDDEN_HOME_BOOTSTRAP = nil
+        State.suppress_filemanager_covers = nil
+        State.hidden_home_bootstrap = nil
     end)
 
     it("idle-warms one deferred page file per tick without repainting", function()
@@ -3037,7 +3038,7 @@ describe("filebrowser cover preloading", function()
             display_mode_type = "mosaic", show_parent = {},
             cover_specs = { max_cover_w = 100, max_cover_h = 150 },
         }
-        _G.__ZEN_UI_SUPPRESS_FILEMANAGER_COVERS = true
+        State.suppress_filemanager_covers = true
 
         CoverMenu.updateItems(menu)
 

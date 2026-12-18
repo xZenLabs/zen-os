@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("library settings", function()
     local saved_modules
     local saved_reinject_navbars
@@ -46,7 +47,7 @@ describe("library settings", function()
     end
 
     before_each(function()
-        saved_reinject_navbars = rawget(_G, "__ZEN_UI_REINJECT_NAVBARS")
+        saved_reinject_navbars = State.reinject_navbars
         saved_modules = {}
         for _i, name in ipairs(dependencies) do
             saved_modules[name] = package.loaded[name] or false
@@ -77,7 +78,7 @@ describe("library settings", function()
     end)
 
     after_each(function()
-        _G.__ZEN_UI_REINJECT_NAVBARS = saved_reinject_navbars
+        State.reinject_navbars = saved_reinject_navbars
         ZenSpec.unload("modules/settings/sections/library_settings")
         for _i, name in ipairs(dependencies) do
             package.loaded[name] = saved_modules[name] or nil

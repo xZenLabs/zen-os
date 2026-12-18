@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("automatic series grouping patch", function()
     local FileChooser
     local TitleBar
@@ -51,8 +52,8 @@ describe("automatic series grouping patch", function()
                 browser_cover_badges = { dim_finished_books = false },
             },
         }
-        _G.__ZEN_FOLDER_SORT = nil
-        _G.__ZEN_FOLDER_DISPLAY_MODE = nil
+        State.folder_sort = nil
+        State.folder_display_mode = nil
 
         FileChooser = {
             updateItems = function() return "updated" end,
@@ -161,9 +162,9 @@ describe("automatic series grouping patch", function()
 
     after_each(function()
         _G.__ZEN_UI_PLUGIN = nil
-        _G.__ZEN_FOLDER_SORT = nil
-        _G.__ZEN_FOLDER_DISPLAY_MODE = nil
-        _G.__ZEN_SERIES_EXIT = nil
+        State.folder_sort = nil
+        State.folder_display_mode = nil
+        State.series_exit = nil
     end)
 
     it("groups repeated metadata series and orders books by series index", function()
@@ -223,7 +224,7 @@ describe("automatic series grouping patch", function()
         metadata[zulu.path] = { series = "Saga" }
         metadata[alpha.path] = { series = "Saga" }
         metadata[loose.path] = { title = "Loose" }
-        _G.__ZEN_FOLDER_SORT = {
+        State.folder_sort = {
             get = function() return { collate = "title", reverse = false } end,
         }
         local equal_title = {
@@ -688,7 +689,7 @@ describe("automatic series grouping patch", function()
             metadata[saga_done.path] = { series = "Saga", series_index = 1 }
             metadata[saga_current.path] = { series = "Saga", series_index = 2 }
             local folder = { text = "Folder/", path = "/library/Shelf/Folder", attr = { mode = "directory" } }
-            _G.__ZEN_FOLDER_SORT = {
+            State.folder_sort = {
                 getActive = function(path) return path == "/library/Shelf" and override or nil end,
             }
             local fc = chooser()

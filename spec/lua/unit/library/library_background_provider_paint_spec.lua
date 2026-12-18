@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("background provider paint routing", function()
     local original_plugin
     local original_broadcast_guard
@@ -24,20 +25,20 @@ describe("background provider paint routing", function()
 
     before_each(function()
         original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-        original_broadcast_guard = rawget(_G, "__ZEN_UI_BROADCAST_GUARD_PATCHED")
-        original_open_tab = rawget(_G, "__ZEN_UI_NAVBAR_OPEN_TAB")
+        original_broadcast_guard = State.broadcast_guard_patched
+        original_open_tab = State.navbar_open_tab
         original_modules = {}
         for _i, name in ipairs(module_names) do
             original_modules[name] = package.loaded[name]
         end
         _G.__ZEN_UI_PLUGIN = { config = {} }
-        _G.__ZEN_UI_BROADCAST_GUARD_PATCHED = nil
+        State.broadcast_guard_patched = nil
     end)
 
     after_each(function()
         _G.__ZEN_UI_PLUGIN = original_plugin
-        _G.__ZEN_UI_BROADCAST_GUARD_PATCHED = original_broadcast_guard
-        _G.__ZEN_UI_NAVBAR_OPEN_TAB = original_open_tab
+        State.broadcast_guard_patched = original_broadcast_guard
+        State.navbar_open_tab = original_open_tab
         for _i, name in ipairs(module_names) do
             package.loaded[name] = original_modules[name]
         end
@@ -122,7 +123,7 @@ describe("background provider paint routing", function()
         ZenSpec.replace("ui/widget/container/underlinecontainer", {
             _zen_bg_patched = true,
         })
-        _G.__ZEN_UI_NAVBAR_OPEN_TAB = function()
+        State.navbar_open_tab = function()
             error("surface-owned recovery callback was bypassed")
         end
 

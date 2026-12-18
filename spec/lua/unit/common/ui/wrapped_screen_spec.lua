@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("Wrapped screen", function()
     local WrappedScreen
     local saved_modules
@@ -148,7 +149,7 @@ describe("Wrapped screen", function()
 
     after_each(function()
         _G.G_reader_settings = original_settings
-        _G.__ZEN_QUICKSTART_JUST_CLOSED = nil
+        State.quickstart_just_closed = nil
         ZenSpec.unload("common/ui/wrapped_screen")
         ZenSpec.unload("common/ui/zen_screen")
         for _i, name in ipairs(module_names) do package.loaded[name] = saved_modules[name] or nil end

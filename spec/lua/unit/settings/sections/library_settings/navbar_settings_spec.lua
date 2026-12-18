@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("navbar settings", function()
     local arrange_options
     local config
@@ -29,7 +30,7 @@ describe("navbar settings", function()
     end
 
     before_each(function()
-        original_quick_settings = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
+        original_quick_settings = State.quick_settings
         original_device = package.loaded["device"]
         screen_is_color = false
         ZenSpec.replace("device", { screen = { isColorScreen = function() return screen_is_color end } })
@@ -186,7 +187,7 @@ describe("navbar settings", function()
     end)
 
     after_each(function()
-        _G.__ZEN_UI_QUICK_SETTINGS = original_quick_settings
+        State.quick_settings = original_quick_settings
         package.loaded["device"] = original_device
     end)
 
@@ -477,7 +478,7 @@ describe("navbar settings", function()
     end)
 
     it("stores an approved icon name instead of a control's plugin path", function()
-        _G.__ZEN_UI_QUICK_SETTINGS = {
+        State.quick_settings = {
             getItems = function()
                 return {{
                     id = "zenfm",

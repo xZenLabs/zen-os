@@ -1,4 +1,5 @@
 -- The system rows of the manifest through the loader.
+local State = require("common/core/state")
 describe("system features at boot", function()
     local boot
     local device
@@ -44,13 +45,13 @@ describe("system features at boot", function()
         ZenSpec.replace("modules/interface/network/adapters/kobo", { install = function()
             kobo_network_installs = kobo_network_installs + 1
         end })
-        _G.__ZEN_UI_NIGHT_SCHEDULE = { force_reschedule = function()
+        State.night_schedule = { force_reschedule = function()
             _G.night_reschedules = (_G.night_reschedules or 0) + 1
         end }
-        _G.__ZEN_UI_BRIGHTNESS_SCHEDULE = { force_reschedule = function()
+        State.brightness_schedule = { force_reschedule = function()
             _G.brightness_reschedules = (_G.brightness_reschedules or 0) + 1
         end }
-        _G.__ZEN_UI_WARMTH_SCHEDULE = { force_reschedule = function()
+        State.warmth_schedule = { force_reschedule = function()
             _G.warmth_reschedules = (_G.warmth_reschedules or 0) + 1
         end }
         _G.night_reschedules = nil
@@ -98,9 +99,9 @@ describe("system features at boot", function()
         ZenSpec.unload("modules/system/kobo_bluetooth_fix")
         ZenSpec.unload("ui/uimanager")
         ZenSpec.unload("device")
-        _G.__ZEN_UI_NIGHT_SCHEDULE = nil
-        _G.__ZEN_UI_BRIGHTNESS_SCHEDULE = nil
-        _G.__ZEN_UI_WARMTH_SCHEDULE = nil
+        State.night_schedule = nil
+        State.brightness_schedule = nil
+        State.warmth_schedule = nil
         _G.night_reschedules = nil
         _G.brightness_reschedules = nil
         _G.warmth_reschedules = nil
@@ -258,8 +259,8 @@ describe("system features at boot", function()
             setWarmthHW = function() warmth_writes = warmth_writes + 1 end,
             stateChanged = function() end,
         }, { __index = require("device/generic/powerd") })
-        _G.__ZEN_UI_BRIGHTNESS_SCHEDULE = nil
-        _G.__ZEN_UI_WARMTH_SCHEDULE = nil
+        State.brightness_schedule = nil
+        State.warmth_schedule = nil
         ZenSpec.unload("modules/system/schedules/brightness_schedule")
         ZenSpec.unload("modules/system/schedules/warmth_schedule")
         local plugin = { config = {

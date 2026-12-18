@@ -1,4 +1,5 @@
 local group_paths_by_series = require("common/data/db_bookinfo").groupPathsBySeries
+local State = require("common/core/state")
 
 describe("home data and book caches", function()
     local doc_open_count
@@ -14,7 +15,7 @@ describe("home data and book caches", function()
     local resolved_status
 
     before_each(function()
-        _G.__ZEN_UI_LAST_READ_FILE = nil
+        State.last_read_file = nil
         doc_open_count = 0
         history_reload_count = 0
         status_lookup_count = 0
@@ -191,8 +192,8 @@ describe("home data and book caches", function()
     end)
 
     after_each(function()
-        _G.__ZEN_UI_LAST_READ_FILE = nil
-        _G.__ZEN_UI_RAKUYOMI = nil
+        State.last_read_file = nil
+        State.rakuyomi = nil
         package.loaded["common/data/db_connection"] = original_db_connection
     end)
 
@@ -1139,7 +1140,7 @@ describe("home data and book caches", function()
     it("excludes Rakuyomi chapters from recent Home books when enabled", function()
         history_items[1].file = "/library/chapter.cbz"
         history_items[2] = { file = "/library/alpha.epub" }
-        _G.__ZEN_UI_RAKUYOMI = {
+        State.rakuyomi = {
             isChapterFile = function(path) return path == "/library/chapter.cbz" end,
         }
 
@@ -1170,7 +1171,7 @@ describe("home data and book caches", function()
         require("modules/library/integrations/rakuyomi").isTmpfsChapterFile = function(path)
             return path:find("/rakuyomi/tmpfs/", 1, true) ~= nil
         end
-        _G.__ZEN_UI_RAKUYOMI = { isChapterFile = function(path) return path:sub(-4) == ".cbz" end }
+        State.rakuyomi = { isChapterFile = function(path) return path:sub(-4) == ".cbz" end }
         local Home = get_home_module(require("modules/library/home").apply)
         local build_data_provider = get_build_data_provider(Home)
         local dcfg = { rows = { order = { "strip" }, enabled = { strip = true } }, modules = { strip = {} } }
@@ -1205,7 +1206,7 @@ describe("home data and book caches", function()
             return { path = recent.file, title = recent.file == file and "Series" or "Other series",
                 chapter_label = "Ch. 12", status = "reading" }
         end
-        _G.__ZEN_UI_RAKUYOMI = integration
+        State.rakuyomi = integration
         local attributes = require("libs/libkoreader-lfs").attributes
         require("libs/libkoreader-lfs").attributes = function(path, key)
             if path ~= file and path ~= other then return attributes(path, key) end

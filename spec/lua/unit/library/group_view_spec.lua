@@ -1,4 +1,5 @@
 local group_paths_by_series = require("common/data/db_bookinfo").groupPathsBySeries
+local State = require("common/core/state")
 
 describe("file browser group views", function()
     local SortFixtures = require("sort_fixtures")
@@ -270,7 +271,7 @@ describe("file browser group views", function()
         ZenSpec.replace("ui/widget/booklist", { collates = SortFixtures.collates(metadata) })
 
         _G.__ZEN_UI_PLUGIN = plugin
-        _G.__ZEN_UI_LIBRARY_STATE = nil
+        State.library_state = nil
         ZenSpec.unload("modules/library/group_view")
         ZenSpec.applyFeature("modules/library/group_view")
         _G.__ZEN_UI_PLUGIN = nil
@@ -285,7 +286,7 @@ describe("file browser group views", function()
 
     after_each(function()
         _G.__ZEN_UI_PLUGIN = nil
-        _G.__ZEN_UI_LIBRARY_STATE = nil
+        State.library_state = nil
         ZenSpec.unload("modules/library/group_view")
         for _i, name in ipairs(replaced_modules) do
             package.loaded[name] = saved_modules[name] or nil
@@ -1275,7 +1276,7 @@ describe("file browser group views", function()
             },
         })
         metadata["/focus.epub"] = { title = "Focus" }
-        _G.__ZEN_UI_LIBRARY_STATE = {
+        State.library_state = {
             tab = "tags",
             page = 4,
             detail_group = "Focus",
@@ -1289,7 +1290,7 @@ describe("file browser group views", function()
         assert.are.equal(4, root.page)
         assert.are.equal("Focus", detail._zen_group_name)
         assert.are.equal(3, detail.page)
-        assert.is_nil(_G.__ZEN_UI_LIBRARY_STATE)
+        assert.is_nil(State.library_state)
         assert.are.equal(4, api.getActivePage("tags"))
     end)
 

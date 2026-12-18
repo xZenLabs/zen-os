@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("file browser navbar navigation", function()
     local FileManager
     local shared
@@ -61,7 +62,7 @@ describe("file browser navbar navigation", function()
     end
 
     before_each(function()
-        original_rakuyomi = rawget(_G, "__ZEN_UI_RAKUYOMI")
+        original_rakuyomi = State.rakuyomi
         original_manga_reader = package.loaded.MangaReader
         original_kindle = package.loaded["modules/library/integrations/kindle_library"]
         original_feedback = package.loaded["common/ui/button_feedback"]
@@ -128,8 +129,8 @@ describe("file browser navbar navigation", function()
             onClose = function() calls[#calls + 1] = "close_filemanager" end,
             setupLayout = function(self)
                 setup_observation = {
-                    hidden = rawget(_G, "__ZEN_UI_HIDDEN_HOME_BOOTSTRAP"),
-                    deferred = rawget(_G, "__ZEN_UI_DEFER_FILEMANAGER_LISTING"),
+                    hidden = State.hidden_home_bootstrap,
+                    deferred = State.defer_filemanager_listing,
                     invisible = self.invisible,
                 }
                 if self._test_setup_file_chooser then
@@ -138,9 +139,9 @@ describe("file browser navbar navigation", function()
             end,
             showFiles = function(self, path, focused)
                 base_observation = {
-                    hidden = rawget(_G, "__ZEN_UI_HIDDEN_HOME_BOOTSTRAP"),
-                    deferred = rawget(_G, "__ZEN_UI_DEFER_FILEMANAGER_LISTING"),
-                    target_folder = rawget(_G, "__ZEN_UI_OPEN_TARGET_FOLDER"),
+                    hidden = State.hidden_home_bootstrap,
+                    deferred = State.defer_filemanager_listing,
+                    target_folder = State.open_target_folder,
                 }
                 FileManager.instance = self._test_next_instance or self
                 self._test_next_instance = nil
@@ -359,7 +360,7 @@ describe("file browser navbar navigation", function()
     end)
 
     after_each(function()
-        _G.__ZEN_UI_RAKUYOMI = original_rakuyomi
+        State.rakuyomi = original_rakuyomi
         package.loaded.MangaReader = original_manga_reader
         package.loaded["modules/library/integrations/kindle_library"] = original_kindle
         for _i, name in ipairs({
@@ -416,13 +417,13 @@ describe("file browser navbar navigation", function()
     end
 
     it("keeps configured tab order and resolves the first enabled default", function()
-        assert.are.equal("home", _G.__ZEN_UI_NAVBAR_RESOLVE_DEFAULT_TAB())
+        assert.are.equal("home", State.navbar_resolve_default_tab())
         assert.are.same({
             "home", "books", "archive", "authors", "series", "tags", "to_be_read",
             "history", "favorites", "collections", "search",
             "page_left", "page_right", "menu",
         }, { unpack(_G.__ZEN_UI_PLUGIN.config.navbar.tab_order, 1, 14) })
-        assert.are.equal("Home", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.are.equal("Home", State.active_tab_label)
     end)
 
     it("keeps the move chooser fullscreen without a navbar", function()
@@ -466,9 +467,9 @@ describe("file browser navbar navigation", function()
     it("opens a hidden default tab and keeps its top-menu icon", function()
         _G.__ZEN_UI_PLUGIN.config.navbar.show_tabs.home = false
 
-        assert.are.equal("home", _G.__ZEN_UI_NAVBAR_RESOLVE_DEFAULT_TAB())
-        assert.are.equal("home", _G.__ZEN_UI_NAVBAR_DEFAULT_TAB_ICON())
-        assert.are.equal("home", _G.__ZEN_UI_NAVBAR_OPEN_DEFAULT_TAB())
+        assert.are.equal("home", State.navbar_resolve_default_tab())
+        assert.are.equal("home", State.navbar_default_tab_icon())
+        assert.are.equal("home", State.navbar_open_default_tab())
         assert.are.same({ "home" }, calls)
     end)
 
@@ -482,52 +483,52 @@ describe("file browser navbar navigation", function()
         local fm = make_instance()
         fm[1] = { fm.file_chooser }
 
-        _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+        State.reinject_fm_navbar()
 
-        assert.are.equal("library", _G.__ZEN_UI_NAVBAR_DEFAULT_TAB_ICON())
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("folder"))
-        assert.are.equal("Novels", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.are.equal("library", State.navbar_default_tab_icon())
+        assert.is_true(State.navbar_open_tab("folder"))
+        assert.are.equal("Novels", State.active_tab_label)
     end)
 
     it("recognizes an already-active default tab", function()
         local fm = make_instance()
         UIManager._window_stack = { { widget = { _zen_navbar_tab_id = "home" } } }
-        assert.is_true(_G.__ZEN_UI_NAVBAR_IS_DEFAULT_TAB_ACTIVE())
+        assert.is_true(State.navbar_is_default_tab_active())
 
         _G.__ZEN_UI_PLUGIN.config.navbar.default_tab = "authors"
-        assert.is_false(_G.__ZEN_UI_NAVBAR_IS_DEFAULT_TAB_ACTIVE())
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("authors"))
+        assert.is_false(State.navbar_is_default_tab_active())
+        assert.is_true(State.navbar_open_tab("authors"))
         UIManager._window_stack = { { widget = { _zen_navbar_tab_id = "authors" } } }
-        assert.is_true(_G.__ZEN_UI_NAVBAR_IS_DEFAULT_TAB_ACTIVE())
+        assert.is_true(State.navbar_is_default_tab_active())
 
         _G.__ZEN_UI_PLUGIN.config.navbar.default_tab = "books"
-        assert.is_false(_G.__ZEN_UI_NAVBAR_IS_DEFAULT_TAB_ACTIVE())
+        assert.is_false(State.navbar_is_default_tab_active())
         FileManager.onPathChanged(fm, "/library/folder")
         UIManager._window_stack = { { widget = fm } }
-        assert.is_true(_G.__ZEN_UI_NAVBAR_IS_DEFAULT_TAB_ACTIVE())
+        assert.is_true(State.navbar_is_default_tab_active())
 
         _G.__ZEN_UI_PLUGIN.config.navbar.default_tab = "tags"
-        assert.is_false(_G.__ZEN_UI_NAVBAR_IS_DEFAULT_TAB_ACTIVE())
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("tags"))
+        assert.is_false(State.navbar_is_default_tab_active())
+        assert.is_true(State.navbar_open_tab("tags"))
         UIManager._window_stack = { { widget = { _zen_navbar_tab_id = "tags" } } }
-        assert.is_true(_G.__ZEN_UI_NAVBAR_IS_DEFAULT_TAB_ACTIVE())
+        assert.is_true(State.navbar_is_default_tab_active())
     end)
 
     it("reloads and opens a file-manager-backed Library default at the root", function()
         _G.__ZEN_UI_PLUGIN.config.features.restore_library_view = true
         _G.__ZEN_UI_PLUGIN.config.navbar.default_tab = "books"
-        assert.are.equal("books", _G.__ZEN_UI_NAVBAR_RESOLVE_DEFAULT_TAB())
+        assert.are.equal("books", State.navbar_resolve_default_tab())
 
         local fm = make_instance()
         calls = {}
         FileManager._test_next_instance = fm
-        _G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB = true
+        State.force_default_library_tab = true
         FileManager.showFiles(FileManager, "/library/subfolder", "/library/Book.epub")
 
         assert.are.same({ "base:/library:nil", "covers" }, calls)
-        assert.are.equal("Library", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.are.equal("Library", State.active_tab_label)
         assert.is_nil(fm.file_chooser._zen_needs_cover_refresh)
-        assert.is_nil(_G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB)
+        assert.is_nil(State.force_default_library_tab)
     end)
 
     it("keeps the physical folder and focused book when restoring Reader", function()
@@ -542,20 +543,20 @@ describe("file browser navbar navigation", function()
         assert.are.same({
             "base:/library/Fiction:/library/Fiction/Book.epub",
         }, calls)
-        assert.is_nil(_G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB)
+        assert.is_nil(State.force_default_library_tab)
     end)
 
     it("skips chapter-list restoration during a RAM chapter handoff", function()
         _G.__ZEN_UI_PLUGIN.config.rakuyomi = { open_on_manga_exit = true }
         local restored = 0
-        _G.__ZEN_UI_RAKUYOMI = {
+        State.rakuyomi = {
             _chapter_handoff_pending = true,
             openChapterListingFromFile = function() restored = restored + 1; return true end,
         }
-        _G.__ZEN_UI_LIBRARY_STATE = {
+        State.library_state = {
             tab = "manga", force_restore = true, rakuyomi_return_file = "/data/rakuyomi/tmpfs/current.cbz",
         }
-        local state = _G.__ZEN_UI_LIBRARY_STATE
+        local state = State.library_state
         local fm = make_instance()
         FileManager._test_next_instance = fm
         calls = {}
@@ -565,12 +566,12 @@ describe("file browser navbar navigation", function()
         assert.equals(0, restored)
         assert.same({ "base:/library:nil" }, calls)
         assert.is_nil(fm.invisible)
-        assert.equals(state, _G.__ZEN_UI_LIBRARY_STATE)
+        assert.equals(state, State.library_state)
     end)
 
     it("follows Zen's exit setting when reopening Rakuyomi is disabled during reading", function()
         local opened_library, opened_chapters = 0, 0
-        _G.__ZEN_UI_RAKUYOMI = {
+        State.rakuyomi = {
             openLibraryView = function() opened_library = opened_library + 1; return true end,
             openChapterListingFromFile = function() opened_chapters = opened_chapters + 1; return true end,
         }
@@ -579,8 +580,8 @@ describe("file browser navbar navigation", function()
         }
         for _i, restore in ipairs({ false, true }) do
             _G.__ZEN_UI_PLUGIN.config.features.restore_library_view = restore
-            _G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB = not restore or nil
-            _G.__ZEN_UI_LIBRARY_STATE = {
+            State.force_default_library_tab = not restore or nil
+            State.library_state = {
                 tab = "manga", force_restore = true, rakuyomi_return_file = "/library/chapter.cbz",
             }
             local fm = make_instance()
@@ -591,7 +592,7 @@ describe("file browser navbar navigation", function()
 
             assert.equals(0, opened_chapters)
             assert.equals(0, opened_library)
-            assert.is_nil(_G.__ZEN_UI_LIBRARY_STATE)
+            assert.is_nil(State.library_state)
             if not restore then assert.equals("home", calls[#calls]) end
         end
     end)
@@ -599,13 +600,13 @@ describe("file browser navbar navigation", function()
     it("defers Rakuyomi Home to the pending reader return callback", function()
         local opened_library = 0
         ZenSpec.replace("MangaReader", { _zen_rakuyomi_return_pending = true })
-        _G.__ZEN_UI_RAKUYOMI = {
+        State.rakuyomi = {
             openLibraryView = function() opened_library = opened_library + 1; return true end,
         }
         _G.__ZEN_UI_PLUGIN.config.rakuyomi = {
             open_on_manga_exit = true, return_to_chapter_list_on_exit = false,
         }
-        _G.__ZEN_UI_LIBRARY_STATE = { tab = "manga", force_restore = true }
+        State.library_state = { tab = "manga", force_restore = true }
         local fm = make_instance()
         FileManager._test_next_instance = fm
 
@@ -618,7 +619,7 @@ describe("file browser navbar navigation", function()
     it("keeps the Rakuyomi library and chapter-list return options when reopening is enabled", function()
         local opened_library, opened_chapters = 0, 0
         UIManager._dirty = {}
-        _G.__ZEN_UI_RAKUYOMI = {
+        State.rakuyomi = {
             openLibraryView = function() opened_library = opened_library + 1; return true end,
             openChapterListingFromFile = function(file)
                 assert.equals("/library/chapter.cbz", file)
@@ -630,7 +631,7 @@ describe("file browser navbar navigation", function()
             _G.__ZEN_UI_PLUGIN.config.rakuyomi = {
                 open_on_manga_exit = true, return_to_chapter_list_on_exit = chapter_list,
             }
-            _G.__ZEN_UI_LIBRARY_STATE = {
+            State.library_state = {
                 tab = "manga", force_restore = true, rakuyomi_return_file = "/library/chapter.cbz",
             }
             local fm = make_instance()
@@ -646,8 +647,8 @@ describe("file browser navbar navigation", function()
 
     it("lets a forced default Home override saved Series state", function()
         _G.__ZEN_UI_PLUGIN.config.features.restore_library_view = true
-        _G.__ZEN_UI_LIBRARY_STATE = { tab = "series", page = 2 }
-        _G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB = true
+        State.library_state = { tab = "series", page = 2 }
+        State.force_default_library_tab = true
         local fm = make_instance()
         FileManager._test_next_instance = fm
         calls = {}
@@ -656,8 +657,8 @@ describe("file browser navbar navigation", function()
 
         assert.are.same({ "base:/library:nil", "home" }, calls)
         assert.is_true(fm.invisible)
-        assert.is_nil(_G.__ZEN_UI_LIBRARY_STATE)
-        assert.is_nil(_G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB)
+        assert.is_nil(State.library_state)
+        assert.is_nil(State.force_default_library_tab)
     end)
 
     it("defers hidden FileManager construction for a default Home startup", function()
@@ -675,14 +676,14 @@ describe("file browser navbar navigation", function()
         assert.are.equal("/library", base_observation.deferred.path)
         assert.is_true(fm.invisible)
         assert.is_true(fm.file_chooser._zen_needs_full_listing)
-        assert.is_nil(_G.__ZEN_UI_HIDDEN_HOME_BOOTSTRAP)
-        assert.is_nil(_G.__ZEN_UI_DEFER_FILEMANAGER_LISTING)
+        assert.is_nil(State.hidden_home_bootstrap)
+        assert.is_nil(State.defer_filemanager_listing)
         for _i, measurement in ipairs(measurements) do
             assert.are_not.equal("Library to Home first reveal", measurement.message)
         end
 
         calls = {}
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
+        assert.is_true(State.navbar_open_tab("books"))
         assert.are.same({ "books:/library" }, calls)
         assert.is_nil(fm.invisible)
         assert.is_nil(fm.file_chooser._zen_needs_full_listing)
@@ -695,7 +696,7 @@ describe("file browser navbar navigation", function()
         local fm = make_instance()
         fm.file_chooser.path = target
         FileManager._test_next_instance = fm
-        _G.__ZEN_UI_OPEN_TARGET_FOLDER = target
+        State.open_target_folder = target
         calls = {}
 
         FileManager.showFiles(FileManager, "/library", "/library/Book.epub")
@@ -706,8 +707,8 @@ describe("file browser navbar navigation", function()
         assert.is_nil(fm.invisible)
         assert.is_nil(fm._zen_hidden_home_startup)
         assert.is_nil(fm.file_chooser._zen_hidden_home_startup)
-        assert.is_nil(_G.__ZEN_UI_OPEN_TARGET_FOLDER)
-        assert.are.equal("Folder", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.is_nil(State.open_target_folder)
+        assert.are.equal("Folder", State.active_tab_label)
     end)
 
     it("finishes deferred Home when Android restores a focused book", function()
@@ -738,8 +739,8 @@ describe("file browser navbar navigation", function()
             inner_dimen = { h = 600 },
             updateItems = function()
                 injected_update = {
-                    hidden = rawget(_G, "__ZEN_UI_HIDDEN_HOME_BOOTSTRAP"),
-                    deferred = rawget(_G, "__ZEN_UI_DEFER_FILEMANAGER_LISTING"),
+                    hidden = State.hidden_home_bootstrap,
+                    deferred = State.defer_filemanager_listing,
                 }
             end,
         }
@@ -763,8 +764,8 @@ describe("file browser navbar navigation", function()
         assert.is_true(file_chooser._zen_needs_full_listing)
         assert.is_true(injected_update.hidden)
         assert.are.equal("/library", injected_update.deferred.path)
-        assert.is_nil(_G.__ZEN_UI_HIDDEN_HOME_BOOTSTRAP)
-        assert.is_nil(_G.__ZEN_UI_DEFER_FILEMANAGER_LISTING)
+        assert.is_nil(State.hidden_home_bootstrap)
+        assert.is_nil(State.defer_filemanager_listing)
         assert.are.equal("Cold Home setup deferred", measurements[1].message)
         assert.are.equal("/library", measurement_detail(measurements[1], "path="))
         assert.is_true(measurement_detail(measurements[1], "listing_deferred="))
@@ -777,7 +778,7 @@ describe("file browser navbar navigation", function()
             focused_file = nil,
         }
         FileManager.instance = nil
-        _G.__ZEN_UI_KEEP_BOOK_LOCATION = true
+        State.keep_book_location = true
 
         FileManager.setupLayout(fm)
 
@@ -915,13 +916,13 @@ describe("file browser navbar navigation", function()
         initial_reinject_callback()
 
         assert.are.same({ "books:/library" }, calls)
-        assert.are.equal("Library", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.are.equal("Library", State.active_tab_label)
         assert.is_true(fm._zen_default_tab_bootstrapped)
     end)
 
     it("defers hidden FileManager construction when restoring Home", function()
         _G.__ZEN_UI_PLUGIN.config.features.restore_library_view = true
-        _G.__ZEN_UI_LIBRARY_STATE = { tab = "home", page = 2 }
+        State.library_state = { tab = "home", page = 2 }
         local fm = make_instance()
         calls = {}
         FileManager._test_next_instance = fm
@@ -938,7 +939,7 @@ describe("file browser navbar navigation", function()
         assert.is_true(fm.file_chooser._zen_needs_full_listing)
 
         calls = {}
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
+        assert.is_true(State.navbar_open_tab("books"))
         assert.are.same({ "books:/library" }, calls)
         assert.is_nil(fm.invisible)
         assert.is_nil(fm.file_chooser._zen_needs_full_listing)
@@ -962,7 +963,7 @@ describe("file browser navbar navigation", function()
         end
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
         local listing_warm
         for _i, entry in ipairs(scheduled) do
             if entry.delay == 0.9 then listing_warm = entry.callback end
@@ -994,7 +995,7 @@ describe("file browser navbar navigation", function()
         end
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
         local first_warm
         for _i, entry in ipairs(scheduled) do
             if entry.delay == 0.9 then first_warm = entry.callback end
@@ -1075,7 +1076,7 @@ describe("file browser navbar navigation", function()
         end
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
         local listing_warm
         for _i, entry in ipairs(scheduled) do
             if entry.delay == 0.9 then listing_warm = entry.callback end
@@ -1107,7 +1108,7 @@ describe("file browser navbar navigation", function()
             end
         end
         calls = {}
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
+        assert.is_true(State.navbar_open_tab("books"))
 
         assert.are.same({
             "cancel_folder_prewarm:library_reveal:preserve",
@@ -1149,9 +1150,9 @@ describe("file browser navbar navigation", function()
             unscheduled = callback
         end
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
         assert.is_function(listing_warm)
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
+        assert.is_true(State.navbar_open_tab("books"))
         assert.are.equal(listing_warm, unscheduled)
         listing_warm()
         assert.is_false(warmed)
@@ -1181,11 +1182,11 @@ describe("file browser navbar navigation", function()
             if delay == 0.9 then listing_warm = callback end
         end
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
         listing_warm()
         assert.is_true(cover_warm_active)
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
+        assert.is_true(State.navbar_open_tab("books"))
         assert.is_false(cover_warm_active)
         assert.are.equal(1, cover_warm_cancelled)
     end)
@@ -1212,11 +1213,11 @@ describe("file browser navbar navigation", function()
             next_ticks[#next_ticks + 1] = callback
         end
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
         assert.are.equal(0, #next_ticks)
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
+        assert.is_true(State.navbar_open_tab("books"))
         assert.are.same({}, calls)
         assert.are.equal(3, fm.file_chooser.page)
         assert.are.equal(1, cover_resume_calls)
@@ -1259,13 +1260,13 @@ describe("file browser navbar navigation", function()
             inject(home_menu, "home")
         end
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
         assert.is_table(home_menu)
         calls = {}
 
         assert.is_true(home_menu:onBack())
         assert.are.same({ "home_close" }, calls)
-        assert.are.equal("Library", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.are.equal("Library", State.active_tab_label)
         assert.are.equal(1, cover_resume_calls)
         assert.is_nil(fm.file_chooser._zen_home_retained_library)
     end)
@@ -1291,11 +1292,11 @@ describe("file browser navbar navigation", function()
         UIManager.nextTick = function(_self, callback)
             next_ticks[#next_ticks + 1] = callback
         end
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
         dir_mtimes["/library/sub"] = 21
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
+        assert.is_true(State.navbar_open_tab("books"))
         assert.are.same({}, calls)
         table.remove(next_ticks, 1)()
         assert.are.same({ "invalidate:/library", "books:/library" }, calls)
@@ -1324,11 +1325,11 @@ describe("file browser navbar navigation", function()
         UIManager.nextTick = function(_self, callback)
             next_ticks[#next_ticks + 1] = callback
         end
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
         dir_mtimes["/library/sub"] = 21
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
+        assert.is_true(State.navbar_open_tab("books"))
         assert.are.same({}, calls)
         table.remove(next_ticks, 1)()
         assert.are.same({ "invalidate:/library", "books:/library" }, calls)
@@ -1351,7 +1352,7 @@ describe("file browser navbar navigation", function()
         UIManager.nextTick = function(_self, callback)
             next_ticks[#next_ticks + 1] = callback
         end
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
         local cache_state = "memory_hit"
         fc._zen_warm_item_table = function(_self, path)
             calls[#calls + 1] = "warm:" .. path
@@ -1359,18 +1360,18 @@ describe("file browser navbar navigation", function()
         end
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
+        assert.is_true(State.navbar_open_tab("books"))
         assert.are.same({}, calls)
         table.remove(next_ticks, 1)()
         assert.are.same({ "warm:/library" }, calls)
         assert.are.equal("false", measurement_detail(measurements[2], "refreshed="))
         while #next_ticks > 0 do table.remove(next_ticks, 1)() end
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
         while #next_ticks > 0 do table.remove(next_ticks, 1)() end
         cache_state = "miss"
         calls = {}
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
+        assert.is_true(State.navbar_open_tab("books"))
         while #next_ticks > 0 do table.remove(next_ticks, 1)() end
         assert.are.same({ "warm:/library", "books:/library" }, calls)
         assert.are.equal("true", measurement_detail(measurements[#measurements], "refreshed="))
@@ -1389,11 +1390,11 @@ describe("file browser navbar navigation", function()
         UIManager.nextTick = function(_self, callback)
             next_ticks[#next_ticks + 1] = callback
         end
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
         dir_mtimes["/library/Book.sdr"] = 21
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
+        assert.is_true(State.navbar_open_tab("books"))
         table.remove(next_ticks, 1)()
         assert.are.same({}, calls)
         assert.are.equal(1, dir_scan_calls)
@@ -1409,11 +1410,11 @@ describe("file browser navbar navigation", function()
             next_ticks[#next_ticks + 1] = callback
         end
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
         _G.G_reader_settings:saveSetting("collate", "date")
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
+        assert.is_true(State.navbar_open_tab("books"))
         assert.are.same({ "books:/library" }, calls)
     end)
 
@@ -1429,20 +1430,20 @@ describe("file browser navbar navigation", function()
             return path == "/library" and calibre_changed
         end
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
         calibre_changed = true
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
+        assert.is_true(State.navbar_open_tab("books"))
         assert.are.same({ "books:/library" }, calls)
     end)
 
     it("dispatches persistent tabs to their intended library views and tracks active state", function()
         make_instance()
         for _i, id in ipairs({ "home", "authors", "series", "tags", "to_be_read" }) do
-            assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB(id))
+            assert.is_true(State.navbar_open_tab(id))
             assert.are.equal(id == "to_be_read" and "To Be Read" or id:gsub("^%l", string.upper),
-                _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+                State.active_tab_label)
         end
         assert.are.same({ "home", "authors", "series", "tags", "to_be_read" }, calls)
     end)
@@ -1452,25 +1453,25 @@ describe("file browser navbar navigation", function()
         dir_mtimes["/library/Fiction"] = 10
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("folder"))
+        assert.is_true(State.navbar_open_tab("folder"))
         assert.are.same({ "books:/library/Fiction" }, calls)
-        assert.are.equal("Folder", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.are.equal("Folder", State.active_tab_label)
 
         FileManager.onPathChanged(fm, "/library/Fiction/Series")
-        assert.are.equal("Folder", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.are.equal("Folder", State.active_tab_label)
 
         FileManager.onPathChanged(fm, "/library/Fictional")
-        assert.are.equal("Library", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.are.equal("Library", State.active_tab_label)
     end)
 
     it("routes archive folder shortcuts through the Archive tab", function()
         make_instance()
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_FOLDER("/archive"))
+        assert.is_true(State.navbar_open_folder("/archive"))
 
         assert.are.same({ "books:/archive" }, calls)
-        assert.are.equal("Archive", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.are.equal("Archive", State.active_tab_label)
         assert.are.equal("/archive", FileManager.instance.file_chooser._zen_direct_archive_root)
     end)
 
@@ -1480,12 +1481,12 @@ describe("file browser navbar navigation", function()
         fc.path = "/archive"
         fc.refreshPath = function() calls[#calls + 1] = "refresh_archive" end
         fc.onGotoPage = function() calls[#calls + 1] = "redraw_archive" end
-        _G.__ZEN_UI_ARCHIVE_LISTING_DIRTY = true
+        State.archive_listing_dirty = true
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("archive"))
-        assert.is_nil(_G.__ZEN_UI_ARCHIVE_LISTING_DIRTY)
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("archive"))
+        assert.is_true(State.navbar_open_tab("archive"))
+        assert.is_nil(State.archive_listing_dirty)
+        assert.is_true(State.navbar_open_tab("archive"))
 
         assert.are.same({ "refresh_archive", "redraw_archive" }, calls)
     end)
@@ -1512,7 +1513,7 @@ describe("file browser navbar navigation", function()
         end
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("archive"))
+        assert.is_true(State.navbar_open_tab("archive"))
 
         assert.are.same({ "books:/archive" }, calls)
         assert.is_nil(fm._zen_hidden_home_startup)
@@ -1529,10 +1530,10 @@ describe("file browser navbar navigation", function()
             FileManager.onPathChanged(fm, path)
         end
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("folder"))
-        assert.are.equal("Folder", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
-        assert.are.equal("Library", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.is_true(State.navbar_open_tab("folder"))
+        assert.are.equal("Folder", State.active_tab_label)
+        assert.is_true(State.navbar_open_tab("books"))
+        assert.are.equal("Library", State.active_tab_label)
     end)
 
     it("builds the configured folder when the hidden Home listing is still deferred", function()
@@ -1565,14 +1566,14 @@ describe("file browser navbar navigation", function()
         end
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("folder"))
+        assert.is_true(State.navbar_open_tab("folder"))
 
         assert.are.same({ "refresh:/library" }, calls)
         assert.is_nil(fm.invisible)
         assert.is_nil(fm._zen_hidden_home_startup)
         assert.is_nil(fc._zen_hidden_home_startup)
         assert.is_nil(fc._zen_needs_full_listing)
-        assert.are.equal("Folder", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.are.equal("Folder", State.active_tab_label)
         assert.are.same({ "/library" }, rendered_paths)
         assert.are.equal(1, page_refreshes)
     end)
@@ -1585,11 +1586,11 @@ describe("file browser navbar navigation", function()
         dir_mtimes["/library/Fiction"] = 10
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("folder"))
+        assert.is_true(State.navbar_open_tab("folder"))
         assert.are.same({ "books:/library/Fiction" }, calls)
 
         FileManager.onPathChanged(fm, "/library/Fiction/Series")
-        assert.are.equal("Folder", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.are.equal("Folder", State.active_tab_label)
     end)
 
     it("routes a navbar Open folder action through Folder tab navigation", function()
@@ -1617,10 +1618,10 @@ describe("file browser navbar navigation", function()
         navbar_config.show_tabs.ct_folder = true
         navbar_config.tab_order = { "home", "ct_folder" }
         dir_mtimes["/library/SciFi"] = 10
-        _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+        State.reinject_fm_navbar()
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("ct_folder"))
+        assert.is_true(State.navbar_open_tab("ct_folder"))
 
         assert.are.same({ "books:/library/SciFi" }, calls)
         assert.are.equal(0, #dispatcher_executions)
@@ -1629,10 +1630,10 @@ describe("file browser navbar navigation", function()
         assert.is_nil(fm._zen_hidden_home_startup)
         assert.is_nil(fc._zen_hidden_home_startup)
         assert.is_nil(fc._zen_needs_full_listing)
-        assert.are.equal("Sci-Fi", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.are.equal("Sci-Fi", State.active_tab_label)
 
         FileManager.onPathChanged(fm, "/library/SciFi/Series")
-        assert.are.equal("Sci-Fi", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.are.equal("Sci-Fi", State.active_tab_label)
     end)
 
     it("opens independently configured folder tabs and tracks each destination", function()
@@ -1656,29 +1657,29 @@ describe("file browser navbar navigation", function()
         navbar_config.tab_order = { "home", "ct_fiction", "ct_nonfiction" }
         dir_mtimes["/library/Fiction"] = 10
         dir_mtimes["/library/Nonfiction"] = 10
-        _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+        State.reinject_fm_navbar()
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("ct_fiction"))
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("ct_nonfiction"))
+        assert.is_true(State.navbar_open_tab("ct_fiction"))
+        assert.is_true(State.navbar_open_tab("ct_nonfiction"))
 
         assert.are.same({
             "books:/library/Fiction",
             "books:/library/Nonfiction",
         }, calls)
-        assert.are.equal("Nonfiction", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.are.equal("Nonfiction", State.active_tab_label)
         FileManager.onPathChanged(fm, "/library/Nonfiction/History")
-        assert.are.equal("Nonfiction", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.are.equal("Nonfiction", State.active_tab_label)
     end)
 
     it("opens a specific tag for non-navbar destination buttons", function()
         make_instance()
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAG("Science"))
+        assert.is_true(State.navbar_open_tag("Science"))
 
         assert.are.same({ "tag:Science:tags" }, calls)
-        assert.are.equal("Tags", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.are.equal("Tags", State.active_tab_label)
     end)
 
     it("reveals a deferred FileManager for tabs configured as folder destinations", function()
@@ -1703,14 +1704,14 @@ describe("file browser navbar navigation", function()
         }
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("manga"))
+        assert.is_true(State.navbar_open_tab("manga"))
 
         assert.are.same({ "books:/library/Manga" }, calls)
         assert.is_nil(fm.invisible)
         assert.is_nil(fm._zen_hidden_home_startup)
         assert.is_nil(fc._zen_hidden_home_startup)
         assert.is_nil(fc._zen_needs_full_listing)
-        assert.are.equal("Manga", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.are.equal("Manga", State.active_tab_label)
         assert.are.equal(1, page_refreshes)
     end)
 
@@ -1771,7 +1772,7 @@ describe("file browser navbar navigation", function()
             inject(home_menu, "home")
         end
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
         local navbar = home_menu[1][1][2]
         calls = {}
 
@@ -1789,7 +1790,7 @@ describe("file browser navbar navigation", function()
         assert.is_nil(fc._zen_hidden_home_startup)
         assert.is_nil(wrapper.invisible)
         assert.is_nil(wrapper._zen_hidden_home_startup)
-        assert.are.equal("Folder", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.are.equal("Folder", State.active_tab_label)
         assert.are.same({ "/library/Fiction" }, rendered_paths)
         assert.are.equal(2, page_refreshes)
 
@@ -1797,7 +1798,7 @@ describe("file browser navbar navigation", function()
         calls = {}
         assert.is_true(filemanager_navbar:onTapNavBar(nil, { pos = { x = 600, y = 1 } }))
         assert.are.same({ "page:1", "discard_prepared" }, calls)
-        assert.are.equal("Folder", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.are.equal("Folder", State.active_tab_label)
     end)
 
     it("falls back to a usable Library when a configured folder is missing", function()
@@ -1811,14 +1812,14 @@ describe("file browser navbar navigation", function()
         fc._zen_needs_full_listing = true
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("manga"))
+        assert.is_true(State.navbar_open_tab("manga"))
 
         assert.are.same({ "books:/library" }, calls)
         assert.is_nil(fm.invisible)
         assert.is_nil(fm._zen_hidden_home_startup)
         assert.is_nil(fc._zen_hidden_home_startup)
         assert.is_nil(fc._zen_needs_full_listing)
-        assert.are.equal("Library", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.are.equal("Library", State.active_tab_label)
         assert.are.equal(1, page_refreshes)
     end)
 
@@ -1828,7 +1829,7 @@ describe("file browser navbar navigation", function()
             { widget = { _zen_navbar_tab_id = "authors" } },
         }
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("authors"))
+        assert.is_true(State.navbar_open_tab("authors"))
         assert.are.same({}, calls)
         assert.are.equal(0, page_refreshes)
     end)
@@ -1843,7 +1844,7 @@ describe("file browser navbar navigation", function()
         fc.refreshPath = function() calls[#calls + 1] = "refresh" end
         UIManager._window_stack = { { widget = fm } }
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
+        assert.is_true(State.navbar_open_tab("books"))
 
         assert.are.same({ "refresh" }, calls)
         assert.are.equal(1, page_refreshes)
@@ -1867,7 +1868,7 @@ describe("file browser navbar navigation", function()
         }
         fc._zen_folder_aggregate_cache = { values = {}, order = {} }
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
+        assert.is_true(State.navbar_open_tab("books"))
 
         assert.are.same({ "refresh" }, calls)
         assert.is_nil(fc._zen_folder_aggregate_cache)
@@ -1909,14 +1910,14 @@ describe("file browser navbar navigation", function()
             "archive", "tags", "to_be_read", "history", "favorites", "collections",
         }
         for index, id in ipairs(tabs) do
-            assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB(id))
+            assert.is_true(State.navbar_open_tab(id))
             assert.are.equal(index, refreshes)
         end
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("menu"))
+        assert.is_true(State.navbar_open_tab("menu"))
         assert.are.equal(#tabs, refreshes)
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
         assert.are.equal(#tabs + 1, refreshes)
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
         assert.are.equal(#tabs + 1, refreshes)
     end)
 
@@ -1967,12 +1968,12 @@ describe("file browser navbar navigation", function()
             end,
         }
         for _i, activate in ipairs(activations) do
-            assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("authors"))
+            assert.is_true(State.navbar_open_tab("authors"))
             refreshes, page_refreshes = 0, 0
             activate()
             assert.are.equal(home_widget, UIManager._window_stack[#UIManager._window_stack].widget)
             assert.are.equal(1, refreshes)
-            assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+            assert.is_true(State.navbar_open_tab("home"))
             assert.are.equal(1, refreshes)
         end
     end)
@@ -1986,12 +1987,12 @@ describe("file browser navbar navigation", function()
         table.insert(navbar.tab_order, "ct_tag")
         local fm = make_instance()
         fm[1] = { fm.file_chooser }
-        _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+        State.reinject_fm_navbar()
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("ct_tag"))
+        assert.is_true(State.navbar_open_tab("ct_tag"))
         assert.are.same({ "tag:Science:ct_tag" }, calls)
-        assert.are.equal("Science", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.are.equal("Science", State.active_tab_label)
     end)
 
     it("opens a custom status tab directly in that status view", function()
@@ -2024,13 +2025,13 @@ describe("file browser navbar navigation", function()
             }, ":")
             inject(status_menu, tab_id)
         end
-        _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+        State.reinject_fm_navbar()
         page_refreshes = 0
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("ct_finished"))
+        assert.is_true(State.navbar_open_tab("ct_finished"))
         assert.same({ "status:complete:Finished:ct_finished" }, calls)
-        assert.are.equal("Finished", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.are.equal("Finished", State.active_tab_label)
         assert.are.equal(1, page_refreshes)
 
         local status_navbar = status_menu[1][1][2]
@@ -2058,14 +2059,14 @@ describe("file browser navbar navigation", function()
         table.insert(navbar.tab_order, "ct_network")
         local fm = make_instance()
         fm[1] = { fm.file_chooser }
-        _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+        State.reinject_fm_navbar()
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("ct_network"))
+        assert.is_true(State.navbar_open_tab("ct_network"))
         assert.are.same({ "network:filemanager" }, native_launches)
 
         native_available = false
-        _G.__ZEN_UI_REINJECT_FM_NAVBAR()
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("ct_network"))
+        State.reinject_fm_navbar()
+        assert.is_true(State.navbar_open_tab("ct_network"))
         assert.are.same({ "network:filemanager" }, native_launches)
     end)
 
@@ -2076,12 +2077,12 @@ describe("file browser navbar navigation", function()
             dirty[#dirty + 1] = { widget = widget, mode = mode }
         end
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("authors"))
+        assert.is_true(State.navbar_open_tab("authors"))
         for _i, entry in ipairs(dirty) do
             assert.are_not.equal(fm, entry.widget)
         end
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
+        assert.is_true(State.navbar_open_tab("books"))
         local file_manager_dirty
         for _i, entry in ipairs(dirty) do
             if entry.widget == fm then file_manager_dirty = entry end
@@ -2105,7 +2106,7 @@ describe("file browser navbar navigation", function()
             getGroupedByTags = function() warmed[#warmed + 1] = "tags" end,
         })
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
         assert.are.equal(0.75, scheduled[1].delay)
         while #scheduled > 0 do
             table.remove(scheduled, 1).callback()
@@ -2121,7 +2122,7 @@ describe("file browser navbar navigation", function()
             scheduled[#scheduled + 1] = { delay = delay, callback = callback }
         end
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
         assert.are.same({}, scheduled)
     end)
 
@@ -2130,7 +2131,7 @@ describe("file browser navbar navigation", function()
         shared.home.isActiveOnTop = function() return true end
         shared.home.resetStripPages = function() calls[#calls + 1] = "reset_strips" end
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
         assert.are.same({ "reset_strips" }, calls)
     end)
 
@@ -2143,7 +2144,7 @@ describe("file browser navbar navigation", function()
         }
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
 
         assert.are.equal(home_widget, UIManager._window_stack[#UIManager._window_stack].widget)
         assert.are.same({}, calls)
@@ -2173,12 +2174,12 @@ describe("file browser navbar navigation", function()
         }
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
+        assert.is_true(State.navbar_open_tab("books"))
         assert.are.equal(fm, UIManager._window_stack[#UIManager._window_stack].widget)
         assert.are.same({ "suspend_home" }, calls)
 
         calls = {}
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
         assert.are.equal(home_widget,
             UIManager._window_stack[#UIManager._window_stack].widget)
         assert.are.same({ "resume_home" }, calls)
@@ -2196,7 +2197,7 @@ describe("file browser navbar navigation", function()
 
     it("uses one page refresh between Library and Home", function()
         local fm = make_instance()
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
+        assert.is_true(State.navbar_open_tab("books"))
         fm.file_chooser.path = "/library"
         fm.file_chooser.item_table = { { path = "/library/Book.epub" } }
         dir_mtimes["/library"] = 10
@@ -2216,11 +2217,11 @@ describe("file browser navbar navigation", function()
             return true, "reused"
         end
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
         assert.is_nil(home_refresh_type)
         assert.are.equal(0, flash_count)
         assert.are.equal(1, page_count)
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
+        assert.is_true(State.navbar_open_tab("books"))
         assert.are.equal(0, flash_count)
         assert.are.equal(2, page_count)
     end)
@@ -2261,7 +2262,7 @@ describe("file browser navbar navigation", function()
             }
         end
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
+        assert.is_true(State.navbar_open_tab("books"))
 
         assert.is_nil(fm.invisible)
         assert.is_nil(fm._zen_hidden_home_startup)
@@ -2296,7 +2297,7 @@ describe("file browser navbar navigation", function()
             close_anchor = anchor
         end
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
+        assert.is_true(State.navbar_open_tab("books"))
 
         assert.are.equal(wrapper, close_anchor)
         assert.are.equal(home_widget, UIManager._window_stack[1].widget)
@@ -2324,8 +2325,8 @@ describe("file browser navbar navigation", function()
             { widget = fm },
             { widget = home_widget },
         }
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
-        _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+        assert.is_true(State.navbar_open_tab("books"))
+        State.reinject_fm_navbar()
         local navbar = fm[1][1][2]
         assert.is_table(navbar)
         assert.is_function(navbar.onTapNavBar)
@@ -2355,7 +2356,7 @@ describe("file browser navbar navigation", function()
     it("keeps the screen-edge navbar dead zones", function()
         local fm = make_instance()
         fm[1] = { fm.file_chooser }
-        _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+        State.reinject_fm_navbar()
         local navbar = fm[1][1][2]
 
         calls = {}
@@ -2384,7 +2385,7 @@ describe("file browser navbar navigation", function()
         local fm = make_instance()
         fm[1] = { fm.file_chooser }
         fm.onShowPlusMenu = function() calls[#calls + 1] = "plus_menu" end
-        _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+        State.reinject_fm_navbar()
         local navbar = fm[1][1][2]
         assert.is_table(navbar.ges_events.HoldNavBar)
 
@@ -2419,7 +2420,7 @@ describe("file browser navbar navigation", function()
             return true
         end
         fm[1] = { fc }
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
+        assert.is_true(State.navbar_open_tab("books"))
         fc.selected = { x = 1, y = 1 }
         fc.layout = { { first_item }, { last_item } }
         calls = {}
@@ -2480,8 +2481,8 @@ describe("file browser navbar navigation", function()
             }
             inject(home_menu, "home")
         end
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("books"))
+        assert.is_true(State.navbar_open_tab("home"))
         calls = {}
 
         assert.is_true(home_menu:onZenNavbarFocusDown())
@@ -2524,7 +2525,7 @@ describe("file browser navbar navigation", function()
             }
             inject(home_menu, "home")
         end
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
         calls = {}
 
         assert.is_true(home_menu:onKeyPress({
@@ -2548,7 +2549,7 @@ describe("file browser navbar navigation", function()
             }
             inject(home_menu, "home")
         end
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+        assert.is_true(State.navbar_open_tab("home"))
         local frame = home_menu[1]
         local body = frame[1][1]
         local old_navbar = frame[1][2]
@@ -2557,7 +2558,7 @@ describe("file browser navbar navigation", function()
         frame.background = nil -- Wallpaper painting clears the retained frame's fill.
         _G.__ZEN_UI_PLUGIN.config.library_background = { enabled = false }
         UIManager._window_stack = { { widget = fm }, { widget = home_menu } }
-        _G.__ZEN_UI_REINJECT_NAVBARS()
+        State.reinject_navbars()
 
         assert.are.equal(frame, home_menu[1])
         assert.are.equal(body, frame[1][1])
@@ -2588,7 +2589,7 @@ describe("file browser navbar navigation", function()
             end,
         })
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("stats"))
+        assert.is_true(State.navbar_open_tab("stats"))
         assert.are.equal(_G.__ZEN_UI_PLUGIN, stats_plugin)
         assert.are.equal(1, page_refreshes)
         local navbar = stats_page[1][1][2]
@@ -2619,7 +2620,7 @@ describe("file browser navbar navigation", function()
             ZenSpec.replace("modules/library/stats", {
                 create = function() return stats_page, true end,
             })
-            assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("stats"))
+            assert.is_true(State.navbar_open_tab("stats"))
             UIManager._window_stack = { { widget = fm }, { widget = stats_page } }
             return stats_page
         end
@@ -2634,15 +2635,15 @@ describe("file browser navbar navigation", function()
             assert.is_true(stats_page.height < 600)
 
             set_tabs({})
-            _G.__ZEN_UI_REINJECT_NAVBARS()
+            State.reinject_navbars()
 
             assert.is_nil(stats_page[1][1][2])
             assert.are.equal(0, stats_page._zen_navbar_height)
-            assert.are.equal(0, _G.__ZEN_UI_NAVBAR_HEIGHT)
+            assert.are.equal(0, State.navbar_height)
             assert.are.equal(600, stats_page.height)
 
             set_tabs({ "authors", "stats" })
-            _G.__ZEN_UI_REINJECT_NAVBARS()
+            State.reinject_navbars()
 
             assert.is_not_nil(stats_page[1][1][2])
             assert.is_true(stats_page._zen_navbar_height > 0)
@@ -2670,15 +2671,15 @@ describe("file browser navbar navigation", function()
                 calls[#calls + 1] = "authors"
                 inject(authors_menu, "authors")
             end
-            assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("authors"))
+            assert.is_true(State.navbar_open_tab("authors"))
             UIManager._window_stack = { { widget = fm }, { widget = authors_menu } }
             calls = {}
 
             set_tabs({})
-            _G.__ZEN_UI_REINJECT_NAVBARS()
+            State.reinject_navbars()
 
             assert.are.same({ "authors_closed", "authors" }, calls)
-            assert.are.equal(0, _G.__ZEN_UI_NAVBAR_HEIGHT)
+            assert.are.equal(0, State.navbar_height)
         end)
 
         it("refreshes the parent view a reopened detail view exposes", function()
@@ -2710,17 +2711,17 @@ describe("file browser navbar navigation", function()
                 calls[#calls + 1] = "authors"
                 fn(parent, "authors")
             end
-            assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("authors"))
+            assert.is_true(State.navbar_open_tab("authors"))
             inject(detail, "authors")
             UIManager._window_stack = { { widget = fm }, { widget = parent }, { widget = detail } }
             assert.is_true(parent._zen_navbar_height > 0)
             calls = {}
 
             set_tabs({})
-            _G.__ZEN_UI_REINJECT_NAVBARS()
+            State.reinject_navbars()
 
             assert.are.same({ "authors_detail_closed", "authors_closed", "authors" }, calls)
-            assert.are.equal(0, _G.__ZEN_UI_NAVBAR_HEIGHT)
+            assert.are.equal(0, State.navbar_height)
         end)
 
         it("reopens Home full height when the last tab is hidden", function()
@@ -2738,15 +2739,15 @@ describe("file browser navbar navigation", function()
                 }
                 inject(home_menu, "home")
             end
-            assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("home"))
+            assert.is_true(State.navbar_open_tab("home"))
             UIManager._window_stack = { { widget = fm }, { widget = home_menu } }
             calls = {}
 
             set_tabs({})
-            _G.__ZEN_UI_REINJECT_NAVBARS()
+            State.reinject_navbars()
 
             assert.are.same({ "home" }, calls)
-            assert.are.equal(0, _G.__ZEN_UI_NAVBAR_HEIGHT)
+            assert.are.equal(0, State.navbar_height)
             assert.are.equal(0, home_menu._zen_navbar_height)
         end)
 
@@ -2759,11 +2760,11 @@ describe("file browser navbar navigation", function()
 
             assert.is_nil(stats_page[1][1][2])
             assert.are.equal(0, stats_page._zen_navbar_height)
-            assert.are.equal(0, _G.__ZEN_UI_NAVBAR_HEIGHT)
+            assert.are.equal(0, State.navbar_height)
             assert.is_function(stats_page._zen_reinject_navbar)
 
             set_tabs({ "authors", "books" })
-            _G.__ZEN_UI_REINJECT_NAVBARS()
+            State.reinject_navbars()
             local navbar = stats_page[1][1][2]
             assert.is_not_nil(navbar)
             calls = {}
@@ -2774,7 +2775,7 @@ describe("file browser navbar navigation", function()
     end)
 
     it("keeps navigation working when optional library providers fail", function()
-        _G.__ZEN_UI_RAKUYOMI = { openLibraryView = function() error("manga plugin did not load") end }
+        State.rakuyomi = { openLibraryView = function() error("manga plugin did not load") end }
         ZenSpec.replace("modules/library/integrations/kindle_library", { isAvailable = function()
             error("kindle plugin did not load")
         end })
@@ -2784,9 +2785,9 @@ describe("file browser navbar navigation", function()
         navbar_config.tab_order = { "kindle", "manga", "books" }
         make_instance()
 
-        _G.__ZEN_UI_NAVBAR_OPEN_TAB("kindle")
-        _G.__ZEN_UI_NAVBAR_OPEN_TAB("manga")
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
+        State.navbar_open_tab("kindle")
+        State.navbar_open_tab("manga")
+        assert.is_true(State.navbar_open_tab("books"))
     end)
 
     it("opens Kindle as a standalone tab and resets it to page one", function()
@@ -2795,7 +2796,7 @@ describe("file browser navbar navigation", function()
         navbar_config.tab_order = { "kindle" }
 
         make_instance()
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("kindle"))
+        assert.is_true(State.navbar_open_tab("kindle"))
         assert.are.same({ { kindle_library = true } }, dispatcher_executions)
 
         local updates = 0
@@ -2822,13 +2823,13 @@ describe("file browser navbar navigation", function()
             "books", "archive", "history", "favorites", "collections", "search",
             "page_left", "page_right", "menu",
         }) do
-            assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB(id))
+            assert.is_true(State.navbar_open_tab(id))
         end
         assert.are.same({
             "books:/library", "books:/archive", "history", "favorites", "collections", "search",
             "previous", "next", "menu",
         }, calls)
-        assert.are.equal("Collections", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.are.equal("Collections", State.active_tab_label)
     end)
 
     it("closes History above FileManager before exiting", function()
@@ -2863,11 +2864,11 @@ describe("file browser navbar navigation", function()
 
     it("executes configured gestures on History, Favorites, and Collections", function()
         local original_titlebar = package.loaded["ui/widget/titlebar"]
-        local original_guard = rawget(_G, "__ZEN_UI_BROADCAST_GUARD_PATCHED")
+        local original_guard = State.broadcast_guard_patched
         ZenSpec.replace("ui/widget/titlebar", {})
         local StandalonePage = dofile(ZenSpec.root .. "/modules/library/pages/standalone_page.lua")
         package.loaded["ui/widget/titlebar"] = original_titlebar
-        _G.__ZEN_UI_BROADCAST_GUARD_PATCHED = original_guard
+        State.broadcast_guard_patched = original_guard
         local dispatch = require("modules/library/pages/standalone_page")
         dispatch.enable_gesture_manager_dispatch = StandalonePage.enable_gesture_manager_dispatch
         dispatch.enable_filemanager_dispatch = StandalonePage.enable_filemanager_dispatch
@@ -2993,7 +2994,7 @@ describe("file browser navbar navigation", function()
         UIManager.forceRePaint = function() force_repaints = force_repaints + 1 end
         calls = {}
 
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("books"))
+        assert.is_true(State.navbar_open_tab("books"))
         assert.are.same({ "refresh" }, calls)
         assert.are.equal(1, #next_ticks)
         table.remove(next_ticks, 1)()
@@ -3003,15 +3004,15 @@ describe("file browser navbar navigation", function()
 
     it("rejects unknown tab ids without changing the active tab", function()
         make_instance()
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("authors"))
-        assert.is_false(_G.__ZEN_UI_NAVBAR_OPEN_TAB("not-a-tab"))
-        assert.are.equal("Authors", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.is_true(State.navbar_open_tab("authors"))
+        assert.is_false(State.navbar_open_tab("not-a-tab"))
+        assert.are.equal("Authors", State.active_tab_label)
     end)
 
     it("uses the library face at the navbar's configured label size", function()
         local fm = make_instance()
         fm[1] = { fm.file_chooser }
-        _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+        State.reinject_fm_navbar()
         local used_configured_size = false
         for _i, size in ipairs(library_font_sizes) do
             if size == 17 then used_configured_size = true end
@@ -3029,7 +3030,7 @@ describe("file browser navbar navigation", function()
         for _i, case in ipairs({ { nil, { 0, 0, 0, 255 } }, { { 12, 34, 56 }, { 12, 34, 56, 255 } } }) do
             navbar.filled_background_color = case[1]
             built_widgets = {}
-            _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+            State.reinject_fm_navbar()
             local frame
             for _j, entry in ipairs(built_widgets) do
                 if entry.widget.radius and entry.widget.background then frame = entry.widget end
@@ -3049,7 +3050,7 @@ describe("file browser navbar navigation", function()
         local fm = make_instance()
         fm[1] = { fm.file_chooser }
         built_widgets = {}
-        _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+        State.reinject_fm_navbar()
         local filled
         local frame
         local fill_count = 0
@@ -3111,7 +3112,7 @@ describe("file browser navbar navigation", function()
             for _j, display in ipairs({ { true, true }, { true, false }, { false, true } }) do
                 navbar.show_icons, navbar.show_labels = display[1], display[2]
                 built_widgets = {}
-                _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+                State.reinject_fm_navbar()
                 local frame, selected_count = nil, 0
                 for _k, entry in ipairs(built_widgets) do
                     local widget = entry.widget
@@ -3180,7 +3181,7 @@ describe("file browser navbar navigation", function()
                 navbar.active_tab_filled = not outlined
                 navbar.active_tab_outlined = outlined
                 built_widgets = {}
-                _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+                State.reinject_fm_navbar()
                 local frames = {}
                 for _k, entry in ipairs(built_widgets) do
                     if entry.widget.radius then frames[#frames + 1] = entry.widget end
@@ -3235,7 +3236,7 @@ describe("file browser navbar navigation", function()
             navbar.active_tab_outlined = outlined
             navbar.filled_background_opacity = opacity
             built_widgets = {}
-            _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+            State.reinject_fm_navbar()
             local frame, selected_count = nil, 0
             for _j, entry in ipairs(built_widgets) do
                 if entry.widget.radius and entry.widget.paintTo ~= FrameContainer.paintTo then
@@ -3360,7 +3361,7 @@ describe("file browser navbar navigation", function()
             config.accent_opacity = entry[1]
             package.loaded["device"].screen.night_mode = entry[3]
             built_widgets = {}
-            _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+            State.reinject_fm_navbar()
             local selected_frame
             for _j, widget_entry in ipairs(built_widgets) do
                 local widget = widget_entry.widget
@@ -3398,7 +3399,7 @@ describe("file browser navbar navigation", function()
         local fm = make_instance()
         fm[1] = { fm.file_chooser }
         built_widgets = {}
-        _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+        State.reinject_fm_navbar()
         local navbar
         for _i, entry in ipairs(built_widgets) do
             if entry.widget.getTappedTabId then navbar = entry.widget end
@@ -3448,7 +3449,7 @@ describe("file browser navbar navigation", function()
         local fm = make_instance()
         fm[1] = { fm.file_chooser }
         built_widgets = {}
-        _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+        State.reinject_fm_navbar()
         local icon
         for _i, entry in ipairs(built_widgets) do
             if entry.widget._tint_color then icon = entry.widget end
@@ -3474,7 +3475,7 @@ describe("file browser navbar navigation", function()
         navbar.active_tab_color = { 0x33, 0x99, 0xFF }
         navbar.colored = false
         built_widgets = {}
-        _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+        State.reinject_fm_navbar()
         local underline
         for _i, entry in ipairs(built_widgets) do
             local widget = entry.widget
@@ -3515,7 +3516,7 @@ describe("file browser navbar navigation", function()
             for _j, show_icons in ipairs({ false, true }) do
                 navbar.show_icons = show_icons
                 built_widgets = {}
-                _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+                State.reinject_fm_navbar()
                 local label, decoration
                 for _k, entry in ipairs(built_widgets) do
                     local widget = entry.widget
@@ -3561,7 +3562,7 @@ describe("file browser navbar navigation", function()
         local fm = make_instance()
         fm[1] = { fm.file_chooser }
         built_widgets = {}
-        _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+        State.reinject_fm_navbar()
         local filled_labels = {}
         for _i, entry in ipairs(built_widgets) do
             local widget = entry.widget
@@ -3577,7 +3578,7 @@ describe("file browser navbar navigation", function()
         navbar.active_tab_outlined = true
         navbar.outlined_color = { 70, 80, 90 }
         built_widgets = {}
-        _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+        State.reinject_fm_navbar()
         local outlined_count = 0
         for _i, entry in ipairs(built_widgets) do
             local widget = entry.widget
@@ -3591,7 +3592,7 @@ describe("file browser navbar navigation", function()
         navbar.active_tab_outlined = false
         navbar.active_tab_underline = true
         built_widgets = {}
-        _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+        State.reinject_fm_navbar()
         local underline_count = 0
         for _i, entry in ipairs(built_widgets) do
             local widget = entry.widget
@@ -3637,7 +3638,7 @@ describe("file browser navbar navigation", function()
                 for _k, show_icons in ipairs({ false, true }) do
                     navbar.show_icons = show_icons
                     built_widgets = {}
-                    _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+                    State.reinject_fm_navbar()
                     local checked = false
                     for _l, widget_entry in ipairs(built_widgets) do
                         local widget = widget_entry.widget
@@ -3679,7 +3680,7 @@ describe("file browser navbar navigation", function()
     it("captures the active view and closes library overlays before Reader opens", function()
         local fm = make_instance()
         _G.__ZEN_UI_PLUGIN.config.features.restore_library_view = true
-        assert.is_true(_G.__ZEN_UI_NAVBAR_OPEN_TAB("series"))
+        assert.is_true(State.navbar_open_tab("series"))
         shared.group_view.getActivePage = function(tab_id)
             assert.are.equal("series", tab_id)
             return 4
@@ -3692,15 +3693,15 @@ describe("file browser navbar navigation", function()
         FileManager.onShowingReader(fm)
 
         assert.are.same({ "close_groups", "close_home" }, calls)
-        assert.are.equal("series", _G.__ZEN_UI_LIBRARY_STATE.tab)
-        assert.are.equal(4, _G.__ZEN_UI_LIBRARY_STATE.page)
-        assert.are.equal("Saga", _G.__ZEN_UI_LIBRARY_STATE.detail_group)
-        assert.are.equal(3, _G.__ZEN_UI_LIBRARY_STATE.detail_page)
+        assert.are.equal("series", State.library_state.tab)
+        assert.are.equal(4, State.library_state.page)
+        assert.are.equal("Saga", State.library_state.detail_group)
+        assert.are.equal(3, State.library_state.detail_page)
     end)
 
     it("defers FileManager listing before opening Home after Reader closes", function()
         local fm = make_instance()
-        _G.__ZEN_UI_OPEN_HOME_AFTER_FILEMANAGER = true
+        State.open_home_after_filemanager = true
         calls = {}
 
         FileManager.showFiles(fm, "/library/subfolder", "/library/Book.epub")
@@ -3711,6 +3712,6 @@ describe("file browser navbar navigation", function()
         assert.is_true(fm.invisible)
         assert.is_true(fm.file_chooser._zen_needs_full_listing)
         assert.is_nil(fm.file_chooser._zen_needs_cover_refresh)
-        assert.are.equal("Home", _G.__ZEN_UI_ACTIVE_TAB_LABEL)
+        assert.are.equal("Home", State.active_tab_label)
     end)
 end)

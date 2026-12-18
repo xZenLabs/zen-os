@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("standalone page gestures", function()
     local original_guard
     local original_modules
@@ -17,13 +18,13 @@ describe("standalone page gestures", function()
     }
 
     before_each(function()
-        original_guard = rawget(_G, "__ZEN_UI_BROADCAST_GUARD_PATCHED")
+        original_guard = State.broadcast_guard_patched
         original_modules = {}
         for _i, name in ipairs(module_names) do
             original_modules[name] = package.loaded[name]
         end
 
-        _G.__ZEN_UI_BROADCAST_GUARD_PATCHED = nil
+        State.broadcast_guard_patched = nil
         UIManager = {
             broadcastEvent = function() end,
         }
@@ -42,7 +43,7 @@ describe("standalone page gestures", function()
     end)
 
     after_each(function()
-        _G.__ZEN_UI_BROADCAST_GUARD_PATCHED = original_guard
+        State.broadcast_guard_patched = original_guard
         for _i, name in ipairs(module_names) do
             package.loaded[name] = original_modules[name]
         end

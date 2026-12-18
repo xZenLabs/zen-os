@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("filebrowser display mode by path patch", function()
     local BookInfoManager
     local FileChooser
@@ -73,19 +74,19 @@ describe("filebrowser display mode by path patch", function()
             isPrimaryHomeRoot = function(path) return path == "/library" end,
         })
 
-        _G.__ZEN_FOLDER_DISPLAY_MODE = nil
-        _G.__ZEN_PREFERRED_DISPLAY_MODE = nil
+        State.folder_display_mode = nil
+        State.preferred_display_mode = nil
         ZenSpec.unload("modules/library/browser/display_mode_by_path")
         ZenSpec.applyFeature("modules/library/browser/display_mode_by_path")
     end)
 
     after_each(function()
-        _G.__ZEN_FOLDER_DISPLAY_MODE = nil
-        _G.__ZEN_PREFERRED_DISPLAY_MODE = nil
+        State.folder_display_mode = nil
+        State.preferred_display_mode = nil
     end)
 
     it("persists only valid non-root folder overrides", function()
-        local api = assert(_G.__ZEN_FOLDER_DISPLAY_MODE)
+        local api = assert(State.folder_display_mode)
 
         api.set("/library/series///", "list_image_meta")
         assert.are.equal("list_image_meta", api.get("/library/series"))
@@ -111,17 +112,17 @@ describe("filebrowser display mode by path patch", function()
         assert.are.equal("changed", FileChooser.changeToPath(chooser, "/outside"))
         assert.are.equal("classic", rendered_modes[1])
         assert.are.equal("mosaic_image", persisted_mode)
-        assert.are.equal("mosaic_image", _G.__ZEN_PREFERRED_DISPLAY_MODE)
+        assert.are.equal("mosaic_image", State.preferred_display_mode)
 
         FileChooser.changeToPath(chooser, "/library/books")
         assert.are.same({ "classic", "mosaic_image" }, mode_calls)
         assert.are.equal("mosaic_image", rendered_modes[2])
-        assert.is_nil(_G.__ZEN_PREFERRED_DISPLAY_MODE)
-        assert.are.equal("mosaic_image", _G.__ZEN_FOLDER_DISPLAY_MODE.current())
+        assert.is_nil(State.preferred_display_mode)
+        assert.are.equal("mosaic_image", State.folder_display_mode.current())
     end)
 
     it("applies a folder override without replacing the global preference", function()
-        local api = assert(_G.__ZEN_FOLDER_DISPLAY_MODE)
+        local api = assert(State.folder_display_mode)
         local chooser = { name = "filemanager" }
         api.set("/library/series", "list_image_filename")
         coverbrowser.mode = persisted_mode
@@ -135,7 +136,7 @@ describe("filebrowser display mode by path patch", function()
     end)
 
     it("recalculates target layout before locating a folder on its parent page", function()
-        local api = assert(_G.__ZEN_FOLDER_DISPLAY_MODE)
+        local api = assert(State.folder_display_mode)
         local chooser = {
             name = "filemanager",
             page = 4,
@@ -166,7 +167,7 @@ describe("filebrowser display mode by path patch", function()
         FileChooser.changeToPath(chooser, "/library/..")
 
         assert.are.equal("classic", rendered_modes[1])
-        assert.are.equal("mosaic_image", _G.__ZEN_PREFERRED_DISPLAY_MODE)
+        assert.are.equal("mosaic_image", State.preferred_display_mode)
     end)
 
     it("leaves non-filemanager choosers unchanged", function()
@@ -175,6 +176,6 @@ describe("filebrowser display mode by path patch", function()
         FileChooser.changeToPath({ name = "move_chooser" }, "/outside")
 
         assert.are.equal("mosaic_image", rendered_modes[1])
-        assert.is_nil(_G.__ZEN_PREFERRED_DISPLAY_MODE)
+        assert.is_nil(State.preferred_display_mode)
     end)
 end)

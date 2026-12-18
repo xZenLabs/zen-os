@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("reader bottom swipe", function()
     local BottomSwipe = require("common/reader/bottom_swipe")
 
@@ -63,8 +64,8 @@ describe("reader bottom swipe", function()
 
     it("runs launcher actions, plugins, menus, and controls without an open touch menu", function()
         local executed, scope, closed = {}, nil, 0
-        local original_controls = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
-        finally(function() _G.__ZEN_UI_QUICK_SETTINGS = original_controls end)
+        local original_controls = State.quick_settings
+        finally(function() State.quick_settings = original_controls end)
         ZenSpec.replace("ui/uimanager", {
             nextTick = function(_self, callback) callback() end,
             show = function() error("unexpected unavailable action") end,
@@ -82,7 +83,7 @@ describe("reader bottom swipe", function()
                 return function() executed.menu = id end
             end,
         })
-        _G.__ZEN_UI_QUICK_SETTINGS = { activate = function(id, menu)
+        State.quick_settings = { activate = function(id, menu)
             assert.is_nil(menu)
             executed.control = id
             return true

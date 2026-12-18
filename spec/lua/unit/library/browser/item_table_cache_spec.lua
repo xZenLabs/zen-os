@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("file browser item-table cache", function()
     local FileChooser
     local generated
@@ -267,8 +268,8 @@ describe("file browser item-table cache", function()
             FileChooser:_zen_cancel_item_table_cache_persist()
         end
         ZenSpec.unload("modules/library/browser/item_table_cache")
-        _G.__ZEN_UI_DEFER_FILEMANAGER_LISTING = nil
-        _G.__ZEN_UI_LAST_READ_FILE = nil
+        State.defer_filemanager_listing = nil
+        State.last_read_file = nil
         for _i, name in ipairs(module_names) do
             package.loaded[name] = saved_modules[name]
         end
@@ -353,13 +354,13 @@ describe("file browser item-table cache", function()
 
     it("returns a synthetic empty list only during hidden Home bootstrap", function()
         local chooser = setmetatable({ name = "filemanager" }, { __index = FileChooser })
-        _G.__ZEN_UI_DEFER_FILEMANAGER_LISTING = { path = "/library" }
+        State.defer_filemanager_listing = { path = "/library" }
 
         local deferred = chooser:genItemTableFromPath("/library")
         assert.are.same({}, deferred)
         assert.is_nil(generated["/library"])
 
-        _G.__ZEN_UI_DEFER_FILEMANAGER_LISTING = nil
+        State.defer_filemanager_listing = nil
         local materialized = chooser:genItemTableFromPath("/library")
         assert.are.equal(1, #materialized)
         assert.are.equal(1, generated["/library"])
@@ -581,9 +582,9 @@ describe("file browser item-table cache", function()
         end)
 
         it("redraws after a history change when the folder's own sort is by last read", function()
-            local real = rawget(_G, "__ZEN_FOLDER_SORT")
-            finally(function() _G.__ZEN_FOLDER_SORT = real end)
-            _G.__ZEN_FOLDER_SORT = {
+            local real = State.folder_sort
+            finally(function() State.folder_sort = real end)
+            State.folder_sort = {
                 get = function(path) if path == "/library" then return { collate = "access" } end end,
             }
             report(nil, "history")
@@ -685,7 +686,7 @@ describe("file browser item-table cache", function()
 
         descendant_times["/library/Later"] = 30
         directory_mtime = 2
-        _G.__ZEN_UI_LAST_READ_FILE = "/library/Later/book.epub"
+        State.last_read_file = "/library/Later/book.epub"
         local stat_base = attributes_calls
         local after = chooser:genItemTableFromPath("/library")
 
@@ -699,7 +700,7 @@ describe("file browser item-table cache", function()
             path = "/library/Later/book.epub",
             history_changed = true,
         } }, home_invalidations)
-        assert.is_nil(_G.__ZEN_UI_LAST_READ_FILE)
+        assert.is_nil(State.last_read_file)
     end)
 
     it("sorts access collate oldest-first when reverse collate is enabled", function()
@@ -1128,7 +1129,7 @@ describe("file browser item-table cache", function()
         assert.are.equal(1, persisted_store.flushed)
 
         directory_mtime = 2
-        _G.__ZEN_UI_LAST_READ_FILE = "/library/A.epub"
+        State.last_read_file = "/library/A.epub"
         chooser:genItemTableFromPath("/library")
         run_scheduled()
 

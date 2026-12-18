@@ -1,4 +1,5 @@
 -- The reader rows of the manifest through the loader. feature_order_spec pins the full order.
+local State = require("common/core/state")
 describe("reader features at boot", function()
     local LOGGER, READERUI = "common/core/zen_logger", "apps/reader/readerui"
     local BOOT = {
@@ -40,7 +41,7 @@ describe("reader features at boot", function()
 
     before_each(function()
         _G.__ZEN_UI_PLUGIN = nil
-        _G.__ZEN_UI_RUNTIME_PATCHES = nil
+        State.runtime_patches = nil
         warnings, real_logger = {}, package.loaded[LOGGER]
         ZenSpec.replace(LOGGER, { new = function()
             return { warn = function(...) warnings[#warnings + 1] = { ... } end }
@@ -54,7 +55,7 @@ describe("reader features at boot", function()
     after_each(function()
         package.loaded[LOGGER] = real_logger
         _G.__ZEN_UI_PLUGIN = nil
-        _G.__ZEN_UI_RUNTIME_PATCHES = nil
+        State.runtime_patches = nil
     end)
 
     it("applies the core features once and skips the status bar while its flag is off", function()
@@ -64,7 +65,7 @@ describe("reader features at boot", function()
         boot(plugin)
         assert.same(both(BOOT, LAZY), calls)
         assert.is_nil(_G.__ZEN_UI_PLUGIN)
-        assert.is_nil(_G.__ZEN_UI_RUNTIME_PATCHES.reader_top_status_bar)
+        assert.is_nil(State.runtime_patches.reader_top_status_bar)
 
         boot(plugin)
         assert.are.equal(20, #calls)
@@ -75,17 +76,17 @@ describe("reader features at boot", function()
 
         boot({ config = { features = { reader_top_status_bar = true } } })
         assert.are.equal("reader_top_status_bar", calls[#calls])
-        assert.is_true(_G.__ZEN_UI_RUNTIME_PATCHES.reader_top_status_bar)
+        assert.is_true(State.runtime_patches.reader_top_status_bar)
     end)
 
     it("leaves themes unloaded while off, and records them once on", function()
         prepare()({ config = { features = { reader_themes = false } } })
-        assert.is_nil(_G.__ZEN_UI_RUNTIME_PATCHES.reader_themes)
+        assert.is_nil(State.runtime_patches.reader_themes)
         assert.are.equal(20, #calls)
 
         prepare()({ config = { features = { reader_themes = true } } })
         assert.are.equal("reader_themes", calls[#calls])
-        assert.is_true(_G.__ZEN_UI_RUNTIME_PATCHES.reader_themes)
+        assert.is_true(State.runtime_patches.reader_themes)
     end)
 
     it("loads themes on colour Kindles with the flag off, for their refresh handling", function()
@@ -97,7 +98,7 @@ describe("reader features at boot", function()
 
         boot({ config = { features = { reader_themes = false } } })
         assert.are.equal("reader_themes", calls[#calls])
-        assert.is_true(_G.__ZEN_UI_RUNTIME_PATCHES.reader_themes)
+        assert.is_true(State.runtime_patches.reader_themes)
     end)
 
     it("isolates a feature that fails, restores the prior plugin and carries on", function()

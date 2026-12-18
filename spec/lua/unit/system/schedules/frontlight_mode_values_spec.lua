@@ -1,18 +1,19 @@
+local State = require("common/core/state")
 describe("frontlight light/dark mode values", function()
     local original_plugin
     local dirty_calls
 
     before_each(function()
         original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-        _G.__ZEN_UI_BRIGHTNESS_SCHEDULE = nil
-        _G.__ZEN_UI_WARMTH_SCHEDULE = nil
+        State.brightness_schedule = nil
+        State.warmth_schedule = nil
         dirty_calls = 0
     end)
 
     after_each(function()
         _G.__ZEN_UI_PLUGIN = original_plugin
-        _G.__ZEN_UI_BRIGHTNESS_SCHEDULE = nil
-        _G.__ZEN_UI_WARMTH_SCHEDULE = nil
+        State.brightness_schedule = nil
+        State.warmth_schedule = nil
         ZenSpec.unload("modules/system/schedules/brightness_schedule")
         ZenSpec.unload("modules/system/schedules/warmth_schedule")
         ZenSpec.unload("ui/uimanager")
@@ -189,7 +190,7 @@ describe("frontlight light/dark mode values", function()
         assert.are.equal(7, powerd.hardware_intensity)
 
         powerd.hardware_intensity = 40
-        _G.__ZEN_UI_BRIGHTNESS_SCHEDULE.force_reschedule()
+        State.brightness_schedule.force_reschedule()
         assert.are.equal(7, powerd.hardware_intensity)
     end)
 
@@ -261,7 +262,7 @@ describe("frontlight light/dark mode values", function()
         assert.are.equal(80, powerd.hardware_warmth)
 
         powerd.hardware_warmth = 30
-        _G.__ZEN_UI_WARMTH_SCHEDULE.force_reschedule()
+        State.warmth_schedule.force_reschedule()
         assert.are.equal(80, powerd.hardware_warmth)
     end)
 

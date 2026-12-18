@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("Quickstart embedded color picker", function()
     local Screen, saved_modules, closed, applied, freed
     local module_names = {
@@ -69,7 +70,7 @@ describe("Quickstart embedded color picker", function()
 
     after_each(function()
         for _i, name in ipairs(module_names) do package.loaded[name] = saved_modules[name] end
-        _G.__ZEN_QUICKSTART_JUST_CLOSED = nil
+        State.quickstart_just_closed = nil
     end)
 
     local function screen()

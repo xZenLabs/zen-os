@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("home featured widget", function()
     local created
     local cover_calls
@@ -62,7 +63,7 @@ describe("home featured widget", function()
         empty_sources = {}
         cover_ratio = 2 / 3
         html_content = nil
-        rawset(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER", nil)
+        State.set_opening_banner_cover = nil
         ZenSpec.replace("common/ui/background", { tile_bg = function(color) return color end })
         ZenSpec.replace("ffi/blitbuffer", {
             COLOR_BLACK = "black", COLOR_GRAY_5 = "gray5",
@@ -906,9 +907,9 @@ describe("home featured widget", function()
 
     it("supplies the featured cover before opening its book", function()
         local captured_cover
-        rawset(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER", function(cover)
+        State.set_opening_banner_cover = function(cover)
             captured_cover = cover
-        end)
+        end
         local book = { path = "/library/alpha.epub", title = "Alpha" }
         local actions
         local Featured = require("modules/library/home/widgets/featured_common")

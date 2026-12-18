@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("Zen arrange list settings resume", function()
     local ArrangeList
     local shown_widgets
@@ -151,13 +152,13 @@ describe("Zen arrange list settings resume", function()
                 }
             end,
         })
-        _G.__ZEN_UI_SETTINGS_PAGE = {}
+        State.settings_page = {}
         ZenSpec.unload("common/ui/zen_arrange_list")
         ArrangeList = require("common/ui/zen_arrange_list")
     end)
 
     after_each(function()
-        _G.__ZEN_UI_SETTINGS_PAGE = nil
+        State.settings_page = nil
         ZenSpec.unload("common/ui/zen_arrange_list")
         for _i, name in ipairs(dependency_names) do
             package.loaded[name] = saved_modules[name] or nil

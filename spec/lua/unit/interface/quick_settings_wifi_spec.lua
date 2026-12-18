@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("quick settings Wi-Fi", function()
     local original_modules
     local original_plugin
@@ -74,7 +75,7 @@ describe("quick settings Wi-Fi", function()
             original_modules[name] = package.loaded[name]
         end
         original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-        original_quick_settings = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
+        original_quick_settings = State.quick_settings
         original_settings = G_reader_settings
         native_available = true
         native_launches = {}
@@ -230,7 +231,7 @@ describe("quick settings Wi-Fi", function()
         end
         ZenSpec.unload("modules/interface/quick_settings")
         _G.__ZEN_UI_PLUGIN = original_plugin
-        _G.__ZEN_UI_QUICK_SETTINGS = original_quick_settings
+        State.quick_settings = original_quick_settings
         _G.G_reader_settings = original_settings
     end)
 
@@ -258,7 +259,7 @@ describe("quick settings Wi-Fi", function()
         -- KOReader's DeviceListener refreshes the selection color from v2026.07, which added it.
         local refreshes_selection = (require("version"):getNormalizedCurrentVersion() or 0) >= 202607000000
         for i, night in ipairs({ true, false }) do
-            assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("night", menu))
+            assert.is_true(State.quick_settings.activate("night", menu))
             assert.are.equal(night, Device.screen.night_mode)
             assert.are.equal(night, G_reader_settings:isTrue("night_mode"))
             assert.are.equal(i, resets)
@@ -278,10 +279,10 @@ describe("quick settings Wi-Fi", function()
             end,
         }
 
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("wifi", touch_menu))
+        assert.is_true(State.quick_settings.activate("wifi", touch_menu))
 
         assert.are.equal(1, toggle_calls)
-        assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.isDimmed("wifi"))
+        assert.is_false(State.quick_settings.isDimmed("wifi"))
         assert.are.equal(0, #UIManager.shown)
         assert.are.equal(0, #UIManager.scheduled)
 
@@ -290,7 +291,7 @@ describe("quick settings Wi-Fi", function()
         NetworkMgr.toggle_callback()
 
         assert.are.equal(1, updates)
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.isActive("wifi"))
+        assert.is_true(State.quick_settings.isActive("wifi"))
         assert.are.equal(1, #UIManager.scheduled)
         assert.are.equal(2, UIManager.scheduled[1].delay)
 
@@ -306,7 +307,7 @@ describe("quick settings Wi-Fi", function()
             _zen_panel_refs = {},
             updateItems = function() updates = updates + 1 end,
         }
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("wifi", touch_menu))
+        assert.is_true(State.quick_settings.activate("wifi", touch_menu))
         NetworkMgr.wifi_on, NetworkMgr.connected = true, true
         NetworkMgr.toggle_callback()
         NetworkMgr.toggle_callback()
@@ -327,13 +328,13 @@ describe("quick settings Wi-Fi", function()
         Dispatcher.menuTextFunc = function() labels = labels + 1; return "Action" end
         local buttons = _G.__ZEN_UI_PLUGIN.config.quick_settings.custom_buttons
         buttons[#buttons + 1] = { id = "cb_2", type = "action", action = { toggle_a = true } }
-        for _j = 1, 3 do assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.has("cb_2")) end
+        for _j = 1, 3 do assert.is_true(State.quick_settings.has("cb_2")) end
         assert.are.equal(1, labels)
         buttons[#buttons].action = { toggle_b = true }
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.has("cb_2"))
+        assert.is_true(State.quick_settings.has("cb_2"))
         assert.are.equal(2, labels)
         package.loaded["ui/widget/touchmenu"].init({})
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.has("cb_2"))
+        assert.is_true(State.quick_settings.has("cb_2"))
         assert.are.equal(3, labels)
     end)
 
@@ -342,10 +343,10 @@ describe("quick settings Wi-Fi", function()
         local cached, live = true, 0
         Bluetooth.getCachedState = function() return cached end
         Bluetooth.isEnabled = function() live = live + 1; return false end
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.isActive("bluetooth"))
+        assert.is_true(State.quick_settings.isActive("bluetooth"))
         assert.are.equal(0, live)
         cached = nil
-        assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.isActive("bluetooth"))
+        assert.is_false(State.quick_settings.isActive("bluetooth"))
         assert.are.equal(1, live)
     end)
 
@@ -360,7 +361,7 @@ describe("quick settings Wi-Fi", function()
                 _zen_panel_refs = {},
                 updateItems = function() updates = updates + 1 end,
             }
-            assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("wifi", touch_menu))
+            assert.is_true(State.quick_settings.activate("wifi", touch_menu))
             NetworkMgr.toggle_callback()
             assert.are.equal(1, updates)
             local pending = table.remove(UIManager.scheduled, 1)
@@ -380,10 +381,10 @@ describe("quick settings Wi-Fi", function()
         NetworkMgr.wifi_on, NetworkMgr.connected = true, true
         NetworkMgr.isWifiChanging = function() return changing end
 
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.isDimmed("wifi"))
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.isDimmed("bluetooth"))
-        assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.isDisabled("wifi"))
-        assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.isDisabled("bluetooth"))
+        assert.is_true(State.quick_settings.isDimmed("wifi"))
+        assert.is_true(State.quick_settings.isDimmed("bluetooth"))
+        assert.is_false(State.quick_settings.isDisabled("wifi"))
+        assert.is_false(State.quick_settings.isDisabled("bluetooth"))
 
         local updates = 0
         local touch_menu = setmetatable({
@@ -395,20 +396,20 @@ describe("quick settings Wi-Fi", function()
         assert.are.equal(2, updates)
         changing = false
         bluetooth_changing = false
-        assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.isDimmed("wifi"))
-        assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.isDimmed("bluetooth"))
+        assert.is_false(State.quick_settings.isDimmed("wifi"))
+        assert.is_false(State.quick_settings.isDimmed("bluetooth"))
 
         NetworkMgr.connected = false
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.isDimmed("wifi"))
-        assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.isDisabled("wifi"))
+        assert.is_true(State.quick_settings.isDimmed("wifi"))
+        assert.is_false(State.quick_settings.isDisabled("wifi"))
         touch_menu:onNetworkDisconnected()
         assert.are.equal(3, updates)
         NetworkMgr.wifi_on = false
-        assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.isDimmed("wifi"))
+        assert.is_false(State.quick_settings.isDimmed("wifi"))
         NetworkMgr.wifi_on, NetworkMgr.connected = true, true
         touch_menu:onNetworkConnected()
         assert.are.equal(4, updates)
-        assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.isDimmed("wifi"))
+        assert.is_false(State.quick_settings.isDimmed("wifi"))
     end)
 
     it("keeps Bluetooth tap as power control and opens the manager on hold", function()
@@ -428,17 +429,17 @@ describe("quick settings Wi-Fi", function()
             item_table = { panel = true },
             updateItems = function() updates = updates + 1 end,
         }
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("bluetooth", touch_menu))
+        assert.is_true(State.quick_settings.activate("bluetooth", touch_menu))
         assert.are.equal(1, toggles)
         assert.are.equal(0, opens)
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.hold("bluetooth", touch_menu))
+        assert.is_true(State.quick_settings.hold("bluetooth", touch_menu))
         assert.are.equal(1, opens)
         assert.are.equal(2, updates)
 
         package.loaded["modules/interface/bluetooth/bluetooth"].toggle = function(callback)
             callback(false, "Bluetooth power did not change.")
         end
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("bluetooth", touch_menu))
+        assert.is_true(State.quick_settings.activate("bluetooth", touch_menu))
         assert.are.equal("Bluetooth power did not change.", UIManager.shown[#UIManager.shown].text)
         assert.are.equal(3, updates)
     end)
@@ -447,15 +448,15 @@ describe("quick settings Wi-Fi", function()
         NetworkMgr.pending_connection = true
         NetworkMgr.pending_connectivity_check = true
 
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.isDimmed("wifi"))
-        assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.isDisabled("wifi"))
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("wifi", {}))
+        assert.is_true(State.quick_settings.isDimmed("wifi"))
+        assert.is_false(State.quick_settings.isDisabled("wifi"))
+        assert.is_true(State.quick_settings.activate("wifi", {}))
 
         assert.are.equal(1, toggle_calls)
     end)
 
     it("opens the Zen network switcher on hold", function()
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.hold("wifi", {}))
+        assert.is_true(State.quick_settings.hold("wifi", {}))
         assert.are.equal(1, switcher_calls)
         assert.are.equal(0, toggle_calls)
     end)
@@ -466,17 +467,17 @@ describe("quick settings Wi-Fi", function()
             closeMenu = function() closes = closes + 1 end,
         }
 
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.has("custom_1"))
-        assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.isDisabled("custom_1"))
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("custom_1", touch_menu))
+        assert.is_true(State.quick_settings.has("custom_1"))
+        assert.is_false(State.quick_settings.isDisabled("custom_1"))
+        assert.is_true(State.quick_settings.activate("custom_1", touch_menu))
         assert.are.equal(1, closes)
         assert.are.equal(1, transition_closes)
         assert.are.same({ "network:active" }, native_launches)
 
         native_available = false
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.has("custom_1"))
-        assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.isDisabled("custom_1"))
-        assert.is_false(_G.__ZEN_UI_QUICK_SETTINGS.activate("custom_1", touch_menu))
+        assert.is_true(State.quick_settings.has("custom_1"))
+        assert.is_true(State.quick_settings.isDisabled("custom_1"))
+        assert.is_false(State.quick_settings.activate("custom_1", touch_menu))
         assert.are.same({ "network:active" }, native_launches)
     end)
 end)

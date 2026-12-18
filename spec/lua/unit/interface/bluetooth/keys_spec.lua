@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("Bluetooth button mapping", function()
     local originals, quick_settings, shown, lists, pending, refreshes, bindings, pickers
     local device = { address = "11:22:33:44:55:66", name = "Page turner" }
@@ -11,7 +12,7 @@ describe("Bluetooth button mapping", function()
             "common/core/plugin_root", "ffi/util", "gettext", "modules/interface/bluetooth/keys",
             "modules/interface/app_launcher/native_menu",
         }) do originals[name] = package.loaded[name] or false end
-        quick_settings = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
+        quick_settings = State.quick_settings
         shown, lists, pending, refreshes, bindings, pickers = {}, {}, nil, 0, {}, {}
         ZenSpec.replace("device", { hasKeys = function() return false end })
         ZenSpec.replace("dispatcher", {})
@@ -59,7 +60,7 @@ describe("Bluetooth button mapping", function()
 
     after_each(function()
         for name, module in pairs(originals) do package.loaded[name] = module or nil end
-        rawset(_G, "__ZEN_UI_QUICK_SETTINGS", quick_settings)
+        State.quick_settings = quick_settings
     end)
 
     it("waits for a tap on Map a button unless asked to capture right away", function()
@@ -78,7 +79,7 @@ describe("Bluetooth button mapping", function()
         assert.are.equal("Button 304", lists[3].title)
 
         local control = lists[3].item_table[1].sub_item_table[2]
-        rawset(_G, "__ZEN_UI_QUICK_SETTINGS", { getItems = function() return { { id = "wifi", label = "Wi-Fi" } } end })
+        State.quick_settings = { getItems = function() return { { id = "wifi", label = "Wi-Fi" } } end }
         control.callback()
         pickers[1].on_select(pickers[1].items[1])
         assert.are.equal(1, refreshes) -- the list behind shows the new button
@@ -97,9 +98,9 @@ describe("Bluetooth button mapping", function()
             return out
         end
         bindings[1] = { code = 304 }
-        rawset(_G, "__ZEN_UI_QUICK_SETTINGS", { getItems = function()
+        State.quick_settings = { getItems = function()
             return { { id = "wifi", label = "Wi-Fi" } }
-        end })
+        end }
         local Mapping = require("modules/interface/bluetooth/keys")
         Mapping.show(device, {})
         lists[1].item_table[2].callback()
@@ -136,9 +137,9 @@ describe("Bluetooth button mapping", function()
 
     it("offers Done on a button's screens only once something has been picked there", function()
         bindings[1], bindings[2] = { code = 304 }, { code = 305 }
-        rawset(_G, "__ZEN_UI_QUICK_SETTINGS", { getItems = function()
+        State.quick_settings = { getItems = function()
             return { { id = "wifi", label = "Wi-Fi" } }
-        end })
+        end }
         local Mapping = require("modules/interface/bluetooth/keys")
         Mapping.show(device, {})
         lists[1].item_table[2].callback()

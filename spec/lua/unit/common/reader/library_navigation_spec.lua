@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 local Navigation
 
 describe("library navigation", function()
@@ -70,13 +71,13 @@ describe("library navigation", function()
                 order[#order + 1] = "overlays"
             end,
         })
-        _G.__ZEN_UI_NAVBAR_OPEN_DEFAULT_TAB = function() order[#order + 1] = "default" end
+        State.navbar_open_default_tab = function() order[#order + 1] = "default" end
         Navigation.openDefault(fm, nil, function() order[#order + 1] = "menu" end)
         assert.are.same({ "menu", "overlays", "default" }, order)
-        _G.__ZEN_UI_NAVBAR_IS_DEFAULT_TAB_ACTIVE = function() return true end
+        State.navbar_is_default_tab_active = function() return true end
         Navigation.openDefault(fm, nil, function() order[#order + 1] = "menu" end)
         assert.are.same({ "menu", "overlays", "default", "menu" }, order)
-        _G.__ZEN_UI_NAVBAR_RESOLVE_DEFAULT_TAB = function() return "books" end
+        State.navbar_resolve_default_tab = function() return "books" end
         Navigation.openDefault(fm, nil, function() order[#order + 1] = "menu" end)
         assert.are.same({ "menu", "overlays", "default", "menu", "menu", "overlays", "default" }, order)
     end)
@@ -96,15 +97,15 @@ describe("library navigation", function()
         callback()
         assert.is_false(ui.tearing_down)
         assert.is_true(ui.closed)
-        assert.is_nil(_G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB)
+        assert.is_nil(State.force_default_library_tab)
     end)
 
     it("forces the default from an outside book even when restore is enabled", function()
         Navigation.openDefault(reader("/outside/Book.epub"), {
             config = { features = { restore_library_view = true } },
         }, function() end)
-        assert.is_true(_G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB)
-        assert.is_nil(_G.__ZEN_UI_KEEP_BOOK_LOCATION)
+        assert.is_true(State.force_default_library_tab)
+        assert.is_nil(State.keep_book_location)
     end)
 
     it("uses the configured home directory when Navbar is disabled", function()
@@ -124,7 +125,7 @@ describe("library navigation", function()
         assert.are.equal("library", Navigation.defaultTabIcon(nil))
         local plugin = { config = { menu = { library_home_icon = "folder" } } }
         assert.are.equal("folder", Navigation.defaultTabIcon(plugin))
-        _G.__ZEN_UI_NAVBAR_DEFAULT_TAB_ICON = function() return "tab_series" end
+        State.navbar_default_tab_icon = function() return "tab_series" end
         assert.are.equal("tab_series", Navigation.defaultTabIcon(plugin))
     end)
 
@@ -145,7 +146,7 @@ describe("library navigation", function()
         })
 
         assert.is_true(ui.closed)
-        assert.is_true(_G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB)
+        assert.is_true(State.force_default_library_tab)
     end)
 
     it("returns to the file manager with a requested non-retained tab", function()
@@ -156,7 +157,7 @@ describe("library navigation", function()
         assert.are.equal("CloseConfigMenu", ui.event.name)
         assert.is_true(ui.closed)
         assert.are.equal("/library/Book.epub", ui.shown)
-        assert.are.equal("history", _G.__ZEN_UI_OPEN_TARGET_TAB)
+        assert.are.equal("history", State.open_target_tab)
     end)
 
     it("runs a post-close action after releasing the document and before opening its folder", function()
@@ -183,7 +184,7 @@ describe("library navigation", function()
         })
 
         assert.are.same({ "close", "move", "open" }, order)
-        assert.are.equal("/library/Fiction/", _G.__ZEN_UI_OPEN_TARGET_FOLDER)
+        assert.are.equal("/library/Fiction/", State.open_target_folder)
     end)
 
     it("returns to the file manager with a requested specific tag", function()
@@ -192,8 +193,8 @@ describe("library navigation", function()
 
         assert.is_true(Navigation.showFromReader(ui, plugin, { target_tag = "Science" }))
 
-        assert.are.equal("Science", _G.__ZEN_UI_OPEN_TARGET_TAG)
-        assert.is_nil(_G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB)
+        assert.are.equal("Science", State.open_target_tag)
+        assert.is_nil(State.force_default_library_tab)
         assert.is_true(ui.closed)
     end)
 
@@ -219,8 +220,8 @@ describe("library navigation", function()
 
         assert.are.same({ "/library/Fiction" }, folders)
         assert.are.same({ "Science" }, tags)
-        assert.is_nil(_G.__ZEN_UI_OPEN_TARGET_FOLDER)
-        assert.is_nil(_G.__ZEN_UI_OPEN_TARGET_TAG)
+        assert.is_nil(State.open_target_folder)
+        assert.is_nil(State.open_target_tag)
     end)
 
     it("treats a dispatched Archive folder as a direct root without Navbar", function()
@@ -253,7 +254,7 @@ describe("library navigation", function()
                 end,
             },
         } })
-        _G.__ZEN_UI_NAVBAR_OPEN_FOLDER = function(path)
+        State.navbar_open_folder = function(path)
             navbar_opens[#navbar_opens + 1] = path
             return true
         end
@@ -264,7 +265,7 @@ describe("library navigation", function()
 
         assert.are.same({ "/library/Fiction" }, navbar_opens)
         assert.are.same({}, direct_changes)
-        assert.is_nil(_G.__ZEN_UI_OPEN_TARGET_FOLDER)
+        assert.is_nil(State.open_target_folder)
     end)
 
     it("keeps a book outside home instead of forcing the default tab", function()
@@ -273,20 +274,20 @@ describe("library navigation", function()
 
         Navigation.showFromReader(ui, plugin)
 
-        assert.is_true(_G.__ZEN_UI_KEEP_BOOK_LOCATION)
-        assert.is_nil(_G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB)
+        assert.is_true(State.keep_book_location)
+        assert.is_nil(State.force_default_library_tab)
     end)
 
     it("restores Home after opening an outside PDF from Continue", function()
         local ui = reader("/outside/Book.pdf")
-        _G.__ZEN_UI_LIBRARY_STATE = { tab = "home" }
+        State.library_state = { tab = "home" }
 
         Navigation.showFromReader(ui, {
             config = { features = { restore_library_view = true } },
         })
 
-        assert.is_nil(_G.__ZEN_UI_KEEP_BOOK_LOCATION)
-        assert.are.equal("home", _G.__ZEN_UI_LIBRARY_STATE.tab)
+        assert.is_nil(State.keep_book_location)
+        assert.are.equal("home", State.library_state.tab)
     end)
 
     it("uses KOReader's Android home when no explicit home is stored", function()
@@ -299,8 +300,8 @@ describe("library navigation", function()
             config = { features = { restore_library_view = true } },
         })
 
-        assert.is_nil(_G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB)
-        assert.is_nil(_G.__ZEN_UI_KEEP_BOOK_LOCATION)
+        assert.is_nil(State.force_default_library_tab)
+        assert.is_nil(State.keep_book_location)
     end)
 
     it("preserves a physical folder return when restore is enabled", function()
@@ -312,7 +313,7 @@ describe("library navigation", function()
 
         assert.is_true(ui.closed)
         assert.are.equal("/library/Fiction/Book.epub", ui.shown)
-        assert.is_nil(_G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB)
+        assert.is_nil(State.force_default_library_tab)
     end)
 
     it("hides the passive focused underline after restoring a physical folder", function()
@@ -350,22 +351,22 @@ describe("library navigation", function()
             detail_group = "Saga",
             detail_page = 2,
         }
-        _G.__ZEN_UI_LIBRARY_STATE = state
+        State.library_state = state
 
         Navigation.showFromReader(ui, {
             config = { features = { restore_library_view = true } },
         })
 
         assert.is_true(ui.closed)
-        assert.is_nil(_G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB)
-        assert.are.equal(state, _G.__ZEN_UI_LIBRARY_STATE)
+        assert.is_nil(State.force_default_library_tab)
+        assert.are.equal(state, State.library_state)
     end)
 
     it("arms the configured default before Reader teardown when restore is disabled", function()
         local ui = reader()
         local original_close = ui.onClose
         function ui:onClose()
-            assert.is_true(_G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB)
+            assert.is_true(State.force_default_library_tab)
             return original_close(self)
         end
 
@@ -384,15 +385,15 @@ describe("library navigation", function()
             config = { features = { restore_library_view = true } },
         }, { force_default = true })
 
-        assert.is_true(_G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB)
-        assert.is_nil(_G.__ZEN_UI_KEEP_BOOK_LOCATION)
+        assert.is_true(State.force_default_library_tab)
+        assert.is_nil(State.keep_book_location)
     end)
 
     it("opens the default directly when a surviving FileManager bypasses showFiles", function()
         local ui = reader()
         local default_opens = 0
-        _G.__ZEN_UI_LIBRARY_STATE = { tab = "series", page = 2 }
-        _G.__ZEN_UI_NAVBAR_OPEN_DEFAULT_TAB = function()
+        State.library_state = { tab = "series", page = 2 }
+        State.navbar_open_default_tab = function()
             default_opens = default_opens + 1
         end
 
@@ -401,15 +402,15 @@ describe("library navigation", function()
         }, { force_default = true })
 
         assert.are.equal(1, default_opens)
-        assert.is_nil(_G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB)
-        assert.is_nil(_G.__ZEN_UI_LIBRARY_STATE)
+        assert.is_nil(State.force_default_library_tab)
+        assert.is_nil(State.library_state)
     end)
 
     it("opens the default after a surviving teardown when restore is disabled", function()
         local ui = reader()
         local default_opens = 0
-        _G.__ZEN_UI_LIBRARY_STATE = { tab = "authors", page = 3 }
-        _G.__ZEN_UI_NAVBAR_OPEN_DEFAULT_TAB = function()
+        State.library_state = { tab = "authors", page = 3 }
+        State.navbar_open_default_tab = function()
             default_opens = default_opens + 1
         end
 
@@ -418,8 +419,8 @@ describe("library navigation", function()
         })
 
         assert.are.equal(1, default_opens)
-        assert.is_nil(_G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB)
-        assert.is_nil(_G.__ZEN_UI_LIBRARY_STATE)
+        assert.is_nil(State.force_default_library_tab)
+        assert.is_nil(State.library_state)
     end)
 
     it("uses explicit home before a simultaneous folder target", function()
@@ -431,8 +432,8 @@ describe("library navigation", function()
             target_folder = "/library/Series",
         })
 
-        assert.is_true(_G.__ZEN_UI_OPEN_HOME_AFTER_FILEMANAGER)
-        assert.is_nil(_G.__ZEN_UI_OPEN_TARGET_FOLDER)
+        assert.is_true(State.open_home_after_filemanager)
+        assert.is_nil(State.open_target_folder)
         assert.is_true(ui.closed)
         assert.are.equal("/library/Book.epub", ui.shown)
     end)
@@ -485,7 +486,7 @@ describe("library navigation", function()
 
         assert.equals(1, returns)
         assert.is_nil(ui.closed)
-        assert.is_nil(_G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB)
+        assert.is_nil(State.force_default_library_tab)
     end)
 
     it("uses Zen's exit setting for Rakuyomi manga by default and when reopening is disabled", function()
@@ -498,8 +499,8 @@ describe("library navigation", function()
             for _j, restore in ipairs({ true, false }) do
                 local ui = reader("/library/chapter.cbz")
                 local state = { tab = "home", page = 2 }
-                _G.__ZEN_UI_LIBRARY_STATE = state
-                _G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB = nil
+                State.library_state = state
+                State.force_default_library_tab = nil
 
                 Navigation.openDefault(ui, { config = {
                     features = { restore_library_view = restore },
@@ -508,8 +509,8 @@ describe("library navigation", function()
 
                 assert.is_true(ui.closed)
                 assert.equals("/library/chapter.cbz", ui.shown)
-                assert.equals(state, _G.__ZEN_UI_LIBRARY_STATE)
-                assert.equals(not restore or nil, _G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB)
+                assert.equals(state, State.library_state)
+                assert.equals(not restore or nil, State.force_default_library_tab)
             end
         end
     end)
@@ -522,7 +523,7 @@ describe("library navigation", function()
         })
         local ui = reader("/library/chapter.cbz")
         local state = { tab = "home", page = 2 }
-        _G.__ZEN_UI_LIBRARY_STATE = state
+        State.library_state = state
 
         Navigation.openDefault(ui, { config = {
             features = { restore_library_view = true },
@@ -530,8 +531,8 @@ describe("library navigation", function()
         } }, function() end)
 
         assert.is_true(ui.closed)
-        assert.equals(state, _G.__ZEN_UI_LIBRARY_STATE)
-        assert.is_nil(_G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB)
+        assert.equals(state, State.library_state)
+        assert.is_nil(State.force_default_library_tab)
     end)
 
     it("opens the configured default for a Home manga when library restore is disabled", function()
@@ -548,7 +549,7 @@ describe("library navigation", function()
         } }, function() end)
 
         assert.is_true(ui.closed)
-        assert.is_true(_G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB)
+        assert.is_true(State.force_default_library_tab)
     end)
 
     it("uses normal navbar return for chapters opened without Rakuyomi", function()

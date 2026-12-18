@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("app launcher settings", function()
     local entry
     local launcher_cfg
@@ -14,7 +15,7 @@ describe("app launcher settings", function()
     local choose_tag
 
     before_each(function()
-        original_quick_settings = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
+        original_quick_settings = State.quick_settings
         entry = {
             id = "al_1",
             type = "plugin",
@@ -117,7 +118,7 @@ describe("app launcher settings", function()
     end)
 
     after_each(function()
-        _G.__ZEN_UI_QUICK_SETTINGS = original_quick_settings
+        State.quick_settings = original_quick_settings
     end)
 
     it("displays ZenOS without rewriting the persisted legacy icon ID", function()
@@ -275,7 +276,7 @@ describe("app launcher settings", function()
     end)
 
     it("stores an approved icon name instead of a control's plugin path", function()
-        _G.__ZEN_UI_QUICK_SETTINGS = {
+        State.quick_settings = {
             getItems = function()
                 return {{
                     id = "zenfm",
@@ -307,7 +308,7 @@ describe("app launcher settings", function()
         entry.type = "quick_setting"
         entry.label = "ZenFM"
         entry.quick_setting_id = "zenfm"
-        _G.__ZEN_UI_QUICK_SETTINGS = {
+        State.quick_settings = {
             getSettingsItems = function()
                 return {{ text = "Timeout" }}
             end,
@@ -328,7 +329,7 @@ describe("app launcher settings", function()
         entry.type = "quick_setting"
         entry.label = "Wi-Fi"
         entry.quick_setting_id = "wifi"
-        _G.__ZEN_UI_QUICK_SETTINGS = {
+        State.quick_settings = {
             getSettingsItems = function()
                 return {{ text = "Network settings" }}
             end,

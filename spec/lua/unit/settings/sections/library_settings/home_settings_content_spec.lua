@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("Home widget content settings", function()
     local arrange_options
     local arrange_history
@@ -843,12 +844,12 @@ describe("Home widget content settings", function()
             id = "hs_1", type = "quick_setting", label = "Tailscale",
             quick_setting_id = "tailscale",
         }}
-        local previous = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
-        rawset(_G, "__ZEN_UI_QUICK_SETTINGS", {
+        local previous = State.quick_settings
+        State.quick_settings = {
             getSettingsItems = function()
                 return {{ text = "Toggle Wi-Fi with Tailscale" }}
             end,
-        })
+        }
 
         local settings = require("modules/settings/sections/library_settings/home_settings")
         assert.is_true(settings.openWidgetSettings("strip"))
@@ -858,7 +859,7 @@ describe("Home widget content settings", function()
         local submenu = find_item(tailscale.sub_item_table, "Control settings")
 
         assert.are.equal("Toggle Wi-Fi with Tailscale", submenu.sub_item_table[1].text)
-        rawset(_G, "__ZEN_UI_QUICK_SETTINGS", previous)
+        State.quick_settings = previous
     end)
 
     it("adds multiple folder sources and a specific-tag source to Strip controls", function()

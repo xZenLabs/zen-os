@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 describe("end of book", function()
     local saved, settings, default_settings, plugin, status, shown, native_calls, menu, top
     local names = {
@@ -351,13 +352,13 @@ describe("end of book", function()
         end
         assert.same({ target_tab = "books" }, actions[1].destination)
         page.ui = nil
-        local open_tab = _G.__ZEN_UI_NAVBAR_OPEN_TAB
-        _G.__ZEN_UI_NAVBAR_OPEN_TAB = function(tab) destination = tab end
+        local open_tab = State.navbar_open_tab
+        State.navbar_open_tab = function(tab) destination = tab end
         destination, closed = nil, nil
         page:onLibrary()
         assert.is_nil(closed)
         next_tick()
-        _G.__ZEN_UI_NAVBAR_OPEN_TAB = open_tab
+        State.navbar_open_tab = open_tab
         assert.is_true(closed)
         assert.equals("books", destination)
     end)
