@@ -43,6 +43,15 @@ RELEASES = {
 }
 # Plugin files old code may ask the new tree for and not find: fnmatch pattern -> why that is fine.
 TOLERATED_MISSING: dict[str, str] = {}
+# From v4.3.0-alpha18 on, reader patches wait for ReaderUI's first require. Updating from Home with no book
+# opened, that require happens during the restart itself (the old navbar closes its widgets), so the old
+# code then loads its reader patches from the swapped tree by their old paths. Each load is pcall-guarded
+# and the process exits right after, so a path the new tree moved is only a warning. Paths that still
+# exist must load, and the new version's own boot must be clean.
+EXIT_READER_PATCHES = (4, 3, 0)
+EXIT_READER_WARNING = re.compile(
+    r"WARN  ZenOS: \[reader\] reader patch module missing \w+"
+    r"|WARN  ZenOS: \[on_require\] Deferred patch failed apps/reader/readerui module '([^']+)' not found")
 
 # Dialogs an old release raises on a newer KOReader that a user would tap away before updating.
 KNOWN_NOTICES = (
@@ -151,18 +160,28 @@ def _wait(process: subprocess.Popen[str], check, what: str, timeout: float = 30)
     raise AssertionError(f"{what}: not reached, KOReader exit code {process.poll()}")
 
 
-def _trouble(log: Path, since: str = "") -> list[str]:
-    """Lines of a boot log that report a problem, from the last `since` marker on."""
+def _trouble(log: Path, since: str = "", moved: set[str] | None = None) -> list[str]:
+    """Lines of a boot log that report a problem, from the last `since` marker on.
+
+    With `moved`, old reader patches failing at exit on a path in that set are not trouble.
+    """
     text = log.read_text(encoding="utf-8", errors="replace")
     start = max(text.rfind(since), 0) if since else 0
-    return [line for line in text[start:].splitlines() if TROUBLE.search(line)]
+    found = []
+    for line in text[start:].splitlines():
+        if moved is not None and (match := EXIT_READER_WARNING.search(line)):
+            if match.group(1) is None or match.group(1).replace(".", "/") + ".lua" in moved:
+                continue
+        if TROUBLE.search(line):
+            found.append(line)
+    return found
 
 
 def _reached_new_tree(
-    served: Path, old: zipfile.ZipFile, plugin: Path, new_version: str
+    served: Path, old: zipfile.ZipFile, plugin: Path, new_version: str, moved: set[str] = frozenset()
 ) -> tuple[list[str], list[str]]:
     """Plugin files old code asked for once the new version was on disk, and those it then lacked."""
-    shipped = {name.removeprefix(PLUGIN_DIR + "/") for name in old.namelist()}
+    shipped = {name.removeprefix(PLUGIN_DIR + "/") for name in old.namelist()} - moved
     touched, missing = set(), set()
     for kind in ("require", "open", "loadfile", "dofile"):
         for path, version, *outcome in _events(served, kind):
@@ -241,16 +260,19 @@ def test_release_updates_itself_to_this_tree(tag: str, start: str) -> None:
 
         # The old updater validated, swapped and asked for the restart.
         assert code == RESTART, f"{tag} exited with {code} after its update: {artifacts}"
-        assert not _trouble(artifacts / "boot-1.log", "install begin"), artifacts / "boot-1.log"
+        with zipfile.ZipFile(ROOT / "dist" / ASSETS[0]) as built, zipfile.ZipFile(release) as old:
+            built_files = {name.removeprefix(PLUGIN_DIR + "/") for name in built.namelist() if not name.endswith("/")}
+            moved = None
+            if start == "home" and _numbers(old_version) >= EXIT_READER_PATCHES:
+                moved = {name.removeprefix(PLUGIN_DIR + "/") for name in old.namelist()} - built_files
+            touched, missing = _reached_new_tree(served, old, plugin, new_version, moved or set())
+        assert not _trouble(artifacts / "boot-1.log", "install begin", moved), artifacts / "boot-1.log"
         assert "install transaction completed successfully" in artifacts.joinpath("boot-1.log").read_text(
             encoding="utf-8", errors="replace")
         requests = ["\t".join(request) for request in _events(served, "request")]
         assert f"GET\thttps://api.github.com/repos/{asked}/releases?per_page=100\t" in "\n".join(requests)
         assert any(re.fullmatch(rf"GET\t.*/{ASSETS[0]}\t200", request) for request in requests), requests
         assert not [request for request in requests if request.endswith("\tnil")], requests
-        with zipfile.ZipFile(ROOT / "dist" / ASSETS[0]) as built, zipfile.ZipFile(release) as old:
-            built_files = {name.removeprefix(PLUGIN_DIR + "/") for name in built.namelist() if not name.endswith("/")}
-            touched, missing = _reached_new_tree(served, old, plugin, new_version)
         installed = {path.relative_to(plugin).as_posix() for path in plugin.rglob("*") if path.is_file()}
         assert installed == built_files and _version(plugin) == new_version
         assert not [path.name for path in plugin.parent.iterdir() if path.name in LEFTOVERS]
