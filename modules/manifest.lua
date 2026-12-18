@@ -106,8 +106,8 @@ return {
     { id = "status_on_open", file = "modules/library/status_on_open" },
     { id = "library_background", file = "modules/library/library_background" }, -- off while no image is set
     { id = "empty_library", file = "modules/library/empty_library" },
-    { id = "rakuyomi", file = RAKUYOMI, when = function() return provider(RAKUYOMI, "is_available") end,
-        track = true },
+    { id = "rakuyomi", file = "modules/library/integrations/rakuyomi", track = true,
+        when = function() return provider(RAKUYOMI, "is_available") end },
     { id = "zen_scroll_bar", file = "modules/library/zen_scroll_bar" },
     { id = "navbar", file = "modules/interface/navbar", when = "feature", track = true, toggle = true },
     { id = "status_bar", file = "modules/library/status_bar", track = true, toggle = true },

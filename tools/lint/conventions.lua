@@ -59,7 +59,142 @@ local function entry_ends(node)
     return first.tag == "String" and first[1] or nil, last.tag == "String" and last[1] or nil
 end
 
+local function index_nodes(node, by_tag)
+    if node.tag then
+        local list = by_tag[node.tag]
+        if not list then
+            list = {}
+            by_tag[node.tag] = list
+        end
+        list[#list + 1] = node
+    end
+    for i = 1, #node do
+        if type(node[i]) == "table" then index_nodes(node[i], by_tag) end
+    end
+end
+
 local FIX_WORDS = { fix = true, fixed = true, fixes = true, bugfix = true }
+
+-- What an area of modules/ may hold besides features and their parts. ARCHITECTURE.md lists the
+-- same folders in its table: the `layout` rule keeps the two in step.
+local MANIFEST, MAP = "modules/manifest.lua", "ARCHITECTURE.md"
+local LAYOUT = {
+    library = {
+        browser = "group", covers = "group", integrations = "group",
+        cover_art = "library", metadata = "library", pages = "library", sorting = "library",
+    },
+    reader = {
+        footer = "group", highlights = "group",
+        annotations = "library", book_details = "library", selection = "library", toc = "library",
+        widgets = "library",
+    },
+    interface = { bluetooth = "library", network = "library", touch_menu = "library" },
+    system = { kindle = "group", schedules = "group", style = "group", wifi = "group" },
+    settings = { sections = "library" },
+    onboarding = { tours = "library" },
+}
+local MANIFEST_DRIVEN = { library = true, reader = true, interface = true, system = true }
+M.layout = LAYOUT
+
+local function read_file(path)
+    local handle = io.open(path, "rb")
+    if not handle then return nil end
+    local text = handle:read("*a")
+    handle:close()
+    return text
+end
+
+local function exists(path)
+    local handle = io.open(path, "rb")
+    if handle then handle:close() end
+    return handle ~= nil
+end
+
+-- Every `file = "…"` of a manifest's rows, with its line. Read through the parser: the manifest's
+-- own requires cannot run here.
+local function manifest_files(ast)
+    local by_tag, files = {}, {}
+    index_nodes(ast, by_tag)
+    for _i, pair in ipairs(by_tag.Pair or {}) do
+        local key, value = pair[1], pair[2]
+        if key.tag == "String" and key[1] == "file" and value.tag == "String" then
+            files[#files + 1] = { path = value[1], line = value.line }
+        end
+    end
+    return files
+end
+
+local manifest_rows = {} -- root -> set of the files its manifest lists
+local function has_row(root, module)
+    local rows = manifest_rows[root]
+    if not rows then
+        rows = {}
+        manifest_rows[root] = rows
+        local source = read_file(root .. "/" .. MANIFEST)
+        local ok, ast = pcall(parser.parse, decoder.decode(source or ""))
+        for _i, file in ipairs(ok and manifest_files(ast) or {}) do rows[file.path] = true end
+    end
+    return rows[module] == true
+end
+
+-- A manifest row names a feature: an area-root file or a group member, never a part or a library file.
+local function check_manifest(file, report)
+    for _i, row in ipairs(manifest_files(file.ast)) do
+        local area, folder = row.path:match("^modules/([%w_]+)/([%w_]+)/[%w_]+$")
+        if not area then area = row.path:match("^modules/([%w_]+)/[%w_]+$") end
+        if not (area and MANIFEST_DRIVEN[area]) or (folder and LAYOUT[area][folder] ~= "group") then
+            report(row.line, row.path .. " is not a feature: rows name a file at an area root or in a group")
+        elseif not exists(file.root .. "/" .. row.path .. ".lua") then
+            report(row.line, "no file at " .. row.path .. ".lua")
+        end
+    end
+
+    local map, listed = read_file(file.root .. "/" .. MAP), {}
+    if not map then return report(1, MAP .. " is missing: it lists the groups and libraries") end
+    for area, folder, kind in map:gmatch("\n| `modules/([%w_]+)/([%w_]+)/` | (%a+) |") do
+        listed[area .. "/" .. folder] = kind
+        if (LAYOUT[area] or {})[folder] ~= kind then
+            report(1, ("%s lists modules/%s/%s/ as a %s, tools/lint/conventions.lua does not"):format(
+                MAP, area, folder, kind))
+        end
+    end
+    local missing = {}
+    for area, folders in pairs(LAYOUT) do
+        for folder, kind in pairs(folders) do
+            if not listed[area .. "/" .. folder] then
+                missing[#missing + 1] = ("%s does not list the %s modules/%s/%s/"):format(MAP, kind, area, folder)
+            end
+        end
+    end
+    table.sort(missing)
+    for _i, message in ipairs(missing) do report(1, message) end
+end
+
+local function check_layout(file, report)
+    if file.path == MANIFEST then return check_manifest(file, report) end
+    local area, rest = file.path:match("^modules/([^/]+)/(.+)%.lua$")
+    if not area then return end
+    local folders = LAYOUT[area]
+    if not folders then return report(1, "modules/" .. area .. "/ is not an area (" .. MAP .. " > Layout)") end
+    local folder, inner = rest:match("^([^/]+)/(.+)$")
+    local module = file.path:sub(1, -5)
+    if not folder then
+        if MANIFEST_DRIVEN[area] and not has_row(file.root, module) then
+            report(1, "feature without a row in " .. MANIFEST)
+        end
+    elseif folders[folder] == "group" then
+        local member = inner:match("^([^/]+)/")
+        if not member then
+            if not has_row(file.root, module) then report(1, "group member without a row in " .. MANIFEST) end
+        elseif not exists(("%s/modules/%s/%s/%s.lua"):format(file.root, area, folder, member)) then
+            report(1, ("modules/%s/%s/%s/ holds a member's parts, and there is no %s.lua beside it"):format(
+                area, folder, member, member))
+        end
+    elseif not folders[folder] and not exists(("%s/modules/%s/%s.lua"):format(file.root, area, folder)) then
+        report(1, ("modules/%s/%s/ has no %s.lua beside it to be the parts of, and is no group or library in %s")
+            :format(area, folder, folder, MAP))
+    end
+end
 
 -- A rule is { name, scopes, check(file, report) }: later phases append theirs here.
 -- file: path, scope, root, ast, lines, text(from, to), each(tag, fn). report(line, message).
@@ -209,21 +344,8 @@ M.rules = {
             end)
         end,
     },
+    { name = "layout", scopes = { [SHIPPED] = true }, check = check_layout },
 }
-
-local function index_nodes(node, by_tag)
-    if node.tag then
-        local list = by_tag[node.tag]
-        if not list then
-            list = {}
-            by_tag[node.tag] = list
-        end
-        list[#list + 1] = node
-    end
-    for i = 1, #node do
-        if type(node[i]) == "table" then index_nodes(node[i], by_tag) end
-    end
-end
 
 local function split_lines(source)
     local lines = {}

@@ -74,6 +74,52 @@ local EXPECTED = {
     "spec/lua/planted_spec.lua:2: [gettext-shadow] `_` is gettext: never a loop variable (use `_i`, `_k`, …)",
 }
 
+-- One of each thing the layout rule accepts, and one of each it refuses.
+local LAYOUT_PLANTED = {
+    ["modules/manifest.lua"] = {
+        "return {",
+        '    { id = "known", file = "modules/library/known" },',
+        '    { id = "member", file = "modules/library/browser/member" },',
+        '    { id = "ghost", file = "modules/library/ghost" },',
+        '    { id = "part", file = "modules/library/known/part" },',
+        '    { id = "helper", file = "modules/library/metadata/helper" },',
+        "}",
+    },
+    ["modules/library/known.lua"] = { "return {}" },
+    ["modules/library/known/part.lua"] = { "return {}" },
+    ["modules/library/unlisted.lua"] = { "return {}" },
+    ["modules/library/loose/thing.lua"] = { "return {}" },
+    ["modules/library/browser/member.lua"] = { "return {}" },
+    ["modules/library/browser/member/part.lua"] = { "return {}" },
+    ["modules/library/browser/unlisted.lua"] = { "return {}" },
+    ["modules/library/browser/orphan/part.lua"] = { "return {}" },
+    ["modules/library/metadata/helper.lua"] = { "return {}" },
+    ["modules/settings/anything.lua"] = { "return {}" },
+    ["modules/settings/sections/one.lua"] = { "return {}" },
+    ["modules/settings/extra/one.lua"] = { "return {}" },
+    ["modules/elsewhere/one.lua"] = { "return {}" },
+}
+
+local LAYOUT_EXPECTED = {
+    "modules/elsewhere/one.lua:1: [layout] modules/elsewhere/ is not an area (ARCHITECTURE.md > Layout)",
+    "modules/library/browser/orphan/part.lua:1: [layout] modules/library/browser/orphan/ holds a member's parts,"
+        .. " and there is no orphan.lua beside it",
+    "modules/library/browser/unlisted.lua:1: [layout] group member without a row in modules/manifest.lua",
+    "modules/library/loose/thing.lua:1: [layout] modules/library/loose/ has no loose.lua beside it to be the"
+        .. " parts of, and is no group or library in ARCHITECTURE.md",
+    "modules/library/unlisted.lua:1: [layout] feature without a row in modules/manifest.lua",
+    "modules/manifest.lua:1: [layout] ARCHITECTURE.md lists modules/reader/extras/ as a group,"
+        .. " tools/lint/conventions.lua does not",
+    "modules/manifest.lua:1: [layout] ARCHITECTURE.md does not list the group modules/system/wifi/",
+    "modules/manifest.lua:4: [layout] no file at modules/library/ghost.lua",
+    "modules/manifest.lua:5: [layout] modules/library/known/part is not a feature:"
+        .. " rows name a file at an area root or in a group",
+    "modules/manifest.lua:6: [layout] modules/library/metadata/helper is not a feature:"
+        .. " rows name a file at an area root or in a group",
+    "modules/settings/extra/one.lua:1: [layout] modules/settings/extra/ has no extra.lua beside it to be the"
+        .. " parts of, and is no group or library in ARCHITECTURE.md",
+}
+
 describe("convention lint", function()
     local root, made
 
@@ -102,11 +148,16 @@ describe("convention lint", function()
         lfs.rmdir(root)
     end)
 
-    it("fires every rule on planted files, and an allow line with a reason silences it", function()
+    local function load_lint()
         local saved_path = package.path
         package.path = ZenSpec.root .. "/.luarocks/share/lua/5.1/?.lua;" .. package.path
         local lint = dofile(ZenSpec.root .. "/tools/lint/conventions.lua")
         package.path = saved_path
+        return lint
+    end
+
+    it("fires every rule on planted files, and an allow line with a reason silences it", function()
+        local lint = load_lint()
 
         local paths = {}
         for path, lines in pairs(PLANTED) do
@@ -125,5 +176,28 @@ describe("convention lint", function()
         assert.is_false(ok)
         assert.same({ { "[shell-out] 2 violations, stored total is 3: lower the stored total to 2" }, false },
             { lint.verdict(shell, { ["shell-out"] = 3 }) })
+    end)
+
+    it("fires the layout rule on a planted modules tree", function()
+        local lint = load_lint()
+        -- The lint's own list as the architecture table, less one group and plus one unknown.
+        local map = { "| Folder | Kind | Holds |", "|---|---|---|", "| `modules/reader/extras/` | group | |" }
+        for area, folders in pairs(lint.layout) do
+            for folder, kind in pairs(folders) do
+                if area .. "/" .. folder ~= "system/wifi" then
+                    map[#map + 1] = ("| `modules/%s/%s/` | %s | |"):format(area, folder, kind)
+                end
+            end
+        end
+        plant("ARCHITECTURE.md", map)
+
+        local paths = {}
+        for path, lines in pairs(LAYOUT_PLANTED) do
+            plant(path, lines)
+            paths[#paths + 1] = path
+        end
+        local lines, ok = lint.verdict(lint.check(root, paths))
+        assert.same(LAYOUT_EXPECTED, lines)
+        assert.is_false(ok)
     end)
 end)

@@ -140,6 +140,7 @@ The convention lint reports each problem as `path:line: [rule] message`.
 | `shell-out` | Every `os.execute` and `io.popen` has an allow line saying why it needs a shell: each call spawns a process, which costs time and battery |
 | `changelog` | Entries in `config/changelog.lua` from the current version on start with a capital letter, have no trailing full stop, write fixes as `Fix: …` and put them last |
 | `whitespace` | No tabs and no trailing whitespace (`.editorconfig` sets most editors up for this) |
+| `layout` | In `modules/`, every feature file has a row in `modules/manifest.lua`, and every folder is a feature's parts, or a group or library listed in [ARCHITECTURE.md](ARCHITECTURE.md) |
 
 Runtime code (`_meta.lua`, `main.lua`, `common/`, `config/`, `modules/`) and the test driver plugin get every rule. `spec/lua` and `tools/` get only the loop-variable part of `gettext-shadow`. Vendored files are skipped.
 
