@@ -361,6 +361,7 @@ package_check() {
       local extract_dir="$4"
       local listing
       local entry
+      local path
 
       [[ -f "$zip_path" ]] || { echo "Missing release ZIP: $zip_path" >&2; exit 1; }
       listing="$(unzip -Z1 "$zip_path")"
@@ -376,8 +377,8 @@ package_check() {
         esac
       done <<< "$listing"
 
-      if printf '%s\n' "$listing" | grep -Eq '/spec/|/icon-packs/|_spec\.lua$|\.py$|zen_ui_test_driver|/ICON-LIST\.md$|/included-icons\.json$|/zen-icon-pack/'; then
-        echo "Test asset leaked into release ZIP: $zip_path" >&2
+      if printf '%s\n' "$listing" | grep -Eq '/spec/|/icon-packs/|_spec\.lua$|\.py$|zen_ui_test_driver|/ICON-LIST\.md$|/included-icons\.json$|/zen-icon-pack/|^[^/]+/tools(/|$)|/\.luarc\.json$'; then
+        echo "Repo-only file leaked into release ZIP: $zip_path" >&2
         exit 1
       fi
 
@@ -389,16 +390,22 @@ package_check() {
         fi
       done <<< "$listing" | sort > "$normalized_list"
 
+      while IFS= read -r entry; do
+        [[ "$entry" == . || " ${SHIPPED_ROOTS[*]} " == *" $entry "* ]] || {
+          echo "Root entry outside build.sh's SHIPPED_ROOTS in $zip_path: $entry" >&2
+          exit 1
+        }
+      done < <(cut -d/ -f1 "$normalized_list" | sort -u)
+
       mkdir -p "$extract_dir"
       unzip -q "$zip_path" -d "$extract_dir"
-      [[ -f "$extract_dir/$expected_root/_meta.lua" ]] || {
-        echo "Release ZIP is missing _meta.lua: $zip_path" >&2
-        exit 1
-      }
-      [[ -f "$extract_dir/$expected_root/main.lua" ]] || {
-        echo "Release ZIP is missing main.lua: $zip_path" >&2
-        exit 1
-      }
+      # Every updater since v3.0.0 needs these paths in the tree it installs.
+      for path in _meta.lua main.lua common/ui/zen_screen.lua modules/settings/zen_updater.lua common/restart.lua; do
+        [[ -f "$extract_dir/$expected_root/$path" ]] || {
+          echo "Release ZIP is missing $path: $zip_path" >&2
+          exit 1
+        }
+      done
       if [[ "${ZENOS_REQUIRE_KINDLE_LAUNCHER:-0}" == "1" ]]; then
         [[ -f "$extract_dir/$expected_root/kindle-launcher/ZenReader.sh" ]] || {
           echo "Release ZIP is missing ZenReader.sh: $zip_path" >&2
@@ -426,6 +433,39 @@ package_check() {
     diff -qr \
       "$package_tmp/zenos/zenos.koplugin" \
       "$package_tmp/zen_ui/zen_ui.koplugin"
+
+    python3 - "$package_tmp/zenos/zenos.koplugin" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+# Other plugins' modules, probed with pcall.
+FOREIGN = {
+    "modules/ui/feed_view": "QuickRSS",
+    "modules/ui/article_item": "QuickRSS",
+}
+root = Path(sys.argv[1])
+sources = sorted(root.rglob("*.lua"))
+modules = {path.relative_to(root).with_suffix("").as_posix() for path in sources}
+comment = re.compile(r"""("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|--.*""")
+# require("x"), require "x", pcall(require, "x"); a trailing .. marks a prefix of a built name.
+literal = re.compile(r"""\brequire\s*[(,]?\s*(["'])((?:common|config|modules)/[^"']*)\1(\s*\.\.)?""")
+unresolved = []
+foreign = set()
+for source in sources:
+    for number, line in enumerate(source.read_text(encoding="utf-8").splitlines(), 1):
+        for match in literal.finditer(comment.sub(lambda m: m.group(1) or "", line)):
+            name = match.group(2)
+            if name in modules or match.group(3) and any(m.startswith(name) for m in modules):
+                continue
+            if name in FOREIGN:
+                foreign.add(name)
+            else:
+                unresolved.append(f"  {source.relative_to(root)}:{number}: {name}")
+unresolved += [f"  FOREIGN entry no longer needed: {name}" for name in sorted(FOREIGN.keys() - foreign)]
+if unresolved:
+    sys.exit("Unresolved require in release ZIP:\n" + "\n".join(unresolved))
+PY
   )
 }
 

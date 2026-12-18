@@ -9,7 +9,8 @@ Run all commands from the plugin root through `./spec/run`.
 - `legacy-upgrade` stages the compatibility package, enables a disabled legacy install
   through KOReader's plugin manager, and verifies both restart boundaries plus final state.
 - `update-goldens` is the only command allowed to replace committed PNG baselines.
-- `package-check` builds the plugin and asserts that test assets are absent.
+- `package-check` builds the plugin and asserts that only `build.sh`'s allow-list ships,
+  the paths old updaters need exist, and every internal `require` resolves.
 - `bench` runs emulator benchmarks and writes `spec/.artifacts/benchmark/REPORT.md`.
 
 ## Benchmarks
