@@ -29,6 +29,7 @@ local SCANS = {
     -- Not book listings.
     ["common/books/book_walker.lua"] = { kind = "not_books", why = "the walker itself; its callers are listed" },
     ["common/core/brand_migration.lua"] = { kind = "not_books", why = "settings folders when migrating" },
+    ["common/core/brand_migration/migrator.lua"] = { kind = "not_books", why = "settings folders when migrating" },
     ["common/books/folder_cover_files.lua"] = { kind = "not_books", why = "a folder's own cover image files" },
     ["common/device/hid_keys.lua"] = { kind = "not_books", why = "input devices" },
     ["common/ui/icons/icon_packs.lua"] = { kind = "not_books", why = "icon pack folders" },

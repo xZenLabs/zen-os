@@ -16,6 +16,7 @@ common/books/tbr_index.lua|unit
 common/books/title_sort.lua|unit
 common/core/boot.lua|unit
 common/core/brand_migration.lua|unit
+common/core/brand_migration/migrator.lua|unit
 common/core/clock_schedule.lua|unit
 common/core/clock_timer.lua|unit
 common/core/constants.lua|unit

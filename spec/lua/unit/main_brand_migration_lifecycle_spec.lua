@@ -14,6 +14,7 @@ describe("ZenOS legacy main lifecycle", function()
 
     local isolated_modules = {
         "common/core/brand_migration",
+        "common/core/brand_migration/migrator",
         "common/core/zen_logger",
         "config/manager",
         "common/core/loader",
@@ -91,9 +92,11 @@ describe("ZenOS legacy main lifecycle", function()
         current_settings = join(settings_dir, "ZenOS")
         mkdir(join(legacy_plugin, "common"))
         mkdir(join(legacy_plugin, "common/core"))
+        mkdir(join(legacy_plugin, "common/core/brand_migration"))
         copy_file(join(ZenSpec.root, "main.lua"), join(legacy_plugin, "main.lua"))
-        copy_file(join(ZenSpec.root, "common/core/brand_migration.lua"),
-            join(legacy_plugin, "common/core/brand_migration.lua"))
+        for _i, file in ipairs({ "common/core/brand_migration.lua", "common/core/brand_migration/migrator.lua" }) do
+            copy_file(join(ZenSpec.root, file), join(legacy_plugin, file))
+        end
         write_file(join(legacy_plugin, "_meta.lua"), "return {}\n")
         write_file(join(legacy_settings, "unknown.txt"), "preserved")
 
@@ -156,7 +159,7 @@ describe("ZenOS legacy main lifecycle", function()
     it("renames only when the inert legacy plugin is initialized", function()
         local normal_loads = {}
         for _i, name in ipairs(isolated_modules) do
-            if name ~= "common/core/brand_migration" then
+            if not name:find("^common/core/brand_migration") then
                 local module_name = name
                 package.preload[module_name] = function()
                     normal_loads[#normal_loads + 1] = module_name
@@ -205,10 +208,15 @@ describe("ZenOS legacy main lifecycle", function()
         assert.are.equal("directory", lfs.attributes(legacy_settings, "mode"))
         assert.is_nil(lfs.attributes(current_plugin, "mode"))
         assert.is_nil(lfs.attributes(current_settings, "mode"))
+        -- Detection alone never loads the migrator.
+        assert.is_nil(package.loaded["common/core/brand_migration/migrator"])
 
         plugin:init()
 
         assert.are.same({}, normal_loads)
+        -- Loaded from the legacy folder while it still existed: after the rename that path is gone.
+        local migrator = package.loaded["common/core/brand_migration/migrator"]
+        assert.truthy(debug.getinfo(migrator.notify, "S").source:find(legacy_plugin, 1, true))
         assert.is_nil(lfs.attributes(legacy_plugin, "mode"))
         assert.are.equal("directory", lfs.symlinkattributes(legacy_settings, "mode"))
         assert.are.equal("file", lfs.attributes(
