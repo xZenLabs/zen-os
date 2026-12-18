@@ -85,15 +85,16 @@ def _golden_name(actual: Path) -> str:
     return "/".join((Path(module).stem, re.sub(r"[^\w.-]+", "_", test), actual.name))
 
 
-def record_golden(actual: Path) -> None:
+def record_golden(actual: Path) -> Path | None:
     """Queue a frame for the net. A later frame saved under the same file name replaces it."""
     if golden_dir() is None or "PYTEST_CURRENT_TEST" not in os.environ or not actual.is_file():
-        return
+        return None
     name = _golden_name(actual)
     kept = GOLDEN_ARTIFACTS / name
     kept.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(actual, kept)
     _golden_frames[name] = kept
+    return kept
 
 
 def settle_goldens(only: Path | None = None) -> None:
@@ -153,8 +154,14 @@ class ZenDriver:
 
     def screenshot(self, output: Path, golden: bool = True) -> None:
         self.command("screenshot", output=str(output))
-        if golden:
-            record_golden(output)
+        if golden and (kept := record_golden(output)):
+            # Covers and thumbnails land after the reply; the net keeps the first frame that repeats.
+            for _attempt in range(10):
+                previous = kept.read_bytes()
+                time.sleep(0.2)
+                self.command("screenshot", output=str(kept))
+                if kept.read_bytes() == previous:
+                    break
 
     def checkpoint(self, name: str) -> dict[str, object]:
         return self.command("checkpoint", name=name)

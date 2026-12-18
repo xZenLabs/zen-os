@@ -20,7 +20,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 PROFILE = Path(__file__).parents[1] / "website_screenshot_books.example.json"
-SOURCES = ("figure-gallery-bindings", "trees", "hefty-water")
+SOURCES = ("figure-gallery-bindings", "trees")  # with covers: placeholder covers get their title late
 READER_SOURCE = "wasteland"  # long enough for the reader scenarios' page 10
 # The Launcher no longer has a book-details page, so these two cannot be produced.
 STALE = frozenset(("reader_launcher_book_details", "reader_book_details"))

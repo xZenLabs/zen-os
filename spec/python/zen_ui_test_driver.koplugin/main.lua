@@ -290,9 +290,11 @@ local function show_minimal_controls()
     return true
 end
 
--- Screenshot net (ZEN_UI_GOLDEN_DIR): fixed clock and battery, Reading Wrapped already seen.
+-- Screenshot net (ZEN_UI_GOLDEN_DIR): fixed clock, battery and random picks (the Home quote),
+-- Reading Wrapped already seen.
 if os.getenv("ZEN_UI_TEST_CLOCK") then
     pin_clock_and_battery(tonumber(os.getenv("ZEN_UI_TEST_CLOCK")), 82)
+    math.randomseed(82)
     UIManager:nextTick(function()
         local zen_plugin = get_zen_plugin()
         local meta = zen_plugin and zen_plugin.config and zen_plugin.config._meta
