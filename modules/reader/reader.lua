@@ -13,6 +13,7 @@ local PATCH_MODULES = {
     reader_footer_time_format = "modules/reader/patches/reader_footer_time_format",
     reader_footer_cbz_hide = "modules/reader/patches/reader_footer_cbz_hide",
     reader_flash_cbz = "modules/reader/patches/reader_flash_cbz",
+    reader_bar_refresh = "modules/reader/patches/reader_bar_refresh",
     margin_hold_guard = "modules/reader/patches/margin_hold_guard",
     bookmarks = "modules/reader/patches/bookmarks",
     page_browser = "modules/reader/patches/page_browser",
@@ -74,6 +75,7 @@ local READER_FEATURES = {
     "reader_footer_time_format",
     "reader_footer_cbz_hide", -- self-disables when off
     "reader_flash_cbz",
+    "reader_bar_refresh", -- page turns skip flashing unchanged status bar pixels
     "margin_hold_guard", -- swallow holds inside page margins
     "bookmarks", -- larger black page numbers in the bookmark/highlight list
     "highlight_names",
