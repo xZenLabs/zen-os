@@ -43,5 +43,9 @@ function R.drain()
     return out
 end
 
+-- Entries logged since `mark` (an earlier R.mark()), left in place for drain().
+function R.mark() return #entries end
+function R.since(mark) return { unpack(entries, mark + 1) } end
+
 rawset(_G, "__ZEN_BENCH_REQUIRES", R)
 return R

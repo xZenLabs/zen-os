@@ -60,6 +60,8 @@ SCENARIOS = (
     "library_folder_enter", "library_folder_back", "change_sort_mode",
     "open_book_minimal", "open_book", "reader_page_turn", "close_book",
     "open_quick_settings", "close_quick_settings", "repeated_nav",
+    "zen_settings_open_first", "zen_settings_open", "zen_settings_section", "zen_settings_back",
+    "zen_settings_search",
 )
 METRICS = (
     "wall_time_ms", "time_to_content_ms", "first_refresh_ms", "first_content_paint_ms",
@@ -67,7 +69,7 @@ METRICS = (
     "natural_lua_heap_kb", "rss_peak_kib", "set_dirty_calls", "refresh_count",
     "full_refreshes", "partial_refreshes", "unique_dirty_pct",
     "cumulative_dirty_screen_equivalents", "largest_single_dirty_pct",
-    "actual_refresh_count", "actual_unique_dirty_pct",
+    "actual_refresh_count", "actual_unique_dirty_pct", "live_heap_delta_kb", "modules_loaded", "load_ms",
 )
 REPAINT = "(repaint)"  # UIManager:_repaint in a task window
 ZEN_PLUGINS = ("zenos.koplugin", "zen_ui.koplugin")
@@ -279,6 +281,10 @@ def run_process(runtime: Path, ko_home: Path, library: Path, targets: Path, prof
     data["boot"] = json.loads(boot.read_text(encoding="utf-8")) if boot.exists() else {}
     data["boot"]["requires"] = _tag_loads(data["boot"].get("requires"), runtime, ko_home)
     data["late_requires"] = _tag_loads(data.get("late_requires"), runtime, ko_home)
+    for scenario in (data.get("scenarios") or {}).values():
+        for iteration in scenario.get("iterations") or []:
+            if iteration.get("requires"):
+                iteration["requires"] = _tag_loads(iteration["requires"], runtime, ko_home)
     library_ready = markers.get("benchmark_library_ready")
     data["process"] = {
         "returncode": returncode,
@@ -411,6 +417,8 @@ def analyze_iteration(iteration: dict, width: int, height: int) -> dict:
     if tasks is not None:
         iteration.update(tasks_ms=sum(entry[1] for label, entry in tasks.items() if label != REPAINT),
                          repaint_ms=tasks.get(REPAINT, (0, 0.0))[1])
+    loads = iteration.get("requires") or []
+    iteration.update(modules_loaded=sum(1 for row in loads if row[5]), load_ms=sum(row[4] for row in loads) / 1000)
     if union > cumulative or not 0 <= union <= screen:
         iteration.update(status="FAILED", reason="Dirty-region invariant violation")
     iteration.update(
@@ -459,6 +467,9 @@ def analyze_scenario(entry: dict, width: int, height: int) -> dict:
         modes, share = sequences.most_common(1)[0]
         out["refresh_modes"] = {"modes": list(modes), "share": share / len(valid)}
     out["tasks"] = summarize_tasks([it.get("tasks") for it in valid], 5)
+    loads = [analyze_loads(it["requires"]) for it in valid if it.get("requires")]
+    if loads:
+        out["loads"] = summarize_loads(loads)
     return out
 
 
@@ -570,6 +581,10 @@ def compare(results: dict, baseline: dict, wall_pct: float = WALL_PCT, heap_pct:
             row(f"{corpus}/{name} wall ms", (*scenario, "wall_time_ms", "median"), wall_pct, min_ms)
             row(f"{corpus}/{name} content ms", (*scenario, "time_to_content_ms", "median"), wall_pct, min_ms)
             row(f"{corpus}/{name} refreshes", (*scenario, "actual_refresh_count", "median"), 0, 0.5)
+            loaded = (*scenario, "modules_loaded", "median")
+            if _pick(results, *loaded) or _pick(baseline, *loaded):  # most scenarios load nothing
+                row(f"{corpus}/{name} modules loaded", loaded, 0, 0.5)
+            row(f"{corpus}/{name} live heap KiB", (*scenario, "live_heap_delta_kb", "median"), heap_pct, MIN_MIB * 1024)
         for checkpoint in CHECKPOINTS:
             row(f"{corpus} {checkpoint.removesuffix('_idle').replace('_', '-')} heap MiB",
                 ("corpora", corpus, "memory", checkpoint, "forced_gc_live_heap_mib"), heap_pct, MIN_MIB)
@@ -905,6 +920,19 @@ def render_report(results: dict, baseline: dict | None = None, top: int = TOP) -
                           "|---|---|---:|---:|---:|"]
                 lines += [f"| {name} | `{row['task']}` | {_fmt(row['runs'], digits=1)} | {_fmt(row['ms'], MS)} | "
                           f"{_fmt(row['max_ms'], MS)} |" for name, row in costly]
+                lines.append("")
+            loading = [(name, entry) for name, entry in ordered
+                       if _median(entry, "load_ms") or _median(entry, "live_heap_delta_kb") is not None]
+            if loading:
+                lines += ["| Scenario | Modules loaded (ZenOS / all) | Load time | Live heap Δ | Costliest loads |",
+                          "|---|---:|---:|---:|---|"]
+                for name, entry in loading:
+                    totals = _pick(entry, "loads", "totals") or {}
+                    costliest = ", ".join(f"`{row['name']}` {_fmt(row['own_ms'], MS)}"
+                                          for row in (_pick(entry, "loads", "modules") or [])[:3])
+                    lines.append(f"| {name} | {_pick(totals, 'zenos', 'modules') or 0} / "
+                                 f"{_pick(totals, 'all', 'modules') or 0} | {_fmt(_median(entry, 'load_ms'), MS)} | "
+                                 f"{_fmt(_median(entry, 'live_heap_delta_kb'), KIB, 0)} | {costliest} |")
                 lines.append("")
             drain = run.get("after_close") or {}
             lines += _task_table(summarize_tasks([drain.get("tasks")], 5),

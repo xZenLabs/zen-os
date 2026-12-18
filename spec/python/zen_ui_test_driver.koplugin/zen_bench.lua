@@ -353,6 +353,81 @@ function Adapter:close_quick_settings()
     end)
 end
 
+-- Fixed by `_zen_settings_root`, so the section does not depend on the UI language.
+local SETTINGS_SECTION, SETTINGS_QUERY = "library", "font"
+
+local function settings_page()
+    local page = rawget(_G, "__ZEN_UI_SETTINGS_PAGE")
+    return page and not page._closed and shown(page) and page or nil
+end
+
+local function at_settings_root(page)
+    return page ~= nil and settings_page() == page and top_widget() == page
+        and #page.item_table_stack == 0 and page.item_table == page._root_items
+end
+
+function Adapter:open_zen_settings()
+    local plugin = zen_plugin()
+    if not plugin then return unsupported("Stock KOReader has no Zen Settings") end
+    self:ensure_library()
+    if settings_page() then return fail("Zen Settings is already open") end
+    local page = require("modules/settings/page").show(plugin)
+    return deferred(function()
+        return at_settings_root(page) and ok({ root_items = #page.item_table, expected_refresh = true })
+            or fail("Zen Settings did not open at its root")
+    end)
+end
+
+-- Not measured: back to the root first, or the next open resumes in the section.
+function Adapter:close_zen_settings()
+    local page = settings_page()
+    if page then
+        page:backToRootMenu()
+        page:closeMenu()
+    end
+    return deferred(function()
+        return not settings_page() and ok() or fail("Zen Settings did not close")
+    end)
+end
+
+function Adapter:zen_settings_section()
+    local page = settings_page()
+    if not at_settings_root(page) then return fail("Precondition failed: Zen Settings root is not open") end
+    if not page:openPath({ { key = "_zen_settings_root", value = SETTINGS_SECTION } }) then
+        return fail("Zen Settings section not found: " .. SETTINGS_SECTION)
+    end
+    return deferred(function()
+        return settings_page() == page and top_widget() == page and #page.item_table_stack == 1
+            and ok({ items = #page.item_table, expected_refresh = true }) or fail("Zen Settings section did not open")
+    end)
+end
+
+function Adapter:zen_settings_back()
+    local page = settings_page()
+    if not (page and #page.item_table_stack == 1) then return fail("Precondition failed: no Zen Settings section open") end
+    local root = page._root_items
+    page:backToUpperMenu()
+    return deferred(function()
+        -- `rebuilt` is evidence only: the root may stop rebuilding on back.
+        return at_settings_root(page) and ok({ rebuilt = page._root_items ~= root, expected_refresh = true })
+            or fail("Zen Settings did not return to its root")
+    end)
+end
+
+-- The title bar's search callback without its typing debounce; a fresh page has no index yet.
+function Adapter:zen_settings_search()
+    local page = settings_page()
+    if not at_settings_root(page) or page._search_active then
+        return fail("Precondition failed: Zen Settings root is not open")
+    end
+    page:_onSearchChanged(SETTINGS_QUERY)
+    return deferred(function()
+        local items = page.item_table
+        return settings_page() == page and items._zen_search_results and #items > 0
+            and ok({ results = #items, expected_refresh = true }) or fail("Zen Settings search found nothing")
+    end)
+end
+
 -- Harness ---------------------------------------------------------------------
 
 local Bench = {}
@@ -631,8 +706,10 @@ function Bench.run(init_fts)
         return result, cpu_ms
     end
 
-    local function measured(action, instrumented)
-        local before = memory(false)
+    -- `live` collects before and after, so the heap the action keeps is measured, not its garbage.
+    local function measured(action, instrumented, live)
+        local before = memory(live)
+        local mark = requires and requires.mark()
         rec.reset()
         rec.active = instrumented ~= false
         take_window()
@@ -647,13 +724,14 @@ function Bench.run(init_fts)
         paint.stop()
         rec.active, rec.t0 = false, nil
         local tasks = take_window()
+        local loads = requires and requires.since(mark)
         if type(result) ~= "table" then return { status = "FAILED", reason = "No structured result" } end
         if result.unsupported then return { status = "UNSUPPORTED", reason = result.reason } end
         if not result.success then return { status = "FAILED", reason = result.reason } end
         if result.expected_refresh and instrumented ~= false and rec.refresh_count == 0 then
             return { status = "FAILED", reason = "State changed but no natural refresh was requested" }
         end
-        local after = memory(false)
+        local after = memory(live)
         result.success, result.expected_refresh = nil, nil
         return {
             status = "PASS",
@@ -663,8 +741,11 @@ function Bench.run(init_fts)
             first_refresh_ms = rec.actual[1] and rec.actual[1][6],
             time_to_content_ms = rec.content_ms or rec.early_ms,
             tasks = tasks,
+            requires = loads and loads[1] and loads or nil,
             natural_lua_heap_kb = after.natural_lua_heap_kb,
-            lua_heap_delta_kb = after.natural_lua_heap_kb - before.natural_lua_heap_kb,
+            -- Without `live` both readings are uncollected, as before.
+            lua_heap_delta_kb = after.natural_lua_heap_kb - before.forced_gc_live_heap_kb,
+            live_heap_delta_kb = live and after.forced_gc_live_heap_kb - before.forced_gc_live_heap_kb or nil,
             rss_peak_kib = after.rss_peak_kib,
             set_dirty_calls = rec.set_dirty_calls,
             refresh_count = rec.refresh_count,
@@ -681,16 +762,16 @@ function Bench.run(init_fts)
         if reset then invoke(reset) settle(1) end
     end
 
-    local function execute(name, action, reset, warmups, measures, instrumented)
+    local function execute(name, action, reset, warmups, measures, instrumented, live)
         scenario = name
         for _i = 1, warmups or WARMUPS do
             prepare(reset)
-            measured(action, instrumented)
+            measured(action, instrumented, live)
         end
         local iterations = {}
         for _i = 1, measures or MEASURES do
             prepare(reset)
-            iterations[#iterations + 1] = measured(action, instrumented)
+            iterations[#iterations + 1] = measured(action, instrumented, live)
         end
         results.scenarios[name] = { kind = "repeated", iterations = iterations }
         return iterations
@@ -791,6 +872,35 @@ function Bench.run(init_fts)
     local next_book = rotating(targets.books or {})
     local next_folder = rotating(targets.folders or {})
 
+    local ZEN_SETTINGS = { "zen_settings_open_first", "zen_settings_open", "zen_settings_section",
+        "zen_settings_back", "zen_settings_search" }
+    local function zen_settings()
+        if not zen_plugin() then
+            for _i, name in ipairs(ZEN_SETTINGS) do
+                skip(name, "UNSUPPORTED", "Stock KOReader has no Zen Settings", { kind = "repeated" })
+            end
+            return
+        end
+        local function open() return adapter:open_zen_settings() end
+        local function close() return adapter:close_zen_settings() end
+        local function section() return adapter:zen_settings_section() end
+        local function back() return adapter:zen_settings_back() end
+        local function root()
+            local page = settings_page()
+            if page and #page.item_table_stack > 0 then return back() end
+        end
+        -- The first open of the process is the one that loads the settings modules.
+        execute("zen_settings_open_first", open, nil, 0, 1, nil, true)
+        execute("zen_settings_open", open, close, nil, nil, nil, true)
+        execute("zen_settings_section", section, root, nil, nil, nil, true)
+        execute("zen_settings_back", back, function() invoke(root) return section() end, nil, nil, nil, true)
+        -- Reopened each time: a fresh page has neither the index nor the items' search text.
+        execute("zen_settings_search", function() return adapter:zen_settings_search() end,
+            function() invoke(close) return open() end, nil, nil, nil, true)
+        invoke(close)
+        settle(1)
+    end
+
     -- Startup readiness: the usual settle, then at most two more ticks.
     settle()
     local ready = adapter:startup_ready()
@@ -882,6 +992,8 @@ function Bench.run(init_fts)
             function() return adapter:open_quick_settings() end)
         in_paging_root(repeated_nav)
         results.memory_checkpoints.post_stress_idle = memory(true)
+        -- Last, so the modules it loads stay out of every earlier number.
+        zen_settings()
         results.run_status = "PASS"
     end
 

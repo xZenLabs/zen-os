@@ -23,6 +23,10 @@ Run all commands from the plugin root through `./spec/run`.
 ZenOS and stock KOReader: start/home/library navigation, first render, sequential and
 cached paging, folder enter/back, sort, open/close book, reader page turn, quick settings,
 repeated navigation, memory checkpoints, and restart (spawn → first screen, spawn → library).
+ZenOS alone also gets Zen Settings scenarios, run last so the modules they load stay out of
+every other number: the process's first open, a repeat open, entering the Library section,
+back to the root (which rebuilds the tree), and a first search for "font" on a freshly opened
+page (which builds the index; called without the title bar's typing debounce).
 
 The harness (`zen_ui_test_driver.koplugin/zen_bench.lua`) runs in-process with no
 socket polling; `zen_bench.py` generates deterministic synthetic corpora (cached in
@@ -45,6 +49,8 @@ What each sample records:
 | Refreshed area | Share of the screen those refreshes covered |
 | setDirty | `setDirty` calls: requests, which UIManager merges before refreshing |
 | Heap Δ | Lua heap change over the sample, no forced collection |
+| Modules loaded | First `require`s and `dofile`s during the sample, with their own time and the costliest names |
+| Live heap Δ | Zen Settings only: heap after two forced collections, after the action minus before it |
 
 Around the scenarios the harness also records:
 

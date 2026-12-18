@@ -225,3 +225,23 @@ def test_comparison_reports_control_drift_and_mismatches() -> None:
     text = zen_bench.format_comparison(slow_machine, baseline)
     assert "REGRESSION" in text and "1 regression(s), 0 improvement(s), 2 compared" in text
     assert "unreliable" not in zen_bench.comparison_notes(_results(50.0, stock_wall=31.0), baseline)[0]
+
+
+def test_scenario_loads_and_live_heap_reach_the_report() -> None:
+    loads = [["modules/settings/page", "require", 0, 9000, 6000, True, True],
+             ["ui/widget/menu", "require", 0, 1000, 1000, True, False],
+             ["modules/ui/feed_view", "require", 0, 200, 200, False, True]]
+    iteration = {**_iteration(40), "requires": loads, "live_heap_delta_kb": 900.0}
+    entry = zen_bench.analyze_scenario({"kind": "repeated", "iterations": [iteration]}, 100, 100)
+    assert (entry["modules_loaded"]["median"], entry["load_ms"]["median"]) == (2, 7.2)
+    assert entry["loads"]["totals"]["zenos"] == {"modules": 1, "own_ms": 6.2}
+    run = {"run_status": "PASS", "screen": {"w": 100, "h": 100}, "process": {}, "memory": {},
+           "iterations": {"warmup": 0, "measured": 1}, "scenarios": {"zen_settings_open_first": entry}}
+    report = zen_bench.render_report({"environment": {}, "corpora": {"flat_50": run}})
+    assert ("| zen_settings_open_first | 1 / 2 | 7.2 ms | 900 KiB | `modules/settings/page` 6.0 ms, "
+            "`ui/widget/menu` 1.0 ms, `modules/ui/feed_view` 0.2 ms |") in report
+    baseline = {"corpora": {"flat_50": {"scenarios": {"zen_settings_open_first": entry}, "memory": {}}}}
+    labels = [row["label"] for row in zen_bench.compare({"corpora": baseline["corpora"]}, baseline)]
+    assert "flat_50/zen_settings_open_first modules loaded" in labels
+    assert "flat_50/zen_settings_open_first live heap KiB" in labels
+
