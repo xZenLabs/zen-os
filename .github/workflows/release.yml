@@ -13,6 +13,23 @@ jobs:
     with:
       suite: full
 
+  publish-badges:
+    name: Publish Badges
+    needs: tests
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # pushes the badges branch
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Publish badges
+        uses: ./.github/actions/publish-badges
+        with:
+          branch: main
+
   benchmark:
     name: Benchmark
     needs: release

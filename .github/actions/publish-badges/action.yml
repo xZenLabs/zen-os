@@ -1,0 +1,51 @@
+name: Publish Badges
+description: Write the README badge counts for one branch to the orphan badges branch, creating it on first run.
+
+inputs:
+  branch:
+    description: Branch the counts describe; names the files (tests-<branch>.json, languages-<branch>.json).
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Download test artifacts
+      uses: actions/download-artifact@v4
+      with:
+        pattern: stable-test-artifacts-*
+        path: ${{ runner.temp }}/shards
+
+    - name: Push badge files
+      shell: bash
+      env:
+        BRANCH: ${{ inputs.branch }}
+        SHARDS: ${{ runner.temp }}/shards
+      run: |
+        # A retry starts from the commit the other branch's workflow pushed first.
+        for attempt in 1 2 3; do
+          site="$(mktemp -d)"
+          if git ls-remote --exit-code --heads origin badges > /dev/null; then
+            git fetch --depth=1 origin badges
+            git worktree add --detach "$site" FETCH_HEAD
+          else
+            git worktree add --detach "$site" HEAD
+            git -C "$site" checkout -q --orphan badges
+            git -C "$site" rm -rfq .
+          fi
+          python3 .github/scripts/badge_counts.py "$BRANCH" "$site" "$SHARDS"
+          git -C "$site" add "tests-$BRANCH.json" "languages-$BRANCH.json"
+          if git -C "$site" diff --cached --quiet; then
+            echo "Badges unchanged."
+            exit 0
+          fi
+          git -C "$site" \
+            -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qm "update $BRANCH badges"
+          if git -C "$site" push origin HEAD:refs/heads/badges; then
+            exit 0
+          fi
+          git worktree remove --force "$site"
+        done
+        echo "Could not push the badges branch." >&2
+        exit 1
