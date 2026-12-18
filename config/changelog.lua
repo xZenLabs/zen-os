@@ -523,6 +523,8 @@ return {
         "Choose the format of time left in book (Reader > Bottom status bar > Time until book end)",
         "Show Launcher row breaks as titled dividers (Launcher > Row break dividers)",
         "Swipe to close the dictionary popup (Reader > Highlight / Lookup > Lookup > Swipe gesture to close)",
+        "Add and delete highlight colors (Reader > Highlight / Lookup > Highlight > Colors)",
+        "Pick a color right after tapping Highlight (Reader > Highlight / Lookup > Highlight > Choose color when highlighting)",
         "Fix: 100% progress text overlapping the cover badge border",
         "Fix: night mode schedule overriding a manual toggle after sleep",
         "Fix: books deleted outside KOReader, e.g. over USB, staying on Home",
