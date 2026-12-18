@@ -3244,12 +3244,23 @@ local function build_home_content(menu, zen_config, dcfg, rows, data_provider)
     local FileManager = require("apps/filemanager/filemanager")
     local filemanagerutil = require("apps/filemanager/filemanagerutil")
 
+    -- Deleted outside KOReader (USB, a sync tool): drop it from Home instead of failing.
+    local function drop_if_missing(path)
+        if require("libs/libkoreader-lfs").attributes(path, "mode") == "file"
+                or BookSources.owns(path) then
+            return false
+        end
+        M.sourcesChanged({ path })
+        return true
+    end
+
     local function open_book(path)
         if not path then return end
         _G.__ZEN_UI_LIBRARY_SOURCE_TAB = "home"
         if OptionalProvider.call(RAKUYOMI_PROVIDER, "resumeRecentSeries", path) then return end
         local fm = FileManager.instance
         if BookSources.open(path, fm) then return end
+        if drop_if_missing(path) then return end
         if filemanagerutil.openFile then
             filemanagerutil.openFile(fm, path)
         elseif fm and type(fm.openFile) == "function" then
@@ -3271,6 +3282,7 @@ local function build_home_content(menu, zen_config, dcfg, rows, data_provider)
         local fc = fm and fm.file_chooser
         if not (fc and type(fc.showFileDialog) == "function") then return false end
         local is_rakuyomi = OptionalProvider.call(RAKUYOMI_PROVIDER, "loadRecentDetails", path) == true
+        if not is_rakuyomi and drop_if_missing(path) then return true end
         local explicit_collection
         local ok_index, index = pcall(require, "common/tbr_index")
         if source ~= "to_be_read" or not ok_index then index = nil end
@@ -4279,7 +4291,7 @@ function M.invalidateLibraryCache()
 end
 
 -- A book source reported a change (BookSources.changed, statusChanged or
--- historyChanged). Cached details of paths are dropped now; Home is
+-- historyChanged), or books were deleted. Cached details of paths are dropped now; Home is
 -- refreshed on the next tick (one refresh for any number of reports), or
 -- when it's next shown. Refreshing only rebuilds what changed: nothing
 -- when a caller already rebuilt Home itself. The history is always read
@@ -4449,6 +4461,20 @@ if type(BookSources.onChanged) == "function" then
     BookSources.onChanged(function(paths) M.sourcesChanged(paths) end)
 end
 MemoryPolicy.registerHomeCache(M)
+
+-- File, folder and selection deletes all reach fileDeleted for history books. With autoremove
+-- off it only dims the entry and history.lua is untouched, so Home's cache signature misses it.
+local ReadHistory = require("readhistory")
+local orig_file_deleted = ReadHistory.fileDeleted
+if type(orig_file_deleted) == "function" then
+    ReadHistory.fileDeleted = function(self, path_or_index, ...)
+        local entry = type(path_or_index) == "number" and self.hist[path_or_index]
+        local path = entry and entry.file or path_or_index
+        local result = orig_file_deleted(self, path_or_index, ...)
+        if type(path) == "string" then M.sourcesChanged({ path }) end
+        return result
+    end
+end
 
 local function register_home_api(zen_plugin)
     if not zen_plugin or type(zen_plugin.config) ~= "table" then return end

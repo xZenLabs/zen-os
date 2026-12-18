@@ -994,6 +994,83 @@ describe("home data and book caches", function()
             provider:getBooksForStrip("recently_read", 4, "default", "strip")[1].path)
     end)
 
+    it("drops a deleted book from Home's history when the history only dims it", function()
+        local deleted = {}
+        history_items[1] = { file = "/library/alpha.epub", time = 300 }
+        history_items[2] = { file = "/library/beta.epub", time = 200 }
+        history_items[3] = { file = "/library/gamma.epub", time = 100 }
+        local ReadHistory = require("readhistory")
+        -- KOReader's default: dim the entry, leave history.lua alone.
+        ReadHistory.fileDeleted = function(self, path_or_index)
+            for _i, entry in ipairs(self.hist) do
+                if entry.file == path_or_index then entry.dim = true end
+            end
+            if self.hist[path_or_index] then self.hist[path_or_index].dim = true end
+        end
+        ZenSpec.replace("libs/libkoreader-lfs", {
+            attributes = function(path, field)
+                if deleted[path] then return nil end
+                if field == "mode" then return "file" end
+                return { mode = "file", modification = 1 }
+            end,
+        })
+        local Home = get_home_module(require("modules/filebrowser/patches/home_page"))
+        local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
+            rows = { order = { "strip" }, enabled = { strip = true } },
+            modules = { strip = {} },
+        })
+        local function first_recent()
+            return provider:getBooksForStrip("recently_read", 4, "default", "strip")[1].path
+        end
+        assert.are.equal("/library/alpha.epub", first_recent())
+
+        deleted["/library/alpha.epub"] = true
+        ReadHistory:fileDeleted("/library/alpha.epub")
+        assert.are.equal("/library/beta.epub", first_recent())
+
+        -- Folder and multi-select deletes pass the history index.
+        deleted["/library/beta.epub"] = true
+        ReadHistory:fileDeleted(2)
+        assert.are.equal("/library/gamma.epub", first_recent())
+    end)
+
+    it("drops a Home book whose file is gone instead of opening or holding it", function()
+        local gone, refreshed = "/library/gone.epub", {}
+        ZenSpec.replace("libs/libkoreader-lfs", {
+            attributes = function(path, field)
+                if path == gone then return nil end
+                if field == "mode" then return "file" end
+                return { mode = "file", modification = 1 }
+            end,
+        })
+        local fm = require("apps/filemanager/filemanager").instance
+        fm.file_chooser = { showFileDialog = function() error("missing book has no menu") end }
+        local Widget = { new = function(_self, values) return values end }
+        for _i, name in ipairs({ "ui/widget/horizontalgroup", "ui/widget/horizontalspan",
+                "ui/widget/verticalgroup", "ui/widget/verticalspan", "ui/widget/container/framecontainer",
+                "ui/widget/container/inputcontainer", "ui/gesturerange" }) do
+            ZenSpec.replace(name, Widget)
+        end
+        ZenSpec.replace("ui/font", { getFace = function() return {} end })
+        ZenSpec.replace("apps/filemanager/filemanagerutil", {
+            openFile = function() error("missing book is not opened") end,
+        })
+        require("device").screen.scaleBySize = function(_self, value) return value end
+        require("common/ui/background").clearWhiteBackgrounds = function() end
+        require("modules/filebrowser/patches/home/components/registry").gridHeights = function() return { 900 } end
+        local Home = get_home_module(require("modules/filebrowser/patches/home_page"))
+        Home.sourcesChanged = function(paths) refreshed[#refreshed + 1] = paths[1] end
+        local build_home_content = select(2, get_compute_row_heights(Home))
+        local rows = {{ id = "featured", build = function(ctx)
+            assert.is_true(ctx.showBookMenu(gone))
+            ctx.openBook(gone)
+            return { paintTo = function() end }
+        end }}
+        build_home_content({ height = 900, dimen = { h = 900 } }, {},
+            { show_status_bar = false, modules = {} }, rows, {})
+        assert.same({ gone, gone }, refreshed)
+    end)
+
     it("keeps local Home books when optional provider calls fail", function()
         history_items[1] = { file = "/kindle/book.kfx", time = 200 }
         history_items[2] = { file = "/library/alpha.epub", time = 100 }
