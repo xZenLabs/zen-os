@@ -54,6 +54,11 @@ end
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 
 local ConfigManager = require("config/manager")
+-- Features hand config their own steps before it loads: config/ never requires modules/.
+for _i, owner in ipairs({ "modules/library/home/config_steps", "modules/interface/app_launcher/store",
+        "modules/interface/app_launcher/plugin_scan", "modules/reader/page_browser/tabs" }) do
+    ConfigManager.register(require(owner).config_steps)
+end
 local BatteryStats = require("common/device/battery_stats")
 -- Up front: deletePluginSettings runs after KOReader has deleted the plugin's files.
 local KindleHid = require("modules/interface/bluetooth/adapters/kindle_hid")

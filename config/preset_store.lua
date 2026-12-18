@@ -146,17 +146,6 @@ function M.ensureStore(kind, initial_settings)
     return true
 end
 
-function M.migrateStores(initial_settings)
-    local changed = false
-    for _i, kind in ipairs({ "home", "stats", "reader", "screensaver" }) do
-        local init = type(initial_settings) == "table" and initial_settings[kind] or nil
-        if M.ensureStore(kind, init) then
-            changed = true
-        end
-    end
-    return changed
-end
-
 local function put_settings(kind, store, settings_data)
     local previous = store.settings
     store.settings = type(settings_data) == "table" and settings_data or {}

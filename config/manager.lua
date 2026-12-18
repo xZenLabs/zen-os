@@ -135,6 +135,9 @@ local function is_incomplete_fresh_config(stored)
         and (shown == nil or shown == "pre-quickstart")
 end
 
+-- A feature's own load steps, before the first load (config/migrations).
+M.register = Migrations.register
+
 function M.get()
     return _current_config
 end

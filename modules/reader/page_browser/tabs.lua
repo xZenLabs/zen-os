@@ -101,4 +101,7 @@ function M.show(config, plugin, ui)
     }
 end
 
+-- Before the defaults merge, which would fill the tabs the legacy ones still decide (config/migrations).
+M.config_steps = { { id = "page_browser_tabs", stored = true, version = 2, run = M.migrate } }
+
 return M

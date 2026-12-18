@@ -42,7 +42,7 @@ describe("ZenOS module initialization", function()
             ["common/core/i18n"] = { install = noop },
             ["common/ui/status_bar_registry"] = { install = noop },
             ["ui/widget/container/widgetcontainer"] = { extend = function(_self, spec) return spec end },
-            ["config/manager"] = { load = function() return {} end },
+            ["config/manager"] = { load = function() return {} end, register = noop },
             ["modules/manifest"] = manifest,
             ["common/core/loader"] = { boot = function(...) calls[#calls + 1] = { ... } end },
             ["modules/library/home/components/registry"] = {
@@ -95,7 +95,7 @@ describe("ZenOS module initialization", function()
                 deletePluginSettings = function() deleted = deleted + 1 end,
             },
             ["ui/widget/container/widgetcontainer"] = { extend = function(_self, spec) return spec end },
-            ["config/manager"] = { load = function() return {} end },
+            ["config/manager"] = { load = function() return {} end, register = noop },
             ["modules/interface/bluetooth/adapters/kindle_hid"] = {
                 teardown = function() torn_down = torn_down + 1; return true end,
             },

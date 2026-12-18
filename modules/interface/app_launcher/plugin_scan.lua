@@ -336,4 +336,26 @@ function M.resolve(key, method)
     end
 end
 
+local function same_set(left, right)
+    if type(left) ~= "table" or type(right) ~= "table" then return false end
+    for key, value in pairs(left) do
+        if right[key] ~= value then return false end
+    end
+    for key, value in pairs(right) do
+        if left[key] ~= value then return false end
+    end
+    return true
+end
+
+-- On every start, so Controls and Zen Settings know the installed plugins before they build.
+local function record_installed(cfg)
+    local installed = M.installed()
+    local changed = installed ~= nil and not same_set(cfg._meta.installed_plugins, installed)
+    if installed then cfg._meta.installed_plugins = installed end
+    return changed
+end
+
+-- Run by config load (config/migrations).
+M.config_steps = { { id = "installed_plugins", run = record_installed } }
+
 return M

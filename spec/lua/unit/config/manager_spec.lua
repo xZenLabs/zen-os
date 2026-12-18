@@ -14,7 +14,13 @@ describe("config manager folder-path migration", function()
         ZenSpec.unload("config/defaults")
         ZenSpec.unload("config/migrations")
         ZenSpec.unload("config/manager")
+        ZenSpec.unload("modules/library/home/config_steps")
         Manager = require("config/manager")
+        -- As main.lua does, over this spec's fakes.
+        for _i, owner in ipairs({ "modules/library/home/config_steps", "modules/interface/app_launcher/store",
+                "modules/interface/app_launcher/plugin_scan", "modules/reader/page_browser/tabs" }) do
+            Manager.register(require(owner).config_steps)
+        end
     end
 
     before_each(function()
@@ -52,13 +58,13 @@ describe("config manager folder-path migration", function()
                 stores[kind] = store
                 return true
             end,
-            migrateStores = function() return false end,
+            ensureStore = function() return false end,
         })
         launcher_store = {}
-        ZenSpec.replace("modules/interface/app_launcher/store", {
-            load = function() return launcher_store end,
-            save = function(cfg) launcher_store = cfg return cfg end,
-        })
+        ZenSpec.unload("modules/interface/app_launcher/store")
+        local LauncherStore = require("modules/interface/app_launcher/store")
+        LauncherStore.load = function() return launcher_store end
+        LauncherStore.save = function(cfg) launcher_store = cfg return cfg end
         ZenSpec.replace("config/hardcover_token", {
             ensureFile = function() return false end,
         })
@@ -84,6 +90,7 @@ describe("config manager folder-path migration", function()
     after_each(function()
         package.loaded.device = saved_device
         package.loaded["common/reader/footer_presets"] = saved_footer_presets
+        ZenSpec.unload("modules/interface/app_launcher/store")
     end)
 
     it("loads complete defaults for a fresh install", function()
@@ -1169,10 +1176,10 @@ describe("config manager folder-path migration", function()
 
         it("starts on reset defaults when loading throws, keeping the file", function()
             write(path, 'return { navbar = { default_tab = "books" } }')
-            ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {
-                installed = function() error("scan broke") end,
-            })
-            finally(function() package.loaded["modules/interface/app_launcher/plugin_scan"] = nil end)
+            local PluginScan = require("modules/interface/app_launcher/plugin_scan")
+            local installed = PluginScan.installed
+            PluginScan.installed = function() error("scan broke") end
+            finally(function() PluginScan.installed = installed end)
             reload_manager()
             local config = Manager.load()
             assert.are_not.equal("books", config.navbar.default_tab)
@@ -1183,10 +1190,10 @@ describe("config manager folder-path migration", function()
         it("keeps the user's file when every load throws, start after start", function()
             local original = 'return { navbar = { default_tab = "books" } }'
             write(path, original)
-            ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {
-                installed = function() error("scan broke") end,
-            })
-            finally(function() package.loaded["modules/interface/app_launcher/plugin_scan"] = nil end)
+            local PluginScan = require("modules/interface/app_launcher/plugin_scan")
+            local installed = PluginScan.installed
+            PluginScan.installed = function() error("scan broke") end
+            finally(function() PluginScan.installed = installed end)
             for _start = 1, 3 do
                 reload_manager()
                 Manager.load()

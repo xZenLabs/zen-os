@@ -94,4 +94,22 @@ function M.save(cfg)
     return cfg
 end
 
+-- Book info card fields moved from the launcher store to reader_controls.book_info.
+local function migrate_book_info(cfg)
+    local launcher = M.load()
+    if launcher.book_details_order == nil and launcher.book_details_enabled == nil then return false end
+    cfg.reader_controls = type(cfg.reader_controls) == "table" and cfg.reader_controls or {}
+    if cfg.reader_controls.book_info == nil then
+        cfg.reader_controls.book_info = require("modules/interface/reader_controls/book_info").normalize{
+            order = launcher.book_details_order, enabled = launcher.book_details_enabled,
+        }
+    end
+    launcher.book_details_order, launcher.book_details_enabled = nil, nil
+    M.save(launcher)
+    return true
+end
+
+-- Run by config load (config/migrations).
+M.config_steps = { { id = "launcher_book_info", version = 2, run = migrate_book_info } }
+
 return M

@@ -1,15 +1,12 @@
 -- The steps config load runs over the stored settings, in order (ARCHITECTURE.md, Settings migrations).
 local defaults = require("config/defaults")
-local HomePresets = require("modules/library/home/presets")
 local PresetStore = require("config/preset_store")
 local HardcoverToken = require("config/hardcover_token")
 local GoogleBooksKey = require("config/google_books_key")
-local HomeQuotes = require("modules/library/home/quotes")
 local FontLanguage = require("common/ui/fonts/font_language")
 local LibraryFontPath = require("common/ui/fonts/library_font_path")
 local plugin_root = require("common/core/plugin_root") or ""
 local BrandMigration = require("common/core/brand_migration")
-local PluginScan = require("modules/interface/app_launcher/plugin_scan")
 
 local logger = require("common/core/zen_logger").new("config/migrations")
 
@@ -18,17 +15,6 @@ local HYPERREADABLE_LIBRARY_FONT = LibraryFontPath.BUNDLED_DEFAULT
 local M = {}
 -- The newest step's version. Every saved config carried 1 before anything read it, so 2 is the first.
 M.VERSION = 2
-
-local function same_table(left, right)
-    if type(left) ~= "table" or type(right) ~= "table" then return false end
-    for key, value in pairs(left) do
-        if right[key] ~= value then return false end
-    end
-    for key, value in pairs(right) do
-        if left[key] ~= value then return false end
-    end
-    return true
-end
 
 local function migrate_brand_plugin_paths(stored)
     if type(stored) ~= "table" then return false end
@@ -892,162 +878,13 @@ local function migrate_page_browser_layout(cfg, store)
     return changed
 end
 
--- Book info card fields moved from the launcher store to reader_controls.book_info.
-local function migrate_launcher_book_info(cfg)
-    local ok, Store = pcall(require, "modules/interface/app_launcher/store")
-    if not ok then return false end
-    local launcher = Store.load()
-    if launcher.book_details_order == nil and launcher.book_details_enabled == nil then return false end
-    cfg.reader_controls = type(cfg.reader_controls) == "table" and cfg.reader_controls or {}
-    if cfg.reader_controls.book_info == nil then
-        cfg.reader_controls.book_info = require("modules/interface/reader_controls/book_info").normalize{
-            order = launcher.book_details_order, enabled = launcher.book_details_enabled,
-        }
-    end
-    launcher.book_details_order, launcher.book_details_enabled = nil, nil
-    Store.save(launcher)
-    return true
-end
-
-local function migrate_home_quote_font_size(store)
-    local changed = false
-
-    local function migrate(page)
-        if type(page) ~= "table" then return end
-        if page.font_size ~= nil then
-            page.font_size = nil
-            changed = true
-        end
-        if page.font_size_override ~= nil then
-            page.font_size_override = nil
-            changed = true
-        end
-        if type(page.quotes) ~= "table" then
-            page.quotes = {}
-            changed = true
-        end
-        local quotes = page.quotes
-        if type(quotes.sources) ~= "table" then
-            quotes.sources = { default = true }
-            changed = true
-        end
-        if quotes.rotation ~= "daily" and quotes.rotation ~= "refresh" then
-            quotes.rotation = "daily"
-            changed = true
-        end
-        if quotes.automatic_font_size ~= true and quotes.automatic_font_size ~= false then
-            quotes.automatic_font_size = true
-            changed = true
-        end
-        local max_font_size = tonumber(quotes.max_font_size)
-        local normalized_max_font_size = math.max(
-            4, math.min(32, math.floor((max_font_size or 14) + 0.5))
-        )
-        if quotes.max_font_size ~= normalized_max_font_size then
-            quotes.max_font_size = normalized_max_font_size
-            changed = true
-        end
-        if quotes.day_seed ~= nil then
-            quotes.day_seed = nil
-            changed = true
-        end
-        if quotes.manual_index ~= nil then
-            quotes.manual_index = nil
-            changed = true
-        end
-        local font_size = tonumber(quotes.font_size)
-        if font_size == nil or (font_size == 18 and quotes.font_size_override ~= true) then
-            quotes.font_size = 12
-            quotes.font_size_override = nil
-            changed = true
-        end
-        if quotes.use_home_font_size ~= nil then
-            quotes.use_home_font_size = nil
-            changed = true
-        end
-    end
-
-    migrate(store.settings)
-    for _name, preset in pairs(store.presets) do
-        local page = type(preset) == "table" and (preset.home_page or preset)
-        migrate(page)
-    end
-    return changed
-end
-
-local function migrate_home_strip_config(store)
-    if type(HomePresets.normalizeStripConfig) ~= "function" then return false end
-    local changed = HomePresets.normalizeStripConfig(store.settings)
-    local active_preset = type(store.settings) == "table"
-        and store.settings.active_preset or nil
-    if type(active_preset) ~= "string" or active_preset == "" then
-        active_preset = store.active_preset
-    end
-    local strip = type(store.settings) == "table"
-        and type(store.settings.modules) == "table"
-        and store.settings.modules.strip or nil
-    if (active_preset == HomePresets.DEFAULT_PRESET_NAME
-                or active_preset == HomePresets.BOOKSHELF_PRESET_NAME)
-            and type(strip) == "table"
-            and type(strip.controls) == "table"
-            and strip.controls.enabled ~= true then
-        strip.controls.enabled = true
-        changed = true
-    end
-    for _name, preset in pairs(store.presets) do
-        local page = type(preset) == "table" and (preset.home_page or preset)
-        if HomePresets.normalizeStripConfig(page) then changed = true end
-    end
-    return changed
-end
-
-local function migrate_home_featured_config(store)
-    if type(HomePresets.normalizeFeaturedConfig) ~= "function" then return false end
-    local changed = HomePresets.normalizeFeaturedConfig(store.settings)
-    for _name, preset in pairs(store.presets) do
-        local page = type(preset) == "table" and (preset.home_page or preset)
-        if HomePresets.normalizeFeaturedConfig(page) then changed = true end
-    end
-    return changed
-end
-
-local function migrate_home_layout_grid(store)
-    if type(HomePresets.normalizeLayoutGrid) ~= "function" then return false end
-    local changed = HomePresets.normalizeLayoutGrid(store.settings)
-    for _name, preset in pairs(store.presets) do
-        local page = type(preset) == "table" and (preset.home_page or preset)
-        if HomePresets.normalizeLayoutGrid(page) then changed = true end
-    end
-    return changed
-end
-
--- Initial settings are built only for stores that do not exist yet.
+-- Stores are created with their initial settings only when missing; Home creates its own.
 local function ensure_stores()
-    local changed = PresetStore.migrateStores({
-        home = HomePresets.defaultHomePage,
-        reader = capture_reader_footer_settings,
-        screensaver = capture_screensaver_settings,
-    })
-    if HomeQuotes.ensureFile() then
-        changed = true
-    end
-    if HardcoverToken.ensureFile() then
-        changed = true
-    end
-    if GoogleBooksKey.ensureFile() then
-        changed = true
-    end
-    return changed
-end
-
--- Home migrations share one private copy and save once.
-local function migrate_home_presets()
-    local home = PresetStore.loadStore("home")
-    local home_changed = migrate_home_quote_font_size(home)
-    home_changed = migrate_home_featured_config(home) or home_changed
-    home_changed = migrate_home_strip_config(home) or home_changed
-    home_changed = migrate_home_layout_grid(home) or home_changed
-    return home_changed and PresetStore.saveStore("home", home) or false
+    local changed = PresetStore.ensureStore("stats")
+    changed = PresetStore.ensureStore("reader", capture_reader_footer_settings) or changed
+    changed = PresetStore.ensureStore("screensaver", capture_screensaver_settings) or changed
+    changed = HardcoverToken.ensureFile() or changed
+    return GoogleBooksKey.ensureFile() or changed
 end
 
 local function migrate_changed_defaults(cfg)
@@ -1229,23 +1066,6 @@ local function migrate_changed_defaults(cfg)
         changed = true
     end
 
-    -- One-time seed of home strip book titles from the mosaic "Show title below
-    -- cover" setting. After this runs once, strip titles are user-owned and the
-    -- mosaic setting no longer overrides them.
-    if cfg._meta.home_strip_titles_seeded ~= true then
-        local show = type(cfg.mosaic_title_strip) == "table"
-            and cfg.mosaic_title_strip.show_title == true
-        if show then
-            local dcfg = PresetStore.getSettings("home")
-            if type(dcfg) == "table" and next(dcfg) ~= nil then
-                HomePresets.applyMosaicTitlesToStrips(dcfg, true)
-                PresetStore.saveSettings("home", dcfg)
-            end
-        end
-        cfg._meta.home_strip_titles_seeded = true
-        changed = true
-    end
-
     return changed
 end
 
@@ -1284,14 +1104,6 @@ local function mark_quickstart_completed(stored)
     return true
 end
 
-local function record_installed_plugins(cfg)
-    local installed_plugins = PluginScan.installed()
-    local changed = installed_plugins ~= nil
-        and not same_table(cfg._meta.installed_plugins, installed_plugins)
-    if installed_plugins then cfg._meta.installed_plugins = installed_plugins end
-    return changed
-end
-
 local function load_reader_themes(cfg, ctx)
     load_reader_theme_settings(cfg, ctx.reader())
     return false
@@ -1309,11 +1121,8 @@ local STORED = {
     { id = "rakuyomi_keys", version = 2, run = migrate_legacy_rakuyomi_keys },
     { id = "group_view_keys", version = 2, run = migrate_legacy_group_view_keys },
     { id = "owned_keys", version = 2, run = migrate_legacy_owned_keys },
-    { id = "page_browser_tabs", version = 2,
-      run = function(stored) return require("modules/reader/page_browser/tabs").migrate(stored) end },
 }
 local LOADED = {
-    { id = "installed_plugins", run = record_installed_plugins },
     { id = "renamed_keys", run = normalize_renamed_keys },
     { id = "substring_search", version = 2, run = migrate_legacy_substring_search },
     { id = "updater_keys", version = 2, run = migrate_legacy_updater_keys },
@@ -1322,15 +1131,28 @@ local LOADED = {
     { id = "bim_folder_cover_keys", run = migrate_bim_folder_cover_keys },
     { id = "reader_footer_backup", version = 2, run = migrate_reader_footer_backup },
     { id = "stores", run = ensure_stores },
-    { id = "home_presets", version = 2, run = migrate_home_presets },
     { id = "page_browser_layout", version = 2,
       run = function(cfg, ctx) return migrate_page_browser_layout(cfg, ctx.reader()) end },
-    { id = "launcher_book_info", version = 2, run = migrate_launcher_book_info },
     { id = "reader_themes", run = load_reader_themes },
     { id = "reader_presets", version = 2,
       run = function(_cfg, ctx) return migrate_reader_preset_zen_settings(ctx.reader()) end },
     { id = "changed_defaults", run = migrate_changed_defaults },
 }
+
+-- Steps that belong to a feature, handed over by main.lua before config loads: config/ never
+-- requires modules/. They run after config's own, `stored` ones before the merge as above.
+local registered = { stored = {}, loaded = {} }
+
+function M.register(steps)
+    for _i, step in ipairs(steps) do
+        local list = step.stored and registered.stored or registered.loaded
+        local at = #list + 1
+        for i, known in ipairs(list) do
+            if known.id == step.id then at = i end -- a second process start in one Lua state
+        end
+        list[at] = step
+    end
+end
 
 -- The stamp as saved, before the defaults merge: missing or not a number counts as 0.
 function M.stamp(stored)
@@ -1372,8 +1194,14 @@ function M.start(stamp)
     end
     return {
         pending = stamp < M.VERSION,
-        stored = function(stored) return run(STORED, stored) end,
-        loaded = function(cfg) return run(LOADED, cfg) end,
+        stored = function(stored)
+            local changed = run(STORED, stored)
+            return run(registered.stored, stored) or changed
+        end,
+        loaded = function(cfg)
+            local changed = run(LOADED, cfg)
+            return run(registered.loaded, cfg) or changed
+        end,
         finish = function(cfg)
             if stamp >= M.VERSION or failed then return false end
             cfg._meta.schema_version = M.VERSION
