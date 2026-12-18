@@ -31,6 +31,7 @@ local function apply_browser_list_item_layout()
     local filemanagerutil = require("apps/filemanager/filemanagerutil")
     local ListFields = require("common/library_list_fields")
     local book_status = require("common/book_status")
+    local BookProgress = require("common/ui/book_progress")
     local FolderCover = require("modules/filebrowser/folder_cover")
     local CoverWidget = require("modules/filebrowser/patches/home/widgets/cover_common")
     local library_font = require("modules/filebrowser/patches/library_font")
@@ -463,7 +464,7 @@ local function apply_browser_list_item_layout()
             local is_new = display_status == "new"
             self._zen_effective_status = display_status
 
-            local status_label, progress_str
+            local status_label, progress_str, progress_ratio
             if is_new then
                 status_label = _("New")
             elseif display_status == "tbr" then
@@ -475,9 +476,11 @@ local function apply_browser_list_item_layout()
             elseif display_status == "abandoned" then
                 status_label = _("On hold")
                 progress_str = icons.on_hold
-            elseif percent_finished then
-                -- has recorded progress
+            elseif percent_finished and list_cfg and list_cfg.show_progress_bar == false then
                 status_label = string.format(_("%d%% Read"), math.floor(100 * percent_finished))
+            elseif percent_finished then
+                progress_ratio = percent_finished
+                status_label = string.format("%d%%", math.floor(100 * percent_finished))
             else
                 status_label = _("Reading")
             end
@@ -518,6 +521,10 @@ local function apply_browser_list_item_layout()
             local status_nat_w, pages_nat_w = 0, 0
             local fs_pages = math.max(7, fs_right - 2)
             local pages_str
+            -- Status = optional lead (icon or progress bar) + label.
+            local status_text = status_label and (progress_str and " " .. status_label or status_label)
+            local bar_w, bar_h, bar_gap = Screen:scaleBySize(130), math.max(2, Screen:scaleBySize(6)), Screen:scaleBySize(6)
+            local lead_nat_w, label_nat_w = 0, 0
             if status_label then
                 if progress_str then
                     local icon_probe = TextWidget:new{
@@ -526,25 +533,20 @@ local function apply_browser_list_item_layout()
                         fgcolor = fgcolor,
                         padding = 0,
                     }
-                    local label_probe = TextWidget:new{
-                        text    = " " .. status_label,
-                        face    = library_font.getFace(fs_right),
-                        fgcolor = fgcolor,
-                        padding = 0,
-                    }
-                    status_nat_w = icon_probe:getWidth() + label_probe:getWidth()
+                    lead_nat_w = icon_probe:getWidth()
                     icon_probe:free()
-                    label_probe:free()
-                else
-                    local status_probe = TextWidget:new{
-                        text    = status_label,
-                        face    = library_font.getFace(fs_right),
-                        fgcolor = fgcolor,
-                        padding = 0,
-                    }
-                    status_nat_w = status_probe:getWidth()
-                    status_probe:free()
+                elseif progress_ratio then
+                    lead_nat_w = bar_w + bar_gap
                 end
+                local label_probe = TextWidget:new{
+                    text    = status_text,
+                    face    = library_font.getFace(fs_right),
+                    fgcolor = fgcolor,
+                    padding = 0,
+                }
+                label_nat_w = label_probe:getWidth()
+                label_probe:free()
+                status_nat_w = lead_nat_w + label_nat_w
             end
             if show.pages and pages and pages > 0 and not self.do_filename_only then
                 pages_str = zen_utils.formatPageCount(pages, true)
@@ -580,34 +582,31 @@ local function apply_browser_list_item_layout()
             -- ── Step 2: build right-column widgets with clamped width ─────────
             local wright_status, wright_pages
             if status_label and wright_w > 0 then
+                local lead, lead_w = nil, lead_nat_w
                 if progress_str then
-                    local icon_w = TextWidget:new{
+                    lead = TextWidget:new{
                         text    = progress_str,
                         face    = library_font.getFace(fs_right),
                         fgcolor = fgcolor,
                         padding = 0,
                     }
-                    local label_max_w = math.max(1, wright_w - icon_w:getWidth())
-                    local label_w = TextWidget:new{
-                        text      = " " .. status_label,
-                        face      = library_font.getFace(fs_right),
-                        fgcolor   = fgcolor,
-                        padding   = 0,
-                        max_width = label_max_w,
-                    }
-                    wright_status = HorizontalGroup:new{
-                        icon_w,
-                        label_w,
-                    }
-                else
-                    wright_status = TextWidget:new{
-                        text      = status_label,
-                        face      = library_font.getFace(fs_right),
-                        fgcolor   = fgcolor,
-                        padding   = 0,
-                        max_width = math.max(1, wright_w),
+                elseif progress_ratio then
+                    -- Bar shrinks first so the percentage stays readable.
+                    local fit_w = math.max(1, math.min(bar_w, wright_w - label_nat_w - bar_gap))
+                    lead_w = fit_w + bar_gap
+                    lead = HorizontalGroup:new{
+                        BookProgress.bar(progress_ratio, fit_w, bar_h),
+                        HorizontalSpan:new{ width = bar_gap },
                     }
                 end
+                local label = TextWidget:new{
+                    text      = status_text,
+                    face      = library_font.getFace(fs_right),
+                    fgcolor   = fgcolor,
+                    padding   = 0,
+                    max_width = math.max(1, wright_w - lead_w),
+                }
+                wright_status = lead and HorizontalGroup:new{ lead, label } or label
             end
             if pages_str and wright_w > 0 then
                 wright_pages = TextWidget:new{

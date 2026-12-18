@@ -297,6 +297,7 @@ local defaults = {
     additional_home_dirs = {},
     browser_list_item_layout = {
         hide_list_borders = false,
+        show_progress_bar = true,
         order = { "title", "authors", "series", "tags", "filename", "language", "file_size", "read_status", "pages", "filetype" },
         show = {
             title = true, authors = true, series = true, tags = true,

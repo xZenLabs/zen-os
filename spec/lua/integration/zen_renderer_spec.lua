@@ -597,6 +597,61 @@ describe("Zen renderer", function()
         assert.are.same({ { "/books/cached.epub", shared_bb } }, released)
     end)
 
+    it("shows a progress bar in place of the read percentage unless disabled", function()
+        local bars = {}
+        ZenSpec.replace("common/ui/book_progress", {
+            bar = function(ratio, width, height)
+                bars[#bars + 1] = { ratio = ratio, width = width, height = height }
+                return { getSize = function() return { w = width, h = height } end }
+            end,
+        })
+        local HorizontalGroup = class()
+        function HorizontalGroup:new(values)
+            values.getSize = function(group)
+                local w = 0
+                for _i, child in ipairs(group) do w = w + (child.width or child:getSize().w) end
+                return { w = w, h = 8 }
+            end
+            return values
+        end
+        ZenSpec.replace("ui/widget/horizontalgroup", HorizontalGroup)
+        require("common/book_status").getFileStatusData = function()
+            return { effective_status = "reading", percent_finished = 0.22, sidecar_checked = true }
+        end
+        fresh_metadata = { title = "Reading" }
+        local ListMenuItem = load_list_layout()
+        local function render()
+            painted_text = {}
+            local row = setmetatable({
+                entry = { path = "/books/reading.epub", is_file = true },
+                filepath = "/books/reading.epub",
+                do_cover_image = false, width = 480, height = 64,
+                menu = { getBookInfo = function() return {} end },
+                _underline_container = {},
+            }, { __index = ListMenuItem })
+            row:update()
+            local texts = {}
+            local function walk(node)
+                if type(node) ~= "table" then return end
+                if node.text and node.getSize then texts[node.text] = true end
+                for _i, child in ipairs(node) do walk(child) end
+            end
+            walk(row._underline_container)
+            return texts
+        end
+
+        local texts = render()
+        assert.are.equal(1, #bars)
+        assert.are.equal(0.22, bars[1].ratio)
+        assert.is_true(texts["22%"])
+        assert.is_nil(texts["22% Read"])
+
+        _G.__ZEN_UI_PLUGIN.config.browser_list_item_layout = { show_progress_bar = false }
+        texts = render()
+        assert.are.equal(1, #bars)
+        assert.is_true(texts["22% Read"])
+    end)
+
     it("defers cold list folder previews to the shared hydration queue", function()
         local ListMenuItem = load_list_layout()
         require("modules/filebrowser/folder_cover").title = function(_entry, text) return text end

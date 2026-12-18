@@ -168,6 +168,10 @@ def test_metadata_list_rows_follow_detailed_item_settings(display_mode: str, cus
         page_count_book = library / "pages.cbz"
         _write_page_count_cbz(page_count_book, root)
         _seed_bookinfo(ko_home, semantic_book, page_count_book)
+        sidecar = library / "pages.sdr"
+        sidecar.mkdir()
+        (sidecar / "metadata.cbz.lua").write_text(
+            'return { percent_finished = 0.22, summary = { status = "reading" } }\n')
         with sqlite3.connect(ko_home / "settings" / "bookinfo_cache.sqlite3") as connection:
             connection.execute("UPDATE config SET value = ? WHERE key = 'filemanager_display_mode'", (display_mode,))
         socket_path = root / "driver.sock"
@@ -189,6 +193,7 @@ def test_metadata_list_rows_follow_detailed_item_settings(display_mode: str, cus
                 "Zen Author",
                 "#2 – Semantic Series",
                 "New",
+                "22%",
                 "2\N{NO-BREAK SPACE}pages",
             } if not customized else { "semantic.epub", "pages.cbz", "EPUB", "CBZ", "en" }
             absent = { "EPUB", "CBZ" } if not customized else {
@@ -209,6 +214,10 @@ def test_metadata_list_rows_follow_detailed_item_settings(display_mode: str, cus
             assert not (absent & visible), f"disabled fields rendered: {sorted(absent & visible)}"
             assert tags_visible is not customized, f"unexpected tags in: {sorted(visible)}"
             if not customized:
+                assert "22% Read" not in visible
+                artifact = Path(__file__).parents[2] / ".artifacts" / "goldens" / f"list-progress-{display_mode}.png"
+                artifact.parent.mkdir(parents=True, exist_ok=True)
+                driver.screenshot(artifact)
                 for label in ("Library", "Appearance", "Layout", "Mosaic"):
                     if label == "Library":
                         assert driver.command("open_settings_page")["ok"]
@@ -249,7 +258,7 @@ def test_metadata_list_rows_follow_detailed_item_settings(display_mode: str, cus
                 assert driver.command("settings_page_back")["ok"]
                 assert driver.command("settings_page_select", label="List")["ok"]
                 labels = driver.command("settings_page_state")["settings"]["labels"]
-                assert labels == ["Items per page: 5", "Detailed list items", "Hide list borders"]
+                assert labels == ["Items per page: 5", "Detailed list items", "Show progress bar", "Hide list borders"]
                 assert driver.command("settings_page_back")["ok"]
                 assert driver.command("settings_page_back")["ok"]
                 assert driver.command("settings_page_select", label="Scroll bar")["ok"]

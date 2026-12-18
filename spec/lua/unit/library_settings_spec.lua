@@ -106,7 +106,7 @@ describe("library settings", function()
             labels(find_item(items, "Layout").sub_item_table))
         assert.are.same({ "Portrait", "Landscape", "Reset to default" },
             labels(find_item(items, "Mosaic").sub_item_table))
-        assert.are.same({ "Items per page", "Detailed list items", "Hide list borders" },
+        assert.are.same({ "Items per page", "Detailed list items", "Show progress bar", "Hide list borders" },
             labels(find_item(items, "List").sub_item_table))
         assert.are.same({ "Bar", "Dots", "Page number" },
             labels(find_item(items, "Scroll bar").sub_item_table))

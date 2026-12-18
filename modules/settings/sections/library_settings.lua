@@ -941,6 +941,20 @@ function M.build(ctx)
         end,
         callback = show_detailed_items,
     }, icons.details)
+    list_items[#list_items + 1] = {
+        text = _("Show progress bar"),
+        checked_func = function()
+            local cfg = config.browser_list_item_layout
+            return not (type(cfg) == "table" and cfg.show_progress_bar == false)
+        end,
+        callback = function()
+            if type(config.browser_list_item_layout) ~= "table" then config.browser_list_item_layout = {} end
+            local cfg = config.browser_list_item_layout
+            cfg.show_progress_bar = cfg.show_progress_bar == false
+            plugin:saveConfig()
+            rebuild_filechooser()
+        end,
+    }
 
     refresh_filechooser = function(clear_cache)
         local ok, FileManager = pcall(require, "apps/filemanager/filemanager")
