@@ -83,6 +83,7 @@ local LAYOUT_PLANTED = {
         '    { id = "ghost", file = "modules/library/ghost" },',
         '    { id = "part", file = "modules/library/known/part" },',
         '    { id = "helper", file = "modules/library/metadata/helper" },',
+        '    { id = "tabs", file = "modules/interface/menu_tabs" },',
         "}",
     },
     ["modules/library/known.lua"] = { "return {}" },
@@ -94,6 +95,7 @@ local LAYOUT_PLANTED = {
     ["modules/library/browser/unlisted.lua"] = { "return {}" },
     ["modules/library/browser/orphan/part.lua"] = { "return {}" },
     ["modules/library/metadata/helper.lua"] = { "return {}" },
+    ["modules/interface/menu_tabs.lua"] = { "return {}" },
     ["modules/settings/anything.lua"] = { "return {}" },
     ["modules/settings/sections/one.lua"] = { "return {}" },
     ["modules/settings/extra/one.lua"] = { "return {}" },
@@ -116,6 +118,7 @@ local LAYOUT_EXPECTED = {
         .. " rows name a file at an area root or in a group",
     "modules/manifest.lua:6: [layout] modules/library/metadata/helper is not a feature:"
         .. " rows name a file at an area root or in a group",
+    "modules/manifest.lua:7: [layout] modules/interface/menu_tabs is a support file in ARCHITECTURE.md, not a feature",
     "modules/settings/extra/one.lua:1: [layout] modules/settings/extra/ has no extra.lua beside it to be the"
         .. " parts of, and is no group or library in ARCHITECTURE.md",
 }
@@ -188,6 +191,9 @@ describe("convention lint", function()
                     map[#map + 1] = ("| `modules/%s/%s/` | %s | |"):format(area, folder, kind)
                 end
             end
+        end
+        for area, names in pairs(lint.support) do
+            for name in pairs(names) do map[#map + 1] = ("| `modules/%s/%s.lua` | support | |"):format(area, name) end
         end
         plant("ARCHITECTURE.md", map)
 

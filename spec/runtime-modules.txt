@@ -148,6 +148,7 @@ modules/interface/bluetooth/keys.lua|unit
 modules/interface/bluetooth/kobo_agent.lua|unit
 modules/interface/bluetooth/kobo_bluetooth.lua|unit
 modules/interface/bluetooth/switcher.lua|unit
+modules/interface/menu_tabs.lua|unit
 modules/interface/navbar.lua|integration
 modules/interface/network/adapters/kindle.lua|unit
 modules/interface/network/adapters/kobo.lua|unit

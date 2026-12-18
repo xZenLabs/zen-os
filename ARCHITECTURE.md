@@ -20,10 +20,10 @@ kindle-launcher/                                            added by release CI
 ## Layout
 
 ```
-main.lua                 the plugin class and its lifecycle handlers
+main.lua                 the plugin class, its start-up order and its lifecycle handlers
 config/                  defaults.lua (schema and defaults), manager.lua (load, save, migrate)
 common/
-  core/                  start-up and plumbing, no UI: loader, features, on_require, zen_logger,
+  core/                  start-up and plumbing, no UI: boot, loader, features, on_require, zen_logger,
                          paths, plugin_root, i18n, dispatch, shared_state, restart
   data/                  SQLite access and caches; returns rows, holds no rules
   books/                 book rules built on data/: sources, status, sorting, covers
@@ -37,7 +37,7 @@ modules/
   interface/             Controls, Launcher, Navbar and what every screen shares
   system/                device and background behaviour
   settings/              Zen Settings and the updater
-  onboarding/            the setup guide and tours
+  onboarding/            the setup guide and tours, first-run defaults, and what a start shows first
 ```
 
 ### The three kinds of thing in an area
@@ -52,13 +52,15 @@ modules/
 
 A file that fits no group is a one-file feature at the area root: a single Kobo fix is `system/kobo_bluetooth_fix.lua`, not a `kobo/` folder with one member.
 
+The one exception is a support file: an area-root file that `main.lua` runs itself, outside the manifest, listed in the table below. It has no manifest row and must not get one.
+
 `settings` and `onboarding` are not loaded from the manifest: `main.lua` and the menus open them. Their root files are free; a folder there is still either the parts of the file with its name or a library.
 
-### Groups and libraries
+### Groups, libraries and support files
 
-Every group and library is named here. The lint reads this table and compares it with its own list (`LAYOUT` in `tools/lint/conventions.lua`), so adding a group or a library means editing both, in the same commit as the folder. Any other folder in an area must be the parts of the feature with its name.
+Every group, library and support file is named here. The lint reads this table and compares it with its own lists (`LAYOUT` and `SUPPORT` in `tools/lint/conventions.lua`), so adding one means editing both, in the same commit as the folder or file. Any other folder in an area must be the parts of the feature with its name.
 
-| Folder | Kind | Holds |
+| Path | Kind | Holds |
 |---|---|---|
 | `modules/library/browser/` | group | File-browser behaviour: folder sorting, hidden files, list layout, display mode per folder, the item-table cache |
 | `modules/library/covers/` | group | Cover loading: the decode cache and preloading |
@@ -77,6 +79,7 @@ Every group and library is named here. The lint reads this table and compares it
 | `modules/interface/bluetooth/` | library | Bluetooth: device adapters, key mapping, the switcher |
 | `modules/interface/network/` | library | Wi-Fi: device adapters and the switcher |
 | `modules/interface/touch_menu/` | library | Pieces of the top menu shared by Controls and Launcher |
+| `modules/interface/menu_tabs.lua` | support | The Zen Settings and Library tabs in the top menu, placed by `main.lua` |
 | `modules/system/kindle/` | group | Kindle-only fixes. Each one loads on every device and checks the device itself |
 | `modules/system/schedules/` | group | Night mode, warmth and brightness schedules, and their suspend and resume hooks |
 | `modules/system/style/` | group | App-wide look: menu font, title style, button feedback, rounded shapes, glyph fallback |
@@ -155,7 +158,7 @@ What ZenOS does when start-up goes wrong, so that one broken piece never costs t
 Safe means what a user needs to keep using KOReader, to keep their own settings intact and to reach Zen Settings to turn things off. It is not "small": the features most likely to crash natively (cover extraction and decoding, render caches, the page browser, anything drawing into blitbuffers or calling through FFI, background warm-ups) stay off, along with every reader patch and everything that only changes the look. By area:
 
 - **Library**: only the sort orders ZenOS adds (`add_sort_title_natural`, `browser_folder_sort`). Without them KOReader finds the saved sort unknown and resets it for good. `coverbrowser_subprocess_compat` stays too: it keeps KOReader's own CoverBrowser, which still runs, from crashing on DrawContext API changes. Home, the navbar, cover drawing and caches are off; the stock file browser stands in.
-- **Interface and reader**: nothing. Zen Settings is reached from its menu tab, which `main.lua` adds outside the manifest.
+- **Interface and reader**: nothing. Zen Settings is reached from its menu tab, which `interface/menu_tabs.lua` adds outside the manifest.
 - **System**: device fixes for KOReader itself (the Kindle autosuspend, battery, wake-up and Wi-Fi scan guards, the Kobo MTK Bluetooth reboot), `night_mode_reconcile`, which repairs a screen left inverted by a crash, the glyph fallback that stops a stock font-chooser assert, and `incognito_mode`, so a privacy setting the user relies on does not lapse. The Kindle exit message draws into blitbuffers and stays off.
 
 Safe mode limits the manifest only. `main.lua`'s own start-up (fonts, icons, the TBR audit, launcher entries) runs as usual.
@@ -186,7 +189,7 @@ Every other `__ZEN_UI_*` global is internal and may change.
 
 | Check | Guards |
 |---|---|
-| `layout` rule in `./luacheck.sh` | The three kinds: every feature has a manifest row, every folder is parts, a listed group or a listed library, and this page's table matches the lint's list |
+| `layout` rule in `./luacheck.sh` | The three kinds: every feature has a manifest row, every folder is parts, a listed group or a listed library, support files have no row, and this page's table matches the lint's lists |
 | `spec/lua/unit/feature_order_spec.lua` | The order features are required and applied in, and the applied set |
 | `spec/lua/unit/common/core/loader_spec.lua` | What each manifest field means |
 | `spec/lua/unit/load_everything_spec.lua` | Every runtime file loads, and every module path written in the code names a file |

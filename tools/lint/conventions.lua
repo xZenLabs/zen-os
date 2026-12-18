@@ -76,7 +76,7 @@ end
 local FIX_WORDS = { fix = true, fixed = true, fixes = true, bugfix = true }
 
 -- What an area of modules/ may hold besides features and their parts. ARCHITECTURE.md lists the
--- same folders in its table: the `layout` rule keeps the two in step.
+-- same folders and support files in its table: the `layout` rule keeps the two in step.
 local MANIFEST, MAP = "modules/manifest.lua", "ARCHITECTURE.md"
 local LAYOUT = {
     library = {
@@ -93,8 +93,10 @@ local LAYOUT = {
     settings = { sections = "library" },
     onboarding = { tours = "library" },
 }
+-- Area-root files that are no feature: code main.lua runs itself, outside the manifest.
+local SUPPORT = { interface = { menu_tabs = true } }
 local MANIFEST_DRIVEN = { library = true, reader = true, interface = true, system = true }
-M.layout = LAYOUT
+M.layout, M.support = LAYOUT, SUPPORT
 
 local function read_file(path)
     local handle = io.open(path, "rb")
@@ -137,12 +139,15 @@ local function has_row(root, module)
     return rows[module] == true
 end
 
--- A manifest row names a feature: an area-root file or a group member, never a part or a library file.
+-- A manifest row names a feature: an area-root file or a group member, never a part, a library or a support file.
 local function check_manifest(file, report)
     for _i, row in ipairs(manifest_files(file.ast)) do
         local area, folder = row.path:match("^modules/([%w_]+)/([%w_]+)/[%w_]+$")
-        if not area then area = row.path:match("^modules/([%w_]+)/[%w_]+$") end
-        if not (area and MANIFEST_DRIVEN[area]) or (folder and LAYOUT[area][folder] ~= "group") then
+        local name
+        if not area then area, name = row.path:match("^modules/([%w_]+)/([%w_]+)$") end
+        if name and (SUPPORT[area] or {})[name] then
+            report(row.line, row.path .. " is a support file in " .. MAP .. ", not a feature")
+        elseif not (area and MANIFEST_DRIVEN[area]) or (folder and LAYOUT[area][folder] ~= "group") then
             report(row.line, row.path .. " is not a feature: rows name a file at an area root or in a group")
         elseif not exists(file.root .. "/" .. row.path .. ".lua") then
             report(row.line, "no file at " .. row.path .. ".lua")
@@ -152,19 +157,30 @@ local function check_manifest(file, report)
     local map, listed = read_file(file.root .. "/" .. MAP), {}
     if not map then return report(1, MAP .. " is missing: it lists the groups and libraries") end
     for area, folder, kind in map:gmatch("\n| `modules/([%w_]+)/([%w_]+)/` | (%a+) |") do
-        listed[area .. "/" .. folder] = kind
+        listed[area .. "/" .. folder .. "/"] = kind
         if (LAYOUT[area] or {})[folder] ~= kind then
             report(1, ("%s lists modules/%s/%s/ as a %s, tools/lint/conventions.lua does not"):format(
                 MAP, area, folder, kind))
         end
     end
-    local missing = {}
-    for area, folders in pairs(LAYOUT) do
-        for folder, kind in pairs(folders) do
-            if not listed[area .. "/" .. folder] then
-                missing[#missing + 1] = ("%s does not list the %s modules/%s/%s/"):format(MAP, kind, area, folder)
-            end
+    for area, name, kind in map:gmatch("\n| `modules/([%w_]+)/([%w_]+)%.lua` | (%a+) |") do
+        listed[area .. "/" .. name .. ".lua"] = kind
+        if kind ~= "support" or not (SUPPORT[area] or {})[name] then
+            report(1, ("%s lists modules/%s/%s.lua as a %s, tools/lint/conventions.lua does not"):format(
+                MAP, area, name, kind))
         end
+    end
+    local missing = {}
+    local function expect(path, kind)
+        if not listed[path] then
+            missing[#missing + 1] = ("%s does not list the %s modules/%s"):format(MAP, kind, path)
+        end
+    end
+    for area, folders in pairs(LAYOUT) do
+        for folder, kind in pairs(folders) do expect(area .. "/" .. folder .. "/", kind) end
+    end
+    for area, names in pairs(SUPPORT) do
+        for name in pairs(names) do expect(area .. "/" .. name .. ".lua", "support") end
     end
     table.sort(missing)
     for _i, message in ipairs(missing) do report(1, message) end
@@ -179,7 +195,7 @@ local function check_layout(file, report)
     local folder, inner = rest:match("^([^/]+)/(.+)$")
     local module = file.path:sub(1, -5)
     if not folder then
-        if MANIFEST_DRIVEN[area] and not has_row(file.root, module) then
+        if MANIFEST_DRIVEN[area] and not (SUPPORT[area] or {})[rest] and not has_row(file.root, module) then
             report(1, "feature without a row in " .. MANIFEST)
         end
     elseif folders[folder] == "group" then
