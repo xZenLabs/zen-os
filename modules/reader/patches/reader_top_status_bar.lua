@@ -476,7 +476,9 @@ local function apply_reader_top_status_bar()
             if entry.file then
                 widgets[#widgets + 1] = iconWidget(entry.file, entry.size, fgcolor)
             elseif entry.battery then
-                widgets[#widgets + 1] = BatteryIcon:new{ face = face, fgcolor = fgcolor, fill_color = entry.color }
+                widgets[#widgets + 1] = BatteryIcon:new{
+                    face = face, fgcolor = fgcolor, fill_color = entry.color, label_after = entry.label ~= nil,
+                }
                 if entry.label then widgets[#widgets + 1] = textWidget(entry.label, face, fgcolor) end
             elseif entry.color and entry.icon ~= "" then
                 widgets[#widgets + 1] = ColorTextWidget:new{

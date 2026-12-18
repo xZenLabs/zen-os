@@ -459,7 +459,7 @@ local function apply_status_bar()
                         append(TextWidget:new{ text = sep, face = f(), bold = bold })
                     end
                     if builtin and key == "battery" then
-                        append(BatteryIcon:new{ face = f(), fill_color = effective_color })
+                        append(BatteryIcon:new{ face = f(), fill_color = effective_color, label_after = has_label })
                         if has_label then
                             append(TextWidget:new{ text = label, face = f(), bold = bold })
                         end

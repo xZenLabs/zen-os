@@ -8,6 +8,7 @@ local BatteryIcon = Widget:extend{
     face = nil,       -- text face the icon is sized against
     fgcolor = Blitbuffer.COLOR_BLACK, -- outline and bolt
     fill_color = nil, -- level color; defaults to fgcolor
+    label_after = false, -- percent text follows: widen the trailing gap
 }
 
 -- Material "flash" bolt in a unit box, filled by scanline.
@@ -43,10 +44,11 @@ function BatteryIcon:init()
     self._h = h
     self._border = math.max(1, round(h / 9))
     self._body_w = round(h * 1.9)
-    self._nub_w = math.max(1, round(self._border * 1.5))
+    self._nub_w = math.max(2, self._border * 2)
     self._pad = math.max(1, round(h * 0.2))
+    self._gap = self._pad + (self.label_after and math.max(1, round(h * 0.25)) or 0)
     self._bolt_w = self.charging and round(h * 0.55) or 0
-    self.width = self._pad * 2 + self._body_w + self._nub_w + (self.charging and self._pad + self._bolt_w or 0)
+    self.width = self._pad + self._gap + self._body_w + self._nub_w + (self.charging and self._pad + self._bolt_w or 0)
     self.height = h
     self.dimen = Geom:new{ w = self.width, h = self.height }
 end
@@ -66,6 +68,36 @@ local function fillRect(bb, x, y, w, h, color)
         bb:paintRect(x, y, w, h, color)
     else
         raw_paint.run(bb, bb.paintRectRGB32, bb, x, y, w, h, color)
+    end
+end
+
+-- Horizontal inset of each row of a w x h rect with corner radius r.
+local function cornerInset(row, h, r)
+    local d = row < r and r - row - 0.5 or row >= h - r and row - h + r + 0.5 or 0
+    return d > 0 and round(r - math.sqrt(math.max(0, r * r - d * d))) or 0
+end
+
+local function fillRounded(bb, x, y, w, h, r, color)
+    r = math.min(r, math.floor(w / 2), math.floor(h / 2))
+    for row = 0, h - 1 do
+        local i = cornerInset(row, h, r)
+        fillRect(bb, x + i, y + row, w - 2 * i, 1, color)
+    end
+end
+
+-- Ring of width b; inner corners use radius r - b so the wall keeps an even thickness.
+local function strokeRounded(bb, x, y, w, h, r, b, color)
+    local ir = math.max(0, r - b)
+    for row = 0, h - 1 do
+        local o = cornerInset(row, h, r)
+        local ir_row = row - b
+        if ir_row < 0 or ir_row >= h - 2 * b then
+            fillRect(bb, x + o, y + row, w - 2 * o, 1, color)
+        else
+            local i = b + cornerInset(ir_row, h - 2 * b, ir)
+            fillRect(bb, x + o, y + row, i - o, 1, color)
+            fillRect(bb, x + w - i, y + row, i - o, 1, color)
+        end
     end
 end
 
@@ -93,20 +125,18 @@ function BatteryIcon:paintTo(bb, x, y)
     if self._hidden then return end
     local h, b, fg = self._h, self._border, self.fgcolor
     local bx = x + self._pad
-    fillRect(bb, bx, y, self._body_w, b, fg)
-    fillRect(bb, bx, y + h - b, self._body_w, b, fg)
-    fillRect(bb, bx, y + b, b, h - 2 * b, fg)
-    fillRect(bb, bx + self._body_w - b, y + b, b, h - 2 * b, fg)
+    strokeRounded(bb, bx, y, self._body_w, h, round(h * 0.3), b, fg)
+    -- Nub tucks under the right wall so only its outer corners show rounded.
     local nub_h = math.max(2, round(h * 0.4))
-    fillRect(bb, bx + self._body_w, y + round((h - nub_h) / 2), self._nub_w, nub_h, fg)
+    fillRounded(bb, bx + self._body_w - b, y + round((h - nub_h) / 2), self._nub_w + b, nub_h, b, fg)
 
     local fill = self.fill_color
     -- Pre-invert level RGB so night mode shows the real color, as ColorTextWidget does.
     if fill and not Blitbuffer.isColor8(fill) and require("device").screen.night_mode then fill = fill:invert() end
     fill = fill or fg
     local inset = 2 * b
-    local inner_w = self._body_w - 2 * inset
-    fillRect(bb, bx + inset, y + inset, round(inner_w * self.level / 100), h - 2 * inset, fill)
+    local inner_w, inner_h = self._body_w - 2 * inset, h - 2 * inset
+    fillRounded(bb, bx + inset, y + inset, round(inner_w * self.level / 100), inner_h, round(inner_h * 0.3), fill)
 
     if self.charging then
         paintBolt(bb, bx + self._body_w + self._nub_w + self._pad, y, self._bolt_w, h, fg)
