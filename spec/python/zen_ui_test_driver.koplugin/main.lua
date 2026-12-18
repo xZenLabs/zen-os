@@ -160,8 +160,7 @@ local function install_showcase_picker_tracker()
     return true
 end
 
-local function configure_showcase(params)
-    params = type(params) == "table" and params or {}
+local function pin_clock_and_battery(timestamp, battery)
     if not showcase_originals then
         showcase_originals = {
             os_time = os.time,
@@ -176,8 +175,22 @@ local function configure_showcase(params)
             return showcase_originals.os_date(format, value)
         end)
     end
-    showcase_timestamp = tonumber(params.timestamp)
-        or tonumber(os.getenv("ZEN_UI_SHOWCASE_TIMESTAMP")) or showcase_timestamp
+    showcase_timestamp = timestamp or showcase_timestamp
+    local ok_device, Device = pcall(require, "device")
+    local powerd = ok_device and Device.getPowerDevice and Device:getPowerDevice()
+    if powerd then
+        powerd.getCapacity = function() return battery end
+        powerd.getCapacityHW = function() return battery end
+        powerd.isCharging = function() return false end
+        powerd.isCharged = function() return false end
+    end
+end
+
+local function configure_showcase(params)
+    params = type(params) == "table" and params or {}
+    pin_clock_and_battery(
+        tonumber(params.timestamp) or tonumber(os.getenv("ZEN_UI_SHOWCASE_TIMESTAMP")),
+        tonumber(params.battery) or tonumber(os.getenv("ZEN_UI_SHOWCASE_BATTERY")) or 82)
     install_showcase_picker_tracker()
 
     if params.quote ~= nil then
@@ -212,15 +225,6 @@ local function configure_showcase(params)
     local ok_filemanager, FileManager = pcall(require, "apps/filemanager/filemanager")
     local file_chooser = ok_filemanager and FileManager.instance and FileManager.instance.file_chooser
     if file_chooser then file_chooser.is_enable_shortcut = false end
-    local powerd = ok_device and Device.getPowerDevice and Device:getPowerDevice()
-    local battery = tonumber(params.battery)
-        or tonumber(os.getenv("ZEN_UI_SHOWCASE_BATTERY")) or 82
-    if powerd then
-        powerd.getCapacity = function() return battery end
-        powerd.getCapacityHW = function() return battery end
-        powerd.isCharging = function() return false end
-        powerd.isCharged = function() return false end
-    end
     local ok_network, NetworkMgr = pcall(require, "ui/network/manager")
     if ok_network and NetworkMgr then
         NetworkMgr.isWifiOn = function() return params.wifi ~= false end
@@ -286,6 +290,15 @@ local function show_minimal_controls()
     return true
 end
 
+-- Screenshot net (ZEN_UI_GOLDEN_DIR): fixed clock and battery, Reading Wrapped already seen.
+if os.getenv("ZEN_UI_TEST_CLOCK") then
+    pin_clock_and_battery(tonumber(os.getenv("ZEN_UI_TEST_CLOCK")), 82)
+    UIManager:nextTick(function()
+        local zen_plugin = get_zen_plugin()
+        local meta = zen_plugin and zen_plugin.config and zen_plugin.config._meta
+        if meta then meta.wrapped_shown_for = os.date("%Y") end
+    end)
+end
 if os.getenv("ZEN_UI_SHOWCASE_TIMESTAMP") then configure_showcase({ wifi = true }) end
 
 local original_set_dirty = UIManager.setDirty

@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -6,13 +7,17 @@ from unittest.mock import MagicMock
 from PIL import Image
 import pytest
 
+import zen_driver
 from zen_driver import (
+    GOLDEN_CLOCK,
     ZenDriver,
     compare_frames,
     find_text,
     install_startup_alert_patch,
     launch,
     normalize_visible_text,
+    record_golden,
+    settle_goldens,
     stop,
     update_or_compare_golden,
 )
@@ -160,8 +165,57 @@ def test_update_or_compare_golden_updates_only_when_explicit(tmp_path: Path) -> 
     assert expected.read_bytes() == actual.read_bytes()
     update_or_compare_golden(actual, expected, diff, update=False)
 
-    with pytest.raises(AssertionError, match="missing committed golden"):
+    with pytest.raises(AssertionError, match="missing golden baseline"):
         update_or_compare_golden(actual, tmp_path / "missing.png", diff, update=False)
+
+
+def test_screenshot_net_writes_compares_and_skips_rejected_screens(tmp_path: Path, monkeypatch) -> None:
+    root = tmp_path / "goldens"
+    monkeypatch.setenv("ZEN_UI_GOLDEN_DIR", str(root))
+    monkeypatch.setenv("ZEN_UI_UPDATE_GOLDENS", "1")
+    monkeypatch.setattr(zen_driver, "GOLDEN_ARTIFACTS", tmp_path / "artifacts")
+    monkeypatch.setattr(zen_driver, "_golden_rejected", {})
+    frame = tmp_path / "frame.png"
+    Image.new("RGB", (4, 4), "white").save(frame)
+    record_golden(frame)
+    settle_goldens()
+    baseline, = root.rglob("frame.png")
+    name = baseline.relative_to(root).as_posix()
+    assert name.startswith("test_zen_driver/test_screenshot_net_")
+
+    monkeypatch.delenv("ZEN_UI_UPDATE_GOLDENS")
+    record_golden(frame)
+    settle_goldens()
+
+    Image.new("RGB", (4, 4), "black").save(frame)
+    record_golden(frame)
+    with pytest.raises(AssertionError, match=f"differs from golden: {baseline}"):
+        settle_goldens()
+    assert (tmp_path / "artifacts" / name).with_suffix(".diff.png").is_file()
+
+    baseline.unlink()
+    record_golden(frame)
+    with pytest.raises(AssertionError, match=f"missing golden baseline: {baseline}"):
+        settle_goldens(frame)
+
+    (root / "MANIFEST.json").write_text(json.dumps({"rejected": {name: "unstable"}}), encoding="utf-8")
+    zen_driver._golden_rejected.clear()
+    record_golden(frame)
+    settle_goldens()
+
+
+@pytest.mark.parametrize("net", [False, True])
+def test_launch_pins_the_clock_only_for_the_screenshot_net(tmp_path: Path, monkeypatch, net) -> None:
+    popen = MagicMock()
+    monkeypatch.setattr("zen_driver.subprocess.Popen", popen)
+    monkeypatch.delenv("ZEN_UI_TEST_CLOCK", raising=False)
+    monkeypatch.delenv("ZEN_UI_GOLDEN_DIR", raising=False)
+    if net:
+        monkeypatch.setenv("ZEN_UI_GOLDEN_DIR", str(tmp_path / "goldens"))
+
+    launch(tmp_path / "runtime", tmp_path / "home", tmp_path / "driver.sock")
+
+    assert popen.call_args.kwargs["env"].get("ZEN_UI_TEST_CLOCK") == (str(GOLDEN_CLOCK) if net else None)
 
 
 def test_find_text_returns_semantic_widget_bounds() -> None:

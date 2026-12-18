@@ -7,7 +7,10 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageChops
 
-from zen_driver import ZenDriver, find_text, launch, stop, update_or_compare_golden, wait_for_socket
+from zen_driver import (
+    ZenDriver, find_text, golden_dir, launch, settle_goldens, stop, update_or_compare_golden,
+    wait_for_socket,
+)
 from fixtures import stage_epub_library
 
 
@@ -44,10 +47,7 @@ def _wait_command(
 
 def _golden_root() -> Path:
     default_dir = "macos-1200x1600" if platform.system() == "Darwin" else "linux-800x600"
-    return Path(os.environ.get(
-        "ZEN_UI_GOLDEN_DIR",
-        Path(__file__).parents[2] / "goldens" / "v2026.07" / default_dir,
-    ))
+    return Path(__file__).parents[2] / "goldens" / "v2026.07" / default_dir
 
 
 def _artifact_path(name: str) -> Path:
@@ -57,8 +57,10 @@ def _artifact_path(name: str) -> Path:
 
 
 def _assert_golden(actual: Path, name: str) -> None:
-    if platform.system() == "Darwin" and "ZEN_UI_GOLDEN_DIR" not in os.environ \
-            and os.environ.get("ZEN_UI_UPDATE_GOLDENS") != "1":
+    if golden_dir():
+        settle_goldens(actual)  # in the screenshot net: a missing or different baseline fails here
+        return
+    if platform.system() == "Darwin" and os.environ.get("ZEN_UI_UPDATE_GOLDENS") != "1":
         return
     expected = _golden_root() / name
     if not expected.exists() and os.environ.get("ZEN_UI_UPDATE_GOLDENS") != "1":

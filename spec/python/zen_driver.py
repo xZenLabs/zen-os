@@ -6,6 +6,7 @@ import argparse
 import shutil
 import json
 import os
+import re
 import socket
 import sqlite3
 import subprocess
@@ -20,6 +21,12 @@ from PIL import Image, ImageChops
 STARTUP_ALERT_PATCH = Path(__file__).with_name("userpatches") / (
     "2-zen-ui-suppress-startup-alerts.lua"
 )
+
+GOLDEN_ARTIFACTS = Path(__file__).parents[1] / ".artifacts" / "goldens" / "net"
+GOLDEN_CLOCK = 1781777340  # 2026-06-18 10:09 UTC
+
+_golden_frames: dict[str, Path] = {}  # screen name -> last frame of the running test
+_golden_rejected: dict[Path, frozenset[str]] = {}
 
 _BIDI_CONTROLS = str.maketrans(
     "", "", "\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"
@@ -42,14 +49,14 @@ def normalize_visible_text(value: str) -> str:
 def compare_frames(expected: Path, actual: Path, diff: Path) -> bool:
     """Return true only for exact stable-emulator framebuffer matches."""
     with Image.open(expected) as expected_image, Image.open(actual) as actual_image:
+        diff.parent.mkdir(parents=True, exist_ok=True)
         if expected_image.size != actual_image.size:
             actual_image.save(diff)
             return False
         delta = ImageChops.difference(expected_image.convert("RGB"), actual_image.convert("RGB"))
         if delta.getbbox() is None:
             return True
-        diff.parent.mkdir(parents=True, exist_ok=True)
-        delta.save(diff)
+        delta.point(lambda value: 255 if value else 0).save(diff)  # any change shows at full strength
         return False
 
 
@@ -59,11 +66,61 @@ def update_or_compare_golden(actual: Path, expected: Path, diff: Path, update: b
         shutil.copyfile(actual, expected)
         return
     if not expected.exists():
+        raise AssertionError(f"missing golden baseline: {expected} (actual: {actual})")
+    if not compare_frames(expected, actual, diff):
         raise AssertionError(
-            f"missing committed golden: {expected}; run ./spec/run update-goldens on Linux/Xvfb"
+            f"framebuffer differs from golden: {expected} (actual: {actual}, diff: {diff})"
         )
-    if expected.exists() and not compare_frames(expected, actual, diff):
-        raise AssertionError(f"framebuffer differs from golden: {expected}")
+
+
+def golden_dir() -> Path | None:
+    """The screenshot-net baseline directory, set only through ZEN_UI_GOLDEN_DIR."""
+    value = os.environ.get("ZEN_UI_GOLDEN_DIR")
+    return Path(value) if value else None
+
+
+def _golden_name(actual: Path) -> str:
+    # "tests/test_x.py::test_y[z] (call)" -> "test_x/test_y_z_/<file name>"
+    module, _sep, test = os.environ["PYTEST_CURRENT_TEST"].rsplit(" ", 1)[0].partition("::")
+    return "/".join((Path(module).stem, re.sub(r"[^\w.-]+", "_", test), actual.name))
+
+
+def record_golden(actual: Path) -> None:
+    """Queue a frame for the net. A later frame saved under the same file name replaces it."""
+    if golden_dir() is None or "PYTEST_CURRENT_TEST" not in os.environ or not actual.is_file():
+        return
+    name = _golden_name(actual)
+    kept = GOLDEN_ARTIFACTS / name
+    kept.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(actual, kept)
+    _golden_frames[name] = kept
+
+
+def settle_goldens(only: Path | None = None) -> None:
+    """Write (ZEN_UI_UPDATE_GOLDENS=1) or exactly compare the queued frames, or just `only`."""
+    root = golden_dir()
+    if root is None:
+        return
+    update = os.environ.get("ZEN_UI_UPDATE_GOLDENS") == "1"
+    if root not in _golden_rejected:
+        manifest = root / "MANIFEST.json"
+        _golden_rejected[root] = frozenset(
+            json.loads(manifest.read_text(encoding="utf-8"))["rejected"] if manifest.is_file() else ()
+        )
+    failures = []
+    for name in [_golden_name(only)] if only else list(_golden_frames):
+        actual = _golden_frames.pop(name, None)
+        # Screens that were unstable at capture time are listed in the manifest, not compared.
+        if actual is None or not update and name in _golden_rejected[root]:
+            continue
+        diff = actual.with_suffix(".diff.png")
+        diff.unlink(missing_ok=True)
+        try:
+            update_or_compare_golden(actual, root / name, diff, update)
+        except AssertionError as error:
+            failures.append(str(error))
+    if failures:
+        raise AssertionError("\n".join(failures))
 
 
 class ZenDriver:
@@ -94,8 +151,10 @@ class ZenDriver:
         response = self.command("plugin_loaded", name=name)
         return response.get("ok") is True and response.get("loaded") is True
 
-    def screenshot(self, output: Path) -> None:
+    def screenshot(self, output: Path, golden: bool = True) -> None:
         self.command("screenshot", output=str(output))
+        if golden:
+            record_golden(output)
 
     def checkpoint(self, name: str) -> dict[str, object]:
         return self.command("checkpoint", name=name)
@@ -212,6 +271,9 @@ def launch(
     })
     if driver := video_driver():
         env.update({"SDL_VIDEODRIVER": driver, "SDL_VIDEO_DRIVER": driver})  # SDL2, SDL3
+    if golden_dir():
+        # The driver plugin pins clock and battery and hides Reading Wrapped for the whole run.
+        env.update({"ZEN_UI_TEST_CLOCK": str(GOLDEN_CLOCK), "TZ": "UTC"})
     if env_overrides:
         env.update(env_overrides)
     output = {"stdout": subprocess.PIPE, "stderr": subprocess.STDOUT, "bufsize": 1} if capture_output else {}

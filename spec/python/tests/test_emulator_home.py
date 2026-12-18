@@ -11,7 +11,9 @@ import pytest
 from PIL import Image
 
 from fixtures import build_library
-from zen_driver import ZenDriver, launch, stop, normalize_visible_text, wait_for_socket
+from zen_driver import (
+    GOLDEN_CLOCK, ZenDriver, golden_dir, launch, normalize_visible_text, stop, wait_for_socket,
+)
 
 
 pytestmark = pytest.mark.skipif(
@@ -490,7 +492,8 @@ def test_scheduled_dark_mode_preserves_home_cover_colors(scheduled_dark_mode: bo
         seed_color_bookinfo(ko_home, [
             StagedBook(None, "Alpha", "Zen Author", "Series A", book, book, "featured", "EPUB"),
         ])
-        now = time.localtime()
+        # The screenshot net pins the emulator clock, so schedule around that instant.
+        now = time.gmtime(GOLDEN_CLOCK) if golden_dir() else time.localtime()
         config = (
             "return { updater = { update_auto_check = false }, "
             "features = { night_mode_schedule = " + str(scheduled_dark_mode).lower() + " }, "
