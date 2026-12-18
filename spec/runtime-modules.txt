@@ -339,6 +339,7 @@ modules/settings/koreader_layout.lua|unit
 modules/settings/zen_settings_page.lua|integration
 modules/settings/zen_settings_apply.lua|integration
 modules/settings/zen_settings_utils.lua|integration
+modules/settings/zen_support.lua|unit
 modules/settings/zenpm_installer.lua|integration
 modules/settings/zen_updater.lua|integration
 common/library_list_fields.lua|unit

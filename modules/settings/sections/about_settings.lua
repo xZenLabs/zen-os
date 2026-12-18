@@ -1,5 +1,4 @@
--- settings/sections/about.lua
--- "About" info items: plugin version plus a grouped device subsection.
+-- "About" items: version, credit, device details, setup guide, bug report and support.
 -- Receives ctx: { plugin, config, save_and_apply, settings_apply }
 
 local _ = require("gettext")
@@ -7,6 +6,7 @@ local T = require("ffi/util").template
 local UIManager = require("ui/uimanager")
 local utils = require("modules/settings/zen_settings_utils")
 local bugreporter = require("modules/settings/zen_bugreporter")
+local support = require("modules/settings/zen_support")
 local icons = require("common/inline_icon_map")
 local IconItem = require("common/ui/icon_menu_item")
 local util = require("util")
@@ -41,6 +41,16 @@ function M.build(ctx)
         icon_glyph = icons.details,
         text_func = function()
             return _("ZenOS") .. ": " .. utils.get_plugin_version(plugin)
+        end,
+        keep_menu_open = true,
+    })
+
+    table.insert(items, {
+        icon_glyph = icons.authors,
+        -- Translators: %1 is the name of the team that makes ZenOS (ZenLabs); keep it unchanged.
+        text = T(_("Created by %1"), "ZenLabs"),
+        callback = function()
+            support.show(support.ZENLABS_URL)
         end,
         keep_menu_open = true,
     })
@@ -159,6 +169,16 @@ function M.build(ctx)
         text      = _("Report a Bug"),
         callback  = function()
             bugreporter.show_dialog(ctx)
+        end,
+        keep_menu_open = true,
+    })
+
+    table.insert(items, {
+        icon_glyph = icons.fav_add,
+        text = _("Support ZenOS"),
+        help_text = _("Show a QR code for donating to ZenOS on Ko-fi."),
+        callback = function()
+            support.show(support.DONATE_URL, _("Donations are appreciated but never expected. Thank you!"))
         end,
         keep_menu_open = true,
     })

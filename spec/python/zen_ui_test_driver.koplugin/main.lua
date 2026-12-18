@@ -2100,6 +2100,12 @@ function Driver:handleCommand(command)
         return { ok = true, picker = showcase_picker }
     end
     if kind == "visible_ui" then return { ok = true, ui = visible_ui() } end
+    if kind == "screen_tap" and type(params.x) == "number" and type(params.y) == "number" then
+        UIManager:sendEvent(Event:new("Gesture", {
+            ges = "tap", pos = require("ui/geometry"):new{ x = params.x, y = params.y, w = 0, h = 0 },
+        }))
+        return { ok = true }
+    end
     if kind == "plugin_loaded" and type(params.name) == "string" then
         local PluginLoader = require("pluginloader")
         return { ok = true, loaded = PluginLoader:isPluginLoaded(params.name) }

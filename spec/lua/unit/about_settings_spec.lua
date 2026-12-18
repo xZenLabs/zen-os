@@ -6,12 +6,14 @@ describe("About settings", function()
     local language_item, time_item
     local original_util
     local disk_usage, ram_usage, cpu_info, stats_reads
+    local shown_qr
 
     before_each(function()
         quickstart_spec = nil
         scheduled = {}
         finished = {}
         tour_starts = 0
+        shown_qr = {}
         language_item = { text = "Language", sub_item_table = {} }
         time_item = { text = "Time and date", sub_item_table = {} }
         original_util = package.loaded.util
@@ -74,6 +76,11 @@ describe("About settings", function()
         ZenSpec.replace("common/quickstart/menu_tour", {
             start = function() tour_starts = tour_starts + 1 end,
         })
+        ZenSpec.replace("modules/settings/zen_support", {
+            ZENLABS_URL = "https://zen-labs.org",
+            DONATE_URL = "https://ko-fi.com/xzenlabs",
+            show = function(url, note) shown_qr[#shown_qr + 1] = { url = url, note = note } end,
+        })
         ZenSpec.replace("apps/filemanager/filemanager", {})
         ZenSpec.unload("modules/settings/sections/about_settings")
     end)
@@ -90,7 +97,7 @@ describe("About settings", function()
             plugin = plugin,
         })
 
-        items[3].callback()
+        items[4].callback()
         assert.is_table(quickstart_spec)
         quickstart_spec.on_close()
 
@@ -108,22 +115,42 @@ describe("About settings", function()
             plugin = {},
         })
 
-        local device_items = items[2].sub_item_table
+        local device_items = items[3].sub_item_table
         assert.are.equal(9, #device_items)
         assert.are.equal("Language", device_items[8].text)
         assert.are.equal(language_item.sub_item_table, device_items[8].sub_item_table)
         assert.are.equal("language", device_items[8].icon_glyph)
         assert.are.equal(time_item, device_items[9])
         assert.are.equal("tbr", device_items[9].icon_glyph)
-        assert.are.same({ "ZenOS: 1.0.0", "Device", "Setup Guide", "Report a Bug" }, {
-            items[1].text_func(), items[2].text, items[3].text, items[4].text,
+        assert.are.same({
+            "ZenOS: 1.0.0", "Created by ZenLabs", "Device", "Setup Guide", "Report a Bug", "Support ZenOS",
+        }, {
+            items[1].text_func(), items[2].text, items[3].text, items[4].text, items[5].text, items[6].text,
         })
+    end)
+
+    it("credits ZenLabs and offers a donation QR code without leaving the menu", function()
+        local items = require("modules/settings/sections/about_settings").build({
+            config = {}, plugin = {},
+        })
+        local credit, support = items[2], items[6]
+        assert.are.equal("authors", credit.icon_glyph)
+        assert.are.equal("fav_add", support.icon_glyph)
+        assert.is_true(credit.keep_menu_open)
+        assert.is_true(support.keep_menu_open)
+        assert.truthy(support.help_text:find("donating", 1, true))
+
+        credit.callback()
+        support.callback()
+        assert.are.same({ url = "https://zen-labs.org" }, shown_qr[1])
+        assert.are.equal("https://ko-fi.com/xzenlabs", shown_qr[2].url)
+        assert.truthy(shown_qr[2].note:find("never expected", 1, true))
     end)
 
     it("reads stats on demand and refreshes root totals and submenu details", function()
         local device_items = require("modules/settings/sections/about_settings").build({
             config = {}, plugin = {},
-        })[2].sub_item_table
+        })[3].sub_item_table
         assert.are.equal(0, stats_reads)
         assert.are.same({ "Storage", "RAM", "CPU" }, {
             device_items[5].text, device_items[6].text, device_items[7].text,
@@ -167,7 +194,7 @@ describe("About settings", function()
         end)
         local device_items = require("modules/settings/sections/about_settings").build({
             config = {}, plugin = {},
-        })[2].sub_item_table
+        })[3].sub_item_table
         local ram = device_items[6].sub_item_table_func()
         assert.are.equal("Disponible: 200.0 MB", ram[1].text)
         assert.are.equal("Totale: 500.0 MB", ram[3].text)
@@ -181,7 +208,7 @@ describe("About settings", function()
         disk_usage, ram_usage, cpu_info = nil, nil, {}
         local device_items = require("modules/settings/sections/about_settings").build({
             config = {}, plugin = {},
-        })[2].sub_item_table
+        })[3].sub_item_table
         assert.are.same({ "—", "—", "—" }, {
             device_items[5].mandatory_func(), device_items[6].mandatory_func(), device_items[7].mandatory_func(),
         })

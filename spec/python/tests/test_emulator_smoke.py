@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageChops
 
-from zen_driver import ZenDriver, launch, stop, update_or_compare_golden, wait_for_socket
+from zen_driver import ZenDriver, find_text, launch, stop, update_or_compare_golden, wait_for_socket
 from fixtures import stage_epub_library
 
 
@@ -665,6 +665,19 @@ def test_clean_emulator_renders_fixture_library_and_reader_goldens() -> None:
             assert driver.command("settings_page_back")["ok"] is True
             assert driver.command("settings_page_back")["ok"] is True
             assert driver.command("settings_page_select", label="About")["ok"] is True
+            about_labels = driver.command("settings_page_state")["settings"]["labels"]
+            assert about_labels[1] == "Created by ZenLabs"
+            assert about_labels[-1] == "Support ZenOS"
+            windows_before = len(driver.visible_ui()["ui"]["windows"])
+            assert driver.command("settings_page_select", label="Support ZenOS")["ok"] is True
+            qr_card = driver.visible_ui()["ui"]["windows"][0]
+            assert find_text(qr_card, "https://ko-fi.com/xzenlabs") is not None
+            assert driver.command(
+                "screen_tap",
+                x=int(qr_card["x"]) + int(qr_card["width"]) // 2,
+                y=int(qr_card["y"]) + int(qr_card["height"]) // 2,
+            )["ok"] is True
+            assert len(driver.visible_ui()["ui"]["windows"]) == windows_before
             assert driver.command("settings_page_select", label="Device")["ok"] is True
             device_labels = driver.command("settings_page_state")["settings"]["labels"]
             assert device_labels[-2:] == ["Language", "Time and date"]

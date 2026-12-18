@@ -11,10 +11,12 @@ order: 80
 Version info and a few handy tools.
 
 - **ZenOS version**, plus your **KOReader** version, **Device**, **Firmware**, and **IP address**. Include these when you report a bug.
+- **Created by ZenLabs**: shows a QR code for [zen-labs.org](https://zen-labs.org).
 - **Setup Guide**: rerun the first-launch walkthrough and the quick tours of Zen Settings and the page browser.
   - **Scaling**: choose automatic scaling to reset custom font sizes (Home, book strip controls, widgets, navbar, status bars) so ZenOS sizes text for your screen. Helpful on low-DPI devices; each size can still be adjusted afterwards.
   - **Interface Font Size** and **Reading Font**: adjust with a live preview. The reading font and size apply to every book, replacing what each book had saved. The three-dot menu on a row sets an exact size or resets the row to the ZenOS default.
 - **Report a Bug**: opens the bug report flow.
+- **Support ZenOS**: shows a QR code for [ZenLabs on Ko-fi](https://ko-fi.com/xzenlabs). Scan it with your phone to donate. Donations are appreciated but never expected.
 - **Quit KOReader**: exits after confirming.
 
 **Where:** Zen Settings > About
