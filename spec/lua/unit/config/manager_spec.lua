@@ -955,4 +955,141 @@ describe("config manager folder-path migration", function()
         assert.is_true(config.page_browser.tabs.highlights)
         assert.is_false(config.page_browser.tabs.annotations)
     end)
+
+    -- A real config.lua in a folder of its own: missing, valid, or damaged in each way.
+    describe("damaged settings file", function()
+        local lfs = require("libs/libkoreader-lfs")
+        local dir, path
+
+        local function write(file, text)
+            local handle = assert(io.open(file, "w"))
+            handle:write(text)
+            handle:close()
+        end
+
+        local function read(file)
+            local handle = io.open(file, "r")
+            if not handle then return nil end
+            local text = handle:read("*a")
+            handle:close()
+            return text
+        end
+
+        local function broken_files()
+            local found = {}
+            for entry in lfs.dir(dir) do
+                if entry:find("^config%.lua%.broken%-") then found[#found + 1] = entry end
+            end
+            table.sort(found)
+            return found
+        end
+
+        local function assert_reset(config, original)
+            local recovery = Manager.takeRecovery()
+            assert.is_false(recovery.restored)
+            assert.equals(original, read(recovery.kept))
+            assert.matches("/config%.lua%.broken%-%d+%-%d+$", recovery.kept)
+            assert.is_nil(Manager.takeRecovery())
+            -- An existing install: no setup screens, and no first-run step rewrites the user's settings.
+            assert.equals("pre-quickstart", config._meta.quickstart_shown_for_version)
+            assert.is_true(config._meta.quickstart_completed)
+            for _i, step in ipairs({ "screensaver_backup_created", "footer_backup_created",
+                    "sort_defaults_applied", "files_per_page_defaulted", "end_book_action_migrated" }) do
+                assert.is_true(config._meta[step], step)
+            end
+            assert.is_true(config.features.navbar)
+            -- Saved at once, so a crash before the next save cannot look like a fresh install.
+            assert.matches("pre%-quickstart", written_settings)
+        end
+
+        before_each(function()
+            dir = os.tmpname()
+            os.remove(dir)
+            assert(lfs.mkdir(dir))
+            path = dir .. "/config.lua"
+            package.loaded["config/preset_store"].rootDir = function() return dir end
+            package.loaded.luasettings = nil -- the real one, writing through the util stub
+            reload_manager()
+        end)
+
+        after_each(function()
+            for entry in lfs.dir(dir) do
+                if entry ~= "." and entry ~= ".." then os.remove(dir .. "/" .. entry) end
+            end
+            os.remove(dir)
+            package.loaded.luasettings = nil
+        end)
+
+        it("treats a missing file as a fresh install", function()
+            local config = Manager.load()
+            assert.is_false(config._meta.quickstart_shown_for_version)
+            assert.is_nil(Manager.takeRecovery())
+        end)
+
+        it("loads a valid file as it is", function()
+            write(path, 'return { navbar = { default_tab = "books" }, '
+                .. '_meta = { quickstart_shown_for_version = "4.0.0", quickstart_completed = true } }')
+            local config = Manager.load()
+            assert.equals("books", config.navbar.default_tab)
+            assert.equals("4.0.0", config._meta.quickstart_shown_for_version)
+            assert.is_nil(Manager.takeRecovery())
+            assert.same({}, broken_files())
+        end)
+
+        for name, text in pairs({
+            ["an empty file"] = "",
+            ["a file of whitespace"] = "  \n",
+            ["an empty table"] = "return {}",
+            ["a syntax error"] = "return { navbar = ",
+            ["a file returning a number"] = "return 42",
+            ["a file that throws"] = 'error("damaged")',
+        }) do
+            it("sets aside " .. name .. " and resets without replaying setup", function()
+                write(path, text)
+                assert_reset(Manager.load(), text)
+                assert.is_nil(lfs.attributes(path, "mode"))
+            end)
+        end
+
+        it("uses the last good backup, config.lua.old, when there is one", function()
+            write(path, "return { navbar = ")
+            write(path .. ".old", 'return { navbar = { default_tab = "books" }, '
+                .. '_meta = { quickstart_shown_for_version = "4.0.0", quickstart_completed = true } }')
+            local config = Manager.load()
+            assert.equals("books", config.navbar.default_tab)
+            assert.equals("4.0.0", config._meta.quickstart_shown_for_version)
+            local recovery = Manager.takeRecovery()
+            assert.is_true(recovery.restored)
+            assert.equals("return { navbar = ", read(recovery.kept))
+            assert.is_truthy(read(path .. ".old"))
+        end)
+
+        it("resets when config.lua.old is damaged too", function()
+            write(path, "return 42")
+            write(path .. ".old", "return {")
+            assert_reset(Manager.load(), "return 42")
+        end)
+
+        it("keeps the two newest damaged files", function()
+            write(path .. ".broken-20260101-000000", "oldest")
+            write(path .. ".broken-20260102-000000", "older")
+            write(path, "return {")
+            Manager.load()
+            local kept = Manager.takeRecovery().kept
+            assert.same({ "config.lua.broken-20260102-000000", kept:match("[^/]+$") }, broken_files())
+        end)
+
+        it("starts on reset defaults when loading throws, keeping the file", function()
+            write(path, 'return { navbar = { default_tab = "books" } }')
+            ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {
+                installed = function() error("scan broke") end,
+            })
+            finally(function() package.loaded["modules/interface/app_launcher/plugin_scan"] = nil end)
+            reload_manager()
+            local config = Manager.load()
+            assert.are_not.equal("books", config.navbar.default_tab)
+            assert_reset(config, 'return { navbar = { default_tab = "books" } }')
+            assert.same(config, Manager.get())
+        end)
+    end)
 end)

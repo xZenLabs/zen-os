@@ -17,7 +17,8 @@ pytestmark = pytest.mark.skipif(
 )
 
 FAILED = "These ZenOS features failed to start"
-NOTICES = (FAILED,)
+RESET = "ZenOS settings could not be read and were reset"
+NOTICES = (FAILED, RESET)
 
 
 def _notices(driver: ZenDriver) -> list[str]:
@@ -104,3 +105,47 @@ def test_failed_features_show_one_notice_at_boot_and_one_when_the_reader_loads()
             assert "reader_bar_refresh" in shown[0] and "disable_modal_drag" not in shown[0]
         finally:
             stop(process)
+
+
+def test_damaged_config_boots_on_defaults_with_a_notice_and_leaves_user_settings_alone() -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-recovery-config-") as temporary:
+        root = Path(temporary)
+        ko_home, socket_path, library = root / "home", root / "driver.sock", root / "library"
+        stage_epub_library(library)
+        settings = ko_home / "settings" / "ZenOS"
+        settings.mkdir(parents=True)
+        # What the first-run steps would overwrite on a fresh install: the sort order and both backups.
+        ko_home.joinpath("settings.reader.lua").write_text(
+            "return { home_dir = " + repr(str(library.resolve())) + ', collate = "title", '
+            'footer = { all_at_once = true }, screensaver_message = "current" }\n', encoding="utf-8")
+        settings.joinpath("screensaver.lua").write_text(
+            'return { version = 1, settings = {}, active_preset = "backup", '
+            'presets = { backup = { name = "backup", screensaver_message = "seeded backup" } } }\n',
+            encoding="utf-8")
+        settings.joinpath("reader.lua").write_text(
+            'return { version = 1, settings = {}, presets = { ["Backup of Original"] = '
+            '{ name = "Backup of Original", builtin = true, footer = { seeded_footer = true } } } }\n',
+            encoding="utf-8")
+        settings.joinpath("config.lua").write_text("return { navbar = ", encoding="utf-8")
+
+        process = launch(runtime, ko_home, socket_path, library, initialize_settings=False)
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+            shown = _wait_notices(driver, 1)
+            _settle(driver)
+            shown = _notices(driver)
+            assert len(shown) == 1 and RESET in shown[0] and "config.lua.broken-" in shown[0], shown
+            meta = driver.command("zen_config", path=["_meta"])["value"]
+            assert meta["quickstart_shown_for_version"] != False and meta["quickstart_completed"] is True
+            assert driver.command("quickstart", action="page", title="")["error"] == "quickstart not open"
+        finally:
+            stop(process)
+
+        assert [path.name for path in settings.glob("config.lua.broken-*")] != []
+        assert next(settings.glob("config.lua.broken-*")).read_text(encoding="utf-8") == "return { navbar = "
+        assert "return {" in settings.joinpath("config.lua").read_text(encoding="utf-8")
+        assert "seeded backup" in settings.joinpath("screensaver.lua").read_text(encoding="utf-8")
+        assert "seeded_footer" in settings.joinpath("reader.lua").read_text(encoding="utf-8")
+        assert '["collate"] = "title"' in ko_home.joinpath("settings.reader.lua").read_text(encoding="utf-8")

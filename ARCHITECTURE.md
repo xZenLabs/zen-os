@@ -137,6 +137,13 @@ What follows from that, and is pinned by tests:
 
 `spec/lua/unit/feature_order_spec.lua` records the resulting timeline for 29 situations (default and all-on configs, started in a book, switches turned on at runtime, Kobo, colour Kindle, Rakuyomi installed, and more). Moving a row changes behaviour: do it on purpose, and update the recorded timeline in the same commit.
 
+## Recovery
+
+What ZenOS does when start-up goes wrong, so that one broken piece never costs the user KOReader or their settings. The notices are in `common/core/recovery.lua`.
+
+- **A feature fails.** The loader logs it with a traceback and carries on (see Load order); one notice names the failed rows.
+- **The settings file is damaged.** `config/manager.lua` tells a missing `config.lua` (a fresh install) from one that is unreadable, invalid, empty or not a table. It moves a damaged one aside as `config.lua.broken-<date>-<time>` (the two newest are kept), then loads `config.lua.old`, the earlier copy KOReader's `LuaSettings` keeps when it saves. Without a usable `.old` it starts on defaults with every first-run step marked done (`FIRST_RUN_STEPS`), so setup does not replay and nothing overwrites the user's sort order, screensaver and status bar backups or other KOReader settings. It saves at once, and a notice says where the old file is. A new one-time step that writes outside `config.lua` belongs in `FIRST_RUN_STEPS`. A throw while loading takes the same path, so KOReader never skips the plugin for it.
+
 ## Public surface
 
 Other plugins and user patches rely on these. They keep their names and their meaning.

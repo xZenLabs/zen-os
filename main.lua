@@ -215,6 +215,8 @@ function ZenUI:init()
     local first_instance = not _process_init_done
     if first_instance then
         _process_init_done = true
+        local recovered = ConfigManager.takeRecovery()
+        if recovered then Recovery.configRecovered(recovered) end
         if _plugin_root then
             require("common/core/utils").copyDefaultCustomTabIcon(
                 _plugin_root .. "/icons/", self.config and self.config.navbar)

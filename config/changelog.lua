@@ -535,5 +535,6 @@ return {
         "Fix: night mode schedule overriding a manual toggle after sleep",
         "Fix: books deleted outside KOReader, e.g. over USB, staying on Home",
         "Fix: page turns flashing unchanged parts of the status bars",
+        "Fix: a damaged settings file replaying setup and overwriting the screensaver and status bar backups",
     },
 }

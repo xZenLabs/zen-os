@@ -9,13 +9,24 @@ local FontLanguage = require("common/ui/fonts/font_language")
 local LibraryFontPath = require("common/ui/fonts/library_font_path")
 local plugin_root = require("common/core/plugin_root") or ""
 local BrandMigration = require("common/core/brand_migration")
+local lfs = require("libs/libkoreader-lfs")
+local logger = require("common/core/zen_logger").new("config/manager")
 local PluginScan = require("modules/interface/app_launcher/plugin_scan")
 
 local LEGACY_KEY = "zen_ui_config"  -- legacy G_reader_settings key; cleanup only
 local HYPERREADABLE_LIBRARY_FONT = LibraryFontPath.BUNDLED_DEFAULT
+local KEPT_BROKEN = 2 -- damaged config.lua files kept for the user, newest first
+-- One-time steps that write KOReader settings, presets or other stores the user already has.
+local FIRST_RUN_STEPS = {
+    "screensaver_backup_created", "footer_backup_created", "sort_defaults_applied", "files_per_page_defaulted",
+    "tbr_collection_migrated", "kindle_launcher_added", "end_book_action_migrated", "end_book_default_applied",
+    "statistics_freeze_finished_default_applied", "reader_vertical_margins_migrated",
+    "reader_status_bar_space_migrated", "home_strip_titles_seeded",
+}
 
 local _zen_settings_file = nil  -- cached LuaSettings instance
 local _current_config    = nil  -- in-memory cache for M.get()
+local _recovery          = nil  -- { kept = path, restored = bool } once a damaged config.lua was set aside
 
 local M = {}
 
@@ -34,11 +45,59 @@ local function get_settings_path()
     return PresetStore.rootDir() .. "/config.lua"
 end
 
+-- config.lua's own table: nil without a file (a fresh install), false when it is unreadable,
+-- invalid, empty or not a table. LuaSettings:open would quietly take .old or {} for those.
+local function read_config_file(path)
+    if lfs.attributes(path, "mode") ~= "file" then return nil end
+    local ok, data = pcall(dofile, path)
+    return ok and type(data) == "table" and next(data) ~= nil and data or false
+end
+
+-- Out of the way of the next save, which would otherwise rotate it over a good .old.
+local function set_aside(path)
+    local kept = path .. ".broken-" .. os.date("%Y%m%d-%H%M%S")
+    if not os.rename(path, kept) then return path end
+    local dir, name = path:match("^(.*)/([^/]+)$")
+    local prefix, broken = name .. ".broken-", {}
+    for entry in lfs.dir(dir) do
+        if entry:sub(1, #prefix) == prefix then broken[#broken + 1] = entry end
+    end
+    table.sort(broken)
+    for index = 1, #broken - KEPT_BROKEN do os.remove(dir .. "/" .. broken[index]) end
+    return kept
+end
+
+-- Defaults for an install whose settings were lost: setup does not replay and first-run steps
+-- leave the user's KOReader settings and presets alone.
+local function reset_config()
+    local meta = { quickstart_shown_for_version = "pre-quickstart", quickstart_completed = true }
+    for _i, step in ipairs(FIRST_RUN_STEPS) do meta[step] = true end
+    if plugin_root:match("/" .. BrandMigration.PLUGIN_DIR .. "$") then
+        BrandMigration.markConfigMigrationComplete({ _meta = meta })
+    end
+    return { _meta = meta }
+end
+
+local function open_config(path)
+    local LuaSettings = require("luasettings")
+    local data = read_config_file(path)
+    if data == nil then return LuaSettings:open(path) end -- a fresh install, or KOReader's own .old
+    if data == false then
+        _recovery = { kept = set_aside(path) }
+        data = read_config_file(path .. ".old")
+        _recovery.restored = data and true or false
+        data = data or reset_config()
+    end
+    return LuaSettings:extend{ file = path, data = data }
+end
+
 local function open_zen_file()
     if not _zen_settings_file then
         local path = get_settings_path()
-        _zen_settings_file = BrandMigration.takeConfigSettings(path)
-            or require("luasettings"):open(path)
+        -- The brand migration's parse, when it made one; LuaSettings:open gave {} for a damaged file.
+        local parsed = BrandMigration.takeConfigSettings(path)
+        _zen_settings_file = parsed and type(parsed.data) == "table" and next(parsed.data) ~= nil and parsed
+            or open_config(path)
     end
     return _zen_settings_file
 end
@@ -1303,7 +1362,7 @@ function M.settingsPath()
     return get_settings_path()
 end
 
-function M.load()
+local function load_config()
     local stored, migrated_file_config = load_raw_config()
     local recovered_fresh_config = is_incomplete_fresh_config(stored)
     if recovered_fresh_config then
@@ -1390,7 +1449,9 @@ function M.load()
             or migrated_changed_defaults or migrated_home_lock
             or migrated_folder_paths or migrated_rakuyomi or migrated_page_browser or migrated_book_info
             or migrated_brand_paths or migrated_owned or initialized_brand_marker
-            or recovered_fresh_config or installed_plugins_changed or has_legacy_config then
+            or recovered_fresh_config or installed_plugins_changed or has_legacy_config
+            -- With config.lua set aside, a crash before any save would look like a fresh install.
+            or _recovery then
         local saved = M.save(cfg, has_legacy_config)
         if saved and has_legacy_config and type(g.delSetting) == "function" then
             pcall(g.delSetting, g, LEGACY_KEY)
@@ -1399,6 +1460,29 @@ function M.load()
     end
     _current_config = cfg
     return cfg
+end
+
+-- A throw here would make KOReader skip the whole plugin: start on reset defaults instead,
+-- keeping the file that may have caused it.
+function M.load()
+    local ok, cfg = xpcall(load_config, debug.traceback)
+    if ok then return cfg end
+    logger.warn("Settings failed to load, starting on defaults", cfg)
+    local path = get_settings_path()
+    if lfs.attributes(path, "mode") == "file" then _recovery = { kept = set_aside(path) } end
+    if _recovery then _recovery.restored = false end
+    _zen_settings_file = require("luasettings"):extend{ file = path, data = {} }
+    cfg = merged_with_defaults(reset_config())
+    M.save(cfg)
+    _current_config = cfg
+    return cfg
+end
+
+-- Once: where a damaged config.lua went and whether its .old stood in, for the start-up notice.
+function M.takeRecovery()
+    local recovery = _recovery
+    _recovery = nil
+    return recovery
 end
 
 function M.save(config, verify)
