@@ -94,7 +94,8 @@ def test_failed_features_show_one_notice_at_boot_and_one_when_the_reader_loads()
             'end\n',
             encoding="utf-8",
         )
-        process = launch(runtime, ko_home, socket_path, root / "library")
+        with (root / "boot.log").open("w", encoding="utf-8") as log:
+            process = launch(runtime, ko_home, socket_path, root / "library", log=log)
         try:
             wait_for_socket(socket_path)
             driver = ZenDriver(socket_path)
@@ -114,6 +115,11 @@ def test_failed_features_show_one_notice_at_boot_and_one_when_the_reader_loads()
             assert "reader_bar_refresh" in shown[0] and "disable_modal_drag" not in shown[0]
         finally:
             stop(process)
+        # Each failure is logged once, with the traceback that says where it broke.
+        boot_log = (root / "boot.log").read_text(encoding="utf-8", errors="replace")
+        failures = boot_log.split("Feature failed")[1:]
+        assert len(failures) == 2, failures
+        assert all("planted failure" in failure and "stack traceback" in failure for failure in failures), failures
 
 
 def test_damaged_config_boots_on_defaults_with_a_notice_and_leaves_user_settings_alone() -> None:
