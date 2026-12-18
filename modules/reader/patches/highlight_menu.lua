@@ -102,6 +102,25 @@ local function apply()
         return settings and settings.show_labels == true
     end
 
+    local function choose_color()
+        local settings = _plugin_ref and _plugin_ref.config.highlight_lookup
+        return settings and settings.choose_color == true
+    end
+
+    -- Picker over the open menu; dismissing it returns to the menu.
+    local function pick_color(self, callback)
+        local ok, ButtonSelector = pcall(require, "ui/widget/buttonselector") -- absent in v2026.03
+        if not (ok and self.getHighlightColorList) then
+            return self:showHighlightColorDialog(callback)
+        end
+        UIManager:show(ButtonSelector:new{
+            values = self:getHighlightColorList(),
+            current_value = G_reader_settings:readSetting("highlight_color") or self._fallback_color,
+            apply_current_value = true,
+            callback = callback,
+        })
+    end
+
     local function find_highlight_button(self, index, name)
         if not self._highlight_buttons then return nil end
         for key, fn_button in pairs(self._highlight_buttons) do
@@ -186,9 +205,14 @@ local function apply()
                 text = labels and _("Highlight") or nil,
                 enabled = self.hold_pos ~= nil,
                 callback = function()
-                    use_default_color()
-                    self:saveHighlight(not self.selected_text._zen_resized)
-                    self:onClose()
+                    local function save(color)
+                        use_default_color()
+                        self.selected_text.color = color
+                        self:saveHighlight(not self.selected_text._zen_resized)
+                        self:onClose()
+                    end
+                    if choose_color() then return pick_color(self, save) end
+                    save()
                 end,
             }
             local note_btn = find_highlight_button(self, nil, "add_note")

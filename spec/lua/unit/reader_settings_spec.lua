@@ -392,7 +392,7 @@ describe("reader settings", function()
         end
         local highlights = lookup.sub_item_table[3].sub_item_table_func()
         assert.is_true(highlights[1]._zen_settings_submenu)
-        assert.are.equal(5, #highlights)
+        assert.are.equal(6, #highlights)
         assert.are.equal("Menu items", highlights[1].text)
         assert.are.equal("Show labels", highlights[2].text)
         assert.is_false(highlights[2].checked_func())
@@ -421,13 +421,23 @@ describe("reader settings", function()
         assert.is_false(G_reader_settings:isTrue(invert_key))
         G_reader_settings:saveSetting(invert_key, prev_invert)
         saved = 0
-        assert.are.equal("Colors", highlights[5].text)
-        local colors = highlights[5].sub_item_table
-        assert.are.equal(10, #colors)
+        local choose = highlights[5]
+        assert.are.equal("Choose color when highlighting", choose.text)
+        assert.is_false(choose.checked_func())
+        choose.callback()
+        assert.is_true(config.highlight_lookup.choose_color)
+        assert.is_true(choose.checked_func())
+        choose.callback()
+        assert.is_false(config.highlight_lookup.choose_color)
+        saved = 0
+        assert.are.equal("Colors", highlights[6].text)
+        local colors = highlights[6].sub_item_table_func()
+        assert.are.equal(11, #colors)
+        assert.are.equal("Add color", colors[10].text)
         local reset, red = colors[#colors], colors[1]
         assert.are.equal("Reset colors and names", reset.text)
         local name, color = red.sub_item_table[1], red.sub_item_table[2]
-        local touchmenu = { updateItems = function() updates = updates + 1 end }
+        local touchmenu = { item_table = colors, updateItems = function() updates = updates + 1 end }
 
         assert.are.equal("Highlight", lookup.sub_item_table[3].text)
         assert.is_false(reset.enabled_func())
@@ -484,6 +494,68 @@ describe("reader settings", function()
         assert.is_false(config.highlight_lookup.show_labels)
     end)
 
+    it("adds, deletes and resets highlight color slots", function()
+        local original_settings, ReaderUI = G_reader_settings, { instance = nil }
+        _G.G_reader_settings = ZenSpec.memorySettings()
+        ZenSpec.replace("apps/reader/readerui", ReaderUI)
+        local config = {
+            features = {}, reader_themes = {},
+            highlight_lookup = { color_names = {}, color_codes = {} },
+        }
+        local items = ReaderSettings.build({
+            config = config, plugin = { saveConfig = function() end }, save_and_apply = function() end,
+        })
+        local colors_item = find_item(find_item(items, "Highlight").sub_item_table_func(), "Colors")
+        local colors = colors_item.sub_item_table_func()
+        local touchmenu = { item_table = colors, updateItems = function() end }
+        touchmenu.item_table._zen_title = "Colors"
+        touchmenu.backToUpperMenu = function() touchmenu.back = true end
+
+        find_item(colors, "Add color").callback(touchmenu)
+        assert.are.equal("#ffff33", shown_dialog.hex)
+        shown_dialog.callback("#112233")
+        assert.are.equal("#112233", config.highlight_lookup.color_codes.custom1)
+        assert.are.equal(1, config.highlight_lookup.color_counter)
+        assert.are_not.equal(colors, touchmenu.item_table)
+        assert.are.equal("Colors", touchmenu.item_table._zen_title)
+        colors = touchmenu.item_table
+        assert.are.equal(12, #colors)
+        local custom = colors[10]
+        assert.are.equal("Custom 1", custom.text_func())
+        assert.are.equal("Color: #112233", custom.sub_item_table[2].text_func())
+
+        local delete = find_item(custom.sub_item_table, "Delete")
+        assert.is_true(delete.enabled_func())
+        G_reader_settings:saveSetting("highlight_color", "custom1")
+        delete.callback(touchmenu)
+        assert.is_true(touchmenu.back)
+        assert.are.equal("red", G_reader_settings:readSetting("highlight_color"))
+        assert.are.equal(9, #config.highlight_lookup.color_slots)
+        assert.are.equal("#112233", config.highlight_lookup.color_codes.custom1)
+        assert.are.equal(11, #colors.refresh_func())
+
+        -- a new slot never reuses the deleted key
+        find_item(touchmenu.item_table, "Add color").callback(touchmenu)
+        shown_dialog.callback("#445566")
+        assert.are.equal("#445566", config.highlight_lookup.color_codes.custom2)
+
+        -- deleting a built-in default moves the default
+        local yellow = touchmenu.item_table[3]
+        G_reader_settings:saveSetting("highlight_color", "yellow")
+        find_item(yellow.sub_item_table, "Delete").callback(touchmenu)
+        assert.are.equal("red", G_reader_settings:readSetting("highlight_color"))
+
+        local reset = find_item(touchmenu.item_table, "Reset colors and names")
+        assert.is_true(reset.enabled_func())
+        reset.callback(touchmenu)
+        assert.is_nil(config.highlight_lookup.color_slots)
+        assert.are.equal("#445566", config.highlight_lookup.color_codes.custom2)
+        assert.are.equal(2, config.highlight_lookup.color_counter)
+        assert.are.equal(11, #touchmenu.item_table)
+
+        _G.G_reader_settings = original_settings
+    end)
+
     describe("default highlight color", function()
         local original_settings
         local ReaderUI
@@ -496,7 +568,7 @@ describe("reader settings", function()
             })
             local choices = {}
             local highlights = find_item(items, "Highlight").sub_item_table_func()
-            for _i, color in ipairs(find_item(highlights, "Colors").sub_item_table) do
+            for _i, color in ipairs(find_item(highlights, "Colors").sub_item_table_func()) do
                 if color.sub_item_table then
                     choices[color.text_func()] = find_item(color.sub_item_table, "Set as default")
                 end

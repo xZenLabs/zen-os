@@ -1,15 +1,19 @@
-local function configured_name(ReaderHighlight, color_name)
+local Colors = require("modules/reader/highlight_colors")
+
+local function lookup_of(ReaderHighlight)
     local plugin = rawget(ReaderHighlight, "_zen_ui_highlight_names_plugin")
     local lookup = plugin and plugin.config and plugin.config.highlight_lookup
-    local names = type(lookup) == "table" and lookup.color_names
+    return type(lookup) == "table" and lookup or {}
+end
+
+local function configured_name(ReaderHighlight, color_name)
+    local names = lookup_of(ReaderHighlight).color_names
     local name = type(names) == "table" and names[color_name]
     if type(name) == "string" and name:match("%S") then return name end
 end
 
 local function configured_color(ReaderHighlight, color_name)
-    local plugin = rawget(ReaderHighlight, "_zen_ui_highlight_names_plugin")
-    local lookup = plugin and plugin.config and plugin.config.highlight_lookup
-    local colors = type(lookup) == "table" and lookup.color_codes
+    local colors = lookup_of(ReaderHighlight).color_codes
     local color = type(colors) == "table" and colors[color_name]
     if type(color) == "string" and color:match("^#%x%x%x%x%x%x$") then return color end
 end
@@ -43,15 +47,56 @@ local function apply(plugin)
         ReaderHighlight._zen_ui_highlight_original_colors = original_colors
     end
 
-    for _i, color in ipairs(ReaderHighlight.highlight_colors or {}) do
+    -- Stock palette, captured before the first rebuild.
+    local stock = rawget(ReaderHighlight, "_zen_ui_highlight_stock_colors")
+    if type(stock) ~= "table" then
+        stock = {}
+        for _i, color in ipairs(ReaderHighlight.highlight_colors or {}) do
+            stock[#stock + 1] = { color[1], color[2] }
+        end
+        ReaderHighlight._zen_ui_highlight_stock_colors = stock
+    end
+
+    local settings = lookup_of(ReaderHighlight)
+    local stock_keys = {}
+    for _i, color in ipairs(stock) do
         local color_name = color[2]
+        stock_keys[#stock_keys + 1] = color_name
         if original_names[color_name] == nil then original_names[color_name] = color[1] end
-        color[1] = configured_name(ReaderHighlight, color_name) or original_names[color_name]
         if original_colors[color_name] == nil then
             original_colors[color_name] = Blitbuffer.HIGHLIGHT_COLORS[color_name] or false
         end
         Blitbuffer.HIGHLIGHT_COLORS[color_name] = configured_color(ReaderHighlight, color_name)
             or original_colors[color_name] or nil
+    end
+
+    -- Custom keys (even hidden ones) must resolve through the legacy color-name path.
+    local custom_bb = rawget(ReaderHighlight, "_zen_ui_highlight_custom_bb") or {}
+    ReaderHighlight._zen_ui_highlight_custom_bb = custom_bb
+    for key in pairs(custom_bb) do
+        if not configured_color(ReaderHighlight, key) then
+            Blitbuffer.HIGHLIGHT_COLORS[key] = nil
+            custom_bb[key] = nil
+        end
+    end
+    for key in pairs(type(settings.color_codes) == "table" and settings.color_codes or {}) do
+        local color = Colors.customNumber(key) and configured_color(ReaderHighlight, key)
+        if color then
+            Blitbuffer.HIGHLIGHT_COLORS[key] = color
+            custom_bb[key] = true
+        end
+    end
+
+    -- Rebuild in place so references to the list stay valid.
+    local list = ReaderHighlight.highlight_colors
+    if type(list) == "table" then
+        for i = #list, 1, -1 do list[i] = nil end
+        for _i, key in ipairs(Colors.keys(settings, stock_keys)) do
+            list[#list + 1] = {
+                configured_name(ReaderHighlight, key) or original_names[key] or Colors.defaultName(key),
+                key,
+            }
+        end
     end
 
     if ReaderHighlight._zen_ui_highlight_names_patched then return end
@@ -66,6 +111,7 @@ local function apply(plugin)
             if not force_orig then
                 local name = configured_name(ReaderHighlight, color_name)
                 if name then return name end
+                if Colors.customNumber(color_name) then return Colors.defaultName(color_name) end
             end
             return orig_get_string(self, color_name, force_orig, ...)
         end

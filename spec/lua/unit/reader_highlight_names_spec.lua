@@ -48,6 +48,52 @@ describe("reader highlight names", function()
         assert.are.equal("Native red", ReaderHighlight:getHighlightColorString("red"))
     end)
 
+    it("exposes added slots, hides deleted ones, and keeps both resolvable", function()
+        local Blitbuffer = require("ffi/blitbuffer")
+        local Colors = require("modules/reader/highlight_colors")
+        local ReaderHighlight = {
+            highlight_colors = { { "Red", "red" }, { "Blue", "blue" } },
+            getHighlightColorString = function(_self, color_name) return color_name end,
+        }
+        ZenSpec.replace("apps/reader/modules/readerhighlight", ReaderHighlight)
+        local settings = { color_names = {}, color_codes = {}, color_slots = { "red", "blue" } }
+        local plugin = { config = { highlight_lookup = settings } }
+        local apply = require("modules/reader/patches/highlight_names")
+        local function keys()
+            local out = {}
+            for _i, color in ipairs(ReaderHighlight.highlight_colors) do out[#out + 1] = color[2] end
+            return table.concat(out, ",")
+        end
+
+        local key = Colors.add(settings, "#112233")
+        apply(plugin)
+        apply(plugin)
+        assert.are.equal("red,blue,custom1,", keys() .. ",")
+        assert.are.equal("Custom 1", ReaderHighlight.highlight_colors[3][1])
+        assert.are.equal("#112233", Blitbuffer.HIGHLIGHT_COLORS[key])
+        settings.color_names[key] = "Mine"
+        apply(plugin)
+        assert.are.equal("Mine", ReaderHighlight.highlight_colors[3][1])
+
+        assert.is_true(Colors.remove(settings, "red"))
+        assert.is_true(Colors.remove(settings, key))
+        apply(plugin)
+        assert.are.equal("blue", keys())
+        assert.are.equal("#112233", Blitbuffer.HIGHLIGHT_COLORS[key])
+        assert.are.equal("Mine", ReaderHighlight:getHighlightColorString(key))
+        settings.color_names[key] = nil
+        assert.are.equal("Custom 1", ReaderHighlight:getHighlightColorString(key))
+        assert.is_false(Colors.remove(settings, "blue"))
+
+        settings.color_slots = nil
+        apply(plugin)
+        assert.are.equal("red,blue", keys())
+        assert.are.equal("custom2", Colors.add(settings, "#445566"))
+        settings.color_codes = {}
+        apply(plugin)
+        assert.is_nil(Blitbuffer.HIGHLIGHT_COLORS[key])
+    end)
+
     it("supports older palettes that do not expose color helper methods", function()
         local ReaderHighlight = {
             highlight_colors = { { "Yellow", "yellow" } },

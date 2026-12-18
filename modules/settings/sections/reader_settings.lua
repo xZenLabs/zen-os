@@ -11,6 +11,7 @@ local utils = require("modules/settings/zen_settings_utils")
 local constants = require("common/constants")
 local PresetStore = require("config/preset_store")
 local ReaderThemes = require("common/reader_themes")
+local HighlightColors = require("modules/reader/highlight_colors")
 local ThemePreview = require("common/ui/theme_preview")
 local Blitbuffer = require("ffi/blitbuffer")
 local CenterContainer = require("ui/widget/container/centercontainer")
@@ -95,18 +96,6 @@ function M.build(ctx)
         }
     end
 
-    local highlight_colors = {
-        { key = "red", text = _("Red"), hex = "#ff3300" },
-        { key = "orange", text = _("Orange"), hex = "#ff8800" },
-        { key = "yellow", text = _("Yellow"), hex = "#ffff33" },
-        { key = "green", text = _("Green"), hex = "#00aa66" },
-        { key = "olive", text = _("Olive"), hex = "#88ff77" },
-        { key = "cyan", text = _("Cyan"), hex = "#00ffee" },
-        { key = "blue", text = _("Blue"), hex = "#0066ff" },
-        { key = "purple", text = _("Purple"), hex = "#ee00ff" },
-        { key = "gray", text = _("Gray"), hex = "#cccccc" },
-    }
-
     local function highlight_settings()
         if type(config.highlight_lookup) ~= "table" then config.highlight_lookup = {} end
         if type(config.highlight_lookup.color_names) ~= "table" then
@@ -146,8 +135,169 @@ function M.build(ctx)
         }, getFullRefreshMode())
     end
 
+    local function default_color()
+        return G_reader_settings:readSetting("highlight_color")
+            or (Screen:isColorEnabled() and "yellow" or "gray")
+    end
+
+    local function set_default_color(color_name)
+        G_reader_settings:saveSetting("highlight_color", color_name)
+        local reader = require("apps/reader/readerui").instance
+        if reader and reader.highlight then
+            reader.view.highlight.saved_color = color_name
+            if reader.highlight.setSelectionColor then reader.highlight:setSelectionColor() end
+        end
+    end
+
+    local build_color_items
+
+    -- Swap the open Colors list for a rebuilt one.
+    local function refresh_colors(touchmenu_instance)
+        local current = touchmenu_instance.item_table
+        local fresh = build_color_items()
+        fresh._zen_title, fresh._zen_page = current._zen_title, current._zen_page
+        touchmenu_instance.item_table = fresh
+    end
+
+    local function color_slot_item(color_name)
+        local default_name = HighlightColors.defaultName(color_name)
+        local default_hex = HighlightColors.defaultHex(color_name)
+        local function display_name()
+            return highlight_settings().color_names[color_name] or default_name
+        end
+        local function display_color()
+            return highlight_settings().color_codes[color_name] or default_hex
+        end
+        return {
+            text_func = display_name,
+            sub_item_table = {
+                {
+                    text_func = function() return _("Name") .. ": " .. display_name() end,
+                    keep_menu_open = true,
+                    callback = function(touchmenu_instance)
+                        local InputDialog = require("ui/widget/inputdialog")
+                        local dlg
+                        dlg = InputDialog:new{
+                            title = default_name,
+                            input = highlight_settings().color_names[color_name] or "",
+                            input_hint = default_name,
+                            buttons = {{
+                                {
+                                    text = _("Cancel"),
+                                    id = "close",
+                                    callback = function() UIManager:close(dlg) end,
+                                },
+                                {
+                                    text = _("Set"),
+                                    is_enter_default = true,
+                                    callback = function()
+                                        local name = dlg:getInputText()
+                                        name = type(name) == "string"
+                                            and name:match("^%s*(.-)%s*$") or ""
+                                        if name == "" or name == default_name then name = nil end
+                                        local names = highlight_settings().color_names
+                                        if names[color_name] == name then
+                                            UIManager:close(dlg)
+                                            return
+                                        end
+                                        names[color_name] = name
+                                        UIManager:close(dlg)
+                                        save_highlights()
+                                        if touchmenu_instance then touchmenu_instance:updateItems() end
+                                    end,
+                                },
+                            }},
+                        }
+                        UIManager:show(dlg)
+                        dlg:onShowKeyboard()
+                    end,
+                },
+                {
+                    text_func = function() return _("Color") .. ": " .. display_color() end,
+                    keep_menu_open = true,
+                    callback = function(touchmenu_instance)
+                        show_color_dialog(T(_("Highlight color: %1"), display_name()), display_color(),
+                            function(hex)
+                                local codes = highlight_settings().color_codes
+                                local custom = hex == default_hex and nil or hex
+                                if codes[color_name] == custom then return end
+                                codes[color_name] = custom
+                                save_highlights()
+                            end, touchmenu_instance)
+                    end,
+                },
+                {
+                    text = _("Set as default"),
+                    radio = true,
+                    checked_func = function() return color_name == default_color() end,
+                    callback = function() set_default_color(color_name) end,
+                },
+                {
+                    text = _("Delete"),
+                    keep_menu_open = true,
+                    enabled_func = function()
+                        return #HighlightColors.keys(highlight_settings()) > 1
+                    end,
+                    callback = function(touchmenu_instance)
+                        local settings = highlight_settings()
+                        if not HighlightColors.remove(settings, color_name) then return end
+                        if default_color() == color_name then
+                            set_default_color(HighlightColors.keys(settings)[1])
+                        end
+                        save_highlights()
+                        touchmenu_instance:backToUpperMenu()
+                    end,
+                },
+            },
+        }
+    end
+
+    function build_color_items()
+        local settings = highlight_settings()
+        local color_items = { needs_refresh = true, refresh_func = build_color_items }
+        for _i, color_name in ipairs(HighlightColors.keys(settings)) do
+            color_items[#color_items + 1] = color_slot_item(color_name)
+        end
+        color_items[#color_items + 1] = {
+            text = _("Add color"),
+            keep_menu_open = true,
+            callback = function(touchmenu_instance)
+                show_color_dialog(_("New highlight color"), "#ffff33", function(hex)
+                    HighlightColors.add(highlight_settings(), hex)
+                    save_highlights()
+                    refresh_colors(touchmenu_instance)
+                end, touchmenu_instance)
+            end,
+        }
+        color_items[#color_items + 1] = {
+            text = _("Reset colors and names"),
+            keep_menu_open = true,
+            enabled_func = function()
+                if settings.color_slots ~= nil then return true end
+                for _i, color in ipairs(HighlightColors.builtin()) do
+                    if settings.color_names[color.key] or settings.color_codes[color.key] then
+                        return true
+                    end
+                end
+                return false
+            end,
+            callback = function(touchmenu_instance)
+                settings.color_slots = nil
+                for _i, color in ipairs(HighlightColors.builtin()) do
+                    settings.color_names[color.key] = nil
+                    settings.color_codes[color.key] = nil
+                end
+                save_highlights()
+                if touchmenu_instance then
+                    refresh_colors(touchmenu_instance)
+                    touchmenu_instance:updateItems()
+                end
+            end,
+        }
+        return color_items
+    end
+
     local function make_highlight_items()
-        local color_items = {}
         local items = {
             {
                 text = _("Menu items"),
@@ -203,111 +353,18 @@ function M.build(ctx)
                 end,
             },
             {
-                text = _("Colors"),
-                sub_item_table = color_items,
+                text = _("Choose color when highlighting"),
+                checked_func = function() return highlight_settings().choose_color == true end,
+                callback = function()
+                    local settings = highlight_settings()
+                    settings.choose_color = settings.choose_color ~= true
+                    plugin:saveConfig()
+                end,
             },
-        }
-        for _i, color in ipairs(highlight_colors) do
-            local color_name = color.key
-            local default_name = color.text
-            local default_hex = color.hex
-            local function display_name()
-                return highlight_settings().color_names[color_name] or default_name
-            end
-            local function display_color()
-                return highlight_settings().color_codes[color_name] or default_hex
-            end
-            table.insert(color_items, {
-                text_func = display_name,
-                sub_item_table = {
-                    {
-                        text_func = function() return _("Name") .. ": " .. display_name() end,
-                        keep_menu_open = true,
-                        callback = function(touchmenu_instance)
-                            local InputDialog = require("ui/widget/inputdialog")
-                            local dlg
-                            dlg = InputDialog:new{
-                                title = default_name,
-                                input = highlight_settings().color_names[color_name] or "",
-                                input_hint = default_name,
-                                buttons = {{
-                                    {
-                                        text = _("Cancel"),
-                                        id = "close",
-                                        callback = function() UIManager:close(dlg) end,
-                                    },
-                                    {
-                                        text = _("Set"),
-                                        is_enter_default = true,
-                                        callback = function()
-                                            local name = dlg:getInputText()
-                                            name = type(name) == "string"
-                                                and name:match("^%s*(.-)%s*$") or ""
-                                            if name == "" or name == default_name then name = nil end
-                                            local names = highlight_settings().color_names
-                                            if names[color_name] == name then
-                                                UIManager:close(dlg)
-                                                return
-                                            end
-                                            names[color_name] = name
-                                            UIManager:close(dlg)
-                                            save_highlights()
-                                            if touchmenu_instance then touchmenu_instance:updateItems() end
-                                        end,
-                                    },
-                                }},
-                            }
-                            UIManager:show(dlg)
-                            dlg:onShowKeyboard()
-                        end,
-                    },
-                    {
-                        text_func = function() return _("Color") .. ": " .. display_color() end,
-                        keep_menu_open = true,
-                        callback = function(touchmenu_instance)
-                            show_color_dialog(T(_("Highlight color: %1"), display_name()), display_color(),
-                                function(hex)
-                                    local codes = highlight_settings().color_codes
-                                    local custom = hex == default_hex and nil or hex
-                                    if codes[color_name] == custom then return end
-                                    codes[color_name] = custom
-                                    save_highlights()
-                                end, touchmenu_instance)
-                        end,
-                    },
-                    {
-                        text = _("Set as default"),
-                        radio = true,
-                        checked_func = function()
-                            return color_name == (G_reader_settings:readSetting("highlight_color")
-                                or (Screen:isColorEnabled() and "yellow" or "gray"))
-                        end,
-                        callback = function()
-                            G_reader_settings:saveSetting("highlight_color", color_name)
-                            local reader = require("apps/reader/readerui").instance
-                            if reader and reader.highlight then
-                                reader.view.highlight.saved_color = color_name
-                                if reader.highlight.setSelectionColor then reader.highlight:setSelectionColor() end
-                            end
-                        end,
-                    },
-                },
-            })
-        end
-        color_items[#color_items + 1] = {
-            text = _("Reset colors and names"),
-            keep_menu_open = true,
-            enabled_func = function()
-                local settings = highlight_settings()
-                return next(settings.color_names) ~= nil or next(settings.color_codes) ~= nil
-            end,
-            callback = function(touchmenu_instance)
-                local settings = highlight_settings()
-                settings.color_names = {}
-                settings.color_codes = {}
-                save_highlights()
-                if touchmenu_instance then touchmenu_instance:updateItems() end
-            end,
+            {
+                text = _("Colors"),
+                sub_item_table_func = build_color_items,
+            },
         }
         return items
     end

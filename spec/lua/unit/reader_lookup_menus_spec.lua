@@ -610,6 +610,53 @@ describe("reader lookup menus", function()
         assert.are.equal("gray", highlight.selection_color)
     end)
 
+    it("asks for a color before saving when Choose color is on", function()
+        local saved_settings = G_reader_settings
+        finally(function() _G.G_reader_settings = saved_settings end)
+        _G.G_reader_settings = ZenSpec.memorySettings({ highlight_color = "blue" })
+        ZenSpec.replace("ui/widget/buttondialog", { new = function(_, spec) return spec end })
+        ZenSpec.replace("ui/widget/buttonselector", { new = function(_, spec) return spec end })
+        local ReaderHighlight = { onShowHighlightMenu = function() return "stock" end }
+        ZenSpec.replace("apps/reader/modules/readerhighlight", ReaderHighlight)
+        _G.__ZEN_UI_PLUGIN = {
+            config = { features = { highlight_lookup = true }, highlight_lookup = { choose_color = true } },
+        }
+        require("modules/reader/patches/highlight_menu")()
+
+        local saved, closed = nil, false
+        local highlight = {
+            selected_text = { text = "words" },
+            hold_pos = { x = 10, y = 20 },
+            view = { highlight = { saved_color = "red" } },
+            setSelectionColor = function() end,
+            getHighlightColorList = function() return { { "Red", "red" }, { "Custom 1", "custom1" } } end,
+            saveHighlight = function(self, extend) saved = { color = self.selected_text.color, extend = extend } end,
+            onClose = function() closed = true end,
+        }
+        ReaderHighlight.onShowHighlightMenu(highlight)
+        local menu = shown
+        menu.buttons[1][1].callback()
+
+        assert.is_nil(saved)
+        assert.are.equal("blue", shown.current_value)
+        assert.is_true(shown.apply_current_value)
+        assert.are.equal("custom1", shown.values[2][2])
+        shown.callback("custom1")
+        assert.same({ color = "custom1", extend = true }, saved)
+        assert.is_true(closed)
+
+        -- v2026.03 has no ButtonSelector
+        ZenSpec.replace("ui/widget/buttonselector", nil)
+        package.loaded["ui/widget/buttonselector"] = nil
+        package.preload["ui/widget/buttonselector"] = nil
+        local dialog_callback
+        highlight.showHighlightColorDialog = function(_, callback) dialog_callback = callback end
+        saved = nil
+        menu.buttons[1][1].callback()
+        dialog_callback("red")
+        assert.same({ color = "red", extend = true }, saved)
+    end)
+
     it("omits Extend and the save action for an existing highlight", function()
         local dialog_spec
         ZenSpec.replace("ui/widget/buttondialog", {

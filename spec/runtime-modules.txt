@@ -275,6 +275,7 @@ modules/reader/patches/highlight_menu.lua|integration
 modules/reader/highlight_handles.lua|integration
 modules/reader/highlight_viewport.lua|unit
 modules/reader/highlight_menu_items.lua|unit
+modules/reader/highlight_colors.lua|unit
 modules/reader/patches/library_navigation.lua|integration
 modules/reader/patches/margin_hold_guard.lua|integration
 modules/reader/patches/night_highlights.lua|unit
