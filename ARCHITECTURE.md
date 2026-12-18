@@ -133,9 +133,9 @@ What follows from that, and is pinned by tests:
 - **Conditions are read when the row is applied.** For a waiting row that is when ReaderUI loads, not start-up, so a switch changed in between counts.
 - **The applied set.** `track` records which optional features are live, so a settings switch does not apply one twice. When a switch turns on a `toggle` feature that is not in the set, settings apply it at once through `Loader.ensure`; a feature without `toggle` asks for a restart instead.
 - **A failure is contained.** A row whose file fails to load or whose `apply` throws is logged and left out of the applied set, and the rows after it still run.
-- **Two entries are `on_demand`.** `main.lua` runs the incompatible-plugin check before any other ZenOS module loads, and the stats page is opened by the navbar and by its settings section.
+- **Two entries are `on_demand`.** They have a row so that every file at an area root or in a group is accounted for, and the loader passes over them. `main.lua` runs the incompatible-plugin check itself, before the other ZenOS modules load. The stats page is opened by the navbar and by its settings section, and has no `apply`.
 
-`spec/lua/unit/feature_order_spec.lua` records the resulting timeline for thirty situations (default and all-on configs, started in a book, switches turned on at runtime, Kobo, colour Kindle, Rakuyomi installed, and more). Moving a row changes behaviour: do it on purpose, and update the recorded timeline in the same commit.
+`spec/lua/unit/feature_order_spec.lua` records the resulting timeline for 29 situations (default and all-on configs, started in a book, switches turned on at runtime, Kobo, colour Kindle, Rakuyomi installed, and more). Moving a row changes behaviour: do it on purpose, and update the recorded timeline in the same commit.
 
 ## Public surface
 
