@@ -19,9 +19,25 @@ local function memory_settings(initial)
     }
 end
 
+local function finish_apply(prev_plugin, ok, ...)
+    _G.__ZEN_UI_PLUGIN = prev_plugin
+    if not ok then error((...), 0) end
+    return ...
+end
+
 _G.ZenSpec = {
     root = root,
     memorySettings = memory_settings,
+    -- The one place specs depend on a feature module's return shape (function, or table with apply).
+    -- A given plugin is the active one for the call, like in the area loaders; errors propagate.
+    applyFeature = function(name, plugin, ...)
+        local feature = require(name)
+        local apply = type(feature) == "table" and feature.apply or feature
+        if plugin == nil then return apply(nil, ...) end
+        local prev_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+        _G.__ZEN_UI_PLUGIN = plugin
+        return finish_apply(prev_plugin, pcall(apply, plugin, ...))
+    end,
     unload = function(name)
         package.loaded[name] = nil
         _G[name] = nil
