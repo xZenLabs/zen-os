@@ -213,6 +213,18 @@ describe("feature loader", function()
         end)
     end)
 
+    it("applies only the rows marked `safe` in safe mode, in their order", function()
+        package.loaded[TRIGGER] = {}
+        Loader.boot({
+            { id = "first", file = feature("first"), safe = true },
+            { id = "risky", file = feature("risky") },
+            { id = "lazy", file = feature("lazy"), after_require = TRIGGER },
+            { id = "step", run = function() log[#log + 1] = "step" end, safe = true },
+            { id = "flagged_off", file = feature("flagged_off"), when = "feature", safe = true },
+        }, plugin, true)
+        assert.same({ "first", "step" }, log)
+    end)
+
     it("boots once per process", function()
         local manifest = { { id = "only", file = feature("only") } }
         Loader.boot(manifest, plugin)

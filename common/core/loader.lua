@@ -67,9 +67,17 @@ end
 
 -- Once per process: KOReader builds a plugin instance per FileManager and per ReaderUI, and a
 -- feature patches classes, so the first instance is the one features keep.
-function M.boot(manifest, plugin)
+-- safe_only: only the rows marked `safe`, after repeated crashes (ARCHITECTURE.md > Recovery).
+function M.boot(manifest, plugin, safe_only)
     if booted then return end
     booted = true
+    if safe_only then
+        local rows = {}
+        for _i, row in ipairs(manifest) do
+            if row.safe then rows[#rows + 1] = row end
+        end
+        manifest = rows
+    end
     local first = 1
     while manifest[first] do
         local from, last, trigger = first, first, manifest[first].after_require

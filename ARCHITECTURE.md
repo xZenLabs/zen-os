@@ -125,6 +125,7 @@ A row has these fields:
 | `after_require` | A KOReader module to wait for. The row is applied when KOReader first loads that module |
 | `track` | Record the id in the applied set after a successful apply. `"once"` also skips the row when the id is already there |
 | `toggle` | Zen Settings may apply the feature on the spot when its switch is turned on |
+| `safe` | Also applied in safe mode (see Recovery) |
 
 What follows from that, and is pinned by tests:
 
@@ -139,10 +140,25 @@ What follows from that, and is pinned by tests:
 
 ## Recovery
 
-What ZenOS does when start-up goes wrong, so that one broken piece never costs the user KOReader or their settings. The notices are in `common/core/recovery.lua`.
+What ZenOS does when start-up goes wrong, so that one broken piece never costs the user KOReader or their settings. The notices and the crash marker are in `common/core/recovery.lua`.
 
 - **A feature fails.** The loader logs it with a traceback and carries on (see Load order); one notice names the failed rows.
 - **The settings file is damaged.** `config/manager.lua` tells a missing `config.lua` (a fresh install) from one that is unreadable, invalid, empty or not a table. It moves a damaged one aside as `config.lua.broken-<date>-<time>` (the two newest are kept), then loads `config.lua.old`, the earlier copy KOReader's `LuaSettings` keeps when it saves. Without a usable `.old` it starts on defaults with every first-run step marked done (`FIRST_RUN_STEPS`), so setup does not replay and nothing overwrites the user's sort order, screensaver and status bar backups or other KOReader settings. It saves at once, and a notice says where the old file is. A new one-time step that writes outside `config.lua` belongs in `FIRST_RUN_STEPS`. A throw while loading takes the same path, so KOReader never skips the plugin for it.
+- **Crash loop: safe mode.** A start that crashes before its first frame, natively or otherwise, is counted, and after three in a row ZenOS starts in safe mode: the loader applies only the manifest rows marked `safe`, one notice explains it, the Zen Settings tab shows even when Controls was set to replace it, and Reading Wrapped does not open by itself. Three, because one crash can be a fluke and a second a retry of the same book, while a third is a loop that costs a full restart each time. The safe start reaches its first frame and clears the count, so the next start is normal again: turn off what you changed in Zen Settings, then restart.
+
+### The crash marker
+
+`<KOReader settings>/ZenOS/unfinished_boots`, beside `config.lua`. A plain text file holding one decimal number and a newline: how many starts in a row ended before their first frame. The first plugin instance reads it, writes the number plus one at init, and deletes the file on the UI tick after the first frame, or earlier on any `UIManager:quit` (exit, restart with code 85, reboot), so a clean exit or restart never counts. No file means 0; anything that is not a number counts as 0. A start that finds 3 or more starts in safe mode, so another tool (such as Zen Recovery) can force safe mode on the next start by writing `3`, and end it by deleting the file. A normal start costs one small write and one delete.
+
+### Safe rows
+
+Safe means what a user needs to keep using KOReader, to keep their own settings intact and to reach Zen Settings to turn things off. It is not "small": the features most likely to crash natively (cover extraction and decoding, render caches, the page browser, anything drawing into blitbuffers or calling through FFI, background warm-ups) stay off, along with every reader patch and everything that only changes the look. By area:
+
+- **Library**: only the sort orders ZenOS adds (`add_sort_title_natural`, `browser_folder_sort`). Without them KOReader finds the saved sort unknown and resets it for good. `coverbrowser_subprocess_compat` stays too: it keeps KOReader's own CoverBrowser, which still runs, from crashing on DrawContext API changes. Home, the navbar, cover drawing and caches are off; the stock file browser stands in.
+- **Interface and reader**: nothing. Zen Settings is reached from its menu tab, which `main.lua` adds outside the manifest.
+- **System**: device fixes for KOReader itself (the Kindle autosuspend, battery, wake-up and Wi-Fi scan guards, the Kobo MTK Bluetooth reboot), `night_mode_reconcile`, which repairs a screen left inverted by a crash, the glyph fallback that stops a stock font-chooser assert, and `incognito_mode`, so a privacy setting the user relies on does not lapse. The Kindle exit message draws into blitbuffers and stays off.
+
+Safe mode limits the manifest only. `main.lua`'s own start-up (fonts, icons, the TBR audit, launcher entries) runs as usual.
 
 ## Public surface
 
@@ -174,4 +190,5 @@ Every other `__ZEN_UI_*` global is internal and may change.
 | `spec/lua/unit/feature_order_spec.lua` | The order features are required and applied in, and the applied set |
 | `spec/lua/unit/common/core/loader_spec.lua` | What each manifest field means |
 | `spec/lua/unit/load_everything_spec.lua` | Every runtime file loads, and every module path written in the code names a file |
+| `spec/lua/unit/common/core/recovery_spec.lua`, `spec/python/tests/test_emulator_recovery.py` | The crash marker, safe mode, the damaged-settings path and the failure notice, in the emulator too |
 | `./spec/run package-check` | The zip's contents, the five paths, and that every `require` resolves inside the package |

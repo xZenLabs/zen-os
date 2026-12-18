@@ -18,7 +18,16 @@ pytestmark = pytest.mark.skipif(
 
 FAILED = "These ZenOS features failed to start"
 RESET = "ZenOS settings could not be read and were reset"
-NOTICES = (FAILED, RESET)
+SAFE_MODE = "ZenOS started in safe mode"
+NOTICES = (FAILED, RESET, SAFE_MODE)
+# Stands in for a native crash: the process dies after ZenOS's init, before the UI loop's first frame.
+KILL_BEFORE_FIRST_FRAME = """
+require("ui/uimanager").run = function()
+    local ffi = require("ffi")
+    require("ffi/posix_h")
+    ffi.C.kill(ffi.C.getpid(), 9)
+end
+"""
 
 
 def _notices(driver: ZenDriver) -> list[str]:
@@ -149,3 +158,59 @@ def test_damaged_config_boots_on_defaults_with_a_notice_and_leaves_user_settings
         assert "seeded backup" in settings.joinpath("screensaver.lua").read_text(encoding="utf-8")
         assert "seeded_footer" in settings.joinpath("reader.lua").read_text(encoding="utf-8")
         assert '["collate"] = "title"' in ko_home.joinpath("settings.reader.lua").read_text(encoding="utf-8")
+
+
+def test_three_crashed_starts_start_in_safe_mode_and_a_finished_start_leaves_it() -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-recovery-safe-") as temporary:
+        root = Path(temporary)
+        ko_home, socket_path, library = root / "home", root / "driver.sock", root / "library"
+        stage_epub_library(library)
+        marker = ko_home / "settings" / "ZenOS" / "unfinished_boots"
+        kill = ko_home / "patches" / "2-zen-recovery-kill-before-first-frame.lua"
+        kill.parent.mkdir(parents=True)
+        kill.write_text(KILL_BEFORE_FIRST_FRAME, encoding="utf-8")
+        # Controls carries the Zen Settings button, so only safe mode puts the menu tab back.
+        config = ("return { updater = { update_auto_check = false }, "
+                  "quick_settings = { show_buttons = { zen_settings = true } } }\n")
+
+        for count in (1, 2, 3):
+            socket_path.unlink(missing_ok=True)
+            process = launch(runtime, ko_home, socket_path, library, zen_config_source=config,
+                             initialize_settings=count == 1)
+            assert process.wait(timeout=60) == -9
+            assert marker.read_text(encoding="utf-8") == f"{count}\n"
+
+        kill.unlink()
+
+        def boot() -> tuple[object, ZenDriver]:
+            socket_path.unlink(missing_ok=True)
+            process = launch(runtime, ko_home, socket_path, library, initialize_settings=False)
+            wait_for_socket(socket_path)
+            return process, ZenDriver(socket_path)
+
+        process, driver = boot()
+        try:
+            shown = _wait_notices(driver, 1)
+            _settle(driver)
+            shown = _notices(driver)
+            assert len(shown) == 1 and SAFE_MODE in shown[0], shown
+            _dismiss(driver)
+            tabs = driver.command("menu_tab_layout")["tabs"]
+            assert "zen_ui" in tabs and "app_launcher" not in tabs, tabs
+            assert driver.command("open_settings_page")["ok"] is True
+            assert driver.command("settings_page_state")["ok"] is True
+            assert not marker.exists()
+        finally:
+            stop(process)
+        assert not marker.exists()
+
+        process, driver = boot()
+        try:
+            _settle(driver)
+            assert _notices(driver) == []
+            tabs = driver.command("menu_tab_layout")["tabs"]
+            assert "zen_ui" not in tabs and "app_launcher" in tabs, tabs
+        finally:
+            stop(process)
+        assert not marker.exists()

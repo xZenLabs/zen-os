@@ -159,6 +159,8 @@ def test_disabled_legacy_plugin_enables_migrates_and_restarts_twice() -> None:
         assert not legacy_plugin.exists()
         assert canonical_plugin.is_dir()
         assert canonical_settings.is_dir()
+        # The migration's restarts do not count toward safe mode.
+        assert not canonical_settings.joinpath("unfinished_boots").exists()
         assert legacy_settings.is_dir()
         assert not legacy_settings.is_symlink()
         assert canonical_settings.joinpath("unknown.txt").read_text(encoding="utf-8") == (
@@ -227,3 +229,4 @@ def test_disabled_legacy_plugin_enables_migrates_and_restarts_twice() -> None:
             assert "Zen UI" not in settings_state["settings"]["title"]
         finally:
             stop(final_boot)
+        assert not canonical_settings.joinpath("unfinished_boots").exists()

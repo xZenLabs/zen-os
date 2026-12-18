@@ -293,3 +293,5 @@ def test_release_updates_itself_to_this_tree(tag: str, start: str) -> None:
             assert driver.command("zen_config", path=["updater", "just_updated_version"])["value"] == ""
             driver.screenshot(artifacts / "library.png", golden=False)
         assert not _trouble(artifacts / "boot-2.log"), artifacts / "boot-2.log"
+        # Neither the update's restart nor the new version's start counts as a crash (safe mode's marker).
+        assert not ko_home.joinpath("settings", "ZenOS", "unfinished_boots").exists()

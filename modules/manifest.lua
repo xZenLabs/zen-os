@@ -14,6 +14,8 @@
 --   track          record the feature in the applied set; "once" also skips it when settings
 --                  applied it first
 --   toggle         settings apply it on the spot when its switch turns on
+--   safe           also loads in safe mode, after repeated crashes (ARCHITECTURE.md > Recovery says
+--                  which rows and why)
 local Features = require("common/core/features")
 
 local READERUI = "apps/reader/readerui"
@@ -83,15 +85,16 @@ return {
     { id = "rakuyomi_metadata", when = rakuyomi_may_be_installed, run = function()
         provider(RAKUYOMI, "installMetadataIntegration")
     end },
-    { id = "add_sort_title_natural", file = "modules/library/add_sort_title_natural" },
+    { id = "add_sort_title_natural", file = "modules/library/add_sort_title_natural", safe = true },
     { id = "coverbrowser_check", file = "modules/library/integrations/coverbrowser_check" },
-    { id = "coverbrowser_subprocess_compat", file = "modules/library/integrations/coverbrowser_subprocess_compat" },
+    { id = "coverbrowser_subprocess_compat", file = "modules/library/integrations/coverbrowser_subprocess_compat",
+        safe = true },
     { id = "cover_decode_cache", file = "modules/library/covers/cover_decode_cache" },
     { id = "disable_modal_drag", file = "modules/library/disable_modal_drag" },
     { id = "browser_flat_view_compat", file = "modules/library/browser/flat_view_compat" },
     { id = "menu_single_page_scroll_guard", file = "modules/library/menu_single_page_scroll_guard" },
     -- Before context_menu, which needs __ZEN_FOLDER_SORT.
-    { id = "browser_folder_sort", file = "modules/library/browser/folder_sort" },
+    { id = "browser_folder_sort", file = "modules/library/browser/folder_sort", safe = true },
     { id = "browser_item_table_cache", file = "modules/library/browser/item_table_cache" },
     { id = "kindle_library", file = "modules/library/integrations/kindle_library" },
     { id = "metadata_editor", file = "modules/library/metadata_editor" },
@@ -186,32 +189,32 @@ return {
     end },
     { id = "opds", file = "modules/system/opds", when = zen_opds_usable },
     { id = "cloud_storage_home", file = "modules/system/cloud_storage_home" },
-    { id = "kindle_autosuspend_resume", file = "modules/system/kindle/autosuspend_resume" },
-    { id = "kindle_battery_capacity", file = "modules/system/kindle/battery_capacity" },
+    { id = "kindle_autosuspend_resume", file = "modules/system/kindle/autosuspend_resume", safe = true },
+    { id = "kindle_battery_capacity", file = "modules/system/kindle/battery_capacity", safe = true },
     { id = "kindle_exit_message", file = "modules/system/kindle/exit_message" },
-    { id = "kindle_wakeup_recovery", file = "modules/system/kindle/wakeup_recovery" },
-    { id = "kindle_network_profile_guard", file = "modules/system/kindle/network_profile_guard" },
+    { id = "kindle_wakeup_recovery", file = "modules/system/kindle/wakeup_recovery", safe = true },
+    { id = "kindle_network_profile_guard", file = "modules/system/kindle/network_profile_guard", safe = true },
     { id = "color_style", run = function(plugin) require("common/device/color_style").init(plugin.config) end },
     -- Wraps the reader features (margin_hold_guard) only when KOReader started in a book;
     -- started in the library they load later and wrap it.
     { id = "lockdown_mode", file = "modules/system/lockdown_mode" },
     -- Always installed: the wrappers do nothing until the incognito_mode flag is on.
-    { id = "incognito_mode", file = "modules/system/incognito_mode" },
+    { id = "incognito_mode", file = "modules/system/incognito_mode", safe = true },
     { id = "menu_font", file = "modules/system/style/menu_font" },
     { id = "unified_title_style", file = "modules/system/style/unified_title_style" },
     { id = "button_feedback", file = "modules/system/style/button_feedback" },
     { id = "rounded_scrollbars", file = "modules/system/style/rounded_scrollbars" },
     { id = "raw_rounded_fill", file = "modules/system/style/raw_rounded_fill" },
-    { id = "glyph_fallback", file = "modules/system/style/glyph_fallback" },
+    { id = "glyph_fallback", file = "modules/system/style/glyph_fallback", safe = true },
     { id = "kobo_network", when = is_kobo, run = function()
         require("modules/interface/network/adapters/kobo").install(require("ui/network/manager"))
     end },
-    { id = "kobo_bluetooth_fix", file = "modules/system/kobo_bluetooth_fix", when = is_kobo_mtk },
+    { id = "kobo_bluetooth_fix", file = "modules/system/kobo_bluetooth_fix", when = is_kobo_mtk, safe = true },
     { id = "connection_alerts", file = "modules/system/wifi/connection_alerts" },
     { id = "nonblocking_wifi", file = "modules/system/wifi/nonblocking_wifi" },
     { id = "schedule_resume_reapply", file = "modules/system/schedules/resume_reapply" },
     { id = "schedule_before_suspend", file = "modules/system/schedules/before_suspend" },
-    { id = "night_mode_reconcile", file = "modules/system/night_mode_reconcile" },
+    { id = "night_mode_reconcile", file = "modules/system/night_mode_reconcile", safe = true },
 
     -- Run by their callers. main.lua runs the check before any other ZenOS module loads;
     -- the navbar and the stats settings open the stats page.

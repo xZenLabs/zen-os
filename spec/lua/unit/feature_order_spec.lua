@@ -284,6 +284,7 @@ end
 local function boot_plugin(world)
     local stubs = {
         ["common/core/brand_migration"] = { detectStartup = function() return {} end },
+        ["common/core/recovery"] = { safe_mode = world.case.safe_mode == true },
         ["ui/widget/container/widgetcontainer"] = { extend = function(_self, class) return class end },
         ["fontlist"] = false,
     }
@@ -638,6 +639,36 @@ local CASES = {
         } } },
     } },
 }
+
+-- Safe mode, after repeated crashes: only rows marked `safe`, in manifest order, and nothing
+-- waits for ReaderUI.
+local SAFE = {
+    "add_sort_title_natural", "coverbrowser_subprocess_compat", "browser_folder_sort",
+    "kindle_autosuspend_resume", "kindle_battery_capacity", "kindle_wakeup_recovery",
+    "kindle_network_profile_guard", "incognito_mode", "glyph_fallback", "night_mode_reconcile",
+}
+local SAFE_KOBO_MTK = {
+    "add_sort_title_natural", "coverbrowser_subprocess_compat", "browser_folder_sort",
+    "kindle_autosuspend_resume", "kindle_battery_capacity", "kindle_wakeup_recovery",
+    "kindle_network_profile_guard", "incognito_mode", "glyph_fallback", "kobo_bluetooth_fix",
+    "night_mode_reconcile",
+}
+local SAFE_OPENED = { "readerui", expect = { { "load readerui" } }, marked = {} }
+for _i, case in ipairs({
+    { name = "safe mode", steps = { { "boot", expect = { SAFE }, marked = {} }, SAFE_OPENED } },
+    { name = "safe mode, every feature on", features = true, steps = {
+        { "boot", expect = { SAFE }, marked = {} }, SAFE_OPENED,
+    } },
+    { name = "safe mode, started in a book", reader_open = true, steps = {
+        { "boot", expect = { SAFE }, marked = {} },
+    } },
+    { name = "safe mode, kobo mtk", device = { "isKobo", "isMTK" }, steps = {
+        { "boot", expect = { SAFE_KOBO_MTK }, marked = {} }, SAFE_OPENED,
+    } },
+}) do
+    case.safe_mode = true
+    CASES[#CASES + 1] = case
+end
 
 -- Each boot flag gates its own feature and no other: flag, feature id.
 local GATES = {

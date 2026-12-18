@@ -183,7 +183,7 @@ end
 
 function ZenUI:_initModules()
     local started_at = os.clock()
-    Loader.boot(manifest, self)
+    Loader.boot(manifest, self, Recovery.safe_mode)
     logger.perf("Features applied", (os.clock() - started_at) * 1000)
 end
 
@@ -201,6 +201,8 @@ function ZenUI:init()
         return
     end
     i18n.refresh()
+    -- After the inert and incompatible-plugin returns: their restarts never count as crashes.
+    if not _process_init_done then Recovery.startBoot() end
     -- Migrations already ran at module load; instances share the live config.
     self.config = ConfigManager.get() or ConfigManager.load()
     require("modules/reader/annotations/book_note").install()
@@ -545,7 +547,7 @@ function ZenUI:init()
         if shown_ver ~= false and not is_update
                 and self.config._meta.quickstart_menu_tour_pending == true then
             schedule_quickstart_menu_tour(0.8)
-        elseif shown_ver ~= false and not is_update and not _wrapped_checked then
+        elseif shown_ver ~= false and not is_update and not _wrapped_checked and not Recovery.safe_mode then
             -- Reading Wrapped checks its own _meta gate; once per process.
             require("ui/uimanager"):scheduleIn(0.5, show_wrapped)
         end
@@ -589,6 +591,7 @@ function ZenUI:init()
     end
 
     local function zen_panel_hidden()
+        if Recovery.safe_mode then return false end -- Zen Settings is the way out of safe mode
         local _cfg = _zen_plugin_ref and _zen_plugin_ref.config
         local _lc = _cfg and _cfg.lockdown
         local _ft = _cfg and _cfg.features

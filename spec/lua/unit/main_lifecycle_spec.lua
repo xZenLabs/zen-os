@@ -38,6 +38,7 @@ describe("ZenOS main lifecycle", function()
             table.insert(self.timers, { delay = delay, action = action })
         end
         function manager:nextTick(action) self:scheduleIn(0, action) end
+        function manager:tickAfterNext(action) self:scheduleIn(0, action) end
         function manager:unschedule(action)
             for i = #self.timers, 1, -1 do
                 if self.timers[i].action == action then table.remove(self.timers, i) end
@@ -231,6 +232,8 @@ describe("ZenOS main lifecycle", function()
         meta:write(("return { name = \"zenos\", version = %q }\n"):format(version))
         meta:close()
         install_fakes()
+        -- The last process got past its first frame: these starts never add up to safe mode.
+        os.remove(require("datastorage"):getSettingsDir() .. "/ZenOS/unfinished_boots")
         _G.__ZEN_UI_QUICK_SETTINGS = { syncTab = sync_controls_tab }
         if root_conflict then
             local BrandMigration = require("common/core/brand_migration")
