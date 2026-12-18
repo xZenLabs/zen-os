@@ -52,7 +52,6 @@ else
 end
 
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
-local _ = require("gettext")
 
 local ConfigManager = require("config/manager")
 local BatteryStats = require("common/device/battery_stats")
@@ -72,18 +71,9 @@ local _plugin_root = require("common/core/plugin_root")
 local Boot = require("common/core/boot")
 local zen_update_icon = Boot.install(_startup_config, _plugin_root)
 require("modules/library/home/components/registry").install()
+Boot.guardTimers()
 
 local _process_init_done = false
-
-local function refresh_home_date_dependent(plugin, force)
-    local ok_shared, SharedState = pcall(require, "common/core/shared_state")
-    local home = ok_shared and SharedState.get(plugin, "home") or nil
-    if home and type(home.refreshDateDependentActive) == "function" then
-        home.refreshDateDependentActive(force)
-    end
-end
-
-Boot.guardTimers()
 
 local ZenUI = WidgetContainer:extend{
     name = "zenos",
@@ -102,6 +92,40 @@ function ZenUI:_initModules()
     logger.perf("Features applied", (os.clock() - started_at) * 1000)
 end
 
+-- Launcher entries for sibling apps: logged, never fatal.
+local function ensure_launcher_entry(method, failed, added)
+    local ok, added_or_error = pcall(function()
+        return require("modules/interface/app_launcher/model")[method]()
+    end)
+    if not ok then
+        logger.warn(failed, added_or_error)
+    elseif added_or_error then
+        logger.info(added)
+    end
+end
+
+-- Once per process: launcher entries and the Kindle launcher script.
+local function process_upkeep(config)
+    if _plugin_root then
+        require("common/core/utils").copyDefaultCustomTabIcon(_plugin_root .. "/icons/", config and config.navbar)
+    end
+    ensure_launcher_entry("ensure_zenpm_launcher_entry", "ZenPM launcher integration failed:", "Added ZenPM to the launcher")
+    ensure_launcher_entry("ensure_zenfm_launcher_entry", "ZenFM launcher integration failed:", "Added ZenFM to the launcher")
+    require("ui/uimanager"):nextTick(function()
+        if _plugin_root and require("device"):isKindle() then
+            local ok, installed, err = pcall(function()
+                return require("common/device/kindle_launcher").install(
+                    _plugin_root, "/mnt/us/documents/ZenReader.sh")
+            end)
+            if not ok or not installed then
+                logger.warn("Kindle launcher install failed:", err or installed)
+            end
+        end
+        ensure_launcher_entry("ensure_zenpm_plugin_entries", "ZenPM plugin launcher integration failed:",
+            "Added newly installed ZenPM plugins to the launcher")
+    end)
+end
+
 function ZenUI:init()
     local brand_state = BrandMigration.checkRootConflict(_brand_startup)
     if brand_state.inert then
@@ -116,64 +140,32 @@ function ZenUI:init()
         return
     end
     i18n.refresh()
+    -- KOReader builds a ZenUI per FileManager/ReaderUI; process-wide work runs for the first.
+    local first_instance = not _process_init_done
     -- After the inert and incompatible-plugin returns: their restarts never count as crashes.
-    if not _process_init_done then Recovery.startBoot() end
+    if first_instance then Recovery.startBoot() end
     -- Migrations already ran at module load; instances share the live config.
     self.config = ConfigManager.get() or ConfigManager.load()
-    require("modules/reader/annotations/book_note").install()
+    if first_instance then
+        require("modules/reader/annotations/book_note").install()
+    end
+    -- Both retry on a later instance if they failed.
     local sync_ok, sync_err = pcall(function() require("common/reader/default_sync").install() end)
     if not sync_ok then logger.warn("Reader default sync init failed", sync_err) end
-    BatteryStats.start()
+    if first_instance then BatteryStats.start() end
     local hid_ok, hid_err = pcall(function() require("common/device/hid_keys").init() end)
     if not hid_ok then logger.warn("HID keys init failed", hid_err) end
     _G.__ZEN_UI_LIBRARY_FONT_CFG = self.config and self.config.library_font or nil
     MenuTabs.attach(self)
-    -- KOReader builds a ZenUI per FileManager/ReaderUI; launcher upkeep runs once per process.
-    local first_instance = not _process_init_done
     if first_instance then
         _process_init_done = true
         local recovered = ConfigManager.takeRecovery()
         if recovered then Recovery.configRecovered(recovered) end
-        if _plugin_root then
-            require("common/core/utils").copyDefaultCustomTabIcon(
-                _plugin_root .. "/icons/", self.config and self.config.navbar)
-        end
-        for _i, integration in ipairs({
-            { name = "ZenPM", method = "ensure_zenpm_launcher_entry" },
-            { name = "ZenFM", method = "ensure_zenfm_launcher_entry" },
-        }) do
-            local ok, added_or_error = pcall(function()
-                return require("modules/interface/app_launcher/model")[integration.method]()
-            end)
-            if not ok then
-                logger.warn(integration.name .. " launcher integration failed:", added_or_error)
-            elseif added_or_error then
-                logger.info("Added " .. integration.name .. " to the launcher")
-            end
-        end
-        require("ui/uimanager"):nextTick(function()
-            if _plugin_root and require("device"):isKindle() then
-                local ok, installed, err = pcall(function()
-                    return require("common/device/kindle_launcher").install(
-                        _plugin_root, "/mnt/us/documents/ZenReader.sh")
-                end)
-                if not ok or not installed then
-                    logger.warn("Kindle launcher install failed:", err or installed)
-                end
-            end
-            local ok, added_or_error = pcall(function()
-                return require("modules/interface/app_launcher/model").ensure_zenpm_plugin_entries()
-            end)
-            if not ok then
-                logger.warn("ZenPM plugin launcher integration failed:", added_or_error)
-            elseif added_or_error then
-                logger.info("Added newly installed ZenPM plugins to the launcher")
-            end
-        end)
+        process_upkeep(self.config)
     end
     self:onDispatcherRegisterActions()
     -- Initialize updater state; release metadata stays live-only.
-    zen_updater.init_banner()
+    if first_instance then zen_updater.init_banner() end
 
     -- Clamp persisted list items-per-page before any browser reads it,
     -- so covers stay legible regardless of where it was set (ZenOS,
@@ -215,13 +207,11 @@ function ZenUI:init()
     if first_instance then zen_updater.schedule_wakeup_check() end
 
     -- Signal that ZenOS is loaded while retaining the legacy integration event.
-    do
-        local ok_um, UIManager = pcall(require, "ui/uimanager")
-        local ok_ev, Event = pcall(require, "ui/event")
-        if ok_um and ok_ev then
-            UIManager:broadcastEvent(Event:new("ZenUIReady"))
-            UIManager:broadcastEvent(Event:new("ZenOSReady"))
-        end
+    local ok_um, UIManager = pcall(require, "ui/uimanager")
+    local ok_ev, Event = pcall(require, "ui/event")
+    if ok_um and ok_ev then
+        UIManager:broadcastEvent(Event:new("ZenUIReady"))
+        UIManager:broadcastEvent(Event:new("ZenOSReady"))
     end
 end
 
@@ -234,142 +224,25 @@ local function resume_clock_timer()
     require("common/core/clock_timer").resume()
 end
 
--- On resume: schedule a background update check (if due + Wi-Fi on).
-function ZenUI:onResume()
-    if self._zenos_brand_inert then return end
-    BatteryStats.resume()
-    zen_updater.schedule_wakeup_check()
-    local ok_incognito, Incognito = pcall(require, "modules/system/incognito_mode")
-    if ok_incognito and type(Incognito.onResume) == "function" then
-        Incognito.onResume(self)
-    end
-    local UIManager = require("ui/uimanager")
-    UIManager:unschedule(resume_clock_timer)
-    UIManager:scheduleIn(2, resume_clock_timer)
-    require("modules/interface/bluetooth/bluetooth").onResume()
-    require("common/device/hid_keys").rescanSoon()
-end
-
--- Input hotplug (uevent): open a HID remote's node and apply its button mappings.
-function ZenUI:onEvdevInputInsert(path)
-    if self._zenos_brand_inert then return end
-    require("common/device/hid_keys").onInsert(path)
-end
-
-function ZenUI:onEvdevInputRemove(path)
-    if self._zenos_brand_inert then return end
-    require("common/device/hid_keys").onRemove(path)
-end
-
-local function invalidate_annotation_quotes(plugin)
-    local ok_quotes, HomeQuotes = pcall(
-        require, "modules/library/home/quotes"
-    )
-    if ok_quotes and HomeQuotes and HomeQuotes.invalidateAnnotations then
-        -- Reader events concern the open document; FM has none, so invalidate all.
-        local document = plugin.ui and plugin.ui.document
-        HomeQuotes.invalidateAnnotations(document and document.file or nil)
-    end
-    refresh_home_date_dependent(plugin, true)
-end
-
-function ZenUI:onAnnotationsModified()
-    if self._zenos_brand_inert then return end
-    invalidate_annotation_quotes(self)
-end
-
-function ZenUI:onBookMetadataChanged()
-    if self._zenos_brand_inert then return end
-    pcall(function() require("common/books/tbr_index").invalidateStatusCache() end)
-    local home = self._zen_shared and self._zen_shared.home
-    if home and type(home.invalidateTBRCache) == "function" then
-        home.invalidateTBRCache()
-    end
-end
-
--- Custom metadata changed (KOReader's Book information, a sync plugin, or
--- ZenOS's own editor): a book source's book shows it over the source's.
-function ZenUI:onInvalidateMetadataCache(file)
-    if self._zenos_brand_inert or type(file) ~= "string" then return end
-    pcall(function() require("common/books/book_sources").customMetadataChanged(file) end)
-end
-
-function ZenUI:onCloseDocument()
-    if self._zenos_brand_inert then return end
-    invalidate_annotation_quotes(self)
-end
-
--- On suspend: cancel the pending timer so checks don't run while asleep.
--- action: "flush" writes pending library snapshots; "cancel" drops them for good.
+-- "flush" writes pending library snapshots; "cancel" drops them for good.
 local function item_table_cache_persist(action)
     local FileChooser = package.loaded["ui/widget/filechooser"]
     local fn = FileChooser and FileChooser["_zen_" .. action .. "_item_table_cache_persist"]
     if type(fn) == "function" then fn(FileChooser) end
 end
 
-function ZenUI:onSuspend()
-    if self._zenos_brand_inert then return end
-    BatteryStats.suspend()
-    zen_updater.cancel_wakeup_check()
-    item_table_cache_persist("flush")
-    local UIManager = require("ui/uimanager")
-    UIManager:unschedule(resume_clock_timer)
-    require("common/core/clock_timer").pause()
-    require("modules/interface/bluetooth/bluetooth").onSuspend()
-    require("common/device/hid_keys").stopRescan()
-    local ok_incognito, Incognito = pcall(require, "modules/system/incognito_mode")
-    if ok_incognito and type(Incognito.onSuspend) == "function" then
-        Incognito.onSuspend()
+local function invalidate_annotation_quotes(plugin)
+    local ok_quotes, HomeQuotes = pcall(require, "modules/library/home/quotes")
+    if ok_quotes and HomeQuotes and HomeQuotes.invalidateAnnotations then
+        -- Reader events concern the open document; FM has none, so invalidate all.
+        local document = plugin.ui and plugin.ui.document
+        HomeQuotes.invalidateAnnotations(document and document.file or nil)
     end
-end
-
-function ZenUI:onCharging()
-    if self._zenos_brand_inert then return end
-    BatteryStats.chargingChanged()
-end
-
-function ZenUI:onNotCharging()
-    if self._zenos_brand_inert then return end
-    BatteryStats.chargingChanged()
-end
-
--- The battery curve marks Bluetooth periods. ZenOS broadcasts
--- BluetoothStateChanged; kobo.koplugin broadcasts RefreshAdditionalContent.
-function ZenUI:onBluetoothStateChanged()
-    if self._zenos_brand_inert then return end
-    BatteryStats.bluetoothChanged()
-    -- Not every remote node comes with a hotplug event.
-    require("common/device/hid_keys").rescanSoon()
-end
-
-function ZenUI:onRefreshAdditionalContent()
-    if self._zenos_brand_inert then return end
-    BatteryStats.bluetoothChanged()
-end
-
--- ... and Wi-Fi periods
-function ZenUI:onNetworkConnected()
-    if self._zenos_brand_inert then return end
-    BatteryStats.wifiChanged()
-    -- Wi-Fi came up after a skipped check; the updater ignores repeats while one is pending.
-    zen_updater.on_network_connected()
-end
-
-function ZenUI:onNetworkDisconnecting()
-    if self._zenos_brand_inert then return end
-    require("modules/interface/bluetooth/bluetooth").onNetworkDisconnecting()
-end
-
-function ZenUI:onNetworkDisconnected()
-    if self._zenos_brand_inert then return end
-    BatteryStats.wifiChanged()
-    require("modules/interface/bluetooth/bluetooth").onNetworkDisconnected()
-end
-
--- ZenOS's non-blocking Wi-Fi reports switching on / off without a connection
-function ZenUI:onNetworkStateChanged()
-    if self._zenos_brand_inert then return end
-    BatteryStats.wifiChanged()
+    local ok_shared, SharedState = pcall(require, "common/core/shared_state")
+    local home = ok_shared and SharedState.get(plugin, "home") or nil
+    if home and type(home.refreshDateDependentActive) == "function" then
+        home.refreshDateDependentActive(true)
+    end
 end
 
 local function close_zen_standalone_views(shared)
@@ -385,17 +258,101 @@ local function close_zen_standalone_views(shared)
     end
 end
 
-function ZenUI:onCloseWidget()
-    if self._zenos_brand_inert then return end
-    BatteryStats.flush()
-    item_table_cache_persist("flush")
-    close_zen_standalone_views(self._zen_shared)
-    local cache = package.loaded["common/data/docprops_cache"]
-    if cache then cache.close() end
+-- The battery curve marks charging, Bluetooth and Wi-Fi periods. ZenOS broadcasts
+-- BluetoothStateChanged, kobo.koplugin RefreshAdditionalContent; NetworkStateChanged is
+-- ZenOS's non-blocking Wi-Fi switching on or off without a connection.
+local function charging_changed() BatteryStats.chargingChanged() end
+local function bluetooth_changed() BatteryStats.bluetoothChanged() end
+local function wifi_changed() BatteryStats.wifiChanged() end
+
+-- KOReader events. Old code can meet a new tree after an update swap: the ZenOS requires
+-- that may fail there stay in pcall (ARCHITECTURE.md, rule 7).
+local HANDLERS = {
+    -- On resume: schedule a background update check (if due + Wi-Fi on).
+    onResume = function(self)
+        BatteryStats.resume()
+        zen_updater.schedule_wakeup_check()
+        local ok_incognito, Incognito = pcall(require, "modules/system/incognito_mode")
+        if ok_incognito and type(Incognito.onResume) == "function" then
+            Incognito.onResume(self)
+        end
+        local UIManager = require("ui/uimanager")
+        UIManager:unschedule(resume_clock_timer)
+        UIManager:scheduleIn(2, resume_clock_timer)
+        require("modules/interface/bluetooth/bluetooth").onResume()
+        require("common/device/hid_keys").rescanSoon()
+    end,
+    -- On suspend: cancel the pending timer so checks don't run while asleep.
+    onSuspend = function()
+        BatteryStats.suspend()
+        zen_updater.cancel_wakeup_check()
+        item_table_cache_persist("flush")
+        require("ui/uimanager"):unschedule(resume_clock_timer)
+        require("common/core/clock_timer").pause()
+        require("modules/interface/bluetooth/bluetooth").onSuspend()
+        require("common/device/hid_keys").stopRescan()
+        local ok_incognito, Incognito = pcall(require, "modules/system/incognito_mode")
+        if ok_incognito and type(Incognito.onSuspend) == "function" then
+            Incognito.onSuspend()
+        end
+    end,
+    -- Input hotplug (uevent): open a HID remote's node and apply its button mappings.
+    onEvdevInputInsert = function(_self, path) require("common/device/hid_keys").onInsert(path) end,
+    onEvdevInputRemove = function(_self, path) require("common/device/hid_keys").onRemove(path) end,
+    onAnnotationsModified = invalidate_annotation_quotes,
+    onCloseDocument = invalidate_annotation_quotes,
+    onBookMetadataChanged = function(self)
+        pcall(function() require("common/books/tbr_index").invalidateStatusCache() end)
+        local home = self._zen_shared and self._zen_shared.home
+        if home and type(home.invalidateTBRCache) == "function" then
+            home.invalidateTBRCache()
+        end
+    end,
+    -- Custom metadata changed (KOReader's Book information, a sync plugin, or
+    -- ZenOS's own editor): a book source's book shows it over the source's.
+    onInvalidateMetadataCache = function(_self, file)
+        if type(file) ~= "string" then return end
+        pcall(function() require("common/books/book_sources").customMetadataChanged(file) end)
+    end,
+    onCharging = charging_changed,
+    onNotCharging = charging_changed,
+    onBluetoothStateChanged = function()
+        bluetooth_changed()
+        -- Not every remote node comes with a hotplug event.
+        require("common/device/hid_keys").rescanSoon()
+    end,
+    onRefreshAdditionalContent = bluetooth_changed,
+    onNetworkConnected = function()
+        wifi_changed()
+        -- Wi-Fi came up after a skipped check; the updater ignores repeats while one is pending.
+        zen_updater.on_network_connected()
+    end,
+    onNetworkDisconnecting = function()
+        require("modules/interface/bluetooth/bluetooth").onNetworkDisconnecting()
+    end,
+    onNetworkDisconnected = function()
+        wifi_changed()
+        require("modules/interface/bluetooth/bluetooth").onNetworkDisconnected()
+    end,
+    onNetworkStateChanged = wifi_changed,
+    onCloseWidget = function(self)
+        BatteryStats.flush()
+        item_table_cache_persist("flush")
+        close_zen_standalone_views(self._zen_shared)
+        local cache = package.loaded["common/data/docprops_cache"]
+        if cache then cache.close() end
+    end,
+}
+
+-- None acts while the brand check keeps this instance inert.
+for name, handler in pairs(HANDLERS) do
+    ZenUI[name] = function(self, ...)
+        if not self._zenos_brand_inert then handler(self, ...) end
+    end
 end
 
 -- KOReader PluginLoader calls this only when the user explicitly chooses
--- the "delete plugin settings" action during disable/uninstall.
+-- the "delete plugin settings" action during disable/uninstall. Runs while inert too.
 function ZenUI:deletePluginSettings()
     zen_updater.cancel_wakeup_check()
     BatteryStats.stop()
