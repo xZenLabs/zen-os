@@ -307,7 +307,7 @@ if os.getenv("ZEN_UI_SHOWCASE_TIMESTAMP") then
     -- Home warms the hidden Library's covers 0.9 s after startup, which later covers are then
     -- rescaled from: held back until the first reset, so the two cannot race.
     UIManager:nextTick(function()
-        local MemoryPolicy = require("common/memory_policy")
+        local MemoryPolicy = require("common/data/memory_policy")
         local can_prewarm = MemoryPolicy.canPrewarmGroups
         MemoryPolicy.canPrewarmGroups = function(...)
             return showcase_reset_seen == true and can_prewarm(...)
