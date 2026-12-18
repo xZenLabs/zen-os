@@ -539,5 +539,6 @@ return {
         "Fix: a damaged settings file replaying setup and overwriting the screensaver and status bar backups",
         "Fix: reading statistics not using stable pages or freezing finished books on older KOReader versions",
         "Fix: Kindle restore screen not staying up after exiting on older KOReader versions",
+        "Fix: a Reader controls heading left alone at the bottom of a page, apart from its settings",
     },
 }

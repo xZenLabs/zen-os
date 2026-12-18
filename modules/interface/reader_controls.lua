@@ -907,15 +907,17 @@ return { apply = function(plugin)
                         end }
                 end
             else widget = button(row, state.section == "profiles" and label_width + pad * 2 or w, layout, label_width) end
-            widgets[#widgets + 1] = { widget = widget, layout = layout, height = widget:getSize().h }
+            widgets[#widgets + 1] = { widget = widget, layout = layout, height = widget:getSize().h, heading = row.heading }
         end
         local divider_h = Screen:scaleBySize(1)
         local divider_padding = tm._reader_controls_embedded and Screen:scaleBySize(1.5) or 0
         local body_pages, used = { {} }, 0
-        for _i, item in ipairs(widgets) do
+        for i, item in ipairs(widgets) do
+            -- A heading starts a new page with the row it titles rather than end one alone.
+            local titled = item.heading and widgets[i + 1]
             -- Divider padding is respread below, so only the line counts toward fit.
-            if used > 0 and (settings_page and #body_pages[#body_pages] == 3
-                    or used + divider_h + item.height > budget) then
+            if used > 0 and (settings_page and #body_pages[#body_pages] >= (titled and 2 or 3)
+                    or used + divider_h + item.height + (titled and divider_h + titled.height or 0) > budget) then
                 body_pages[#body_pages + 1] = {}; used = 0
             end
             local page = body_pages[#body_pages]
