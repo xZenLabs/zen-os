@@ -3,6 +3,35 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$SCRIPT_DIR"
+
+# The only root entries that ship.
+SHIPPED_ROOTS=(_meta.lua main.lua LICENSE.md common config modules icons fonts locales images kindle-launcher)
+
+# stage_plugin <dir>: copy the shipped files into <dir>.
+stage_plugin() {
+  local root roots=()
+  for root in "${SHIPPED_ROOTS[@]}"; do roots+=(--include "/$root"); done
+  mkdir -p "$1"
+  rsync -a \
+    --include '/images/ornate-cover-frame.svg' \
+    --exclude '/images/*' \
+    --include '/kindle-launcher/ZenReader.sh' \
+    --include '/kindle-launcher/LICENSE' \
+    --exclude '/kindle-launcher/*' \
+    --include '/modules/global/kindle_restore_screen.sh' \
+    --exclude '*.sh' \
+    --include 'LICENSE.md' \
+    --include '/modules/filebrowser/metadata/LICENSES.md' \
+    --exclude '*.md' \
+    --exclude '*.zip' \
+    --exclude '*.py' \
+    --exclude '__pycache__' \
+    --exclude '.*' \
+    "${roots[@]}" \
+    --exclude '/*' \
+    "$REPO_ROOT/" "$1/"
+}
+
 CANONICAL_PLUGIN_DIR_NAME="zenos.koplugin"
 COMPAT_PLUGIN_DIR_NAME="zen_ui.koplugin"
 DEV_MODE=false
@@ -66,41 +95,9 @@ trap cleanup EXIT
 
 # Start each build from a clean output directory.
 rm -rf "$DIST_DIR"
-mkdir -p "$DIST_DIR" "$PAYLOAD_DIR"
+mkdir -p "$DIST_DIR"
 
-# Stage only distributable plugin files.
-rsync -a \
-  --exclude '.git/' \
-  --exclude '.github/' \
-  --exclude '.vscode/' \
-  --exclude 'dist/' \
-  --exclude 'spec/' \
-  --exclude 'docs/' \
-  --exclude 'icon-packs/' \
-  --include '/kindle-launcher/' \
-  --include '/kindle-launcher/ZenReader.sh' \
-  --include '/kindle-launcher/LICENSE' \
-  --exclude '.DS_Store' \
-  --exclude '.gitignore' \
-  --exclude '*.zip' \
-  --include '/modules/global/kindle_restore_screen.sh' \
-  --exclude '*.sh' \
-  --include 'LICENSE.md' \
-  --include '/modules/filebrowser/metadata/LICENSES.md' \
-  --exclude '*.md' \
-  --exclude '*_includes/' \
-  --exclude '_config.yml' \
-  --exclude '*.yml/' \
-  --include '/images/' \
-  --include '/images/ornate-cover-frame.svg' \
-  --exclude '/images/***' \
-  --exclude '.venv/' \
-  --exclude '*.py' \
-  --exclude '*.luarocks' \
-  --exclude '*.luacheckrc' \
-  --exclude '__pycache__' \
-  --exclude '.*' \
-  "$REPO_ROOT/" "$PAYLOAD_DIR/"
+stage_plugin "$PAYLOAD_DIR"
 
 create_archive() {
   local plugin_name="$1"
