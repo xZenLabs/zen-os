@@ -1,3 +1,4 @@
+local Features = require("common/core/features")
 local UIManager = require("ui/uimanager")
 local getFullRefreshMode = require("common/ui/refresh")
 local cre_inverts_colors = (require("version"):getNormalizedCurrentVersion() or 0) >= 202607000000
@@ -103,8 +104,7 @@ end
 local CSS_START = "/* zen_ui_reader_themes:start */"
 local CSS_END = "/* zen_ui_reader_themes:end */"
 local function is_enabled(plugin)
-    local features = plugin and plugin.config and plugin.config.features
-    return type(features) == "table" and features.reader_themes == true
+    return Features.enabled(plugin, "reader_themes")
 end
 
 local function is_dark_mode()

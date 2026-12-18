@@ -1,3 +1,4 @@
+local Features = require("common/core/features")
 local function apply_brightness_schedule()
     --[[
         Sets frontlight brightness by time or light/dark mode.
@@ -23,8 +24,7 @@ local function apply_brightness_schedule()
 
     local function is_enabled()
         local plugin   = zen_plugin or rawget(_G, "__ZEN_UI_PLUGIN")
-        local features = plugin and plugin.config and plugin.config.features
-        return type(features) == "table" and features.brightness_schedule == true
+        return Features.enabled(plugin, "brightness_schedule")
     end
 
     local function get_config()

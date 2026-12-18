@@ -62,6 +62,7 @@ local _startup_config = ConfigManager.load()
 local registry = require("modules/registry")
 local zen_updater   = require("modules/settings/zen_updater")
 local paths         = require("common/core/paths")
+local Features = require("common/core/features")
 local library_navigation = require("common/reader/library_navigation")
 local MarkdownText  = require("common/ui/markdown_text")
 
@@ -629,9 +630,7 @@ function ZenUI:init()
     end
 
     local function app_launcher_enabled()
-        local _cfg = _zen_plugin_ref and _zen_plugin_ref.config
-        local _ft = _cfg and _cfg.features
-        return type(_ft) == "table" and _ft.app_launcher == true
+        return Features.enabled(_zen_plugin_ref, "app_launcher")
             and not control_replaces_tab("launcher")
     end
 

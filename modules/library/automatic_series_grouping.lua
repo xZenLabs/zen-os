@@ -1,3 +1,4 @@
+local Features = require("common/core/features")
 local icons = require("common/ui/icons/inline_icon_map")
 -- Groups books in the file browser into virtual folders by metadata series name.
 local function apply_automatic_series_grouping()
@@ -52,18 +53,11 @@ local function apply_automatic_series_grouping()
     end
 
     local function is_enabled()
-        local plugin = get_plugin()
-        local features = plugin and plugin.config and plugin.config.features
-        if type(features) ~= "table" then
-            return true
-        end
-        return features.automatic_series_grouping ~= false
+        return Features.not_disabled(get_plugin(), "automatic_series_grouping")
     end
 
     local function is_hide_grouped_series_enabled()
-        local plugin = get_plugin()
-        local features = plugin and plugin.config and plugin.config.features
-        return type(features) == "table" and features.hide_grouped_series == true
+        return Features.enabled(get_plugin(), "hide_grouped_series")
     end
 
     local function can_group_items(file_chooser)

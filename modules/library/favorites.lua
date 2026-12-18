@@ -1,3 +1,4 @@
+local Features = require("common/core/features")
 local function apply_favorites()
     local FileManagerCollection = require("apps/filemanager/filemanagercollection")
     local Menu = require("ui/widget/menu")
@@ -10,8 +11,7 @@ local function apply_favorites()
     end
 
     local function is_enabled()
-        local features = zen_plugin.config and zen_plugin.config.features
-        return type(features) == "table" and features.favorites == true
+        return Features.enabled(zen_plugin, "favorites")
     end
 
     local function get_shared(key)

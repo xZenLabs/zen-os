@@ -1,3 +1,4 @@
+local Features = require("common/core/features")
 local function apply_quick_settings()
     -- Quick settings tab (Wi-Fi, action buttons, sliders) for FileManager and Reader.
     -- Optional external plugin buttons: NotionSync (CezaryPukownik/notionsync.koplugin),
@@ -61,8 +62,7 @@ local function apply_quick_settings()
     end
 
     local function is_enabled()
-        local features = zen_plugin.config and zen_plugin.config.features
-        return type(features) == "table" and features.quick_settings == true
+        return Features.enabled(zen_plugin, "quick_settings")
     end
 
     local function getQuickSettingsTabIndex(touch_menu)
@@ -1038,13 +1038,11 @@ local function apply_quick_settings()
             icon = utils.resolveIcon(_icons_dir, "quick_zen"),
             label = _("Zen"),
             active_func = function()
-                local features = zen_plugin.config and zen_plugin.config.features
-                return type(features) == "table" and features.zen_mode == true
+                return Features.enabled(zen_plugin, "zen_mode")
             end,
             -- Grayed out and inert while lockdown is active (lockdown requires zen mode).
             disabled_func = function()
-                local features = zen_plugin.config and zen_plugin.config.features
-                return type(features) == "table" and features.lockdown_mode == true
+                return Features.enabled(zen_plugin, "lockdown_mode")
             end,
             callback = function(touch_menu)
                 if zen_plugin.onToggleZenMode then
@@ -1057,8 +1055,7 @@ local function apply_quick_settings()
             icon = "quick_lockdown",
             label = _("Lockdown"),
             active_func = function()
-                local features = zen_plugin.config and zen_plugin.config.features
-                return type(features) == "table" and features.lockdown_mode == true
+                return Features.enabled(zen_plugin, "lockdown_mode")
             end,
             callback = function(touch_menu)
                 if zen_plugin.onToggleLockdownMode then
@@ -1073,8 +1070,7 @@ local function apply_quick_settings()
             icon = "quick_incognito",
             label = _("Incognito"),
             active_func = function()
-                local features = zen_plugin.config and zen_plugin.config.features
-                return type(features) == "table" and features.incognito_mode == true
+                return Features.enabled(zen_plugin, "incognito_mode")
             end,
             callback = function(touch_menu)
                 if zen_plugin.onToggleIncognitoMode then

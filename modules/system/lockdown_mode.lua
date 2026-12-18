@@ -1,3 +1,4 @@
+local Features = require("common/core/features")
 local function apply_lockdown_mode()
     -- Lockdown mode: restricts context menu, page browser, and reader hold gestures.
     -- Wraps are layered on top of margin_hold_guard (which runs in reader module,
@@ -7,8 +8,7 @@ local function apply_lockdown_mode()
     if not _plugin_ref or type(_plugin_ref.config) ~= "table" then return end
 
     local function is_lockdown()
-        local features = _plugin_ref.config.features
-        return type(features) == "table" and features.lockdown_mode == true
+        return Features.enabled(_plugin_ref, "lockdown_mode")
     end
 
     local function lockdown_cfg()

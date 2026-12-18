@@ -1,0 +1,21 @@
+-- Feature flags live in plugin.config.features. Most features are on only when their flag is
+-- true; a few (keyboard, OPDS, series grouping) are on unless it is false.
+local M = {}
+
+local function flags(plugin)
+    local features = plugin and plugin.config and plugin.config.features
+    return type(features) == "table" and features or nil
+end
+
+function M.enabled(plugin, key)
+    local features = flags(plugin)
+    return features ~= nil and features[key] == true
+end
+
+-- Also true when there are no flags at all.
+function M.not_disabled(plugin, key)
+    local features = flags(plugin)
+    return features == nil or features[key] ~= false
+end
+
+return M

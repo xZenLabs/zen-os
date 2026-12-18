@@ -1,3 +1,4 @@
+local Features = require("common/core/features")
 local Gestures = require("common/core/gestures")
 
 local function apply_top_menu_swipe_zones()
@@ -23,8 +24,7 @@ local function apply_top_menu_swipe_zones()
     end
 
     local function feature(key)
-        local features = zen_plugin and zen_plugin.config and zen_plugin.config.features
-        return type(features) == "table" and features[key] == true
+        return Features.enabled(zen_plugin, key)
     end
 
     local function default_tab(menu)

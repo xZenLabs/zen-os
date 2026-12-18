@@ -1,3 +1,4 @@
+local Features = require("common/core/features")
 local KINDLE_PROVIDER = "modules/library/integrations/kindle_library"
 
 local function apply_navbar()
@@ -59,13 +60,11 @@ local function apply_navbar()
     end
 
     local function is_navbar_enabled()
-        local features = zen_plugin.config and zen_plugin.config.features
-        return type(features) == "table" and features.navbar == true
+        return Features.enabled(zen_plugin, "navbar")
     end
 
     local function is_restore_enabled()
-        local features = zen_plugin.config and zen_plugin.config.features
-        return type(features) == "table" and features.restore_library_view == true
+        return Features.enabled(zen_plugin, "restore_library_view")
     end
 
     local function rakuyomi_return_to_chapter_list_on_exit_enabled()

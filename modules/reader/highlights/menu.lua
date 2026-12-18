@@ -2,6 +2,7 @@
 -- Replaces the default highlight popup with a clean icon row.
 -- Patches the text-selection highlight menu with icon buttons.
 
+local Features = require("common/core/features")
 local function apply()
     local ReaderHighlight = require("apps/reader/modules/readerhighlight")
     local ButtonDialog = require("ui/widget/buttondialog")
@@ -49,10 +50,7 @@ local function apply()
     end
 
     local function is_enabled()
-        local features = _plugin_ref
-            and _plugin_ref.config
-            and _plugin_ref.config.features
-        return type(features) == "table" and features.highlight_lookup == true
+        return Features.enabled(_plugin_ref, "highlight_lookup")
     end
 
     -- Selection uses default highlight color instead of gray, unless user opted out

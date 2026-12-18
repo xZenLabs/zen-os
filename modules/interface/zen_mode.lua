@@ -1,3 +1,4 @@
+local Features = require("common/core/features")
 local function apply_zen_mode()
     local FileManagerMenu = require("apps/filemanager/filemanagermenu")
 
@@ -6,8 +7,7 @@ local function apply_zen_mode()
     local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
 
     local function is_enabled()
-        local features = zen_plugin and zen_plugin.config and zen_plugin.config.features
-        return type(features) == "table" and features.zen_mode == true
+        return Features.enabled(zen_plugin, "zen_mode")
     end
 
     -- Zen mode keeps only Zen's own tabs; KOReader and plugin tabs (e.g. Ink Away) are hidden.

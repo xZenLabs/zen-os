@@ -1,3 +1,4 @@
+local Features = require("common/core/features")
 local function apply_warmth_schedule()
     --[[
         Sets screen warmth by time or light/dark mode.
@@ -24,8 +25,7 @@ local function apply_warmth_schedule()
 
     local function is_enabled()
         local plugin   = zen_plugin or rawget(_G, "__ZEN_UI_PLUGIN")
-        local features = plugin and plugin.config and plugin.config.features
-        return type(features) == "table" and features.warmth_schedule == true
+        return Features.enabled(plugin, "warmth_schedule")
     end
 
     local function get_config()

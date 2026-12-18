@@ -1,3 +1,4 @@
+local Features = require("common/core/features")
 local _ = require("gettext")
 
 local M = {}
@@ -5,9 +6,7 @@ local _plugin
 local zen_action_active
 
 local function feature_enabled(key, plugin)
-    local active_plugin = plugin or _plugin
-    local features = active_plugin and active_plugin.config and active_plugin.config.features
-    return type(features) == "table" and features[key] == true
+    return Features.enabled(plugin or _plugin, key)
 end
 
 local function save_config(plugin)
@@ -211,8 +210,7 @@ local function apply_top_status_bar(plugin, enabled)
 end
 
 local function is_top_status_bar_enabled(plugin)
-    local features = plugin and plugin.config and plugin.config.features
-    return type(features) == "table" and features.reader_top_status_bar == true
+    return Features.enabled(plugin, "reader_top_status_bar")
 end
 
 local function set_top_status_bar(plugin, enabled)

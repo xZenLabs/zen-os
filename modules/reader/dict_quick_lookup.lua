@@ -4,6 +4,7 @@
 -- (buildButtonLayout override). When "show other items" is enabled,
 -- unknown buttons are preserved as a text row.
 
+local Features = require("common/core/features")
 local function apply()
     local ReaderHighlight = require("apps/reader/modules/readerhighlight")
     local DictQuickLookup = require("ui/widget/dictquicklookup")
@@ -32,10 +33,7 @@ local function apply()
     local _plugin_ref = rawget(_G, "__ZEN_UI_PLUGIN")
 
     local function is_enabled()
-        local features = _plugin_ref
-            and _plugin_ref.config
-            and _plugin_ref.config.features
-        return type(features) == "table" and features.dict_quick_lookup == true
+        return Features.enabled(_plugin_ref, "dict_quick_lookup")
     end
 
     local function show_labels()

@@ -1,3 +1,4 @@
+local Features = require("common/core/features")
 local paths = require("common/core/paths")
 
 local M = {}
@@ -33,8 +34,7 @@ local function hideRestoredItemUnderline(plugin)
 end
 
 function M.restoreEnabled(plugin)
-    local features = plugin and plugin.config and plugin.config.features
-    return type(features) == "table" and features.restore_library_view == true
+    return Features.enabled(plugin, "restore_library_view")
 end
 
 function M.defaultTabIcon(plugin)

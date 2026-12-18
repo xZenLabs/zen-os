@@ -1,3 +1,4 @@
+local Features = require("common/core/features")
         local function apply_app_launcher(plugin_ref)
     local CenterContainer = require("ui/widget/container/centercontainer")
     local Device = require("device")
@@ -33,8 +34,7 @@
 
     local Screen = Device.screen
     local function is_tab_enabled()
-        local features = zen_plugin.config and zen_plugin.config.features
-        return type(features) == "table" and features.app_launcher == true
+        return Features.enabled(zen_plugin, "app_launcher")
             and not utils.controlReplacesMenuTab(zen_plugin.config, "launcher")
     end
 

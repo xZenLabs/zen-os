@@ -1,4 +1,5 @@
 -- Caches file-browser item tables and keeps access sorting tied to read history.
+local Features = require("common/core/features")
 local function apply_browser_item_table_cache()
     local FileChooser = require("ui/widget/filechooser")
     if FileChooser._zen_item_table_cache_patched then return end
@@ -319,13 +320,11 @@ local function apply_browser_item_table_cache()
     end
 
     local function automatic_series_enabled()
-        local features = plugin and plugin.config and plugin.config.features
-        return type(features) ~= "table" or features.automatic_series_grouping ~= false
+        return Features.not_disabled(plugin, "automatic_series_grouping")
     end
 
     local function hide_grouped_series_enabled()
-        local features = plugin and plugin.config and plugin.config.features
-        return type(features) == "table" and features.hide_grouped_series == true
+        return Features.enabled(plugin, "hide_grouped_series")
     end
 
     local function dim_finished_enabled()

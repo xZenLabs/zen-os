@@ -1,3 +1,4 @@
+local Features = require("common/core/features")
 local icons = require("common/ui/icons/inline_icon_map")
 local function apply_history()
     local FileManagerHistory = require("apps/filemanager/filemanagerhistory")
@@ -13,8 +14,7 @@ local function apply_history()
     end
 
     local function is_enabled()
-        local features = zen_plugin.config and zen_plugin.config.features
-        return type(features) == "table" and features.history == true
+        return Features.enabled(zen_plugin, "history")
     end
 
     local function get_shared(key)

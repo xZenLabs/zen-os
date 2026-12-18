@@ -1,3 +1,4 @@
+local Features = require("common/core/features")
 local function apply_reader_top_status_bar()
     --[[
         Paints a configurable three-zone header at the top of the reader screen.
@@ -53,8 +54,7 @@ local function apply_reader_top_status_bar()
 
     local function is_enabled()
         local plugin = zen_plugin or rawget(_G, "__ZEN_UI_PLUGIN")
-        local features = plugin and plugin.config and plugin.config.features
-        return type(features) == "table" and features.reader_top_status_bar == true
+        return Features.enabled(plugin, "reader_top_status_bar")
     end
 
     -- Bottom bar toggled off (tap/gesture) while it has something to show.

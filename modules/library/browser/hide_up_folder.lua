@@ -1,3 +1,4 @@
+local Features = require("common/core/features")
 local function apply_browser_hide_up_folder()
     local BD = require("ui/bidi")
     local FileChooser = require("ui/widget/filechooser")
@@ -9,8 +10,7 @@ local function apply_browser_hide_up_folder()
     end
 
     local function is_enabled()
-        local features = zen_plugin.config and zen_plugin.config.features
-        return type(features) == "table" and features.browser_hide_up_folder == true
+        return Features.enabled(zen_plugin, "browser_hide_up_folder")
     end
 
     local config_default = {

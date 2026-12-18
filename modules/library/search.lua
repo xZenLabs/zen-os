@@ -1,3 +1,4 @@
+local Features = require("common/core/features")
 local icons = require("common/ui/icons/inline_icon_map")
 local function apply_search()
     local FileManagerFileSearcher = require("apps/filemanager/filemanagerfilesearcher")
@@ -14,8 +15,7 @@ local function apply_search()
     end
 
     local function is_enabled()
-        local features = zen_plugin.config and zen_plugin.config.features
-        return type(features) == "table" and features.search == true
+        return Features.enabled(zen_plugin, "search")
     end
 
     local function is_substring_enabled()

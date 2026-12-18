@@ -1,3 +1,4 @@
+local Features = require("common/core/features")
 local logger = require("common/core/zen_logger").new("collections")
 local icons  = require("common/ui/icons/inline_icon_map")
 local submenu_arrow = icons.arrow_right
@@ -20,8 +21,7 @@ local function apply_collections()
     end
 
     local function is_enabled()
-        local features = zen_plugin.config and zen_plugin.config.features
-        return type(features) == "table" and features.collections == true
+        return Features.enabled(zen_plugin, "collections")
     end
 
     local function is_tbr_collection(item)

@@ -1,3 +1,4 @@
+local Features = require("common/core/features")
 local function apply_partial_page_repaint()
     -- On e-ink displays, navigating to a page whose item count is less than
     -- `perpage` leaves ghost images from the previous page in the now-empty
@@ -20,8 +21,7 @@ local function apply_partial_page_repaint()
     local pending = false
 
     local function is_enabled()
-        local features = zen_plugin and zen_plugin.config and zen_plugin.config.features
-        return type(features) == "table" and features.partial_page_repaint == true
+        return Features.enabled(zen_plugin, "partial_page_repaint")
     end
 
     local function schedule_repaint(self)
