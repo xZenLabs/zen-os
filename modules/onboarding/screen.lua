@@ -2,9 +2,9 @@
 -- Follows zen_toc_widget.lua conventions: InputContainer, paintTo, registerTouchZones.
 --
 -- Usage:
---   local QuickstartScreen = require("common/quickstart_screen")
+--   local QuickstartScreen = require("modules/onboarding/screen")
 --   UIManager:show(QuickstartScreen:new{
---       pages    = require("common/quickstart_pages").build_install_pages(ctx),
+--       pages    = require("modules/onboarding/pages").build_install_pages(ctx),
 --       on_close = function() ... end,
 --   })
 --
@@ -820,8 +820,8 @@ function QuickstartScreen:onClose()
     _G.__ZEN_QUICKSTART_JUST_CLOSED = true
     UIManager:scheduleIn(1.5, function() _G.__ZEN_QUICKSTART_JUST_CLOSED = nil end)
     -- Evict quickstart modules so Lua GC can free all closures and page data.
-    package.loaded["common/quickstart_screen"] = nil
-    package.loaded["common/quickstart_pages"]  = nil
+    package.loaded["modules/onboarding/screen"] = nil
+    package.loaded["modules/onboarding/pages"] = nil
     if self.on_close then
         self.on_close()
     end

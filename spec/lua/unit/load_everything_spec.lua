@@ -11,8 +11,6 @@ local NOT_OURS = {
     ["modules/ui/feed_view"] = "QuickRSS plugin module",
     ["modules/ui/article_item"] = "QuickRSS plugin module",
     ["modules/vos"] = "Visual Overhaul Suite sentinel in the incompatible-plugins list",
-    ["common/quickstart_screen"] = "stale cache eviction in quickstart_screen.lua: the module is modules/onboarding/screen",
-    ["common/quickstart_pages"] = "stale cache eviction in quickstart_screen.lua: the module is modules/onboarding/pages",
 }
 
 local function runtime_files()
