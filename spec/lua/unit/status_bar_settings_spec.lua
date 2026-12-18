@@ -116,6 +116,26 @@ describe("status bar settings", function()
         assert.is_true(page.checked_func())
     end)
 
+    it("adds a persisted hide-percentage option to the Battery submenu", function()
+        local page = require("modules/settings/sections/library_settings/status_bar_settings").build({
+            config = config,
+            save_and_apply = function(feature) saves[#saves + 1] = feature end,
+        })
+
+        local right = find_item(page.sub_item_table, "Right items")
+        local battery = find_item(right.sub_item_table, "Battery")
+        local hide_percent = find_item(battery.sub_item_table, "Hide percentage")
+
+        assert.is_function(battery.checkmark_callback)
+        assert.is_true(battery.checked_func())
+        assert.is_false(hide_percent.checked_func())
+
+        hide_percent.callback()
+        assert.is_true(config.status_bar.battery_hide_percent)
+        assert.is_true(hide_percent.checked_func())
+        assert.are.same({ "status_bar" }, saves)
+    end)
+
     it("adds a persisted hide-when-off option to the Wi-Fi submenu", function()
         local page = require("modules/settings/sections/library_settings/status_bar_settings").build({
             config = config,

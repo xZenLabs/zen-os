@@ -412,20 +412,19 @@ function M.build(ctx)
         }
     end
 
-    local function make_header_wifi_items()
+    local function make_header_toggle_items(text, setting)
         return {
             {
-                text = _("Hide when off"),
+                text = text,
                 checked_func = function()
                     return type(config.reader_top_status_bar) == "table"
-                        and config.reader_top_status_bar.wifi_hide_when_off == true
+                        and config.reader_top_status_bar[setting] == true
                 end,
                 callback = function()
                     if type(config.reader_top_status_bar) ~= "table" then
                         config.reader_top_status_bar = {}
                     end
-                    config.reader_top_status_bar.wifi_hide_when_off =
-                        config.reader_top_status_bar.wifi_hide_when_off ~= true
+                    config.reader_top_status_bar[setting] = config.reader_top_status_bar[setting] ~= true
                     save_clock()
                 end,
             },
@@ -574,7 +573,11 @@ function M.build(ctx)
             elseif key == "wifi" then
                 item.checkmark_callback = item.callback
                 item.callback = nil
-                item.sub_item_table = make_header_wifi_items()
+                item.sub_item_table = make_header_toggle_items(_("Hide when off"), "wifi_hide_when_off")
+            elseif key == "battery" then
+                item.checkmark_callback = item.callback
+                item.callback = nil
+                item.sub_item_table = make_header_toggle_items(_("Hide percentage"), "battery_hide_percent")
             elseif key == "page_progress" then
                 item.checkmark_callback = item.callback
                 item.callback = nil

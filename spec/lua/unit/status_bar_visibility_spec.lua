@@ -67,6 +67,7 @@ describe("file manager status bar visibility", function()
         }
         replace("ui/network/manager", NetworkMgr)
         replace("common/wifi_state", ZenSpec.uncachedWifiState())
+        replace("common/ui/battery_icon", { stateKey = function() return "B" end })
         replace("ui/widget/overlapgroup", {})
         replace("ui/widget/container/rightcontainer", {})
         local TextWidget = {}
@@ -891,6 +892,25 @@ describe("file manager status bar visibility", function()
         assert.is_false(pcall(status_api.createStatusRow,
             "/library/Fiction/Series", file_manager))
         assert.are.equal(1, back_buttons)
+    end)
+
+    it("shows the battery percentage unless hidden", function()
+        require("device").getPowerDevice = function()
+            return { getCapacity = function() return 73 end }
+        end
+        require("modules/filebrowser/patches/status_bar")()
+        local build_group = get_upvalue(get_upvalue(FileManager._updateStatusBar,
+            "createStatusRow"), "_buildGroup")
+        local item_fetchers = get_upvalue(build_group, "item_fetchers")
+
+        local icon, label = item_fetchers.battery()
+        assert.are.equal("B", icon)
+        assert.are.equal("73%", label)
+
+        _G.__ZEN_UI_PLUGIN.config.status_bar.battery_hide_percent = true
+        icon, label = item_fetchers.battery()
+        assert.are.equal("B", icon)
+        assert.is_nil(label)
     end)
 
     it("hides back only for a directly opened Archive root", function()

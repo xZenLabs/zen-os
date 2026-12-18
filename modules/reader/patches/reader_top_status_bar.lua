@@ -20,7 +20,7 @@ local function apply_reader_top_status_bar()
     local HorizontalGroup = require("ui/widget/horizontalgroup")
     local HorizontalSpan  = require("ui/widget/horizontalspan")
     local LineWidget    = require("ui/widget/linewidget")
-    local BD       = require("ui/bidi")
+    local BatteryIcon = require("common/ui/battery_icon")
     local Size     = require("ui/size")
     local Geom     = require("ui/geometry")
     local Device   = require("device")
@@ -204,20 +204,21 @@ local function apply_reader_top_status_bar()
         return "\xe2\x98\xbc", " " .. _("Off"), colors.frontlight
     end
 
+    -- Icon is BatteryIcon's state key; buildSlotWidgets draws the icon for battery entries.
     local function getBatteryState()
-        if not Device:hasBattery() then return nil end
-        local powerd = Device:getPowerDevice()
-        local batt_lvl = powerd:getCapacity()
-        local batt_symbol = powerd:getBatterySymbol(
-            powerd:isCharged(), powerd:isCharging(), batt_lvl)
+        local key = BatteryIcon.stateKey()
+        if not key then return nil end
+        local batt_lvl = Device:getPowerDevice():getCapacity()
         local color = batt_lvl >= 50 and colors.battery_high
             or batt_lvl >= 20 and colors.battery_mid or colors.battery_low
-        return BD.wrap(batt_symbol), batt_lvl, color
+        return key, batt_lvl, color
     end
 
     local function getBatteryItem()
         local symbol, level, color = getBatteryState()
         if not symbol then return nil end
+        local cfg = zen_plugin and zen_plugin.config and zen_plugin.config.reader_top_status_bar
+        if type(cfg) == "table" and cfg.battery_hide_percent == true then return symbol, nil, color end
         return symbol, level .. "%", color
     end
 
@@ -437,6 +438,8 @@ local function apply_reader_top_status_bar()
                     if key == "pin" then
                         entry.file, entry.text = icon, ""
                         entry.size = Screen:scaleBySize((cfg and cfg.font_size or 14) + 2)
+                    elseif key == "battery" or key == "battery_icon" then
+                        entry.battery = true
                     end
                     table.insert(texts, entry)
                 end
@@ -472,6 +475,9 @@ local function apply_reader_top_status_bar()
             local entry = texts[i]
             if entry.file then
                 widgets[#widgets + 1] = iconWidget(entry.file, entry.size, fgcolor)
+            elseif entry.battery then
+                widgets[#widgets + 1] = BatteryIcon:new{ face = face, fgcolor = fgcolor, fill_color = entry.color }
+                if entry.label then widgets[#widgets + 1] = textWidget(entry.label, face, fgcolor) end
             elseif entry.color and entry.icon ~= "" then
                 widgets[#widgets + 1] = ColorTextWidget:new{
                     text = entry.icon, face = face, bold = header_bold, fgcolor = entry.color, padding = 0,
@@ -520,8 +526,10 @@ local function apply_reader_top_status_bar()
                 end
             else
                 freeWidgets(widgets)
-                local joined = texts[1].text
-                for i = 2, #texts do joined = joined .. sep .. texts[i].text end
+                -- Battery text is its state key, so only its label joins.
+                local function plain(entry) return entry.battery and (entry.label or "") or entry.text end
+                local joined = plain(texts[1])
+                for i = 2, #texts do joined = joined .. sep .. plain(texts[i]) end
                 widgets = { textWidget(joined, face, fgcolor, max_width) }
             end
         end

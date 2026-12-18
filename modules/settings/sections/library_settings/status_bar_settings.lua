@@ -95,16 +95,22 @@ function M.build(ctx)
         return items
     end
 
-    local function make_wifi_items()
+    -- Item key -> { submenu label, boolean config key }
+    local ITEM_TOGGLES = {
+        wifi    = { _("Hide when off"), "wifi_hide_when_off" },
+        battery = { _("Hide percentage"), "battery_hide_percent" },
+    }
+
+    local function make_toggle_items(toggle_def)
+        local setting = toggle_def[2]
         return {
             {
-                text = _("Hide when off"),
+                text = toggle_def[1],
                 checked_func = function()
-                    return config.status_bar.wifi_hide_when_off == true
+                    return config.status_bar[setting] == true
                 end,
                 callback = function()
-                    config.status_bar.wifi_hide_when_off =
-                        config.status_bar.wifi_hide_when_off ~= true
+                    config.status_bar[setting] = config.status_bar[setting] ~= true
                     save_and_apply_status_bar()
                 end,
             },
@@ -212,10 +218,10 @@ function M.build(ctx)
                 item.checked_func = is_checked
                 item.checkmark_callback = toggle
                 item.sub_item_table = make_date_format_items()
-            elseif key == "wifi" then
+            elseif ITEM_TOGGLES[key] then
                 item.checked_func = is_checked
                 item.checkmark_callback = toggle
-                item.sub_item_table = make_wifi_items()
+                item.sub_item_table = make_toggle_items(ITEM_TOGGLES[key])
             else
                 item.checked_func = is_checked
                 item.callback = toggle

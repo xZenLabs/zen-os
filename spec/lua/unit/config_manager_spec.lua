@@ -119,6 +119,8 @@ describe("config manager folder-path migration", function()
         assert.is_false(config.quick_settings.tailscale_toggle_wifi)
         assert.are.equal("number", config.reader_footer.chapter_time_format)
         assert.is_false(config.reader_top_status_bar.wifi_hide_when_off)
+        assert.is_true(config.reader_top_status_bar.battery_hide_percent)
+        assert.is_false(config.status_bar.battery_hide_percent)
         assert.are.same({ "pin" }, config.reader_top_status_bar.right_order)
         assert.are.equal(18, config.page_browser.toc_font_size)
         assert.are.equal(18, config.page_browser.bookmarks_font_size)
@@ -275,6 +277,13 @@ describe("config manager folder-path migration", function()
         assert.are.same({ "time" }, config.status_bar.left_order)
         assert.are.same({}, config.status_bar.center_order)
         assert.are.same({ "wifi", "battery" }, config.status_bar.right_order)
+    end)
+
+    it("defaults existing reader top bars to an icon-only battery", function()
+        settings_file.data = {
+            reader_top_status_bar = { right_order = { "battery" } },
+        }
+        assert.is_true(Manager.load().reader_top_status_bar.battery_hide_percent)
     end)
 
     it("preserves customized status layouts when applying new defaults", function()

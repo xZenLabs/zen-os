@@ -1266,6 +1266,13 @@ describe("reader settings", function()
         assert.is_false(hide_wifi.checked_func())
         hide_wifi.callback()
         assert.is_true(config.reader_top_status_bar.wifi_hide_when_off)
+        local battery = item_labels["Battery"]
+        local hide_percent = battery.sub_item_table[1]
+        assert.is_function(battery.checkmark_callback)
+        assert.are.equal("Hide percentage", hide_percent.text)
+        assert.is_false(hide_percent.checked_func())
+        hide_percent.callback()
+        assert.is_true(config.reader_top_status_bar.battery_hide_percent)
 
         local top_items = {}
         for _i, item in ipairs(top.sub_item_table) do
@@ -1286,6 +1293,6 @@ describe("reader settings", function()
         assert.is_false(colored.checked_func())
         colored.callback()
         assert.is_true(colored.checked_func())
-        assert.are.equal(5, applies)
+        assert.are.equal(6, applies)
     end)
 end)

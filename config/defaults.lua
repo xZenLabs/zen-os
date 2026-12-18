@@ -274,6 +274,7 @@ local defaults = {
         colored = false,
         bold_text = false,
         wifi_hide_when_off = false,
+        battery_hide_percent = false,
         hide_browser_bar = true,
     },
     browser_hide_up_folder = {
@@ -392,6 +393,7 @@ local defaults = {
         show_chapter_marks = false,
         colored = false,
         wifi_hide_when_off = false,
+        battery_hide_percent = true,
         hide_in_cbz = true,
     },
     reader_themes = {

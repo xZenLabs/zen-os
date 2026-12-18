@@ -78,6 +78,7 @@ common/title_sort.lua|unit
 common/tbr_index.lua|unit
 common/ui/accent.lua|unit
 common/ui/background.lua|unit
+common/ui/battery_icon.lua|unit
 common/ui/book_progress.lua|unit
 common/ui/bottom_sheet.lua|integration
 common/ui/button_label_width.lua|unit

@@ -38,6 +38,7 @@ describe("reader top status bar refresh", function()
         "common/inline_icon_map",
         "common/ui/color_text_widget",
         "common/ui/color_icon_widget",
+        "common/ui/battery_icon",
         "common/plugin_root",
         "common/reader_status_bar",
         "common/reader_themes",
@@ -235,10 +236,17 @@ describe("reader top status bar refresh", function()
             getPowerDevice = function()
                 return {
                     getCapacity = function() return battery_capacity end,
-                    getBatterySymbol = function() return "B" end,
                     isCharged = function() return false end,
                     isCharging = function() return false end,
                 }
+            end,
+        })
+        replace("common/ui/battery_icon", {
+            stateKey = function() return "B" end,
+            new = function(_self, values)
+                values.getSize = function(self) return { w = self.hidden and 0 or 12, h = 6 } end
+                values.setMaxWidth = function(self, cap) self.hidden = cap < 12 end
+                return values
             end,
         })
         replace("document/credocument", CreDocument)
@@ -668,6 +676,17 @@ describe("reader top status bar refresh", function()
         assert.are.equal(1, margin_updates)
     end)
 
+    it("hides the combined battery percentage when configured", function()
+        local icon, suffix = item_fetchers.battery()
+        assert.are.equal("B", icon)
+        assert.are.equal("73%", suffix)
+
+        _G.__ZEN_UI_PLUGIN.config.reader_top_status_bar.battery_hide_percent = true
+        icon, suffix = item_fetchers.battery()
+        assert.are.equal("B", icon)
+        assert.is_nil(suffix)
+    end)
+
     it("exposes the granular alt-status-bar items alongside combined items", function()
         local icon, icon_suffix = item_fetchers.battery_icon()
         local percent = item_fetchers.battery_percent()
@@ -774,8 +793,7 @@ describe("reader top status bar refresh", function()
 
         local group, widgets = build_group_from_texts(texts, {}, "", 100)
         assert.are.equal(2, #group)
-        assert.is_true(widgets[1]._is_color)
-        assert.are.equal("B", widgets[1].text)
+        assert.are.equal("rgb:51:170:85", widgets[1].fill_color)
         assert.is_true(widgets[2]._is_color)
         assert.is_false(widgets[2].invert_night_mode)
         assert.are.equal("73%", widgets[2].text)

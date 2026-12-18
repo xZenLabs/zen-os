@@ -1,7 +1,7 @@
 local function apply_status_bar()
     -- Custom status bar for the KOReader File Manager title row.
 
-    local BD = require("ui/bidi")
+    local BatteryIcon = require("common/ui/battery_icon")
     local Device = require("device")
     local FileManager = require("apps/filemanager/filemanager")
     local Font = require("ui/font")
@@ -73,6 +73,7 @@ local function apply_status_bar()
         colored = false,
         bold_text = false,
         wifi_hide_when_off = false,
+        battery_hide_percent = false,
         hide_browser_bar = true,
     }
     local logger = require("common/zen_logger").new("status_bar")
@@ -359,12 +360,11 @@ local function apply_status_bar()
         end
     end
 
+    -- Icon is BatteryIcon's state key; _buildGroup draws the icon.
     local function getBatteryInfo()
-        if Device:hasBattery() then
-            local powerd = Device:getPowerDevice()
-            local batt_lvl = powerd:getCapacity()
-            local batt_symbol = powerd:getBatterySymbol(
-                powerd:isCharged(), powerd:isCharging(), batt_lvl)
+        local key = BatteryIcon.stateKey()
+        if key then
+            local batt_lvl = Device:getPowerDevice():getCapacity()
             local color
             if batt_lvl >= 50 then
                 color = colors.battery_high
@@ -373,7 +373,7 @@ local function apply_status_bar()
             else
                 color = colors.battery_low
             end
-            return BD.wrap(batt_symbol), batt_lvl .. "%", color
+            return key, not config.battery_hide_percent and batt_lvl .. "%" or nil, color
         end
         return nil
     end
@@ -458,7 +458,12 @@ local function apply_status_bar()
                     if not first and sep ~= "" then
                         append(TextWidget:new{ text = sep, face = f(), bold = bold })
                     end
-                    if not builtin and has_icon then
+                    if builtin and key == "battery" then
+                        append(BatteryIcon:new{ face = f(), fill_color = effective_color })
+                        if has_label then
+                            append(TextWidget:new{ text = label, face = f(), bold = bold })
+                        end
+                    elseif not builtin and has_icon then
                         local widget_class = effective_color and ColorTextWidget or TextWidget
                         local icon_opts = {
                             text = icon, face = iconFace(), bold = bold,
