@@ -67,6 +67,7 @@ local paths         = require("common/core/paths")
 local Features = require("common/core/features")
 local library_navigation = require("common/reader/library_navigation")
 local MarkdownText  = require("common/ui/markdown_text")
+local FirstRun = require("modules/onboarding/first_run")
 
 -- Absolute path to this plugin's root directory (shared module resolves relative paths).
 local _plugin_root = require("common/core/plugin_root")
@@ -192,79 +193,7 @@ function ZenUI:init()
     -- KOReader's coverbrowser, or a legacy save).
     pcall(function() require("common/books/cover_utils").getFilesPerPage() end)
 
-    -- First-run: backup user's original screensaver settings as a preset.
-    if not self.config._meta.screensaver_backup_created then
-        local PresetStore = require("config/preset_store")
-        local backup = {
-            name = "backup",
-            screensaver_type = G_reader_settings:readSetting("screensaver_type"),
-            screensaver_message = G_reader_settings:readSetting("screensaver_message"),
-            screensaver_show_message = G_reader_settings:isTrue("screensaver_show_message"),
-            screensaver_img_background = G_reader_settings:readSetting("screensaver_img_background"),
-            screensaver_document_cover = G_reader_settings:readSetting("screensaver_document_cover"),
-            screensaver_stretch_images = G_reader_settings:isTrue("screensaver_stretch_images"),
-            screensaver_stretch_limit_percentage = G_reader_settings:readSetting("screensaver_stretch_limit_percentage"),
-        }
-        PresetStore.save("screensaver", backup.name, backup)
-        PresetStore.saveSettings("screensaver", backup)
-        PresetStore.setActivePreset("screensaver", backup.name)
-        self.config._meta.screensaver_backup_created = true
-        self:saveConfig()
-    end
-
-    -- First-run: backup user's original footer settings as a preset.
-    if not self.config._meta.footer_backup_created then
-        local footer_settings = G_reader_settings:readSetting("footer")
-        if footer_settings then
-            local PresetStore = require("config/preset_store")
-            local util = require("util")
-            if type(self.config.reader_footer) ~= "table" then
-                self.config.reader_footer = {}
-            end
-            local backup = {
-                name = "Backup of Original",
-                builtin = true,
-                footer = util.tableDeepCopy(footer_settings),
-                reader_footer_mode = G_reader_settings:readSetting("reader_footer_mode") or 1,
-                reader_footer_custom_text = G_reader_settings:readSetting("reader_footer_custom_text") or "KOReader",
-                reader_footer_custom_text_repetitions = G_reader_settings:readSetting("reader_footer_custom_text_repetitions") or 1,
-            }
-            PresetStore.save("reader", backup.name, backup)
-            PresetStore.saveSettings("reader", backup)
-            PresetStore.setActivePreset("reader", backup.name)
-            self.config._meta.footer_backup_created = true
-            self:saveConfig()
-        end
-    end
-
-    -- First-run: default sort to recently read, mix files and folders.
-    -- Always override: KOReader ships "title" as its own default, so guarding
-    -- on readSetting() would silently skip this on a fresh install.
-    if not self.config._meta.sort_defaults_applied then
-        G_reader_settings:saveSetting("collate", "access")
-        G_reader_settings:saveSetting("collate_mixed", true)
-        self.config._meta.sort_defaults_applied = true
-        self:saveConfig()
-    end
-
-    -- First-run: default portrait list mode to 5 items per page;
-    -- fresh installs also get a 3×2 portrait mosaic.
-    if not self.config._meta.files_per_page_defaulted then
-        local ok_bim, BookInfoManager = pcall(require, "bookinfomanager")
-        if ok_bim then
-            local defaults = { files_per_page = 5 }
-            if self.config._meta.quickstart_shown_for_version == false then
-                defaults.nb_cols_portrait, defaults.nb_rows_portrait = 3, 2
-            end
-            local ok_fc, FileChooser = pcall(require, "ui/widget/filechooser")
-            for key, value in pairs(defaults) do
-                BookInfoManager:saveSetting(key, value)
-                if ok_fc then FileChooser[key] = value end
-            end
-        end
-        self.config._meta.files_per_page_defaulted = true
-        self:saveConfig()
-    end
+    FirstRun.apply(self)
 
     self:_initModules()
     -- Boot failures show with the first instance; a deferred batch with the reader it loaded for.

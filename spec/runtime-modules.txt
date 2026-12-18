@@ -245,6 +245,7 @@ modules/library/status_on_open.lua|integration
 modules/library/zen_renderer.lua|integration
 modules/library/zen_scroll_bar.lua|unit
 modules/manifest.lua|unit
+modules/onboarding/first_run.lua|unit
 modules/onboarding/pages.lua|unit
 modules/onboarding/pages/auto_font_sizes.lua|unit
 modules/onboarding/pages/book_sample.lua|unit
