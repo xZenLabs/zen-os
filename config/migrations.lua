@@ -1104,6 +1104,13 @@ local function mark_quickstart_completed(stored)
     return true
 end
 
+-- Saved by earlier versions, never read.
+local function drop_unread_keys(stored)
+    if rawget(stored, "localization") == nil then return false end
+    stored.localization = nil
+    return true
+end
+
 local function load_reader_themes(cfg, ctx)
     load_reader_theme_settings(cfg, ctx.reader())
     return false
@@ -1121,6 +1128,7 @@ local STORED = {
     { id = "rakuyomi_keys", version = 2, run = migrate_legacy_rakuyomi_keys },
     { id = "group_view_keys", version = 2, run = migrate_legacy_group_view_keys },
     { id = "owned_keys", version = 2, run = migrate_legacy_owned_keys },
+    { id = "unread_keys", version = 2, run = drop_unread_keys },
 }
 local LOADED = {
     { id = "renamed_keys", run = normalize_renamed_keys },

@@ -975,10 +975,11 @@ describe("config manager folder-path migration", function()
         end
 
         it("run once for a config stamped 1, which every older release saved", function()
-            settings_file.data = { _meta = { schema_version = 1 } }
+            settings_file.data = { _meta = { schema_version = 1 }, localization = { default_locale = "en" } }
             legacy_globals()
             local config = Manager.load()
             assert.equals("access", config.group_view.tags_global.collate)
+            assert.is_nil(config.localization)
             assert.equals("3:4", config.uniform_cover_ratio)
             assert.is_nil(G_reader_settings:readSetting("zen_tags_global_collate"))
             assert.equals(VERSION, settings_file.data._meta.schema_version)

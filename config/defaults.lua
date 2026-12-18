@@ -87,23 +87,6 @@ local defaults = {
         active_pack = "",
         invert_with_dark_mode = true,
     },
-    localization = {
-        default_locale = "en",
-        locales = {
-            "en",
-            "it",
-            "es",
-            "fr",
-            "nl",
-            "pl",
-            "pt_BR",
-            "pt_PT",
-            "ro",
-            "ru",
-            "zh_CN",
-            "zh_TW",
-        },
-    },
     gestures = {
         top_swipe_split = false,
         top_swipe_left = "quicksettings",
@@ -189,6 +172,7 @@ local defaults = {
         tab_order = {
             "books", "authors", "series", "languages", "home", "search",
         },
+        custom_tabs = {},
         show_icons = true,
         show_labels = true,
         icon_size = 34,
@@ -217,6 +201,7 @@ local defaults = {
     },
     quick_settings = {
         button_order = { "wifi", "night", "rotate", "restart", "sleep" },
+        custom_buttons = {},
         show_buttons = {
             wifi = true,
             bluetooth = false,
