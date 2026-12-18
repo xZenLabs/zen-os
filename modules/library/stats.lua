@@ -1322,7 +1322,7 @@ local function isActive(menu)
     return false
 end
 
---- Stats page with tabs (Overview, Books, Calendar); see stats_tabs/view.lua.
+--- Stats page with tabs (Overview, Books, Calendar); see stats/tabs/view.lua.
 local function createTabs(createStatusRow, repaintTitleBar, stats_settings)
     local StatsTabsView = require("modules/library/stats/tabs/view")
     local Source = require("modules/library/stats/tabs/source")

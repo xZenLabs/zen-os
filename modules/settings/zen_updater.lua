@@ -966,7 +966,7 @@ local function network_check_async(trap_widget, setup_fn, on_done, on_cancelled,
 end
 
 --- Load persisted banner state once per session; never makes network calls.
---- Called from zen_settings.lua; release metadata is intentionally live-only.
+--- Called from settings.lua; release metadata is intentionally live-only.
 function M.init_banner()
     if M._banner_loaded then return end
     M._banner_loaded = true

@@ -5,7 +5,7 @@
 -- optional action button at the bottom. Tap or swipe anywhere to dismiss.
 --
 -- Usage:
---   local ZenScreen = require("common/zen_screen")
+--   local ZenScreen = require("common/ui/zen_screen")
 --   UIManager:show(ZenScreen:new{
 --       title    = "ZenOS updated to v1.2.3",  -- nil hides the title bar
 --       button   = "Get Started",               -- nil -> default label; false -> no button

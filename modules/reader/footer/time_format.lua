@@ -14,7 +14,7 @@ local function apply_reader_footer_time_format()
     }
 
     -- Capture at apply time (while __ZEN_UI_PLUGIN is set); fall back to
-    -- re-reading the global for late callers (same pattern as reader_top_status_bar.lua).
+    -- re-reading the global for late callers (same pattern as reader/status_bar.lua).
     local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
 
     -- Book time is opt-in: stock KOReader output until a Zen format is picked.

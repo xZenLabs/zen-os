@@ -1,5 +1,5 @@
 -- ZenOS OPDS browser enhancements, applied on the first OPDSBrowser:init so the
--- large patch body (patches/opds_browser) stays off the boot path.
+-- large patch body (opds/browser) stays off the boot path.
 
 local function apply_opds()
     local ok_opds, OPDSBrowser = pcall(require, "opdsbrowser")

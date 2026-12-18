@@ -13,7 +13,7 @@ local radio_at_sleep = false -- on as the device went to sleep, where the firmwa
 local watch -- radio_after_wifi_off or radio_after_wake while one is scheduled
 local looks = 0 -- reads left for it
 
--- Power backend: bluetooth_adapters/<platform> exposes readState/setPower
+-- Power backend: adapters/<platform> exposes readState/setPower
 -- (+ optional isAvailable, conflict/resolveConflict, onSuspend: true when the radio goes off for
 -- the sleep and stays off, sleepOffDeferred: that only happens once the device really suspends,
 -- wifiOffPowersOff: switching Wi-Fi off takes the radio down with it, and radioReturnsOnWake: the

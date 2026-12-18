@@ -39,7 +39,7 @@ describe("top menu swipe zones", function()
         ZenSpec.replace("modules/interface/app_launcher/model", { ensure = function() return launcher end })
         ZenSpec.unload("common/core/gestures")
         ZenSpec.unload("modules/interface/top_menu_swipe_zones")
-        -- menu.lua exposes the plugin only while patches apply.
+        -- interface.lua exposes the plugin only while patches apply.
         _G.__ZEN_UI_PLUGIN = { config = { features = features } }
         ZenSpec.applyFeature("modules/interface/top_menu_swipe_zones")
         _G.__ZEN_UI_PLUGIN = nil

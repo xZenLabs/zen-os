@@ -1,5 +1,5 @@
 -- Full-screen onboarding / "what's new" slideshow widget.
--- Follows zen_toc_widget.lua conventions: InputContainer, paintTo, registerTouchZones.
+-- Follows reader/toc/widget.lua conventions: InputContainer, paintTo, registerTouchZones.
 --
 -- Usage:
 --   local QuickstartScreen = require("modules/onboarding/screen")
