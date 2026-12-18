@@ -1332,6 +1332,8 @@ function M.build(ctx)
                             G_reader_settings:readSetting("reader_footer_custom_text_repetitions") or 1,
                         chapter_time_format = type(config.reader_footer) == "table"
                             and config.reader_footer.chapter_time_format or "number",
+                        book_time_format = type(config.reader_footer) == "table"
+                            and config.reader_footer.book_time_format or "koreader",
                     }
                 end
 
@@ -1347,12 +1349,20 @@ function M.build(ctx)
                     if chapter_time_format == nil and verbose_chapter_time ~= nil then
                         chapter_time_format = verbose_chapter_time == true and "full" or "number"
                     end
-                    if chapter_time_format == "full" or chapter_time_format == "compact"
-                            or chapter_time_format == "number" or chapter_time_format == "koreader" then
-                        if type(config.reader_footer) ~= "table" then config.reader_footer = {} end
-                        config.reader_footer.chapter_time_format = chapter_time_format
-                        plugin:saveConfig()
+                    local valid_formats = { full = true, compact = true, number = true, koreader = true }
+                    local formats = {
+                        chapter_time_format = chapter_time_format,
+                        book_time_format = preset.book_time_format,
+                    }
+                    local changed = false
+                    for key, format in pairs(formats) do
+                        if valid_formats[format] then
+                            if type(config.reader_footer) ~= "table" then config.reader_footer = {} end
+                            config.reader_footer[key] = format
+                            changed = true
+                        end
                     end
+                    if changed then plugin:saveConfig() end
                     PresetStore.saveSettings("reader", capture_footer_state())
                     PresetStore.setActivePreset("reader", preset.name)
                 end
@@ -1521,35 +1531,42 @@ function M.build(ctx)
         },
     })
 
-    local chapter_time_formats = {
-        { value = "full", text = T(_("%1 min left in chapter"), "5") },
-        { value = "compact", text = T(_("%1 min left"), "5") },
-        { value = "number", text = T(_("%1m"), 5) },
-        { value = "koreader", text = "hh:mm" },
-    }
-    local chapter_time_format_items = {}
-    for _i, entry in ipairs(chapter_time_formats) do
-        local format = entry.value
-        chapter_time_format_items[#chapter_time_format_items + 1] = {
-            text = entry.text,
-            radio = true,
-            checked_func = function()
-                return type(config.reader_footer) == "table"
-                    and config.reader_footer.chapter_time_format == format
-            end,
-            callback = function()
-                if type(config.reader_footer) ~= "table" then
-                    config.reader_footer = {}
-                end
-                config.reader_footer.chapter_time_format = format
-                plugin:saveConfig()
-            end,
-        }
+    local function make_time_format_item(title, key, choices)
+        local format_items = {}
+        for _i, entry in ipairs(choices) do
+            local format = entry.value
+            format_items[#format_items + 1] = {
+                text = entry.text,
+                radio = true,
+                checked_func = function()
+                    return type(config.reader_footer) == "table"
+                        and config.reader_footer[key] == format
+                end,
+                callback = function()
+                    if type(config.reader_footer) ~= "table" then
+                        config.reader_footer = {}
+                    end
+                    config.reader_footer[key] = format
+                    plugin:saveConfig()
+                end,
+            }
+        end
+        return IconItem.decorate({ text = title, sub_item_table = format_items }, icons.chapter_time_format)
     end
-    local chapter_time_format_item = IconItem.decorate({
-        text = _("Time until chapter end"),
-        sub_item_table = chapter_time_format_items,
-    }, icons.chapter_time_format)
+    local time_format_items = {
+        chapter_time_to_read = make_time_format_item(_("Time until chapter end"), "chapter_time_format", {
+            { value = "full", text = T(_("%1 min left in chapter"), "5") },
+            { value = "compact", text = T(_("%1 min left"), "5") },
+            { value = "number", text = T(_("%1m"), 5) },
+            { value = "koreader", text = "hh:mm" },
+        }),
+        book_time_to_read = make_time_format_item(_("Time until book end"), "book_time_format", {
+            { value = "full", text = T(_("%1 left in book"), T(_("%1h %2m"), 4, 30)) },
+            { value = "compact", text = T(_("%1 left"), T(_("%1h %2m"), 4, 30)) },
+            { value = "number", text = T(_("%1h %2m"), 4, 30) },
+            { value = "koreader", text = "hh:mm" },
+        }),
+    }
 
     -- -------------------------------------------------------------------------
     -- Feature toggles
@@ -1902,12 +1919,17 @@ function M.build(ctx)
             if mock.status_bar and mock.status_bar.sub_item_table then
                 for _i, item in ipairs(mock.status_bar.sub_item_table) do
                     if item.text == _("Status bar items") then
+                        local format_items = {}
+                        for name, format_item in pairs(time_format_items) do
+                            format_items[footer:textOptionTitles(name)] = format_item
+                        end
                         for _j, footer_item in ipairs(item.sub_item_table or {}) do
-                            if footer_item.text_func and footer_item.text_func()
-                                    == footer:textOptionTitles("chapter_time_to_read") then
+                            local format_item = footer_item.text_func
+                                and format_items[footer_item.text_func()]
+                            if format_item then
                                 footer_item.checkmark_callback = footer_item.callback
                                 footer_item.callback = nil
-                                footer_item.sub_item_table = { chapter_time_format_item }
+                                footer_item.sub_item_table = { format_item }
                             end
                         end
                     end

@@ -878,17 +878,25 @@ describe("reader settings", function()
 
     it("offers chapter time formats as radio choices", function()
         local saved, toggled = 0, 0
+        local titles = {
+            chapter_time_to_read = "Time left to finish chapter (TC:)",
+            book_time_to_read = "Time left to finish book (TB:)",
+        }
         local chapter_item = {
-            text_func = function() return "Time left to finish chapter (TC:)" end,
+            text_func = function() return titles.chapter_time_to_read end,
             callback = function() toggled = toggled + 1 end,
+        }
+        local book_item = {
+            text_func = function() return titles.book_time_to_read end,
+            callback = function() end,
         }
         ZenSpec.replace("apps/reader/readerui", { instance = { view = { footer = {
             addToMainMenu = function(_self, menu)
                 menu.status_bar = { sub_item_table = {
-                    { text = "Status bar items", sub_item_table = { chapter_item } },
+                    { text = "Status bar items", sub_item_table = { chapter_item, book_item } },
                 } }
             end,
-            textOptionTitles = function() return "Time left to finish chapter (TC:)" end,
+            textOptionTitles = function(_self, name) return titles[name] end,
         } } } })
         local config = {
             features = {
@@ -934,6 +942,19 @@ describe("reader settings", function()
         assert.are.equal("koreader", config.reader_footer.chapter_time_format)
         assert.is_true(chapter_time.sub_item_table[4].checked_func())
         assert.are.equal(2, saved)
+
+        assert.is_nil(book_item.callback)
+        local book_time = find_item(book_item.sub_item_table, "Time until book end")
+        assert.are.same({ "4h 30m left in book", "4h 30m left", "4h 30m", "hh:mm" }, {
+            book_time.sub_item_table[1].text,
+            book_time.sub_item_table[2].text,
+            book_time.sub_item_table[3].text,
+            book_time.sub_item_table[4].text,
+        })
+        book_time.sub_item_table[1].callback()
+        assert.are.equal("full", config.reader_footer.book_time_format)
+        assert.are.equal("koreader", config.reader_footer.chapter_time_format)
+        assert.is_true(book_time.sub_item_table[1].checked_func())
     end)
 
     it("toggles expandable reader features from their parent rows", function()

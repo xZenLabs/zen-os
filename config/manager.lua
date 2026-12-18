@@ -203,11 +203,13 @@ local function normalize_renamed_keys(cfg)
             reader_footer.verbose_chapter_time = nil
             changed = true
         end
-        local format = reader_footer.chapter_time_format
-        if format ~= "full" and format ~= "compact" and format ~= "number"
-                and format ~= "koreader" then
-            reader_footer.chapter_time_format = "number"
-            changed = true
+        for key, fallback in pairs({ chapter_time_format = "number", book_time_format = "koreader" }) do
+            local format = reader_footer[key]
+            if format ~= "full" and format ~= "compact" and format ~= "number"
+                    and format ~= "koreader" then
+                reader_footer[key] = fallback
+                changed = true
+            end
         end
     end
 

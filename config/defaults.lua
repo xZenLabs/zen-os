@@ -406,6 +406,7 @@ local defaults = {
     reader_footer = {
         status_bar_enabled = true,
         chapter_time_format = "number",
+        book_time_format = "koreader",
         hide_in_cbz = true,
         tap_hide = "both",
     },

@@ -121,6 +121,49 @@ describe("reader footer patches", function()
         assert.are.equal(hair .. "1h 5m", ReaderFooter.textGeneratorMap.chapter_time_to_read(footer))
     end)
 
+    it("formats book time independently of chapter time", function()
+        local ReaderFooter = {
+            textGeneratorMap = {
+                chapter_time_to_read = function() return "stock chapter" end,
+                book_time_to_read = function() return "stock book" end,
+            },
+        }
+        ZenSpec.replace("apps/reader/modules/readerfooter", ReaderFooter)
+        _G.__ZEN_UI_PLUGIN = {
+            config = { reader_footer = { chapter_time_format = "koreader", book_time_format = "full" } },
+        }
+        apply_patch("modules/reader/patches/reader_footer_time_format")
+
+        local footer = {
+            pageno = 10,
+            ui = {
+                statistics = { settings = { is_enabled = true }, avg_time = 60 },
+                toc = { getChapterPagesLeft = function() return 4 end },
+                document = { getTotalPagesLeft = function() return 270 end },
+            },
+        }
+        local nbsp = "\u{00A0}"
+        local hair = "\u{200A}"
+        local generators = ReaderFooter.textGeneratorMap
+        assert.are.equal("stock chapter", generators.chapter_time_to_read(footer))
+        assert.are.equal(hair .. "4h" .. nbsp .. "30m" .. nbsp .. "left" .. nbsp .. "in" .. nbsp .. "book",
+            generators.book_time_to_read(footer))
+
+        local rf_config = _G.__ZEN_UI_PLUGIN.config.reader_footer
+        rf_config.book_time_format = "compact"
+        assert.are.equal(hair .. "4h" .. nbsp .. "30m" .. nbsp .. "left", generators.book_time_to_read(footer))
+        rf_config.book_time_format = "number"
+        assert.are.equal(hair .. "4h 30m", generators.book_time_to_read(footer))
+        rf_config.book_time_format = "koreader"
+        assert.are.equal("stock book", generators.book_time_to_read(footer))
+        rf_config.book_time_format = nil
+        assert.are.equal("stock book", generators.book_time_to_read(footer))
+
+        footer.ui.statistics.settings.is_enabled = false
+        rf_config.book_time_format = "full"
+        assert.are.equal("", generators.book_time_to_read(footer))
+    end)
+
     it("uses KOReader's chapter-time formatter for the default format", function()
         local original_filler = function() return "          ", false end
         local ReaderFooter = {
