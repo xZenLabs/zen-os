@@ -14,6 +14,7 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import IO
 
 from PIL import Image, ImageChops
 
@@ -236,6 +237,7 @@ def launch(
     initialize_settings: bool = True,
     capture_output: bool = False,
     plugins_disabled: tuple[str, ...] = (),
+    log: IO[str] | None = None,
 ) -> subprocess.Popen[str]:
     if socket_path.is_socket():
         socket_path.unlink()
@@ -284,6 +286,8 @@ def launch(
     if env_overrides:
         env.update(env_overrides)
     output = {"stdout": subprocess.PIPE, "stderr": subprocess.STDOUT, "bufsize": 1} if capture_output else {}
+    if log:
+        output = {"stdout": log, "stderr": subprocess.STDOUT}
     process = subprocess.Popen(
         [str(koreader_dir / "reader.lua")], cwd=koreader_dir, env=env, text=True, **output
     )
