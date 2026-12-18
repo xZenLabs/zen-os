@@ -988,7 +988,7 @@ describe("config manager folder-path migration", function()
             local recovery = Manager.takeRecovery()
             assert.is_false(recovery.restored)
             assert.equals(original, read(recovery.kept))
-            assert.matches("/config%.lua%.broken%-%d+%-%d+$", recovery.kept)
+            assert.matches("/config%.lua%.broken%-%d+%-%d+[%-%d]*$", recovery.kept)
             assert.is_nil(Manager.takeRecovery())
             -- An existing install: no setup screens, and no first-run step rewrites the user's settings.
             assert.equals("pre-quickstart", config._meta.quickstart_shown_for_version)
@@ -1070,13 +1070,22 @@ describe("config manager folder-path migration", function()
             assert_reset(Manager.load(), "return 42")
         end)
 
-        it("keeps the two newest damaged files", function()
+        it("keeps the oldest damaged file, likely the user's own, and the newest", function()
             write(path .. ".broken-20260101-000000", "oldest")
             write(path .. ".broken-20260102-000000", "older")
             write(path, "return {")
             Manager.load()
             local kept = Manager.takeRecovery().kept
-            assert.same({ "config.lua.broken-20260102-000000", kept:match("[^/]+$") }, broken_files())
+            assert.same({ "config.lua.broken-20260101-000000", kept:match("[^/]+$") }, broken_files())
+        end)
+
+        it("sees through the brand migration's parse, which took .old without a word", function()
+            write(path, "return { navbar = ")
+            write(path .. ".old", 'return { navbar = { default_tab = "books" } }')
+            assert.equals("books", require("common/core/brand_migration").readConfigData(path).navbar.default_tab)
+            assert.equals("books", Manager.load().navbar.default_tab)
+            assert.is_true(Manager.takeRecovery().restored)
+            assert.equals(1, #broken_files())
         end)
 
         it("starts on reset defaults when loading throws, keeping the file", function()
@@ -1090,6 +1099,25 @@ describe("config manager folder-path migration", function()
             assert.are_not.equal("books", config.navbar.default_tab)
             assert_reset(config, 'return { navbar = { default_tab = "books" } }')
             assert.same(config, Manager.get())
+        end)
+
+        it("keeps the user's file when every load throws, start after start", function()
+            local original = 'return { navbar = { default_tab = "books" } }'
+            write(path, original)
+            ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {
+                installed = function() error("scan broke") end,
+            })
+            finally(function() package.loaded["modules/interface/app_launcher/plugin_scan"] = nil end)
+            for _start = 1, 3 do
+                reload_manager()
+                Manager.load()
+                -- The saved reset only reached the util stub: put it on disk as a real save would.
+                write(path, written_settings:gsub("^%-%-[^\n]*\n", ""))
+            end
+            local kept = {}
+            for _i, name in ipairs(broken_files()) do kept[#kept + 1] = read(dir .. "/" .. name) end
+            assert.equals(2, #kept)
+            assert.truthy(kept[1] == original or kept[2] == original)
         end)
     end)
 end)

@@ -15,7 +15,7 @@ local PluginScan = require("modules/interface/app_launcher/plugin_scan")
 
 local LEGACY_KEY = "zen_ui_config"  -- legacy G_reader_settings key; cleanup only
 local HYPERREADABLE_LIBRARY_FONT = LibraryFontPath.BUNDLED_DEFAULT
-local KEPT_BROKEN = 2 -- damaged config.lua files kept for the user, newest first
+local KEPT_BROKEN = 2 -- damaged config.lua files kept: the oldest, most likely the user's own, and the newest
 -- One-time steps that write KOReader settings, presets or other stores the user already has.
 local FIRST_RUN_STEPS = {
     "screensaver_backup_created", "footer_backup_created", "sort_defaults_applied", "files_per_page_defaulted",
@@ -55,7 +55,12 @@ end
 
 -- Out of the way of the next save, which would otherwise rotate it over a good .old.
 local function set_aside(path)
-    local kept = path .. ".broken-" .. os.date("%Y%m%d-%H%M%S")
+    local stamp = path .. ".broken-" .. os.date("%Y%m%d-%H%M%S")
+    local kept, count = stamp, 1
+    while lfs.attributes(kept, "mode") do
+        count = count + 1
+        kept = stamp .. "-" .. count
+    end
     if not os.rename(path, kept) then return path end
     local dir, name = path:match("^(.*)/([^/]+)$")
     local prefix, broken = name .. ".broken-", {}
@@ -63,7 +68,7 @@ local function set_aside(path)
         if entry:sub(1, #prefix) == prefix then broken[#broken + 1] = entry end
     end
     table.sort(broken)
-    for index = 1, #broken - KEPT_BROKEN do os.remove(dir .. "/" .. broken[index]) end
+    for index = 2, #broken - KEPT_BROKEN + 1 do os.remove(dir .. "/" .. broken[index]) end
     return kept
 end
 
@@ -94,10 +99,10 @@ end
 local function open_zen_file()
     if not _zen_settings_file then
         local path = get_settings_path()
-        -- The brand migration's parse, when it made one; LuaSettings:open gave {} for a damaged file.
-        local parsed = BrandMigration.takeConfigSettings(path)
-        _zen_settings_file = parsed and type(parsed.data) == "table" and next(parsed.data) ~= nil and parsed
-            or open_config(path)
+        -- Not the brand migration's parse (made only with autowarmth or mid-migration): LuaSettings:open
+        -- hides a damaged file behind .old, and the next save would rotate it over that .old.
+        BrandMigration.takeConfigSettings(path)
+        _zen_settings_file = open_config(path)
     end
     return _zen_settings_file
 end
