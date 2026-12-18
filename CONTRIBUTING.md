@@ -110,10 +110,10 @@ for pinned KOReader versions and golden-image workflow.
 
 `./luacheck.sh` is the one lint command. It runs [LuaCheck](https://github.com/lunarmodules/luacheck) with the project's `.luacheckrc`, then the convention lint (`tools/lint/conventions.lua`) for the rules LuaCheck cannot express. CI runs the same script.
 
-Install LuaCheck once. The version is pinned because the convention lint is built on its parser; the lint also needs `luajit` or `lua5.1` on your `PATH`:
+Install LuaCheck once, into the project's `.luarocks` tree (ignored by git), where the lint and its spec look for it. The version is pinned because the convention lint is built on its parser; the lint also needs `luajit` or `lua5.1` on your `PATH`:
 
 ```sh
-luarocks install luacheck 1.2.0-1
+luarocks --tree=.luarocks install luacheck 1.2.0-1
 ```
 
 To run the lint automatically before every commit and push (macOS, Linux and Git for Windows), enable the repo's hooks once per clone:
