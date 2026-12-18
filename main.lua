@@ -61,6 +61,7 @@ local KindleHid = require("modules/interface/bluetooth/adapters/kindle_hid")
 local _startup_config = ConfigManager.load()
 local Loader = require("common/core/loader")
 local manifest = require("modules/manifest")
+local Recovery = require("common/core/recovery")
 local zen_updater   = require("modules/settings/zen_updater")
 local paths         = require("common/core/paths")
 local Features = require("common/core/features")
@@ -335,6 +336,9 @@ function ZenUI:init()
     end
 
     self:_initModules()
+    -- Boot failures show with the first instance; a deferred batch with the reader it loaded for.
+    local failed = Loader.takeFailures()
+    if failed then Recovery.featuresFailed(failed) end
     -- Last-file startup caches document methods before class patches load.
     if self.ui.rolling and self.document and self.document.setupCallCache then
         self.document:setupCallCache()

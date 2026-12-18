@@ -166,6 +166,53 @@ describe("feature loader", function()
         assert.matches("spec_loader/missing", warnings[3][3], 1, true)
     end)
 
+    describe("takeFailures", function()
+        local function broken(name) return feature(name, function() error(name .. " broke") end) end
+
+        it("names the rows that failed, once, and is nil when none did", function()
+            Loader.boot({
+                { id = "first", file = broken("first") },
+                { id = "fine", file = feature("fine") },
+                { id = "condition", file = feature("condition"), when = function() error("when broke") end },
+                { id = "step", run = function() error("step broke") end },
+                { id = "refused", file = feature("refused"), when = function() return false end },
+            }, plugin)
+            assert.same({ "first", "condition", "step" }, Loader.takeFailures())
+            assert.is_nil(Loader.takeFailures())
+        end)
+
+        it("is nil when every row applied", function()
+            Loader.boot({ { id = "fine", file = feature("fine") } }, plugin)
+            assert.is_nil(Loader.takeFailures())
+        end)
+
+        it("holds a deferred batch's failures until that batch runs", function()
+            Loader.boot({
+                { id = "boot_broken", file = broken("boot_broken") },
+                { id = "lazy_broken", file = broken("lazy_broken"), after_require = TRIGGER },
+                { id = "lazy_fine", file = feature("lazy_fine"), after_require = TRIGGER },
+            }, plugin)
+            assert.same({ "boot_broken" }, Loader.takeFailures())
+            require(TRIGGER)
+            assert.same({ "lazy_broken" }, Loader.takeFailures())
+        end)
+
+        it("counts deferred rows that run at boot with the boot rows", function()
+            package.loaded[TRIGGER] = {}
+            Loader.boot({
+                { id = "lazy_broken", file = broken("lazy_broken"), after_require = TRIGGER },
+                { id = "boot_broken", file = broken("boot_broken") },
+            }, plugin)
+            assert.same({ "lazy_broken", "boot_broken" }, Loader.takeFailures())
+        end)
+
+        it("leaves out a switch that fails to apply: settings ask for a restart instead", function()
+            local manifest = { { id = "broken", file = broken("broken"), toggle = true } }
+            assert.is_false(Loader.ensure(manifest, plugin, "broken"))
+            assert.is_nil(Loader.takeFailures())
+        end)
+    end)
+
     it("boots once per process", function()
         local manifest = { { id = "only", file = feature("only") } }
         Loader.boot(manifest, plugin)

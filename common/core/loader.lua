@@ -5,6 +5,7 @@ local logger = require("common/core/zen_logger").new("common/core/loader")
 
 local M = {}
 local booted = false
+local failed = {} -- ids of the rows boot could not apply, since the last takeFailures
 
 -- xpcall handler: the log then shows where a feature broke, not only what.
 local function traceback(err) return debug.traceback(tostring(err), 2) end
@@ -25,7 +26,10 @@ local function wanted(plugin, row)
     if when == "feature" then return Features.enabled(plugin, row.id) end
     if type(when) ~= "function" then return false end -- "on_demand"
     local ok, result = xpcall(when, traceback, plugin)
-    if not ok then logger.warn("Feature condition failed", row.id, result) end
+    if not ok then
+        logger.warn("Feature condition failed", row.id, result)
+        failed[#failed + 1] = row.id
+    end
     return ok and result
 end
 
@@ -53,7 +57,12 @@ end
 
 local function run(plugin, row)
     if row.track == "once" and applied()[row.id] then return end
-    if wanted(plugin, row) and apply(plugin, row) and row.track then applied()[row.id] = true end
+    if not wanted(plugin, row) then return end
+    if not apply(plugin, row) then
+        failed[#failed + 1] = row.id
+    elseif row.track then
+        applied()[row.id] = true
+    end
 end
 
 -- Once per process: KOReader builds a plugin instance per FileManager and per ReaderUI, and a
@@ -72,6 +81,14 @@ function M.boot(manifest, plugin)
         if trigger then OnRequire.whenLoaded(trigger, run_rows) else run_rows() end
         first = last + 1
     end
+end
+
+-- Ids of the rows that failed since the last call, at boot or in a deferred batch; nil when none.
+function M.takeFailures()
+    if not failed[1] then return nil end
+    local ids = failed
+    failed = {}
+    return ids
 end
 
 -- A settings switch turned `id` on. False when the feature could not be applied on the spot,
