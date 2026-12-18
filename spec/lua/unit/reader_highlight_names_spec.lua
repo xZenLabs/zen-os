@@ -103,7 +103,7 @@ describe("reader highlight names", function()
             config = { highlight_lookup = { color_names = { yellow = "Funny" } } },
         }
 
-        require("modules/reader/patches/highlight_names")()
+        ZenSpec.applyFeature("modules/reader/patches/highlight_names")
 
         assert.are.equal("Funny", ReaderHighlight.highlight_colors[1][1])
     end)
@@ -186,7 +186,7 @@ describe("reader highlight names", function()
         }
         ZenSpec.replace("apps/reader/modules/readerhighlight", ReaderHighlight)
 
-        require("modules/reader/patches/highlight_names")({
+        ZenSpec.applyFeature("modules/reader/patches/highlight_names", {
             config = { highlight_lookup = { color_codes = { red = "#ff63a8" } } },
         })
 
@@ -204,7 +204,7 @@ describe("reader highlight names", function()
         }
         ZenSpec.replace("apps/reader/modules/readerhighlight", ReaderHighlight)
 
-        require("modules/reader/patches/highlight_names")()
+        ZenSpec.applyFeature("modules/reader/patches/highlight_names")
 
         assert.are.equal(color, ReaderHighlight:getHighlightColorList()[1])
     end)

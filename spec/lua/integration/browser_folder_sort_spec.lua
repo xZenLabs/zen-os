@@ -45,7 +45,7 @@ describe("browser folder sort patch", function()
             getHomeDir = function() return "/library" end,
         })
         ZenSpec.unload("modules/filebrowser/patches/browser_folder_sort")
-        require("modules/filebrowser/patches/browser_folder_sort")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/browser_folder_sort")
     end)
 
     it("persists normalized overrides and applies reverse sorting outside home", function()
@@ -70,7 +70,7 @@ describe("browser folder sort patch", function()
         require("ffi/loadlib")
         ZenSpec.replace("ui/widget/booklist", { collates = FileChooser.collates })
         ZenSpec.unload("modules/filebrowser/patches/add_sort_title_natural")
-        require("modules/filebrowser/patches/add_sort_title_natural")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/add_sort_title_natural")
         fixture.metadata[fixture.paths.zeta].display_title = "Čapek 10"
         fixture.metadata[fixture.paths.alpha].display_title = "The Čapek 2"
         fixture.metadata[fixture.paths.middle].display_title = "Ținut"

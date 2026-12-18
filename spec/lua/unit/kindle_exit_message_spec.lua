@@ -94,7 +94,7 @@ describe("Kindle exit message", function()
     end)
 
     it("paints and completes the refresh before closing the framebuffer", function()
-        require("modules/global/patches/kindle_exit_message")()
+        ZenSpec.applyFeature("modules/global/patches/kindle_exit_message")
         local code, result = Device:exit(23)
 
         assert.are.same({ "exit", "beforePaint", "clear", "logo", "paint", "refresh", "refreshWaitForLast",
@@ -107,7 +107,7 @@ describe("Kindle exit message", function()
     end)
 
     it("also handles an implicit normal exit", function()
-        require("modules/global/patches/kindle_exit_message")()
+        ZenSpec.applyFeature("modules/global/patches/kindle_exit_message")
         UIManager._exit_code = nil
         Device:exit()
         assert.is_truthy(message)
@@ -119,7 +119,7 @@ describe("Kindle exit message", function()
             events[#events + 1] = "mode_restored"
             self.screen:close()
         end
-        require("modules/global/patches/kindle_exit_message")()
+        ZenSpec.applyFeature("modules/global/patches/kindle_exit_message")
         Device:exit()
         assert.are.same({ "close", "mode_restored", "beforePaint", "clear", "logo", "paint",
             "refresh", "refreshWaitForLast", "afterPaint", "free", "logo_free", "close" }, events)
@@ -153,7 +153,7 @@ describe("Kindle exit message", function()
                 blank:close()
                 return status
             end)
-            require("modules/global/patches/kindle_exit_message")()
+            ZenSpec.applyFeature("modules/global/patches/kindle_exit_message")
             Device:exit()
             assert.is_false(Device.screen.night_mode)
             assert.are.equal("close", events[#events])
@@ -169,7 +169,7 @@ describe("Kindle exit message", function()
     end
 
     it("skips restart, reboot, power-off, and other special exits", function()
-        require("modules/global/patches/kindle_exit_message")()
+        ZenSpec.applyFeature("modules/global/patches/kindle_exit_message")
         for _i, code in ipairs({ 85, 86, 88, 1 }) do
             UIManager._exit_code = code
             Device:exit()
@@ -182,7 +182,7 @@ describe("Kindle exit message", function()
     end)
 
     it("skips the message when the Kindle framework is still running", function()
-        require("modules/global/patches/kindle_exit_message")()
+        ZenSpec.applyFeature("modules/global/patches/kindle_exit_message")
         framework = "no"
         Device:exit()
         framework = nil
@@ -192,7 +192,7 @@ describe("Kindle exit message", function()
     end)
 
     it("continues device teardown if rendering fails", function()
-        require("modules/global/patches/kindle_exit_message")()
+        ZenSpec.applyFeature("modules/global/patches/kindle_exit_message")
         Device.screen.clear = function() error("framebuffer unavailable") end
         local code, result = Device:exit(23)
         assert.are.same({ "exit", "beforePaint", "warning", "close" }, events)

@@ -168,7 +168,7 @@ describe("global schedule resume hook", function()
         assert.are.equal(exit, device.exit)
 
         local patched_quit = ui_manager.quit
-        require("modules/global/patches/kobo_bluetooth_fix")()
+        ZenSpec.applyFeature("modules/global/patches/kobo_bluetooth_fix")
         assert.are.equal(patched_quit, ui_manager.quit)
 
         assert.are.equal(0, ui_manager:quit(0, true))

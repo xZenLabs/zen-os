@@ -118,7 +118,7 @@ describe("Unified Zen title style", function()
             end,
         })
         ZenSpec.unload("modules/global/patches/unified_title_style")
-        require("modules/global/patches/unified_title_style")()
+        ZenSpec.applyFeature("modules/global/patches/unified_title_style")
 
         local full = { width = 600 }
         assert.are.equal("initialized", TitleBar.init(full))
@@ -145,7 +145,7 @@ describe("Unified Zen title style", function()
         ZenSpec.replace("ui/widget/titlebar", TitleBar)
         ZenSpec.replace("common/ui/zen_title_style", { applyToStockTitleBar = function() end })
         ZenSpec.unload("modules/global/patches/unified_title_style")
-        require("modules/global/patches/unified_title_style")()
+        ZenSpec.applyFeature("modules/global/patches/unified_title_style")
 
         for _i, width in ipairs({ 600, 500 }) do
             local title_bar = { width = width, close_callback = function() end }

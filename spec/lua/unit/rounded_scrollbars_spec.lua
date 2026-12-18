@@ -28,7 +28,7 @@ describe("rounded KOReader scrollbars", function()
         ZenSpec.replace("ui/widget/verticalscrollbar", VerticalScrollBar)
         ZenSpec.replace("ui/widget/horizontalscrollbar", HorizontalScrollBar)
         ZenSpec.unload("modules/global/patches/rounded_scrollbars")
-        require("modules/global/patches/rounded_scrollbars")()
+        ZenSpec.applyFeature("modules/global/patches/rounded_scrollbars")
         bb = {
             paintBorder = function(_self, ...) borders[#borders + 1] = { ... } end,
             paintRoundedRect = function(_self, ...) fills[#fills + 1] = { ... } end,

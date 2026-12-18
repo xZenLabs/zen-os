@@ -72,7 +72,7 @@ describe("Rakuyomi reader return", function()
             end,
         })
         ZenSpec.unload("modules/filebrowser/patches/rakuyomi")
-        require("modules/filebrowser/patches/rakuyomi").apply()
+        ZenSpec.applyFeature("modules/filebrowser/patches/rakuyomi")
         local Rakuyomi = _G.__ZEN_UI_RAKUYOMI
         Rakuyomi.isChapterFile = function() return true end
         Rakuyomi.openChapterListingFromFile = function(path, hide_top_close)

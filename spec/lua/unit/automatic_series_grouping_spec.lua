@@ -156,7 +156,7 @@ describe("automatic series grouping patch", function()
         })
 
         ZenSpec.unload("modules/filebrowser/patches/automatic_series_grouping")
-        require("modules/filebrowser/patches/automatic_series_grouping")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/automatic_series_grouping")
     end)
 
     after_each(function()

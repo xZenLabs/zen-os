@@ -47,7 +47,7 @@ describe("reader bar refresh", function()
             getHeight = function() return H end,
         } })
         ZenSpec.unload("modules/reader/patches/reader_bar_refresh")
-        require("modules/reader/patches/reader_bar_refresh")()
+        ZenSpec.applyFeature("modules/reader/patches/reader_bar_refresh")
         view = setmetatable({
             top_bar = true,
             footer_visible = true,

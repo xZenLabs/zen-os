@@ -72,7 +72,7 @@ describe("empty library shortcut", function()
         })
         opened = nil
         ZenSpec.unload("modules/filebrowser/patches/empty_library")
-        require("modules/filebrowser/patches/empty_library")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/empty_library")
     end)
 
     after_each(function()

@@ -67,7 +67,7 @@ describe("book info document property cache", function()
         ZenSpec.replace("document/document", {})
 
         ZenSpec.unload("modules/filebrowser/patches/cache_bookinfo_get_doc_props")
-        require("modules/filebrowser/patches/cache_bookinfo_get_doc_props")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/cache_bookinfo_get_doc_props")
     end)
 
     after_each(function()

@@ -207,7 +207,7 @@ describe("incompatible plugin and patch check", function()
             },
         })
 
-        assert.is_true(require("modules/filebrowser/patches/incompatible_plugins_check")())
+        assert.is_true(ZenSpec.applyFeature("modules/filebrowser/patches/incompatible_plugins_check"))
         for _i, filename in ipairs(patch_files) do
             assert.is_nil(lfs.attributes(patch_dir .. "/" .. filename, "mode"))
             assert.are.equal("file", lfs.attributes(patch_dir .. "/" .. filename .. ".disabled", "mode"))
@@ -230,7 +230,7 @@ describe("incompatible plugin and patch check", function()
         package.loaded["ptutil"] = { loaded = true }
         ZenSpec.replace("userpatch", { execution_status = {} })
 
-        assert.is_true(require("modules/filebrowser/patches/incompatible_plugins_check")())
+        assert.is_true(ZenSpec.applyFeature("modules/filebrowser/patches/incompatible_plugins_check"))
         assert.are.equal(0, settings.flushes)
         assert.are.equal(1, #UIManager.scheduled)
         assert.are.equal("Incompatible plugins or patches detected", logs.warn[1][1])
@@ -250,7 +250,7 @@ describe("incompatible plugin and patch check", function()
             arePatchesDisabled = function() return false end,
         })
 
-        assert.is_true(require("modules/filebrowser/patches/incompatible_plugins_check")())
+        assert.is_true(ZenSpec.applyFeature("modules/filebrowser/patches/incompatible_plugins_check"))
         assert.is_nil(lfs.attributes(patch_dir .. "/2-quick-settings.lua", "mode"))
         assert.are.equal("file",
             lfs.attributes(patch_dir .. "/2-quick-settings.lua.disabled", "mode"))
@@ -266,7 +266,7 @@ describe("incompatible plugin and patch check", function()
             arePatchesDisabled = function() return true end,
         })
 
-        assert.is_false(require("modules/filebrowser/patches/incompatible_plugins_check")())
+        assert.is_false(ZenSpec.applyFeature("modules/filebrowser/patches/incompatible_plugins_check"))
         assert.are.equal("file", lfs.attributes(patch_dir .. "/2-quick-settings.lua", "mode"))
         assert.are.equal(0, settings.flushes)
         assert.are.same({}, UIManager.scheduled)
@@ -281,7 +281,7 @@ describe("incompatible plugin and patch check", function()
             root .. "/spec/lua/fixtures/appearance.koplugin/lib/setting.lua"))()
         ZenSpec.replace("userpatch", { execution_status = {} })
 
-        assert.is_true(require("modules/filebrowser/patches/incompatible_plugins_check")())
+        assert.is_true(ZenSpec.applyFeature("modules/filebrowser/patches/incompatible_plugins_check"))
         assert.is_true(settings.disabled.appearance)
         assert.are.equal(1, settings.flushes)
 
@@ -317,7 +317,7 @@ describe("incompatible plugin and patch check", function()
         settings.extra_plugin_paths = { plugins_dir }
         ZenSpec.replace("userpatch", { execution_status = {} })
 
-        assert.is_true(require("modules/filebrowser/patches/incompatible_plugins_check")())
+        assert.is_true(ZenSpec.applyFeature("modules/filebrowser/patches/incompatible_plugins_check"))
         assert.is_true(settings.disabled.simpleui)
         assert.is_true(settings.disabled.vos)
         assert.is_true(settings.disabled.quickmenu)
@@ -363,7 +363,7 @@ describe("incompatible plugin and patch check", function()
         settings.disabled.modern_menu = true
         ZenSpec.replace("userpatch", { execution_status = {} })
 
-        assert.is_false(require("modules/filebrowser/patches/incompatible_plugins_check")())
+        assert.is_false(ZenSpec.applyFeature("modules/filebrowser/patches/incompatible_plugins_check"))
         assert.are.equal(0, settings.flushes)
         assert.are.same({}, UIManager.scheduled)
 
@@ -376,7 +376,7 @@ describe("incompatible plugin and patch check", function()
         package.loaded["lib/setting"] = { get = function() end }
         ZenSpec.replace("userpatch", { execution_status = {} })
 
-        assert.is_false(require("modules/filebrowser/patches/incompatible_plugins_check")())
+        assert.is_false(ZenSpec.applyFeature("modules/filebrowser/patches/incompatible_plugins_check"))
         assert.is_nil(settings.disabled.appearance)
         assert.are.equal(0, settings.flushes)
     end)
@@ -391,7 +391,7 @@ describe("incompatible plugin and patch check", function()
         }
         ZenSpec.replace("userpatch", { execution_status = {} })
 
-        assert.is_true(require("modules/filebrowser/patches/incompatible_plugins_check")())
+        assert.is_true(ZenSpec.applyFeature("modules/filebrowser/patches/incompatible_plugins_check"))
         assert.is_true(settings.disabled.autowarmth)
         assert.are.equal(1, settings.flushes)
     end)
@@ -411,7 +411,7 @@ describe("incompatible plugin and patch check", function()
         ZenSpec.replace("userpatch", { execution_status = {} })
 
         local ok, err = pcall(function()
-            assert.is_true(require("modules/filebrowser/patches/incompatible_plugins_check")())
+            assert.is_true(ZenSpec.applyFeature("modules/filebrowser/patches/incompatible_plugins_check"))
             assert.is_true(settings.disabled.autowarmth)
         end)
         os.remove(config_path)
@@ -422,7 +422,7 @@ describe("incompatible plugin and patch check", function()
     describe("Kindle HID Passthrough", function()
         local function check()
             ZenSpec.unload("modules/filebrowser/patches/incompatible_plugins_check")
-            return require("modules/filebrowser/patches/incompatible_plugins_check")()
+            return ZenSpec.applyFeature("modules/filebrowser/patches/incompatible_plugins_check")
         end
 
         before_each(function()

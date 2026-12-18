@@ -12,7 +12,7 @@ describe("opening banner", function()
 
     local function apply_patch()
         ZenSpec.unload("modules/reader/patches/opening_banner")
-        require("modules/reader/patches/opening_banner")()
+        ZenSpec.applyFeature("modules/reader/patches/opening_banner")
     end
 
     local function install_stubs(is_color)

@@ -41,7 +41,7 @@ describe("top menu swipe zones", function()
         ZenSpec.unload("modules/menu/patches/top_menu_swipe_zones")
         -- menu.lua exposes the plugin only while patches apply.
         _G.__ZEN_UI_PLUGIN = { config = { features = features } }
-        require("modules/menu/patches/top_menu_swipe_zones")()
+        ZenSpec.applyFeature("modules/menu/patches/top_menu_swipe_zones")
         _G.__ZEN_UI_PLUGIN = nil
     end)
 

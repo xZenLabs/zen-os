@@ -134,7 +134,7 @@ describe("ZenOS collection actions", function()
 
         _G.__ZEN_UI_PLUGIN = { config = { features = { collections = true } } }
         ZenSpec.unload("modules/filebrowser/patches/collections")
-        require("modules/filebrowser/patches/collections")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/collections")
         collection_manager:onShowCollList()
     end
 

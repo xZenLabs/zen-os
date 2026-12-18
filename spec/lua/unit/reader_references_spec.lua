@@ -708,7 +708,7 @@ describe("native footnote adapter", function()
             setDirty = function() end,
         })
         ZenSpec.unload("modules/reader/patches/reader_references")
-        require("modules/reader/patches/reader_references")()
+        ZenSpec.applyFeature("modules/reader/patches/reader_references")
     end)
 
     after_each(function()

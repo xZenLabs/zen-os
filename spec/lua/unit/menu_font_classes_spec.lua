@@ -45,7 +45,7 @@ describe("menu font item classes", function()
         ZenSpec.replace("ui/widget/touchmenu", { updateItems = touch_update })
         ZenSpec.replace("ui/widget/menu", { updateItems = menu_update })
 
-        require("modules/global/patches/menu_font")()
+        ZenSpec.applyFeature("modules/global/patches/menu_font")
 
         assert.are.equal(touch_update, package.loaded["ui/widget/touchmenu"].updateItems)
         assert.are.equal(menu_update, package.loaded["ui/widget/menu"].updateItems)
@@ -58,7 +58,7 @@ describe("menu font item classes", function()
         ZenSpec.replace("libs/libkoreader-lfs", {
             attributes = function(path) return path == "Custom-Bold.ttf" and "file" or nil end,
         })
-        require("modules/global/patches/menu_font")()
+        ZenSpec.applyFeature("modules/global/patches/menu_font")
         local Font = package.loaded["ui/font"]
         assert.are.same({
             cfont = "Custom-Regular.ttf", ffont = "Custom-Regular.ttf",
@@ -68,7 +68,7 @@ describe("menu font item classes", function()
     end)
 
     it("keeps the stock bold faces when the font has no bold file", function()
-        require("modules/global/patches/menu_font")()
+        ZenSpec.applyFeature("modules/global/patches/menu_font")
         local Font = package.loaded["ui/font"]
         assert.are.equal("Custom-Regular.ttf", Font.fontmap.cfont)
         assert.are.equal("NotoSans-Bold.ttf", Font.fontmap.smallinfofontbold)
@@ -88,7 +88,7 @@ describe("menu font item classes", function()
         ZenSpec.replace("ui/widget/touchmenu", { updateItems = function() end })
         ZenSpec.replace("ui/widget/menu", Menu)
 
-        require("modules/global/patches/menu_font")()
+        ZenSpec.applyFeature("modules/global/patches/menu_font")
         Menu.updateItems({})
         assert.are.equal(2, builds)
         assert.are.equal("Custom-Regular.ttf", ItemClass.font)

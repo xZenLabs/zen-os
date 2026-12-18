@@ -75,7 +75,7 @@ describe("Zen mode menu patch", function()
         })
         _G.__ZEN_UI_PLUGIN = plugin
         ZenSpec.unload("modules/menu/patches/zen_mode")
-        require("modules/menu/patches/zen_mode")()
+        ZenSpec.applyFeature("modules/menu/patches/zen_mode")
     end)
 
     after_each(function()

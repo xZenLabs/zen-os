@@ -221,7 +221,7 @@ describe("quick settings Wi-Fi", function()
             },
         }
         ZenSpec.unload("modules/menu/patches/quick_settings")
-        require("modules/menu/patches/quick_settings")()
+        ZenSpec.applyFeature("modules/menu/patches/quick_settings")
     end)
 
     after_each(function()

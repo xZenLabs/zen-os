@@ -114,7 +114,7 @@ describe("TouchMenu footer", function()
         ZenSpec.unload("common/reader_themes")
         ZenSpec.unload("modules/menu/patches/touch_menu_footer")
 
-        require("modules/menu/patches/touch_menu_footer")()
+        ZenSpec.applyFeature("modules/menu/patches/touch_menu_footer")
         local menu = setmetatable({}, { __index = TouchMenu })
         menu:init()
 

@@ -272,7 +272,7 @@ describe("file browser group views", function()
         _G.__ZEN_UI_PLUGIN = plugin
         _G.__ZEN_UI_LIBRARY_STATE = nil
         ZenSpec.unload("modules/filebrowser/patches/group_view")
-        require("modules/filebrowser/patches/group_view")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/group_view")
         _G.__ZEN_UI_PLUGIN = nil
     end
 

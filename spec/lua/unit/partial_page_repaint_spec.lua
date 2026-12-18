@@ -43,7 +43,7 @@ describe("partial page repaint", function()
         })
         plugin.config.features.partial_page_repaint = false
         ZenSpec.unload("modules/filebrowser/patches/partial_page_repaint")
-        require("modules/filebrowser/patches/partial_page_repaint")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/partial_page_repaint")
         local chooser = { item_table = { 1, 2, 3 }, page = 2, perpage = 2 }
         -- Turning from the full first page onto the one-item last page.
         local function turn(menu)
@@ -89,7 +89,7 @@ describe("partial page repaint", function()
             forceRePaint = function() error("superseded page repainted") end,
         })
         ZenSpec.unload("modules/filebrowser/patches/partial_page_repaint")
-        require("modules/filebrowser/patches/partial_page_repaint")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/partial_page_repaint")
         local chooser = {
             item_table = { 1, 2, 3 }, page = 1, perpage = 2,
             _zen_cover_hydration_generation = 1,
@@ -131,7 +131,7 @@ describe("partial page repaint", function()
             forceRePaint = function() repaint_calls = repaint_calls + 1 end,
         })
         ZenSpec.unload("modules/filebrowser/patches/partial_page_repaint")
-        require("modules/filebrowser/patches/partial_page_repaint")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/partial_page_repaint")
 
         local chooser = {
             item_table = { 1, 2, 3, 4 },
@@ -172,7 +172,7 @@ describe("partial page repaint", function()
             nextTick = function(_self, callback) scheduled[#scheduled + 1] = callback end,
         })
         ZenSpec.unload("modules/filebrowser/patches/partial_page_repaint")
-        require("modules/filebrowser/patches/partial_page_repaint")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/partial_page_repaint")
         local chooser = { item_table = { 1, 2, 3 }, page = 1, perpage = 9 }
 
         FileChooser.updateItems(chooser)

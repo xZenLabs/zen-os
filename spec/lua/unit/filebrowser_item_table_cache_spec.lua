@@ -91,7 +91,7 @@ describe("file browser item-table cache", function()
         FileChooser = new_filechooser_class()
         ZenSpec.replace("ui/widget/filechooser", FileChooser)
         ZenSpec.unload("modules/filebrowser/patches/browser_item_table_cache")
-        require("modules/filebrowser/patches/browser_item_table_cache")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/browser_item_table_cache")
         return setmetatable({ name = "filemanager" }, { __index = FileChooser })
     end
 
@@ -259,7 +259,7 @@ describe("file browser item-table cache", function()
             },
         }
         ZenSpec.unload("modules/filebrowser/patches/browser_item_table_cache")
-        require("modules/filebrowser/patches/browser_item_table_cache")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/browser_item_table_cache")
     end)
 
     after_each(function()

@@ -77,7 +77,7 @@ describe("Kobo background Wi-Fi restore", function()
     end
 
     it("uses the normal saved-network connection in a subprocess", function()
-        require("modules/global/patches/nonblocking_wifi")()
+        ZenSpec.applyFeature("modules/global/patches/nonblocking_wifi")
         local turn_on = NetworkMgr.turnOnWifi
 
         NetworkMgr:restoreWifiAsync()
@@ -94,7 +94,7 @@ describe("Kobo background Wi-Fi restore", function()
 
     it("tears down a failed restore", function()
         NetworkMgr.turnOnWifi = function() return false end
-        require("modules/global/patches/nonblocking_wifi")()
+        ZenSpec.applyFeature("modules/global/patches/nonblocking_wifi")
 
         NetworkMgr:restoreWifiAsync()
         finish_worker()
@@ -104,7 +104,7 @@ describe("Kobo background Wi-Fi restore", function()
     end)
 
     it("cancels restoration when suspending again", function()
-        require("modules/global/patches/nonblocking_wifi")()
+        ZenSpec.applyFeature("modules/global/patches/nonblocking_wifi")
         NetworkMgr:restoreWifiAsync()
 
         assert.are.equal("onSuspend", UIManager:broadcastEvent({ handler = "onSuspend" }))
@@ -120,7 +120,7 @@ describe("Kobo background Wi-Fi restore", function()
         Device.isKindle = function() return true end
         local restore = NetworkMgr.restoreWifiAsync
 
-        require("modules/global/patches/nonblocking_wifi")()
+        ZenSpec.applyFeature("modules/global/patches/nonblocking_wifi")
 
         assert.are.equal(restore, NetworkMgr.restoreWifiAsync)
     end)

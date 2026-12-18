@@ -37,7 +37,7 @@ describe("filebrowser CoverBrowser availability check", function()
 
     it("defers the check and stays silent when CoverBrowser is loaded", function()
         package.loaded.covermenu = {}
-        require("modules/filebrowser/patches/coverbrowser_check")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/coverbrowser_check")
 
         assert.are.equal(1, scheduled.delay)
         scheduled.callback()
@@ -47,7 +47,7 @@ describe("filebrowser CoverBrowser availability check", function()
     it("shows a dismissible warning when CoverBrowser is unavailable", function()
         package.preload.covermenu = function() error("disabled") end
         _G.G_reader_settings = ZenSpec.memorySettings()
-        require("modules/filebrowser/patches/coverbrowser_check")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/coverbrowser_check")
         scheduled.callback()
 
         assert.is_truthy(shown.title:find("not enabled", 1, true))
@@ -62,7 +62,7 @@ describe("filebrowser CoverBrowser availability check", function()
         local flushed = 0
         _G.G_reader_settings = ZenSpec.memorySettings({ plugins_disabled = disabled })
         _G.G_reader_settings.flush = function() flushed = flushed + 1 end
-        require("modules/filebrowser/patches/coverbrowser_check")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/coverbrowser_check")
         scheduled.callback()
 
         assert.are.equal("Enable", shown.buttons[1][1].text)

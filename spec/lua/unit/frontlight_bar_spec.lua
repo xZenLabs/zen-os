@@ -121,7 +121,7 @@ describe("frontlight bar", function()
             withoutFrontlightBroadcast = real_utils.withoutFrontlightBroadcast,
         })
         DeviceListener = require("device/devicelistener")
-        require("modules/global/patches/frontlight_bar").apply()
+        ZenSpec.applyFeature("modules/global/patches/frontlight_bar")
     end)
 
     after_each(function()

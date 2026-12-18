@@ -126,7 +126,7 @@ describe("Zen scroll bar", function()
             return options
         end)
         ZenSpec.unload("common/ui/zen_scroll_bar")
-        require("common/ui/zen_scroll_bar")()
+        ZenSpec.applyFeature("common/ui/zen_scroll_bar")
     end)
 
     after_each(function()

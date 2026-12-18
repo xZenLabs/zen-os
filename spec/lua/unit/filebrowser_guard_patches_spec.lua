@@ -93,7 +93,7 @@ describe("file browser guard patches", function()
         local plugin = { config = { kindle = { hide_library_folder = true } } }
 
         ZenSpec.unload("modules/filebrowser/patches/kindle_virtual_library")
-        require("modules/filebrowser/patches/kindle_virtual_library").apply(plugin)
+        ZenSpec.applyFeature("modules/filebrowser/patches/kindle_virtual_library", plugin)
         local chooser = { name = "filemanager" }
         setmetatable(chooser, { __index = FileChooser })
 
@@ -166,7 +166,7 @@ describe("file browser guard patches", function()
         })
         ZenSpec.replace("modules/menu/app_launcher/plugin_scan", {})
         ZenSpec.unload("modules/filebrowser/patches/kindle_virtual_library")
-        require("modules/filebrowser/patches/kindle_virtual_library").apply({
+        ZenSpec.applyFeature("modules/filebrowser/patches/kindle_virtual_library", {
             config = {},
             ui = {
                 document = {},
@@ -190,7 +190,7 @@ describe("file browser guard patches", function()
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.replace("ui/uimanager", { nextTick = function() end })
         ZenSpec.unload("modules/filebrowser/patches/kindle_virtual_library")
-        require("modules/filebrowser/patches/kindle_virtual_library").apply({ config = {} })
+        ZenSpec.applyFeature("modules/filebrowser/patches/kindle_virtual_library", { config = {} })
 
         Menu.init({ name = "kindle_library", title = "Folder" })
 

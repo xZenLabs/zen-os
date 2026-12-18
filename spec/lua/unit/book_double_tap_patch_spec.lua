@@ -67,7 +67,7 @@ describe("Double-tap book item patch", function()
         })
         ZenSpec.replace("apps/filemanager/filemanager", { instance = nil })
         ZenSpec.unload("modules/filebrowser/patches/book_double_tap")
-        require("modules/filebrowser/patches/book_double_tap")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/book_double_tap")
     end)
 
     after_each(function()

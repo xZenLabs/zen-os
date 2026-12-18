@@ -40,7 +40,7 @@ describe("stable page statistics", function()
             settings.freeze_finished_books = false
             Statistics._zen_stable_page_stats = nil -- Simulate the next KOReader session.
             ZenSpec.unload("modules/reader/patches/stable_page_statistics")
-            require("modules/reader/patches/stable_page_statistics")()
+            ZenSpec.applyFeature("modules/reader/patches/stable_page_statistics")
             assert.is_false(settings.freeze_finished_books)
             assert.equals(1, saves)
         end
@@ -57,7 +57,7 @@ describe("stable page statistics", function()
         ZenSpec.replace("pluginloader", {
             loadPlugins = function() return { Statistics } end,
         })
-        require("modules/reader/patches/stable_page_statistics")()
+        ZenSpec.applyFeature("modules/reader/patches/stable_page_statistics")
 
         local use_labels = true
         local stats = setmetatable({
@@ -94,7 +94,7 @@ describe("stable page statistics", function()
         ZenSpec.replace("pluginloader", {
             loadPlugins = function() return { Statistics } end,
         })
-        require("modules/reader/patches/stable_page_statistics")()
+        ZenSpec.applyFeature("modules/reader/patches/stable_page_statistics")
 
         local document = {
             getPageMapCurrentPageLabel = function() return "12", 12, 321 end,
@@ -138,7 +138,7 @@ describe("stable page statistics", function()
         ZenSpec.replace("pluginloader", {
             loadPlugins = function() return { Statistics } end,
         })
-        require("modules/reader/patches/stable_page_statistics")()
+        ZenSpec.applyFeature("modules/reader/patches/stable_page_statistics")
 
         local stats = setmetatable({
             id_curr_book = 1,
@@ -175,7 +175,7 @@ describe("stable page statistics", function()
         ZenSpec.replace("pluginloader", {
             loadPlugins = function() return { Statistics } end,
         })
-        require("modules/reader/patches/stable_page_statistics")()
+        ZenSpec.applyFeature("modules/reader/patches/stable_page_statistics")
 
         local document = { getPageCount = function() return 1000 end }
         local ui = {

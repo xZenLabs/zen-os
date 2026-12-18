@@ -49,7 +49,7 @@ describe("night mode highlights", function()
             end,
             getButtonById = function(self, id) return self.by_id[id] end,
         })
-        require("modules/reader/patches/night_highlights")()
+        ZenSpec.applyFeature("modules/reader/patches/night_highlights")
         local hl = setmetatable({ ui = {}, document = { _document = {
             setStringProperty = function(_self, key, value) props[key] = value end,
         } } }, { __index = ReaderHighlight })

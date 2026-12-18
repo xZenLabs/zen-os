@@ -79,7 +79,7 @@ describe("file browser search", function()
         ZenSpec.replace("document/documentregistry", { hasProvider = function() return false end })
 
         ZenSpec.unload("modules/filebrowser/patches/search")
-        require("modules/filebrowser/patches/search")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/search")
     end)
 
     after_each(function()
@@ -214,7 +214,7 @@ describe("file browser search", function()
                 }
             end
             ZenSpec.unload("modules/filebrowser/patches/search")
-            require("modules/filebrowser/patches/search")()
+            ZenSpec.applyFeature("modules/filebrowser/patches/search")
             FileManagerFileSearcher.search_results = {
                 { is_file = true, path = "/library/cloud.epub" },
                 { is_file = true, path = "/library/book.epub" },

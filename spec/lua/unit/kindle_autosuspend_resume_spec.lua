@@ -70,7 +70,7 @@ describe("Kindle AutoSuspend resume", function()
         assert.are.equal(1, suspends)
         suspends = 0
 
-        require("modules/global/patches/kindle_autosuspend_resume")()
+        ZenSpec.applyFeature("modules/global/patches/kindle_autosuspend_resume")
         autosuspend:onResume()
 
         assert.are.equal(0, suspends)
@@ -108,14 +108,14 @@ describe("Kindle AutoSuspend resume", function()
     it("leaves other devices unchanged", function()
         Device.isKindle = function() return false end
         local original = AutoSuspend.onResume
-        require("modules/global/patches/kindle_autosuspend_resume")()
+        ZenSpec.applyFeature("modules/global/patches/kindle_autosuspend_resume")
         assert.are.equal(original, AutoSuspend.onResume)
     end)
 
     it("does nothing when AutoSuspend is disabled", function()
         ZenSpec.replace("pluginloader", { loadPlugins = function() return {} end })
         local original = AutoSuspend.onResume
-        require("modules/global/patches/kindle_autosuspend_resume")()
+        ZenSpec.applyFeature("modules/global/patches/kindle_autosuspend_resume")
         assert.are.equal(original, AutoSuspend.onResume)
     end)
 end)

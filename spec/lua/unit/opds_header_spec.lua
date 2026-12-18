@@ -323,7 +323,7 @@ describe("OPDS header", function()
             config = { opds = {} },
             saveConfig = function() saved = saved + 1 end,
         }
-        require("modules/global/patches/opds_browser")()
+        ZenSpec.applyFeature("modules/global/patches/opds_browser")
     end)
 
     after_each(function()
@@ -347,7 +347,7 @@ describe("OPDS header", function()
             end
         end
         local ok, err = pcall(function()
-            require("modules/global/patches/opds")()
+            ZenSpec.applyFeature("modules/global/patches/opds")
             assert.are.equal(0, loaded)
             local first, second = {}, {}
             Deferred.init(first)

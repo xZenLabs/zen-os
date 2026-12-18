@@ -347,7 +347,7 @@ describe("reader themes", function()
         }
         ZenSpec.replace("apps/reader/readerui", ReaderUI)
         ZenSpec.unload("modules/reader/patches/reader_themes")
-        require("modules/reader/patches/reader_themes")()
+        ZenSpec.applyFeature("modules/reader/patches/reader_themes")
         local waveform
         local UIManager = require("ui/uimanager")
         UIManager.forceRePaint = function()
@@ -419,7 +419,7 @@ describe("reader themes", function()
             if fail_refresh then error("refresh failed", 0) end
         end
         ZenSpec.unload("modules/reader/patches/reader_themes")
-        require("modules/reader/patches/reader_themes")()
+        ZenSpec.applyFeature("modules/reader/patches/reader_themes")
 
         for _i, dark_mode in ipairs({ false, true }) do
             Screen.night_mode = dark_mode
@@ -511,7 +511,7 @@ describe("reader themes", function()
         ZenSpec.replace("apps/reader/readerui", ReaderUI)
         ZenSpec.unload("modules/reader/patches/reader_themes")
 
-        assert.is_true(require("modules/reader/patches/reader_themes")())
+        assert.is_true(ZenSpec.applyFeature("modules/reader/patches/reader_themes"))
         CreDocument:setStyleSheet("epub.css", "base")
         assert.matches("#252525", received_css, 1, true)
 

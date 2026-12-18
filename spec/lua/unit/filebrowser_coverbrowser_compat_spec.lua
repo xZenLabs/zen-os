@@ -20,7 +20,7 @@ describe("filebrowser CoverBrowser subprocess compatibility patch", function()
         BookInfoManager.extractBookInfo = function(_, value) return value, "cover" end
         BookInfoManager.extractInBackground = function() return true, 2, 3, 4, 5 end
 
-        require("modules/filebrowser/patches/coverbrowser_subprocess_compat")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/coverbrowser_subprocess_compat")
 
         assert.are.same({ "book", "cover" }, {
             BookInfoManager:extractBookInfo("book"),
@@ -35,7 +35,7 @@ describe("filebrowser CoverBrowser subprocess compatibility patch", function()
         BookInfoManager.extractBookInfo = function()
             error("DrawContext: setIsolateSMask is unavailable")
         end
-        require("modules/filebrowser/patches/coverbrowser_subprocess_compat")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/coverbrowser_subprocess_compat")
 
         assert.is_nil(BookInfoManager:extractBookInfo())
         assert.are.equal(1, #warnings)
@@ -44,7 +44,7 @@ describe("filebrowser CoverBrowser subprocess compatibility patch", function()
 
     it("rethrows unrelated extraction failures", function()
         BookInfoManager.extractInBackground = function() error("corrupt document") end
-        require("modules/filebrowser/patches/coverbrowser_subprocess_compat")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/coverbrowser_subprocess_compat")
 
         local ok, err = pcall(function()
             BookInfoManager:extractInBackground()

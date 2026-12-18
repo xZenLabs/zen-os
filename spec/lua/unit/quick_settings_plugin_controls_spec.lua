@@ -101,7 +101,7 @@ describe("quick settings plugin controls", function()
         ZenSpec.unload("modules/menu/app_launcher/book_switcher_page")
         ZenSpec.unload("modules/menu/app_launcher/page_plan")
         ZenSpec.unload("modules/menu/patches/app_launcher")
-        require("modules/menu/patches/app_launcher")(plugin)
+        ZenSpec.applyFeature("modules/menu/patches/app_launcher", plugin)
     end
 
     before_each(function()
@@ -357,7 +357,7 @@ describe("quick settings plugin controls", function()
             saveConfig = function() save_calls = save_calls + 1 end,
         }
         ZenSpec.unload("modules/menu/patches/quick_settings")
-        require("modules/menu/patches/quick_settings")()
+        ZenSpec.applyFeature("modules/menu/patches/quick_settings")
     end)
 
     after_each(function()
@@ -574,7 +574,7 @@ describe("quick settings plugin controls", function()
             return resolve(icons_dir, name)
         end
         FileManagerMenu.setUpdateItemTable = function(self) self.tab_item_table = {} end -- drop the before_each wrapper
-        require("modules/menu/patches/quick_settings")()
+        ZenSpec.applyFeature("modules/menu/patches/quick_settings")
         local config = _G.__ZEN_UI_PLUGIN.config.quick_settings
         config.button_order = { "zen" }
         config.show_buttons = { zen = true }
@@ -595,7 +595,7 @@ describe("quick settings plugin controls", function()
             if names[name] then return "/icons/zen/selected/" .. name .. ".svg" end
             return resolve(icons_dir, name)
         end
-        require("modules/menu/patches/quick_settings")()
+        ZenSpec.applyFeature("modules/menu/patches/quick_settings")
         local controls = {}
         for _i, item in ipairs(_G.__ZEN_UI_QUICK_SETTINGS.getItems()) do controls[item.id] = item end
         assert.are.equal("/icons/zen/selected/airplane.svg", controls.airplanemode.icon)
@@ -653,7 +653,7 @@ describe("quick settings plugin controls", function()
         require("common/dispatch_action").isActionActive = function() return false end
         ZenSpec.unload("modules/menu/app_launcher/action_filter")
         ZenSpec.unload("modules/menu/patches/quick_settings")
-        require("modules/menu/patches/quick_settings")()
+        ZenSpec.applyFeature("modules/menu/patches/quick_settings")
         config.custom_buttons = {
             { id = "cb_1", type = "action", label = "Reader", action = { reader_action = true } },
             { id = "cb_2", type = "action", label = "Rolling", action = { rolling_action = true } },

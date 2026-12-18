@@ -108,7 +108,7 @@ describe("responsive keyboard patch", function()
         ZenSpec.replace("ui/widget/virtualkeyboard", VirtualKeyboard)
         ZenSpec.unload("device/gesturedetector")
         ZenSpec.unload("modules/global/patches/responsive_keyboard")
-        require("modules/global/patches/responsive_keyboard")()
+        ZenSpec.applyFeature("modules/global/patches/responsive_keyboard")
         GestureDetector = require("device/gesturedetector")
     end)
 

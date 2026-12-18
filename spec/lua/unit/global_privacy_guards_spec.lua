@@ -195,7 +195,7 @@ describe("incognito mode guards", function()
         }
         local env = stub_timeout(plugin)
 
-        require("modules/global/patches/incognito_mode").apply()
+        ZenSpec.applyFeature("modules/global/patches/incognito_mode")
         assert.is_nil(env.expired)
         assert.are.equal(0, env.schedules)
     end)
@@ -229,7 +229,7 @@ describe("lockdown mode guards", function()
         }
         _G.__ZEN_UI_PLUGIN = plugin
 
-        require("modules/global/patches/lockdown_mode").apply()
+        ZenSpec.applyFeature("modules/global/patches/lockdown_mode")
         assert.are.equal("hold", ReaderHighlight:onHold({}, {}))
         assert.are.equal("pan", ReaderHighlight:onHoldPan({}, {}))
 

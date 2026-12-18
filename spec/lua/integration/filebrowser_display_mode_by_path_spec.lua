@@ -76,7 +76,7 @@ describe("filebrowser display mode by path patch", function()
         _G.__ZEN_FOLDER_DISPLAY_MODE = nil
         _G.__ZEN_PREFERRED_DISPLAY_MODE = nil
         ZenSpec.unload("modules/filebrowser/patches/browser_display_mode_by_path")
-        require("modules/filebrowser/patches/browser_display_mode_by_path")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/browser_display_mode_by_path")
     end)
 
     after_each(function()

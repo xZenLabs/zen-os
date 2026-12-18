@@ -8,7 +8,7 @@ describe("Kindle network profile guard", function()
     local function apply(is_kindle)
         ZenSpec.replace("device", { isKindle = function() return is_kindle end })
         package.loaded["modules/global/patches/kindle_network_profile_guard"] = nil
-        require("modules/global/patches/kindle_network_profile_guard")()
+        ZenSpec.applyFeature("modules/global/patches/kindle_network_profile_guard")
     end
 
     before_each(function()

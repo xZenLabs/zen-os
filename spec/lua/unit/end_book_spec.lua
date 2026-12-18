@@ -604,7 +604,7 @@ describe("end of book", function()
         G_reader_settings:saveSetting("end_document_action", "nothing")
         G_reader_settings:saveSetting("end_document_auto_mark", false)
         ZenSpec.unload("modules/reader/patches/end_book")
-        require("modules/reader/patches/end_book")()
+        ZenSpec.applyFeature("modules/reader/patches/end_book")
         assert.are.equal("nothing", G_reader_settings:readSetting("end_document_action"))
         assert.is_false(G_reader_settings:readSetting("end_document_auto_mark"))
         assert.are.equal(1, plugin.saves)
@@ -633,7 +633,7 @@ describe("end of book", function()
             calls = calls + 1
             return true
         end
-        require("modules/reader/patches/end_book")()
+        ZenSpec.applyFeature("modules/reader/patches/end_book")
         assert.is_true(status:onEndOfBook())
         assert.equals(1, calls)
         assert.equals(0, native_calls)
@@ -652,7 +652,7 @@ describe("end of book", function()
                 assert.is_true(plugin.config._meta.end_book_action_migrated)
                 G_reader_settings:saveSetting("end_document_action", action or nil)
                 ZenSpec.unload("modules/reader/patches/end_book")
-                require("modules/reader/patches/end_book")()
+                ZenSpec.applyFeature("modules/reader/patches/end_book")
                 assert.are.equal(action or nil, G_reader_settings:readSetting("end_document_action"))
                 assert.is_false(G_reader_settings:readSetting("end_document_auto_mark"))
             end
@@ -682,7 +682,7 @@ describe("end of book", function()
 
     it("adds the Zen action to freshly built menus and preserves a saved action", function()
         G_reader_settings:saveSetting("end_document_action", "nothing")
-        require("modules/reader/patches/end_book")()
+        ZenSpec.applyFeature("modules/reader/patches/end_book")
         assert.are.equal("nothing", G_reader_settings:readSetting("end_document_action"))
         local sorter = require("ui/menusorter")
         for _i, prefix in ipairs({ "reader", "filemanager", "reader" }) do
@@ -710,12 +710,12 @@ describe("end of book", function()
 
     it("does not change an explicit auto-mark preference on first initialization", function()
         G_reader_settings:saveSetting("end_document_auto_mark", false)
-        require("modules/reader/patches/end_book")()
+        ZenSpec.applyFeature("modules/reader/patches/end_book")
         assert.is_false(G_reader_settings:readSetting("end_document_auto_mark"))
     end)
 
     it("maps the End of book setting to the native document-end action menu", function()
-        require("modules/reader/patches/end_book")()
+        ZenSpec.applyFeature("modules/reader/patches/end_book")
         local action = menu.document_end_action
         require("ui/menusorter"):mergeAndSort("reader", menu)
         menu.document_end_action = action

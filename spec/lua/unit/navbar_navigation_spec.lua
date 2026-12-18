@@ -355,7 +355,7 @@ describe("file browser navbar navigation", function()
             },
         }
         ZenSpec.unload("modules/filebrowser/patches/navbar")
-        require("modules/filebrowser/patches/navbar")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/navbar")
     end)
 
     after_each(function()

@@ -17,7 +17,7 @@ describe("night mode schedule", function()
     local function boot_at(h, m)
         plugin.config.night_mode_schedule = { night_on_h = 0, night_on_m = 0, night_off_h = 7, night_off_m = 0 }
         set_clock(h, m)
-        require("modules/global/patches/night_mode_schedule")()
+        ZenSpec.applyFeature("modules/global/patches/night_mode_schedule")
     end
 
     local function toggle_manually(enable)
@@ -104,7 +104,7 @@ describe("night mode schedule", function()
 
     it("keeps hardware inversion on for an open themed reader", function()
         ReaderUI.instance = { document = {} }
-        assert.is_nil(require("modules/global/patches/night_mode_schedule")())
+        assert.is_nil(ZenSpec.applyFeature("modules/global/patches/night_mode_schedule"))
 
         assert.is_true(G_reader_settings:isTrue("night_mode"))
         assert.is_true(screen.night_mode)
@@ -115,7 +115,7 @@ describe("night mode schedule", function()
     end)
 
     it("inverts the file manager at night", function()
-        assert.is_nil(require("modules/global/patches/night_mode_schedule")())
+        assert.is_nil(ZenSpec.applyFeature("modules/global/patches/night_mode_schedule"))
 
         assert.is_true(G_reader_settings:isTrue("night_mode"))
         assert.is_true(screen.night_mode)
@@ -132,7 +132,7 @@ describe("night mode schedule", function()
         screen.bb = Blitbuffer.new(2, 2, Blitbuffer.TYPE_BBRGB32)
         screen.bb:fill(Blitbuffer.COLOR_WHITE)
 
-        require("modules/global/patches/night_mode_schedule")()
+        ZenSpec.applyFeature("modules/global/patches/night_mode_schedule")
 
         assert.is_true(screen.night_mode)
         assert.are.equal(1, screen.bb:getInverse())
@@ -161,7 +161,7 @@ describe("night mode schedule", function()
 
     it("restores hardware inversion on wake without restyling an unchanged reader", function()
         ReaderUI.instance = { document = {} }
-        require("modules/global/patches/night_mode_schedule")()
+        ZenSpec.applyFeature("modules/global/patches/night_mode_schedule")
         screen.hw_night_mode = false
 
         _G.__ZEN_UI_NIGHT_SCHEDULE.force_reschedule()
@@ -240,7 +240,7 @@ describe("night mode schedule", function()
         local dirty = 0
         ui_manager.setDirty = function() dirty = dirty + 1 end
         screen.getHWNightmode = function(self) return self.hw_night_mode == true end
-        require("modules/global/patches/night_mode_schedule")()
+        ZenSpec.applyFeature("modules/global/patches/night_mode_schedule")
         local writes = 0
         screen.setHWNightmode = function(self, enabled)
             writes = writes + 1

@@ -359,7 +359,7 @@ describe("reader top status bar refresh", function()
         }
 
         ZenSpec.unload("modules/reader/patches/reader_top_status_bar")
-        require("modules/reader/patches/reader_top_status_bar")()
+        ZenSpec.applyFeature("modules/reader/patches/reader_top_status_bar")
 
         local header = { paintTo = function() paint_order[#paint_order + 1] = "header" end }
         local slot_regions = {

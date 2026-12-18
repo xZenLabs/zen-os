@@ -195,7 +195,7 @@ describe("background Wi-Fi toggles", function()
         alerts_hidden = false
         ZenSpec.replace("modules/global/patches/connection_alerts", { hidden = function() return alerts_hidden end })
         ZenSpec.unload("modules/global/patches/nonblocking_wifi")
-        require("modules/global/patches/nonblocking_wifi")()
+        ZenSpec.applyFeature("modules/global/patches/nonblocking_wifi")
     end)
 
     after_each(function()
@@ -218,7 +218,7 @@ describe("background Wi-Fi toggles", function()
             ZenSpec.unload("ui/network/manager")
             NetworkMgr = require("ui/network/manager")
             NetworkMgr.getAllSavedNetworks = function() return ZenSpec.memorySettings() end
-            require("modules/global/patches/nonblocking_wifi")()
+            ZenSpec.applyFeature("modules/global/patches/nonblocking_wifi")
         end)
 
         for _i, method in ipairs({ "toggleWifiOn", "restoreWifiAsync" }) do
@@ -296,7 +296,7 @@ describe("background Wi-Fi toggles", function()
             ZenSpec.unload("ui/network/manager")
             NetworkMgr = require("ui/network/manager")
             NetworkMgr.getAllSavedNetworks = function() return ZenSpec.memorySettings() end
-            require("modules/global/patches/nonblocking_wifi")()
+            ZenSpec.applyFeature("modules/global/patches/nonblocking_wifi")
 
             NetworkMgr:restoreWifiAsync()
             finish_worker()
@@ -596,7 +596,7 @@ describe("background Wi-Fi toggles", function()
             UIManager.broadcastEvent = function(_self, event) events[#events + 1] = event.handler end
             ZenSpec.unload("ui/network/manager")
             NetworkMgr = require("ui/network/manager")
-            require("modules/global/patches/nonblocking_wifi")()
+            ZenSpec.applyFeature("modules/global/patches/nonblocking_wifi")
             ZenSpec.replace("modules/menu/network_switcher", {
                 open = function() error("Power toggles must not open PocketBook settings") end,
             })

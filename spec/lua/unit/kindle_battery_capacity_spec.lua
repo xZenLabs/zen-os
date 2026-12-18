@@ -51,7 +51,7 @@ describe("Kindle battery capacity fallback", function()
         level = nil
         assert.has_error(function() BatteryStat:onSuspend() end)
 
-        require("modules/global/patches/kindle_battery_capacity")()
+        ZenSpec.applyFeature("modules/global/patches/kindle_battery_capacity")
         assert.has_no.errors(function() BatteryStat:onSuspend() end)
         assert.is_true(BatteryStat:stat().was_suspending)
         assert.are.equal(1, BatteryStat:stat().awake.percentage)
@@ -64,14 +64,14 @@ describe("Kindle battery capacity fallback", function()
     end)
 
     it("preserves successful LIPC readings, including zero", function()
-        require("modules/global/patches/kindle_battery_capacity")()
+        ZenSpec.applyFeature("modules/global/patches/kindle_battery_capacity")
         assert.are.equal(80, powerd:getCapacityHW())
         level = 0
         assert.are.equal(0, powerd:getCapacityHW())
     end)
 
     it("returns to LIPC when it recovers", function()
-        require("modules/global/patches/kindle_battery_capacity")()
+        ZenSpec.applyFeature("modules/global/patches/kindle_battery_capacity")
         level = nil
         assert.are.equal(79, powerd:getCapacityHW())
         level = 78
@@ -79,7 +79,7 @@ describe("Kindle battery capacity fallback", function()
     end)
 
     it("does not invent a percentage when both sources are unavailable", function()
-        require("modules/global/patches/kindle_battery_capacity")()
+        ZenSpec.applyFeature("modules/global/patches/kindle_battery_capacity")
         level = nil
         write_capacity("unavailable\n")
         assert.is_nil(powerd:getCapacityHW())

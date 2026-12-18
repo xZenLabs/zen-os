@@ -130,7 +130,7 @@ describe("metadata editor from Book Details", function()
             nextTick = function(_self, callback) callback() end,
         })
         ZenSpec.unload("modules/filebrowser/patches/metadata_editor")
-        require("modules/filebrowser/patches/metadata_editor")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/metadata_editor")
     end)
 
     after_each(function()
@@ -560,7 +560,7 @@ describe("metadata editor Hardcover controller", function()
             downloadCover = download_cover,
         })
         ZenSpec.unload("modules/filebrowser/patches/metadata_editor")
-        require("modules/filebrowser/patches/metadata_editor")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/metadata_editor")
         BookInfo:showFromBookDetails("/books/test.pdf")
     end)
 

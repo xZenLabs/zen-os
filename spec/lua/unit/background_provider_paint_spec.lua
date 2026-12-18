@@ -126,7 +126,7 @@ describe("background provider paint routing", function()
             error("surface-owned recovery callback was bypassed")
         end
 
-        require("modules/filebrowser/patches/library_background")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/library_background")
 
         assert.is_function(recovery_handler)
         assert.is_true(recovery_handler())
@@ -203,7 +203,7 @@ describe("background provider paint routing", function()
             _zen_bg_patched = true,
         })
 
-        require("modules/filebrowser/patches/library_background")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/library_background")
         local bb = {}
         local result = FileManager.paintTo({ {}, file_chooser = {} }, bb, 9, 11)
 

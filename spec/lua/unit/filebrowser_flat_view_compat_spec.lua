@@ -67,7 +67,7 @@ describe("filebrowser flat view compatibility patch", function()
         })
 
         ZenSpec.unload("modules/filebrowser/patches/browser_flat_view_compat")
-        require("modules/filebrowser/patches/browser_flat_view_compat")()
+        ZenSpec.applyFeature("modules/filebrowser/patches/browser_flat_view_compat")
     end)
 
     it("rebuilds the eligible startup listing after installing the patch", function()
