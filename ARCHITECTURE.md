@@ -1,0 +1,170 @@
+# ZenOS architecture
+
+ZenOS is a KOReader plugin. It does most of its work at start-up, by wrapping methods of KOReader's own classes (the file browser, the menus, the reader). This page says where code lives, how it is loaded, and which things must not change. Read it before you add a file or move one.
+
+## What ships
+
+The release zip holds exactly these, and nothing else in the repository reaches a device:
+
+```
+_meta.lua  main.lua  LICENSE.md
+config/      defaults, the config manager and its migrations, changelog, presets
+common/      code that two or more areas use
+modules/     the features, by area
+icons/  fonts/  locales/  images/ornate-cover-frame.svg     assets
+kindle-launcher/                                            added by release CI
+```
+
+`build.sh` copies by name, so a new top-level folder does not ship until it is added there, and `./spec/run package-check` fails on any top-level entry it does not know. `spec/`, `tools/`, `docs/` and the Markdown files at the root are repository only.
+
+## Layout
+
+```
+main.lua                 the plugin class and its lifecycle handlers
+config/                  defaults.lua (schema and defaults), manager.lua (load, save, migrate)
+common/
+  core/                  start-up and plumbing, no UI: loader, features, on_require, zen_logger,
+                         paths, plugin_root, i18n, dispatch, shared_state, restart
+  data/                  SQLite access and caches; returns rows, holds no rules
+  books/                 book rules built on data/: sources, status, sorting, covers
+  device/                hardware and OS helpers
+  reader/                reader logic that several areas share
+  ui/                    shared widgets (zen_*), with icons/ and fonts/ for icon and font code
+modules/
+  manifest.lua           every feature, in load order
+  library/               Home and the Library
+  reader/                the reading screen
+  interface/             Controls, Launcher, Navbar and what every screen shares
+  system/                device and background behaviour
+  settings/              Zen Settings and the updater
+  onboarding/            the setup guide and tours
+```
+
+### The three kinds of thing in an area
+
+`library`, `reader`, `interface` and `system` hold features. Everything in them is one of three kinds, and the `layout` lint rule rejects anything else.
+
+| Kind | Shape | Row in the manifest |
+|---|---|---|
+| Feature | `modules/<area>/<name>.lua`. A feature with parts also has a folder of the same name, `modules/<area>/<name>/`, for files only that feature uses | One |
+| Group | A folder of independent features of one kind, with no entry file. Each member is a feature like any other, parts folder included | One per member |
+| Library | A folder of support code (helpers, screens, widgets, data) that two or more features require. Nothing in it is applied | None |
+
+A file that fits no group is a one-file feature at the area root: a single Kobo fix is `system/kobo_bluetooth_fix.lua`, not a `kobo/` folder with one member.
+
+`settings` and `onboarding` are not loaded from the manifest: `main.lua` and the menus open them. Their root files are free; a folder there is still either the parts of the file with its name or a library.
+
+### Groups and libraries
+
+Every group and library is named here. The lint reads this table and compares it with its own list (`LAYOUT` in `tools/lint/conventions.lua`), so adding a group or a library means editing both, in the same commit as the folder. Any other folder in an area must be the parts of the feature with its name.
+
+| Folder | Kind | Holds |
+|---|---|---|
+| `modules/library/browser/` | group | File-browser behaviour: folder sorting, hidden files, list layout, display mode per folder, the item-table cache |
+| `modules/library/covers/` | group | Cover loading: the decode cache and preloading |
+| `modules/library/integrations/` | group | Other plugins and book sources: CoverBrowser, Rakuyomi, the Kindle library, the incompatible-plugin check |
+| `modules/library/cover_art/` | library | Cover drawing shared by Home, folders and book lists |
+| `modules/library/metadata/` | library | Metadata lookup: EPUB reading, the online providers, HTTP, vendored code |
+| `modules/library/pages/` | library | The full-screen page that Favorites, History and similar views are built on |
+| `modules/library/sorting/` | library | Sort indexes |
+| `modules/reader/footer/` | group | The bottom status bar: layout, time format, hiding in comics |
+| `modules/reader/highlights/` | group | Highlight menu, highlight names and colours, highlights in night mode |
+| `modules/reader/annotations/` | library | Annotation storage, the book note and the annotation viewer |
+| `modules/reader/book_details/` | library | The book details screen and its info widget |
+| `modules/reader/selection/` | library | Menu items and geometry for text selection |
+| `modules/reader/toc/` | library | The table-of-contents tree and its widget |
+| `modules/reader/widgets/` | library | Reader widgets used by more than one feature |
+| `modules/interface/bluetooth/` | library | Bluetooth: device adapters, key mapping, the switcher |
+| `modules/interface/network/` | library | Wi-Fi: device adapters and the switcher |
+| `modules/interface/touch_menu/` | library | Pieces of the top menu shared by Controls and Launcher |
+| `modules/system/kindle/` | group | Kindle-only fixes. Each one loads on every device and checks the device itself |
+| `modules/system/schedules/` | group | Night mode, warmth and brightness schedules, and their suspend and resume hooks |
+| `modules/system/style/` | group | App-wide look: menu font, title style, button feedback, rounded shapes, glyph fallback |
+| `modules/system/wifi/` | group | Connection alerts and non-blocking Wi-Fi |
+| `modules/settings/sections/` | library | One builder per Zen Settings section |
+| `modules/onboarding/tours/` | library | The menu and reader tours |
+
+## Layering
+
+- `common/` and `config/` sit below `modules/` and must not require anything from it. Some older files still do (`config/manager.lua` reads Home's presets, for one). Do not add to them; when you touch one, move the shared piece down instead.
+- `common/core/` has no UI and knows nothing about books. The loader there is handed the manifest by `main.lua`; it does not require it.
+- A feature may require `common/`, `config/`, its own parts, and libraries. A library may be required from another area; one that three or more areas use is a candidate for `common/`, once it no longer requires anything from `modules/` itself.
+- What two features share belongs in a library. A few features still call another feature's `apply` directly (Controls applies the reader themes, the page browser applies Controls); use a library for new code.
+- Code is in `common/` because two or more areas use it. A file only one area uses lives in that area.
+
+## Features
+
+A feature's entry file returns a table with one function:
+
+```lua
+local function apply_my_feature(plugin)
+    -- wrap KOReader methods here
+end
+
+return { apply = apply_my_feature }
+```
+
+The loader calls `apply(plugin)` once per process. `plugin` is the ZenOS plugin instance: `plugin.config` is the loaded configuration and `plugin:saveConfig()` writes it. While `apply` runs, the same instance is also in the global `__ZEN_UI_PLUGIN`, which older features read; new code takes the argument. A feature may return more fields beside `apply` for its parts or for settings to call.
+
+Feature switches live in `plugin.config.features`. Read them through `common/core/features`: `enabled(plugin, key)` is true only when the flag is `true`; `not_disabled(plugin, key)` is true unless it is `false`, for the few features that are on when the flag is missing (keyboard, OPDS, series grouping).
+
+To add a feature: create the file, add its row to `modules/manifest.lua` at the position it must load, add the file to `spec/runtime-modules.txt`, and record its place in `spec/lua/unit/feature_order_spec.lua`.
+
+## Load order
+
+Load order is behaviour. Features wrap the same KOReader methods, so the order they are applied in decides which wrapper runs first. `modules/manifest.lua` is the one list, and `common/core/loader.lua` applies it top to bottom: it requires a row's file, applies it, then moves to the next row.
+
+A row has these fields:
+
+| Field | Meaning |
+|---|---|
+| `id` | Unique name. For a feature with a switch it is also the key in `config.features` |
+| `file` | The feature's entry module |
+| `run` | In place of `file`: a setup step that is not a feature but must happen at that position (installing a shared hook, a device adapter) |
+| `when` | Absent: always. `"feature"`: only while `config.features[id]` is `true`. A function of the plugin: only when it returns true. `"on_demand"`: the loader never applies it; its caller does |
+| `after_require` | A KOReader module to wait for. The row is applied when KOReader first loads that module |
+| `track` | Record the id in the applied set after a successful apply. `"once"` also skips the row when the id is already there |
+| `toggle` | Zen Settings may apply the feature on the spot when its switch is turned on |
+
+What follows from that, and is pinned by tests:
+
+- **Once per process.** KOReader builds one plugin instance for the file manager and another for each reader. The loader runs for the first instance only, and features keep that instance.
+- **Rows that wait for the reader.** Reader-only features carry `after_require = "apps/reader/readerui"`. Started in the library, they are applied when KOReader first loads ReaderUI, normally as the first book opens and so after every other row. Started in a book, ReaderUI is already loaded and they are applied at their own position, ahead of the system rows. Neighbouring rows that wait for the same module are queued together, at the position of the first.
+- **Conditions are read when the row is applied.** For a waiting row that is when ReaderUI loads, not start-up, so a switch changed in between counts.
+- **The applied set.** `track` records which optional features are live, so a settings switch does not apply one twice. When a switch turns on a `toggle` feature that is not in the set, settings apply it at once through `Loader.ensure`; a feature without `toggle` asks for a restart instead.
+- **A failure is contained.** A row whose file fails to load or whose `apply` throws is logged and left out of the applied set, and the rows after it still run.
+- **Two entries are `on_demand`.** `main.lua` runs the incompatible-plugin check before any other ZenOS module loads, and the stats page is opened by the navbar and by its settings section.
+
+`spec/lua/unit/feature_order_spec.lua` records the resulting timeline for thirty situations (default and all-on configs, started in a book, switches turned on at runtime, Kobo, colour Kindle, Rakuyomi installed, and more). Moving a row changes behaviour: do it on purpose, and update the recorded timeline in the same commit.
+
+## Public surface
+
+Other plugins and user patches rely on these. They keep their names and their meaning.
+
+- Globals `__ZENOS_REGISTER_HOME_ITEM`, `__ZENOS_UNREGISTER_HOME_ITEM`, `__ZENOS_REGISTER_STATUS_ITEM`, `__ZENOS_UNREGISTER_STATUS_ITEM` and `__ZENOS_BUILD_STATUS_ROW`, each with a `__ZEN_UI_*` alias, and `__ZEN_UI_LIBRARY_FONT_CFG`. The registration functions are installed while `main.lua` loads, before any feature, so they exist even when the feature that draws the items loads later.
+- The events `ZenOSReady` and `ZenUIReady`.
+- Dispatcher action ids, which start with `zen_ui_`, and the menu tab id `zen_ui`.
+- The keys in `config.features`, and the ids of Home widgets.
+- `loaded_plugins.zen_ui` in KOReader's plugin loader, an alias of the plugin instance.
+
+Every other `__ZEN_UI_*` global is internal and may change.
+
+## Rules that must hold
+
+1. **Five paths exist in every package.** `_meta.lua`, `main.lua`, `common/ui/zen_screen.lua` and `modules/settings/zen_updater.lua` are real files at those paths, and `common/restart.lua` is a one-line shim for `common/core/restart`. Every updater since v3.0.0 checks for the first four in a downloaded package and loads `common/restart` after swapping folders, so a package without them cannot be installed from an older version. `./spec/run package-check` asserts all five.
+2. **The public surface above stays.**
+3. **Load order is behaviour.** A file move never changes the order: only the manifest does.
+4. **A file that needs its own location asks `common/core/plugin_root`** or sits beside the asset it loads. The asset folders at the root (`icons/`, `fonts/`, `locales/`, `images/`) do not move.
+5. **The `require` namespace is shared with KOReader and every other plugin.** The Lua module roots of the shipped plugin are `common/`, `config/` and `modules/`, and no other top-level folder of Lua code is added. A new module name must not exist in another plugin.
+6. **Shared state belongs to a plugin instance.** `common/core/shared_state` stores on the instance it is given, because KOReader builds several.
+7. **Old code runs against a new tree between an update and the restart.** The updater swaps the plugin folder while the old code is still in memory. The ZenOS requires that `deletePluginSettings` and the suspend, resume and close handlers in `main.lua` wrap in `pcall` therefore stay wrapped, a new require in one of those handlers is wrapped too, and each handler carries on when a module is gone or has changed shape.
+
+## What checks this
+
+| Check | Guards |
+|---|---|
+| `layout` rule in `./luacheck.sh` | The three kinds: every feature has a manifest row, every folder is parts, a listed group or a listed library, and this page's table matches the lint's list |
+| `spec/lua/unit/feature_order_spec.lua` | The order features are required and applied in, and the applied set |
+| `spec/lua/unit/common/core/loader_spec.lua` | What each manifest field means |
+| `spec/lua/unit/load_everything_spec.lua` | Every runtime file loads, and every module path written in the code names a file |
+| `./spec/run package-check` | The zip's contents, the five paths, and that every `require` resolves inside the package |

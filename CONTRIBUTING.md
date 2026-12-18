@@ -204,40 +204,7 @@ commands.
 
 ### File structure
 
-```
-zenos.koplugin/
-├── main.lua                        — plugin entry point and lifecycle
-├── _meta.lua                       — plugin metadata
-├── config/
-│   ├── defaults.lua                — schema and default values
-│   └── manager.lua                 — persistence, migration, getters/setters
-├── common/
-│   ├── core/                       — logging, paths, translations and other plumbing
-│   ├── data/                       — database access and caches
-│   ├── books/                      — book sources, status and sorting
-│   ├── device/                     — hardware and OS helpers
-│   ├── reader/                     — reader logic several areas share
-│   └── ui/                         — shared ZenOS widgets, icon and font code
-├── modules/
-│   ├── registry.lua                — module loader and feature registry
-│   ├── library/                    — Home and Library
-│   ├── reader/                     — reader features and status bars
-│   ├── interface/                  — Controls, Launcher and Navbar
-│   ├── system/                     — device and background behavior
-│   ├── onboarding/                 — setup guide and tours
-│   └── settings/
-│       ├── sections/               — settings section builders
-│       ├── settings.lua            — unified settings entry
-│       ├── page.lua                — searchable settings page
-│       ├── apply.lua               — live settings application
-│       └── zen_updater.lua         — update checker and installer
-├── locales/                        — gettext .po translation files
-├── icons/                          — UI icons
-├── spec/                           — unit, integration, and smoke tests
-├── CONTRIBUTING.md
-├── SECURITY.md
-└── README.md
-```
+[ARCHITECTURE.md](ARCHITECTURE.md) describes the layout: what lives in `common/`, `config/` and each area of `modules/`, the three kinds of folder an area may hold, how features are loaded and in what order, and the paths and names that must not change. Read it before adding or moving a file.
 
 ---
 
