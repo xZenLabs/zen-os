@@ -24,6 +24,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CAPTURES = REPO_ROOT / "spec" / ".artifacts" / "goldens" / "captures"
 # What the emulator renders from; a baseline describes exactly this tree.
+OWN_PLUGINS = frozenset(("zenos.koplugin", "zen_ui.koplugin", "zen_ui_test_driver.koplugin"))
 RUNTIME_PATHS = (
     "_meta.lua", "main.lua", "common", "config", "modules", "icons", "fonts", "locales", "images",
 )
@@ -51,9 +52,19 @@ def koreader_runtime() -> dict[str, str]:
         raise SystemExit("set KOREADER_DIR to the KOReader emulator runtime")
     runtime = Path(value).resolve()
     revision = runtime / "git-rev"
+    # KOReader's own code and the plugins, fonts and dictionaries installed beside it are rendered
+    # too: a changed digest explains a difference that no ZenOS change caused.
+    contents = {}
+    for folder in ("frontend", "plugins", "fonts", "data/dict"):
+        digest = hashlib.sha256()
+        for path in sorted((runtime / folder).rglob("*")):
+            if path.is_file() and not OWN_PLUGINS.intersection(path.parts):
+                digest.update(f"{path.relative_to(runtime)}\0{path.stat().st_size}\n".encode())
+        contents[folder] = digest.hexdigest()[:16]
     return {
         "path": str(runtime),
         "git_rev": revision.read_text(encoding="utf-8").strip() if revision.is_file() else "",
+        "contents": contents,
     }
 
 
@@ -91,7 +102,11 @@ def admit(runs: list[Path]) -> tuple[list[str], dict[str, str]]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
-    parser.add_argument("output", type=Path, help="baseline directory to replace")
+    parser.add_argument("output", type=Path, nargs="?", help="baseline directory to replace")
+    parser.add_argument(
+        "--runtime", action="store_true",
+        help="print the KOReader runtime description, to compare with MANIFEST.json, and exit",
+    )
     parser.add_argument("--runs", type=int, default=2, help="number of captures (default 2)")
     parser.add_argument("--base", default="HEAD", help="commit whose runtime code the baseline reflects")
     parser.add_argument(
@@ -99,8 +114,13 @@ def main() -> int:
         help="admit from existing capture directories instead of capturing",
     )
     args = parser.parse_args()
-    commit = runtime_code_commit(args.base)
     koreader = koreader_runtime()
+    if args.runtime:
+        print(json.dumps(koreader, indent=2))
+        return 0
+    if args.output is None:
+        parser.error("give the baseline directory")
+    commit = runtime_code_commit(args.base)
     runs = args.existing or [capture(index) for index in range(1, max(args.runs, 2) + 1)]
     if len(runs) < 2:
         parser.error("admission needs at least two captures")
