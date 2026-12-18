@@ -23,6 +23,7 @@ local function open(on_changed, settings_subpage, plugin)
     local SettingsTitleBar = require("common/ui/zen_settings_titlebar")
     local icons = require("common/inline_icon_map")
     local utils = require("common/utils")
+    local Gestures = require("common/gestures")
     local T = require("ffi/util").template
     local _ = require("gettext")
     local plugin_root = require("common/plugin_root")
@@ -385,8 +386,7 @@ local function open(on_changed, settings_subpage, plugin)
         menu.onCloseZenSettingsSubpages = close_menu
         local original_swipe = menu.onSwipe
         menu.onSwipe = function(self, arg, gesture)
-            if gesture and gesture.direction == "east" and gesture.pos
-                    and gesture.pos.x <= self.dimen.w * 0.33 then
+            if Gestures.isBackSwipe(gesture, self.dimen.w) then
                 return self:onClose()
             end
             if original_swipe then return original_swipe(self, arg, gesture) end

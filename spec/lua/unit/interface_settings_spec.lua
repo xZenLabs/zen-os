@@ -91,10 +91,39 @@ describe("Interface settings", function()
         }, extras)
         local labels = {}
         for _i, item in ipairs(section.sub_item_table) do labels[#labels + 1] = item.text end
-        assert.are.same({ "Controls", "Launcher", "Navbar", "Status bar", "Accent color", "Font",
+        assert.are.same({ "Controls", "Launcher", "Navbar", "Status bar", "Gestures", "Accent color", "Font",
             "Wallpaper", "Custom icons", "Blur menu background", "Zen mode" }, labels)
         assert.are.same({ { text = "Zen Keyboard" }, { text = "Zen Search" }, { text = "Stats" } }, extras)
         assert.are.equal(1, #section.sub_item_table[1].sub_item_table)
+    end)
+
+    it("picks each top swipe half's tab and toggles the back swipe", function()
+        local saves, updates = 0, 0
+        local config = { features = {}, gestures = {
+            top_swipe_left = "quicksettings", top_swipe_right = "app_launcher", back_swipe = true,
+        } }
+        local section = require("modules/settings/sections/interface_settings").build({
+            config = config, plugin = { saveConfig = function() saves = saves + 1 end },
+        }, {})
+        local gestures = section.sub_item_table[5]
+        local left, right, back = gestures.sub_item_table[1], gestures.sub_item_table[2], gestures.sub_item_table[3]
+        local menu = { updateItems = function() updates = updates + 1 end }
+        assert.are.equal("Swipe down on left half: Controls", left.text_func())
+        assert.are.equal("Swipe down on right half: Launcher", right.text_func())
+        assert.is_true(left.sub_item_table[1].checked_func())
+        left.sub_item_table[2].callback(menu)
+        assert.are.equal("app_launcher", config.gestures.top_swipe_left)
+        assert.are.equal("Swipe down on left half: Launcher", left.text_func())
+        assert.is_true(left.sub_item_table[2].checked_func())
+        assert.is_false(left.sub_item_table[1].checked_func())
+        assert.is_true(back.checked_func())
+        back.callback(menu)
+        assert.is_false(config.gestures.back_swipe)
+        assert.is_false(back.checked_func())
+        back.callback(menu)
+        assert.is_true(config.gestures.back_swipe)
+        assert.are.equal(3, saves)
+        assert.are.equal(3, updates)
     end)
 
     it("toggles Zen mode through the shared action and disables the control during lockdown", function()
@@ -152,7 +181,7 @@ describe("Interface settings", function()
             plugin = { saveConfig = function() saves = saves + 1 end },
             save_and_apply = function() end,
         }, {})
-        local accent = section.sub_item_table[5]
+        local accent = section.sub_item_table[6]
         local menu = { updateItems = function() updates = updates + 1 end }
         assert.is_true(accent.show_func())
         assert.is_true(accent.enabled_func())
@@ -192,7 +221,7 @@ describe("Interface settings", function()
             plugin = { saveConfig = function() error("monochrome must not change the accent") end },
             save_and_apply = function() end,
         }, {})
-        local accent = section.sub_item_table[5]
+        local accent = section.sub_item_table[6]
         assert.is_false(accent.show_func())
         assert.is_false(accent.enabled_func())
         accent.checkmark_callback()
@@ -215,7 +244,7 @@ describe("Interface settings", function()
             config = config, plugin = { saveConfig = function() saves = saves + 1 end },
             save_and_apply = function() end,
         }, {})
-        local accent = section.sub_item_table[5]
+        local accent = section.sub_item_table[6]
         local menu = { updateItems = function() updates = updates + 1 end }
         assert.is_true(accent.checked_func())
         assert.are.equal(3, #accent.sub_item_table)
@@ -246,7 +275,7 @@ describe("Interface settings", function()
         local section = require("modules/settings/sections/interface_settings").build({
             config = config, plugin = { saveConfig = function() saves = saves + 1 end },
         }, {})
-        local accent = section.sub_item_table[5]
+        local accent = section.sub_item_table[6]
         local night = accent.sub_item_table[3]
         local menu = { updateItems = function() updates = updates + 1 end }
         assert.are.equal("Night mode accent: #CC8844", night.text_func())

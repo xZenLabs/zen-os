@@ -610,15 +610,11 @@
     end)
 
     local TouchMenu = require("ui/widget/touchmenu")
-    if not TouchMenu.__zen_app_launcher_open_first_patched then
-        TouchMenu.__zen_app_launcher_open_first_patched = true
+    if not TouchMenu.__zen_app_launcher_page_patched then
+        TouchMenu.__zen_app_launcher_page_patched = true
         local orig_init = TouchMenu.init
         TouchMenu.init = function(self, ...)
             self._app_launcher_page = 1
-            if is_tab_enabled() and Model.ensure().open_first == true then
-                local index = find_tab(self.tab_item_table, "app_launcher")
-                if index then self.last_index = index end
-            end
             return orig_init(self, ...)
         end
     end

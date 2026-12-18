@@ -18,6 +18,7 @@ local function showMenuPicker(opts)
     local pager      = require("common/ui/zen_pager")
     local TitleStyle = require("common/ui/zen_title_style")
     local TruncatedTextMessage = require("common/ui/truncated_text_message")
+    local Gestures   = require("common/gestures")
 
     opts = opts or {}
     local items = type(opts.items) == "table" and opts.items or {}
@@ -542,7 +543,7 @@ local function showMenuPicker(opts)
                 screen_zone = { ratio_x = 0, ratio_y = 0, ratio_w = 1, ratio_h = 1 },
                 handler     = function(ges)
                     -- Edge swipe goes back, as on settings pages.
-                    if ges.direction == "east" and ges.pos and ges.pos.x <= sw * 0.33 then
+                    if Gestures.isBackSwipe(ges, sw) then
                         closeDialog()
                         return true
                     end

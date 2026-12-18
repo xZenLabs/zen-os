@@ -11,7 +11,7 @@ local PATCH_MODULES = {
     app_launcher = "modules/menu/patches/app_launcher",
     reader_controls = "modules/menu/patches/reader_controls",
     zen_mode = "modules/menu/patches/zen_mode",
-    disable_top_menu_swipe_zones = "modules/menu/patches/disable_top_menu_swipe_zones",
+    top_menu_swipe_zones = "modules/menu/patches/top_menu_swipe_zones",
     touch_menu_footer = "modules/menu/patches/touch_menu_footer",
 }
 
@@ -80,8 +80,8 @@ function M.init(logger, plugin)
         end
     end
 
-    -- Always apply: swipe zones keep quick settings first; footer moves pagination left
-    apply_always("disable_top_menu_swipe_zones")
+    -- Always apply: swipe zones pick the opening tab; footer moves pagination left
+    apply_always("top_menu_swipe_zones")
     apply_always("touch_menu_footer")
     -- ReaderMenu-only; waits for ReaderUI.
     require("common/on_require").whenLoaded("apps/reader/readerui", function() apply_always("reader_controls") end)

@@ -14,6 +14,7 @@ local I18n = require("common/i18n")
 local IconItem = require("common/ui/icon_menu_item")
 local SettingsTitleBar = require("common/ui/zen_settings_titlebar")
 local TruncatedTextMessage = require("common/ui/truncated_text_message")
+local Gestures = require("common/gestures")
 local TopMenu = require("modules/global/patches/menu_top_swipe")
 
 local M = {}
@@ -425,9 +426,7 @@ function ZenSettingsPage:onTap(arg, ges_ev)
 end
 
 function ZenSettingsPage:onSwipe(arg, ges_ev)
-    if #self.item_table_stack > 0
-            and ges_ev and ges_ev.direction == "east" and ges_ev.pos
-            and ges_ev.pos.x <= self.width * 0.33 then
+    if #self.item_table_stack > 0 and Gestures.isBackSwipe(ges_ev, self.width) then
         return self:backToUpperMenu()
     end
     if Menu.onSwipe then return Menu.onSwipe(self, arg, ges_ev) end

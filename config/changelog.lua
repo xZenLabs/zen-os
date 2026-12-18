@@ -525,6 +525,7 @@ return {
         "Swipe to close the dictionary popup (Reader > Highlight / Lookup > Lookup > Swipe gesture to close)",
         "Add and delete highlight colors (Reader > Highlight / Lookup > Highlight > Colors)",
         "Pick a color right after tapping Highlight (Reader > Highlight / Lookup > Highlight > Choose color when highlighting)",
+        "Choose whether a swipe down on each half of the top edge opens Controls or Launcher, and turn off swipe right to go back (Interface > Gestures)",
         "Fix: 100% progress text overlapping the cover badge border",
         "Fix: night mode schedule overriding a manual toggle after sleep",
         "Fix: books deleted outside KOReader, e.g. over USB, staying on Home",

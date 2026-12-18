@@ -96,12 +96,6 @@ local function normalize_renamed_keys(cfg)
     cfg.features = cfg.features or {}
     local changed = false
 
-    if cfg.features.disable_top_menu_swipe_zones == nil
-       and cfg.features.disable_top_menu_zones ~= nil then
-        cfg.features.disable_top_menu_swipe_zones = cfg.features.disable_top_menu_zones
-        changed = true
-    end
-
     if cfg.features.browser_hide_up_folder == nil
        and cfg.features.browser_up_folder ~= nil then
         cfg.features.browser_hide_up_folder = cfg.features.browser_up_folder

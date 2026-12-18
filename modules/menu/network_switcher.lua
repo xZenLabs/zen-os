@@ -139,6 +139,7 @@ function M.open(on_connected, settings_subpage, plugin)
     local icons = require("common/inline_icon_map")
     local SettingsTitleBar = require("common/ui/zen_settings_titlebar")
     local utils = require("common/utils")
+    local Gestures = require("common/gestures")
     local ffiutil = require("ffi/util")
     local logger = require("common/zen_logger").new("network_switcher")
     local get_ip = require("modules/settings/zen_settings_utils").get_device_ip_address
@@ -252,8 +253,7 @@ function M.open(on_connected, settings_subpage, plugin)
         menu.onCloseZenSettingsSubpages = close_menu
         local menu_on_swipe = menu.onSwipe
         menu.onSwipe = function(self, arg, ges_ev)
-            if ges_ev and ges_ev.direction == "east" and ges_ev.pos
-                    and ges_ev.pos.x <= self.dimen.w * 0.33 then
+            if Gestures.isBackSwipe(ges_ev, self.dimen.w) then
                 return self:onClose()
             end
             if menu_on_swipe then return menu_on_swipe(self, arg, ges_ev) end

@@ -1801,11 +1801,6 @@ local function apply_quick_settings()
     local orig_init = TouchMenu.init
     function TouchMenu:init()
         custom_defs_signature = nil -- Pick up Dispatcher actions registered since the last menu.
-        if launcher_opens_first() then
-            self.last_index = getLauncherTabIndex(self) or getQuickSettingsTabIndex(self)
-        elseif is_enabled() then
-            self.last_index = getQuickSettingsTabIndex(self)
-        end
         orig_init(self)
     end
 

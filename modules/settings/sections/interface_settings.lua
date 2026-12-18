@@ -91,6 +91,55 @@ local function move_item(items, text, destination)
     end
 end
 
+local function build_gestures_item(config, plugin)
+    local targets = { { id = "quicksettings", text = _("Controls") }, { id = "app_launcher", text = _("Launcher") } }
+    local function save(touchmenu_instance)
+        plugin:saveConfig()
+        if touchmenu_instance then touchmenu_instance:updateItems() end
+    end
+    local function swipe_target_item(label, key)
+        local sub_items = {}
+        for _i, target in ipairs(targets) do
+            sub_items[#sub_items + 1] = {
+                text = target.text,
+                radio = true,
+                keep_menu_open = true,
+                checked_func = function() return config.gestures[key] == target.id end,
+                callback = function(touchmenu_instance)
+                    config.gestures[key] = target.id
+                    save(touchmenu_instance)
+                end,
+            }
+        end
+        return {
+            text_func = function()
+                local current = ""
+                for _i, target in ipairs(targets) do
+                    if target.id == config.gestures[key] then current = target.text end
+                end
+                return require("ffi/util").template(label, current)
+            end,
+            sub_item_table = sub_items,
+        }
+    end
+    return {
+        text = _("Gestures"),
+        sub_item_table = {
+            swipe_target_item(_("Swipe down on left half: %1"), "top_swipe_left"),
+            swipe_target_item(_("Swipe down on right half: %1"), "top_swipe_right"),
+            {
+                text = _("Swipe right to go back"),
+                keep_menu_open = true,
+                checked_func = function() return config.gestures.back_swipe ~= false end,
+                callback = function(touchmenu_instance)
+                    config.gestures.back_swipe = config.gestures.back_swipe == false
+                    save(touchmenu_instance)
+                end,
+            },
+        },
+    }
+end
+
 function M.build(ctx, extras_items)
     local config = ctx.config
     local plugin = ctx.plugin
@@ -143,6 +192,7 @@ function M.build(ctx, extras_items)
         app_launcher_item,
         IconItem.decorate(navbar_item, icons.settings_navbar),
         IconItem.decorate(status_bar_item, icons.settings_status),
+        IconItem.decorate(build_gestures_item(config, plugin), icons.bottom_swipe),
     }
     local function refresh_accent(touchmenu_instance)
         plugin:saveConfig()

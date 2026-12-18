@@ -105,13 +105,17 @@ local defaults = {
             "zh_TW",
         },
     },
+    gestures = {
+        top_swipe_left = "quicksettings",
+        top_swipe_right = "app_launcher",
+        back_swipe = true,
+    },
     features = {
         navbar = true,
         quick_settings = true,
         app_launcher = true,
         zen_mode = true,
         status_bar = true,
-        disable_top_menu_swipe_zones = true,
         browser_hide_underline = true,
         browser_hide_up_folder = true,
         favorites = true,
