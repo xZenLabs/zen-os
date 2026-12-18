@@ -83,7 +83,7 @@ Swipe down from anywhere for a panel of buttons with brightness and warmth slide
 
 ### Launcher
 
-A tab in the top menu with your current book, a book switcher for hopping between recent books, and pages of shortcut buttons. Buttons can open a folder, a tag, a plugin, or a KOReader menu, and you can sort them into folders. Plugins you install with ZenPM get a button on their own.
+A tab in the top menu with a book switcher for hopping between recent books, and pages of shortcut buttons. Buttons can open a folder, a tag, a plugin, or a KOReader menu, and you can sort them into folders. Plugins you install with ZenPM get a button on their own.
 
 **Zen Settings > Interface > Launcher** · [Launcher guide](docs/launcher.md)
 
@@ -141,7 +141,7 @@ Themed OPDS catalogs, [Rakuyomi](https://github.com/tachibana-shin/rakuyomi), [k
 | **Android** | Supported. Map buttons on remotes, keyboards, and controllers paired in Android. |
 | **Linux and macOS** | Supported, for desktop KOReader and the KOReader emulator. |
 
-Color screens get an accent color, and some a Vivid colors mode. Devices without a touchscreen work with their keys.
+Color screens get an accent color, and some a Vivid colors mode.
 
 ## Installation
 
@@ -175,7 +175,7 @@ Don't install ZenOS next to it. Update from Zen UI's settings page instead: it k
 
 ## Built to be dependable
 
-Performance, stability, and ease of use come first, and everything is tuned to be easy on your battery. Background work is kept to a minimum, and the work that runs on a timer, like update checks, can be turned off.
+Performance, stability, and ease of use come first, and everything is tuned to be easy on your battery. Background work is kept to a minimum, and automatic update checks can be turned off.
 
 Every push to `dev` and `main` runs the full test suite before a release is built, and the tests badge above shows the count from the latest run:
 
