@@ -25,7 +25,7 @@ describe("top menu swipe zones", function()
     before_each(function()
         saved = {}
         for _i, name in ipairs(STUBBED) do saved[name] = package.loaded[name] or false end
-        config = { gestures = { top_swipe_left = "quicksettings", top_swipe_right = "app_launcher", back_swipe = true } }
+        config = { gestures = { top_swipe_split = true, top_swipe_left = "quicksettings", top_swipe_right = "app_launcher", back_swipe = true } }
         launcher = { open_first = false }
         features = { quick_settings = true, app_launcher = true }
         -- Upstream: ReaderMenu remembers on the instance, FileManagerMenu in G_reader_settings.
@@ -56,6 +56,14 @@ describe("top menu swipe zones", function()
             assert.are.equal(3, open(menu_class, swipe(500)))
             assert.are.equal(3, open(menu_class, swipe(900)))
         end
+    end)
+
+    it("opens the default tab from either half while split is off", function()
+        config.gestures.top_swipe_split = false
+        assert.are.equal(2, open(ReaderMenu, swipe(100)))
+        assert.are.equal(2, open(ReaderMenu, swipe(900)))
+        launcher.open_first = true
+        assert.are.equal(3, open(ReaderMenu, swipe(100)))
     end)
 
     it("follows the configured tab for each half", function()

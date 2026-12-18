@@ -8,10 +8,11 @@ local function settings()
         or require("config/defaults").gestures
 end
 
--- Tab id a top-edge swipe down opens, by the physical half it starts on.
+-- Tab id a top-edge swipe down opens, by the physical half it starts on; nil unless split is on.
 function M.topSwipeTab(ges)
     if not (ges and ges.direction == "south" and ges.pos) then return end
     local cfg = settings()
+    if cfg.top_swipe_split ~= true then return end
     return ges.pos.x < require("device").screen:getWidth() / 2 and cfg.top_swipe_left or cfg.top_swipe_right
 end
 

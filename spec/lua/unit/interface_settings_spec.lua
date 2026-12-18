@@ -106,8 +106,13 @@ describe("Interface settings", function()
             config = config, plugin = { saveConfig = function() saves = saves + 1 end },
         }, {})
         local gestures = section.sub_item_table[5]
-        local left, right, back = gestures.sub_item_table[1], gestures.sub_item_table[2], gestures.sub_item_table[3]
+        local split, left, right, back = unpack(gestures.sub_item_table)
         local menu = { updateItems = function() updates = updates + 1 end }
+        assert.is_false(split.checked_func())
+        assert.is_false(left.enabled_func())
+        split.callback(menu)
+        assert.is_true(config.gestures.top_swipe_split)
+        assert.is_true(left.enabled_func() and right.enabled_func())
         assert.are.equal("Swipe down on left half: Controls", left.text_func())
         assert.are.equal("Swipe down on right half: Launcher", right.text_func())
         assert.is_true(left.sub_item_table[1].checked_func())
@@ -122,8 +127,8 @@ describe("Interface settings", function()
         assert.is_false(back.checked_func())
         back.callback(menu)
         assert.is_true(config.gestures.back_swipe)
-        assert.are.equal(3, saves)
-        assert.are.equal(3, updates)
+        assert.are.equal(4, saves)
+        assert.are.equal(4, updates)
     end)
 
     it("toggles Zen mode through the shared action and disables the control during lockdown", function()

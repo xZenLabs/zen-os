@@ -106,6 +106,7 @@ local defaults = {
         },
     },
     gestures = {
+        top_swipe_split = false,
         top_swipe_left = "quicksettings",
         top_swipe_right = "app_launcher",
         back_swipe = true,

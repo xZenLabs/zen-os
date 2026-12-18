@@ -112,6 +112,7 @@ local function build_gestures_item(config, plugin)
             }
         end
         return {
+            enabled_func = function() return config.gestures.top_swipe_split == true end,
             text_func = function()
                 local current = ""
                 for _i, target in ipairs(targets) do
@@ -125,6 +126,15 @@ local function build_gestures_item(config, plugin)
     return {
         text = _("Gestures"),
         sub_item_table = {
+            {
+                text = _("Split swipe down into left and right halves"),
+                keep_menu_open = true,
+                checked_func = function() return config.gestures.top_swipe_split == true end,
+                callback = function(touchmenu_instance)
+                    config.gestures.top_swipe_split = config.gestures.top_swipe_split ~= true
+                    save(touchmenu_instance)
+                end,
+            },
             swipe_target_item(_("Swipe down on left half: %1"), "top_swipe_left"),
             swipe_target_item(_("Swipe down on right half: %1"), "top_swipe_right"),
             {
