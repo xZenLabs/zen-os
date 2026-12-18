@@ -2027,6 +2027,18 @@ function Driver:reply(client, payload)
     C.close(client)
 end
 
+local function screenshot(output)
+    local ok, Device = pcall(require, "device")
+    local screen = ok and Device and Device.screen
+    if not (screen and screen.shot) then return { ok = false, error = "screen capture unavailable" } end
+    if not screen.night_mode then return { ok = (pcall(screen.shot, screen, output)) } end
+    -- KOReader's own shot inverts night mode only after v2026.03; this is the same code.
+    local inverted = screen.bb:copy():invert()
+    local saved = pcall(inverted.writePNG, inverted, output, screen.device:hasBGRFrameBuffer())
+    inverted:free()
+    return { ok = saved }
+end
+
 function Driver:handleCommand(command)
     local kind = command and command.type
     local params = command and command.params or {}
@@ -3973,14 +3985,7 @@ function Driver:handleCommand(command)
             or { ok = false, error = err }
     end
     if kind == "checkpoint" then return { ok = true, name = params.name } end
-    if kind == "screenshot" and type(params.output) == "string" then
-        local ok, Device = pcall(require, "device")
-        if ok and Device and Device.screen and Device.screen.shot then
-            local saved = pcall(Device.screen.shot, Device.screen, params.output)
-            return { ok = saved }
-        end
-        return { ok = false, error = "screen capture unavailable" }
-    end
+    if kind == "screenshot" and type(params.output) == "string" then return screenshot(params.output) end
     return { ok = false, error = "unknown command" }
 end
 
