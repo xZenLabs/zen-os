@@ -423,7 +423,7 @@ describe("ZenOS main lifecycle", function()
                 -- Load writes the config and creates the stores; first-run steps and the start-up
                 -- screens add one config write each, each backup one store write.
                 assert.same({ ["config.lua"] = 3, ["home.lua"] = 1, ["stats.lua"] = 1,
-                    ["reader.lua"] = 3, ["screensaver.lua"] = 2 }, writes)
+                    ["reader.lua"] = 2, ["screensaver.lua"] = 2 }, writes)
 
                 installed("9.9.8", function(config) config.updater.just_updated_version = VERSION end)
                 writes = {}

@@ -887,6 +887,18 @@ local function ensure_stores()
     return GoogleBooksKey.ensureFile() or changed
 end
 
+-- KOReader's half of reader_status_bar_space_migrated (changed_defaults), before the stores step
+-- so a new reader store copies the fixed footer.
+local function reclaim_status_bar_space(cfg)
+    if cfg._meta.reader_status_bar_space_migrated == true then return false end
+    local g = rawget(_G, "G_reader_settings")
+    local footer = g and g:readSetting("footer")
+    if type(footer) ~= "table" then return false end
+    footer.reclaim_height = false
+    g:saveSetting("footer", footer)
+    return false
+end
+
 local function migrate_changed_defaults(cfg)
     if type(cfg) ~= "table" then
         return false
@@ -926,15 +938,10 @@ local function migrate_changed_defaults(cfg)
     end
 
     if cfg._meta.reader_status_bar_space_migrated ~= true then
-        local g = rawget(_G, "G_reader_settings")
-        local footer = g and g:readSetting("footer")
-        if type(footer) == "table" then
-            footer.reclaim_height = false
-            g:saveSetting("footer", footer)
-        end
         local store = PresetStore.loadStore("reader")
-        if type(store.settings.footer) == "table" then
-            store.settings.footer.reclaim_height = false
+        local footer = store.settings.footer
+        if type(footer) == "table" and footer.reclaim_height ~= false then
+            footer.reclaim_height = false
             PresetStore.saveStore("reader", store)
         end
         cfg._meta.reader_status_bar_space_migrated = true
@@ -1138,6 +1145,7 @@ local LOADED = {
     { id = "folder_cover_keys", version = 2, run = migrate_folder_cover_keys },
     { id = "bim_folder_cover_keys", run = migrate_bim_folder_cover_keys },
     { id = "reader_footer_backup", version = 2, run = migrate_reader_footer_backup },
+    { id = "status_bar_space", run = reclaim_status_bar_space },
     { id = "stores", run = ensure_stores },
     { id = "page_browser_layout", version = 2,
       run = function(cfg, ctx) return migrate_page_browser_layout(cfg, ctx.reader()) end },
