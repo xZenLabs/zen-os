@@ -148,7 +148,7 @@ end
 function M.install()
     if _installed then return _logger end
 
-    _logger = require("logger")
+    _logger = require("logger") -- lint: allow logger this is the adapter around it
     local levels = _logger.levels or { dbg = 1, info = 2, warn = 3, err = 4 }
     local function set_enabled(active_level)
         active_level = levels[active_level] or tonumber(active_level)

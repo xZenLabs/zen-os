@@ -341,7 +341,7 @@ function M.openPinned(ui, index)
         ui = ui, page = pin.page, pin_index = index, pins = pins, plugin = plugin,
     })
     if not ok then
-        require("logger").warn("ZenOS: reference preview failed", result)
+        require("common/zen_logger").new("references").warn("ZenOS: reference preview failed", result)
         require("ui/uimanager"):show(require("ui/widget/infomessage"):new{
             text = _("Unable to open reference preview."),
         })

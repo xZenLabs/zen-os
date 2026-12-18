@@ -93,7 +93,7 @@ local function apply_page_browser()
         local RenderImage = require("ui/renderimage")
         local TileCacheItem = require("document/tilecacheitem")
         local Screen = Device.screen
-        local logger = require("logger")
+        local logger = require("common/zen_logger").new("page_browser")
 
         if not ReaderThumbnail._zen_android_sync_thumbnail_patch then
             ReaderThumbnail._zen_android_sync_thumbnail_patch = true

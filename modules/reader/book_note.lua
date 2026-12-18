@@ -77,7 +77,7 @@ function M.install()
                         DocSettings.removeSidecarDir(source_path:match("^(.*)/[^/]+$"))
                     end
                 elseif not saved then
-                    require("logger").warn("ZenOS book note kept at", source_path, err or "destination already has a note")
+                    require("common/zen_logger").new("book_note").warn("ZenOS book note kept at", source_path, err or "destination already has a note")
                 end
             end
         end

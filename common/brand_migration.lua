@@ -185,6 +185,7 @@ local function rename_path(from_path, to_path, options)
 end
 
 local function log(level, ...)
+    -- lint: allow logger runs before zen_logger is installed, and in the inert legacy package
     local ok, logger = pcall(require, "logger")
     local writer = ok and logger and logger[level]
     if type(writer) == "function" then

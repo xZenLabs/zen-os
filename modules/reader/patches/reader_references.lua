@@ -150,7 +150,7 @@ return function()
             local Drawer = require("modules/reader/reference_drawer")
             local ok, drawer = pcall(Drawer.new, Drawer, { ui = self.ui, link = link, footnote = native, plugin = plugin })
             if ok then return drawer end
-            require("logger").warn("ZenOS: footnote drawer failed", drawer)
+            require("common/zen_logger").new("reader_references").warn("ZenOS: footnote drawer failed", drawer)
             return native
         end
         local ok, result = pcall(original, self, link, ...)

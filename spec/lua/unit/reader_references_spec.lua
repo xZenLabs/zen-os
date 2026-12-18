@@ -1,7 +1,7 @@
 describe("reader references", function()
     local References, ui, config, saved, saved_settings
     local names = { "gettext", "ffi/util", "modules/reader/references", "modules/reader/reference_drawer",
-        "ui/uimanager", "ui/widget/buttondialog", "ui/widget/infomessage", "logger", "common/ui/button_labels",
+        "ui/uimanager", "ui/widget/buttondialog", "ui/widget/infomessage", "common/zen_logger", "common/ui/button_labels",
         "modules/reader/pin_settings", "device", "common/utils", "ui/font", "document/credocument",
         "ui/widget/iconwidget", "ffi/blitbuffer" }
 
@@ -636,7 +636,7 @@ describe("reader references", function()
         ui.doc_settings:saveSetting("zen_pinned_pages", { "xp:9", "xp:12" })
         ui.doc_settings:saveSetting("zen_last_pinned_page", "xp:12")
         ZenSpec.replace("modules/reader/reference_drawer", { new = function() error("render failed") end })
-        ZenSpec.replace("logger", { warn = function() end })
+        ZenSpec.replace("common/zen_logger", { new = function() return { warn = function() end } end })
         ZenSpec.replace("ui/uimanager", { show = function(_self, dialog) shown = dialog end })
         ZenSpec.replace("ui/widget/infomessage", { new = function(_self, spec) return spec end })
         assert.is_false(References.openPinned(ui, 1))

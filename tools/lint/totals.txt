@@ -1,2 +1,1 @@
-logger 6
 shell-out 23
