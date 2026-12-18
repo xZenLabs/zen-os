@@ -24,7 +24,6 @@ describe("Zen screen", function()
         "ui/widget/textboxwidget",
         "ui/widget/textwidget",
         "common/core/plugin_root",
-        "common/zen_screen",
         "common/ui/zen_button",
         "common/ui/zen_title_style",
         "common/ui/zen_screen",

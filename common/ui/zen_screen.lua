@@ -639,7 +639,6 @@ function ZenScreen:onClose()
     -- Block filebrowser taps briefly so the dismiss gesture doesn't open a file.
     _G.__ZEN_QUICKSTART_JUST_CLOSED = true
     UIManager:scheduleIn(1.5, function() _G.__ZEN_QUICKSTART_JUST_CLOSED = nil end)
-    package.loaded["common/zen_screen"] = nil
     if self.on_close then
         self.on_close()
     end

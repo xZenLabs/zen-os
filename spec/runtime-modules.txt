@@ -111,7 +111,6 @@ common/ui/zen_stroke.lua|unit
 common/ui/zen_tab_bar.lua|unit
 common/ui/zen_title_style.lua|unit
 common/ui/zen_toggle.lua|unit
-common/zen_screen.lua|unit
 config/changelog.lua|unit
 config/credential_file.lua|unit
 config/defaults.lua|unit
