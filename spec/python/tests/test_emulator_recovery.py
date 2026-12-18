@@ -160,6 +160,24 @@ def test_damaged_config_boots_on_defaults_with_a_notice_and_leaves_user_settings
         assert '["collate"] = "title"' in ko_home.joinpath("settings.reader.lua").read_text(encoding="utf-8")
 
 
+def test_a_restart_before_the_first_frame_does_not_count_as_a_crash() -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-recovery-restart-") as temporary:
+        root = Path(temporary)
+        ko_home, socket_path, library = root / "home", root / "driver.sock", root / "library"
+        library.mkdir()
+        patch = ko_home / "patches" / "2-zen-recovery-restart-at-once.lua"
+        patch.parent.mkdir(parents=True)
+        # Queued before ZenOS's init, so it runs ahead of the tick that would clear the marker.
+        patch.write_text('local UIManager = require("ui/uimanager")\n'
+                         'UIManager:nextTick(function() UIManager:restartKOReader() end)\n', encoding="utf-8")
+        with (root / "boot.log").open("w", encoding="utf-8") as log:
+            process = launch(runtime, ko_home, socket_path, library, log=log)
+        assert process.wait(timeout=60) == 85
+        assert "ZenOS: [main] current_ver=" in (root / "boot.log").read_text(encoding="utf-8", errors="replace")
+        assert not ko_home.joinpath("settings", "ZenOS", "unfinished_boots").exists()
+
+
 def test_three_crashed_starts_start_in_safe_mode_and_a_finished_start_leaves_it() -> None:
     runtime = Path(os.environ["KOREADER_DIR"])
     with tempfile.TemporaryDirectory(prefix="zen-recovery-safe-") as temporary:
