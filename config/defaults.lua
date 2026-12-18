@@ -441,7 +441,7 @@ local defaults = {
         show_ai_assistant   = true,
         show_aidictionary   = true,
     },
-    dict_quick_lookup = { show_labels = false, bottom_sheet = true, allow_unknown_items = false },
+    dict_quick_lookup = { show_labels = false, bottom_sheet = true, swipe_to_close = false, allow_unknown_items = false },
 
     night_mode_schedule = {
         night_on_h  = 20,

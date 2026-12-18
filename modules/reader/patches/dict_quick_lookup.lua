@@ -151,6 +151,21 @@ local function apply()
         return result
     end
 
+    -- Swipe down, or sideways when there's no other dictionary to switch to, closes the popup.
+    local onSwipe = DictQuickLookup.onSwipe
+    DictQuickLookup.onSwipe = function(self, arg, ges)
+        local settings = _plugin_ref and _plugin_ref.config.dict_quick_lookup
+        local frame = self.dict_frame and self.dict_frame.dimen
+        if type(settings) == "table" and settings.swipe_to_close == true and frame and ges.pos:intersectWith(frame) then
+            local definition = self.definition_widget and self.definition_widget.dimen
+            local switches = self.results and #self.results > 1 and definition and ges.pos:intersectWith(definition)
+            if ges.direction == "south" or ((ges.direction == "west" or ges.direction == "east") and not switches) then
+                return self:onClose()
+            end
+        end
+        return onSwipe(self, arg, ges)
+    end
+
     local function update_vocab_icon(widget, in_vocab)
         local button = widget.button_table and widget.button_table:getButtonById("vocabulary")
         if not button then return end

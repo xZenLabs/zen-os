@@ -396,7 +396,7 @@ describe("reader settings", function()
         assert.are.equal("Menu items", highlights[1].text)
         assert.are.equal("Show labels", highlights[2].text)
         assert.is_false(highlights[2].checked_func())
-        local other, lookup_other = highlights[3], lookup.sub_item_table[4].sub_item_table[3]
+        local other, lookup_other = highlights[3], lookup.sub_item_table[4].sub_item_table[4]
         assert.are.equal("Show other items", other.text)
         assert.are.equal("Show other items", lookup_other.text)
         assert.is_false(other.checked_func())

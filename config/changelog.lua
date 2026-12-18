@@ -522,6 +522,7 @@ return {
         "Add page buttons to bar and dots scroll bars (Library > Scroll bar > Page buttons)",
         "Choose the format of time left in book (Reader > Bottom status bar > Time until book end)",
         "Show Launcher row breaks as titled dividers (Launcher > Row break dividers)",
+        "Swipe to close the dictionary popup (Reader > Highlight / Lookup > Lookup > Swipe gesture to close)",
         "Fix: 100% progress text overlapping the cover badge border",
     },
 }

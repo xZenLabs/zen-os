@@ -832,6 +832,36 @@ describe("reader lookup menus", function()
         assert.same({ "deterministic", true }, translated)
     end)
 
+    it("closes the dictionary popup on swipe unless switching dictionaries", function()
+        local Geom = require("ui/geometry")
+        local DictQuickLookup = { onSwipe = function() return "stock" end }
+        function DictQuickLookup:onClose() return "closed" end
+        ZenSpec.replace("ui/widget/dictquicklookup", DictQuickLookup)
+        ZenSpec.replace("apps/reader/modules/readerhighlight", {})
+        ZenSpec.replace("ui/translator", {})
+        _G.__ZEN_UI_PLUGIN = { config = { features = {}, dict_quick_lookup = { swipe_to_close = true } } }
+        require("modules/reader/patches/dict_quick_lookup")()
+
+        local widget = setmetatable({
+            dict_frame = { dimen = Geom:new{ x = 0, y = 100, w = 100, h = 100 } },
+            definition_widget = { dimen = Geom:new{ x = 0, y = 120, w = 100, h = 50 } },
+            results = { {}, {} },
+        }, { __index = DictQuickLookup })
+        local function swipe(direction, x, y)
+            return widget:onSwipe(nil, { direction = direction, pos = Geom:new{ x = x, y = y, w = 0, h = 0 } })
+        end
+
+        assert.are.equal("closed", swipe("south", 50, 110))
+        assert.are.equal("stock", swipe("west", 50, 140)) -- next dictionary
+        assert.are.equal("closed", swipe("west", 50, 190))
+        assert.are.equal("stock", swipe("north", 50, 110))
+        assert.are.equal("stock", swipe("south", 50, 50)) -- outside the popup
+        widget.results = { {} }
+        assert.are.equal("closed", swipe("east", 50, 140))
+        _G.__ZEN_UI_PLUGIN.config.dict_quick_lookup.swipe_to_close = nil -- off by default
+        assert.are.equal("stock", swipe("south", 50, 110))
+    end)
+
     it("recognizes localized id-less vocabulary buttons on the new API", function()
         local translated_label = "添加到生词本"
         ZenSpec.replace("gettext", function(text)

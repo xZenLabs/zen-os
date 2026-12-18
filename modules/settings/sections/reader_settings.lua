@@ -1500,6 +1500,17 @@ function M.build(ctx)
                         config.dict_quick_lookup.bottom_sheet = config.dict_quick_lookup.bottom_sheet == false
                         plugin:saveConfig()
                     end,
+                }, {
+                    text = _("Swipe gesture to close"),
+                    help_text = _("Swipe down on the title or buttons, or sideways when there is only one dictionary result, to close the popup."),
+                    checked_func = function()
+                        return type(config.dict_quick_lookup) == "table" and config.dict_quick_lookup.swipe_to_close == true
+                    end,
+                    callback = function()
+                        config.dict_quick_lookup = config.dict_quick_lookup or {}
+                        config.dict_quick_lookup.swipe_to_close = config.dict_quick_lookup.swipe_to_close ~= true
+                        plugin:saveConfig()
+                    end,
                 }, make_other_items_item("dict_quick_lookup",
                     _("Show other KOReader quick lookup options alongside Zen buttons."))},
             },
