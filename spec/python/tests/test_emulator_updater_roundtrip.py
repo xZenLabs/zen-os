@@ -157,7 +157,9 @@ def _trouble(log: Path, since: str = "") -> list[str]:
     return [line for line in text[start:].splitlines() if TROUBLE.search(line)]
 
 
-def _reached_new_tree(served: Path, old: zipfile.ZipFile, plugin: Path, new_version: str) -> tuple[list[str], list[str]]:
+def _reached_new_tree(
+    served: Path, old: zipfile.ZipFile, plugin: Path, new_version: str
+) -> tuple[list[str], list[str]]:
     """Plugin files old code asked for once the new version was on disk, and those it then lacked."""
     shipped = {name.removeprefix(PLUGIN_DIR + "/") for name in old.namelist()}
     touched, missing = set(), set()
@@ -254,7 +256,8 @@ def test_release_updates_itself_to_this_tree(tag: str, start: str) -> None:
         assert not [path.name for path in plugin.parent.iterdir() if path.name in LEFTOVERS]
         artifacts.joinpath("reached-new-tree.txt").write_text("\n".join(touched) + "\n", encoding="utf-8")
         assert not missing, f"{tag} code needed these after the swap and the new tree lacks them: {missing}"
-        assert "common/restart.lua" in touched, "the updater did not take its restart helper from the new tree"
+        if _numbers(old_version) < (5, 0, 0):  # later updaters load their restart helper before the swap
+            assert "common/restart.lua" in touched, "the updater did not take its restart helper from the new tree"
 
         # The new version boots, greets the update and shows the library.
         with boot(2, initialize_settings=False) as (process, driver):
