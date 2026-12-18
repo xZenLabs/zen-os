@@ -853,7 +853,8 @@ def _cover_blob(source: Path) -> tuple[int, int, str, bytes] | None:
     if cover is None or zstd is None:
         return None
     image, size_tag = cover
-    image.thumbnail((360, 540), Image.Resampling.LANCZOS)
+    # Home re-extracts in the background any cover smaller than a third of the screen.
+    image.thumbnail((SCREEN_SIZE[0] // 3, SCREEN_SIZE[1] // 3), Image.Resampling.LANCZOS)
     image = image.convert("RGBA")
     raw = image.tobytes()
     compressed = subprocess.run(
