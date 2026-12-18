@@ -45,7 +45,7 @@ TOLERATED_MISSING: dict[str, str] = {}
 
 # Dialogs an old release raises on a newer KOReader that a user would tap away before updating.
 KNOWN_NOTICES = (
-    # KOReader after v2026.07 reads a second result from the file list, which v3 releases do not pass on.
+    # KOReader after v2026.07 (koreader#16254) reads a second result from the file list, which v3 releases drop.
     "Current folder not readable. Some content may not be shown.",
 )
 LEFTOVERS = (f"{PLUGIN_DIR}.backup", ".zenos_update_stage", "zenos_update.zip")
@@ -150,8 +150,11 @@ def _wait(process: subprocess.Popen[str], check, what: str, timeout: float = 30)
     raise AssertionError(f"{what}: not reached, KOReader exit code {process.poll()}")
 
 
-def _trouble(log: str) -> list[str]:
-    return [line for line in log.splitlines() if TROUBLE.search(line)]
+def _trouble(log: Path, since: str = "") -> list[str]:
+    """Lines of a boot log that report a problem, from the last `since` marker on."""
+    text = log.read_text(encoding="utf-8", errors="replace")
+    start = max(text.rfind(since), 0) if since else 0
+    return [line for line in text[start:].splitlines() if TROUBLE.search(line)]
 
 
 def _reached_new_tree(served: Path, old: zipfile.ZipFile, plugin: Path, new_version: str) -> tuple[list[str], list[str]]:
@@ -231,14 +234,14 @@ def test_release_updates_itself_to_this_tree(tag: str, start: str) -> None:
             try:
                 code = process.wait(timeout=60)
             except subprocess.TimeoutExpired:
-                raise AssertionError(f"{tag} did not restart after Update now: {artifacts}") from None
+                raise AssertionError(f"{tag} did not restart after Update now: "
+                                     f"{_trouble(artifacts / 'boot-1.log', 'install begin')[:3]}") from None
 
         # The old updater validated, swapped and asked for the restart.
-        install = artifacts.joinpath("boot-1.log").read_text(encoding="utf-8", errors="replace")
-        install = install.partition("install begin")[2]
-        assert "install transaction completed successfully" in install, artifacts
         assert code == RESTART, f"{tag} exited with {code} after its update: {artifacts}"
-        assert not _trouble(install), artifacts / "boot-1.log"
+        assert not _trouble(artifacts / "boot-1.log", "install begin"), artifacts / "boot-1.log"
+        assert "install transaction completed successfully" in artifacts.joinpath("boot-1.log").read_text(
+            encoding="utf-8", errors="replace")
         requests = ["\t".join(request) for request in _events(served, "request")]
         assert f"GET\thttps://api.github.com/repos/{asked}/releases?per_page=100\t" in "\n".join(requests)
         assert any(re.fullmatch(rf"GET\t.*/{ASSETS[0]}\t200", request) for request in requests), requests
@@ -264,5 +267,4 @@ def test_release_updates_itself_to_this_tree(tag: str, start: str) -> None:
             assert driver.command("zen_config", path=["_meta", "quickstart_shown_for_version"])["value"] == new_version
             assert driver.command("zen_config", path=["updater", "just_updated_version"])["value"] == ""
             driver.screenshot(artifacts / "library.png", golden=False)
-        assert not _trouble(artifacts.joinpath("boot-2.log").read_text(encoding="utf-8", errors="replace")), (
-            artifacts / "boot-2.log")
+        assert not _trouble(artifacts / "boot-2.log"), artifacts / "boot-2.log"
