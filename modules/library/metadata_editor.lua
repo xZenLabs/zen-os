@@ -1,5 +1,5 @@
 -- Builds the Book Info editor on first use; keeps the 1k-line editor off the boot path.
-local function build_show_from_book_details()
+local function build_show_from_book_details(zen_plugin)
     local Editor = require("modules/library/metadata_editor/screen")
     local Service = require("modules/library/metadata/service")
     local Match = require("modules/library/metadata/match")
@@ -13,7 +13,6 @@ local function build_show_from_book_details()
     local logger = require("common/core/zen_logger").new("metadata_editor")
     local _ = require("gettext")
     local T = require("ffi/util").template
-    local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     local utils = require("common/core/utils")
     local plugin_root = require("common/core/plugin_root")
     local _icons_dir = plugin_root and plugin_root .. "/icons/"
@@ -1230,9 +1229,11 @@ local function apply_metadata_editor()
     if BookInfo._zen_metadata_editor_patched then return end
     BookInfo._zen_metadata_editor_patched = true
 
+    -- Captured now: the editor is built on first use, after apply has returned.
+    local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     local impl
     function BookInfo:showFromBookDetails(...)
-        impl = impl or build_show_from_book_details()
+        impl = impl or build_show_from_book_details(zen_plugin)
         return impl(self, ...)
     end
 end
