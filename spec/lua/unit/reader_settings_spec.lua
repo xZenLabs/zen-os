@@ -32,6 +32,7 @@ describe("reader settings", function()
                 getHeight = function() return 800 end,
                 scaleBySize = function(_self, size) return size end,
                 getDPI = function() return 160 end,
+                isColorEnabled = function() return true end,
             },
             isKindle = function() return false end,
             hasSystemFonts = function() return false end,
@@ -528,6 +529,9 @@ describe("reader settings", function()
         assert.is_true(delete.enabled_func())
         G_reader_settings:saveSetting("highlight_color", "custom1")
         delete.callback(touchmenu)
+        assert.is_nil(touchmenu.back)
+        assert.are.equal("Delete highlight color Custom 1?", shown_dialog.text)
+        shown_dialog.ok_callback()
         assert.is_true(touchmenu.back)
         assert.are.equal("red", G_reader_settings:readSetting("highlight_color"))
         assert.are.equal(9, #config.highlight_lookup.color_slots)
@@ -543,7 +547,11 @@ describe("reader settings", function()
         local yellow = touchmenu.item_table[3]
         G_reader_settings:saveSetting("highlight_color", "yellow")
         find_item(yellow.sub_item_table, "Delete").callback(touchmenu)
+        shown_dialog.ok_callback()
         assert.are.equal("red", G_reader_settings:readSetting("highlight_color"))
+
+        -- reset hides custom slots, so a custom default moves back to the stock one
+        G_reader_settings:saveSetting("highlight_color", "custom2")
 
         local reset = find_item(touchmenu.item_table, "Reset colors and names")
         assert.is_true(reset.enabled_func())
@@ -552,6 +560,7 @@ describe("reader settings", function()
         assert.are.equal("#445566", config.highlight_lookup.color_codes.custom2)
         assert.are.equal(2, config.highlight_lookup.color_counter)
         assert.are.equal(11, #touchmenu.item_table)
+        assert.are.equal("yellow", G_reader_settings:readSetting("highlight_color"))
 
         _G.G_reader_settings = original_settings
     end)

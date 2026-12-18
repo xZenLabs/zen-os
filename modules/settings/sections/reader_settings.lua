@@ -239,13 +239,20 @@ function M.build(ctx)
                         return #HighlightColors.keys(highlight_settings()) > 1
                     end,
                     callback = function(touchmenu_instance)
-                        local settings = highlight_settings()
-                        if not HighlightColors.remove(settings, color_name) then return end
-                        if default_color() == color_name then
-                            set_default_color(HighlightColors.keys(settings)[1])
-                        end
-                        save_highlights()
-                        touchmenu_instance:backToUpperMenu()
+                        local ConfirmBox = require("ui/widget/confirmbox")
+                        UIManager:show(ConfirmBox:new{
+                            text = T(_("Delete highlight color %1?"), display_name()),
+                            ok_text = _("Delete"),
+                            ok_callback = function()
+                                local settings = highlight_settings()
+                                if not HighlightColors.remove(settings, color_name) then return end
+                                if default_color() == color_name then
+                                    set_default_color(HighlightColors.keys(settings)[1])
+                                end
+                                save_highlights()
+                                touchmenu_instance:backToUpperMenu()
+                            end,
+                        })
                     end,
                 },
             },
@@ -286,6 +293,10 @@ function M.build(ctx)
                 for _i, color in ipairs(HighlightColors.builtin()) do
                     settings.color_names[color.key] = nil
                     settings.color_codes[color.key] = nil
+                end
+                -- Custom slots are hidden now; don't leave the default on one.
+                if HighlightColors.customNumber(default_color()) then
+                    set_default_color(Screen:isColorEnabled() and "yellow" or "gray")
                 end
                 save_highlights()
                 if touchmenu_instance then
