@@ -46,14 +46,8 @@ local _ = require("gettext")
 local StatsPage = {}
 local active_stats_menus = {}
 
-local _icons_dir
-do
-    local src = debug.getinfo(1, "S").source or ""
-    if src:sub(1, 1) == "@" then
-        local root = src:sub(2):match("^(.*)/modules/")
-        if root then _icons_dir = root .. "/icons/" end
-    end
-end
+local plugin_root = require("common/core/plugin_root")
+local _icons_dir = plugin_root and plugin_root .. "/icons/"
 
 local flame_icon_path = utils.resolveIcon(_icons_dir, "flame")
 

@@ -202,8 +202,7 @@ local function build_brightness_slider(touch_menu, opts)
     local label_row
 
     if fl and nl then
-        local src = debug.getinfo(1, "S").source or ""
-        local root = src:sub(1, 1) == "@" and src:sub(2):match("^(.*)/modules/")
+        local root = require("common/core/plugin_root")
         local _icons_dir = root and root .. "/icons/"
         local icon_size = Screen:scaleBySize(24)
         local pad_v = Screen:scaleBySize(4)

@@ -15,14 +15,8 @@ local function build_show_from_book_details()
     local T = require("ffi/util").template
     local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     local utils = require("common/core/utils")
-    local _icons_dir
-    do
-        local src = debug.getinfo(1, "S").source or ""
-        if src:sub(1, 1) == "@" then
-            local root = src:sub(2):match("^(.*)/modules/")
-            if root then _icons_dir = root .. "/icons/" end
-        end
-    end
+    local plugin_root = require("common/core/plugin_root")
+    local _icons_dir = plugin_root and plugin_root .. "/icons/"
     local search_icon = utils.resolveLocalIcon(_icons_dir, "quick_search")
     local close_icon = utils.resolveLocalIcon(
         lfs.currentdir() .. "/resources/icons/mdlight/", "close")

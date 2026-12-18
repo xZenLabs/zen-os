@@ -19,14 +19,8 @@ local icons = require("common/ui/icons/inline_icon_map")
 local library_font = require("common/ui/fonts/library_font")
 local utils = require("common/core/utils")
 
-local _icons_dir
-do
-    local src = debug.getinfo(1, "S").source or ""
-    if src:sub(1, 1) == "@" then
-        local root = src:sub(2):match("^(.*)/modules/")
-        if root then _icons_dir = root .. "/icons/" end
-    end
-end
+local plugin_root = require("common/core/plugin_root")
+local _icons_dir = plugin_root and plugin_root .. "/icons/"
 
 local search_icon_path = utils.resolveIcon(_icons_dir, "quick_search")
 

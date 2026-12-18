@@ -15,14 +15,8 @@ local utils = require("common/core/utils")
 local WidgetResources = require("common/ui/widget_resources")
 local _ = require("gettext")
 
-local _icons_dir
-do
-    local src = debug.getinfo(1, "S").source or ""
-    if src:sub(1, 1) == "@" then
-        local root = src:sub(2):match("^(.*)/modules/")
-        if root then _icons_dir = root .. "/icons/" end
-    end
-end
+local plugin_root = require("common/core/plugin_root")
+local _icons_dir = plugin_root and plugin_root .. "/icons/"
 
 local calendar_icon_path = utils.resolveIcon(_icons_dir, "calendar")
 local stat_icon_paths = {

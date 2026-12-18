@@ -20,8 +20,7 @@ local utils           = require("common/core/utils")
 local Screen          = Device.screen
 
 local TIMEOUT = 3
-local src = debug.getinfo(1, "S").source or ""
-local root = src:sub(1, 1) == "@" and src:sub(2):match("^(.*)/modules/")
+local root = require("common/core/plugin_root")
 local ICONS_DIR = root and root .. "/icons/"
 
 -- `set` is the silent drag write; `commit` (default: set) is the final one.
