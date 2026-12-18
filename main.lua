@@ -149,10 +149,10 @@ function ZenUI:init()
     if first_instance then
         require("modules/reader/annotations/book_note").install()
     end
-    -- Both retry on a later instance if they failed.
+    -- Per instance: a later one retries what failed, or restarts what deletePluginSettings stopped.
     local sync_ok, sync_err = pcall(function() require("common/reader/default_sync").install() end)
     if not sync_ok then logger.warn("Reader default sync init failed", sync_err) end
-    if first_instance then BatteryStats.start() end
+    BatteryStats.start()
     local hid_ok, hid_err = pcall(function() require("common/device/hid_keys").init() end)
     if not hid_ok then logger.warn("HID keys init failed", hid_err) end
     _G.__ZEN_UI_LIBRARY_FONT_CFG = self.config and self.config.library_font or nil
@@ -172,7 +172,8 @@ function ZenUI:init()
     -- KOReader's coverbrowser, or a legacy save).
     pcall(function() require("common/books/cover_utils").getFilesPerPage() end)
 
-    local config_changed = FirstRun.apply(self)
+    -- Saved before features apply, so a start that fails there does not replay the backups.
+    if FirstRun.apply(self) then self:saveConfig() end
 
     self:_initModules()
     -- Boot failures show with the first instance; a deferred batch with the reader it loaded for.
@@ -197,9 +198,8 @@ function ZenUI:init()
     end)
     logger.perf("Core initialization completed", (os.clock() - started_at) * 1000)
 
-    config_changed = OnboardingFlow.run(self) or config_changed
-    -- One write for first-run steps and the start-up screens, before any screen is up.
-    if config_changed then self:saveConfig() end
+    -- One write for the start-up screens' flags, before any screen is up.
+    if OnboardingFlow.run(self) then self:saveConfig() end
 
     MenuTabs.install(zen_update_icon, first_instance)
     if self.ui and self.ui.menu and self.ui.menu.registerToMainMenu then
