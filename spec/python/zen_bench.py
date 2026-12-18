@@ -29,6 +29,8 @@ from zen_driver import window_scale, launch, stop
 SPEC_DIR = Path(__file__).parents[1]
 CORPUS_CACHE = SPEC_DIR / ".cache" / "bench-corpus"
 ARTIFACTS = SPEC_DIR / ".artifacts" / "benchmark"
+JITP = os.environ.get("ZEN_UI_BENCH_JITP")
+SCHEMA_VERSION = 2
 CORPUS_VERSION = 2
 SEED = 42
 FIXTURE_TIME = 1_704_067_200
@@ -57,12 +59,17 @@ SCENARIOS = (
     "open_quick_settings", "close_quick_settings", "repeated_nav",
 )
 METRICS = (
-    "wall_time_ms", "first_content_paint_ms", "action_cpu_ms", "lua_heap_delta_kb",
+    "wall_time_ms", "time_to_content_ms", "first_refresh_ms", "first_content_paint_ms",
+    "action_cpu_ms", "tasks_ms", "repaint_ms", "lua_heap_delta_kb",
     "natural_lua_heap_kb", "rss_peak_kib", "set_dirty_calls", "refresh_count",
     "full_refreshes", "partial_refreshes", "unique_dirty_pct",
     "cumulative_dirty_screen_equivalents", "largest_single_dirty_pct",
     "actual_refresh_count", "actual_unique_dirty_pct",
 )
+REPAINT = "(repaint)"  # UIManager:_repaint in a task window
+ZEN_PLUGINS = ("zenos.koplugin", "zen_ui.koplugin")
+CHECKPOINTS = ("post_init_idle", "post_library_render_idle", "post_stress_idle")
+TOP = 10
 
 
 # Corpus ----------------------------------------------------------------------
@@ -223,11 +230,14 @@ def run_process(runtime: Path, ko_home: Path, library: Path, targets: Path, prof
         "ZEN_UI_BENCH_TARGETS": str(targets),
         "ZEN_UI_BENCH_OUTPUT": str(output),
     }
-    output.unlink(missing_ok=True)
-    if os.environ.get("ZEN_UI_BENCH_JITP"):
-        patch = ko_home / "patches" / "1-zen-bench-profiler.lua"
+    boot = output.with_name(output.name + ".boot")
+    for stale in (output, boot):
+        stale.unlink(missing_ok=True)
+    # Early userpatches: they must be in place before the frontend and the plugins load.
+    for name in ("zen_bench_requires.lua", *(["zen_bench_profiler.lua"] if JITP else [])):
+        patch = ko_home / "patches" / f"1-{name.replace('_', '-')}"
         patch.parent.mkdir(parents=True, exist_ok=True)
-        patch.write_bytes((runtime / "plugins" / "zen_ui_test_driver.koplugin" / "zen_bench_profiler.lua").read_bytes())
+        patch.write_bytes((runtime / "plugins" / "zen_ui_test_driver.koplugin" / name).read_bytes())
     started = time.monotonic_ns()
     process = launch(runtime, ko_home, ko_home / "bench.sock", env_overrides=env,
                      initialize_settings=False, capture_output=True)
@@ -261,14 +271,35 @@ def run_process(runtime: Path, ko_home: Path, library: Path, targets: Path, prof
     if not output.exists():
         raise RuntimeError(f"benchmark wrote no result (exit {returncode}); log: {log}")
     data = json.loads(output.read_text(encoding="utf-8"))
+    data["boot"] = json.loads(boot.read_text(encoding="utf-8")) if boot.exists() else {}
+    data["boot"]["requires"] = _tag_loads(data["boot"].get("requires"), runtime, ko_home)
+    data["late_requires"] = _tag_loads(data.get("late_requires"), runtime, ko_home)
+    library_ready = markers.get("benchmark_library_ready")
     data["process"] = {
         "returncode": returncode,
         "spawn_to_ui_ready_ms": markers.get("benchmark_ui_ready"),
-        "spawn_to_library_ready_ms": markers.get("benchmark_library_ready"),
+        # Without the harness's own stop after the first screen (boot log, forced GC, idle drain).
+        "spawn_to_library_ready_ms": library_ready and library_ready - (data.get("harness_pause_ms") or 0),
         "spawn_to_complete_ms": markers.get("benchmark_complete"),
         "clock": "python time.monotonic_ns",
     }
     return data
+
+
+def _tag_loads(entries: list | None, runtime: Path, ko_home: Path) -> list:
+    """Load-log rows as [name, kind, at_us, total_us, own_us, ok, zen], with run-specific paths removed."""
+    roots = [runtime / "plugins" / plugin for plugin in ZEN_PLUGINS]
+    tagged = []
+    for name, kind, *numbers in entries or []:
+        if kind == "require":
+            zen = any((root / f"{name}.lua").is_file() for root in roots)
+        else:
+            zen = any(f"{plugin}/" in name for plugin in ZEN_PLUGINS)
+            for prefix, short in ((str(ko_home.resolve()), "$KO_HOME"), (str(ko_home), "$KO_HOME"),
+                                  (f"{runtime.resolve()}/", ""), (f"{runtime}/", "")):
+                name = name.replace(prefix, short)
+        tagged.append([name, kind, *numbers, zen])
+    return tagged
 
 
 # Analysis ----------------------------------------------------------------------
@@ -314,11 +345,67 @@ def rect_union(rects: list, width: int, height: int) -> tuple[int, int, int]:
     return union, sum(areas), max(areas, default=0)
 
 
+def summarize_tasks(windows: list[dict], top: int | None = None) -> list[dict]:
+    """Scheduled tasks over raw windows (iterations or runs), costliest first: runs and ms per
+    window, the longest single run and the earliest start."""
+    rows: dict[str, list] = {}
+    for window in windows:
+        for label, (runs, total, longest, at) in (window or {}).items():
+            row = rows.setdefault(label, [0, 0.0, 0.0, at])
+            row[:] = row[0] + runs, row[1] + total, max(row[2], longest), min(row[3], at)
+    count = len(windows) or 1
+    out = [{"task": label, "runs": runs / count, "ms": total / count, "max_ms": longest, "at_ms": at}
+           for label, (runs, total, longest, at) in rows.items() if label != REPAINT]
+    return sorted(out, key=lambda row: -row["ms"])[:top]
+
+
+def analyze_loads(entries: list) -> dict[str, dict]:
+    """Load cost per module from a tagged load log; repeats of a name are summed."""
+    modules: dict[str, dict] = {}
+    for name, kind, _at, total, own, ok, zen in entries:
+        row = modules.setdefault(name, {"kind": kind, "zen": zen, "count": 0, "failed": 0,
+                                        "own_ms": 0.0, "total_ms": 0.0})
+        row["count"] += 1
+        row["failed"] += not ok
+        row["own_ms"] += own / 1000
+        row["total_ms"] += total / 1000
+    return modules
+
+
+def load_totals(modules: dict[str, dict]) -> dict:
+    def group(rows: list[dict]) -> dict:
+        return {"modules": sum(row["failed"] < row["count"] for row in rows),
+                "own_ms": sum(row["own_ms"] for row in rows)}
+
+    rows = list(modules.values())
+    failed = {name: row for name, row in modules.items() if row["kind"] == "require" and row["failed"]}
+    return {"all": group(rows), "zenos": group([row for row in rows if row["zen"]]),
+            "failed_requires": {"calls": sum(row["failed"] for row in failed.values()),
+                                "ms": sum(row["own_ms"] for row in failed.values()),
+                                "names": sorted(failed, key=lambda name: -failed[name]["failed"])[:5]}}
+
+
+def summarize_loads(runs: list[dict[str, dict]]) -> dict:
+    """Median own and cumulative load time per module across the runs' `analyze_loads` tables."""
+    merged = {}
+    for name in {name for modules in runs for name in modules}:
+        rows = [modules[name] for modules in runs if name in modules]
+        merged[name] = {**rows[0], **{key: statistics.median(row[key] for row in rows)
+                                      for key in ("own_ms", "total_ms")}}
+    return {"totals": load_totals(merged),
+            "modules": sorted(({"name": name, **row} for name, row in merged.items()),
+                              key=lambda row: -row["own_ms"])}
+
+
 def analyze_iteration(iteration: dict, width: int, height: int) -> dict:
     screen = width * height
     union, cumulative, largest = rect_union(iteration.get("refresh_requests") or [], width, height)
     actual = iteration.get("actual_refreshes") or []
     actual_union = rect_union(actual, width, height)[0]
+    tasks = iteration.get("tasks")
+    if tasks is not None:
+        iteration.update(tasks_ms=sum(entry[1] for label, entry in tasks.items() if label != REPAINT),
+                         repaint_ms=tasks.get(REPAINT, (0, 0.0))[1])
     if union > cumulative or not 0 <= union <= screen:
         iteration.update(status="FAILED", reason="Dirty-region invariant violation")
     iteration.update(
@@ -360,6 +447,13 @@ def analyze_scenario(entry: dict, width: int, height: int) -> dict:
         values = [it[metric] for it in valid if isinstance(it.get(metric), (int, float))]
         if values:
             out[metric] = stats(values)
+    # Modes vary between iterations (every Nth partial is promoted), so keep the commonest sequence.
+    sequences = Counter(tuple(entry[4] for entry in it.get("actual_refreshes") or [] if len(entry) > 4)
+                        for it in valid)
+    if sequences:
+        modes, share = sequences.most_common(1)[0]
+        out["refresh_modes"] = {"modes": list(modes), "share": share / len(valid)}
+    out["tasks"] = summarize_tasks([it.get("tasks") for it in valid], 5)
     return out
 
 
@@ -368,6 +462,8 @@ def analyze_run(data: dict) -> dict:
     memory = {name: {"forced_gc_live_heap_mib": snap["forced_gc_live_heap_kb"] / 1024,
                      "rss_peak_mib": snap["rss_peak_kib"] / 1024}
               for name, snap in (data.get("memory_checkpoints") or {}).items()}
+    boot = data.get("boot") or {}
+    modules = analyze_loads(boot.get("requires") or [])
     return {
         "variant": data.get("variant"),
         "run_status": data.get("run_status"),
@@ -377,6 +473,11 @@ def analyze_run(data: dict) -> dict:
         "internal_harness_to_ui_ready_ms": data.get("internal_harness_to_ui_ready_ms"),
         "paging_root": data.get("paging_root"),
         "iterations": {"warmup": data.get("iterations_warmup"), "measured": data.get("iterations_measured")},
+        "boot": {"patch_to_ui_ready_ms": boot.get("patch_to_ui_ready_ms"), "tasks": boot.get("tasks") or {},
+                 "loads": load_totals(modules), "modules": modules},
+        "late_loads": load_totals(analyze_loads(data.get("late_requires") or [])),
+        "after_boot": data.get("after_boot"),
+        "after_close": data.get("after_close"),
         "memory": memory,
         "scenarios": {name: analyze_scenario(entry, width, height)
                       for name, entry in (data.get("scenarios") or {}).items()},
@@ -387,21 +488,31 @@ def summarize_startup(first_run: dict, restarts: list[dict]) -> dict:
     def series(key: str) -> dict | None:
         return stats([run["process"][key] for run in restarts if run["process"].get(key) is not None])
 
-    def heap(run: dict) -> float | None:
-        snap = run.get("memory", {}).get("post_library_render_idle")
+    def heap(run: dict, checkpoint: str) -> float | None:
+        snap = run.get("memory", {}).get(checkpoint)
         return snap and snap["forced_gc_live_heap_mib"]
 
+    def heaps(checkpoint: str) -> dict | None:
+        return stats([value for run in restarts if (value := heap(run, checkpoint)) is not None])
+
+    drains = [run["after_boot"] for run in restarts if run.get("after_boot")]
     return {
         "first_run": {
             "spawn_to_ui_ready_ms": first_run["process"].get("spawn_to_ui_ready_ms"),
             "spawn_to_library_ready_ms": first_run["process"].get("spawn_to_library_ready_ms"),
-            "post_library_render_heap_mib": heap(first_run),
+            "post_init_heap_mib": heap(first_run, "post_init_idle"),
+            "post_library_render_heap_mib": heap(first_run, "post_library_render_idle"),
         },
         "restart": {
             "spawn_to_ui_ready_ms": series("spawn_to_ui_ready_ms"),
             "spawn_to_library_ready_ms": series("spawn_to_library_ready_ms"),
-            "post_library_render_heap_mib": stats([h for h in map(heap, restarts) if h is not None]),
+            "post_init_heap_mib": heaps("post_init_idle"),
+            "post_library_render_heap_mib": heaps("post_library_render_idle"),
         },
+        "loads": summarize_loads([run["boot"]["modules"] for run in restarts if run.get("boot")]),
+        "boot_tasks": summarize_tasks([run["boot"]["tasks"] for run in restarts if run.get("boot")], TOP),
+        "after_boot": {"idle_ms": statistics.median(drain["idle_ms"] for drain in drains) if drains else None,
+                       "tasks": summarize_tasks([drain["tasks"] for drain in drains], TOP)},
         "runs": len(restarts),
     }
 
@@ -415,6 +526,16 @@ def failures(results: dict) -> list[str]:
             if scenario["status"] == "FAILED":
                 problems.append(f"{corpus}/{name}: {scenario.get('reason')}")
     return problems
+
+
+def _ordered(scenarios: dict) -> list[str]:
+    return sorted(scenarios, key=lambda name: SCENARIOS.index(name) if name in SCENARIOS else len(SCENARIOS))
+
+
+def _pick(tree: dict | None, *path: str):
+    for key in path:
+        tree = tree.get(key) if isinstance(tree, dict) else None
+    return tree
 
 
 def regressions(results: dict, baseline: dict, wall_pct: float = 0.25, heap_pct: float = 0.10,
@@ -446,7 +567,7 @@ def regressions(results: dict, baseline: dict, wall_pct: float = 0.25, heap_pct:
 
 # Report ------------------------------------------------------------------------
 
-MS, MIB, KIB, PCT, SCREENS = " ms", " MiB", " KiB", "%", "×"
+MS, MIB, KIB, PCT = " ms", " MiB", " KiB", "%"
 
 
 def _fmt(value: float | None, unit: str = "", digits: int = 1, sign: bool = False) -> str:
@@ -481,6 +602,16 @@ def _diff(zen: float | None, stock: float | None, unit: str = MS) -> str:
     return "—" if zen is None or stock is None else _fmt(zen - stock, unit, sign=True)
 
 
+def _rows(head: str, names: list[str], cells) -> list[str]:
+    """A scenario x corpus table; `cells(scenario, corpus)` renders one cell, all-empty rows drop out."""
+    lines = [f"| {head} | " + " | ".join(names) + " |", "|---|" + "---:|" * len(names)]
+    for scenario in SCENARIOS:
+        row = [cells(scenario, corpus) for corpus in names]
+        if any(cell != "—" for cell in row):
+            lines.append(f"| {scenario} | " + " | ".join(row) + " |")
+    return [*lines, ""]
+
+
 def _stock_section(results: dict, stock: dict) -> list[str]:
     lines = ["## ZenOS vs stock KOReader (median; ZenOS / stock, Δ = ZenOS − stock, + is slower/larger)", ""]
     zen_startup, stock_startup = results.get("startup") or {}, stock.get("startup") or {}
@@ -488,6 +619,7 @@ def _stock_section(results: dict, stock: dict) -> list[str]:
         lines += ["| Startup | ZenOS | Stock | Δ |", "|---|---:|---:|---:|"]
         for label, key, unit in (("Restart → first screen", "spawn_to_ui_ready_ms", MS),
                                  ("Restart → library", "spawn_to_library_ready_ms", MS),
+                                 ("Heap after init", "post_init_heap_mib", MIB),
                                  ("Heap after library render", "post_library_render_heap_mib", MIB)):
             zen = (zen_startup["restart"].get(key) or {}).get("median")
             base = (stock_startup["restart"].get(key) or {}).get("median")
@@ -495,29 +627,79 @@ def _stock_section(results: dict, stock: dict) -> list[str]:
         lines.append("")
     names = [name for name in results.get("corpora", {}) if name in stock.get("corpora", {})]
     if names:
-        lines += ["| Scenario | " + " | ".join(names) + " |", "|---|" + "---:|" * len(names)]
-        for scenario in SCENARIOS:
+        def versus(metric: str):
+            def cell(scenario: str, corpus: str) -> str:
+                zen = _median(results["corpora"][corpus]["scenarios"].get(scenario), metric)
+                base = _median(stock["corpora"][corpus]["scenarios"].get(scenario), metric)
+                return ("—" if zen is None and base is None
+                        else f"{_fmt(zen, MS)} / {_fmt(base, MS)} ({_diff(zen, base)})")
+            return cell
+
+        lines += _rows("Wall time", names, versus("wall_time_ms"))
+        lines += _rows("Time to content", names, versus("time_to_content_ms"))
+        lines += ["| Live heap | " + " | ".join(names) + " |", "|---|" + "---:|" * len(names)]
+        for checkpoint in CHECKPOINTS:
             cells = []
             for corpus in names:
-                zen = _median(results["corpora"][corpus]["scenarios"].get(scenario))
-                base = _median(stock["corpora"][corpus]["scenarios"].get(scenario))
-                cells.append("—" if zen is None and base is None
-                             else f"{_fmt(zen, MS)} / {_fmt(base, MS)} ({_diff(zen, base)})")
-            lines.append(f"| {scenario} | " + " | ".join(cells) + " |")
+                zen, base = ((run["memory"].get(checkpoint) or {}).get("forced_gc_live_heap_mib")
+                             for run in (results["corpora"][corpus], stock["corpora"][corpus]))
+                cells.append(f"{_fmt(zen, MIB)} / {_fmt(base, MIB)} ({_diff(zen, base, MIB)})")
+            lines.append(f"| {checkpoint} | " + " | ".join(cells) + " |")
         lines.append("")
-        lines += ["| Heap post_stress_idle | " + " | ".join(names) + " |", "|---|" + "---:|" * len(names)]
-        cells = []
-        for corpus in names:
-            zen, base = (run["memory"].get("post_stress_idle", {}).get("forced_gc_live_heap_mib")
-                         for run in (results["corpora"][corpus], stock["corpora"][corpus]))
-            cells.append(f"{_fmt(zen, MIB)} / {_fmt(base, MIB)} ({_diff(zen, base, MIB)})")
-        lines += ["| ZenOS / stock | " + " | ".join(cells) + " |", ""]
     return lines
 
 
-def render_report(results: dict, baseline: dict | None = None) -> str:
+def _task_table(rows: list[dict], head: str = "Task") -> list[str]:
+    lines = [f"| {head} | Runs | Total | Longest | First at |", "|---|---:|---:|---:|---:|"]
+    lines += [f"| `{row['task']}` | {_fmt(row['runs'], digits=1)} | {_fmt(row['ms'], MS)} | "
+              f"{_fmt(row['max_ms'], MS)} | {_fmt(row['at_ms'], MS, 0)} |" for row in rows if row["ms"] >= 0.05]
+    return [*lines, ""] if len(lines) > 2 else []
+
+
+def _boot_section(startup: dict, stock_startup: dict, top: int) -> list[str]:
+    loads = startup.get("loads") or {}
+    if not loads.get("modules"):
+        return []
+    lines = [f"## Boot load cost ({startup['corpus']}, restart median)", "",
+             "Wall time of every first `require` and every `dofile` before the first screen. "
+             "Own time leaves out what the module loads itself.", "",
+             "| | Modules | Own time |", "|---|---:|---:|"]
+    for label, totals in (("ZenOS", loads["totals"]["zenos"]), ("ZenOS run, all", loads["totals"]["all"]),
+                          ("Stock run, all", _pick(stock_startup, "loads", "totals", "all"))):
+        if totals:
+            lines.append(f"| {label} | {totals['modules']} | {_fmt(totals['own_ms'], MS)} |")
+    failed = loads["totals"]["failed_requires"]
+    lines += ["", f"Failed `require` calls: {failed['calls']} ({_fmt(failed['ms'], MS)})"
+              + (": " + ", ".join(f"`{name}`" for name in failed["names"]) if failed["names"] else ""), ""]
+    for label, rows in (("ZenOS module", [row for row in loads["modules"] if row["zen"]]),
+                        ("Any module", loads["modules"])):
+        own = sorted(rows, key=lambda row: -row["own_ms"])[:top]
+        total = sorted(rows, key=lambda row: -row["total_ms"])[:top]
+        lines += [f"| {label}, by own time | Own | {label}, with children | Total |", "|---|---:|---|---:|"]
+        lines += [f"| `{a['name']}` | {_fmt(a['own_ms'], MS)} | `{b['name']}` | {_fmt(b['total_ms'], MS)} |"
+                  for a, b in zip(own, total)]
+        lines.append("")
+    drain = startup.get("after_boot") or {}
+    return [*lines,
+            *_task_table(startup.get("boot_tasks") or [], "Scheduled task before the first screen (from process start)"),
+            *_task_table(drain.get("tasks") or [], "Scheduled task after the first screen (from that screen; "
+                         f"idle after {_fmt(drain.get('idle_ms'), MS, 0)})")]
+
+
+def _refresh_cell(entry: dict) -> str:
+    """`2: ui + full`: the commonest sequence of refresh modes, with its share when iterations differ."""
+    block = entry.get("refresh_modes")
+    if not block:
+        return _fmt(_median(entry, "actual_refresh_count"), digits=0)
+    parts = [f"{mode}×{count}" if count > 1 else mode for mode, count in Counter(block["modes"]).items()]
+    share = "" if block["share"] == 1 else f" ({round(block['share'] * entry['valid_count'])}/{entry['valid_count']})"
+    return f"{len(block['modes'])}: {' + '.join(parts)}{share}" if parts else f"0{share}"
+
+
+def render_report(results: dict, baseline: dict | None = None, top: int = TOP) -> str:
     env = results["environment"]
     corpora = results.get("corpora", {})
+    stock = results.get("stock") or {}
     lines = [
         "# ZenOS benchmark report", "",
         "| | |", "|---|---|",
@@ -532,6 +714,7 @@ def render_report(results: dict, baseline: dict | None = None) -> str:
         base = (baseline or {}).get("startup") or {}
         rows = (("Spawn → first screen (UI ready)", "spawn_to_ui_ready_ms", MS),
                 ("Spawn → library ready (restart + navigation)", "spawn_to_library_ready_ms", MS),
+                ("Live Lua heap after init", "post_init_heap_mib", MIB),
                 ("Live Lua heap after library render", "post_library_render_heap_mib", MIB))
         lines += [f"## Startup ({startup['corpus']}, {startup['runs']} restarts)", "",
                   "| Metric | First run (cold) | Restart median | Restart min–max |"
@@ -546,64 +729,79 @@ def render_report(results: dict, baseline: dict | None = None) -> str:
                          + (f" {_delta(restart.get('median'), prior)} |" if baseline else ""))
         lines.append("")
 
-    stock = results.get("stock") or {}
     if stock.get("corpora") or stock.get("startup"):
         lines += _stock_section(results, stock)
+    if startup:
+        lines += _boot_section(startup, stock.get("startup") or {}, top)
     if corpora:
         names = list(corpora)
-        lines += ["## Scenario wall time (median, p10–p90)", "",
-                  "| Scenario | " + " | ".join(names) + " |", "|---|" + "---:|" * len(names)]
-        for scenario in SCENARIOS:
-            cells = []
-            for corpus in names:
+
+        def timing(metric: str):
+            def cell(scenario: str, corpus: str) -> str:
                 entry = corpora[corpus]["scenarios"].get(scenario)
                 if not entry:
-                    cells.append("—")
-                elif entry["status"] != "PASS":
-                    cells.append(entry["status"])
-                else:
-                    wall = entry["wall_time_ms"]
-                    cell = f"{_fmt(wall['median'], MS)} ({_range(wall['p10'], wall['p90'])})"
-                    prior = (baseline or {}).get("corpora", {}).get(corpus, {}).get("scenarios", {})
-                    if baseline:
-                        cell += f" {_delta(wall['median'], _median(prior.get(scenario)))}"
-                    cells.append(cell)
-            lines.append(f"| {scenario} | " + " | ".join(cells) + " |")
-        lines += ["", "## Memory checkpoints (forced-GC live Lua heap / RSS peak)", "",
-                  "| Corpus | post_init_idle | post_library_render_idle | post_stress_idle |",
-                  "|---|---:|---:|---:|"]
+                    return "—"
+                if entry["status"] != "PASS":
+                    return entry["status"]
+                block = entry.get(metric)
+                if not block:
+                    return "—"
+                text = f"{_fmt(block['median'], MS)} ({_range(block['p10'], block['p90'])})"
+                prior = _pick(baseline, "corpora", corpus, "scenarios", scenario)
+                return f"{text} {_delta(block['median'], _median(prior, metric))}" if baseline else text
+            return cell
+
+        lines += ["## Scenario wall time (median, p10–p90)", "", *_rows("Scenario", names, timing("wall_time_ms")),
+                  "## Time to content (median, p10–p90)", "",
+                  "From the action to the first refresh of at least half the screen once the result is in place.", "",
+                  *_rows("Scenario", names, timing("time_to_content_ms")),
+                  "## Memory checkpoints (forced-GC live Lua heap / RSS peak)", "",
+                  "| Corpus | " + " | ".join(CHECKPOINTS) + " |", "|---|---:|---:|---:|"]
         for corpus, run in corpora.items():
             cells = [f"{_fmt(snap['forced_gc_live_heap_mib'], MIB)} / {_fmt(snap['rss_peak_mib'], MIB, 0)}"
-                     if (snap := run["memory"].get(name)) else "—"
-                     for name in ("post_init_idle", "post_library_render_idle", "post_stress_idle")]
+                     if (snap := run["memory"].get(name)) else "—" for name in CHECKPOINTS]
             lines.append(f"| {corpus} | " + " | ".join(cells) + " |")
         lines.append("")
         for corpus, run in corpora.items():
+            late = _pick(run, "late_loads", "failed_requires") or {}
             lines += [f"## {corpus}", "",
                       f"Run {run['run_status']}; screen {run['screen']['w']}×{run['screen']['h']}; "
                       f"{run['iterations']['warmup']} warm-ups + {run['iterations']['measured']} measured; "
                       f"spawn → UI ready {_fmt(run['process'].get('spawn_to_ui_ready_ms'), MS, 0)}"
-                      + (f"; paging root `{Path(run['paging_root']).name}`" if run.get("paging_root") else ""),
+                      + (f"; paging root `{Path(run['paging_root']).name}`" if run.get("paging_root") else "")
+                      + (f"; {late['calls']} failed `require` calls after boot ({_fmt(late['ms'], MS)}): "
+                         + ", ".join(f"`{name}`" for name in late["names"]) if late.get("calls") else ""),
                       "",
-                      "| Scenario | Status | n | Wall median | min | p90 | First paint | Action CPU | "
-                      "Refreshes | Unique dirty | Screen eq. | Actual unique | Heap Δ |",
-                      "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
-            ordered = sorted(run["scenarios"].items(),
-                             key=lambda item: SCENARIOS.index(item[0]) if item[0] in SCENARIOS else len(SCENARIOS))
+                      "| Scenario | Status | n | Wall median | min | p90 | To content | Action CPU | Tasks | Paint | "
+                      "Refreshes | Refreshed area | setDirty | Heap Δ |",
+                      "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|---:|"]
+            ordered = [(name, run["scenarios"][name]) for name in _ordered(run["scenarios"])]
             for name, entry in ordered:
                 wall = entry.get("wall_time_ms") or {}
                 lines.append(" | ".join([
                     f"| {name}", entry["status"], f"{entry['valid_count']}/{entry['count']}",
                     _fmt(wall.get("median"), MS), _fmt(wall.get("min"), MS), _fmt(wall.get("p90"), MS),
-                    _fmt(_median(entry, "first_content_paint_ms"), MS),
+                    _fmt(_median(entry, "time_to_content_ms"), MS),
                     _fmt(_median(entry, "action_cpu_ms"), MS),
-                    _fmt(_median(entry, "refresh_count"), digits=0),
-                    _fmt(_median(entry, "unique_dirty_pct"), PCT),
-                    _fmt(_median(entry, "cumulative_dirty_screen_equivalents"), SCREENS, 2),
+                    _fmt(_median(entry, "tasks_ms"), MS),
+                    _fmt(_median(entry, "repaint_ms"), MS),
+                    _refresh_cell(entry),
                     _fmt(_median(entry, "actual_unique_dirty_pct"), PCT),
+                    _fmt(_median(entry, "set_dirty_calls"), digits=0),
                     _fmt(_median(entry, "lua_heap_delta_kb"), KIB, 0),
                 ]) + " |")
             lines.append("")
+            costly = [(name, row) for name, entry in ordered
+                      for row in (entry.get("tasks") or [])[:2] if row["ms"] >= 0.5]
+            if costly:
+                lines += ["| Scenario | Costliest scheduled tasks, per iteration | Runs | Total | Longest |",
+                          "|---|---|---:|---:|---:|"]
+                lines += [f"| {name} | `{row['task']}` | {_fmt(row['runs'], digits=1)} | {_fmt(row['ms'], MS)} | "
+                          f"{_fmt(row['max_ms'], MS)} |" for name, row in costly]
+                lines.append("")
+            drain = run.get("after_close") or {}
+            lines += _task_table(summarize_tasks([drain.get("tasks")], 5),
+                                 f"Scheduled task after closing a book (idle {_fmt(drain.get('idle_ms'), MS, 0)})")
     notes = [f"- {corpus}/{name}: {entry['status']} — {entry.get('reason')}"
              for corpus, run in corpora.items() for name, entry in run["scenarios"].items()
              if entry["status"] != "PASS" or entry.get("reason")]
@@ -623,16 +821,21 @@ def environment(runtime: Path) -> dict[str, str]:
         "zenos_commit": git("rev-parse", "--short", "HEAD") + (" (dirty)" if git("status", "--porcelain") != "?" else ""),
         "koreader": rev.read_text().strip() if rev.exists() else "?",
         "host": f"{sys.platform} {os.uname().machine}",
+        "load_average": f"{os.getloadavg()[0]:.1f}",  # at the start; a busy machine inflates every timing
+        "iterations": f"{os.environ.get('ZEN_UI_BENCH_WARMUP', '2')}+{os.environ.get('ZEN_UI_BENCH_MEASURE', '10')}",
         "corpus_version": str(CORPUS_VERSION),
+        "schema_version": str(SCHEMA_VERSION),
+        **({"profiler": JITP} if JITP else {}),
     }
 
 
-def write_report(results: dict, out_dir: Path = ARTIFACTS, baseline_path: Path | None = None) -> Path:
+def write_report(results: dict, out_dir: Path = ARTIFACTS, baseline_path: Path | None = None,
+                 top: int = TOP) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     baseline = json.loads(baseline_path.read_text()) if baseline_path and baseline_path.exists() else None
     (out_dir / "results.json").write_text(json.dumps(results, indent=1), encoding="utf-8")
     report = out_dir / "REPORT.md"
-    report.write_text(render_report(results, baseline), encoding="utf-8")
+    report.write_text(render_report(results, baseline, top), encoding="utf-8")
     return report
 
 

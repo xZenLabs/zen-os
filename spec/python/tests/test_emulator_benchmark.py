@@ -59,6 +59,7 @@ def test_warm_scenarios(session, corpus: str, variant: str) -> None:
         zen_bench.prepare_home(Path(home), library, variant)
         run = _run(runtime, Path(home), library, variant, "warm", corpus)
     assert run["variant"] == variant
+    run["boot"].pop("modules")  # per-module rows are kept for the restart runs only
     _bucket(results, variant)["corpora"][corpus] = run
     problems = zen_bench.failures({"corpora": {corpus: run}})
     assert not problems, "\n".join(problems)

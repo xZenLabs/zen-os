@@ -25,9 +25,11 @@ def test_stats_percentiles() -> None:
     assert zen_bench.stats([]) is None
 
 
-def _iteration(wall: float, frame: str = "a", status: str = "PASS") -> dict:
-    return {"status": status, "wall_time_ms": wall, "framebuffer_hash": frame,
-            "refresh_requests": [[0, 0, 50, 100, "ui", False]], "actual_refreshes": [[0, 0, 50, 50]]}
+def _iteration(wall: float, frame: str = "a", status: str = "PASS", modes: tuple = ("ui",)) -> dict:
+    return {"status": status, "wall_time_ms": wall, "framebuffer_hash": frame, "time_to_content_ms": wall / 2,
+            "refresh_requests": [[0, 0, 50, 100, "ui", False]],
+            "actual_refreshes": [[0, 0, 50, 50, mode, 1.0] for mode in modes],
+            "tasks": {"(repaint)": [2, 3.0, 2.0, 0.1], "a.lua:1": [1, wall / 10, wall / 10, 0.5]}}
 
 
 def test_analyze_scenario_metrics_and_frozen_frames() -> None:
@@ -46,6 +48,52 @@ def test_analyze_scenario_metrics_and_frozen_frames() -> None:
 
     skipped = {"kind": "paging", "status": "UNSUPPORTED", "reason": "one page", "iterations": {}}
     assert zen_bench.analyze_scenario(skipped, 100, 100)["status"] == "UNSUPPORTED"
+
+
+def test_analyze_scenario_refresh_modes_content_and_tasks() -> None:
+    iterations = [_iteration(10, modes=("ui", "full")), _iteration(20, modes=("ui", "full")),
+                  _iteration(30, modes=("ui", "partial"))]
+    result = zen_bench.analyze_scenario({"kind": "repeated", "iterations": iterations}, 100, 100)
+    assert result["refresh_modes"] == {"modes": ["ui", "full"], "share": 2 / 3}
+    assert result["actual_refresh_count"]["median"] == 2
+    assert result["time_to_content_ms"]["median"] == 10
+    assert (result["tasks_ms"]["median"], result["repaint_ms"]["median"]) == (2, 3)
+    assert result["tasks"] == [{"task": "a.lua:1", "runs": 1, "ms": 2, "max_ms": 3, "at_ms": 0.5}]
+    assert zen_bench._refresh_cell(result) == "2: ui + full (2/3)"
+    assert zen_bench._refresh_cell({"refresh_modes": {"modes": ["ui", "ui", "full"], "share": 1}}) == "3: ui×2 + full"
+
+
+def test_summarize_tasks_averages_over_windows() -> None:
+    windows = [{"a.lua:1": [2, 4.0, 3.0, 9.0], "(repaint)": [5, 1.0, 1.0, 0.0]}, {"b.lua:2": [1, 10.0, 10.0, 1.0]},
+               {"a.lua:1": [1, 2.0, 2.0, 5.0]}, None]
+    assert zen_bench.summarize_tasks(windows, 1) == [
+        {"task": "b.lua:2", "runs": 0.25, "ms": 2.5, "max_ms": 10.0, "at_ms": 1.0}]
+    assert zen_bench.summarize_tasks(windows)[1] == {
+        "task": "a.lua:1", "runs": 0.75, "ms": 1.5, "max_ms": 3.0, "at_ms": 5.0}
+
+
+def test_load_cost_per_module(tmp_path: Path) -> None:
+    runtime, home = tmp_path / "runtime", tmp_path / "home"
+    (runtime / "plugins" / "zenos.koplugin" / "common").mkdir(parents=True)
+    (runtime / "plugins" / "zenos.koplugin" / "common" / "utils.lua").touch()
+    log = [["device", "require", 10, 3000, 2000, True], ["common/utils", "require", 20, 1500, 1500, True],
+           ["modules/ui/feed_view", "require", 30, 200, 200, False],
+           ["modules/ui/feed_view", "require", 40, 300, 300, False],
+           [f"{home}/settings/x.lua", "dofile", 50, 100, 100, False],
+           ["plugins/zenos.koplugin/main.lua", "dofile", 60, 9000, 4000, True]]
+    tagged = zen_bench._tag_loads(log, runtime, home)
+    assert [row[0] for row in tagged if row[6]] == ["common/utils", "plugins/zenos.koplugin/main.lua"]
+    assert tagged[4][0] == "$KO_HOME/settings/x.lua"
+    modules = zen_bench.analyze_loads(tagged)
+    assert modules["modules/ui/feed_view"]["failed"] == 2
+    totals = zen_bench.load_totals(modules)
+    assert totals["zenos"] == {"modules": 2, "own_ms": 5.5}
+    assert totals["all"]["modules"] == 3
+    assert totals["failed_requires"] == {"calls": 2, "ms": 0.5, "names": ["modules/ui/feed_view"]}
+    slower = zen_bench.analyze_loads([["device", "require", 10, 5000, 3000, True, False]])
+    merged = zen_bench.summarize_loads([modules, slower, slower])
+    assert [row["name"] for row in merged["modules"][:2]] == ["plugins/zenos.koplugin/main.lua", "device"]
+    assert merged["modules"][1]["own_ms"] == 3.0
 
 
 def test_write_targets_narrows_paging_root_only_when_needed(tmp_path: Path) -> None:
@@ -94,7 +142,29 @@ def test_report_renders_with_baseline(tmp_path: Path) -> None:
     baseline.write_text(json.dumps(results))
     report = zen_bench.write_report(results, tmp_path / "out", baseline).read_text()
     assert "| library_first_render | 20.0 ms (20.0–20.0 ms) +0.0% |" in report
+    assert "| library_first_render | 10.0 ms (10.0–10.0 ms) +0.0% |" in report  # time to content
     assert "20.0 MiB / 200 MiB" in report
+    assert "| library_first_render | PASS | 1/1 | 20.0 ms | 20.0 ms | 20.0 ms | 10.0 ms | — | 2.0 ms | 3.0 ms | 1: ui |" in report
+    assert "| library_first_render | `a.lua:1` | 1.0 | 2.0 ms | 2.0 ms |" in report
+
+
+def test_report_renders_boot_load_cost() -> None:
+    modules = zen_bench.analyze_loads([["device", "require", 0, 3000, 2000, True, False],
+                                       ["common/utils", "require", 0, 1500, 1500, True, True],
+                                       ["nope", "require", 0, 100, 100, False, False]])
+    run = {"process": {}, "memory": {"post_init_idle": {"forced_gc_live_heap_mib": 14.0}},
+           "boot": {"modules": modules, "tasks": {"main.lua:9": [1, 4.0, 4.0, 300.0]}},
+           "after_boot": {"idle_ms": 900.0, "tasks": {"warm.lua:3": [2, 6.0, 5.0, 520.0]}}}
+    startup = {"corpus": "flat_50", **zen_bench.summarize_startup(run, [run, run])}
+    assert startup["restart"]["post_init_heap_mib"]["median"] == 14.0
+    report = zen_bench.render_report({"environment": {}, "startup": startup})
+    assert "| Live Lua heap after init | 14.0 MiB | 14.0 MiB | 14.0–14.0 MiB |" in report
+    assert "| ZenOS | 1 | 1.5 ms |" in report
+    assert "Failed `require` calls: 1 (0.1 ms): `nope`" in report
+    assert "| `common/utils` | 1.5 ms | `common/utils` | 1.5 ms |" in report
+    assert "| `device` | 2.0 ms | `device` | 3.0 ms |" in report
+    assert "| `main.lua:9` | 1.0 | 4.0 ms | 4.0 ms | 300 ms |" in report
+    assert "| `warm.lua:3` | 2.0 | 6.0 ms | 5.0 ms | 520 ms |" in report
 
 
 def test_regressions_respect_tolerances() -> None:
@@ -112,3 +182,4 @@ def test_regressions_respect_tolerances() -> None:
              "startup": {"restart": {"spawn_to_ui_ready_ms": {"median": 700.0}}}}
     assert [problem.split(":")[0] for problem in zen_bench.regressions(worse, baseline)] == [
         "flat_50/close_book wall ms", "flat_50 post-stress heap MiB", "restart spawn_to_ui_ready_ms"]
+
