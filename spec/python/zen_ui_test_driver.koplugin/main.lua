@@ -1532,12 +1532,16 @@ local function metadata_showcase_state()
     }
 end
 
+-- spec/fixtures; zen_driver.launch sets the path.
+local function fixture(name)
+    return os.getenv("ZEN_UI_FIXTURES") .. "/" .. name
+end
+
 local function show_metadata_editor_fixture(options)
     if type(options) ~= "table" then options = { orientation = options } end
     reset_showcase_ui("general")
     local ok_orientation, err = set_showcase_orientation(options.orientation)
     if not ok_orientation then return false, err end
-    local plugin_root = require("common/plugin_root")
     local file = options.file or "/fixture/The Strength of the Few.epub"
     local metadata, current_cover
     if options.file then
@@ -1553,7 +1557,7 @@ local function show_metadata_editor_fixture(options)
             isbn = "9781982141197",
         }
         current_cover = require("ui/renderimage"):renderImageFile(
-            plugin_root .. "/images/quickstart/onboarding/library_covers.png", false)
+            fixture("library_covers.png"), false)
     end
     metadata_showcase_editor = require("modules/filebrowser/metadata_editor").show{
         file = file,
@@ -1598,7 +1602,7 @@ local function show_metadata_editor_fixture(options)
             description = "The hierarchy is changing, and the cost of power has never been higher.",
         }, "Paperback, 2024 · Orbit")
         metadata_showcase_editor:setPendingCover(
-            plugin_root .. "/images/quickstart/onboarding/library_list_full.png", false)
+            fixture("library_list_full.png"), false)
     end
     metadata_showcase_editor.page = 1
     metadata_showcase_editor.itemnumber = 1
@@ -1625,7 +1629,6 @@ local function show_metadata_picker_fixture()
     if not install_showcase_picker_tracker() then
         return false, "showcase picker unavailable"
     end
-    local plugin_root = require("common/plugin_root")
     require("common/ui/zen_menu_picker"){
         title = "Choose an edition",
         rows_per_page = 5,
@@ -1637,14 +1640,12 @@ local function show_metadata_picker_fixture()
             {
                 text = "Hardcover, 2025",
                 secondary_text = "Orbit · English · 720 pages",
-                image_file = plugin_root
-                    .. "/images/quickstart/onboarding/library_covers.png",
+                image_file = fixture("library_covers.png"),
             },
             {
                 text = "Paperback, 2026",
                 secondary_text = "Orbit · English · 736 pages",
-                image_file = plugin_root
-                    .. "/images/quickstart/onboarding/library_list_full.png",
+                image_file = fixture("library_list_full.png"),
             },
         },
         on_select = function() end,

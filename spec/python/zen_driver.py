@@ -204,6 +204,7 @@ def launch(
         "KO_HOME": str(ko_home),
         "ZEN_UI_TEST_SOCKET": str(socket_path),
         "ZEN_UI_TESTING": "1",
+        "ZEN_UI_FIXTURES": str(Path(__file__).resolve().parents[1] / "fixtures"),
         "SDL_MAC_BACKGROUND_APP": "0" if foreground else "1",
         "SDL_WINDOW_NO_ACTIVATION_WHEN_SHOWN": "0" if foreground else "1",  # SDL2
         "SDL_WINDOW_ACTIVATE_WHEN_SHOWN": "1" if foreground else "0",  # SDL3

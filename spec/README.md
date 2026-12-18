@@ -52,7 +52,8 @@ Keep a baseline by copying `spec/.artifacts/benchmark/results.json` before a cha
 
 Set `KOREADER_DIR` to an emulator runtime directory containing `luajit`,
 `frontend`, `spec/rocks`, and bundled plugins such as CoverBrowser. Emulator
-runs stage those bundled plugins alongside ZenOS and the test driver. The
+runs stage those bundled plugins alongside the test driver and ZenOS, copied by
+`build.sh`'s `stage_plugin` so tests run the files that ship. The
 runner never uses a system Lua interpreter for behavior tests and creates a
 temporary `KO_HOME` for every invocation.
 

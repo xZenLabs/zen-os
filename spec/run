@@ -13,6 +13,7 @@ for arg in "$@"; do
 done
 COMMAND="${ARGS[0]:-}"
 LOCK_FILE="$ROOT/spec/koreader-lock.json"
+source "$ROOT/build.sh" # SHIPPED_ROOTS, stage_plugin
 ARTIFACTS="$ROOT/spec/.artifacts"
 
 # Set SDL2/SDL3 focus behavior for Lua tests and emulator windows.
@@ -192,8 +193,7 @@ stage_runtime() {
     fi
     ln -s "$item" "$staged_runtime/plugins/$plugin_name"
   done
-  rsync -a --exclude '.git/' --exclude '.luarocks/' --exclude 'dist/' --exclude 'spec/' \
-    "$ROOT/" "$staged_runtime/plugins/$staged_plugin_dir/"
+  stage_plugin "$staged_runtime/plugins/$staged_plugin_dir"
   rsync -a "$ROOT/spec/python/zen_ui_test_driver.koplugin/" \
     "$staged_runtime/plugins/zen_ui_test_driver.koplugin/"
   printf '%s\n' "$staged_runtime"

@@ -32,6 +32,9 @@ stage_plugin() {
     "$REPO_ROOT/" "$1/"
 }
 
+# spec/run sources this file for the two definitions above.
+[[ "${BASH_SOURCE[0]}" == "$0" ]] || return 0
+
 CANONICAL_PLUGIN_DIR_NAME="zenos.koplugin"
 COMPAT_PLUGIN_DIR_NAME="zen_ui.koplugin"
 DEV_MODE=false
