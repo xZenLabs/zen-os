@@ -84,10 +84,13 @@ io.open, loadfile, dofile = recording("open", open), recording("loadfile", load_
 
 local commands = {}
 
--- Updates > Update ZenOS, on the plugin instance of the screen that is open.
-function commands.update()
-    local ui = require("apps/reader/readerui").instance or require("apps/filemanager/filemanager").instance
-    local plugin = ui.zenos or ui.zen_ui
+local SCREENS = { home = "apps/filemanager/filemanager", book = "apps/reader/readerui" }
+
+-- Updates > Update ZenOS, on the plugin instance of the screen named, once that screen is up.
+function commands.update(screen)
+    local ui = require(SCREENS[screen]).instance
+    local plugin = ui and (ui.zenos or ui.zen_ui)
+    if not plugin or screen == "book" and not ui.document then return false end
     local item = plain_require("modules/settings/zen_updater").build_update_now_item(plugin)
     plugin_root = plugin.path
     in_plugin = "/" .. plugin_root:match("[^/]+$"):gsub("%p", "%%%0") .. "/(.+)$" -- relative or absolute spelling

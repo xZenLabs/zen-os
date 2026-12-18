@@ -11,6 +11,7 @@ import time
 import urllib.request
 import zipfile
 from contextlib import contextmanager, suppress
+from fnmatch import fnmatch
 from pathlib import Path
 
 import pytest
@@ -40,7 +41,7 @@ RELEASES = {
     "v4.4.2": "a1977c2df40ab3e9e783ced36da465dbe25c9f48a2f7438d22a9ced41a615320",
     "v4.5.0-alpha7": "23d3dd4d3244bebdbdd12169b8e3bd632203acddf7ab8383fbd914b874ccdede",
 }
-# Old code may ask the new tree for these and not find them: path -> why that is fine.
+# Plugin files old code may ask the new tree for and not find: fnmatch pattern -> why that is fine.
 TOLERATED_MISSING: dict[str, str] = {}
 
 # Dialogs an old release raises on a newer KOReader that a user would tap away before updating.
@@ -169,7 +170,7 @@ def _reached_new_tree(
                 continue
             touched.add(path)
             failed = outcome[0] != "ok" if outcome else not (plugin / path).exists()
-            if failed and path in shipped and path not in TOLERATED_MISSING:
+            if failed and path in shipped and not any(fnmatch(path, pattern) for pattern in TOLERATED_MISSING):
                 missing.add(f"{path} ({outcome[0]})" if outcome else path)
     return sorted(touched), sorted(missing)
 
@@ -222,8 +223,7 @@ def test_release_updates_itself_to_this_tree(tag: str, start: str) -> None:
             assert driver.plugin_loaded("zenos"), f"{tag} does not load on this KOReader"
             if start == "book":
                 assert driver.open_book(books["trees123456789011"])["ok"] is True
-                _wait(process, lambda: driver.reader_state()["reader"]["open"], "book open")
-            assert _command(process, served, "update") == old_version
+            assert _command(process, served, "update", start) == old_version
 
             def dismiss_notice() -> None:
                 top = driver.visible_ui()["ui"]["windows"][:1]
