@@ -1242,6 +1242,7 @@ local function enable_legacy_plugin()
         local dialog = stack[#stack] and stack[#stack].widget
         local enable_button = dialog and dialog.buttons and dialog.buttons[1]
             and dialog.buttons[1][1]
+        -- lint: allow gettext-import resolved per call: the driver can load before ZenOS wraps gettext
         local expected_label = require("gettext")("Enable plugin")
         if not enable_button or enable_button.text ~= expected_label
                 or type(enable_button.callback) ~= "function" then
@@ -2301,6 +2302,7 @@ function Driver:handleCommand(command)
             state.visible_texts = {}
             collect_texts(page, state.visible_texts, {}, 0)
             local stats_config = plugin.config.end_book.modules.stats_triplet
+            -- lint: allow gettext-import resolved per call: the driver can load before ZenOS wraps gettext
             local label_text = (stats_config.label or "") ~= "" and stats_config.label or require("gettext")("Statistics")
             local stats_label = find_descendant(page, function(widget)
                 return widget.text == label_text and widget.face ~= nil
@@ -2791,6 +2793,7 @@ function Driver:handleCommand(command)
         end
         local opening_banner_count = 0
         local confirmation_open = false
+        -- lint: allow gettext-import resolved per call: the driver can load before ZenOS wraps gettext
         local prompt = require("gettext")("Open this file?")
         for _i, window in ipairs(UIManager._window_stack or {}) do
             local widget = window.widget
@@ -2819,7 +2822,7 @@ function Driver:handleCommand(command)
     end
     if kind == "set_language" and type(params.language) == "string" then
         G_reader_settings:saveSetting("language", params.language)
-        local GetText = require("gettext")
+        local GetText = require("gettext") -- lint: allow gettext-import changes the language through the module
         local result = GetText.changeLang(params.language)
         return { ok = result ~= false, language = GetText.current_lang }
     end

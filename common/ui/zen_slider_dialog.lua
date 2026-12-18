@@ -206,24 +206,24 @@ function ZenSliderDialog:init()
     }
 end
 
-function ZenSliderDialog:onTapClose(_, ges)
+function ZenSliderDialog:onTapClose(_arg, ges)
     if ges.pos:notIntersectWith(self._frame.dimen) then
         self:onClose()
     end
     return true
 end
 
-function ZenSliderDialog:onSliderPan(_, ges)
+function ZenSliderDialog:onSliderPan(_arg, ges)
     self._slider:handlePan(ges)
     return true
 end
 
-function ZenSliderDialog:onSliderPanRelease(_, ges)
+function ZenSliderDialog:onSliderPanRelease(_arg, ges)
     self._slider:handlePanRelease(ges, self, self._frame.dimen)
     return true
 end
 
-function ZenSliderDialog:onSliderSwipe(_, ges)
+function ZenSliderDialog:onSliderSwipe(_arg, ges)
     self._slider:handleSwipe(ges, self, self._frame.dimen)
     return true
 end

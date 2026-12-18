@@ -37,6 +37,7 @@ local function omniName(title)
 end
 
 local function shortsLabel()
+    -- lint: allow gettext-import this file also runs outside KOReader, where gettext is missing
     local ok, gettext = pcall(require, "gettext")
     return ok and gettext("Short stories") or "Short stories"
 end

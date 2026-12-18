@@ -2362,7 +2362,7 @@ local function apply_navbar()
             return visible_tabs[idx].id
         end
 
-        navbar.onTapNavBar = function(self, _, ges)
+        navbar.onTapNavBar = function(self, _arg, ges)
             local tapped_id = self:getTappedTabId(ges.pos)
             if not tapped_id then return false end
             -- Track active tab for persistent views only, not launcher/action tabs.
@@ -2374,7 +2374,7 @@ local function apply_navbar()
             return true
         end
 
-        navbar.onHoldNavBar = function(self, _, ges)
+        navbar.onHoldNavBar = function(self, _arg, ges)
             if not self:getTappedTabId(ges.pos) then return false end
             local fm = FileManager.instance
             local fc = fm and fm.file_chooser
@@ -3039,7 +3039,7 @@ local function apply_navbar()
         menu._zen_standalone_navbar_injected = true
 
         -- Override tap handler for standalone view context
-        onStandaloneTap = function(self_nb, _, ges)
+        onStandaloneTap = function(self_nb, _arg, ges)
             local tapped_id = self_nb:getTappedTabId(ges.pos)
             if not tapped_id then return false end
 
@@ -4146,7 +4146,7 @@ local function apply_navbar()
             self._zen_navbar_height = navbar:getSize().h
 
             -- Override tap handler for standalone view context
-            navbar.onTapNavBar = function(self_nb, _, ges)
+            navbar.onTapNavBar = function(self_nb, _arg, ges)
                 local tapped_id = self_nb:getTappedTabId(ges.pos)
                 if not tapped_id then return false end
                 if tapped_id == "news" then return true end

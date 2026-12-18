@@ -143,7 +143,7 @@ local function apply_zen_scroll_bar()
 
         -- Replace the chevron rendering with the configured scroll indicator.
         -- x, y: absolute screen position supplied by BottomContainer.
-        self.page_info.paintTo = function(_, bb, x, y)
+        self.page_info.paintTo = function(_self, bb, x, y)
             local area_y = is_search and (scr_h - footer_area_h) or y
             local anchored_area_y = area_y
             local content_bottom = getLibraryContentBottom()

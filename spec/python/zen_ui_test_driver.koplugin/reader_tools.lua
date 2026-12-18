@@ -1265,6 +1265,7 @@ function M.activate(name)
         end)
         local text = name == "page_browser_full_page" and "Show full page"
             or name == "page_browser_reader_controls" and "Reader controls" or "Settings"
+        -- lint: allow gettext-import resolved per call: the driver can load before ZenOS wraps gettext
         text = require("gettext")(text)
         for _i, row in ipairs(menu and menu.buttontable.buttons_layout or {}) do
             if row[1].text == text or row[1].text == text .. " ✓" then return tap_browser_widget(row[1]) end

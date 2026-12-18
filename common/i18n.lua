@@ -295,7 +295,7 @@ local function install()
 
     local GetText = package.loaded["gettext"]
     if not GetText then
-        local ok, gt = pcall(require, "gettext")
+        local ok, gt = pcall(require, "gettext") -- lint: allow gettext-import this file wraps the module itself
         if not ok or not gt then
             logger.warn("cannot load gettext — translations disabled")
             return

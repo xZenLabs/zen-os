@@ -713,7 +713,7 @@ return function(ctx, self_fc, item)
             if not _cover_chooser then
                 -- Fallback: non-recursive immediate-dir listing
                 _cover_chooser = {
-                    genItemTableFromPath = function(_, dir)
+                    genItemTableFromPath = function(_self, dir)
                         local entries = {}
                         local ok_d, it, obj = pcall(lfs.dir, dir)
                         if ok_d then

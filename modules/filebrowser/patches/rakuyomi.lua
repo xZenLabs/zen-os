@@ -1,3 +1,4 @@
+local _ = require("gettext")
 local M = {}
 local OptionalProvider = require("common/optional_provider")
 
@@ -5,7 +6,6 @@ local FileManager
 local Geom
 local UIManager
 local logger
-local _
 
 local action_tabs_close_library = {
     continue = true,
@@ -1264,7 +1264,6 @@ function M.apply()
     Geom = require("ui/geometry")
     UIManager = require("ui/uimanager")
     logger = require("common/zen_logger").new("rakuyomi")
-    _ = require("gettext")
 
     zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     _G.__ZEN_UI_RAKUYOMI = M

@@ -1151,7 +1151,7 @@ function M.build_strip(ctx, source_key)
                         },
                     },
                 }
-                tap.onTapCover = function(tap_self, _, ges)
+                tap.onTapCover = function(tap_self, _arg, ges)
                     if not tap_self.dimen or not ges or not ges.pos then return false end
                     if ctx.openTopMenu and ctx.openTopMenu(ges) then return true end
                     if not tap_self.dimen:contains(ges.pos) then return false end
@@ -1178,7 +1178,7 @@ function M.build_strip(ctx, source_key)
                     ctx.openBook(path)
                     return true
                 end
-                tap.onHoldCover = function(tap_self, _, ges)
+                tap.onHoldCover = function(tap_self, _arg, ges)
                     if not tap_self.dimen or not ges or not ges.pos then return false end
                     if not tap_self.dimen:contains(ges.pos) then return false end
                     BookOpenTap.reset()
@@ -1739,7 +1739,7 @@ function M.build_strip(ctx, source_key)
     end
 
     if can_swipe then
-        swipe.onSwipeStrip = function(swipe_self, _, ges)
+        swipe.onSwipeStrip = function(swipe_self, _arg, ges)
             if not swipe_self.dimen or not ges or not ges.pos then return false end
             if not swipe_self.dimen:contains(ges.pos) then return false end
             if ges.direction == "west" then
