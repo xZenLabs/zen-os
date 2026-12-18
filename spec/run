@@ -289,13 +289,19 @@ run_legacy_upgrade() {
 
 run_bench() {
   local python_status=0
+  # A profiled run keeps its own folder so it never replaces timing results.
+  local out="$ARTIFACTS/benchmark${ZEN_UI_BENCH_JITP:+/profile-$ZEN_UI_BENCH_JITP}"
   ZEN_UI_RUN_EMULATOR=1 \
     ZEN_UI_RUN_BENCHMARK=1 \
     ZEN_UI_PYTEST_TARGET="$ROOT/spec/python/tests/test_emulator_benchmark.py" \
     ZEN_UI_PYTHON_REPORT=junit-benchmark.xml \
     run_python bench || python_status=$?
   report_test_results "Benchmark/pytest" "$ARTIFACTS/python/junit-benchmark.xml"
-  echo "Report: $ARTIFACTS/benchmark/REPORT.md"
+  if [[ -n "${ZEN_UI_BENCH_BASELINE:-}" && -f "$out/results.json" ]]; then
+    PYTHONPATH="$ROOT/spec/python" "$(ensure_python)" "$ROOT/spec/python/zen_bench.py" \
+      "$out/results.json" --compare "$ZEN_UI_BENCH_BASELINE" || true # the pytest status already carries regressions
+  fi
+  echo "Report: $out/REPORT.md"
   return "$python_status"
 }
 

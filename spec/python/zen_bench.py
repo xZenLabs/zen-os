@@ -29,7 +29,10 @@ from zen_driver import window_scale, launch, stop
 SPEC_DIR = Path(__file__).parents[1]
 CORPUS_CACHE = SPEC_DIR / ".cache" / "bench-corpus"
 ARTIFACTS = SPEC_DIR / ".artifacts" / "benchmark"
+BASELINES = ARTIFACTS / "baselines"
 JITP = os.environ.get("ZEN_UI_BENCH_JITP")
+if JITP:
+    ARTIFACTS /= f"profile-{JITP}"  # a profiled run never replaces timing results
 SCHEMA_VERSION = 2
 CORPUS_VERSION = 2
 SEED = 42
@@ -70,6 +73,8 @@ REPAINT = "(repaint)"  # UIManager:_repaint in a task window
 ZEN_PLUGINS = ("zenos.koplugin", "zen_ui.koplugin")
 CHECKPOINTS = ("post_init_idle", "post_library_render_idle", "post_stress_idle")
 TOP = 10
+# Regression tolerances; see "Comparing runs" in spec/README.md for the repeat runs behind them.
+WALL_PCT, HEAP_PCT, MIN_MS, MIN_MIB, NOISE_FACTOR = 0.25, 0.10, 5.0, 0.5, 3.0
 
 
 # Corpus ----------------------------------------------------------------------
@@ -538,31 +543,126 @@ def _pick(tree: dict | None, *path: str):
     return tree
 
 
-def regressions(results: dict, baseline: dict, wall_pct: float = 0.25, heap_pct: float = 0.10,
-                min_ms: float = 5.0) -> list[str]:
-    """ZenOS medians that got slower or heavier than the baseline beyond noise tolerances."""
-    problems = []
+def _number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
 
-    def check(label: str, current: float | None, previous: float | None, pct: float, floor: float) -> None:
-        if current is not None and previous and current > previous * (1 + pct) and current - previous > floor:
-            problems.append(f"{label}: {previous:.1f} -> {current:.1f} (+{(current / previous - 1) * 100:.0f}%)")
+
+def compare(results: dict, baseline: dict, wall_pct: float = WALL_PCT, heap_pct: float = HEAP_PCT,
+            min_ms: float = MIN_MS) -> list[dict]:
+    """One row per comparable number, flagged once it moves past its limit: the larger of the
+    relative tolerance, the absolute floor and NOISE_FACTOR x the baseline's own run-to-run range."""
+    rows = []
+
+    def row(label: str, path: tuple, pct: float, floor: float) -> None:
+        current, previous = _pick(results, *path), _pick(baseline, *path)
+        if not (_number(current) and _number(previous)):
+            return
+        noise = _pick(baseline, *path[:-1], "_spread", path[-1]) or 0.0
+        limit = max(abs(previous) * pct, floor, NOISE_FACTOR * noise)
+        delta = current - previous
+        rows.append({"label": label, "baseline": previous, "current": current, "delta": delta,
+                     "noise": noise, "limit": limit,
+                     "flag": "REGRESSION" if delta > limit else "improved" if delta < -limit else ""})
 
     for corpus, run in results.get("corpora", {}).items():
-        base = baseline.get("corpora", {}).get(corpus)
-        if not base:
-            continue
-        for name, scenario in run["scenarios"].items():
-            check(f"{corpus}/{name} wall ms", _median(scenario), _median(base["scenarios"].get(name)),
-                  wall_pct, min_ms)
-        heap = (run["memory"].get("post_stress_idle") or {}).get("forced_gc_live_heap_mib")
-        base_heap = (base["memory"].get("post_stress_idle") or {}).get("forced_gc_live_heap_mib")
-        check(f"{corpus} post-stress heap MiB", heap, base_heap, heap_pct, 0.5)
+        for name in _ordered(run["scenarios"]):
+            scenario = ("corpora", corpus, "scenarios", name)
+            row(f"{corpus}/{name} wall ms", (*scenario, "wall_time_ms", "median"), wall_pct, min_ms)
+            row(f"{corpus}/{name} content ms", (*scenario, "time_to_content_ms", "median"), wall_pct, min_ms)
+            row(f"{corpus}/{name} refreshes", (*scenario, "actual_refresh_count", "median"), 0, 0.5)
+        for checkpoint in CHECKPOINTS:
+            row(f"{corpus} {checkpoint.removesuffix('_idle').replace('_', '-')} heap MiB",
+                ("corpora", corpus, "memory", checkpoint, "forced_gc_live_heap_mib"), heap_pct, MIN_MIB)
     for key in ("spawn_to_ui_ready_ms", "spawn_to_library_ready_ms"):
-        check(f"restart {key}",
-              ((results.get("startup") or {}).get("restart", {}).get(key) or {}).get("median"),
-              ((baseline.get("startup") or {}).get("restart", {}).get(key) or {}).get("median"),
-              wall_pct, min_ms)
-    return problems
+        row(f"restart {key}", ("startup", "restart", key, "median"), wall_pct, min_ms)
+    for key in ("post_init_heap_mib", "post_library_render_heap_mib"):
+        row(f"restart {key}", ("startup", "restart", key, "median"), heap_pct, MIN_MIB)
+    for group in ("zenos", "all"):
+        row(f"boot load own ms ({group})", ("startup", "loads", "totals", group, "own_ms"), wall_pct, min_ms)
+    return rows
+
+
+def _percent(row: dict) -> str:
+    return f"{row['delta'] / row['baseline'] * 100:+.0f}%" if row["baseline"] else "new"
+
+
+def regressions(results: dict, baseline: dict, **tolerances: float) -> list[str]:
+    """ZenOS numbers that got slower or heavier than the baseline beyond the noise limits."""
+    return [f"{row['label']}: {row['baseline']:.1f} -> {row['current']:.1f} ({_percent(row)})"
+            for row in compare(results, baseline, **tolerances) if row["flag"] == "REGRESSION"]
+
+
+def control_drift(results: dict, baseline: dict) -> float | None:
+    """Median relative change of the stock variant's timings: how far the machine itself moved."""
+    moves = [row["delta"] / row["baseline"]
+             for row in compare(results.get("stock") or {}, baseline.get("stock") or {})
+             if row["label"].endswith(" ms") and row["baseline"] > 0]
+    return statistics.median(moves) if moves else None
+
+
+def comparison_notes(results: dict, baseline: dict) -> list[str]:
+    """Reasons the two runs may not be comparable."""
+    env, base_env = results.get("environment", {}), baseline.get("environment", {})
+    notes = [f"{key} differs: baseline {base_env.get(key, '?')}, this run {env.get(key, '?')}"
+             for key in ("schema_version", "koreader", "host", "corpus_version", "iterations", "profiler")
+             if env.get(key) != base_env.get(key)]
+    drift = control_drift(results, baseline)
+    if drift is not None:
+        notes.append(f"stock control moved {drift:+.1%} (median of its timings)"
+                     + ("; the machine's speed differed from the baseline runs, so timing flags are unreliable"
+                        if abs(drift) > 0.10 else ""))
+    return notes
+
+
+def format_comparison(results: dict, baseline: dict) -> str:
+    rows = compare(results, baseline)
+    width = max((len(row["label"]) for row in rows), default=10)
+    lines = [f"Baseline {baseline['environment'].get('zenos_commit', '?')} "
+             f"({baseline.get('runs', 1)} run(s), {baseline['environment'].get('generated', '?')})",
+             *(f"note: {note}" for note in comparison_notes(results, baseline)), "",
+             f"{'metric':{width}}  {'baseline':>10} {'current':>10} {'delta':>10} {'':>6} {'limit':>8} {'noise':>8}"]
+    for row in rows:
+        lines.append(f"{row['label']:{width}}  {row['baseline']:10.1f} {row['current']:10.1f} "
+                     f"{row['delta']:+10.1f} {_percent(row):>6} {row['limit']:8.1f} {row['noise']:8.1f}  {row['flag']}")
+    flagged = Counter(row["flag"] for row in rows)
+    lines += ["", f"{flagged['REGRESSION']} regression(s), {flagged['improved']} improvement(s), {len(rows)} compared"]
+    return "\n".join(lines)
+
+
+def merge_runs(runs: list):
+    """One tree from repeat runs: every number becomes its median, and each dict gains `_spread`,
+    the range of its numeric children across the runs."""
+    first = runs[0]
+    if not isinstance(first, dict):
+        return statistics.median(runs) if all(map(_number, runs)) else first
+    merged, spread = {}, {}
+    for key in first:
+        values = [run[key] for run in runs if key in run]
+        merged[key] = merge_runs(values)
+        if len(values) > 1 and all(map(_number, values)):
+            spread[key] = max(values) - min(values)
+    if spread:
+        merged["_spread"] = spread
+    return merged
+
+
+def load_baseline(ref: str | Path) -> dict:
+    """A named baseline, or a results.json path, merged over its repeat runs."""
+    path = Path(ref)
+    if not path.is_file():
+        path = BASELINES / f"{ref}.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    runs = data["runs"] if isinstance(data.get("runs"), list) else [data]
+    return {**merge_runs(runs), "runs": len(runs)}
+
+
+def save_baseline(name: str, results: dict, reset: bool = False) -> Path:
+    """Add a run to the named baseline; repeat runs give it a measured noise range."""
+    path = BASELINES / f"{name}.json"
+    runs = [] if reset or not path.exists() else json.loads(path.read_text(encoding="utf-8"))["runs"]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"runs": [*runs, results]}), encoding="utf-8")
+    return path
 
 
 # Report ------------------------------------------------------------------------
@@ -706,8 +806,15 @@ def render_report(results: dict, baseline: dict | None = None, top: int = TOP) -
         *(f"| {key} | {value} |" for key, value in env.items()), "",
     ]
     if baseline:
+        flagged = [row for row in compare(results, baseline) if row["flag"]]
         lines += [f"Baseline: `{baseline['environment'].get('zenos_commit', '?')}` "
-                  f"({baseline['environment'].get('generated', '?')})", ""]
+                  f"({baseline['environment'].get('generated', '?')}, {baseline.get('runs', 1)} run(s))", "",
+                  *(f"- {note}" for note in comparison_notes(results, baseline)), ""]
+        if flagged:
+            lines += ["| Changed beyond noise | Baseline | Now | Δ | Limit | |", "|---|---:|---:|---:|---:|---|"]
+            lines += [f"| {row['label']} | {row['baseline']:.1f} | {row['current']:.1f} | {row['delta']:+.1f} "
+                      f"({_percent(row)}) | {row['limit']:.1f} | {row['flag']} |" for row in flagged]
+            lines.append("")
 
     startup = results.get("startup")
     if startup:
@@ -829,13 +936,13 @@ def environment(runtime: Path) -> dict[str, str]:
     }
 
 
-def write_report(results: dict, out_dir: Path = ARTIFACTS, baseline_path: Path | None = None,
+def write_report(results: dict, out_dir: Path = ARTIFACTS, baseline: str | Path | None = None,
                  top: int = TOP) -> Path:
+    """Write results.json and REPORT.md; `baseline` is a name or a results.json path."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    baseline = json.loads(baseline_path.read_text()) if baseline_path and baseline_path.exists() else None
     (out_dir / "results.json").write_text(json.dumps(results, indent=1), encoding="utf-8")
     report = out_dir / "REPORT.md"
-    report.write_text(render_report(results, baseline, top), encoding="utf-8")
+    report.write_text(render_report(results, load_baseline(baseline) if baseline else None, top), encoding="utf-8")
     return report
 
 
@@ -858,16 +965,28 @@ def profile_summary(folded: Path, top: int = 25) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Re-render a report, or summarize a profile")
-    parser.add_argument("results", type=Path, help="results.json, or a .folded profile")
-    parser.add_argument("--baseline", type=Path)
+    parser = argparse.ArgumentParser(description="Re-render a report, keep or compare a baseline, or summarize a profile")
+    parser.add_argument("results", type=Path, nargs="?", default=ARTIFACTS / "results.json",
+                        help="results.json (default: the last run), or a .folded profile")
+    parser.add_argument("--baseline", help="baseline name or results.json for the report's delta columns")
+    parser.add_argument("--save", metavar="NAME", help="add this run to the named baseline")
+    parser.add_argument("--reset", action="store_true", help="with --save: drop the baseline's earlier runs")
+    parser.add_argument("--compare", metavar="NAME", help="print deltas against a baseline; exit 1 on a regression")
     parser.add_argument("--output", type=Path, default=ARTIFACTS)
-    parser.add_argument("--top", type=int, default=25)
+    parser.add_argument("--top", type=int, help="rows per ranking (default 10; 25 for a profile)")
     args = parser.parse_args()
     if args.results.suffix == ".folded":
-        print(profile_summary(args.results, args.top))
+        print(profile_summary(args.results, args.top or 25))
+        return 0
+    results = json.loads(args.results.read_text(encoding="utf-8"))
+    if args.save:
+        print(save_baseline(args.save, results, args.reset))
+    elif args.compare:
+        baseline = load_baseline(args.compare)
+        print(format_comparison(results, baseline))
+        return 1 if regressions(results, baseline) else 0
     else:
-        print(write_report(json.loads(args.results.read_text()), args.output, args.baseline))
+        print(write_report(results, args.output, args.baseline, args.top or TOP))
     return 0
 
 

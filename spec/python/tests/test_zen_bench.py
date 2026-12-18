@@ -182,4 +182,46 @@ def test_regressions_respect_tolerances() -> None:
              "startup": {"restart": {"spawn_to_ui_ready_ms": {"median": 700.0}}}}
     assert [problem.split(":")[0] for problem in zen_bench.regressions(worse, baseline)] == [
         "flat_50/close_book wall ms", "flat_50 post-stress heap MiB", "restart spawn_to_ui_ready_ms"]
+    faster = {"corpora": {"flat_50": run(20.0, 20.0)}}
+    assert [row["flag"] for row in zen_bench.compare(faster, baseline)] == ["improved", ""]
 
+
+def _results(wall: float, refreshes: float = 1, stock_wall: float = 30.0) -> dict:
+    def bucket(value: float) -> dict:
+        scenario = {"wall_time_ms": {"median": value}, "actual_refresh_count": {"median": refreshes}}
+        return {"corpora": {"flat_50": {"scenarios": {"open_book": scenario}, "memory": {}}}}
+
+    return {"environment": {"koreader": "v1", "zenos_commit": "abc"}, **bucket(wall), "stock": bucket(stock_wall)}
+
+
+def test_named_baseline_carries_run_to_run_noise(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(zen_bench, "BASELINES", tmp_path)
+    for wall in (40.0, 50.0, 70.0):
+        path = zen_bench.save_baseline("phase0", _results(wall))
+    baseline = zen_bench.load_baseline("phase0")
+    assert baseline["runs"] == 3
+    scenario = baseline["corpora"]["flat_50"]["scenarios"]["open_book"]
+    assert (scenario["wall_time_ms"]["median"], scenario["wall_time_ms"]["_spread"]["median"]) == (50.0, 30.0)
+    assert zen_bench.load_baseline(path)["runs"] == 3
+    # 25% of 50 would flag 70, but the baseline's own runs ranged over 30: the limit is 3 x 30.
+    assert zen_bench.regressions(_results(139.0), baseline) == []
+    assert zen_bench.regressions(_results(141.0), baseline) == ["flat_50/open_book wall ms: 50.0 -> 141.0 (+182%)"]
+    assert zen_bench.regressions(_results(50.0, refreshes=2), baseline) == [
+        "flat_50/open_book refreshes: 1.0 -> 2.0 (+100%)"]
+    zen_bench.save_baseline("phase0", _results(40.0), reset=True)
+    assert zen_bench.load_baseline("phase0")["runs"] == 1
+    with pytest.raises(FileNotFoundError):
+        zen_bench.load_baseline("missing")
+
+
+def test_comparison_reports_control_drift_and_mismatches() -> None:
+    baseline = _results(50.0)
+    slow_machine = _results(80.0, stock_wall=45.0)
+    slow_machine["environment"]["koreader"] = "v2"
+    assert zen_bench.control_drift(slow_machine, baseline) == 0.5
+    notes = zen_bench.comparison_notes(slow_machine, baseline)
+    assert notes[0] == "koreader differs: baseline v1, this run v2"
+    assert "stock control moved +50.0%" in notes[1] and "unreliable" in notes[1]
+    text = zen_bench.format_comparison(slow_machine, baseline)
+    assert "REGRESSION" in text and "1 regression(s), 0 improvement(s), 2 compared" in text
+    assert "unreliable" not in zen_bench.comparison_notes(_results(50.0, stock_wall=31.0), baseline)[0]

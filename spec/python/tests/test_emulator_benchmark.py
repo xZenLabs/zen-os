@@ -1,6 +1,5 @@
 """Emulator benchmarks; run with ./spec/run bench. Writes spec/.artifacts/benchmark/REPORT.md."""
 
-import json
 import os
 import shutil
 import tempfile
@@ -33,9 +32,12 @@ def session():
         shutil.rmtree(zen_bench.ARTIFACTS / stale, ignore_errors=True)
     results = {"environment": zen_bench.environment(runtime), "corpora": {}}
     yield runtime, results
-    baseline = os.environ.get("ZEN_UI_BENCH_BASELINE")
-    report = zen_bench.write_report(results, baseline_path=Path(baseline) if baseline else None)
+    report = zen_bench.write_report(results, baseline=os.environ.get("ZEN_UI_BENCH_BASELINE"))
     print(f"\nBenchmark report: {report}")
+    name = os.environ.get("ZEN_UI_BENCH_SAVE")
+    # A profiled or failed run would poison every later comparison.
+    if name and not zen_bench.JITP and not zen_bench.failures(results):
+        print(f"Baseline: {zen_bench.save_baseline(name, results)}")
 
 
 def _run(runtime: Path, home: Path, library: Path, variant: str, profile: str, name: str) -> dict:
@@ -87,6 +89,6 @@ def test_restart(session, variant: str) -> None:
 def test_no_regressions(session) -> None:
     """Runs last: compares this session's ZenOS medians with the baseline results.json."""
     _runtime, results = session
-    baseline = json.loads(Path(os.environ["ZEN_UI_BENCH_BASELINE"]).read_text())
+    baseline = zen_bench.load_baseline(os.environ["ZEN_UI_BENCH_BASELINE"])
     problems = zen_bench.regressions(results, baseline)
     assert not problems, "\n".join(problems)
