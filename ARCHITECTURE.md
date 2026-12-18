@@ -21,10 +21,11 @@ kindle-launcher/                                            added by release CI
 
 ```
 main.lua                 the plugin class, its start-up order and its lifecycle handlers
-config/                  defaults.lua (schema and defaults), manager.lua (load, save, migrate)
+config/                  defaults.lua (schema and defaults), manager.lua (load, save), migrations.lua
 common/
   core/                  start-up and plumbing, no UI: boot, loader, features, on_require, zen_logger,
-                         paths, plugin_root, i18n, dispatch, shared_state, restart
+                         paths, plugin_root, i18n, dispatch, shared_state, restart, brand_migration
+                         (its migrator, in brand_migration/, loads only when a migration is pending)
   data/                  SQLite access and caches; returns rows, holds no rules
   books/                 book rules built on data/: sources, status, sorting, covers
   device/                hardware and OS helpers
@@ -89,7 +90,7 @@ Every group, library and support file is named here. The lint reads this table a
 
 ## Layering
 
-- `common/` and `config/` sit below `modules/` and must not require anything from it. Some older files still do (`config/manager.lua` reads Home's presets, for one). Do not add to them; when you touch one, move the shared piece down instead.
+- `common/` and `config/` sit below `modules/` and must not require anything from it. Some older files in `common/` still do (`common/ui/zen_arrange_list.lua`, for one). Do not add to them; when you touch one, move the shared piece down instead.
 - `common/core/` has no UI and knows nothing about books. The loader there is handed the manifest by `main.lua`; it does not require it.
 - A feature may require `common/`, `config/`, its own parts, and libraries. A library may be required from another area; one that three or more areas use is a candidate for `common/`, once it no longer requires anything from `modules/` itself.
 - What two features share belongs in a library. A few features still call another feature's `apply` directly (Controls applies the reader themes, the page browser applies Controls); use a library for new code.
@@ -140,6 +141,17 @@ What follows from that, and is pinned by tests:
 - **Two entries are `on_demand`.** They have a row so that every file at an area root or in a group is accounted for, and the loader passes over them. `main.lua` runs the incompatible-plugin check itself, before the other ZenOS modules load. The stats page is opened by the navbar and by its settings section, and has no `apply`.
 
 `spec/lua/unit/feature_order_spec.lua` records the resulting timeline for 29 situations (default and all-on configs, started in a book, switches turned on at runtime, Kobo, colour Kindle, Rakuyomi installed, and more). Moving a row changes behaviour: do it on purpose, and update the recorded timeline in the same commit.
+
+## Settings migrations
+
+`config/manager.lua` loads `config.lua`; `config/migrations.lua` holds the steps it runs on the way, in order. `stored` steps see the table as saved, before the defaults merge; the others see the merged config. A feature that owns a step (Home's store and presets, the launcher's book-info fields, the installed-plugin list, the page-browser tabs) exports it as `config_steps`, and `main.lua` registers it before the first load, since `config/` never requires `modules/`. Registered steps run after config's own.
+
+- **The stamp** is `_meta.schema_version` as saved, read before the merge: missing or not a number counts as 0. The defaults do not carry it; only a completed chain writes it. The chain starts at 2, because every release before it saved 1 from the defaults.
+- **One-time steps** carry a `version` and run while the stamp is below it. Gate a step only when its input can come from an older release alone (old key names, old file layouts). The defaults merge, fresh-install detection, creating missing stores, credential-file permissions, the device-dependent font fallback and anything current code can still produce run on every start, as do steps guarded by their own `_meta.*_migrated` flag. A new one-time step raises `VERSION` and takes that number.
+- **Before a migration** `config.lua` is copied to `config.lua.pre-migration`, one copy, replaced each time.
+- **A newer stamp**, after a downgrade, skips every one-time step and is never lowered.
+- **A one-time step that throws** is logged with its traceback and skipped; the others still run, the config is saved, and the stamp stays put so the next start tries again. No notice: settings load as before, only the old format is not converted yet. A throw in an every-start step takes the damaged-settings path below.
+- **Known gap**: a trip back to a release older than the stamp and forward again keeps the stamp, so an old format that release writes meanwhile is not converted.
 
 ## Recovery
 
