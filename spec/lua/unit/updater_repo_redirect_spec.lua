@@ -5,6 +5,7 @@ describe("updater repository redirects", function()
     local original_icon_item
     local original_logger
     local original_plugin_root
+    local original_restart
     local original_changelog
     local original_zen_screen
     local original_network_manager
@@ -32,6 +33,7 @@ describe("updater repository redirects", function()
         original_icon_item = package.loaded["common/ui/icon_menu_item"]
         original_logger = package.loaded["common/zen_logger"]
         original_plugin_root = package.loaded["common/plugin_root"]
+        original_restart = package.loaded["common/restart"]
         original_changelog = package.loaded["config/changelog"]
         original_zen_screen = package.loaded["common/ui/zen_screen"]
         original_network_manager = package.loaded["ui/network/manager"]
@@ -58,6 +60,7 @@ describe("updater repository redirects", function()
             decorate = function(item) return item end,
         })
         ZenSpec.replace("common/plugin_root", "/plugins/zenos.koplugin")
+        ZenSpec.replace("common/restart", {}) -- the install loads it up front
         ZenSpec.replace("config/manager", {
             get = function() return config end,
             load = function() return config end,
@@ -166,6 +169,7 @@ describe("updater repository redirects", function()
         package.loaded["common/ui/icon_menu_item"] = original_icon_item
         package.loaded["common/zen_logger"] = original_logger
         package.loaded["common/plugin_root"] = original_plugin_root
+        package.loaded["common/restart"] = original_restart
         package.loaded["config/changelog"] = original_changelog
         package.loaded["common/ui/zen_screen"] = original_zen_screen
         package.loaded["ui/network/manager"] = original_network_manager

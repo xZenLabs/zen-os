@@ -1305,13 +1305,8 @@ local function validate_plugin_tree(root)
         logger.warn("validate_plugin_tree missing dir:", root)
         return false, "plugin folder missing"
     end
-    local required = {
-        "_meta.lua",
-        "main.lua",
-        "common/ui/zen_screen.lua",
-        "modules/settings/zen_updater.lua",
-    }
-    for _i, rel in ipairs(required) do
+    -- Frozen: installed copies run this check on every future package, whatever its layout.
+    for _i, rel in ipairs({ "_meta.lua", "main.lua" }) do
         if not path_is_readable_file(root .. "/" .. rel) then
             logger.warn("validate_plugin_tree missing required file:", root .. "/" .. rel)
             return false, "missing " .. rel
@@ -1355,6 +1350,7 @@ end
 local function _do_install(screen, plugin_root, plugins_dir)
     local UIManager = require("ui/uimanager")
     local Trapper   = require("ui/trapper")
+    local restart   = require("common/restart") -- loaded now: after the swap the new tree may not have it
     local ok_nm, NetworkMgr = pcall(require, "ui/network/manager")
 
     local function has_network()
@@ -1584,7 +1580,7 @@ local function _do_install(screen, plugin_root, plugins_dir)
 
         screen:update{ subtitle = _("Restarting") .. "..." }
         UIManager:forceRePaint()
-        require("common/restart").request{ show_notice = false }
+        restart.request{ show_notice = false }
     end)
 end
 
