@@ -78,6 +78,7 @@ function M.build(ctx)
         for _i, def in ipairs({
             { key = "short" },
             { key = "long" },
+            { key = "weekday" },
         }) do
             local format = def.key
             local item = {

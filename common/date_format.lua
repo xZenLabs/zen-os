@@ -78,6 +78,13 @@ function M.format(format, timestamp)
         end
         return string.format("%02d/%02d/%02d", date.day, date.month, date.year % 100)
     end
+    if format == "weekday" then
+        local datetime = require("datetime")
+        local date = date_value("*t", timestamp)
+        local wday = datetime.weekDays[date.wday]
+        -- Translators: short weekday and day of month, e.g. "Wed, 21".
+        return BaseUtil.template(_("%1, %2"), datetime.shortDayOfWeekTranslation[wday] or wday, tostring(date.day))
+    end
 
     local date, month = select(2, translated_parts(timestamp))
     local day = current_language() == "en" and ordinal_day(date.day) or tostring(date.day)

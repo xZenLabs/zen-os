@@ -51,6 +51,7 @@ describe("status bar settings", function()
                 return ({
                     short = "08/08/26",
                     long = "August 8th",
+                    weekday = "Sat, 8",
                 })[format or "long"]
             end,
         })
@@ -77,6 +78,7 @@ describe("status bar settings", function()
         assert.is_false(date.checked_func())
         assert.are.equal("08/08/26", date.sub_item_table[1].text_func())
         assert.are.equal("August 8th", date.sub_item_table[2].text_func())
+        assert.are.equal("Sat, 8", date.sub_item_table[3].text_func())
         assert.is_true(date.sub_item_table[1].checked_func())
 
         date.checkmark_callback()
@@ -86,7 +88,11 @@ describe("status bar settings", function()
         date.sub_item_table[2].callback()
         assert.are.equal("long", config.status_bar.date_format)
         assert.is_true(date.sub_item_table[2].checked_func())
-        assert.are.same({ "status_bar", "status_bar" }, saves)
+
+        date.sub_item_table[3].callback()
+        assert.are.equal("weekday", config.status_bar.date_format)
+        assert.is_true(date.sub_item_table[3].checked_func())
+        assert.are.same({ "status_bar", "status_bar", "status_bar" }, saves)
     end)
 
     it("toggles the status bar from its expandable parent row", function()

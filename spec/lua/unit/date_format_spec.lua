@@ -13,17 +13,19 @@ describe("date format", function()
         date_stub.on_call_with("%A").returns(weekday or "Saturday")
     end
 
-    local function load_formatter(language, template, translated_month, year_template, date_month)
+    local function load_formatter(language, template, translated_month, year_template, date_month, weekday_template)
         _G.G_reader_settings = ZenSpec.memorySettings({ language = language })
         ZenSpec.replace("gettext", setmetatable({ pgettext = function(_context, text)
             return date_month or text
         end }, { __call = function(_self, text)
             if text == "%1, %2 %3" then return template or text end
+            if text == "%1, %2" then return weekday_template or text end
             if text == "%1 %2 %3" then return year_template or text end
             return text
         end }))
         ZenSpec.replace("datetime", {
             weekDays = { [7] = "Sat" },
+            shortDayOfWeekTranslation = { Sat = language == "de" and "Sa" or "Sat" },
             shortDayOfWeekToLongTranslation = { Sat = "Saturday" },
             longMonthTranslation = { August = translated_month or "August", October = translated_month or "October" },
         })
@@ -66,6 +68,12 @@ describe("date format", function()
 
         assert.are.equal("August 8th", formatter.format("long"))
         assert.are.equal("Saturday, August 8", formatter.formatLongWithWeekday())
+    end)
+
+    it("formats short weekday with day of month", function()
+        install_date(21, 8, 2026, "August")
+        assert.are.equal("Sat, 21", load_formatter("en").format("weekday"))
+        assert.are.equal("Sa., 21.", load_formatter("de", nil, nil, nil, nil, "%1., %2.").format("weekday"))
     end)
 
     it("uses the existing translated date grammar for Spanish", function()

@@ -517,6 +517,7 @@ return {
         "Settings search finds KOReader settings",
         "Turn off the Controls panel (Controls > Enable)",
         "Battery icon fills with charge level; hide the percentage to show only the icon, default in the reader (Status bar > Battery > Hide percentage)",
+        "Add weekday date format, e.g. Wed, 21 (Status bar > Date)",
         "Fix: 100% progress text overlapping the cover badge border",
     },
 }
