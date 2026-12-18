@@ -931,6 +931,18 @@ count_image_widgets = function(widget, seen, depth)
     return count
 end
 
+-- Home covers still drawn as the placeholder its deferred cover hydration replaces.
+local function count_pending_covers(widget, seen, depth)
+    if type(widget) ~= "table" or seen[widget] or depth > 64 then return 0 end
+    seen[widget] = true
+    local key = widget.image ~= nil and find_upvalue(widget.free, "cache_key")
+    local count = type(key) == "string" and key:find("zen-cover-pending", 1, true) == 1 and 1 or 0
+    for _i, child in ipairs(widget) do
+        count = count + count_pending_covers(child, seen, depth + 1)
+    end
+    return count
+end
+
 local function active_home_menu()
     local apply_home = require("modules/library/home").apply
     local register_home_api = find_upvalue(apply_home, "register_home_api")
@@ -1048,6 +1060,7 @@ local function home_state()
         clock_refreshers = #(menu and menu._zen_home_clock_refreshers or {}),
         visible_texts = visible_texts,
         image_widget_count = menu and count_image_widgets(menu, {}, 0) or 0,
+        pending_covers = menu and count_pending_covers(menu, {}, 0) or 0,
         navbar = showcase_navbar_state(),
     }
 end

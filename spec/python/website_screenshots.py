@@ -2063,6 +2063,14 @@ class CaptureWorkflow:
                 driver.command("configure_showcase", **showcase_options),
                 "configure showcase",
             )
+            # The first Home scales its strip covers from the stored thumbnails a moment after it
+            # opens. Resetting before that makes every later strip rescale the Library's copies.
+            _wait_for(
+                lambda: driver.command("home_state"),
+                lambda value: value.get("home", {}).get("active") is True
+                and value["home"].get("pending_covers") == 0,
+                "startup Home covers",
+            )
             for scenario in scenarios:
                 self._capture_one(driver, scenario, books)
         finally:
