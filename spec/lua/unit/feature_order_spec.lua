@@ -130,7 +130,7 @@ local REAL = {
 local LOGGER, PLUGIN_SCAN = "common/core/zen_logger", "modules/interface/app_launcher/plugin_scan"
 local INERT = {
     "common/reader/status_bar", "common/reader/themes", "common/core/restart", "common/core/shared_state",
-    "common/ui/refresh", "common/device/wifi_state", "modules/reader/references/api",
+    "common/ui/refresh", "modules/reader/references/api",
 }
 
 local IDS, STEP_IDS, IS_REAL = {}, {}, {}

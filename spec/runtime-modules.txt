@@ -146,7 +146,6 @@ modules/interface/bluetooth/keys.lua|unit
 modules/interface/bluetooth/kobo_agent.lua|unit
 modules/interface/bluetooth/kobo_bluetooth.lua|unit
 modules/interface/bluetooth/switcher.lua|unit
-modules/interface/interface.lua|integration
 modules/interface/navbar.lua|integration
 modules/interface/network/adapters/kindle.lua|unit
 modules/interface/network/adapters/kobo.lua|unit
@@ -214,7 +213,6 @@ modules/library/integrations/coverbrowser_subprocess_compat.lua|integration
 modules/library/integrations/incompatible_plugins_check.lua|integration
 modules/library/integrations/kindle_library.lua|integration
 modules/library/integrations/rakuyomi.lua|integration
-modules/library/library.lua|integration
 modules/library/library_background.lua|integration
 modules/library/menu_single_page_scroll_guard.lua|integration
 modules/library/metadata/epub.lua|unit
@@ -282,7 +280,6 @@ modules/reader/page_browser/page_actions.lua|integration
 modules/reader/page_browser/panels.lua|unit
 modules/reader/page_browser/tabs.lua|unit
 modules/reader/page_browser/widget.lua|integration
-modules/reader/reader.lua|integration
 modules/reader/references.lua|unit
 modules/reader/references/api.lua|unit
 modules/reader/references/drawer.lua|integration
@@ -302,7 +299,6 @@ modules/reader/toc/widget.lua|integration
 modules/reader/widgets/bottom_sheet.lua|integration
 modules/reader/widgets/color_icon_widget.lua|integration
 modules/reader/widgets/page_browser_preview.lua|unit
-modules/registry.lua|integration
 modules/settings/apply.lua|integration
 modules/settings/battery_page.lua|integration
 modules/settings/battery_stats_menu.lua|unit
@@ -364,6 +360,5 @@ modules/system/style/menu_font.lua|integration
 modules/system/style/raw_rounded_fill.lua|unit
 modules/system/style/rounded_scrollbars.lua|unit
 modules/system/style/unified_title_style.lua|unit
-modules/system/system.lua|integration
 modules/system/wifi/connection_alerts.lua|unit
 modules/system/wifi/nonblocking_wifi.lua|unit

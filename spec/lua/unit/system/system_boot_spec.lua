@@ -1,5 +1,6 @@
-describe("global schedule resume hook", function()
-    local global
+-- The system rows of the manifest through the loader.
+describe("system features at boot", function()
+    local boot
     local device
     local ui_manager
     local scheduled
@@ -75,14 +76,13 @@ describe("global schedule resume hook", function()
         }
         ZenSpec.replace("device", device)
         for _i, name in ipairs(patched_modules) do
-            ZenSpec.replace(name, function() end)
+            ZenSpec.replace(name, { apply = function() end })
         end
-        ZenSpec.replace("modules/system/keyboard", function()
+        ZenSpec.replace("modules/system/keyboard", { apply = function()
             responsive_keyboard_applies = responsive_keyboard_applies + 1
-        end)
+        end })
         ZenSpec.unload("modules/system/kobo_bluetooth_fix")
-        ZenSpec.unload("modules/system/system")
-        global = require("modules/system/system")
+        boot = ZenSpec.featureBoot("responsive_keyboard", "night_mode_reconcile")
     end)
 
     after_each(function()
@@ -90,7 +90,6 @@ describe("global schedule resume hook", function()
             ZenSpec.unload(name)
         end
         ZenSpec.unload("modules/system/kobo_bluetooth_fix")
-        ZenSpec.unload("modules/system/system")
         ZenSpec.unload("ui/uimanager")
         ZenSpec.unload("device")
         _G.__ZEN_UI_NIGHT_SCHEDULE = nil
@@ -115,8 +114,8 @@ describe("global schedule resume hook", function()
         end
         device.exit = exit
         local plugin = { config = { features = {} } }
-        assert.is_true(global.init(nil, plugin))
-        assert.is_true(global.init(nil, plugin))
+        boot(plugin)
+        boot(plugin)
         assert.are.equal(1, kobo_network_installs)
         assert.is_nil(package.loaded["modules/system/kobo_bluetooth_fix"])
         assert.are.equal(exit, device.exit)
@@ -134,7 +133,7 @@ describe("global schedule resume hook", function()
         device.isMTK = function() return true end
         local exit = function() return "finished" end
         device.exit = exit
-        assert.is_true(global.init(nil, { config = { features = {} } }))
+        boot({ config = { features = {} } })
 
         assert.are.equal(0, kobo_network_installs)
         assert.is_nil(package.loaded["modules/system/kobo_bluetooth_fix"])
@@ -162,9 +161,9 @@ describe("global schedule resume hook", function()
             needsRebootOnExit = function() return used_bluetooth end,
         })
         local plugin = { config = { features = {} } }
-        assert.is_true(global.init(nil, plugin))
-        assert.is_true(global.init(nil, plugin))
-        assert.is_function(package.loaded["modules/system/kobo_bluetooth_fix"])
+        boot(plugin)
+        boot(plugin)
+        assert.is_truthy(package.loaded["modules/system/kobo_bluetooth_fix"])
         assert.are.equal(exit, device.exit)
 
         local patched_quit = ui_manager.quit
@@ -191,7 +190,7 @@ describe("global schedule resume hook", function()
         ZenSpec.replace("modules/interface/bluetooth/kobo_bluetooth", {
             needsRebootOnExit = function() return true end,
         })
-        assert.is_true(global.init(nil, { config = { features = {} } }))
+        boot({ config = { features = {} } })
 
         for _i, code in ipairs({ 85, 86, 88, false }) do
             assert.are.equal(code, ui_manager:quit(code))
@@ -208,14 +207,14 @@ describe("global schedule resume hook", function()
         device.exit = function() end
         local quit = function() return 0 end
         ui_manager.quit = quit
-        assert.is_true(global.init(nil, { config = { features = {} } }))
+        boot({ config = { features = {} } })
 
         assert.is_nil(package.loaded["modules/system/kobo_bluetooth_fix"])
         assert.are.equal(quit, ui_manager.quit)
     end)
 
     it("retries frontlight schedules after Resume even when another widget handled it", function()
-        assert.is_true(global.init(nil, { config = { features = {} } }))
+        boot({ config = { features = {} } })
 
         assert.is_true(ui_manager:broadcastEvent({ handler = "onResume" }))
         assert.are.equal(2, #scheduled)
@@ -231,7 +230,7 @@ describe("global schedule resume hook", function()
     end)
 
     it("applies Zen Keyboard by default", function()
-        assert.is_true(global.init(nil, { config = { features = {} } }))
+        boot({ config = { features = {} } })
         assert.are.equal(1, responsive_keyboard_applies)
     end)
 
@@ -262,7 +261,7 @@ describe("global schedule resume hook", function()
             brightness_schedule = { use_mode_values = true, day_value = 9 },
             warmth_schedule = { use_mode_values = true, day_value = 8 },
         } }
-        assert.is_true(global.init(nil, plugin))
+        boot(plugin)
         assert.are.equal(0, intensity_writes)
         assert.are.equal(0, warmth_writes)
 
@@ -285,9 +284,7 @@ describe("global schedule resume hook", function()
     end)
 
     it("skips Zen Keyboard when disabled", function()
-        assert.is_true(global.init(nil, {
-            config = { features = { zen_keyboard = false } },
-        }))
+        boot({ config = { features = { zen_keyboard = false } } })
         assert.are.equal(0, responsive_keyboard_applies)
     end)
 
@@ -295,9 +292,7 @@ describe("global schedule resume hook", function()
         local original_wifi_state = package.loaded["common/device/wifi_state"]
         local invalidations = 0
         ZenSpec.replace("common/device/wifi_state", { invalidate = function() invalidations = invalidations + 1 end })
-        ZenSpec.unload("modules/system/system")
-        global = require("modules/system/system")
-        assert.is_true(global.init(nil, { config = { features = {} } }))
+        boot({ config = { features = {} } })
 
         for _i, handler in ipairs({ "onNetworkConnected", "onNetworkDisconnecting", "onResume", "onCharging" }) do
             ui_manager:broadcastEvent({ handler = handler })
@@ -307,7 +302,7 @@ describe("global schedule resume hook", function()
     end)
 
     it("does not reapply schedules for unrelated broadcasts", function()
-        assert.is_true(global.init(nil, { config = { features = {} } }))
+        boot({ config = { features = {} } })
 
         ui_manager:broadcastEvent({ handler = "onCharging" })
         assert.are.equal(0, #scheduled)
@@ -317,7 +312,7 @@ describe("global schedule resume hook", function()
     end)
 
     it("cancels pending resume retries on Suspend", function()
-        assert.is_true(global.init(nil, { config = { features = {} } }))
+        boot({ config = { features = {} } })
 
         ui_manager:broadcastEvent({ handler = "onResume" })
         assert.are.equal(2, #scheduled)
@@ -334,7 +329,7 @@ describe("global schedule resume hook", function()
             setHWNightmode = function(_, enabled) applied = enabled end,
         }
 
-        assert.is_true(global.init(nil, { config = { features = {} } }))
+        boot({ config = { features = {} } })
 
         assert.is_false(applied)
         assert.is_true(device.orig_hw_nightmode)
@@ -347,14 +342,11 @@ describe("global schedule resume hook", function()
         _G.G_reader_settings = ZenSpec.memorySettings({
             plugins_disabled = { opds = true },
         })
-        ZenSpec.replace("modules/system/opds", function()
+        ZenSpec.replace("modules/system/opds", { apply = function()
             opds_applies = opds_applies + 1
-        end)
+        end })
 
-        assert.is_true(global.init(nil, {
-            config = config,
-            saveConfig = function() saved = saved + 1 end,
-        }))
+        boot({ config = config, saveConfig = function() saved = saved + 1 end })
 
         assert.are.equal(0, opds_applies)
         assert.is_false(config.features.zen_opds)

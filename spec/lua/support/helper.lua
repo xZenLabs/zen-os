@@ -38,6 +38,22 @@ _G.ZenSpec = {
         _G.__ZEN_UI_PLUGIN = plugin
         return finish_apply(prev_plugin, pcall(apply, plugin, ...))
     end,
+    -- A boot function for one stretch of the real manifest, first id to last, on a loader of its
+    -- own: the run-once guard then belongs to the spec, and a second call proves it.
+    featureBoot = function(first_id, last_id)
+        local rows, inside = {}, false
+        for _i, row in ipairs(require("modules/manifest")) do
+            inside = inside or row.id == first_id
+            if inside then rows[#rows + 1] = row end
+            if row.id == last_id then break end
+        end
+        assert(#rows > 0 and rows[#rows].id == last_id, "no manifest rows from " .. first_id .. " to " .. last_id)
+        local shared = package.loaded["common/core/loader"]
+        package.loaded["common/core/loader"] = nil
+        local Loader = require("common/core/loader")
+        package.loaded["common/core/loader"] = shared
+        return function(plugin) return Loader.boot(rows, plugin) end, rows
+    end,
     unload = function(name)
         package.loaded[name] = nil
         _G[name] = nil
