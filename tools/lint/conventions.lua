@@ -120,7 +120,7 @@ M.rules = {
                 -- Only what string extraction sees: `_("…")`, `_('…')`, `_([[…]])`.
                 if #node == 2 and arg.tag == "String" then
                     local open = file.text(arg.offset, arg.offset + 1)
-                    seen = file.text(node[1].end_offset + 1, arg.offset - 1):find("^%s*%(%s*$") ~= nil
+                    seen = file.text(node[1].end_offset + 1, arg.offset - 1):find("^%(%s*$") ~= nil
                         and (open == "[[" or open:find("^[\"']") ~= nil)
                 end
                 if not seen then
