@@ -90,12 +90,15 @@ local FILES = {
     lockdown_mode = "modules/system/lockdown_mode",
     menu_font = "modules/system/style/menu_font",
     menu_top_swipe = "modules/system/menu_top_swipe",
+    night_mode_reconcile = "modules/system/night_mode_reconcile",
     night_mode_schedule = "modules/system/schedules/night_mode_schedule",
     nonblocking_wifi = "modules/system/wifi/nonblocking_wifi",
     opds = "modules/system/opds",
     raw_rounded_fill = "modules/system/style/raw_rounded_fill",
     responsive_keyboard = "modules/system/keyboard",
     rounded_scrollbars = "modules/system/style/rounded_scrollbars",
+    schedule_before_suspend = "modules/system/schedules/before_suspend",
+    schedule_resume_reapply = "modules/system/schedules/resume_reapply",
     unified_title_style = "modules/system/style/unified_title_style",
     warmth_schedule = "modules/system/schedules/warmth_schedule",
 }
@@ -455,6 +458,7 @@ local SYSTEM = {
     "kindle_network_profile_guard", "color_style.init", "lockdown_mode", "incognito_mode",
     "menu_font", "unified_title_style", "button_feedback", "rounded_scrollbars", "raw_rounded_fill",
     "glyph_fallback", "connection_alerts", "nonblocking_wifi",
+    "schedule_resume_reapply", "schedule_before_suspend", "night_mode_reconcile",
 }
 local SYSTEM_FLAGS_OFF = {
     "night_mode_schedule", "warmth_schedule", "brightness_schedule", "menu_top_swipe",
@@ -463,6 +467,7 @@ local SYSTEM_FLAGS_OFF = {
     "color_style.init", "lockdown_mode", "incognito_mode", "menu_font", "unified_title_style",
     "button_feedback", "rounded_scrollbars", "raw_rounded_fill", "glyph_fallback",
     "connection_alerts", "nonblocking_wifi",
+    "schedule_resume_reapply", "schedule_before_suspend", "night_mode_reconcile",
 }
 local SYSTEM_KOBO = {
     "responsive_keyboard", "night_mode_schedule", "warmth_schedule", "brightness_schedule",
@@ -471,6 +476,7 @@ local SYSTEM_KOBO = {
     "kindle_network_profile_guard", "color_style.init", "lockdown_mode", "incognito_mode",
     "menu_font", "unified_title_style", "button_feedback", "rounded_scrollbars", "raw_rounded_fill",
     "glyph_fallback", "kobo_network.install", "connection_alerts", "nonblocking_wifi",
+    "schedule_resume_reapply", "schedule_before_suspend", "night_mode_reconcile",
 }
 local SYSTEM_KOBO_MTK = {
     "responsive_keyboard", "night_mode_schedule", "warmth_schedule", "brightness_schedule",
@@ -480,6 +486,7 @@ local SYSTEM_KOBO_MTK = {
     "menu_font", "unified_title_style", "button_feedback", "rounded_scrollbars", "raw_rounded_fill",
     "glyph_fallback", "kobo_network.install", "kobo_bluetooth_fix", "connection_alerts",
     "nonblocking_wifi",
+    "schedule_resume_reapply", "schedule_before_suspend", "night_mode_reconcile",
 }
 local SYSTEM_OPDS_DISABLED = {
     "responsive_keyboard", "night_mode_schedule", "warmth_schedule", "brightness_schedule",
@@ -488,6 +495,7 @@ local SYSTEM_OPDS_DISABLED = {
     "kindle_wakeup_recovery", "kindle_network_profile_guard", "color_style.init", "lockdown_mode",
     "incognito_mode", "menu_font", "unified_title_style", "button_feedback", "rounded_scrollbars",
     "raw_rounded_fill", "glyph_fallback", "connection_alerts", "nonblocking_wifi",
+    "schedule_resume_reapply", "schedule_before_suspend", "night_mode_reconcile",
 }
 
 -- What the two deferrals run when ReaderUI first loads: interface's, then reader's.

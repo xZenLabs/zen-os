@@ -347,11 +347,14 @@ modules/system/kindle/wakeup_recovery.lua|unit
 modules/system/kobo_bluetooth_fix.lua|unit
 modules/system/lockdown_mode.lua|integration
 modules/system/menu_top_swipe.lua|integration
+modules/system/night_mode_reconcile.lua|integration
 modules/system/opds.lua|integration
 modules/system/opds/browser.lua|integration
 modules/system/opds/cover_cache.lua|unit
+modules/system/schedules/before_suspend.lua|integration
 modules/system/schedules/brightness_schedule.lua|integration
 modules/system/schedules/night_mode_schedule.lua|integration
+modules/system/schedules/resume_reapply.lua|integration
 modules/system/schedules/warmth_schedule.lua|integration
 modules/system/style/button_feedback.lua|unit
 modules/system/style/glyph_fallback.lua|unit

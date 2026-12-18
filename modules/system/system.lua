@@ -1,5 +1,3 @@
-local WifiState = require("common/device/wifi_state")
-
 local M = {}
 local initialized = false
 
@@ -28,6 +26,9 @@ local PATCH_MODULES = {
     raw_rounded_fill       = "modules/system/style/raw_rounded_fill",
     glyph_fallback         = "modules/system/style/glyph_fallback",
     responsive_keyboard    = "modules/system/keyboard",
+    schedule_resume_reapply = "modules/system/schedules/resume_reapply",
+    schedule_before_suspend = "modules/system/schedules/before_suspend",
+    night_mode_reconcile   = "modules/system/night_mode_reconcile",
 }
 
 local function run_patch(logger, plugin, feature, fn)
@@ -196,12 +197,7 @@ function M.init(logger, plugin)
         run_patch(logger, plugin, "glyph_fallback", glyph_fallback_fn)
     end
 
-    -- Hook the global Resume broadcast so schedules are independent of the
-    -- active widget. This also covers Android, which broadcasts Resume without
-    -- going through Device:_afterResume.
     local Device = require("device")
-    local UIManager = require("ui/uimanager")
-    local getFullRefreshMode = require("common/ui/refresh")
     if Device.isKobo and Device:isKobo() then
         require("modules/interface/network/adapters/kobo").install(require("ui/network/manager"))
         if Device.isMTK and Device:isMTK() then
@@ -219,97 +215,17 @@ function M.init(logger, plugin)
     if nonblocking_wifi_fn then
         run_patch(logger, plugin, "nonblocking_wifi", nonblocking_wifi_fn)
     end
-    local NIGHT_SCHEDULE_STATES = { "__ZEN_UI_NIGHT_SCHEDULE" }
-    local FRONTLIGHT_SCHEDULE_STATES = {
-        "__ZEN_UI_BRIGHTNESS_SCHEDULE",
-        "__ZEN_UI_WARMTH_SCHEDULE",
-    }
-    local SCHEDULE_STATES = {
-        "__ZEN_UI_NIGHT_SCHEDULE",
-        "__ZEN_UI_BRIGHTNESS_SCHEDULE",
-        "__ZEN_UI_WARMTH_SCHEDULE",
-    }
-
-    local function reschedule_states(states)
-        for _i, name in ipairs(states) do
-            local state = rawget(_G, name)
-            if type(state) == "table" then
-                local fn = state.force_reschedule or state.reschedule
-                -- Avoid redundant synchronous LIPC writes while Kindle powerd is waking.
-                if name ~= "__ZEN_UI_NIGHT_SCHEDULE" and Device.isKindle and Device:isKindle() then
-                    fn = state.reschedule
-                end
-                if type(fn) == "function" then pcall(fn) end
-            end
-        end
+    local schedule_resume_reapply_fn = load_patch("schedule_resume_reapply")
+    if schedule_resume_reapply_fn then
+        run_patch(logger, plugin, "schedule_resume_reapply", schedule_resume_reapply_fn)
     end
-
-    local function reschedule_schedules()
-        reschedule_states(NIGHT_SCHEDULE_STATES)
+    local schedule_before_suspend_fn = load_patch("schedule_before_suspend")
+    if schedule_before_suspend_fn then
+        run_patch(logger, plugin, "schedule_before_suspend", schedule_before_suspend_fn)
     end
-
-    local function reapply_frontlight_schedules()
-        reschedule_states(FRONTLIGHT_SCHEDULE_STATES)
-    end
-
-    local function schedule_resume_reapply()
-        UIManager:unschedule(reschedule_schedules)
-        UIManager:unschedule(reapply_frontlight_schedules)
-        UIManager:scheduleIn(0.1, reschedule_schedules)
-        -- Frontlight waits: some ignore writes immediately after resume.
-        UIManager:scheduleIn(1.5, reapply_frontlight_schedules)
-    end
-
-    if type(UIManager.broadcastEvent) == "function" then
-        local orig_broadcastEvent = UIManager.broadcastEvent
-        UIManager.broadcastEvent = function(self, event, ...)
-            local handler = event and event.handler
-            -- Status bars read cached Wi-Fi state; any network change or wake re-probes it.
-            if handler == "onResume" or (type(handler) == "string" and handler:find("^onNetwork")) then
-                WifiState.invalidate()
-            end
-            if handler == "onResume" then
-                schedule_resume_reapply()
-            elseif event and event.handler == "onSuspend" then
-                UIManager:unschedule(reschedule_schedules)
-                UIManager:unschedule(reapply_frontlight_schedules)
-            end
-            return orig_broadcastEvent(self, event, ...)
-        end
-    end
-
-    if type(Device._beforeSuspend) == "function" then
-        local orig_beforeSuspend = Device._beforeSuspend
-        Device._beforeSuspend = function(self, ...)
-            for _i, name in ipairs(SCHEDULE_STATES) do
-                local state = rawget(_G, name)
-                if type(state) == "table" and type(state._on_suspend) == "function" then
-                    pcall(state._on_suspend)
-                end
-            end
-            return orig_beforeSuspend(self, ...)
-        end
-    end
-
-    -- Reconcile night mode after a crash. On HW-invert devices (e.g. Kindle) the
-    -- framebuffer EPDC inversion flag persists at the OS level across restarts,
-    -- but G_reader_settings.night_mode is only flushed on a clean exit. A crash
-    -- leaves the real HW flag and the saved setting out of sync, so the screen
-    -- can be dark while the toggle reads unchecked (or vice versa) with no way to
-    -- recover. Treat the saved setting as the source of truth and re-write the HW
-    -- flag to match.
-    if Device.canHWInvert and Device:canHWInvert() then
-        local Screen = Device.screen
-        if type(Screen.getHWNightmode) == "function"
-            and type(Screen.setHWNightmode) == "function" then
-            local want = G_reader_settings:isTrue("night_mode")
-            local ok_hw, hw = pcall(Screen.getHWNightmode, Screen)
-            if ok_hw and hw ~= want then
-                Screen.night_mode = want
-                pcall(Screen.setHWNightmode, Screen, want)
-                require("ui/uimanager"):setDirty("all", getFullRefreshMode())
-            end
-        end
+    local night_mode_reconcile_fn = load_patch("night_mode_reconcile")
+    if night_mode_reconcile_fn then
+        run_patch(logger, plugin, "night_mode_reconcile", night_mode_reconcile_fn)
     end
 
     initialized = true
