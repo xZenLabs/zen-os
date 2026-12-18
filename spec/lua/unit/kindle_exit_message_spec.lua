@@ -201,15 +201,14 @@ describe("Kindle exit message", function()
     end)
 
     it("installs once and leaves other devices unchanged", function()
-        local apply = require("modules/global/patches/kindle_exit_message")
         local original_exit = Device.exit
         Device.isKindle = function() return false end
-        apply()
+        ZenSpec.applyFeature("modules/global/patches/kindle_exit_message")
         assert.are.equal(original_exit, Device.exit)
         Device.isKindle = function() return true end
-        apply()
+        ZenSpec.applyFeature("modules/global/patches/kindle_exit_message")
         local patched = Device.exit
-        apply()
+        ZenSpec.applyFeature("modules/global/patches/kindle_exit_message")
         assert.are.equal(patched, Device.exit)
     end)
 end)

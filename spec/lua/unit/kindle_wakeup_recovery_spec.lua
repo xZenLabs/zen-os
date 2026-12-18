@@ -174,22 +174,20 @@ describe("Kindle wakeup recovery", function()
     end)
 
     it("installs once", function()
-        local apply = require("modules/global/patches/kindle_wakeup_recovery")
-        apply()
+        ZenSpec.applyFeature("modules/global/patches/kindle_wakeup_recovery")
         local patched = powerd.checkUnexpectedWakeup
-        apply()
+        ZenSpec.applyFeature("modules/global/patches/kindle_wakeup_recovery")
         assert.are.equal(patched, powerd.checkUnexpectedWakeup)
     end)
 
     it("leaves other devices and native screensavers unchanged", function()
         local original = powerd.checkUnexpectedWakeup
-        local apply = require("modules/global/patches/kindle_wakeup_recovery")
         Device.isKindle = function() return false end
-        apply()
+        ZenSpec.applyFeature("modules/global/patches/kindle_wakeup_recovery")
         assert.are.equal(original, powerd.checkUnexpectedWakeup)
         Device.isKindle = function() return true end
         Device.supportsScreensaver = function() return false end
-        apply()
+        ZenSpec.applyFeature("modules/global/patches/kindle_wakeup_recovery")
         assert.are.equal(original, powerd.checkUnexpectedWakeup)
     end)
 end)

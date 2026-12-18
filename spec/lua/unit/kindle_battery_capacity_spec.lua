@@ -88,22 +88,20 @@ describe("Kindle battery capacity fallback", function()
     end)
 
     it("installs once", function()
-        local apply = require("modules/global/patches/kindle_battery_capacity")
-        apply()
+        ZenSpec.applyFeature("modules/global/patches/kindle_battery_capacity")
         local patched = powerd.getCapacityHW
-        apply()
+        ZenSpec.applyFeature("modules/global/patches/kindle_battery_capacity")
         assert.are.equal(patched, powerd.getCapacityHW)
     end)
 
     it("leaves other devices and Kindles without a battery file unchanged", function()
         local original = powerd.getCapacityHW
-        local apply = require("modules/global/patches/kindle_battery_capacity")
         Device.isKindle = function() return false end
-        apply()
+        ZenSpec.applyFeature("modules/global/patches/kindle_battery_capacity")
         assert.are.equal(original, powerd.getCapacityHW)
         Device.isKindle = function() return true end
         powerd.batt_capacity_file = nil
-        apply()
+        ZenSpec.applyFeature("modules/global/patches/kindle_battery_capacity")
         assert.are.equal(original, powerd.getCapacityHW)
     end)
 end)

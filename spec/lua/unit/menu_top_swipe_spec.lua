@@ -62,7 +62,7 @@ describe("top menu tap handling", function()
         ZenSpec.replace("ui/gesturerange", { new = function(_self, opts) return opts end })
         ZenSpec.unload("modules/global/patches/menu_top_swipe")
         TopMenu = require("modules/global/patches/menu_top_swipe")
-        TopMenu.apply()
+        ZenSpec.applyFeature("modules/global/patches/menu_top_swipe")
     end)
 
     after_each(function()
@@ -141,7 +141,7 @@ describe("top menu tap handling", function()
                 return true
             end
         end
-        TopMenu.apply()
+        ZenSpec.applyFeature("modules/global/patches/menu_top_swipe")
 
         for _i, menu_class in ipairs({ ReaderMenu, FileManagerMenu }) do
             local menu = setmetatable({}, { __index = menu_class })

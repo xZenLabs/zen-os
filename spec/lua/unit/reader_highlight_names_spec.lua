@@ -1,4 +1,8 @@
 describe("reader highlight names", function()
+    local function apply(plugin)
+        return ZenSpec.applyFeature("modules/reader/patches/highlight_names", plugin)
+    end
+
     before_each(function()
         _G.__ZEN_UI_PLUGIN = nil
         ZenSpec.unload("modules/reader/patches/highlight_names")
@@ -27,7 +31,6 @@ describe("reader highlight names", function()
             end,
         }
         ZenSpec.replace("apps/reader/modules/readerhighlight", ReaderHighlight)
-        local apply = require("modules/reader/patches/highlight_names")
         local plugin = {
             config = { highlight_lookup = { color_names = { red = "Important" } } },
         }
@@ -58,7 +61,6 @@ describe("reader highlight names", function()
         ZenSpec.replace("apps/reader/modules/readerhighlight", ReaderHighlight)
         local settings = { color_names = {}, color_codes = {}, color_slots = { "red", "blue" } }
         local plugin = { config = { highlight_lookup = settings } }
-        local apply = require("modules/reader/patches/highlight_names")
         local function keys()
             local out = {}
             for _i, color in ipairs(ReaderHighlight.highlight_colors) do out[#out + 1] = color[2] end
@@ -138,7 +140,6 @@ describe("reader highlight names", function()
             end,
         }
         ZenSpec.replace("apps/reader/modules/readerhighlight", ReaderHighlight)
-        local apply = require("modules/reader/patches/highlight_names")
         local plugin = {
             config = {
                 highlight_lookup = {

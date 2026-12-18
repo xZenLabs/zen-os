@@ -596,8 +596,7 @@ describe("end of book", function()
     end)
 
     it("sets the default once and preserves subsequent native choices after reloading", function()
-        local apply = require("modules/reader/patches/end_book")
-        apply()
+        ZenSpec.applyFeature("modules/reader/patches/end_book")
         assert.are.equal("zen_end_book", G_reader_settings:readSetting("end_document_action"))
         assert.is_true(G_reader_settings:readSetting("end_document_auto_mark"))
         assert.are.equal(1, plugin.saves)
@@ -641,13 +640,12 @@ describe("end of book", function()
     end)
 
     it("migrates native defaults and Book status once for new and existing installs", function()
-        local apply = require("modules/reader/patches/end_book")
         G_reader_settings:saveSetting("end_document_auto_mark", false)
         for _i, initialized in ipairs({ false, true }) do
             for _j, action in ipairs({ "book_status", "pop-up", false }) do
                 plugin.config._meta = { end_book_default_applied = initialized }
                 G_reader_settings:saveSetting("end_document_action", action or nil)
-                apply()
+                ZenSpec.applyFeature("modules/reader/patches/end_book")
                 assert.are.equal("zen_end_book", G_reader_settings:readSetting("end_document_action"))
                 assert.is_true(plugin.config._meta.end_book_action_migrated)
                 G_reader_settings:saveSetting("end_document_action", action or nil)
@@ -661,7 +659,6 @@ describe("end of book", function()
     end)
 
     it("preserves other saved actions on first and later startups", function()
-        local apply = require("modules/reader/patches/end_book")
         for _i, initialized in ipairs({ false, true }) do
             for _j, action in ipairs({
                 "zen_end_book", "nothing", "delete_file", "next_file", "goto_beginning",
@@ -669,11 +666,11 @@ describe("end of book", function()
             }) do
                 plugin.config._meta = { end_book_default_applied = initialized }
                 G_reader_settings:saveSetting("end_document_action", action)
-                apply()
+                ZenSpec.applyFeature("modules/reader/patches/end_book")
                 assert.are.equal(action, G_reader_settings:readSetting("end_document_action"))
                 assert.is_true(plugin.config._meta.end_book_action_migrated)
                 G_reader_settings:saveSetting("end_document_action", "book_status")
-                apply()
+                ZenSpec.applyFeature("modules/reader/patches/end_book")
                 assert.are.equal("book_status", G_reader_settings:readSetting("end_document_action"))
             end
         end

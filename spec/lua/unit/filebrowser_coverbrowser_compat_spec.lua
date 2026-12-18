@@ -60,10 +60,9 @@ describe("filebrowser CoverBrowser subprocess compatibility patch", function()
             calls = calls + 1
             return true
         end
-        local apply = require("modules/filebrowser/patches/coverbrowser_subprocess_compat")
-        apply()
+        ZenSpec.applyFeature("modules/filebrowser/patches/coverbrowser_subprocess_compat")
         local wrapped = BookInfoManager.extractBookInfo
-        apply()
+        ZenSpec.applyFeature("modules/filebrowser/patches/coverbrowser_subprocess_compat")
 
         assert.is_true(rawequal(wrapped, BookInfoManager.extractBookInfo))
         assert.is_true(BookInfoManager:extractBookInfo())

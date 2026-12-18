@@ -81,7 +81,7 @@ describe("incognito mode guards", function()
         _G.__ZEN_UI_PLUGIN = plugin
 
         local Incognito = require("modules/global/patches/incognito_mode")
-        Incognito.apply()
+        ZenSpec.applyFeature("modules/global/patches/incognito_mode")
         assert.are.equal("history", ReadHistory:addItem("book"))
         assert.are.equal("flush", DocSettings:flush())
         assert.are.equal("init", stats_instance:initData())
@@ -130,7 +130,7 @@ describe("incognito mode guards", function()
         local env = stub_timeout(plugin)
 
         local Incognito = require("modules/global/patches/incognito_mode")
-        Incognito.apply()
+        ZenSpec.applyFeature("modules/global/patches/incognito_mode")
         plugin.config.features.incognito_mode = true
         Incognito.afterEnable(plugin)
         assert.are.equal(300, env.delay)
@@ -165,7 +165,7 @@ describe("incognito mode guards", function()
         local env = stub_timeout(plugin)
 
         local Incognito = require("modules/global/patches/incognito_mode")
-        Incognito.apply()
+        ZenSpec.applyFeature("modules/global/patches/incognito_mode")
         assert.are.equal(1, env.schedules)
 
         plugin.config.incognito.timeout_at = os.time() - 1

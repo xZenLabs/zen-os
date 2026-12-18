@@ -1,7 +1,6 @@
 describe("CoverBrowser decoded cover cache patch", function()
     local BookInfoManager
     local Cache
-    local apply
     local full_reads
     local metadata_reads
     local current_time
@@ -59,8 +58,7 @@ describe("CoverBrowser decoded cover cache patch", function()
         Cache:clear()
         Cache:setByteBudget(Cache.DEFAULT_BYTE_BUDGET)
         ZenSpec.unload("modules/filebrowser/patches/cover_decode_cache")
-        apply = require("modules/filebrowser/patches/cover_decode_cache")
-        apply()
+        ZenSpec.applyFeature("modules/filebrowser/patches/cover_decode_cache")
     end)
 
     after_each(function()

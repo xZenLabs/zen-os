@@ -1,7 +1,7 @@
 describe("reader interaction patches", function()
     local function apply_patch(name)
         ZenSpec.unload(name)
-        require(name)()
+        ZenSpec.applyFeature(name)
     end
 
     -- status_on_open defers index and sidecar work to the next tick.

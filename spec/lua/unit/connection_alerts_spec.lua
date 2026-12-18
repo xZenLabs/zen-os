@@ -13,7 +13,7 @@ describe("connection alerts", function()
         ZenSpec.unload("modules/global/patches/connection_alerts")
         Alerts = require("modules/global/patches/connection_alerts")
         _G.__ZEN_UI_PLUGIN = { config = { developer = developer } }
-        Alerts.apply()
+        ZenSpec.applyFeature("modules/global/patches/connection_alerts")
         _G.__ZEN_UI_PLUGIN = nil
     end)
 
@@ -51,7 +51,7 @@ describe("connection alerts", function()
 
     it("wraps UIManager once across repeated applies", function()
         local wrapped = UIManager.show
-        Alerts.apply()
+        ZenSpec.applyFeature("modules/global/patches/connection_alerts")
         assert.are.equal(wrapped, UIManager.show)
     end)
 end)

@@ -26,9 +26,7 @@ describe("stable page statistics", function()
             local saves = 0
             local plugin = { config = { _meta = {} }, saveConfig = function() saves = saves + 1 end }
             _G.__ZEN_UI_PLUGIN = plugin
-            local apply = require("modules/reader/patches/stable_page_statistics")
-
-            apply()
+            ZenSpec.applyFeature("modules/reader/patches/stable_page_statistics")
             local settings = G_reader_settings:readSetting("statistics")
             assert.is_table(settings)
             assert.is_true(settings.freeze_finished_books)

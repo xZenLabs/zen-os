@@ -3,7 +3,7 @@ describe("reader footer patches", function()
 
     local function apply_patch(name)
         ZenSpec.unload(name)
-        require(name)()
+        ZenSpec.applyFeature(name)
     end
 
     before_each(function()

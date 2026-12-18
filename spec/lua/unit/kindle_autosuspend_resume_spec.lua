@@ -93,10 +93,9 @@ describe("Kindle AutoSuspend resume", function()
             assert.are.equal(now, self.last_action_time)
             return arg, "resumed"
         end })
-        local apply = require("modules/global/patches/kindle_autosuspend_resume")
-        apply()
+        ZenSpec.applyFeature("modules/global/patches/kindle_autosuspend_resume")
         local patched = AutoSuspend.onResume
-        apply()
+        ZenSpec.applyFeature("modules/global/patches/kindle_autosuspend_resume")
         assert.are.equal(patched, AutoSuspend.onResume)
 
         local result, state = AutoSuspend:onResume("argument")

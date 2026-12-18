@@ -151,7 +151,7 @@ describe("folder cover context-menu integration", function()
     local function apply_patch()
         local patch_name = "modules/filebrowser/patches/context_menu"
         replace(patch_name, nil)
-        require(patch_name)()
+        ZenSpec.applyFeature(patch_name)
     end
 
     local function find_button(dialog, label)
