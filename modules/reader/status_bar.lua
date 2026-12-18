@@ -48,7 +48,7 @@ local function apply_reader_top_status_bar()
 
     ReaderStatusBar.disableKoreaderAltStatusBar(nil, zen_plugin and zen_plugin.ui)
 
-    local logger = require("common/core/zen_logger").new("reader_top_status_bar")
+    local logger = require("common/core/zen_logger").new("modules/reader/status_bar")
     local DBG = function(...) logger.dbg("", ...) end
 
     local function is_enabled()

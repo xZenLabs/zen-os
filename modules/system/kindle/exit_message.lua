@@ -42,7 +42,7 @@ return function()
     if not (Device.isKindle and Device:isKindle()) then return end
 
     local UIManager = require("ui/uimanager")
-    local logger = require("common/core/zen_logger").new("kindle_exit_message")
+    local logger = require("common/core/zen_logger").new("modules/system/kindle/exit_message")
     local restoring = false
     local orig_exit = Device.exit
     local orig_close = Device.screen.close

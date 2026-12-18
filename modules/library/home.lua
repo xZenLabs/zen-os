@@ -1,4 +1,4 @@
-local logger = require("common/core/zen_logger").new("home_page")
+local logger = require("common/core/zen_logger").new("modules/library/home")
 local Scale = require("common/ui/scale")
 local author_sort = require("common/books/author_sort")
 local title_sort = require("common/books/title_sort")

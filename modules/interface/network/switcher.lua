@@ -9,7 +9,7 @@ function M.toggleWifi(touch_menu, on_connected, settings_subpage, plugin, show_n
     local NetworkMgr = require("ui/network/manager")
     local KindleNetworkAdapter = require("modules/interface/network/adapters/kindle")
     local KoboNetworkAdapter = require("modules/interface/network/adapters/kobo")
-    local logger = require("common/core/zen_logger").new("network_switcher")
+    local logger = require("common/core/zen_logger").new("modules/interface/network/switcher")
     local _ = require("gettext")
     local wifi_on = NetworkMgr:isWifiOn()
     local connected = wifi_on and NetworkMgr:isConnected()
@@ -141,7 +141,7 @@ function M.open(on_connected, settings_subpage, plugin)
     local utils = require("common/core/utils")
     local Gestures = require("common/core/gestures")
     local ffiutil = require("ffi/util")
-    local logger = require("common/core/zen_logger").new("network_switcher")
+    local logger = require("common/core/zen_logger").new("modules/interface/network/switcher")
     local get_ip = require("modules/settings/utils").get_device_ip_address
     local _ = require("gettext")
     local T = ffiutil.template

@@ -63,7 +63,7 @@ function M.install()
         save(self, STATE, state)
         local ok, err = pcall(sync_open_book, key, value, state.seq)
         if not ok then
-            require("common/core/zen_logger").new("reader_default_sync").warn("Open book not updated:", key, err)
+            require("common/core/zen_logger").new("common/reader/default_sync").warn("Open book not updated:", key, err)
         end
         return result
     end

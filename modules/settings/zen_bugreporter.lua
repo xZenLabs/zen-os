@@ -89,6 +89,21 @@ local function mentions_bluetooth(text)
     return false
 end
 
+-- Tags were bare file names before 5.0.0 and a crash log holds both kinds: read a path tag as the
+-- name its file had, so the matchers below sort old and new lines alike.
+local RENAMED_TAGS = {
+    ["modules/interface/network/switcher"] = "network_switcher",
+    ["modules/interface/bluetooth/switcher"] = "bluetooth_switcher",
+    ["modules/interface/bluetooth/keys"] = "bluetooth_keys",
+}
+local function with_file_tag(lower)
+    local open = lower:find("zenos: [", 1, true)
+    local close = open and lower:find("]", open + 8, true)
+    local tag = close and lower:sub(open + 8, close - 1)
+    if not tag or not tag:find("/", 1, true) then return lower end
+    return lower:sub(1, open + 7) .. (RENAMED_TAGS[tag] or tag:gsub("^.*/", "")) .. lower:sub(close)
+end
+
 --- Filter unrelated radio logs before bounding the tail and retaining earlier diagnostics.
 local function read_file_content(path, include_wifi, include_bluetooth)
     local f = io.open(path, "rb")
@@ -102,12 +117,12 @@ local function read_file_content(path, include_wifi, include_bluetooth)
         local position = f:seek()
         local line = f:read("*l")
         if not line then break end
-        local lower = line:lower()
+        local lower = with_file_tag(line:lower())
         -- Zen's Bluetooth modules mention Wi-Fi too (Kobo MTK powers it up first): not network lines.
         local network = not lower:find("zenos: %[[%w_]*bluetooth") and (lower:find("wi[%s%-]*fi")
             or lower:find("network_switcher", 1, true) or lower:find("networkmgr:", 1, true)
             or lower:find("wpasupplicant:", 1, true) or lower:find("zenos: [kobo]", 1, true))
-        -- Adapter feature tags come from their source basename.
+        -- Both radios have a kobo and a kindle adapter file.
         local bluetooth = lower:find("bluetooth", 1, true) or lower:find("org.bluez", 1, true)
             or (not network and lower:find("zenos: [kindle]", 1, true))
             or line:find("^%d%d%d%d%d%d:%d%d%d%d%d%d%.%d+ ") -- Kindle syslog lines of a dropout capture

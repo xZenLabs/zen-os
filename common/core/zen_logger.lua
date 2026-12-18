@@ -78,7 +78,7 @@ local function feature_from_source(source)
     end
     local path = source:sub(2)
     if path:sub(1, #root) ~= root then return nil end
-    return path:match("([^/]+)%.lua$")
+    return path:sub(#root + 2):match("^(.+)%.lua$") -- module name: file names repeat across folders
 end
 
 local function strip_legacy_prefix(message)

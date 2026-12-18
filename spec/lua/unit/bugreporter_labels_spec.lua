@@ -232,15 +232,17 @@ describe("bug reporter labels", function()
         local file = assert(io.open(log_path, "wb"))
         for step = 1, 2000 do file:write("INFO ZenOS: [kobo_bluetooth] connect step ", step, " done\n") end
         local syslog = "261209:064612.787 audiomgrd[22364]: E AudioMgr_RouteHandler:VBNM BT ON0: :\n" -- dropout capture
-        file:write("DEBUG ZenOS: [hid_keys] hat 16 1 312.281\n", syslog, string.rep("x", MAX_UPLOAD_LOG * 2), "\nrecent crash\n")
+        local path_tagged = "DEBUG ZenOS: [common/device/hid_keys] hat 16 0 312.331\n" -- 5.0.0 tags by module path
+        file:write("DEBUG ZenOS: [hid_keys] hat 16 1 312.281\n", path_tagged, syslog,
+            string.rep("x", MAX_UPLOAD_LOG * 2), "\nrecent crash\n")
         file:close()
         package.loaded.datastorage.getDataDir = function() return data_dir end
 
         submit("Bluetooth remote skips pages")
         local uploaded = payloads[1].log
         assert.is_true(uploaded:find("[bluetooth diagnostics]\nINFO ZenOS: [kobo_bluetooth] connect step 1 done\n", 1, true) == 1)
-        assert.is_truthy(uploaded:find("connect step 2000 done\nDEBUG ZenOS: [hid_keys] hat 16 1 312.281\n" .. syslog
-            .. "\n[truncated", 1, true))
+        assert.is_truthy(uploaded:find("connect step 2000 done\nDEBUG ZenOS: [hid_keys] hat 16 1 312.281\n" .. path_tagged
+            .. syslog .. "\n[truncated", 1, true))
         assert.are.equal("recent crash\n", uploaded:sub(-13))
         assert.is_true(#uploaded < MAX_UPLOAD_LOG + 100)
 
@@ -292,6 +294,11 @@ describe("bug reporter labels", function()
             "DEBUG ZenOS: [kobo] Kobo authentication state",
             "DEBUG ZenOS: [kindle] Kindle Wi-Fi scan state",
             "WARN Wi-Fi connection failed",
+            -- The same lines as 5.0.0 tags them, by module path.
+            "DEBUG ZenOS: [modules/interface/network/switcher] scan complete",
+            "DEBUG ZenOS: [modules/system/wifi/nonblocking_wifi] worker collected",
+            "DEBUG ZenOS: [modules/interface/network/adapters/kobo] Kobo authentication state",
+            "DEBUG ZenOS: [modules/interface/network/adapters/kindle] Kindle Wi-Fi scan state",
         }
         local bluetooth_lines = {
             "INFO ZenOS: [bluetooth] power request complete",
@@ -299,6 +306,11 @@ describe("bug reporter labels", function()
             "INFO ZenOS: [kobo_bluetooth] MTK Wi-Fi prerequisite wifi_on= false",
             "Error org.bluez.Error.Failed: profile unavailable",
             "INFO ZenOS: [kindle] device list counts: scan= nil discovered= 1",
+            "INFO ZenOS: [modules/interface/bluetooth/bluetooth] power request complete",
+            "WARN ZenOS: [modules/interface/bluetooth/kobo_bluetooth] command failed",
+            "INFO ZenOS: [modules/interface/bluetooth/kobo_bluetooth] MTK Wi-Fi prerequisite wifi_on= false",
+            "INFO ZenOS: [modules/interface/bluetooth/switcher] scan started",
+            "INFO ZenOS: [modules/interface/bluetooth/adapters/kindle] device list counts: scan= nil discovered= 1",
         }
         file:write(table.concat(wifi_lines, "\n"), "\n", table.concat(bluetooth_lines, "\n"),
             "\nDEBUG WpaSupplicant:getCurrentNetwork: Connected network: {\n",

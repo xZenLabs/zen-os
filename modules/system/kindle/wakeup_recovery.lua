@@ -7,7 +7,7 @@ return function()
     local ok, lipc = pcall(require, "liblipclua")
     if not ok or type(lipc.init) ~= "function" then return end
 
-    local logger = require("common/core/zen_logger").new("kindle_wakeup_recovery")
+    local logger = require("common/core/zen_logger").new("modules/system/kindle/wakeup_recovery")
     local orig_checkUnexpectedWakeup = powerd.checkUnexpectedWakeup
     powerd.checkUnexpectedWakeup = function(self, ...)
         if Device.screen_saver_mode then

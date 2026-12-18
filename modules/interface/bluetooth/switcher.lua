@@ -27,7 +27,7 @@ local function open(on_changed, settings_subpage, plugin)
     local T = require("ffi/util").template
     local _ = require("gettext")
     local plugin_root = require("common/core/plugin_root")
-    local logger = require("common/core/zen_logger").new("bluetooth_switcher")
+    local logger = require("common/core/zen_logger").new("modules/interface/bluetooth/switcher")
     local more_icon = utils.resolveIcon(plugin_root and plugin_root .. "/icons/",
         "app_menu")
     local backend = Kindle.isSupported(Device) and Kindle

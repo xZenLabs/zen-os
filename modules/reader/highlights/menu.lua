@@ -16,7 +16,7 @@ local function apply()
         paintTo(self, bb, x, y)
         Viewport.paintMargins(self, bb, x, y)
     end
-    local logger = require("common/core/zen_logger").new("highlight_menu")
+    local logger = require("common/core/zen_logger").new("modules/reader/highlights/menu")
     local LookupPluginItems = require("modules/reader/selection/lookup_plugin_items")
     local References = require("modules/reader/references/api")
     local Labels = require("common/ui/button_labels")

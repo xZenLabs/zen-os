@@ -8,7 +8,7 @@ local function apply_kindle_network_profile_guard()
     if not ok_nm or not NetworkMgr or type(NetworkMgr.getNetworkList) ~= "function" then return end
 
     _G.__ZEN_UI_KINDLE_NETWORK_PROFILE_GUARD = true
-    local logger = require("common/core/zen_logger").new("kindle_network_profile_guard")
+    local logger = require("common/core/zen_logger").new("modules/system/kindle/network_profile_guard")
     local _ = require("gettext")
     local orig_getNetworkList = NetworkMgr.getNetworkList
 

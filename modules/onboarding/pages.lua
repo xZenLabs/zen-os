@@ -1002,7 +1002,7 @@ function M.build_install_pages(ctx)
                         if lfs.attributes(books_dir, "mode") ~= "directory" then
                             local made, err = lfs.mkdir(books_dir)
                             if not made then
-                                require("common/core/zen_logger").new("quickstart_pages")
+                                require("common/core/zen_logger").new("modules/onboarding/pages")
                                     .warn("cannot create home folder", books_dir, err)
                                 return
                             end
@@ -1075,7 +1075,7 @@ function M.build_install_pages(ctx)
         end
     end)
     if not ok_inject then
-        local logger = require("common/core/zen_logger").new("quickstart_pages")
+        local logger = require("common/core/zen_logger").new("modules/onboarding/pages")
         logger.warn("cover injection failed:", err_inject)
     end
 

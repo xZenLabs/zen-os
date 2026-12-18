@@ -6,6 +6,13 @@ describe("Zen logger branding", function()
     local upstream_log = assert(loadstring([[return function(level, ...)
         require("logger")[level](...)
     end]], "@/koreader/frontend/device/input.lua"))()
+    -- Calls a Zen logger method from a chunk loaded from `path`.
+    local function at(path)
+        return assert(loadstring("return function(log, ...) log(...) end", "@" .. path))()
+    end
+    local function from(module)
+        return at(ZenSpec.root .. "/" .. module .. ".lua")
+    end
 
     before_each(function()
         package.loaded["common/core/zen_logger"] = nil
@@ -35,11 +42,16 @@ describe("Zen logger branding", function()
     it("uses ZenOS and strips current and legacy product prefixes", function()
         local logger = require("common/core/zen_logger").new("test")
 
-        logger.info("Zen UI: legacy message")
-        assert.are.equal("ZenOS: [zen_logger_spec] legacy message", captured[1])
+        from("modules/reader/status_bar")(logger.info, "Zen UI: legacy message")
+        assert.are.equal("ZenOS: [modules/reader/status_bar] legacy message", captured[1])
 
-        logger.info("ZenOS: current message")
-        assert.are.equal("ZenOS: [zen_logger_spec] current message", captured[1])
+        -- Same file name, another folder: the tag tells them apart.
+        from("common/reader/status_bar")(logger.info, "ZenOS: current message")
+        assert.are.equal("ZenOS: [common/reader/status_bar] current message", captured[1])
+
+        -- Outside the plugin there is no path to name: the tag given to new() stands.
+        at("/elsewhere/patch.lua")(logger.info, "outside")
+        assert.are.equal("ZenOS: [test] outside", captured[1])
     end)
 
     it("follows KOReader log-level changes made after installation", function()
@@ -51,17 +63,17 @@ describe("Zen logger branding", function()
 
         backend:setLevel(backend.levels.dbg)
         assert.is_true(logger.isEnabled("dbg"))
-        logger.dbg("visible")
-        assert.are.equal("ZenOS: [zen_logger_spec] visible", captured[1])
+        from("main")(logger.dbg, "visible")
+        assert.are.equal("ZenOS: [main] visible", captured[1])
     end)
 
     it("keeps a debug level enabled before installation", function()
         backend:setLevel(backend.levels.dbg)
         local logger = require("common/core/zen_logger").new("test")
 
-        logger.dbg("visible")
+        from("main")(logger.dbg, "visible")
 
-        assert.are.equal("ZenOS: [zen_logger_spec] visible", captured[1])
+        assert.are.equal("ZenOS: [main] visible", captured[1])
     end)
 
     it("omits KOReader network identifiers at every enabled level", function()
