@@ -1,148 +1,92 @@
 -- common/book_sources.lua
--- Books that are not rows in KOReader's bookinfo cache but should still appear
--- in the Authors, Series, Languages and Tags views (and everything built on
--- db_bookinfo: Home rows, end-of-book suggestions, detail sorting). A library
--- source (see library and owns) also has its books listed in the Library tab,
--- like files: in their folders, on folder covers, in the flat view and in
--- search results.
---
--- The Kindle virtual library is the built-in source. Other plugins can
--- register their own, for example a catalog of books that are not on the
--- device yet:
+-- Books with no row in KOReader's bookinfo cache, added to the Authors, Series,
+-- Languages and Tags views and everything else built on db_bookinfo. Library
+-- sources (see library) are also listed in the Library tab. The Kindle virtual
+-- library is built in; other plugins can register their own. The first source
+-- in registration order that answers for a path is used.
 --
 --   require("common/book_sources").register("my_plugin", {
---       -- Required. Each book: { file = path, info = metadata }, where info
---       -- has the bookinfo fields db_bookinfo groups by: title, authors,
---       -- series, series_index, language, keywords (authors and keywords
---       -- joined with "\n", as in bookinfo). Called when db_bookinfo
---       -- rebuilds a grouping, so return a cached list if it is costly.
---       -- A book may also be a file ZenOS's scan finds (a Kindle book on
---       -- disk, say): ZenOS lists and counts it once, as the file,
---       -- whatever the source. For a library source (see library), a book
---       -- may give attr = { size, modification, access, change } for the
---       -- date and size sorts.
---       -- A book's path is its identity for ZenOS and KOReader: its
---       -- reading history, collections (To Be Read, Favorites) and
---       -- metadata edits are kept by path, and nothing moves them when it
---       -- changes. So keep paths stable. A source that changes one moves
---       -- those itself, and calls changed({ old, new }), which only
---       -- refreshes ZenOS's caches and views.
+--       -- Required. Each book: { file = path, info = { title, authors, series,
+--       -- series_index, language, keywords } } (authors and keywords joined
+--       -- with "\n"); library sources may add attr = { size, modification,
+--       -- access, change } for sorting. Called on each regrouping: cache it if
+--       -- costly. A book the scan also finds is listed once, as the file.
+--       -- Keep paths stable: history, collections and edits are kept by path.
+--       -- To change one, move those yourself, then call changed({ old, new }).
 --       books = function() return { ... } end,
---       -- Optional: true to have ZenOS list this source's books in the
---       -- Library tab like files: in their folders and their counts, on
---       -- folder covers, in the flat view and file search (see
---       -- searchResults), through the browser's filters (show_file).
---       -- It suits books with no file at their path yet (a cloud
---       -- library's books not downloaded), or whose files are kept
---       -- outside the library (the path is then in the library, with no
---       -- file at it). It's opt-in rather than the default because ZenOS
---       -- takes the source's word for its books: it doesn't look for their
---       -- paths on disk, gets their getDocProps() from bookInfo() alone (not
---       -- CoverBrowser's database), and matches them in file search by
---       -- name and metadata, never content. When a book's file arrives in
---       -- the library, the source drops the book from books() and owns()
---       -- and calls changed(); the scan lists the file from then on.
---       -- listingKey() must cover the books' folders and the folders
---       -- above them, and owns() must claim the books: only those it
---       -- claims are listed.
---       -- A book's path is in the library: for a book that can be
---       -- downloaded, where its file will be, so it stays the same when
---       -- the file comes or goes (see books()).
---       -- The source fetches the covers of books with no file at their
---       -- path. CoverBrowser's extractInBackground would save such a path
---       -- as an unreadable book with its cover fetched, and that row
---       -- outlasts a download. So wrap it (plugins start before ZenOS, so
---       -- the wrapper sits below ZenOS's): fetch the source's covers, pass
---       -- other paths on, return true when none are left, keep
---       -- isExtractingInBackground() true while fetching (or CoverBrowser
---       -- stops polling), and call changed({ path, ... }) as covers arrive.
+--       -- Optional: true to list the books owns() claims in the Library tab
+--       -- like files (folders, counts, covers, flat view, search), through the
+--       -- browser's filters. For books with no file at their path: ZenOS
+--       -- doesn't check the disk, takes getDocProps() from bookInfo() alone,
+--       -- and never searches content. Needs listingKey().
+--       -- A downloadable book's path is where its file will be. Once the file
+--       -- is there, drop it from books() and owns() and call changed().
+--       -- The source must fetch these covers, or CoverBrowser saves the books
+--       -- as unreadable, even after a download. Wrap extractInBackground:
+--       -- fetch your own covers, pass other paths on, return true when none
+--       -- are left, keep isExtractingInBackground() true while fetching (or
+--       -- polling stops), and call changed({ path, ... }) as covers arrive.
 --       library = true,
---       -- Optional: true for paths this source owns. Needed for open and
---       -- showContextMenu, and for its books to stay in the reading history
---       -- views (Home, book switcher) and To Be Read when their file is
---       -- missing.
+--       -- Optional: true for paths this source is in charge of. Taps go to
+--       -- open() and long-presses to showContextMenu() (first owner only), the
+--       -- book counts as present without a file, and ZenOS's file actions
+--       -- (archiving; selecting, if there's no file) aren't offered. Don't
+--       -- claim local files you don't handle. bookInfo, status and badge are
+--       -- asked for any path, owned or not.
 --       owns = function(path) return ... end,
---       -- Optional: open a book. Return true when handled; ZenOS then skips
---       -- its own opening (and marking the book as reading) and its
---       -- opening banner. Asked wherever ZenOS opens a book
---       -- (filemanagerutil.openFile: the file browser, Home, To Be Read,
---       -- collections, end-of-book suggestions...). Calls to openFile()
---       -- from inside it open as usual.
+--       -- Optional: open a book. Return true when handled: ZenOS then skips its
+--       -- own opening, marking as reading and banner. openFile() calls from
+--       -- inside it open as usual.
 --       open = function(path, ui) return true end,
---       -- Optional: long-press on a book. Return true when handled. Asked
---       -- wherever ZenOS shows a book's context menu
---       -- (FileChooser:showFileDialog: the file browser, group views,
---       -- Home, To Be Read, collections). item may carry ZenOS context
---       -- fields (_zen_is_history, _zen_history_path); a source that shows
---       -- FileChooser:showFileDialog() itself (which then shows ZenOS's own
---       -- dialog) should pass them through so the dialog keeps rows such as
+--       -- Optional: long-press on a book. Return true when handled.
+--       -- showFileDialog() called from inside it shows ZenOS's own dialog: pass
+--       -- on item's _zen_is_history and _zen_history_path to keep rows such as
 --       -- "Remove from history".
 --       showContextMenu = function(menu, item, after_change) return true end,
 --       -- Optional: drop cached books (db_bookinfo.invalidate()).
 --       invalidate = function() end,
---       -- Optional: CoverBrowser metadata for a book this source owns, in
---       -- the shape BookInfoManager:getBookInfo() returns (title, authors,
---       -- cover_fetched, has_cover, cover_bb when get_cover...). Return nil
---       -- for other paths. Answers getBookInfo() and getDocProps() for
---       -- the whole UI, so keep it cheap and don't block: without the
---       -- cover yet, return the metadata and call changed({ path }) once
---       -- the cover arrives. Calls to getBookInfo() for the same path from
---       -- inside it go to CoverBrowser's database. The book's custom
---       -- metadata (KOReader's custom_metadata.lua: edits made in ZenOS's
---       -- metadata editor or KOReader's Book information, or written by a
---       -- plugin such as a sync plugin) is shown over these fields (and
---       -- those books() gives), as KOReader shows it over a file's own; it
---       -- is never written back to the source. A plugin that writes custom
---       -- metadata announces it as KOReader does, with the
---       -- InvalidateMetadataCache event naming the book.
+--       -- Optional: metadata shaped like BookInfoManager:getBookInfo()'s, or
+--       -- nil. Replaces CoverBrowser's for the whole UI, and ZenOS's editor
+--       -- then saves to the sidecar, not the book: answer only for books whose
+--       -- metadata you should give. Keep it cheap and don't block: without the
+--       -- cover yet, call changed({ path }) when it arrives. getBookInfo() for
+--       -- the same path from inside it reads CoverBrowser's database.
+--       -- Custom metadata is shown over these fields and those of books().
+--       -- Plugins that write it must send KOReader's InvalidateMetadataCache
+--       -- event naming the book.
 --       bookInfo = function(path, get_cover) return { ... } end,
---       -- Required for a library source, and for a source that adds its
---       -- books to file browser listings itself (e.g. by wrapping
---       -- FileChooser:getList). Return a string for each folder whose
---       -- listing shows them (including parent folders that count them, or
---       -- show them in flat view), nil for others. It goes into the key of
---       -- ZenOS's cached listings, which are kept across restarts, so it
---       -- must change whenever the books shown there change (a catalog
---       -- version or hash, not a counter that restarts). Called for every
---       -- listing; keep it cheap.
+--       -- Required for library sources, and those that add books to file
+--       -- browser listings themselves. A string for each folder whose listing
+--       -- shows or counts them (parent folders too), else nil. Listings are
+--       -- cached across restarts, so it must change whenever those books do: a
+--       -- version or hash, not a counter that restarts. Keep it cheap.
 --       listingKey = function(folder) return ... end,
---       -- Optional: reading status for a book that has no sidecar on this
---       -- device (e.g. a catalog book not downloaded yet), as
---       -- { status = "reading"|"complete"|"abandoned", percent_finished =
---       -- 0..1 } (either may be nil), or nil for books it knows nothing
---       -- of. A finished book may add finished_at (Unix time or
---       -- "YYYY-MM-DD"), counted in the books finished this month and
---       -- year. It may also give rating (1..5 stars, as KOReader rates),
---       -- shown in book details when this device has no rating for the
---       -- book; return a table with only rating for a book with no status.
---       -- Read-only: ZenOS never writes it back, and a sidecar on this
---       -- device wins. Asked for every book without a sidecar, so keep it
---       -- cheap (return nil early for paths it doesn't own), and call
---       -- statusChanged() when statuses change.
+--       -- Optional: for a book with no sidecar here, { status = "reading" |
+--       -- "complete" | "abandoned", percent_finished = 0..1, finished_at = Unix
+--       -- time or "YYYY-MM-DD", rating = 1..5 }, all optional, or nil. Never
+--       -- written back. Keep it cheap; call statusChanged() on changes.
 --       status = function(path) return { status = "complete" } end,
---       -- Optional: books read elsewhere (e.g. on another device), as
---       -- { { file = path, time = Unix time last read }, ... }. They join
---       -- this device's reading history on Home and in the book switcher.
---       -- A book in this device's history keeps its time from there.
---       -- Books without a file show only when owns() claims them.
---       -- Asked whenever those views rebuild, so return a cached list, and
---       -- call statusChanged() when it changes. "Remove from history"
---       -- hides an entry until the source gives it a later time.
+--       -- Optional: books read elsewhere, merged into the history on Home and
+--       -- in the book switcher: { { file = path, time = Unix time }, ... }.
+--       -- This device's entries win; books without a file need owns(). Return a
+--       -- cached list; call statusChanged() on changes. "Remove from history"
+--       -- hides an entry until it gets a later time.
 --       history = function() return { ... } end,
+--       -- Optional: a cover badge, { icon = absolute SVG or PNG path }, or nil.
+--       -- Only one source's badge shows per cover, so badging books you don't
+--       -- own may hide another's. Drawn in ZenOS's badge colours (see
+--       -- common/source_badge.lua). Asked on every paint: keep it cheap; call
+--       -- statusChanged() on changes. After an error, not asked until then.
+--       -- name (optional; letters, digits, "_", "-", not starting with "_" or
+--       -- "-") lets icon packs replace it: "<source id>.badge.<name>.svg"/.png.
+--       badge = function(path) return { icon = "/path/to/cloud.svg", name = "cloud" } end,
 --   })
 --
--- Call changed() when a source's books change, so cached groupings are
--- rebuilt; changed(paths) also drops ZenOS's cached covers and metadata
--- for those books. Call statusChanged() when only their reading statuses
--- or history change: they are read again, groupings are kept. Either one
--- refreshes ZenOS's open views (Home, the file browser, Authors, Series,
--- Languages, Tags and their book lists, To Be Read): those shown at once,
--- Home else when it's next shown. A plugin that changes this device's reading history (ReadHistory), for
--- example by syncing books read elsewhere into it, calls
--- historyChanged(paths) so Home shows the new order. isHomeOnTop() tells
--- whether Home is the page shown. A source that errors is skipped; the
--- views keep working. Books whose path db_bookinfo already lists are not
--- added again.
+-- Call changed() when a source's books change (with paths, also drops ZenOS's
+-- cached covers and metadata for them), statusChanged() when only statuses,
+-- history or badges do, and historyChanged(paths) after changing this device's
+-- ReadHistory. Each refreshes ZenOS's open views. A source that errors is
+-- skipped. Books whose path db_bookinfo already lists aren't added again.
 
 local logger = require("common/zen_logger").new("book_sources")
 
@@ -159,6 +103,10 @@ local status_revision = 0
 local builtins_loaded = false
 local home -- ZenOS's Home page module, once it has loaded (see setHome)
 local change_listeners = {} -- see onChanged
+-- Sources whose badge() failed: not asked again (it'd log on every paint) until
+-- registered again or statusChanged().
+local badge_failed = {} -- id -> true
+local badge_name_warned = {} -- id -> true: its badge names can't be used
 
 local function load_builtins()
     if builtins_loaded then return end
@@ -193,6 +141,7 @@ function M.register(id, source)
     load_builtins() -- built-in sources come first
     if not sources[id] then order[#order + 1] = id end
     sources[id] = source
+    badge_failed[id] = nil
     M.changed()
     return true
 end
@@ -200,6 +149,7 @@ end
 function M.unregister(id)
     if not sources[id] then return end
     sources[id] = nil
+    badge_failed[id] = nil
     for i, other in ipairs(order) do
         if other == id then table.remove(order, i) break end
     end
@@ -220,16 +170,13 @@ local function drop_cached_covers(paths)
     end
 end
 
---- For ZenOS's views: listener(paths, kind) is called by changed()
--- ("books"), statusChanged() ("status") and historyChanged() ("history").
--- paths: the books that changed, or nil when any may have. Listeners
--- refresh what they show, so they should wait for the next tick (one
--- refresh for any number of reports).
+--- For ZenOS's views: listener(paths, kind), kind "books", "status" or
+-- "history"; nil paths: any book may have changed. Listeners should refresh on
+-- the next tick, once for any number of reports.
 function M.onChanged(listener)
     if type(listener) == "function" then change_listeners[#change_listeners + 1] = listener end
 end
 
--- Tells the views what changed.
 local function notify(paths, kind)
     paths = type(paths) == "table" and paths or nil
     for _i, listener in ipairs(change_listeners) do
@@ -238,10 +185,8 @@ local function notify(paths, kind)
     end
 end
 
---- Marks every source's books as changed (cached groupings are rebuilt).
--- With a list of paths, also drops ZenOS's cached covers and metadata for
--- them (call it when a book's metadata or cover changes, or its file
--- comes or goes). Open views are refreshed.
+--- Marks every source's books as changed and refreshes open views. With paths
+-- (metadata or cover changed, file came or went), drops their cached covers.
 function M.changed(paths)
     revision = revision + 1
     if type(paths) == "table" then drop_cached_covers(paths) end
@@ -254,23 +199,21 @@ function M.revision()
     return revision
 end
 
---- Marks every source's reading statuses (or history) as changed, books
--- unchanged. Open views are refreshed.
+--- Marks statuses, history and badges as changed and refreshes open views.
 function M.statusChanged()
     status_revision = status_revision + 1
+    badge_failed = {} -- ask the ones that failed again
     notify(nil, "status")
 end
 
---- This device's reading history changed outside KOReader's own reading
--- (e.g. a sync plugin added books read elsewhere to ReadHistory): Home
--- reads it again and forgets what it cached for these books (paths may be
--- nil), then refreshes.
+--- This device's ReadHistory changed outside KOReader's own reading (e.g. a
+-- sync): Home reloads it and drops its cache for these books (paths may be nil).
 function M.historyChanged(paths)
     notify(paths, "history")
 end
 
---- True when ZenOS's Home is the page shown, or about to be (ZenOS can
--- start on Home with the file browser hidden behind it).
+--- True when ZenOS's Home is the page shown, or about to be (startup on Home
+-- hides the file browser behind it).
 function M.isHomeOnTop()
     if type(home) == "table" and type(home.isActiveOnTop) == "function" then
         local ok, on_top = pcall(home.isActiveOnTop)
@@ -282,8 +225,7 @@ function M.isHomeOnTop()
         and fm._zen_hidden_home_startup == true
 end
 
---- ZenOS's Home page registers itself here (internal), for isHomeOnTop():
--- isActiveOnTop().
+--- Internal: Home registers its isActiveOnTop() for isHomeOnTop().
 function M.setHome(api)
     home = type(api) == "table" and api or nil
 end
@@ -294,15 +236,10 @@ function M.statusRevision()
 end
 
 -- ---- metadata edits ---------------------------------------------------
--- Sources' books that have custom metadata (path -> true), kept in
--- G_reader_settings, from ZenOS's editor, the InvalidateMetadataCache
--- events that announce custom metadata written elsewhere (see
--- customMetadataChanged), and sidecars found the first time a book's
--- cover is asked for in a session (see discover_edits). Only these have
--- their sidecar's custom metadata looked up in books(), so listing a
--- source's whole library doesn't stat sidecars for every book in it.
+-- Setting: sources' books known to have custom metadata (path -> true). books()
+-- reads only these sidecars, rather than stat one per book.
 local EDITED_KEY = "zen_book_sources_edited"
--- Fields an edit may override (the bookinfo fields sources give).
+-- Fields an edit may override.
 local EDITABLE = { "title", "authors", "series", "series_index", "language",
     "keywords", "description" }
 
@@ -328,7 +265,7 @@ local function custom_metadata_file(path)
     return ok_find and type(file) == "string" and file or nil
 end
 
--- The custom fields of a book in EDITED_KEY, read from its sidecar, or nil.
+-- The custom fields in a book's sidecar, or nil.
 local function edits(path)
     local file = custom_metadata_file(path)
     local props
@@ -392,14 +329,12 @@ local function owner(path)
     end
 end
 
---- True when a source owns this path (its book counts as present even
--- without a file).
+--- True when a source owns this path (see owns in the contract above).
 function M.owns(path)
     return owner(path) ~= nil
 end
 
---- True when a source owns this path and there is no file at it (e.g. a
--- catalog book not downloaded yet): nothing on the device to act on.
+--- True when a source owns this path and there is no file at it.
 function M.ownsWithoutFile(path)
     if owner(path) == nil then return false end
     local ok, util = pcall(require, "util")
@@ -425,10 +360,8 @@ local function file_attr(attr)
     }
 end
 
--- Each source's owned books by folder: { [id] = { [folder] = { book, ... } } },
--- built when first asked after the books changed (revision: a source calls
--- changed() when its books do). A listing, a count or a folder cover then
--- looks up its folder instead of going through every book.
+-- Each source's owned books: { [id] = { [folder] = { book, ... } } }, built on
+-- first use after a revision, so listings don't go through every book.
 local folder_index = { revision = nil, by_source = {} }
 
 local function books_by_folder(id, source)
@@ -439,7 +372,7 @@ local function books_by_folder(id, source)
     if index then return index end
     index = {}
     local books = call(id, source, "books")
-    -- A failed lookup isn't cached: the next listing asks again.
+    -- Don't cache a failure: the next listing asks again.
     if type(books) ~= "table" then return index end
     for _i, book in ipairs(books) do
         local file = type(book) == "table" and book.file
@@ -455,15 +388,10 @@ local function books_by_folder(id, source)
     return index
 end
 
---- The library sources' books in the given folders ({ [path] = true }, or a
--- function(folder) answering whether a folder is wanted), for the file
--- browser's listings, flat view, folder covers and file search. Only books
--- their source owns (taps, long-presses and file operations go to it).
--- present ({ [path] = true }) is what the scan found as files there: those
--- are left out, so a book that is also a scanned file is listed once, as
--- the file. Callers that list or count books pass it. Returns
--- { { file, name, folder, attr }, ... }, attr a file's lfs attributes (from
--- the book's attr, else zero; a new table each time).
+--- The library sources' owned books in folders ({ [path] = true } or a
+-- function(folder)), less those in present ({ [path] = true }, the files the
+-- scan found): { { file, name, folder, attr }, ... }, attr like lfs attributes
+-- (a new table each time, zero where the book gives none).
 function M.booksWithoutFile(folders, present)
     local out = {}
     local wanted = type(folders) == "function" and folders or nil
@@ -501,10 +429,7 @@ local SEARCH_SKIPPED_FOLDERS = {
     ["/dev"] = true, ["/proc"] = true, ["/sys"] = true, ["/mnt/base-us"] = true,
 }
 
--- True when a search of root walks folder, as FileSearcher:getList walks:
--- root itself, and with subfolders every folder below it reached through
--- folders the browser shows (hidden ones only when shown; not the system
--- folders it skips).
+-- True when FileSearcher:getList would walk folder in a search of root.
 local function searched_folder(folder, root, subfolders, FileChooser)
     if folder == root then return true end
     if not subfolders then return false end
@@ -522,11 +447,9 @@ local function searched_folder(folder, root, subfolders, FileChooser)
     return true
 end
 
--- The search text as FileSearcher:getList hands it to isFileMatch (getList
--- keeps it in a local): lowercase (ZenOS's search is never case
--- sensitive), and wildcards made Lua patterns: with "Use patterns", or
--- always on a KOReader without that option (no use_patterns on
--- FileSearcher: v2026.07 and earlier).
+-- The search text as FileSearcher:getList passes it to isFileMatch: lowercase,
+-- with wildcards made Lua patterns unless "Use patterns" is off (use_patterns
+-- is nil in KOReader v2026.07 and earlier, which always does).
 local function search_query(searcher, text)
     if text == "*" then return text end
     local ok, util = pcall(require, "util")
@@ -537,15 +460,9 @@ local function search_query(searcher, text)
     return text
 end
 
---- The library sources' books that a file search of root finds, as
--- FileSearcher:getList's file entries: { { name, fullpath, attr }, ... }.
--- For ZenOS's search, after getList for each home folder: KOReader's walk
--- only sees files. root is that folder, as ZenOS spells it (no trailing
--- "/"). Books in the folders that walk covers (root; with
--- searcher.include_subfolders, the folders below it it reaches), not in
--- found ({ [path] = true }, what the walk found), through the walk's
--- filters, matched by the searcher's isFileMatch with the text getList
--- would pass it. search_string is FileSearcher.search_string.
+--- The library sources' books a file search of root finds, for ZenOS to add to
+-- FileSearcher:getList's: { { name, fullpath, attr }, ... }. root has no
+-- trailing "/"; found ({ [path] = true }) is what getList found.
 function M.searchResults(searcher, root, search_string, found)
     local out = {}
     if type(searcher) ~= "table" or type(root) ~= "string" or root == "" then return out end
@@ -557,9 +474,8 @@ function M.searchResults(searcher, root, search_string, found)
     end, found)
     if #books == 0 then return out end
     local query = search_query(searcher, search_string or "")
-    -- Content search would open the book, which may have no file. And these
-    -- books have metadata (from their source): they add nothing to "N
-    -- books have been skipped".
+    -- No content search: there may be no file to open. And don't count these
+    -- books in "N books have been skipped": they have metadata.
     local content, no_metadata = searcher.include_content, searcher.no_metadata_count
     searcher.include_content = false
     local ok, err = pcall(function()
@@ -577,25 +493,20 @@ function M.searchResults(searcher, root, search_string, found)
     return out
 end
 
---- Builds the folder index now (e.g. before file search forks its
--- subprocess, which then inherits it instead of building it each search).
+--- Builds the folder index now, e.g. for file search's subprocess to inherit.
 function M.prepareFolderIndex()
     M.booksWithoutFile(function() return false end)
 end
 
---- True when path may be selected in the file browser's select mode, whose
--- actions are file operations (delete, move, copy, reading status): not a
--- source's book without a file on the device.
+--- True when path may be selected in select mode, whose actions need a file.
 function M.selectable(path)
     return not M.ownsWithoutFile(path)
 end
 
--- Keeps books without a file out of a file browser selection table (it
--- drops them as they're added, however they're added).
+-- Keeps books without a file out of a selection table, however they're added.
 local selection_guard = {
     __newindex = function(selection, path, value)
-        -- Any value, false too: rawset would make the key present, and a
-        -- later assignment to a present key skips __newindex.
+        -- False too: once a key is present, assignments skip __newindex.
         if value ~= nil and type(path) == "string" and not M.selectable(path) then return end
         rawset(selection, path, value)
     end,
@@ -612,12 +523,9 @@ function M.guardSelection(selection)
     return selection
 end
 
---- Installs the selection guard on the file browser's select mode: every
--- selection it starts is guarded, and "Select all files in folder" leaves
--- books without a file unselected (and not dimmed). File search's select
--- mode is guarded too, as it hands its selection to the file browser ("Select
--- in file browser"); its "Select all" leaves those books undimmed.
--- Collections' select mode is left alone: it acts on collections.
+--- Guards the selections of the file browser and file search; "Select all"
+-- leaves books without a file unselected and undimmed. Collections' select mode
+-- is left alone: it acts on collections.
 function M.installSelectionGuard()
     local ok_fm, FileManager = pcall(require, "apps/filemanager/filemanager")
     if not ok_fm or type(FileManager) ~= "table" or type(FileManager.onToggleSelectMode) ~= "function" then
@@ -659,8 +567,7 @@ function M.installSelectionGuard()
             local menu = self.booklist_menu
             if type(selection) == "table" and type(menu) == "table"
                     and type(menu.updateItems) == "function" and not menu._zen_selection_undim then
-                -- "Select all" dims every file, then updates the list:
-                -- undim those the guarded selection left out first.
+                -- "Select all" dims every file: undim those the guard left out.
                 menu._zen_selection_undim = true
                 local orig_update = menu.updateItems
                 menu.updateItems = function(menu_self, ...)
@@ -679,7 +586,7 @@ function M.installSelectionGuard()
     return true
 end
 
--- The library source owning path, if any (see library).
+-- The library source owning path, if any.
 local function library_owner(path)
     if type(path) ~= "string" then return nil end
     load_builtins()
@@ -689,29 +596,25 @@ local function library_owner(path)
     end
 end
 
---- True when a library source owns path: by the source's word it isn't a
--- file the library scan finds, so there's nothing to look up on disk. Asks
--- no file system: a lookup of a missing name in a big FAT folder costs
--- about 1 ms on a Kobo.
+--- True when a library source owns path, so there's no file to look up (a miss
+-- in a big FAT folder costs about 1 ms on a Kobo).
 function M.isLibraryBook(path)
     return library_owner(path) ~= nil
 end
 
--- The source handler running now ("open" or "showContextMenu"), if any: a
--- source opening a file or showing ZenOS's dialog from its handler goes
--- through the wrappers that ask the sources, and gets ZenOS's own.
+-- The source handlers running now ("open", "showContextMenu"): their own calls
+-- to the wrapped functions get ZenOS's behaviour.
 local handling = {}
 
--- ZenOS's opening banner, shown on tapping a cover: a source that opens its
--- book some other way (e.g. a details page) leaves nothing to open.
+-- Tapping a cover shows ZenOS's opening banner, but a source may open something
+-- else (e.g. a details page).
 local function cancel_opening_banner()
     local cancel = rawget(_G, "__ZEN_UI_CANCEL_OPENING_BANNER")
     if type(cancel) == "function" then pcall(cancel) end
 end
 
---- Opens a source's book. Returns true when a source handled it (ZenOS's
--- opening banner is then cancelled). False while a source's open handler
--- runs, so the files it opens open as usual.
+--- Opens a source's book; true when a source handled it. False while an open
+-- handler runs, so the files it opens open as usual.
 function M.open(path, ui)
     if handling.open then return false end
     local id, source = owner(path)
@@ -723,9 +626,8 @@ function M.open(path, ui)
     return handled
 end
 
---- Long-press on a source's book. Returns true when a source handled it.
--- False while a source's handler runs, so a source can show ZenOS's own
--- dialog (FileChooser:showFileDialog) from it.
+--- Long-press on a source's book; true when a source handled it. False while a
+-- handler runs, so it can show ZenOS's own dialog.
 function M.showContextMenu(menu, item, after_change)
     if handling.showContextMenu then return false end
     local id, source = owner(type(item) == "table" and item.path or nil)
@@ -738,10 +640,8 @@ end
 
 local answering = {} -- paths whose bookInfo is being built (re-entry guard)
 
--- The sources' own metadata for a book, without edits. The second result
--- is true when the lookup couldn't be completed (a source's bookInfo
--- failed, or the book's lookup is already under way), so a nil info
--- doesn't mean that no source gives the book's metadata.
+-- The sources' own metadata for a book, without edits. Second result: true when
+-- nil may not mean no source gives it (bookInfo failed or is already running).
 local function source_book_info(path, get_cover)
     if type(path) ~= "string" then return nil, false end
     if answering[path] then return nil, true end
@@ -767,12 +667,9 @@ end
 
 local discovered = {} -- paths whose sidecar was looked for this session
 
--- Adds a source's book to EDITED_KEY when it has custom metadata that was
--- never announced (written before this was tracked, or without the event),
--- looking once per book per session. Only asked when the book's cover is
--- (the book is being drawn), so metadata-only passes over a listing (sort,
--- series grouping, search) don't stat each book's sidecar. Returns the
--- edited list.
+-- Adds a book whose custom metadata was never announced to EDITED_KEY; returns
+-- the edited list. Looks once per book per session, and only when its cover is
+-- asked for, so sorting or searching a listing doesn't stat sidecars.
 local function discover_edits(path)
     local edited = edited_books()
     if edited[path] or discovered[path] then return edited end
@@ -783,43 +680,34 @@ local function discover_edits(path)
         for book in pairs(edited) do kept[book] = true end
         kept[path] = true
         settings:saveSetting(EDITED_KEY, kept)
-        -- Rebuild groupings with the book's edits. The views aren't told:
-        -- one is drawing the book now, with them.
+        -- Rebuild groupings; no notify, as a view is drawing the book now.
         revision = revision + 1
         return kept
     end
     return edited
 end
 
---- CoverBrowser metadata from the source that has it, with the edits made
--- in ZenOS over it, or nil.
+--- CoverBrowser metadata from the source that has it, with edits, or nil.
 function M.bookInfo(path, get_cover)
     local info = source_book_info(path, get_cover)
     if not info then return nil end
     return with_edits(path, info, get_cover and discover_edits(path) or edited_books())
 end
 
---- True when a source gives this book's metadata, so ZenOS's metadata
--- editor keeps its edits in the sidecar (see metadataEdited) instead of
--- writing them into the book file.
--- When the lookup can't be completed (a source's bookInfo failed), any book
--- counts, so a passing failure never sends edits into a source's file; the
--- sidecar is the safe place for them either way.
+--- True when a source gives this book's metadata, so ZenOS's editor saves to the
+-- sidecar. Also when bookInfo failed, so edits never end up in a source's file.
 function M.suppliesMetadata(path)
     local info, failed = source_book_info(path, false)
     return info ~= nil or failed == true
 end
 
---- Tells the sources' views that a book's custom metadata changed (written
--- by ZenOS's editor, KOReader's Book information or another plugin): it is
--- shown over the source's metadata from now on, or no more once cleared.
--- Returns true when a source gives the book's metadata.
+--- Call when a book's custom metadata was written or cleared. Returns true when
+-- a source gives the book's metadata.
 function M.customMetadataChanged(path)
     if not M.suppliesMetadata(path) then return false end
     local settings = reader_settings()
     if settings then
-        -- Only this book's entry changes: others stay even when their
-        -- sidecar can't be found right now (with_edits() copes with that).
+        -- Keep the others, even if their sidecar can't be found right now.
         local kept = {}
         for book in pairs(edited_books()) do kept[book] = true end
         kept[path] = custom_metadata_file(path) and true or nil
@@ -829,15 +717,14 @@ function M.customMetadataChanged(path)
     return true
 end
 
---- Tells the sources' views that a book's metadata was edited in ZenOS's
--- metadata editor (see customMetadataChanged).
+--- A book was edited in ZenOS's metadata editor (see customMetadataChanged).
 function M.metadataEdited(path)
     return M.customMetadataChanged(path)
 end
 
 local STATUSES = { reading = true, complete = true, abandoned = true }
 
--- finished_at as "YYYY-MM-DD" (the form of a sidecar's summary.modified).
+-- finished_at as "YYYY-MM-DD", like a sidecar's summary.modified.
 local function finished_date(value)
     if type(value) == "number" and value > 0 then
         return os.date("%Y-%m-%d", math.floor(value))
@@ -877,13 +764,43 @@ local function known_status(path)
     end
 end
 
---- Reading status from the first source that knows the book:
--- { status, percent_finished, finished_at, rating } (any may be nil, but
--- not both status and percent_finished), or nil. finished_at is
--- "YYYY-MM-DD".
+--- Reading status from the first source that knows the book: { status,
+-- percent_finished, finished_at, rating }, with one of the first two, or nil.
 function M.status(path)
     local known = known_status(path)
     if known and (known.status or known.percent_finished) then return known end
+end
+
+--- The cover badge from the first source that gives one for this path:
+-- { icon = path, name = icon pack name or nil }, or nil.
+function M.badge(path)
+    if type(path) ~= "string" or path == "" then return nil end
+    for _i, id in ipairs(order) do
+        local source = sources[id]
+        if type(source.badge) == "function" and not badge_failed[id] then
+            local ok, result = pcall(source.badge, path)
+            if not ok then
+                badge_failed[id] = true
+                logger.warn("book source failed; its badges are off until it reports a change",
+                    id, "badge", result)
+            elseif type(result) == "table" and type(result.icon) == "string" and result.icon ~= "" then
+                local badge = { icon = result.icon }
+                -- Prefixed with the source's id to avoid clashes. The whole must be
+                -- a valid icon pack name (see common/icon_packs.lua).
+                if type(result.name) == "string" and result.name:match("^[%w][%w_-]*$") then
+                    local name = id .. ".badge." .. result.name
+                    if name:match("^[%w][%w._-]*$") and #name <= 128 then
+                        badge.name = name
+                    elseif not badge_name_warned[id] then
+                        badge_name_warned[id] = true
+                        logger.warn("book source's badges can't be replaced by icon packs:"
+                            .. " not a valid icon name", name)
+                    end
+                end
+                return badge
+            end
+        end
+    end
 end
 
 --- Star rating (1..5) from the first source that knows the book, or nil.
@@ -892,8 +809,7 @@ function M.rating(path)
     return known and known.rating
 end
 
--- Source history entries the user removed: path -> the time removed. Kept
--- in G_reader_settings so they stay hidden across restarts.
+-- Setting: source history entries the user removed (path -> entry time).
 local DISMISSED_KEY = "zen_book_sources_dismissed_history"
 
 local function dismissed_history()
@@ -902,8 +818,8 @@ local function dismissed_history()
     return type(dismissed) == "table" and dismissed or {}
 end
 
---- The sources' history: { { file, time }, ... }, newest first, one entry
--- per book (from the first source that has it), without removed entries.
+--- The sources' history without removed entries: { { file, time }, ... }, newest
+-- first, one per book (from the first source that has it).
 function M.history()
     load_builtins()
     local dismissed = dismissed_history()
@@ -934,9 +850,8 @@ function M.history()
     return out
 end
 
---- ReadHistory.hist with the sources' history merged in by time (newest
--- first). Books already in hist keep their entry there. Returns hist
--- itself when the sources add nothing.
+--- hist (ReadHistory.hist) with the sources' history merged in; its own entries
+-- win. Returns hist itself when the sources have none.
 function M.mergeHistory(hist)
     hist = type(hist) == "table" and hist or {}
     local extra = M.history()
@@ -961,8 +876,8 @@ function M.mergeHistory(hist)
     return out
 end
 
---- Hides a book's source history entry (its "Remove from history") until
--- a source gives it a later time. Returns true when there was one.
+--- Hides a book's source history entry until a source gives it a later time.
+-- Returns true when there was one.
 function M.dismissHistory(path)
     if type(path) ~= "string" or path == "" then return false end
     local time
@@ -972,8 +887,7 @@ function M.dismissHistory(path)
     local settings = reader_settings()
     if not (time and settings) then return false end
     local dismissed = dismissed_history()
-    -- Drop entries whose book the sources no longer list, but only when
-    -- every source listed its history (a failed one may still have them).
+    -- Drop entries no longer listed, unless a source failed (it may have them).
     local listed, complete = {}, true
     for _i, id in ipairs(order) do
         if type(sources[id].history) == "function" then
@@ -997,18 +911,12 @@ function M.dismissHistory(path)
     return true
 end
 
--- getDocProps() returns these bookinfo fields (CoverBrowser columns 13-20).
+-- The bookinfo fields getDocProps() returns.
 local DOC_PROPS = { "pages", "title", "authors", "series", "series_index",
     "language", "keywords", "description" }
 
---- Routes CoverBrowser's getBookInfo() and getDocProps() through the
--- sources, once for all of them. Installed before ZenOS's own wrappers
--- (cover caches), so those see sources' books like any other.
---- getDocProps() fields for a source's book, from bookInfo() (with ZenOS's
--- edits), and display_title as KOReader sets it; nil for other books. Set
--- on the items ZenOS lists for books without a file: code that reads an
--- item's metadata from CoverBrowser's database when it has none (series
--- grouping) would find no row for them.
+--- getDocProps() fields, with edits and display_title, for a source's book, or
+-- nil. Set on listed items without a file, which have no database row to read.
 function M.docProps(path)
     local info = M.bookInfo(path, false)
     if type(info) ~= "table" then return nil end
@@ -1019,6 +927,8 @@ function M.docProps(path)
     return props
 end
 
+--- Routes CoverBrowser's getBookInfo() and getDocProps() through the sources.
+-- Install before ZenOS's own wrappers, so those see sources' books too.
 function M.installMetadataIntegration()
     local ok, BookInfoManager = pcall(require, "bookinfomanager")
     if not ok or type(BookInfoManager) ~= "table"
@@ -1039,14 +949,11 @@ function M.installMetadataIntegration()
     if type(orig_getDocProps) == "function" then
         function BookInfoManager:getDocProps(filepath, ...)
             local info = M.bookInfo(filepath, false)
-            -- A library source's book is answered by its source: no
-            -- database query (it costs most when sorting a folder of them by
-            -- metadata).
+            -- No database query for library books: costly when sorting a folder.
             local props = not (info and library_owner(filepath))
                 and orig_getDocProps(self, filepath, ...) or nil
             if not info then return props end
-            -- A book with a CoverBrowser row (a Kindle book on disk) keeps
-            -- the fields its source doesn't give.
+            -- Keep CoverBrowser's fields where the source gives none.
             props = type(props) == "table" and props or {}
             for _i, key in ipairs(DOC_PROPS) do
                 if info[key] ~= nil then props[key] = info[key] end
@@ -1057,8 +964,7 @@ function M.installMetadataIntegration()
     return true
 end
 
---- Key for a folder's cached listing: the listing keys of the sources whose
--- books it shows ("" when none).
+--- The sources' listing keys for a folder's cached listing ("" when none).
 function M.listingKey(folder)
     load_builtins()
     local parts = {}

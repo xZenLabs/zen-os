@@ -9,7 +9,9 @@ describe("Zen renderer", function()
     local render_reusable
     local folder_requests
     local painted_text
+    local text_at -- text -> { x, y } where it was last painted
     local native_progress_paints
+    local native_progress_y
     local native_progress
     local banner_labels
     local banner_sizes
@@ -50,7 +52,9 @@ describe("Zen renderer", function()
         render_reusable = false
         folder_requests = {}
         painted_text = {}
+        text_at = {}
         native_progress_paints = 0
+        native_progress_y = nil
         native_progress = nil
         banner_labels = {}
         banner_sizes = {}
@@ -124,8 +128,9 @@ describe("Zen renderer", function()
                 values.getSize = function(self)
                     return { w = #tostring(self.text or "") * 5, h = 8 }
                 end
-                values.paintTo = function(self)
+                values.paintTo = function(self, _bb, x, y)
                     painted_text[#painted_text + 1] = self.text
+                    text_at[self.text] = { x = x, y = y }
                 end
                 values.free = function() end
                 return values
@@ -204,7 +209,10 @@ describe("Zen renderer", function()
             new = function(_self, values)
                 native_progress = values
                 values.setPercentage = function(self, percentage) self.percentage = percentage end
-                values.paintTo = function() native_progress_paints = native_progress_paints + 1 end
+                values.paintTo = function(_widget, _bb, _x, y)
+                    native_progress_paints = native_progress_paints + 1
+                    native_progress_y = y
+                end
                 return values
             end,
         })
@@ -1415,6 +1423,167 @@ describe("Zen renderer", function()
             end
         end
         utils.getBadgeColor = saved_color
+    end)
+
+    it("moves the page count, series number and source badge above the progress bar", function()
+        _G.__ZEN_UI_PLUGIN.config.browser_cover_badges = {
+            show_native_progress_bar = true,
+            badge_size = "compact",
+        }
+        _G.__ZEN_UI_PLUGIN.config.browser_page_count = { show_page_count = true }
+        _G.__ZEN_UI_PLUGIN.config.browser_series_badge = { show_series_badge = true }
+        local source_lifts = {}
+        local real_source_badge = package.loaded["common/source_badge"]
+        finally(function() package.loaded["common/source_badge"] = real_source_badge end)
+        ZenSpec.replace("common/source_badge", {
+            get = function(path)
+                return path == "/cloud.epub" and { icon = "/cloud.svg" } or nil
+            end,
+            shift = function() return 0 end,
+            paint = function(_bb, _badge, _x, _y, _w, _h, _config, _shift, lift)
+                source_lifts[#source_lifts + 1] = lift
+            end,
+        })
+        require("modules/filebrowser/patches/zen_renderer")()
+        local item = setmetatable({
+            _zen_cover_frame = { dimen = { x = 0, y = 0, w = 100, h = 150 }, bordersize = 1 },
+            _zen_effective_status = "reading",
+            percent_finished = 0.5,
+            _zen_page_label = "120 p.",
+            _zen_series_label = "#2",
+            _zen_is_book = true,
+            entry = { file = "/cloud.epub" }, -- no path, as some lists give
+            filepath = "/cloud.epub",
+        }, { __index = MosaicMenu._zen_mosaic_item_class })
+        local bb = {
+            paintRectRGB32 = function() end,
+            paintRect = function() end,
+            paintRoundedRect = function() end,
+        }
+
+        -- Without the bar: in their usual place, at the cover's bottom edge.
+        _G.__ZEN_UI_PLUGIN.config.browser_cover_badges.show_native_progress_bar = false
+        item:paintTo(bb, 0, 0)
+        assert.are.equal(0, native_progress_paints)
+        local pages_low, series_low = text_at["120 p."].y, text_at["#2"].y
+        assert.are.same({ 0 }, source_lifts)
+
+        -- With it: the whole row moves up by the same amount, clear of the
+        -- bar's top (text is 8px tall in these specs).
+        _G.__ZEN_UI_PLUGIN.config.browser_cover_badges.show_native_progress_bar = true
+        item:paintTo(bb, 0, 0)
+        assert.are.equal(1, native_progress_paints)
+        local lift = pages_low - text_at["120 p."].y
+        assert.is_true(lift > 0)
+        assert.are.equal(lift, series_low - text_at["#2"].y)
+        assert.are.equal(lift, source_lifts[2])
+        assert.is_true(text_at["120 p."].y + 8 < native_progress_y)
+        assert.is_true(text_at["#2"].y + 8 < native_progress_y)
+
+        -- No bar for a finished book: back in place.
+        item._zen_effective_status = "complete"
+        item:paintTo(bb, 0, 0)
+        assert.are.equal(pages_low, text_at["120 p."].y)
+        assert.are.equal(0, source_lifts[3])
+
+        -- A cover too short for the row above the bar: the bar alone, no
+        -- badges past the cover's top edge.
+        item._zen_effective_status = "reading"
+        item._zen_cover_frame.dimen.h = 30
+        text_at = {}
+        item:paintTo(bb, 0, 0)
+        assert.are.equal(2, native_progress_paints)
+        assert.is_nil(text_at["120 p."])
+        assert.is_nil(text_at["#2"])
+        assert.are.equal(3, #source_lifts)
+
+        -- Without the bar the row isn't moved, so it still shows.
+        _G.__ZEN_UI_PLUGIN.config.browser_cover_badges.show_native_progress_bar = false
+        item:paintTo(bb, 0, 0)
+        assert.is_not_nil(text_at["120 p."])
+        assert.is_not_nil(text_at["#2"])
+        assert.are.equal(0, source_lifts[4])
+    end)
+
+    it("leaves out the raised badge row when it would cover the top badges", function()
+        local badges = { show_native_progress_bar = true, badge_size = "compact" }
+        _G.__ZEN_UI_PLUGIN.config.browser_cover_badges = badges
+        _G.__ZEN_UI_PLUGIN.config.browser_page_count = { show_page_count = true }
+        _G.__ZEN_UI_PLUGIN.config.browser_series_badge = { show_series_badge = true }
+        local source_paints = 0
+        local real_source_badge = package.loaded["common/source_badge"]
+        finally(function() package.loaded["common/source_badge"] = real_source_badge end)
+        ZenSpec.replace("common/source_badge", {
+            get = function() return { icon = "/cloud.svg" } end,
+            shift = function() return 0 end,
+            paint = function() source_paints = source_paints + 1 end,
+        })
+        require("modules/filebrowser/patches/zen_renderer")()
+        local item = setmetatable({
+            _zen_cover_frame = { dimen = { x = 0, y = 0, w = 100, h = 150 }, bordersize = 1 },
+            _zen_effective_status = "reading",
+            percent_finished = 0.5,
+            _zen_page_label = "120 p.",
+            _zen_series_label = "#2",
+            _zen_is_fav = true,
+            _zen_is_book = true,
+            entry = { file = "/cloud.epub" },
+            filepath = "/cloud.epub",
+        }, { __index = MosaicMenu._zen_mosaic_item_class })
+        local bb = {
+            paintRectRGB32 = function() end,
+            paintRect = function() end,
+            paintRoundedRect = function() end,
+        }
+        local function row_shows(height)
+            item._zen_cover_frame.dimen.h = height
+            text_at = {}
+            source_paints = 0
+            item:paintTo(bb, 0, 0)
+            local shows = text_at["#2"] ~= nil
+            assert.are.equal(shows, text_at["120 p."] ~= nil)
+            assert.are.equal(shows and 1 or 0, source_paints)
+            return shows
+        end
+        -- The shortest cover that still shows the row.
+        local function shortest()
+            for height = 1, 150 do
+                if row_shows(height) then return height end
+            end
+        end
+
+        -- The row needs as much more height as the top badges take up: 20px
+        -- badges here, so 26px for the read status and 23px for the favorite.
+        local bare = shortest()
+        badges.show_mosaic_progress = true
+        assert.are.equal(bare + 26, shortest())
+        badges.show_favorite_badge = true
+        assert.are.equal(bare + 26, shortest())
+        badges.show_mosaic_progress = false
+        assert.are.equal(bare + 23, shortest())
+
+        -- Without the bar the row isn't moved, so ZenOS's badges still show,
+        -- but the source badge only where it's clear of the top badges.
+        badges.show_native_progress_bar = false
+        local function shortest_with_source()
+            for height = 1, 150 do
+                item._zen_cover_frame.dimen.h = height
+                text_at = {}
+                source_paints = 0
+                item:paintTo(bb, 0, 0)
+                assert.is_not_nil(text_at["#2"])
+                assert.is_not_nil(text_at["120 p."])
+                if source_paints > 0 then return height end
+            end
+        end
+        -- The 20px series circle, its 4px inset and 2px outline.
+        assert.are.equal(26 + 23, shortest_with_source())
+        badges.show_mosaic_progress = true
+        assert.are.equal(26 + 26, shortest_with_source())
+        badges.show_favorite_badge = false
+        assert.are.equal(26 + 26, shortest_with_source())
+        badges.show_mosaic_progress = false
+        assert.are.equal(1, shortest_with_source())
     end)
 
     it("resolves metadata during update and performs no metadata reads during paint", function()
