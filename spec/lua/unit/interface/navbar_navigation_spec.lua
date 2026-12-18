@@ -330,6 +330,7 @@ describe("file browser navbar navigation", function()
             end,
         })
         _G.G_reader_settings = ZenSpec.memorySettings()
+        ZenSpec.pluginConfig()
         _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { navbar = true, restore_library_view = false },

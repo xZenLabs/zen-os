@@ -31,7 +31,8 @@ _G.ZenSpec = {
     -- At runtime plugin.config is ConfigManager.get(): this config/manager answers with the spec
     -- plugin's config while there is one, else with its own `get`.
     pluginConfig = function(manager)
-        manager = manager or setmetatable({}, { __index = require("config/manager") })
+        local loaded = package.loaded["config/manager"]
+        manager = manager or setmetatable({}, { __index = type(loaded) == "table" and loaded or nil })
         local get = manager.get
         manager.get = function(...)
             local plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
