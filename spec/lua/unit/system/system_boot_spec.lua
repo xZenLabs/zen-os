@@ -15,6 +15,7 @@ describe("system features at boot", function()
         "modules/system/schedules/warmth_schedule",
         "modules/system/schedules/brightness_schedule",
         "modules/system/menu_top_swipe",
+        "modules/system/frontlight_bar",
         "modules/system/opds",
         "modules/system/kindle/autosuspend_resume",
         "modules/system/kindle/battery_capacity",
@@ -28,6 +29,8 @@ describe("system features at boot", function()
         "modules/system/style/unified_title_style",
         "modules/system/style/button_feedback",
         "modules/system/style/rounded_scrollbars",
+        "modules/system/style/raw_rounded_fill",
+        "modules/system/style/glyph_fallback",
         "modules/system/keyboard",
     }
 
@@ -78,6 +81,8 @@ describe("system features at boot", function()
         for _i, name in ipairs(patched_modules) do
             ZenSpec.replace(name, { apply = function() end })
         end
+        -- Needs a real Device, like the features above; color_style_spec covers it.
+        ZenSpec.replace("common/device/color_style", { init = function() end })
         ZenSpec.replace("modules/system/keyboard", { apply = function()
             responsive_keyboard_applies = responsive_keyboard_applies + 1
         end })
@@ -89,6 +94,7 @@ describe("system features at boot", function()
         for _i, name in ipairs(patched_modules) do
             ZenSpec.unload(name)
         end
+        ZenSpec.unload("common/device/color_style")
         ZenSpec.unload("modules/system/kobo_bluetooth_fix")
         ZenSpec.unload("ui/uimanager")
         ZenSpec.unload("device")
