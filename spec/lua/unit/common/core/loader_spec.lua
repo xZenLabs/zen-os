@@ -150,6 +150,22 @@ describe("feature loader", function()
         assert.is_nil(rawget(_G, "__ZEN_UI_PLUGIN"))
     end)
 
+    it("logs each failure once, with the traceback of where it broke", function()
+        local function deep_failure() error("deep failure") end
+        Loader.boot({
+            { id = "broken", file = feature("broken", function() deep_failure() end) },
+            { id = "step", run = function() deep_failure() end },
+            { id = "missing", file = "spec_loader/missing" },
+        }, plugin)
+        assert.equals(3, #warnings)
+        for index, id in ipairs({ "broken", "step", "missing" }) do
+            assert.equals(id, warnings[index][2])
+            assert.matches("stack traceback:", warnings[index][3], 1, true)
+        end
+        assert.matches("loader_spec.lua:%d+: deep failure", warnings[1][3])
+        assert.matches("spec_loader/missing", warnings[3][3], 1, true)
+    end)
+
     it("boots once per process", function()
         local manifest = { { id = "only", file = feature("only") } }
         Loader.boot(manifest, plugin)

@@ -6,6 +6,9 @@ local logger = require("common/core/zen_logger").new("common/core/loader")
 local M = {}
 local booted = false
 
+-- xpcall handler: the log then shows where a feature broke, not only what.
+local function traceback(err) return debug.traceback(tostring(err), 2) end
+
 -- Ids of the tracked features applied so far in this process.
 local function applied()
     local set = rawget(_G, "__ZEN_UI_RUNTIME_PATCHES")
@@ -21,7 +24,7 @@ local function wanted(plugin, row)
     if when == nil then return true end
     if when == "feature" then return Features.enabled(plugin, row.id) end
     if type(when) ~= "function" then return false end -- "on_demand"
-    local ok, result = pcall(when, plugin)
+    local ok, result = xpcall(when, traceback, plugin)
     if not ok then logger.warn("Feature condition failed", row.id, result) end
     return ok and result
 end
@@ -30,9 +33,9 @@ end
 local function apply(plugin, row)
     local ok, err
     if row.run then
-        ok, err = pcall(row.run, plugin)
+        ok, err = xpcall(row.run, traceback, plugin)
     else
-        local loaded, feature = pcall(require, row.file)
+        local loaded, feature = xpcall(require, traceback, row.file)
         local fn = loaded and type(feature) == "table" and feature.apply
         if type(fn) ~= "function" then
             logger.warn("Feature failed to load", row.id, not loaded and feature or "no apply function")
@@ -41,7 +44,7 @@ local function apply(plugin, row)
         -- Features still read the plugin from this global while they apply (not while they load).
         local prev_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
         _G.__ZEN_UI_PLUGIN = plugin
-        ok, err = pcall(fn, plugin)
+        ok, err = xpcall(fn, traceback, plugin)
         _G.__ZEN_UI_PLUGIN = prev_plugin
     end
     if not ok then logger.warn("Feature failed to apply", row.id, err) end
