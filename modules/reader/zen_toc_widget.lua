@@ -446,13 +446,9 @@ function ZenTocWidget:_layout()
     local total_h = #entries * ROW_H
         + (self._active_entry_idx and self._style.current_h - ROW_H or 0)
 
-    -- Footer style follows the library "Scroll bar" setting (bar/dots/page_number).
-    -- page_number needs the taller strip to fit its chevron icons.
-    local toc_style   = pager.getStyle()
+    -- Footer follows the library "Scroll bar" setting; page buttons need the taller strip.
     local needs_bar   = total_h > max_list_h_full
-    local SCROLLBAR_H = needs_bar
-        and (toc_style == "page_number" and pager.PN_FOOTER_H or pager.FOOTER_H)
-        or 0
+    local SCROLLBAR_H = needs_bar and pager.getFooterHeight() or 0
 
     local max_list_h = max_list_h_full - SCROLLBAR_H
     local per_page   = math.max(1, math.floor(max_list_h / ROW_H))
@@ -489,7 +485,7 @@ function ZenTocWidget:_layout()
         bar_pad_v = BAR_PAD_V,
         dot_diam = DOT_DIAM, dot_gap = DOT_GAP,
         scrollbar_h = SCROLLBAR_H,
-        style   = toc_style,
+        buttons = pager.hasPageButtons(),
         bar_w   = BAR_W,   bar_x   = BAR_X, bar_y = BAR_Y,
         back_x = BACK_X, back_y = BACK_Y,
         back_w = BACK_W, back_h = TITLE_H,
@@ -548,7 +544,7 @@ function ZenTocWidget:_visibleEntryBounds()
 end
 
 function ZenTocWidget:_hasFooterButtons()
-    return self._L.style == "page_number" and self._nb_pages > 1
+    return self._L.buttons and self._nb_pages > 1
 end
 
 function ZenTocWidget:_setFocus(area, entry_idx, footer_side)
@@ -664,12 +660,12 @@ function ZenTocWidget:onKeyRepeat(key)
 end
 
 -- ---------------------------------------------------------------------------
--- Footer hit-test for the page_number style: returns "left"|"center"|"right"
+-- Footer hit-test when page buttons show: returns "left"|"center"|"right"
 -- when the point falls inside the chevron bar, else nil.
 -- ---------------------------------------------------------------------------
 function ZenTocWidget:_footerZone(p, extend_down)
     local L = self._L
-    if L.style ~= "page_number" or self._nb_pages <= 1 then return nil end
+    if not self:_hasFooterButtons() then return nil end
     local bar_left  = L.modal_x + L.bar_x
     return pager.getPageNumberZone(
         p.x, p.y, bar_left, L.bar_y, L.bar_w, L.scrollbar_h,

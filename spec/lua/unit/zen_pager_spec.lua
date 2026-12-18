@@ -2,6 +2,7 @@ describe("Zen pager positioning", function()
     local Pager
     local saved_modules
     local saved_settings
+    local painted_icons
     local module_names = {
         "ffi/blitbuffer",
         "ui/font",
@@ -17,6 +18,7 @@ describe("Zen pager positioning", function()
 
     before_each(function()
         saved_settings = G_reader_settings
+        painted_icons = {}
         _G.G_reader_settings = { isFalse = function() return false end }
         saved_modules = {}
         for _i, name in ipairs(module_names) do
@@ -29,7 +31,13 @@ describe("Zen pager positioning", function()
         })
         ZenSpec.replace("ui/font", {})
         ZenSpec.replace("ui/geometry", { new = function(_self, values) return values end })
-        ZenSpec.replace("ui/widget/iconwidget", {})
+        ZenSpec.replace("ui/widget/iconwidget", {
+            new = function(_self, values)
+                return { paintTo = function(_icon, _bb, x, y)
+                    painted_icons[#painted_icons + 1] = { values.icon, x, y }
+                end }
+            end,
+        })
         ZenSpec.replace("ui/rendertext", {})
         ZenSpec.replace("ui/uimanager", {})
         ZenSpec.replace("device", {
@@ -81,6 +89,36 @@ describe("Zen pager positioning", function()
         Pager.paint({}, 10, 20, 100, 20, 2, 3, "dots")
         assert.are.same({ x = 33, y = 25, w = 10, h = 10, color = "dark_gray" }, dots[1])
         assert.are.equal(22, dots[2].x - dots[1].x)
+    end)
+
+    it("adds page buttons beside configured dots and centers them between", function()
+        Pager.PN_ICON_SZ, Pager.CHEV_W, Pager.FOOTER_H = 30, 50, 20
+        local cfg = { style = "dots" }
+        Pager.setPlugin({ config = { zen_scroll_bar = cfg } })
+        local dots = {}
+        Pager.paintPill = function(_bb, x, y) dots[#dots + 1] = { x, y } end
+
+        assert.is_false(Pager.hasPageButtons())
+        Pager.paint({}, 0, 100, 400, 40, 1, 2)
+        assert.are.same({}, painted_icons)
+        assert.are.same({ 184, 115 }, dots[1])
+
+        cfg.page_buttons = true
+        dots = {}
+        assert.is_true(Pager.hasPageButtons())
+        assert.are.equal(Pager.PN_FOOTER_H, Pager.getFooterHeight())
+        Pager.paint({}, 0, 100, 400, 40, 1, 2)
+        assert.are.same({ { "chevron.left", 10, 105 }, { "chevron.right", 360, 105 } }, painted_icons)
+        assert.are.same({ 184, 115 }, dots[1])
+
+        cfg.style, dots = "bar", {}
+        Pager.paint({}, 0, 100, 400, 40, 1, 2)
+        assert.are.same({ 50, 117 }, dots[1])
+
+        painted_icons = {}
+        Pager.paint({}, 0, 100, 400, 40, 1, 2, "dots")
+        assert.are.same({}, painted_icons)
+        Pager.setPlugin(nil)
     end)
 
     it("widens chevron targets and extends only their bottoms by a bounded amount", function()

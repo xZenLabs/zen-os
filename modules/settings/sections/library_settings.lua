@@ -1054,6 +1054,26 @@ function M.build(ctx)
         { text = _("Hold to skip"), sub_item_table = hold_skip_sub_items },
     }
 
+    -- Page number always has chevrons; this adds them to bar and dots.
+    local function toggle_page_buttons()
+        if type(config.zen_scroll_bar) ~= "table" then config.zen_scroll_bar = {} end
+        config.zen_scroll_bar.page_buttons = not config.zen_scroll_bar.page_buttons
+        plugin:saveConfig()
+        settings_apply.reinit_filemanager()
+    end
+    scroll_bar_sub_items[#scroll_bar_sub_items].separator = true
+    table.insert(scroll_bar_sub_items, {
+        text = _("Page buttons"),
+        enabled_func = function() return get_scroll_bar_style() ~= "page_number" end,
+        checked_func = function()
+            return type(config.zen_scroll_bar) == "table" and config.zen_scroll_bar.page_buttons == true
+        end,
+        checkmark_callback = toggle_page_buttons,
+        sub_item_table = {
+            { text = _("Hold to skip"), sub_item_table = hold_skip_sub_items },
+        },
+    })
+
     table.insert(appearance_items, {
         icon_glyph = icons.settings_scroll,
         text = _("Scroll bar"),

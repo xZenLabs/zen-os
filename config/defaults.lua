@@ -368,6 +368,7 @@ local defaults = {
         style              = "page_number",  -- "bar" | "dots" | "page_number"
         page_number_format = "total",  -- "current" | "total"
         hold_skip          = "ends",       -- "10" | "20" | "ends"
+        page_buttons       = false,        -- chevrons beside bar / dots
     },
     context_menu = {
         allow_delete = true,

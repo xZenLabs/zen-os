@@ -3008,8 +3008,7 @@ function Driver:handleCommand(command)
         elseif zone == "right" then
             x = bar_x + bar_width - math.floor(pager.CHEV_W / 2)
         end
-        local footer_height = pager.getStyle() == "page_number"
-            and pager.PN_FOOTER_H or pager.FOOTER_H
+        local footer_height = pager.getFooterHeight()
         local pager_zone = page._zones and page._zones["zen_pn_" .. zone .. "_tap"]
         local pager_range = pager_zone and pager_zone.gs_range and pager_zone.gs_range.range
         local gesture = {

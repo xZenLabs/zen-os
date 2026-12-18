@@ -66,29 +66,33 @@ end
 
 -- Config accessors -- read live so style changes take effect on next repaint.
 
-function M.getStyle()
+local function get_config()
     local p = get_plugin()
-    if p and type(p.config) == "table" and type(p.config.zen_scroll_bar) == "table" then
-        local s = p.config.zen_scroll_bar.style
-        if s == "dots" or s == "bar" or s == "page_number" then return s end
-    end
+    local c = p and type(p.config) == "table" and p.config.zen_scroll_bar
+    return type(c) == "table" and c or {}
+end
+
+function M.getStyle()
+    local s = get_config().style
+    if s == "dots" or s == "bar" or s == "page_number" then return s end
     return "page_number"
 end
 
 function M.getPageFormat()
-    local p = get_plugin()
-    if p and type(p.config) == "table" and type(p.config.zen_scroll_bar) == "table" then
-        return p.config.zen_scroll_bar.page_number_format or "current"
-    end
-    return "current"
+    return get_config().page_number_format or "current"
 end
 
 function M.getHoldSkip()
-    local p = get_plugin()
-    if p and type(p.config) == "table" and type(p.config.zen_scroll_bar) == "table" then
-        return p.config.zen_scroll_bar.hold_skip or "10"
-    end
-    return "10"
+    return get_config().hold_skip or "10"
+end
+
+-- page_number always has chevrons; bar and dots only with the page_buttons option.
+function M.hasPageButtons(style)
+    return (style or M.getStyle()) == "page_number" or get_config().page_buttons == true
+end
+
+function M.getFooterHeight()
+    return M.hasPageButtons() and M.PN_FOOTER_H or M.FOOTER_H
 end
 
 function M.getCenteredFooterY(content_bottom, footer_y, footer_h, should_center)
@@ -147,6 +151,15 @@ end
 
 M.paintPill = Pill.paint
 
+local function paint_chevrons(bb, x, y, w, h, mirrored)
+    local icon_y = y + math.floor((h - M.PN_ICON_SZ) / 2)
+    local inset = math.floor((M.CHEV_W - M.PN_ICON_SZ) / 2)
+    local il, ir = get_pn_icons()
+    if mirrored then il, ir = ir, il end
+    il:paintTo(bb, x + inset, icon_y)
+    ir:paintTo(bb, x + w - M.CHEV_W + inset, icon_y)
+end
+
 -- Paint the page indicator at absolute screen position (x, y).
 --   x, y      : top-left of the reserved footer strip
 --   w         : available width
@@ -157,6 +170,13 @@ M.paintPill = Pill.paint
 function M.paint(bb, x, y, w, h, cur_page, total_pages, force_style, mirrored, dot_size)
     if total_pages <= 1 then return end
     local style = force_style or M.getStyle()
+    local bar_y = y + M.BAR_PAD
+    -- Configured bar/dots with page buttons: chevrons outside, indicator centered between.
+    if not force_style and style ~= "page_number" and M.hasPageButtons(style) then
+        paint_chevrons(bb, x, y, w, h, mirrored)
+        x, w = x + M.CHEV_W, w - M.CHEV_W * 2
+        bar_y = y + math.floor((h - M.BAR_H) / 2)
+    end
 
     if style == "dots" and total_pages <= 20 then
         local diam, gap = dot_size or M.DOT_DIAM, dot_size or M.DOT_GAP
@@ -185,20 +205,16 @@ function M.paint(bb, x, y, w, h, cur_page, total_pages, force_style, mirrored, d
         local inner_w  = w - M.CHEV_W * 2
         local text_x   = x + M.CHEV_W + math.floor((inner_w - text_w) / 2)
         RenderText:renderUtf8Text(bb, text_x, base_y, pn_face, text_str, false, false, THUMB_COLOR)
-        local icon_y = y + math.floor((h - M.PN_ICON_SZ) / 2)
-        local il, ir = get_pn_icons()
-        if mirrored then il, ir = ir, il end
-        il:paintTo(bb, x + math.floor((M.CHEV_W - M.PN_ICON_SZ) / 2), icon_y)
-        ir:paintTo(bb, x + w - M.CHEV_W + math.floor((M.CHEV_W - M.PN_ICON_SZ) / 2), icon_y)
+        paint_chevrons(bb, x, y, w, h, mirrored)
 
     else -- "bar" (default)
-        M.paintPill(bb, x, y + M.BAR_PAD, w, M.BAR_H, TRACK_COLOR)
+        M.paintPill(bb, x, bar_y, w, M.BAR_H, TRACK_COLOR)
         local thumb_w = math.max(M.BAR_H * 2, math.floor(w / total_pages))
         thumb_w       = math.min(thumb_w, w)
         local travel  = w - thumb_w
         local pct     = (cur_page - 1) / math.max(1, total_pages - 1)
         local thumb_x = x + math.floor(pct * travel)
-        M.paintPill(bb, thumb_x, y + M.BAR_PAD, thumb_w, M.BAR_H, THUMB_COLOR)
+        M.paintPill(bb, thumb_x, bar_y, thumb_w, M.BAR_H, THUMB_COLOR)
     end
 end
 

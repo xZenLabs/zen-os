@@ -108,7 +108,7 @@ describe("library settings", function()
             labels(find_item(items, "Mosaic").sub_item_table))
         assert.are.same({ "Items per page", "Detailed list items", "Show progress bar", "Hide list borders" },
             labels(find_item(items, "List").sub_item_table))
-        assert.are.same({ "Bar", "Dots", "Page number" },
+        assert.are.same({ "Bar", "Dots", "Page number", "Page buttons" },
             labels(find_item(items, "Scroll bar").sub_item_table))
         assert.are.same({ "Page number format", "Hold to skip" },
             labels(find_item(items, "Page number").sub_item_table))
@@ -366,6 +366,29 @@ describe("library settings", function()
         find_item(page_number.sub_item_table, "Skip 20 pages").callback()
         assert.are.same({ style = "page_number", page_number_format = "total", hold_skip = "20" }, config.zen_scroll_bar)
         assert.are.same({ 3, 1 }, { saves, reinitializations })
+    end)
+
+    it("toggles page buttons for bar and dots only", function()
+        local saves, reinitializations = 0, 0
+        package.loaded["ui/uimanager"].setDirty = function() end
+        package.loaded["modules/settings/zen_settings_apply"].reinit_filemanager = function()
+            reinitializations = reinitializations + 1
+        end
+        local config = { features = {}, browser_hide_up_folder = {}, zen_scroll_bar = { style = "page_number" } }
+        local items = require("modules/settings/sections/library_settings").build({
+            config = config, plugin = { saveConfig = function() saves = saves + 1 end },
+            save_and_apply = function() end,
+        })
+        local page_buttons = find_item(items, "Page buttons")
+        assert.is_false(page_buttons.enabled_func())
+        assert.is_false(page_buttons.checked_func())
+        find_item(items, "Dots").callback()
+        assert.is_true(page_buttons.enabled_func())
+        page_buttons.checkmark_callback()
+        assert.is_true(page_buttons.checked_func())
+        find_item(page_buttons.sub_item_table, "Beginning / End").callback()
+        assert.are.same({ style = "dots", page_buttons = true, hold_skip = "ends" }, config.zen_scroll_bar)
+        assert.are.same({ 3, 2 }, { saves, reinitializations })
     end)
 
     it("toggles double tap and picks single and double tap actions", function()

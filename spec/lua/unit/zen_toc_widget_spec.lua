@@ -134,6 +134,8 @@ describe("Zen TOC hardware focus", function()
             CHEV_HIT_W = 80,
             flashChevron = function() end,
             getStyle = function() return "page_number" end,
+            hasPageButtons = function() return true end,
+            getFooterHeight = function() return 40 end,
             getCenteredFooterY = function(_list_bottom, footer_top) return footer_top end,
             getHoldSkip = function() return 10 end,
             getPageNumberZone = function(x, y, footer_x, footer_y, footer_w, footer_h, available_bottom)

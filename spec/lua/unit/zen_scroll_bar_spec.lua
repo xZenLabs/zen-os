@@ -7,6 +7,7 @@ describe("Zen scroll bar", function()
     local centered_content_bottom
     local propagated
     local saved_modules
+    local style, page_buttons
 
     local module_names = {
         "gettext",
@@ -48,6 +49,7 @@ describe("Zen scroll bar", function()
             saved_modules[name] = package.loaded[name] or false
         end
         shown = nil
+        style, page_buttons = "page_number", false
         painted_y = nil
         page_turns = {}
         flashed_chevrons = {}
@@ -108,7 +110,11 @@ describe("Zen scroll bar", function()
                 if should_center then return 700 end
                 return footer_y
             end,
-            getStyle = function() return "page_number" end,
+            getStyle = function() return style end,
+            hasPageButtons = function() return style == "page_number" or page_buttons end,
+            getFooterHeight = function()
+                return (style == "page_number" or page_buttons) and 40 or 32
+            end,
             getHoldSkip = function() return "10" end,
             flashChevron = function(side, x, y, w, h)
                 flashed_chevrons[#flashed_chevrons + 1] = { side, x, y, w, h, #page_turns }
@@ -279,6 +285,20 @@ describe("Zen scroll bar", function()
 
         local left = find_zone(authors, "zen_pn_left_tap")
         assert.are.equal(54 / 800, left.screen_zone.ratio_h)
+    end)
+
+    it("pages from bar chevrons only with page buttons, without the go-to-page dialog", function()
+        style = "bar"
+        local plain = new_menu("history")
+        assert.is_nil(find_zone(plain, "zen_pn_right_tap").handler())
+        assert.is_nil(find_zone(plain, "zen_pn_right_hold").handler())
+
+        page_buttons = true
+        local buttons = new_menu("history")
+        assert.is_true(find_zone(buttons, "zen_pn_right_tap").handler())
+        assert.is_nil(find_zone(buttons, "zen_pn_center_tap").handler())
+        assert.is_nil(shown)
+        assert.are.same({ { "next", 1 } }, page_turns)
     end)
 
     it("routes adjacent chevrons through directional page handlers", function()
