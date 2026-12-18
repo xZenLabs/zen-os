@@ -262,7 +262,7 @@ def test_metadata_list_rows_follow_detailed_item_settings(display_mode: str, cus
                 assert driver.command("settings_page_back")["ok"]
                 assert driver.command("settings_page_back")["ok"]
                 assert driver.command("settings_page_select", label="Scroll bar")["ok"]
-                assert driver.command("settings_page_state")["settings"]["labels"] == ["Bar", "Dots", "Page number"]
+                assert driver.command("settings_page_state")["settings"]["labels"] == ["Bar", "Dots", "Page number", "Page buttons"]
                 assert driver.command("settings_page_select", label="Page number")["ok"]
                 assert driver.command("settings_page_state")["settings"]["labels"] == ["Page number format", "Hold to skip"]
                 assert driver.command("settings_page_select", label="Page number format")["ok"]
