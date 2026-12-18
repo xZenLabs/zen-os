@@ -17,7 +17,7 @@ end
 
 -- Output of a command, and whether it exited cleanly.
 local function query(command)
-    local pipe = io.popen(command .. " 2>&1", "r")
+    local pipe = io.popen(command .. " 2>&1", "r") -- lint: allow shell-out reads netagent, dbus-send and bluetoothctl output
     if not pipe then return "", false end
     local output = pipe:read("*a") or ""
     local ok, _how, code = pipe:close()
@@ -25,7 +25,7 @@ local function query(command)
 end
 
 local function run(command)
-    local ok, _how, code = os.execute(command .. " >/dev/null 2>&1")
+    local ok, _how, code = os.execute(command .. " >/dev/null 2>&1") -- lint: allow shell-out bluetoothctl is the only pairing interface
     return succeeded(ok, code)
 end
 
@@ -42,6 +42,7 @@ end
 -- request: { done, verify } from bluetooth.setEnabled.
 function M.setPower(enabled, request)
     if M.readState() == nil then request.done(false, "Bluetooth is unavailable."); return false end
+    -- lint: allow shell-out netagent switches the radio, in the background
     local ok, _how, code = os.execute("netagent bt " .. (enabled and "on" or "off") .. " >/dev/null 2>&1 &")
     if not succeeded(ok, code) then return false end
     request.verify()
@@ -115,6 +116,7 @@ function M.new()
     end
 
     function adapter.scan(done)
+        -- lint: allow shell-out the 10 s scan runs in the background
         local started, _how, code = os.execute("bluetoothctl --timeout 10 scan on >/dev/null 2>&1 &")
         if not succeeded(started, code) then
             done(false, "Could not start Bluetooth discovery.")

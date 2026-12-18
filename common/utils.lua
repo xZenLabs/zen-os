@@ -782,6 +782,7 @@ function M.getDiskFreeText()
     for i = 1, 5 do
         local dir = dirs[i]
         if type(dir) == "string" and dir ~= "" and lfs.attributes(dir, "mode") == "directory" then
+            -- lint: allow shell-out free space: df is the only source, LuaJIT has no statvfs
             local pipe = io.popen("df -h " .. util.shell_escape({ dir }) .. " 2>/dev/null")
             if pipe then
                 for line in pipe:lines() do

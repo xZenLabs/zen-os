@@ -121,7 +121,7 @@ local function command_ok(command, operation)
     logger.info("command start operation=", operation, "command=", command,
         "reply=process-output-between-command-logs")
     local started = clock()
-    local ok, reason, code = os.execute(command)
+    local ok, reason, code = os.execute(command) -- lint: allow shell-out BlueZ has no Lua binding: dbus-send
     local success = succeeded(ok, code)
     local log = success and logger.info or logger.warn
     log("command result operation=", operation, "success=", tostring(success),
@@ -132,7 +132,7 @@ end
 
 local function query(command, operation, verbose)
     if verbose then logger.info("query start operation=", operation) end
-    local pipe = io.popen(command .. " 2>&1", "r")
+    local pipe = io.popen(command .. " 2>&1", "r") -- lint: allow shell-out reads dbus-send replies, ps and daemon logs
     if not pipe then
         logger.warn("query open failed operation=", operation)
         return nil
@@ -234,6 +234,7 @@ local function reconnect_paired(device_kind, attempted, poll)
             end
             logger.info("connect command path=", device.path, "command=", command,
                 "reply=asynchronous-process-output")
+            -- lint: allow shell-out connect replies after seconds: runs in the background
             local ok, reason, code = os.execute("(" .. command .. ") 2>&1 &")
             local success = succeeded(ok, code)
             launched = launched + (success and 1 or 0)
@@ -367,6 +368,7 @@ function M.startAction(action, device)
     os.remove(ACTION_OUTPUT)
     logger.info("action launch action=", action, "path=", device.path)
     -- Renamed into place: never read half-written.
+    -- lint: allow shell-out pair and connect take seconds: run in the background, output polled
     os.execute("(" .. command .. " > " .. ACTION_OUTPUT .. ".tmp 2>&1; mv " .. ACTION_OUTPUT .. ".tmp "
         .. ACTION_OUTPUT .. ") &")
     return function()

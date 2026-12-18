@@ -53,7 +53,7 @@ local function read(path)
 end
 
 local function run(command)
-    local ok, _how, code = os.execute(command .. " >/dev/null 2>&1")
+    local ok, _how, code = os.execute(command .. " >/dev/null 2>&1") -- lint: allow shell-out system tools: mntroot, udevadm, sync
     return ok == true or ok == 0 or code == 0
 end
 
@@ -66,6 +66,7 @@ end
 -- ace_bt_cli spins on stdin EOF: always send exit, bound it with timeout.
 -- Wait for the pipeline and cleanup before another capture can use HCI or SNOOP.
 local function cli(command, after)
+    -- lint: allow shell-out ace_bt_cli reads stdin: needs the pipeline and timeout
     os.execute("( ( echo " .. command .. "; sleep 1; echo exit ) | timeout 5 " .. cli_command()
         .. "; " .. (after or ":") .. " ) >/dev/null 2>&1")
 end
@@ -153,7 +154,7 @@ function M.reboot()
         UIManager:broadcastEvent(Event:new("Reboot"))
         UIManager:broadcastEvent(Event:new("Close"))
         require("device"):saveSettings()
-        os.execute("sleep 1 && reboot &")
+        os.execute("sleep 1 && reboot &") -- lint: allow shell-out reboot must outlive KOReader
         UIManager:quit()
     end }
 end
@@ -327,6 +328,7 @@ wait
 function M.startCapture()
     os.remove(SNOOP)
     cli("enableHCI")
+    -- lint: allow shell-out the BLE scan runs in the background
     os.execute("sh -c '" .. LE_SCAN:format(cli_command()) .. "' >/dev/null 2>&1 &")
 end
 

@@ -539,7 +539,7 @@ local function network_failure_text(failure)
 end
 
 local function read_sha_from_command(cmd)
-    local pipe = io.popen(cmd)
+    local pipe = io.popen(cmd) -- lint: allow shell-out sha256 of the download: shasum, sha256sum or openssl
     if not pipe then return nil end
     local out = pipe:read("*a") or ""
     pcall(pipe.close, pipe)
@@ -1134,7 +1134,7 @@ end
 
 local function run_shell_ok(cmd, label)
     logger.dbg("shell start", label or "", cmd)
-    local rc, how, code = os.execute(cmd)
+    local rc, how, code = os.execute(cmd) -- lint: allow shell-out update swap: rm -rf, mv, mkdir -p and test on whole trees
     local ok = shell_result_ok(rc, how, code)
     logger.dbg("shell done", label or "", "ok=", tostring(ok), "rc=", tostring(rc), "how=", tostring(how), "code=", tostring(code))
     return ok

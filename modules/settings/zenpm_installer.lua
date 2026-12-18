@@ -189,7 +189,7 @@ local function download(asset, destination)
 end
 
 local function shell_ok(command)
-    local result, how, code = os.execute(command)
+    local result, how, code = os.execute(command) -- lint: allow shell-out install swap: rm -rf, mv, mkdir -p and test on whole trees
     return result == true or result == 0 or (result ~= nil and how == "exit" and code == 0)
 end
 

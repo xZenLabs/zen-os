@@ -173,6 +173,7 @@ local function log_service(context)
 end
 
 local function read_state_from_command()
+    -- lint: allow shell-out fallback when the LIPC library gives no value
     local out = io.popen("lipc-get-prop -i " .. SERVICE .. " BTstate 2>/dev/null", "r")
     if not out then return nil end
     local value = out:read("*n")
@@ -217,7 +218,7 @@ function M.readState()
 end
 
 local function run(command)
-    local ok, _r, code = os.execute(command)
+    local ok, _r, code = os.execute(command) -- lint: allow shell-out Kindle services: start, stop and lipc-set-prop
     return ok == true or ok == 0 or code == 0, code
 end
 
@@ -269,7 +270,7 @@ local function log_dropout()
         if dropout_looks < 2 then UIManager:scheduleIn(10, log_dropout) end
         return
     end
-    local out = io.popen("{ " .. DROPOUT .. "\n} 2>&1", "r")
+    local out = io.popen("{ " .. DROPOUT .. "\n} 2>&1", "r") -- lint: allow shell-out dropout diagnostics: greps the system logs
     if not out then return end
     local text = out:read("*a"):gsub("%x%x:%x%x:%x%x:%x%x:%x%x:%x%x", "<address>")
     out:close()

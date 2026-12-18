@@ -24,6 +24,7 @@ local function preserve_screen(Screen, root)
         local command = util.shell_escape({ "sh", root .. "/modules/global/kindle_restore_screen.sh",
             directory, tostring(Screen.fb_size), Screen.device_node,
             require("libs/libkoreader-lfs").currentdir() .. "/fbink" })
+        -- lint: allow shell-out the restore helper must outlive KOReader
         assert(os.execute(command .. " >>crash.log 2>&1 &") == 0, "Could not start restore screen helper")
     end)
     if blank then blank:free() end

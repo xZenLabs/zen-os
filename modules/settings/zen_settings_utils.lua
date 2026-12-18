@@ -162,13 +162,14 @@ function M.get_device_model_name()
 
     if Device and Device.isAndroid and Device:isAndroid() then
         local ok_model, model = pcall(function()
-            local pipe = io.popen("getprop ro.product.model 2>/dev/null")
+            local pipe = io.popen("getprop ro.product.model 2>/dev/null") -- lint: allow shell-out Android device model: getprop is the only source
             if not pipe then return nil end
             local out = pipe:read("*l")
             pipe:close()
             return M.normalize_value(out)
         end)
         local ok_mfr, mfr = pcall(function()
+            -- lint: allow shell-out Android device maker: getprop is the only source
             local pipe = io.popen("getprop ro.product.manufacturer 2>/dev/null")
             if not pipe then return nil end
             local out = pipe:read("*l")

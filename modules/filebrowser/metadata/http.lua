@@ -188,7 +188,7 @@ local function transport_request(request, max_bytes)
     if request.source then
         config[#config + 1] = "data-raw = " .. quote(request.source())
     end
-    local pipe = io.popen(command, "w")
+    local pipe = io.popen(command, "w") -- lint: allow shell-out macOS only: curl takes the request on stdin (see above)
     local written = pipe and pipe:write(table.concat(config, "\n") .. "\n")
     local ok = pipe and pipe:close()
     local headers_file = io.open(headers_path, "rb")
