@@ -1,21 +1,18 @@
 local State = require("common/core/state")
 describe("settings apply close refresh", function()
-    local saved_modules, saved_globals
+    local saved_modules, saved_settings, saved_fields
     local dependencies = {
         "gettext", "ui/uimanager", "ui/widget/confirmbox", "common/core/restart",
         "common/core/shared_state", "ui/widget/touchmenu", "apps/filemanager/filemanager",
         "modules/settings/apply",
     }
-    local globals = {
-        "G_reader_settings", "__ZEN_UI_SETTINGS_PAGE", "__ZEN_UI_REINJECT_NAVBARS",
-        "__ZEN_UI_REINJECT_FM_NAVBAR", "__ZEN_UI_RUNTIME_PATCHES",
-    }
+    local fields = { "settings_page", "reinject_navbars", "reinject_fm_navbar", "runtime_patches" }
     local events, ticks
 
     before_each(function()
-        saved_modules, saved_globals = {}, {}
+        saved_modules, saved_settings, saved_fields = {}, G_reader_settings, {}
         for _i, name in ipairs(dependencies) do saved_modules[name] = package.loaded[name] end
-        for _i, name in ipairs(globals) do saved_globals[name] = rawget(_G, name) end
+        for _i, name in ipairs(fields) do saved_fields[name] = State[name] end
         events, ticks = {}, {}
         _G.G_reader_settings = ZenSpec.memorySettings({})
         ZenSpec.replace("gettext", function(text) return text end)
@@ -43,7 +40,8 @@ describe("settings apply close refresh", function()
 
     after_each(function()
         for _i, name in ipairs(dependencies) do package.loaded[name] = saved_modules[name] end
-        for _i, name in ipairs(globals) do _G[name] = saved_globals[name] end
+        _G.G_reader_settings = saved_settings
+        for _i, name in ipairs(fields) do State[name] = saved_fields[name] end
     end)
 
     it("issues one full refresh when a reinit and navbar refresh flush together", function()

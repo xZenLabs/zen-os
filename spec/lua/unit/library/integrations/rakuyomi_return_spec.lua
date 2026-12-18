@@ -4,8 +4,8 @@ describe("Rakuyomi reader return", function()
     local original_plugin
     local original_rakuyomi
     local original_globals
-    local globals = { "__ZEN_UI_LIBRARY_SOURCE_TAB", "__ZEN_UI_FORCE_SOURCE_TAB_RESTORE",
-        "__ZEN_UI_RAKUYOMI_RETURN_FILE", "__ZEN_UI_RAKUYOMI_CHAPTER_LIST_RESTORED" }
+    local globals = { "library_source_tab", "force_source_tab_restore",
+        "rakuyomi_return_file", "rakuyomi_chapter_list_restored" }
     local module_names = {
         "MangaReader",
         "apps/filemanager/filemanager",
@@ -88,8 +88,8 @@ describe("Rakuyomi reader return", function()
     before_each(function()
         original_globals = {}
         for _i, name in ipairs(globals) do
-            original_globals[name] = rawget(_G, name)
-            _G[name] = nil
+            original_globals[name] = State[name]
+            State[name] = nil
         end
         for _i, name in ipairs(module_names) do
             original_modules[name] = package.loaded[name]
@@ -99,7 +99,7 @@ describe("Rakuyomi reader return", function()
     end)
 
     after_each(function()
-        for _i, name in ipairs(globals) do _G[name] = original_globals[name] end
+        for _i, name in ipairs(globals) do State[name] = original_globals[name] end
         for _i, name in ipairs(module_names) do
             package.loaded[name] = original_modules[name]
         end

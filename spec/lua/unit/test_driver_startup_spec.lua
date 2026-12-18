@@ -1,3 +1,7 @@
+local State = require("common/core/state")
+-- KOReader finds the driver's own modules in its plugin folder; these specs hand them over.
+local zen_state = dofile(ZenSpec.root .. "/spec/python/zen_ui_test_driver.koplugin/zen_state.lua")
+
 describe("emulator test driver startup", function()
     it("acknowledges shutdown before closing widgets and quitting", function()
         local calls, reply_tick, quit_tick = {}, nil, nil
@@ -5,6 +9,7 @@ describe("emulator test driver startup", function()
             ["ui/widget/container/widgetcontainer"] = {
                 extend = function(_self, spec) return spec end,
             },
+            zen_state = zen_state,
             ["ui/event"] = { new = function(_self, name) return name end },
             ffi = {
                 cdef = function() end,
@@ -58,6 +63,7 @@ describe("emulator test driver startup", function()
             ["ui/widget/container/widgetcontainer"] = {
                 extend = function(_self, spec) return spec end,
             },
+            zen_state = zen_state,
             ["ui/event"] = {},
             rapidjson = {},
             ["ui/uimanager"] = {},
@@ -91,6 +97,7 @@ describe("emulator test driver startup", function()
             ["ui/widget/container/widgetcontainer"] = {
                 extend = function(_self, spec) return spec end,
             },
+            zen_state = zen_state,
             ["ui/event"] = {},
             rapidjson = {},
             ["ui/uimanager"] = {
@@ -124,6 +131,7 @@ describe("emulator test driver startup", function()
             ["ui/widget/container/widgetcontainer"] = {
                 extend = function(_self, spec) return spec end,
             },
+            zen_state = zen_state,
             ["ui/event"] = {},
             rapidjson = {},
             ["ui/uimanager"] = { setDirty = function() end },
@@ -133,8 +141,9 @@ describe("emulator test driver startup", function()
         setfenv(chunk, setmetatable({
             require = function(name) return modules[name] or require(name) end,
             os = { getenv = function() end },
-            _G = { __ZEN_UI_REINJECT_FM_NAVBAR = function() reinjected = reinjected + 1 end },
         }, { __index = _G }))
+        State.reinject_fm_navbar = function() reinjected = reinjected + 1 end
+        finally(function() State.reinject_fm_navbar = nil end)
         local driver = chunk()
         for _i, entry in ipairs({
             { "underline_above", false, true, true, false, false },

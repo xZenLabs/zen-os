@@ -62,6 +62,9 @@ function Sandbox.enter()
     for name, loader in pairs(package.preload) do preload[name] = loader end
     for i, searcher in ipairs(package.loaders) do loaders[i] = searcher end
     for key, value in next, _G do globals[key] = value end
+    -- ZenOS state that used to live in _G goes back too.
+    local state, fields = package.loaded["common/core/state"], {}
+    for key, value in pairs(state or {}) do fields[key] = value end
 
     local lfs = require("libs/libkoreader-lfs")
     local dir = os.tmpname()
@@ -84,6 +87,7 @@ function Sandbox.enter()
             restore(package.preload, preload)
             restore(package.loaders, loaders)
             restore(_G, globals)
+            if state then restore(state, fields) end
             remove_tree(lfs, dir)
         end,
     }

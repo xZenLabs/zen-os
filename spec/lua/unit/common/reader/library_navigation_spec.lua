@@ -4,16 +4,16 @@ local Navigation
 describe("library navigation", function()
     before_each(function()
         for _i, name in ipairs({
-            "__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB", "__ZEN_UI_OPEN_TARGET_TAB",
-            "__ZEN_UI_OPEN_TARGET_FOLDER", "__ZEN_UI_OPEN_HOME_AFTER_FILEMANAGER",
-            "__ZEN_UI_OPEN_TARGET_TAG",
-            "__ZEN_UI_KEEP_BOOK_LOCATION", "__ZEN_UI_LAST_READ_FILE",
-            "__ZEN_UI_LIBRARY_STATE", "__ZEN_UI_NAVBAR_OPEN_DEFAULT_TAB",
-            "__ZEN_UI_NAVBAR_OPEN_FOLDER",
-            "__ZEN_UI_NAVBAR_IS_DEFAULT_TAB_ACTIVE", "__ZEN_UI_NAVBAR_DEFAULT_TAB_ICON",
-            "__ZEN_UI_NAVBAR_RESOLVE_DEFAULT_TAB",
+            "force_default_library_tab", "open_target_tab",
+            "open_target_folder", "open_home_after_filemanager",
+            "open_target_tag",
+            "keep_book_location", "last_read_file",
+            "library_state", "navbar_open_default_tab",
+            "navbar_open_folder",
+            "navbar_is_default_tab_active", "navbar_default_tab_icon",
+            "navbar_resolve_default_tab",
         }) do
-            _G[name] = nil
+            State[name] = nil
         end
         _G.G_reader_settings = ZenSpec.memorySettings({
             allow_commaneer_filemanager = true,

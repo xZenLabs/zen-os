@@ -364,22 +364,23 @@ describe("file browser navbar navigation", function()
         package.loaded.MangaReader = original_manga_reader
         package.loaded["modules/library/integrations/kindle_library"] = original_kindle
         for _i, name in ipairs({
-            "__ZEN_UI_PLUGIN", "__ZEN_UI_NAVBAR_OPEN_DEFAULT_TAB", "__ZEN_UI_NAVBAR_OPEN_TAB",
-            "__ZEN_UI_NAVBAR_OPEN_FOLDER", "__ZEN_UI_NAVBAR_OPEN_TAG",
-            "__ZEN_UI_NAVBAR_RESOLVE_DEFAULT_TAB", "__ZEN_UI_NAVBAR_IS_DEFAULT_TAB_ACTIVE",
-            "__ZEN_UI_NAVBAR_DEFAULT_TAB_ICON",
-            "__ZEN_UI_ACTIVE_TAB_LABEL",
-            "__ZEN_UI_REINJECT_FM_NAVBAR", "__ZEN_UI_REINJECT_NAVBARS",
-            "__ZEN_UI_LIBRARY_STATE", "__ZEN_UI_OPEN_HOME_AFTER_FILEMANAGER",
-            "__ZEN_UI_OPEN_TARGET_TAB", "__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB",
-            "__ZEN_UI_OPEN_TARGET_FOLDER", "__ZEN_UI_OPEN_TARGET_TAG",
-            "__ZEN_UI_KEEP_BOOK_LOCATION",
-            "__ZEN_UI_HIDDEN_HOME_BOOTSTRAP", "__ZEN_UI_DEFER_FILEMANAGER_LISTING",
-            "__ZEN_UI_ARCHIVE_LISTING_DIRTY",
-            "__ZEN_UI_RAKUYOMI_CHAPTER_LIST_RESTORED",
+            "navbar_open_default_tab", "navbar_open_tab",
+            "navbar_open_folder", "navbar_open_tag",
+            "navbar_resolve_default_tab", "navbar_is_default_tab_active",
+            "navbar_default_tab_icon",
+            "active_tab_label",
+            "reinject_fm_navbar", "reinject_navbars",
+            "library_state", "open_home_after_filemanager",
+            "open_target_tab", "force_default_library_tab",
+            "open_target_folder", "open_target_tag",
+            "keep_book_location",
+            "hidden_home_bootstrap", "defer_filemanager_listing",
+            "archive_listing_dirty",
+            "rakuyomi_chapter_list_restored",
         }) do
-            _G[name] = nil
+            State[name] = nil
         end
+        _G.__ZEN_UI_PLUGIN = nil
         package.loaded["common/data/memory_policy"] = original_memory_policy
         package.loaded["common/ui/color_text_widget"] = original_color_text_widget
         package.loaded["common/ui/button_feedback"] = original_feedback
