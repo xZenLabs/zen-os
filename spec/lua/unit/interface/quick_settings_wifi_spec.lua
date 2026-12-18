@@ -255,12 +255,14 @@ describe("quick settings Wi-Fi", function()
         UIManager.ToggleNightMode = function() end
         UIManager.setDirty = function() end
         local menu = { updateItems = function() updates = updates + 1 end }
+        -- KOReader's DeviceListener refreshes the selection color from v2026.07, which added it.
+        local refreshes_selection = (require("version"):getNormalizedCurrentVersion() or 0) >= 202607000000
         for i, night in ipairs({ true, false }) do
             assert.is_true(_G.__ZEN_UI_QUICK_SETTINGS.activate("night", menu))
             assert.are.equal(night, Device.screen.night_mode)
             assert.are.equal(night, G_reader_settings:isTrue("night_mode"))
             assert.are.equal(i, resets)
-            assert.are.equal(i, selections)
+            assert.are.equal(refreshes_selection and i or 0, selections)
             assert.are.equal(i, updates)
         end
     end)
