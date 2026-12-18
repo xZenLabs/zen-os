@@ -4,6 +4,9 @@ local function preserve_screen(Screen, root)
     if not Screen.data or not Screen.fb_size then return end
     local ffi = require("ffi")
     require("ffi/posix_h")
+    if not pcall(function() return ffi.C.mkdtemp end) then
+        ffi.cdef("char *mkdtemp(char *);") -- posix_h declares it only after v2026.03
+    end
     local template = ffi.new("char[?]", 64, "/tmp/zenos-restore-XXXXXX")
     assert(ffi.C.mkdtemp(template) ~= nil, "Could not create restore screen directory")
     local directory = ffi.string(template)

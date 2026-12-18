@@ -538,5 +538,6 @@ return {
         "Fix: page turns flashing unchanged parts of the status bars",
         "Fix: a damaged settings file replaying setup and overwriting the screensaver and status bar backups",
         "Fix: reading statistics not using stable pages or freezing finished books on older KOReader versions",
+        "Fix: Kindle restore screen not staying up after exiting on older KOReader versions",
     },
 }
