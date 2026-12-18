@@ -1,5 +1,5 @@
 -- Once-per-process start-up that main.lua runs as it loads: icons, bundled fonts, the timer guard.
-local logger = require("common/core/zen_logger").new("boot")
+local logger = require("common/core/zen_logger").new("common/core/boot")
 
 local M = {}
 
