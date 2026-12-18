@@ -1407,7 +1407,7 @@ local function apply_opds()
         orig_onCloseWidget(self)
         UIManager:nextTick(function()
             local ReaderThemes = require("common/reader/themes")
-            if ReaderThemes.isActiveInReader(rawget(_G, "__ZEN_UI_PLUGIN")) then
+            if ReaderThemes.isActiveInReader(_plugin) then
                 ReaderThemes.refreshFull("all")
             else
                 UIManager:setDirty("all", getFullRefreshMode())
