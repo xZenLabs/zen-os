@@ -24,7 +24,7 @@ export SDL_WINDOW_ACTIVATE_WHEN_RAISED="$ZEN_UI_TEST_FOREGROUND"
 
 usage() {
   cat <<'EOF'
-Usage: ./spec/run [--fg] <lua|smoke|full|nightly-smoke|legacy-upgrade|update-goldens|package-check|website-screenshots|bench>
+Usage: ./spec/run [--fg] <lua|smoke|full|nightly-smoke|legacy-upgrade|updater-roundtrip|update-goldens|package-check|website-screenshots|bench>
 
 Set KOREADER_DIR to a KOReader emulator/runtime directory containing luajit,
 frontend, and the Busted rocks under spec/rocks. The runtime is never mutated.
@@ -287,6 +287,20 @@ run_legacy_upgrade() {
   return "$python_status"
 }
 
+run_updater_roundtrip() {
+  local python_status=0
+  bash "$ROOT/build.sh" >/dev/null # the package the old releases install
+  rm -f "$ARTIFACTS/python/junit-updater-roundtrip.xml"
+  ZEN_UI_RUN_EMULATOR=1 \
+    ZEN_UI_UPDATER_ROUNDTRIP=1 \
+    ZEN_UI_PYTEST_TARGET="${ZEN_UI_PYTEST_TARGET:-$ROOT/spec/python/tests/test_emulator_updater_roundtrip.py}" \
+    ZEN_UI_PYTHON_REPORT=junit-updater-roundtrip.xml \
+    run_python updater-roundtrip || python_status=$?
+  report_test_results "Updater round trip/pytest" "$ARTIFACTS/python/junit-updater-roundtrip.xml"
+  echo "Logs per release and start point: $ARTIFACTS/updater-roundtrip"
+  return "$python_status"
+}
+
 run_bench() {
   local python_status=0
   # A profiled run keeps its own folder so it never replaces timing results.
@@ -482,6 +496,7 @@ case "$COMMAND" in
   package-check) package_check ;;
   website-screenshots) run_website_screenshots "${ARGS[@]:1}" ;;
   bench) run_bench ;;
+  updater-roundtrip) run_updater_roundtrip ;;
   full) run_test_suite stable; package_check ;;
   update-goldens)
     ZEN_UI_RUN_EMULATOR=1 ZEN_UI_UPDATE_GOLDENS=1 run_lua

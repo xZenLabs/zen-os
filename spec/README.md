@@ -8,6 +8,9 @@ Run all commands from the plugin root through `./spec/run`.
 - `nightly-smoke` repeats the smoke contract against the latest KOReader master runtime.
 - `legacy-upgrade` stages the compatibility package, enables a disabled legacy install
   through KOReader's plugin manager, and verifies both restart boundaries plus final state.
+- `updater-roundtrip` installs old releases (downloaded once into `spec/.cache/releases/`), lets each
+  update itself to a package built from this tree, from Home and from an open book, and checks the
+  restart and first boot. Logs per case: `spec/.artifacts/updater-roundtrip/`. Not part of `full`.
 - `update-goldens` is the only command allowed to replace committed PNG baselines.
 - `package-check` builds the plugin and asserts that only `build.sh`'s allow-list ships,
   the paths old updaters need exist, and every internal `require` resolves.
