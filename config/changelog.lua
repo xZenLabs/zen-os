@@ -513,6 +513,7 @@ return {
         "Edit custom hidden flows by holding a page in the page browser (Reader > Page Browser > Edit hidden flows)",
         "Change the icon of any Controls button, and Tailscale uses its own logo (Controls > Buttons)",
         "Hold Rotate in Controls or the Launcher to rotate once by a different amount",
+        "Hide the menu tab bar when only one tab is left",
         "Fix: 100% progress text overlapping the cover badge border",
     },
 }
