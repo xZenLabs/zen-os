@@ -3,7 +3,6 @@ import os
 import re
 import shutil
 import sqlite3
-import sys
 import tempfile
 import zipfile
 from pathlib import Path
@@ -13,7 +12,7 @@ import pytest
 from fixtures import build_library, _write_zip
 from test_emulator_home import _seed_bookinfo, _seed_history_books
 from test_emulator_reader_tools import _wait_command
-from zen_driver import ZenDriver, launch, stop, wait_for_socket
+from zen_driver import window_scale, ZenDriver, launch, stop, wait_for_socket
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("ZEN_UI_RUN_EMULATOR") != "1", reason="requires KOReader emulator",
@@ -68,7 +67,7 @@ def test_end_book_delete_requires_confirmation_and_returns_to_library():
 @pytest.mark.parametrize("custom_stars", [False, True])
 def test_end_book_rating_is_optional_saved_and_read_only_in_preview(width, height, custom_stars):
     runtime = Path(os.environ["KOREADER_DIR"])
-    window_scale = 2 if sys.platform == "darwin" else 1
+    scale = window_scale()
     with tempfile.TemporaryDirectory(prefix="zen-end-book-rating-") as temporary:
         root = Path(temporary)
         home, library, socket = root / "home", root / "books", root / "driver.sock"
@@ -88,8 +87,8 @@ def test_end_book_rating_is_optional_saved_and_read_only_in_preview(width, heigh
         for first_run in (True, False):
             process = launch(runtime, home, socket, library, initialize_settings=first_run,
                              zen_config_source=config_source,
-                             env_overrides={"EMULATE_READER_W": str(width // window_scale),
-                                            "EMULATE_READER_H": str(height // window_scale)})
+                             env_overrides={"EMULATE_READER_W": str(width // scale),
+                                            "EMULATE_READER_H": str(height // scale)})
             try:
                 wait_for_socket(socket)
                 driver = ZenDriver(socket)

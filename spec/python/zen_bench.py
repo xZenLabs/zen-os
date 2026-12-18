@@ -24,7 +24,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-from zen_driver import launch, stop
+from zen_driver import window_scale, launch, stop
 
 SPEC_DIR = Path(__file__).parents[1]
 CORPUS_CACHE = SPEC_DIR / ".cache" / "bench-corpus"
@@ -193,9 +193,8 @@ def write_targets(library: Path, output: Path, limit: int = 10) -> dict:
 # Orchestration -----------------------------------------------------------------
 
 def _screen_env() -> dict[str, str]:
-    # Cocoa renders a 2x Retina target from a half-size window.
-    retina = sys.platform == "darwin" and os.environ.get("SDL_VIDEODRIVER") != "dummy"
-    width, height = ("618", "824") if retina else ("1236", "1648")
+    scale = window_scale()
+    width, height = str(1236 // scale), str(1648 // scale)
     return {"EMULATE_READER_W": width, "EMULATE_READER_H": height,
             "EMULATE_READER_DPI": "300", "EMULATE_BW_SCREEN": "1"}
 

@@ -1,6 +1,5 @@
 import math
 import os
-import sys
 import tempfile
 import time
 import zipfile
@@ -9,7 +8,7 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageChops
 
-from zen_driver import ZenDriver, launch, stop, wait_for_socket
+from zen_driver import window_scale, ZenDriver, launch, stop, wait_for_socket
 
 
 pytestmark = pytest.mark.skipif(
@@ -847,9 +846,9 @@ def test_page_browser_settings_subsections_and_themes(document_type: str, width:
             with zipfile.ZipFile(book, "w") as archive:
                 archive.writestr("001.png", buffer.getvalue())
         socket_path = root / "driver.sock"
-        window_scale = 2 if sys.platform == "darwin" and os.environ.get("SDL_VIDEODRIVER") != "dummy" else 1
-        overrides = {"EMULATE_READER_W": str(width // window_scale),
-                     "EMULATE_READER_H": str(1024 // window_scale)} if width else None
+        scale = window_scale()
+        overrides = {"EMULATE_READER_W": str(width // scale),
+                     "EMULATE_READER_H": str(1024 // scale)} if width else None
         check_more_menu = document_type == "epub" and width is None
         # Annotations tab has its own more-menu; start full page off to exercise toggling on
         config = "return {page_browser={tabs={annotations=true},font_full_page=false,contrast_full_page=false}}"

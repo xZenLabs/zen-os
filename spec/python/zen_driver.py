@@ -9,6 +9,7 @@ import os
 import socket
 import sqlite3
 import subprocess
+import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -147,6 +148,17 @@ def install_startup_alert_patch(ko_home: Path) -> Path:
     return patch_path
 
 
+def video_driver() -> str:
+    # Hidden windows on macOS unless --fg; Linux CI draws into xvfb.
+    hidden = sys.platform == "darwin" and os.environ.get("ZEN_UI_TEST_FOREGROUND") != "1"
+    return os.environ.get("SDL_VIDEO_DRIVER") or os.environ.get("SDL_VIDEODRIVER") or ("offscreen" if hidden else "")
+
+
+def window_scale() -> int:
+    # Cocoa renders a 2x Retina target from a half-size window.
+    return 2 if sys.platform == "darwin" and video_driver() in ("", "cocoa") else 1
+
+
 def launch(
     koreader_dir: Path,
     ko_home: Path,
@@ -197,6 +209,8 @@ def launch(
         "SDL_WINDOW_ACTIVATE_WHEN_SHOWN": "1" if foreground else "0",  # SDL3
         "SDL_WINDOW_ACTIVATE_WHEN_RAISED": "1" if foreground else "0",
     })
+    if driver := video_driver():
+        env.update({"SDL_VIDEODRIVER": driver, "SDL_VIDEO_DRIVER": driver})  # SDL2, SDL3
     if env_overrides:
         env.update(env_overrides)
     output = {"stdout": subprocess.PIPE, "stderr": subprocess.STDOUT, "bufsize": 1} if capture_output else {}

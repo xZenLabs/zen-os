@@ -1,5 +1,6 @@
 from pathlib import Path
 import subprocess
+import sys
 from unittest.mock import MagicMock
 
 from PIL import Image
@@ -39,6 +40,8 @@ def test_launch_controls_emulator_focus(tmp_path: Path, monkeypatch, foreground,
     monkeypatch.delenv("SDL_WINDOW_NO_ACTIVATION_WHEN_SHOWN", raising=False)
     monkeypatch.delenv("SDL_WINDOW_ACTIVATE_WHEN_SHOWN", raising=False)
     monkeypatch.delenv("SDL_WINDOW_ACTIVATE_WHEN_RAISED", raising=False)
+    monkeypatch.delenv("SDL_VIDEODRIVER", raising=False)
+    monkeypatch.delenv("SDL_VIDEO_DRIVER", raising=False)
 
     assert launch(
         tmp_path / "runtime", tmp_path / "home", tmp_path / "driver.sock",
@@ -50,6 +53,8 @@ def test_launch_controls_emulator_focus(tmp_path: Path, monkeypatch, foreground,
     assert env["SDL_WINDOW_NO_ACTIVATION_WHEN_SHOWN"] == background
     assert env["SDL_WINDOW_ACTIVATE_WHEN_SHOWN"] == foreground
     assert env["SDL_WINDOW_ACTIVATE_WHEN_RAISED"] == foreground
+    hidden = sys.platform == "darwin" and foreground == "0"
+    assert env.get("SDL_VIDEO_DRIVER") == env.get("SDL_VIDEODRIVER") == ("offscreen" if hidden else None)
     assert env["EMULATE_READER_W"] == "400"
     assert popen.return_value._zen_socket_path == tmp_path / "driver.sock"
 
