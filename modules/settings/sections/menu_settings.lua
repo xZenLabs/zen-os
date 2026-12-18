@@ -1224,6 +1224,15 @@ function M.build(ctx)
         _zen_search_items_func = arrange_search_items,
         sub_item_table = {
             IconItem.decorate({
+                text = _("Enable"),
+                checked_func = function() return config.features.quick_settings == true end,
+                callback = function()
+                    config.features.quick_settings = config.features.quick_settings ~= true
+                    save_and_apply("quick_settings")
+                end,
+                separator = true,
+            }, icons.enable),
+            IconItem.decorate({
                 text = _("Buttons") .. " \u{25B8}",
                 keep_menu_open = true,
                 callback = showButtonsArrange,

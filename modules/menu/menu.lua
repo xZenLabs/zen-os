@@ -2,7 +2,6 @@ local M = {}
 local initialized = false
 
 local FEATURES = {
-    "quick_settings",
     "app_launcher",
     "zen_mode",
 }
@@ -58,6 +57,15 @@ function M.init(logger, plugin)
         _G.__ZEN_UI_RUNTIME_PATCHES = runtime_patches
     end
 
+    local function apply_always(feature)
+        local fn = load_patch(feature)
+        if fn and run_feature(logger, plugin, feature, fn) then
+            runtime_patches[feature] = true
+        end
+    end
+    -- Always apply: its button defs back Launcher/navbar/Home entries even with the tab off
+    apply_always("quick_settings")
+
     for _i, feature in ipairs(FEATURES) do
         if is_feature_enabled(plugin, feature) then
             local fn = load_patch(feature)
@@ -72,12 +80,6 @@ function M.init(logger, plugin)
         end
     end
 
-    local function apply_always(feature)
-        local fn = load_patch(feature)
-        if fn and run_feature(logger, plugin, feature, fn) then
-            runtime_patches[feature] = true
-        end
-    end
     -- Always apply: swipe zones keep quick settings first; footer moves pagination left
     apply_always("disable_top_menu_swipe_zones")
     apply_always("touch_menu_footer")

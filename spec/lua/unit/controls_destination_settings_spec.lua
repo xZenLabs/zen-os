@@ -1,4 +1,10 @@
 describe("Controls destination settings", function()
+    local function find_item(section, text)
+        for _i, item in ipairs(section.sub_item_table) do
+            if item.text == text then return item end
+        end
+    end
+    local function buttons_item(section) return find_item(section, "Buttons \u{25B8}") end
     local arrange_options
     local choose_folder
     local choose_tag
@@ -123,6 +129,25 @@ describe("Controls destination settings", function()
         ZenSpec.unload("modules/settings/sections/menu_settings")
     end)
 
+    it("toggles the Controls tab through the Enable item", function()
+        config.features = { quick_settings = true }
+        local applied = {}
+        local section = require("modules/settings/sections/menu_settings").build({
+            config = config,
+            plugin = {},
+            save_and_apply = function(feature) applied[#applied + 1] = feature end,
+        })
+        local enable = section.sub_item_table[1]
+        assert.are.equal("Enable", enable.text)
+        assert.is_true(enable.checked_func())
+        enable.callback()
+        assert.is_false(config.features.quick_settings)
+        assert.is_false(enable.checked_func())
+        enable.callback()
+        assert.is_true(config.features.quick_settings)
+        assert.are.same({ "quick_settings", "quick_settings" }, applied)
+    end)
+
     it("offers ZenPM as a built-in control only when installed", function()
         local original_picker = package.loaded["common/ui/zen_menu_picker"]
         finally(function() package.loaded["common/ui/zen_menu_picker"] = original_picker end)
@@ -136,7 +161,7 @@ describe("Controls destination settings", function()
                 plugin = {},
                 save_and_apply = function() saves = saves + 1 end,
             })
-            section.sub_item_table[1].callback()
+            buttons_item(section).callback()
             arrange_options.add_item_table[1].callback()
             local zenpm_item
             for _j, item in ipairs(picker.items) do
@@ -161,7 +186,7 @@ describe("Controls destination settings", function()
             plugin = {},
             save_and_apply = function() end,
         })
-        section.sub_item_table[1].callback()
+        buttons_item(section).callback()
         local add_folder
         local add_tag
         for _i, item in ipairs(arrange_options.add_item_table) do
@@ -194,7 +219,7 @@ describe("Controls destination settings", function()
             plugin = {},
             save_and_apply = function() end,
         })
-        section.sub_item_table[1].callback()
+        buttons_item(section).callback()
         local add_action
         for _i, item in ipairs(arrange_options.add_item_table) do
             if item.text == "Action" then add_action = item; break end
@@ -221,7 +246,7 @@ describe("Controls destination settings", function()
             plugin = {},
             save_and_apply = function() saves = saves + 1 end,
         })
-        section.sub_item_table[1].callback()
+        buttons_item(section).callback()
 
         local autorotate
         for _i, item in ipairs(arrange_options.item_table) do
@@ -267,7 +292,7 @@ describe("Controls destination settings", function()
             plugin = {},
             save_and_apply = function() saves = saves + 1 end,
         })
-        section.sub_item_table[1].callback()
+        buttons_item(section).callback()
 
         local wifi
         for _i, item in ipairs(arrange_options.item_table) do
@@ -303,7 +328,7 @@ describe("Controls destination settings", function()
             plugin = {},
             save_and_apply = function() saves = saves + 1 end,
         })
-        section.sub_item_table[1].callback()
+        buttons_item(section).callback()
 
         local tailscale
         for _i, item in ipairs(arrange_options.item_table) do
@@ -338,7 +363,7 @@ describe("Controls destination settings", function()
         assert.is_true(setting.checked_func())
         assert.are.same({ "zen_settings" }, config.quick_settings.button_order)
 
-        section.sub_item_table[1].callback()
+        buttons_item(section).callback()
         local movable
         for _i, item in ipairs(arrange_options.item_table) do
             if item.orig_item == "zen_settings" then movable = item end
@@ -384,7 +409,7 @@ describe("Controls destination settings", function()
         assert.is_false(setting.checked_func())
         setting.callback()
         assert.is_true(setting.checked_func())
-        section.sub_item_table[1].callback()
+        buttons_item(section).callback()
         assert.are.equal("library_home", arrange_options.item_table[1].orig_item)
         assert.are.equal("Home", arrange_options.item_table[1].text)
         local home_items = arrange_options.item_table[1].sub_item_table_func()
@@ -440,7 +465,7 @@ describe("Controls destination settings", function()
         setting.callback()
         assert.is_true(setting.checked_func())
         assert.are.same({ "launcher" }, config.quick_settings.button_order)
-        section.sub_item_table[1].callback()
+        buttons_item(section).callback()
 
         local launcher
         for _i, item in ipairs(arrange_options.item_table) do
@@ -510,7 +535,7 @@ describe("Controls destination settings", function()
                 saves = saves + 1
             end,
         })
-        section.sub_item_table[1].callback()
+        buttons_item(section).callback()
         local touch_menu = { updateItems = function() refreshes = refreshes + 1 end }
         local function reader_item(items)
             for _i, item in ipairs(items) do

@@ -573,6 +573,7 @@ describe("quick settings plugin controls", function()
             if name == "quick_zen" then return zen_icon end
             return resolve(icons_dir, name)
         end
+        FileManagerMenu.setUpdateItemTable = function(self) self.tab_item_table = {} end -- drop the before_each wrapper
         require("modules/menu/patches/quick_settings")()
         local config = _G.__ZEN_UI_PLUGIN.config.quick_settings
         config.button_order = { "zen" }
@@ -1091,6 +1092,31 @@ describe("quick settings plugin controls", function()
         assert.are.equal(plugin, launcher_apply_plugin)
         assert.are.equal(1, launcher_opens)
         assert.is_true(touch_menu.opened_launcher)
+    end)
+
+    it("adds and removes the Controls tab live with the remembered menu context", function()
+        local features = _G.__ZEN_UI_PLUGIN.config.features
+        local ReaderMenu = require("apps/reader/modules/readermenu")
+        for _i, case in ipairs({ { FileManagerMenu, true }, { ReaderMenu, false } }) do
+            local menu = { tab_item_table = {} }
+            case[1].setUpdateItemTable(menu)
+            local function ids()
+                local out = {}
+                for _j, tab in ipairs(menu.tab_item_table) do out[#out + 1] = tab.id end
+                return out
+            end
+            menu.tab_item_table[#menu.tab_item_table + 1] = { id = "zen_ui" }
+            assert.are.same({ "quicksettings", "zen_ui" }, ids())
+
+            features.quick_settings = false
+            _G.__ZEN_UI_QUICK_SETTINGS.syncTab(menu)
+            assert.are.same({ "zen_ui" }, ids())
+
+            features.quick_settings = true
+            _G.__ZEN_UI_QUICK_SETTINGS.syncTab(menu)
+            assert.are.same({ "quicksettings", "zen_ui" }, ids())
+            assert.are.equal(case[2], menu.tab_item_table[1]._zen_quick_settings_library)
+        end
     end)
 
     it("preserves the Settings and Home pair when restoring the Launcher tab", function()

@@ -515,6 +515,7 @@ return {
         "Hold Rotate in Controls or the Launcher to rotate once by a different amount",
         "Hide the menu tab bar when only one tab is left",
         "Settings search finds KOReader settings",
+        "Turn off the Controls panel (Controls > Enable)",
         "Fix: 100% progress text overlapping the cover badge border",
     },
 }

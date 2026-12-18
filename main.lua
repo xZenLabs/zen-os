@@ -608,8 +608,9 @@ function ZenUI:init()
         local _cfg = _zen_plugin_ref and _zen_plugin_ref.config
         local _lc = _cfg and _cfg.lockdown
         local _ft = _cfg and _cfg.features
+        -- With Controls off its Lockdown button is gone; keep Zen Settings as the way back.
         local hidden_by_lockdown = type(_lc) == "table" and _lc.disable_settings_panel == true
-            and type(_ft) == "table" and _ft.lockdown_mode == true
+            and type(_ft) == "table" and _ft.lockdown_mode == true and _ft.quick_settings == true
         return hidden_by_lockdown or control_replaces_tab("zen_settings")
     end
 
@@ -713,6 +714,8 @@ function ZenUI:init()
 
     local function refresh_zen_menu_tabs(m_self)
         if type(m_self.tab_item_table) ~= "table" or not m_self._zen_home_tab_item then return end
+        local qs = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
+        if qs and qs.syncTab then qs.syncTab(m_self) end
         local panel_hidden = zen_panel_hidden()
         m_self._zen_home_tab_item.icon = library_home_icon()
         if not panel_hidden then

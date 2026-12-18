@@ -1840,15 +1840,34 @@ local function apply_quick_settings()
     -- Inject tab into both FileManager and Reader menus
     -- ============================================================
 
+    local function find_tab(menu, id)
+        for i, tab in ipairs(menu.tab_item_table) do
+            if tab.id == id then return i end
+        end
+    end
+
+    -- Adds/removes the tab per features.quick_settings; main.lua then places it.
+    local function sync_tab(menu, library_context)
+        if type(menu.tab_item_table) ~= "table" then return end
+        if library_context ~= nil then menu._zen_controls_library = library_context == true end
+        local index = find_tab(menu, "quicksettings")
+        if not is_enabled() then
+            if index then table.remove(menu.tab_item_table, index) end
+        elseif index then
+            menu.tab_item_table[index]._zen_quick_settings_library = menu._zen_controls_library == true
+        else
+            table.insert(menu.tab_item_table, 1, make_quick_settings_tab(menu._zen_controls_library))
+        end
+    end
+    _G.__ZEN_UI_QUICK_SETTINGS.syncTab = function(menu) sync_tab(menu) end
+
     local FileManagerMenu = require("apps/filemanager/filemanagermenu")
 
     local orig_fm_setUpdateItemTable = FileManagerMenu.setUpdateItemTable
 
     function FileManagerMenu:setUpdateItemTable()
         orig_fm_setUpdateItemTable(self)
-        if is_enabled() and self.tab_item_table then
-            table.insert(self.tab_item_table, 1, make_quick_settings_tab(true))
-        end
+        sync_tab(self, true)
     end
 
     require("common/on_require").whenLoaded("apps/reader/readerui", function()
@@ -1857,9 +1876,7 @@ local function apply_quick_settings()
 
         function ReaderMenu:setUpdateItemTable()
             orig_reader_setUpdateItemTable(self)
-            if is_enabled() and self.tab_item_table then
-                table.insert(self.tab_item_table, 1, make_quick_settings_tab(false))
-            end
+            sync_tab(self, false)
         end
     end)
 end
