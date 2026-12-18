@@ -5,7 +5,8 @@
 --   id             unique name; a flagged feature's key in config.features, and its name in the
 --                  applied set
 --   file           module returning { apply = function(plugin) ... end }
---   run            instead of file: setup that is not a feature but has to happen at this position
+--   run            instead of file: function(plugin), setup that is not a feature but has to
+--                  happen at this position
 --   when           nil: always | "feature": config.features[id] is true | function(plugin) |
 --                  "on_demand": never applied by the loader, its caller runs it
 --   after_require  apply when KOReader first loads this module, or at once if it already has;

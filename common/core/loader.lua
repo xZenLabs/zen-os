@@ -26,22 +26,24 @@ local function wanted(plugin, row)
     return ok and result
 end
 
--- True when the row's feature (or setup step) ran without error.
+-- True when the row's feature, or its setup step, ran without error.
 local function apply(plugin, row)
-    local fn = row.run
-    if not fn then
-        local ok, feature = pcall(require, row.file)
-        fn = ok and type(feature) == "table" and feature.apply
+    local ok, err
+    if row.run then
+        ok, err = pcall(row.run, plugin)
+    else
+        local loaded, feature = pcall(require, row.file)
+        local fn = loaded and type(feature) == "table" and feature.apply
         if type(fn) ~= "function" then
-            logger.warn("Feature failed to load", row.id, not ok and feature or "no apply function")
+            logger.warn("Feature failed to load", row.id, not loaded and feature or "no apply function")
             return false
         end
+        -- Features still read the plugin from this global while they apply (not while they load).
+        local prev_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+        _G.__ZEN_UI_PLUGIN = plugin
+        ok, err = pcall(fn, plugin)
+        _G.__ZEN_UI_PLUGIN = prev_plugin
     end
-    -- Features still read the plugin from this global while they apply.
-    local prev_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-    _G.__ZEN_UI_PLUGIN = plugin
-    local ok, err = pcall(fn, plugin)
-    _G.__ZEN_UI_PLUGIN = prev_plugin
     if not ok then logger.warn("Feature failed to apply", row.id, err) end
     return ok
 end

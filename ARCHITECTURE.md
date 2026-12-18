@@ -120,7 +120,7 @@ A row has these fields:
 |---|---|
 | `id` | Unique name. For a feature with a switch it is also the key in `config.features` |
 | `file` | The feature's entry module |
-| `run` | In place of `file`: a setup step that is not a feature but must happen at that position (installing a shared hook, a device adapter) |
+| `run` | In place of `file`: a function of the plugin, for a setup step that is not a feature but must happen at that position (installing a shared hook, a device adapter) |
 | `when` | Absent: always. `"feature"`: only while `config.features[id]` is `true`. A function of the plugin: only when it returns true. `"on_demand"`: the loader never applies it; its caller does |
 | `after_require` | A KOReader module to wait for. The row is applied when KOReader first loads that module |
 | `track` | Record the id in the applied set after a successful apply. `"once"` also skips the row when the id is already there |
