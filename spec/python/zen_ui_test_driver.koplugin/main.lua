@@ -11,6 +11,7 @@ local showcase_timestamp
 local showcase_quote
 local showcase_picker
 local showcase_picker_wrapped
+local showcase_reset_seen
 local metadata_showcase_editor
 local switcher_showcase_restore
 local controls_showcase_restore
@@ -301,7 +302,18 @@ if os.getenv("ZEN_UI_TEST_CLOCK") then
         if meta then meta.wrapped_shown_for = os.date("%Y") end
     end)
 end
-if os.getenv("ZEN_UI_SHOWCASE_TIMESTAMP") then configure_showcase({ wifi = true }) end
+if os.getenv("ZEN_UI_SHOWCASE_TIMESTAMP") then
+    configure_showcase({ wifi = true })
+    -- Home warms the hidden Library's covers 0.9 s after startup, which later covers are then
+    -- rescaled from: held back until the first reset, so the two cannot race.
+    UIManager:nextTick(function()
+        local MemoryPolicy = require("common/memory_policy")
+        local can_prewarm = MemoryPolicy.canPrewarmGroups
+        MemoryPolicy.canPrewarmGroups = function(...)
+            return showcase_reset_seen == true and can_prewarm(...)
+        end
+    end)
+end
 
 local original_set_dirty = UIManager.setDirty
 UIManager.setDirty = function(self, widget, refresh_type, ...)
@@ -1357,6 +1369,7 @@ local function brand_migration_state()
 end
 
 local function reset_showcase_ui(session)
+    showcase_reset_seen = true
     showcase_picker = nil
     if switcher_showcase_restore then switcher_showcase_restore() end
     if controls_showcase_restore then controls_showcase_restore() end
