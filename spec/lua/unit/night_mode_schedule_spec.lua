@@ -5,8 +5,32 @@ describe("night mode schedule", function()
     local device
     local ReaderUI
     local ReaderThemes
+    local real_time, real_date = os.time, os.date
+    local clock
+    local scheduled
+
+    local function set_clock(h, m, s)
+        clock = real_time({ year = 2026, month = 12, day = 17, hour = h, min = m, sec = s or 0 })
+    end
+
+    -- Night 00:00-07:00, clock at h:m.
+    local function boot_at(h, m)
+        plugin.config.night_mode_schedule = { night_on_h = 0, night_on_m = 0, night_off_h = 7, night_off_m = 0 }
+        set_clock(h, m)
+        require("modules/global/patches/night_mode_schedule")()
+    end
+
+    local function toggle_manually(enable)
+        screen.night_mode = enable
+        screen.hw_night_mode = enable
+        G_reader_settings:saveSetting("night_mode", enable)
+    end
 
     before_each(function()
+        set_clock(12, 0, 30)
+        rawset(os, "time", function(t) return t and real_time(t) or clock end)
+        rawset(os, "date", function(fmt, t) return real_date(fmt, t or clock) end)
+        scheduled = {}
         _G.G_reader_settings = ZenSpec.memorySettings()
         _G.__ZEN_UI_NIGHT_SCHEDULE = nil
         _G.__ZEN_UI_BRIGHTNESS_SCHEDULE = {
@@ -38,7 +62,7 @@ describe("night mode schedule", function()
         _G.__ZEN_UI_PLUGIN = plugin
         ui_manager = {
             setDirty = function() end,
-            scheduleIn = function() end,
+            scheduleIn = function(_self, secs, fn) scheduled[fn] = secs end,
             unschedule = function() end,
             nextTick = function(_, callback) callback() end,
         }
@@ -68,6 +92,8 @@ describe("night mode schedule", function()
     end)
 
     after_each(function()
+        rawset(os, "time", real_time)
+        rawset(os, "date", real_date)
         _G.__ZEN_UI_NIGHT_SCHEDULE = nil
         _G.__ZEN_UI_BRIGHTNESS_SCHEDULE = nil
         _G.__ZEN_UI_WARMTH_SCHEDULE = nil
@@ -149,9 +175,65 @@ describe("night mode schedule", function()
         G_reader_settings:saveSetting("night_mode", false)
         _G.__ZEN_UI_NIGHT_SCHEDULE.force_reschedule()
 
+        assert.is_false(screen.night_mode)
+        assert.is_false(screen.hw_night_mode)
+        assert.is_false(G_reader_settings:isTrue("night_mode"))
+        assert.are.equal(1, ReaderThemes.applied)
+    end)
+
+    it("keeps a manual toggle across wake until the next boundary", function()
+        boot_at(23, 0)
+        assert.is_false(screen.night_mode)
+        toggle_manually(true)
+
+        set_clock(23, 30)
+        _G.__ZEN_UI_NIGHT_SCHEDULE.force_reschedule()
+        assert.is_true(screen.night_mode)
+        assert.is_true(screen.hw_night_mode)
+
+        toggle_manually(false)
+        clock = clock + 3600
+        _G.__ZEN_UI_NIGHT_SCHEDULE.force_reschedule()
         assert.is_true(screen.night_mode)
         assert.is_true(G_reader_settings:isTrue("night_mode"))
-        assert.are.equal(2, ReaderThemes.applied)
+    end)
+
+    it("applies the schedule after a sleep spanning both boundaries", function()
+        boot_at(23, 0)
+        toggle_manually(true)
+
+        clock = clock + 9 * 3600
+        _G.__ZEN_UI_NIGHT_SCHEDULE.force_reschedule()
+
+        assert.is_false(screen.night_mode)
+        assert.is_false(G_reader_settings:isTrue("night_mode"))
+    end)
+
+    it("keeps a manual toggle made after an early-firing boundary timer", function()
+        boot_at(23, 0)
+        local night_on_fn
+        for fn, secs in pairs(scheduled) do
+            if secs == 3600 then night_on_fn = fn end
+        end
+        set_clock(23, 59, 59)
+        night_on_fn()
+        assert.is_true(screen.night_mode)
+
+        clock = clock + 600
+        toggle_manually(false)
+        clock = clock + 3000
+        _G.__ZEN_UI_NIGHT_SCHEDULE.force_reschedule()
+
+        assert.is_false(screen.night_mode)
+    end)
+
+    it("applies a settings change immediately", function()
+        boot_at(23, 0)
+        toggle_manually(true)
+
+        _G.__ZEN_UI_NIGHT_SCHEDULE.reschedule()
+
+        assert.is_false(screen.night_mode)
     end)
 
     it("skips the wake flash and frontlight rewrite when the hardware flag still matches", function()

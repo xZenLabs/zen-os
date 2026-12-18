@@ -524,5 +524,6 @@ return {
         "Show Launcher row breaks as titled dividers (Launcher > Row break dividers)",
         "Swipe to close the dictionary popup (Reader > Highlight / Lookup > Lookup > Swipe gesture to close)",
         "Fix: 100% progress text overlapping the cover badge border",
+        "Fix: night mode schedule overriding a manual toggle after sleep",
     },
 }

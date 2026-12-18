@@ -60,12 +60,16 @@ local function apply_night_mode_schedule()
         return diff
     end
 
+    -- Night window start and end, in seconds since midnight.
+    local function window_s()
+        local cfg = get_config()
+        return cfg.night_on_h * 3600 + cfg.night_on_m * 60, cfg.night_off_h * 3600 + cfg.night_off_m * 60
+    end
+
     -- True when the current local time falls inside the night window.
     local function is_night_now()
-        local cfg  = get_config()
         local cur  = now_s()
-        local on_s = cfg.night_on_h  * 3600 + cfg.night_on_m  * 60
-        local off_s = cfg.night_off_h * 3600 + cfg.night_off_m * 60
+        local on_s, off_s = window_s()
         if on_s == off_s then return false end
         if on_s < off_s then
             -- Night window within one day (e.g. 20:00 → 22:00).
@@ -74,6 +78,24 @@ local function apply_night_mode_schedule()
             -- Night window wraps midnight (e.g. 22:00 → 07:00).
             return cur >= on_s or cur < off_s
         end
+    end
+
+    local last_eval -- os.time() of the last schedule decision
+
+    -- True when an on/off boundary fell between epoch t and now.
+    local function boundary_passed_since(t)
+        local on_s, off_s = window_s()
+        if on_s == off_s then return false end
+        local elapsed = os.time() - t
+        if elapsed < 0 or elapsed >= 86400 then return true end
+        local cur = now_s()
+        return math.min((cur - on_s) % 86400, (cur - off_s) % 86400) < elapsed
+    end
+
+    -- Stamp the boundary itself: timers can fire a little early.
+    local function stamp_boundary(h, m)
+        local ahead = (h * 3600 + m * 60 - now_s()) % 86400
+        last_eval = os.time() + (ahead < 43200 and ahead or 0)
     end
 
     -- Forced (resume) passes re-assert HW inversion only when the flag drifted.
@@ -122,10 +144,11 @@ local function apply_night_mode_schedule()
     local night_off_fn
 
     -- Each callback applies its target state then self-reschedules for +24 h.
-    -- Drift is corrected on every device resume via reschedule().
     night_on_fn = function()
         if is_enabled() then
             set_night_mode(true)
+            local cfg = get_config()
+            stamp_boundary(cfg.night_on_h, cfg.night_on_m)
             UIManager:scheduleIn(86400, night_on_fn)
         end
     end
@@ -133,21 +156,27 @@ local function apply_night_mode_schedule()
     night_off_fn = function()
         if is_enabled() then
             set_night_mode(false)
+            local cfg = get_config()
+            stamp_boundary(cfg.night_off_h, cfg.night_off_m)
             UIManager:scheduleIn(86400, night_off_fn)
         end
     end
 
     -- -------------------------------------------------------------------------
-    -- Public reschedule – cancel outstanding timers, apply the correct state
-    -- for the current time of day, then arm both transition timers.
-    -- Exposed via state so settings callbacks can call it after config changes.
+    -- Cancel timers, apply the state for now, re-arm both transitions.
+    -- force (resume): keep a manual toggle unless a boundary passed since the last decision.
     -- -------------------------------------------------------------------------
 
     local function reschedule(force)
         UIManager:unschedule(night_on_fn)
         UIManager:unschedule(night_off_fn)
         if not is_enabled() then return end
-        set_night_mode(is_night_now(), force)
+        local enable = is_night_now()
+        if force and last_eval and not boundary_passed_since(last_eval) then
+            enable = Screen.night_mode == true
+        end
+        set_night_mode(enable, force)
+        last_eval = os.time()
         local cfg = get_config()
         UIManager:scheduleIn(seconds_until(cfg.night_on_h,  cfg.night_on_m),  night_on_fn)
         UIManager:scheduleIn(seconds_until(cfg.night_off_h, cfg.night_off_m), night_off_fn)
