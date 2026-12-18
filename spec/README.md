@@ -170,8 +170,8 @@ and battery (82%) are pinned and Reading Wrapped stays closed. A missing or diff
 baseline fails the test; the frame and a diff image land in `spec/.artifacts/goldens/net/`.
 
 ```sh
-# Capture: two smoke runs; only screens identical in both are admitted, the rest are
-# listed as rejected in MANIFEST.json and skipped by later comparisons.
+# Capture: two smoke runs (--runs N for more); only screens identical in all of them are
+# admitted, the rest are listed as rejected in MANIFEST.json and skipped by later comparisons.
 KOREADER_DIR=... python3 spec/python/golden_admit.py spec/.cache/goldens-pre-refactor
 # Compare (also works with `full`):
 ZEN_UI_GOLDEN_DIR="$PWD/spec/.cache/goldens-pre-refactor" ./spec/run smoke
