@@ -177,6 +177,11 @@ KOREADER_DIR=... python3 spec/python/golden_admit.py spec/.cache/goldens-pre-ref
 ZEN_UI_GOLDEN_DIR="$PWD/spec/.cache/goldens-pre-refactor" ./spec/run smoke
 ```
 
+A cover is scaled from the nearest larger copy the cover cache already holds, so its pixels
+depend on which screens drew it before. A test that shows covers has to reach each screen
+through the same steps in the same order: the catalog waits for the startup Home's covers
+(`pending_covers` in `home_state`) and holds Home's idle Library warm until its first reset.
+
 ## Linux goldens
 
 The committed framebuffer baselines are generated only on Linux/Xvfb at
