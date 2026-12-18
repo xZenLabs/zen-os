@@ -108,7 +108,7 @@ end
 return { apply = apply_my_feature }
 ```
 
-The loader calls `apply(plugin)` once per process. `plugin` is the ZenOS plugin instance: `plugin.config` is the loaded configuration and `plugin:saveConfig()` writes it. While `apply` runs, the same instance is also in the global `__ZEN_UI_PLUGIN`, which older features read; new code takes the argument. A feature may return more fields beside `apply` for its parts or for settings to call.
+The loader calls `apply(plugin)` once per process. `plugin` is the ZenOS plugin instance: `plugin.config` is the loaded configuration and `plugin:saveConfig()` writes it. It is the instance KOReader built first, or the settings page's when a switch applies the feature on the spot. The argument is the only way to it: a feature keeps it for its later callbacks, and code that runs outside `apply` gets it passed in or reads the configuration from `config/manager` (the same table as `plugin.config`). A feature may return more fields beside `apply` for its parts or for settings to call.
 
 Feature switches live in `plugin.config.features`. Read them through `common/core/features`: `enabled(plugin, key)` is true only when the flag is `true`; `not_disabled(plugin, key)` is true unless it is `false`, for the few features that are on when the flag is missing (keyboard, OPDS, series grouping).
 
@@ -175,17 +175,23 @@ Safe means what a user needs to keep using KOReader, to keep their own settings 
 
 Safe mode limits the manifest only. `main.lua`'s own start-up (fonts, icons, the TBR audit, launcher entries) runs as usual.
 
+## State
+
+What features share for the whole process is a field of `common/core/state`, a plain table: `local State = require("common/core/state")`, then `State.library_state`. Any field may be nil, on a fresh start and for old code that runs against a new tree after an update (rule 7), so a reader checks. What belongs to one plugin instance stays in `common/core/shared_state` (rule 6).
+
+ZenOS keeps no `__ZEN*` globals besides the public ones below and three that an older copy of ZenOS in the same process checks by name: `__ZENOS_PLUGIN_ROOT_GUARD`, `__ZENOS_BRAND_MIGRATION_NOTICE` and `__zen_ui_uimgr_guard`. The `globals` rule in `./luacheck.sh` holds this for runtime and test-driver code: it flags any other `__ZEN…` name used as a global, whether as `_G.x`, `_G["x"]`, through `rawget` or `rawset`, bare, or kept in a string. Its list, `public_globals` in `tools/lint/conventions.lua`, is this section's.
+
 ## Public surface
 
 Other plugins and user patches rely on these. They keep their names and their meaning.
 
-- Globals `__ZENOS_REGISTER_HOME_ITEM`, `__ZENOS_UNREGISTER_HOME_ITEM`, `__ZENOS_REGISTER_STATUS_ITEM`, `__ZENOS_UNREGISTER_STATUS_ITEM` and `__ZENOS_BUILD_STATUS_ROW`, each with a `__ZEN_UI_*` alias, and `__ZEN_UI_LIBRARY_FONT_CFG`. The registration functions are installed while `main.lua` loads, before any feature, so they exist even when the feature that draws the items loads later.
+- Globals `__ZENOS_REGISTER_HOME_ITEM`, `__ZENOS_UNREGISTER_HOME_ITEM`, `__ZENOS_REGISTER_STATUS_ITEM` and `__ZENOS_UNREGISTER_STATUS_ITEM`, each with a `__ZEN_UI_*` alias, `__ZENOS_BUILD_STATUS_ROW` (no alias) and `__ZEN_UI_LIBRARY_FONT_CFG`. The registration functions are installed while `main.lua` loads, before any feature, so they exist even when the feature that draws the items loads later.
 - The events `ZenOSReady` and `ZenUIReady`.
 - Dispatcher action ids, which start with `zen_ui_`, and the menu tab id `zen_ui`.
 - The keys in `config.features`, and the ids of Home widgets.
 - `loaded_plugins.zen_ui` in KOReader's plugin loader, an alias of the plugin instance.
 
-Every other `__ZEN_UI_*` global is internal and may change.
+ZenOS has no other `__ZEN*` globals of its own (see State).
 
 ## Rules that must hold
 
@@ -201,6 +207,7 @@ Every other `__ZEN_UI_*` global is internal and may change.
 
 | Check | Guards |
 |---|---|
+| `globals` rule in `./luacheck.sh`, planted in `spec/lua/unit/static_policy_spec.lua` | No `__ZEN*` global outside the public list and the cross-version guards (State) |
 | `layout` rule in `./luacheck.sh` | The three kinds: every feature has a manifest row, every folder is parts, a listed group or a listed library, support files have no row, and this page's table matches the lint's lists |
 | `spec/lua/unit/feature_order_spec.lua` | The order features are required and applied in, and the applied set |
 | `spec/lua/unit/common/core/loader_spec.lua` | What each manifest field means |

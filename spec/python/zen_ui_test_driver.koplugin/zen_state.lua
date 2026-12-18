@@ -4,7 +4,7 @@ return function(key)
     local State = package.loaded["common/core/state"]
     local value = State and State[key]
     if value == nil then
-        value = rawget(_G, "__ZEN_UI_" .. key:upper())
+        value = rawget(_G, "__ZEN_UI_" .. key:upper()) -- lint: allow globals releases before 5.0.0
     end
     return value
 end

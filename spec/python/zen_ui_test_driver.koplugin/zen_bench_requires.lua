@@ -1,6 +1,6 @@
 -- Times every first require() and every dofile(): wall time, own and with children.
 -- Installed as an early userpatch so frontend and plugin loading are covered.
-local R = rawget(_G, "__ZEN_BENCH_REQUIRES")
+local R = rawget(_G, "__ZEN_BENCH_REQUIRES") -- lint: allow globals shared by the early userpatch and the driver plugin
 if R then return R end
 local time = require("ui/time")
 local now, loaded = time.monotonic, package.loaded
@@ -47,5 +47,5 @@ end
 function R.mark() return #entries end
 function R.since(mark) return { unpack(entries, mark + 1) } end
 
-rawset(_G, "__ZEN_BENCH_REQUIRES", R)
+rawset(_G, "__ZEN_BENCH_REQUIRES", R) -- lint: allow globals shared by the early userpatch and the driver plugin
 return R

@@ -34,6 +34,16 @@ local PLANTED = {
         "return run",
     },
     ["modules/shell.lua"] = { 'os.execute("sync")', 'return io.popen("date")' },
+    ["modules/globals.lua"] = {
+        'local zen = rawget(_G, "__ZEN_UI_THING")',
+        'rawset(_G, "__zen_ui_lower", zen)',
+        '_G.__ZEN_UI_THING = _G["__ZEN_UI_OTHER"]',
+        "__ZEN_UI_BARE = true",
+        'local names = { "__ZEN_UI_NAMED", "__zen_field_name" }',
+        "_G.__ZENOS_REGISTER_HOME_ITEM = zen",
+        'return rawget(_G, "__ZEN_UI_KEPT"), names -- lint: allow globals planted',
+    },
+    ["common/core/state.lua"] = { 'return { legacy = rawget(_G, "__ZEN_UI_LEGACY") }' },
     ["modules/vendor/skipped.lua"] = { "\tprint(1) " },
     ["config/changelog.lua"] = {
         "return {",
@@ -50,6 +60,7 @@ local PLANTED = {
     ["spec/lua/planted_spec.lua"] = {
         "local function stub(_, value) return value end",
         "for _, value in ipairs({}) do print(stub(nil, value)) end",
+        "_G.__ZEN_UI_SPEC_ONLY = true",
     },
 }
 
@@ -69,6 +80,12 @@ local EXPECTED = {
     "modules/bad.lua:10: [whitespace] tab character: indent with 4 spaces",
     "modules/bad.lua:10: [whitespace] trailing whitespace",
     "modules/bad.lua:11: [allow] allowing no-print needs a reason",
+    "modules/globals.lua:1: [globals] `__ZEN_UI_THING` as a global: ZenOS state is a field of common/core/state",
+    "modules/globals.lua:2: [globals] `__zen_ui_lower` as a global: ZenOS state is a field of common/core/state",
+    "modules/globals.lua:3: [globals] `__ZEN_UI_THING` as a global: ZenOS state is a field of common/core/state",
+    "modules/globals.lua:3: [globals] `__ZEN_UI_OTHER` as a global: ZenOS state is a field of common/core/state",
+    "modules/globals.lua:4: [globals] `__ZEN_UI_BARE` as a global: ZenOS state is a field of common/core/state",
+    "modules/globals.lua:5: [globals] `__ZEN_UI_NAMED` as a global: ZenOS state is a field of common/core/state",
     "modules/shell.lua:1: [shell-out] os.execute spawns a process: allow it with the reason it needs a shell",
     "modules/shell.lua:2: [shell-out] io.popen spawns a process: allow it with the reason it needs a shell",
     "spec/lua/planted_spec.lua:2: [gettext-shadow] `_` is gettext: never a loop variable (use `_i`, `_k`, …)",

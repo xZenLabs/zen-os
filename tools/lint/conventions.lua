@@ -212,6 +212,46 @@ local function check_layout(file, report)
     end
 end
 
+-- The `__ZEN*` globals that stay real (ARCHITECTURE.md > State): read from outside ZenOS, or shared
+-- with older copies of it in the same process. Everything else ZenOS shares is a common/core/state field.
+M.public_globals = {
+    __ZENOS_REGISTER_HOME_ITEM = true, __ZENOS_UNREGISTER_HOME_ITEM = true,
+    __ZEN_UI_REGISTER_HOME_ITEM = true, __ZEN_UI_UNREGISTER_HOME_ITEM = true,
+    __ZENOS_REGISTER_STATUS_ITEM = true, __ZENOS_UNREGISTER_STATUS_ITEM = true,
+    __ZEN_UI_REGISTER_STATUS_ITEM = true, __ZEN_UI_UNREGISTER_STATUS_ITEM = true,
+    __ZENOS_BUILD_STATUS_ROW = true, __ZEN_UI_LIBRARY_FONT_CFG = true,
+    __ZENOS_PLUGIN_ROOT_GUARD = true, __ZENOS_BRAND_MIGRATION_NOTICE = true, __zen_ui_uimgr_guard = true,
+}
+
+-- `__ZEN…` anywhere; on `_G` (field, rawget, rawset) also `__zen…`, as field names elsewhere use that.
+local function private_global(name, any_case)
+    if type(name) ~= "string" or M.public_globals[name] then return false end
+    return name:find("^__ZEN") ~= nil or any_case and name:find("^__[Zz][Ee][Nn]") ~= nil
+end
+
+-- Every way to name one: `_G.x`, `_G["x"]`, rawget/rawset, a bare global, a name kept in a string.
+local function check_globals(file, report)
+    if file.path == "common/core/state.lua" then return end
+    local seen = {}
+    local function flag(node, any_case)
+        if node and not seen[node] and private_global(node[1], any_case) then
+            seen[node] = true
+            report(node.line, ("`%s` as a global: ZenOS state is a field of common/core/state"):format(node[1]))
+        end
+    end
+    file.each("Index", function(node)
+        if is_id(node[1], "_G") and node[2].tag == "String" then flag(node[2], true) end
+    end)
+    file.each("Call", function(node)
+        if (is_id(node[1], "rawget") or is_id(node[1], "rawset")) and is_id(node[2], "_G")
+                and node[3] and node[3].tag == "String" then
+            flag(node[3], true)
+        end
+    end)
+    file.each("String", flag)
+    file.each("Id", flag)
+end
+
 -- A rule is { name, scopes, check(file, report) }: later phases append theirs here.
 -- file: path, scope, root, ast, lines, text(from, to), each(tag, fn). report(line, message).
 M.rules = {
@@ -361,6 +401,7 @@ M.rules = {
         end,
     },
     { name = "layout", scopes = { [SHIPPED] = true }, check = check_layout },
+    { name = "globals", scopes = RUNTIME, check = check_globals },
 }
 
 local function split_lines(source)

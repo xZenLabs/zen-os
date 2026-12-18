@@ -510,7 +510,7 @@ function Bench.start()
         end
     end
     install_task_timer(step)
-    local requires = rawget(_G, "__ZEN_BENCH_REQUIRES")
+    local requires = rawget(_G, "__ZEN_BENCH_REQUIRES") -- lint: allow globals shared by the early userpatch and the driver plugin
     take_window(requires and requires.started) -- boot tasks are placed from the early patch on
     UIManager:nextTick(step)
 end
@@ -678,7 +678,7 @@ function Bench.run(init_fts)
     local frame_hash = framebuffer_hasher()
     local jitp = env("ZEN_UI_BENCH_JITP")
     local profiler = jitp and require("zen_bench_profiler")
-    local requires = rawget(_G, "__ZEN_BENCH_REQUIRES")
+    local requires = rawget(_G, "__ZEN_BENCH_REQUIRES") -- lint: allow globals shared by the early userpatch and the driver plugin
     local output = env("ZEN_UI_BENCH_OUTPUT")
     local scenario
     local results = {

@@ -1,7 +1,7 @@
 -- Opt-in sampling profiler (jit.profile, 1 ms) collecting folded stacks.
 -- Also installed as an early userpatch so ZEN_UI_BENCH_JITP=startup covers plugin loading.
 -- The sampling timer only runs between start/stop: forked children (CoverBrowser) must not inherit it.
-local P = rawget(_G, "__ZEN_BENCH_PROFILER")
+local P = rawget(_G, "__ZEN_BENCH_PROFILER") -- lint: allow globals shared by the early userpatch and the driver plugin
 if P then return P end
 local profile = require("jit.profile")
 P = { counts = {}, running = false }
@@ -29,6 +29,6 @@ function P.write(path)
     file:close()
 end
 
-rawset(_G, "__ZEN_BENCH_PROFILER", P)
+rawset(_G, "__ZEN_BENCH_PROFILER", P) -- lint: allow globals shared by the early userpatch and the driver plugin
 if os.getenv("ZEN_UI_BENCH_JITP") == "startup" then P.start() end
 return P
