@@ -161,6 +161,22 @@ every shard. Local runs execute all tests unless this variable is set. For examp
 Python runs print the 20 slowest test durations, and CI uploads each shard's
 JUnit reports and screenshots for timing and failure analysis.
 
+## Screenshot net
+
+With `ZEN_UI_GOLDEN_DIR` set, every screenshot an emulator test takes is compared exactly
+with `<dir>/<test file>/<test>/<file name>` when the test ends, and the website screenshot
+catalog runs on fixture books as further screens. The emulator clock (2026-06-18 10:09 UTC)
+and battery (82%) are pinned and Reading Wrapped stays closed. A missing or different
+baseline fails the test; the frame and a diff image land in `spec/.artifacts/goldens/net/`.
+
+```sh
+# Capture: two smoke runs; only screens identical in both are admitted, the rest are
+# listed as rejected in MANIFEST.json and skipped by later comparisons.
+KOREADER_DIR=... python3 spec/python/golden_admit.py spec/.cache/goldens-pre-refactor
+# Compare (also works with `full`):
+ZEN_UI_GOLDEN_DIR="$PWD/spec/.cache/goldens-pre-refactor" ./spec/run smoke
+```
+
 ## Linux goldens
 
 The committed framebuffer baselines are generated only on Linux/Xvfb at
