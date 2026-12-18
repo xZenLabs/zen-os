@@ -14,7 +14,7 @@
 - [ ] One feature or fix
 - [ ] Tested on a device or the emulator
 - [ ] New strings wrapped in `_()` and added to `locales/en.po`
-- [ ] LuaCheck passes: `luacheck -q _meta.lua main.lua common config modules`
+- [ ] Lint passes: `./luacheck.sh`
 - [ ] Tests pass: `./spec/run smoke`
 - [ ] `./build.sh` works
 - [ ] No leftover debug logs or commented-out code

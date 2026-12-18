@@ -106,29 +106,50 @@ with the current plugin source and test-only driver plugin; it never changes the
 emulator or plugin installation you use for development. See `spec/README.md`
 for pinned KOReader versions and golden-image workflow.
 
-### Static linting (LuaCheck)
+### Linting
 
-ZenOS uses [LuaCheck](https://github.com/mpeterv/luacheck) for static analysis.
+`./luacheck.sh` is the one lint command. It runs [LuaCheck](https://github.com/lunarmodules/luacheck) with the project's `.luacheckrc`, then the convention lint (`tools/lint/conventions.lua`) for the rules LuaCheck cannot express. CI runs the same script.
 
-Install it locally (one-time):
-
-```sh
-luarocks install luacheck
-```
-
-Run lint checks from the plugin root:
+Install LuaCheck once. The version is pinned because the convention lint is built on its parser; the lint also needs `luajit` or `lua5.1` on your `PATH`:
 
 ```sh
-luacheck -q _meta.lua main.lua common config modules
+luarocks install luacheck 1.2.0-1
 ```
 
-To run it automatically before every commit and push (macOS, Linux and Git for Windows), enable the repo's hooks once per clone:
+To run the lint automatically before every commit and push (macOS, Linux and Git for Windows), enable the repo's hooks once per clone:
 
 ```sh
 git config core.hooksPath .githooks
 ```
 
-The project config is in `.luacheckrc` and is aligned with KOReader's baseline (for globals like `G_reader_settings` and `G_defaults`).
+`.luacheckrc` is aligned with KOReader's baseline (for globals like `G_reader_settings` and `G_defaults`). It also caps line length and cyclomatic complexity at the current maximums, so neither grows.
+
+### Conventions
+
+The convention lint reports each problem as `path:line: [rule] message`.
+
+| Rule | What it asks for |
+|---|---|
+| `gettext-shadow` | `_` is gettext: never a loop variable, local, parameter or assignment target. Use `_i`, `_k` or a real name |
+| `gettext-import` | Bind gettext only as `local _ = require("gettext")`: no alias, no inline `require("gettext")("…")` |
+| `gettext-literal` | `_()` takes one plain string literal, `_("…")`, or string extraction cannot see it |
+| `no-print` | No `print()` in runtime code |
+| `logger` | Log through `require("common/zen_logger").new("<feature>")`, not KOReader's `logger` |
+| `shell-out` | Every `os.execute` and `io.popen` has an allow line saying why it needs a shell: each call spawns a process, which costs time and battery |
+| `changelog` | Entries in `config/changelog.lua` from the current version on start with a capital letter, have no trailing full stop, write fixes as `Fix: …` and put them last |
+| `whitespace` | No tabs and no trailing whitespace (`.editorconfig` sets most editors up for this) |
+
+Runtime code (`_meta.lua`, `main.lua`, `common/`, `config/`, `modules/`) and the test driver plugin get every rule. `spec/lua` and `tools/` get only the loop-variable part of `gettext-shadow`. Vendored files are skipped.
+
+When a line has a real reason to break a rule, say so on that line, or alone on the line above it:
+
+```lua
+os.execute("sleep 1 && reboot &") -- lint: allow shell-out reboot must outlive KOReader
+```
+
+The reason is required, and an allow line that silences nothing is reported.
+
+A rule that cannot reach zero yet keeps one number in `tools/lint/totals.txt` (`<rule> <count>` per line). The lint fails when the count rises above it, and asks you to lower the number when the count falls. No rule needs one today.
 
 ### Making a change
 
@@ -176,6 +197,7 @@ commands.
 - Keep logic focused; avoid adding behaviour to build/render functions that belongs in helpers
 - Prefer `local` variables; avoid polluting the module-level scope
 - All strings shown to the user must be wrapped in `_()`
+- The lint enforces the rules under [Conventions](#conventions)
 - Add a short comment when the reason for a decision is not obvious from the code
 
 ### File structure

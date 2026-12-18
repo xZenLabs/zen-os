@@ -38,11 +38,11 @@ ZenOS is a plain Lua KOReader plugin. No build step to run it.
 ./spec/run lua
 ./spec/run smoke
 ./spec/run package-check
-luacheck -q _meta.lua main.lua common config modules
+./luacheck.sh
 ./build.sh
 ```
 
-`build.sh` makes `zenos.koplugin.zip` and the `zen_ui.koplugin.zip` updater bridge.
+`luacheck.sh` is the one lint command: LuaCheck, then the convention rules listed in [CONTRIBUTING.md](https://github.com/xZenLabs/zen-os/blob/dev/CONTRIBUTING.md#conventions). `build.sh` makes `zenos.koplugin.zip` and the `zen_ui.koplugin.zip` updater bridge.
 
 ## PR checklist
 
