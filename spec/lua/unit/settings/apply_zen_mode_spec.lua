@@ -69,9 +69,9 @@ describe("Zen mode settings apply", function()
                 end
             end,
         })
-        ZenSpec.replace("modules/interface/zen_mode", function()
+        ZenSpec.replace("modules/interface/zen_mode", { apply = function()
             applies = applies + 1
-        end)
+        end })
         package.loaded["ui/uimanager"].show = function()
             restart_prompts = restart_prompts + 1
         end
@@ -97,9 +97,9 @@ describe("Zen mode settings apply", function()
             handleEvent = function(_self, event) handled_event = event end,
         }
         package.loaded["apps/reader/readerui"].instance = reader
-        ZenSpec.replace("modules/reader/status_bar", function()
+        ZenSpec.replace("modules/reader/status_bar", { apply = function()
             applied = applied + 1
-        end)
+        end })
 
         require("modules/settings/apply").apply_feature_toggle(
             { config = { features = { reader_top_status_bar = true } } },

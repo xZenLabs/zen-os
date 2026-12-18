@@ -7,3 +7,5 @@ e7cfc1ae459990e3066961146aa1096d81f591ae
 677362ea9e21bd8b6330b10060e057089423f312
 # regroup lua specs by area
 defd3f43781a6cf02d3352a8e8f41c2694bfb1a6
+# return an apply table from every feature (scripted)
+9d9e9ffa44e194396a161e25b32c396f55e02cfc

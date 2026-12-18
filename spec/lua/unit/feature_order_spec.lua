@@ -144,13 +144,6 @@ for _id, path in pairs(REAL) do IS_REAL[path] = true end
 -- The one place a require path becomes a feature id.
 local function feature_id(path) return IDS[path] end
 
--- Files that return a table today. Once every entry is `{ apply = fn }` this set goes and
--- entry() returns the table for all of them.
-local TABLE_ENTRY = {
-    connection_alerts = true, frontlight_bar = true, incognito_mode = true, kindle_virtual_library = true,
-    lockdown_mode = true, menu_top_swipe = true, rakuyomi = true,
-}
-
 local function noop() end
 
 local function permissive(fields)
@@ -172,14 +165,12 @@ local function in_plugin(name)
 end
 
 local function entry(world, id)
-    local function apply()
-        local bound = rawget(_G, "__ZEN_UI_PLUGIN") == world.plugin
-        world.log("apply " .. id .. (bound and "" or " without plugin"))
-        if id == world.case.failing then error("failed " .. id) end
-    end
-    if not TABLE_ENTRY[id] then return apply end
     return {
-        apply = apply,
+        apply = function(plugin)
+            local bound = rawget(_G, "__ZEN_UI_PLUGIN") == world.plugin and plugin == world.plugin
+            world.log("apply " .. id .. (bound and "" or " without plugin"))
+            if id == world.case.failing then error("failed " .. id) end
+        end,
         -- Rakuyomi's own probes: the loader asks the file whether the plugin is there.
         is_available = function() return world.case.rakuyomi == true end,
         installMetadataIntegration = function() world.log(id .. ".installMetadataIntegration") end,

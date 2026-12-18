@@ -31,7 +31,7 @@ local function apply(plugin, row)
     local fn = row.run
     if not fn then
         local ok, feature = pcall(require, row.file)
-        fn = ok and (type(feature) == "table" and feature.apply or feature)
+        fn = ok and type(feature) == "table" and feature.apply
         if type(fn) ~= "function" then
             logger.warn("Feature failed to load", row.id, not ok and feature or "no apply function")
             return false

@@ -323,7 +323,7 @@ describe("OPDS header", function()
             config = { opds = {} },
             saveConfig = function() saved = saved + 1 end,
         }
-        ZenSpec.applyFeature("modules/system/opds/browser")
+        require("modules/system/opds/browser")() -- a part of the opds feature: a plain function
     end)
 
     after_each(function()

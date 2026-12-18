@@ -28,11 +28,10 @@ end
 _G.ZenSpec = {
     root = root,
     memorySettings = memory_settings,
-    -- The one place specs depend on a feature module's return shape (function, or table with apply).
-    -- A given plugin is the active one for the call, like in the area loaders; errors propagate.
+    -- The one place specs depend on a feature module's return shape, { apply = function(plugin) }.
+    -- A given plugin is the active one for the call, like in the loader; errors propagate.
     applyFeature = function(name, plugin, ...)
-        local feature = require(name)
-        local apply = type(feature) == "table" and feature.apply or feature
+        local apply = require(name).apply
         if plugin == nil then return apply(nil, ...) end
         local prev_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
         _G.__ZEN_UI_PLUGIN = plugin
