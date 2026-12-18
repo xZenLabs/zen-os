@@ -1346,7 +1346,7 @@ def _wait_for(
     raise CaptureError(f"timed out waiting for {description}: {latest}")
 
 
-def stable_frame(driver: ZenDriver, raw_output: Path, timeout: float = 30) -> str:
+def stable_frame(driver: ZenDriver, raw_output: Path, timeout: float = 30, interval: float = 0.3) -> str:
     raw_output.parent.mkdir(parents=True, exist_ok=True)
     first = raw_output.with_suffix(".first.png")
     second = raw_output.with_suffix(".second.png")
@@ -1356,7 +1356,7 @@ def stable_frame(driver: ZenDriver, raw_output: Path, timeout: float = 30) -> st
         while time.monotonic() < deadline:
             driver.screenshot(first, golden=False)
             first_hash = sha256_file(first)
-            time.sleep(0.3)
+            time.sleep(interval)
             driver.screenshot(second, golden=False)
             second_hash = sha256_file(second)
             if first_hash == second_hash and (previous_hash is None or previous_hash == second_hash):
@@ -1403,6 +1403,7 @@ class CaptureWorkflow:
         calibre_root: Path | None = None,
         quote: str | None = None,
         inherit_settings: bool = True,
+        frame_interval: float = 0.3,
     ):
         self.runtime = runtime
         self.scenarios = list(scenarios)
@@ -1414,6 +1415,7 @@ class CaptureWorkflow:
         self.calibre_root = calibre_root
         self.quote = quote
         self.inherit_settings = inherit_settings  # False: ignore the runtime's own settings files
+        self.frame_interval = frame_interval  # how long a frame must hold still to be captured
         self.results: list[dict[str, object]] = []
 
     def _role(self, books: Sequence[StagedBook], role: str) -> StagedBook:
@@ -1975,7 +1977,7 @@ class CaptureWorkflow:
             self._reset(driver, scenario.session)
             self._prepare_scenario(driver, scenario, books)
             raw = self.raw_dir / scenario.filename
-            raw_hash = stable_frame(driver, raw)
+            raw_hash = stable_frame(driver, raw, interval=self.frame_interval)
             if scenario.session == "reader":
                 reader = driver.reader_state().get("reader", {})
                 result["reader_page"] = reader.get("page")

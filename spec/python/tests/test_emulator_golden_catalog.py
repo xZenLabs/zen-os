@@ -83,7 +83,7 @@ def test_catalog_renders_net_frames(group: str, tmp_path: Path, showcase_timezon
     run_dir = tmp_path / "frames"
     report = CaptureWorkflow(
         Path(os.environ["KOREADER_DIR"]), scenarios, books, run_dir, None,
-        quote=quote, inherit_settings=False,
+        quote=quote, inherit_settings=False, frame_interval=2,
     ).run()
     failed = {
         result["id"]: result["error"] for result in report["results"] if result["status"] != "passed"
