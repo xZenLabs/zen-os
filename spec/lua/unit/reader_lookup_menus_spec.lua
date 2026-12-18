@@ -645,6 +645,13 @@ describe("reader lookup menus", function()
         assert.same({ color = "custom1", extend = true }, saved)
         assert.is_true(closed)
 
+        -- v2026.07: names come from highlight_colors, swatches go to bg_colors
+        highlight.highlight_colors = { { "Red", "red" }, { "Custom 1", "custom1" } }
+        highlight.getHighlightColorList = function() return { "swatch red", "swatch custom1" } end
+        menu.buttons[1][1].callback()
+        assert.are.equal(highlight.highlight_colors, shown.values)
+        assert.are.equal("swatch custom1", shown.bg_colors[2])
+
         -- v2026.03 has no ButtonSelector
         ZenSpec.replace("ui/widget/buttonselector", nil)
         package.loaded["ui/widget/buttonselector"] = nil

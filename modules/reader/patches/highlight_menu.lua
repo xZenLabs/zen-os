@@ -113,8 +113,11 @@ local function apply()
         if not (ok and self.getHighlightColorList) then
             return self:showHighlightColorDialog(callback)
         end
+        local colors = self:getHighlightColorList()
+        local rows = type(colors[1]) == "table" -- v2026.07 returns bare swatches for bg_colors
         UIManager:show(ButtonSelector:new{
-            values = self:getHighlightColorList(),
+            values = rows and colors or self.highlight_colors,
+            bg_colors = not rows and colors or nil,
             current_value = G_reader_settings:readSetting("highlight_color") or self._fallback_color,
             apply_current_value = true,
             callback = callback,
