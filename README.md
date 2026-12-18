@@ -164,7 +164,7 @@ ZenOS is original work, but it wouldn't exist without the broader KOReader commu
 - **[Phrogz/SLAXML](https://github.com/Phrogz/SLAXML)** — ZenOS vendors SLAXML's parser and DOM serializer under the MIT License.
 - **[certifi](https://github.com/certifi/python-certifi)** — The bundled Mozilla CA certificate data is distributed under the Mozilla Public License 2.0.
 
-The complete copyright and license texts for these embedded metadata components are in [modules/filebrowser/metadata/LICENSES.md](modules/filebrowser/metadata/LICENSES.md).
+The complete copyright and license texts for these embedded metadata components are in [modules/library/metadata/LICENSES.md](modules/library/metadata/LICENSES.md).
 
 Thank you to everyone who published their KOReader work openly.
 

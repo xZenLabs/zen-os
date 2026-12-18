@@ -134,7 +134,7 @@ The convention lint reports each problem as `path:line: [rule] message`.
 | `gettext-import` | Bind gettext only as `local _ = require("gettext")`: no alias, no inline `require("gettext")("…")` |
 | `gettext-literal` | `_()` takes one plain string literal, `_("…")`, or string extraction cannot see it |
 | `no-print` | No `print()` in runtime code |
-| `logger` | Log through `require("common/zen_logger").new("<feature>")`, not KOReader's `logger` |
+| `logger` | Log through `require("common/core/zen_logger").new("<feature>")`, not KOReader's `logger` |
 | `shell-out` | Every `os.execute` and `io.popen` has an allow line saying why it needs a shell: each call spawns a process, which costs time and battery |
 | `changelog` | Entries in `config/changelog.lua` from the current version on start with a capital letter, have no trailing full stop, write fixes as `Fix: …` and put them last |
 | `whitespace` | No tabs and no trailing whitespace (`.editorconfig` sets most editors up for this) |
@@ -210,19 +210,24 @@ zenos.koplugin/
 │   ├── defaults.lua                — schema and default values
 │   └── manager.lua                 — persistence, migration, getters/setters
 ├── common/
-│   ├── ui/                         — shared ZenOS widgets
-│   └── *.lua                       — shared services and utilities
+│   ├── core/                       — logging, paths, translations and other plumbing
+│   ├── data/                       — database access and caches
+│   ├── books/                      — book sources, status and sorting
+│   ├── device/                     — hardware and OS helpers
+│   ├── reader/                     — reader logic several areas share
+│   └── ui/                         — shared ZenOS widgets, icon and font code
 ├── modules/
 │   ├── registry.lua                — module loader and feature registry
-│   ├── filebrowser/                — file browser patches and layout
-│   ├── global/                     — global behavior patches
-│   ├── menu/                       — Controls and Launcher patches
-│   ├── reader/                     — reader patches and status bars
+│   ├── library/                    — Home and Library
+│   ├── reader/                     — reader features and status bars
+│   ├── interface/                  — Controls, Launcher and Navbar
+│   ├── system/                     — device and background behavior
+│   ├── onboarding/                 — setup guide and tours
 │   └── settings/
 │       ├── sections/               — settings section builders
-│       ├── zen_settings.lua        — unified settings entry
-│       ├── zen_settings_page.lua   — searchable settings page
-│       ├── zen_settings_apply.lua  — live settings application
+│       ├── settings.lua            — unified settings entry
+│       ├── page.lua                — searchable settings page
+│       ├── apply.lua               — live settings application
 │       └── zen_updater.lua         — update checker and installer
 ├── locales/                        — gettext .po translation files
 ├── icons/                          — UI icons
