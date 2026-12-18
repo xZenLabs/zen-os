@@ -114,11 +114,9 @@ local STEPS = {
 
 -- Loaded for real: the code under test, and the defaults the configs are built from.
 local REAL = {
-    registry = "modules/registry",
-    filebrowser = "modules/library/library",
-    menu = "modules/interface/interface",
-    reader = "modules/reader/reader",
-    global = "modules/system/system",
+    loader = "common/core/loader",
+    manifest = "modules/manifest",
+    features = "common/core/features",
     settings_apply = "modules/settings/apply",
     on_require = "common/core/on_require",
     optional_provider = "common/core/optional_provider",

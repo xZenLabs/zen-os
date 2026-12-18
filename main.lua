@@ -59,7 +59,8 @@ local BatteryStats = require("common/device/battery_stats")
 -- Up front: deletePluginSettings runs after KOReader has deleted the plugin's files.
 local KindleHid = require("modules/interface/bluetooth/adapters/kindle_hid")
 local _startup_config = ConfigManager.load()
-local registry = require("modules/registry")
+local Loader = require("common/core/loader")
+local manifest = require("modules/manifest")
 local zen_updater   = require("modules/settings/zen_updater")
 local paths         = require("common/core/paths")
 local Features = require("common/core/features")
@@ -179,34 +180,10 @@ function ZenUI:saveConfig()
     ConfigManager.save(self.config)
 end
 
-local function is_enabled(config, path)
-    if not path then
-        return true
-    end
-    local node = config
-    for _i, key in ipairs(path) do
-        node = node and node[key]
-    end
-    return node == true
-end
-
 function ZenUI:_initModules()
-    for _i, def in ipairs(registry) do
-        if is_enabled(self.config, def.setting) then
-            local started_at = os.clock()
-            local ok, module = pcall(require, def.file)
-            if ok and module and module.init then
-                local init_ok, loaded_ok = pcall(module.init, logger, self)
-                if not init_ok or not loaded_ok then
-                    logger.warn("Module failed to load", def.id, loaded_ok)
-                end
-            else
-                logger.warn("Module require failed", def.id)
-            end
-            logger.perf("Module initialization completed",
-                (os.clock() - started_at) * 1000, "module=", def.id)
-        end
-    end
+    local started_at = os.clock()
+    Loader.boot(manifest, self)
+    logger.perf("Features applied", (os.clock() - started_at) * 1000)
 end
 
 function ZenUI:init()

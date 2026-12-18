@@ -152,7 +152,6 @@ describe("ZenOS main lifecycle", function()
             self.dbg, self.info, self.warn, self.err = function() end, function() end, warn, warn
         end
         quiet:setLevel()
-        local area = { init = function() return true end }
 
         ui = fake_uimanager()
         local fakes = {
@@ -209,10 +208,7 @@ describe("ZenOS main lifecycle", function()
                 finish = function(plugin) called("quickstart.finish", plugin) end,
             },
             ["modules/library/integrations/incompatible_plugins_check"] = function() return incompatible end,
-            ["modules/library/library"] = area,
-            ["modules/interface/interface"] = area,
-            ["modules/reader/reader"] = area,
-            ["modules/system/system"] = area,
+            ["modules/manifest"] = {}, -- no features: these cases are about main.lua
             ["modules/reader/annotations/book_note"] = recorder("book_note"),
             ["modules/interface/app_launcher/model"] = recorder("launcher_model"),
             ["modules/interface/bluetooth/bluetooth"] = recorder("bluetooth"),

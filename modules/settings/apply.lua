@@ -5,23 +5,11 @@ local getFullRefreshMode = require("common/ui/refresh")
 local ConfirmBox = require("ui/widget/confirmbox")
 local restart = require("common/core/restart")
 local SharedState = require("common/core/shared_state")
+local Loader = require("common/core/loader")
+local manifest = require("modules/manifest")
 
 local M = {}
 local active_plugin
-
-local PATCH_MODULES = {
-    navbar = "modules/interface/navbar",
-    quick_settings = "modules/interface/quick_settings",
-    app_launcher = "modules/interface/app_launcher",
-    reader_controls = "modules/interface/reader_controls",
-    zen_mode = "modules/interface/zen_mode",
-    status_bar = "modules/library/status_bar",
-    browser_hide_underline = "modules/library/browser/hide_underline",
-    browser_hide_up_folder = "modules/library/browser/hide_up_folder",
-    automatic_series_grouping = "modules/library/automatic_series_grouping",
-    reader_top_status_bar = "modules/reader/status_bar",
-    reader_themes = "modules/reader/themes",
-}
 
 local RESTART_REQUIRED = {
     browser_hide_underline = true,
@@ -40,43 +28,6 @@ local APPLY_MODE = {
     reader_themes = "reader_themes",
     reader_references = "reader_refresh",
 }
-
-local RUNTIME_PATCHES = rawget(_G, "__ZEN_UI_RUNTIME_PATCHES")
-if type(RUNTIME_PATCHES) ~= "table" then
-    RUNTIME_PATCHES = {}
-    _G.__ZEN_UI_RUNTIME_PATCHES = RUNTIME_PATCHES
-end
-
-local function with_plugin(plugin, fn)
-    local prev_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-    _G.__ZEN_UI_PLUGIN = plugin
-    local ok, err = pcall(fn)
-    _G.__ZEN_UI_PLUGIN = prev_plugin
-    return ok, err
-end
-
-local function ensure_patch_loaded(plugin, feature)
-    if RUNTIME_PATCHES[feature] then
-        return true
-    end
-
-    local module_name = PATCH_MODULES[feature]
-    if not module_name then
-        return true
-    end
-
-    local ok_require, patch_fn = pcall(require, module_name)
-    if not ok_require or type(patch_fn) ~= "function" then
-        return false
-    end
-
-    local ok_apply = with_plugin(plugin, patch_fn)
-    if ok_apply then
-        RUNTIME_PATCHES[feature] = true
-    end
-
-    return ok_apply
-end
 
 local function get_shared(plugin, key)
     return SharedState.get(plugin, key)
@@ -300,7 +251,7 @@ function M.apply_feature_toggle(plugin, feature, enabled)
         return
     end
 
-    if enabled and not ensure_patch_loaded(plugin, feature) then
+    if enabled and not Loader.ensure(manifest, plugin, feature) then
         prompt_restart()
         return
     end

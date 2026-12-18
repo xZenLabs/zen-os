@@ -16,7 +16,8 @@ describe("ZenOS legacy main lifecycle", function()
         "common/core/brand_migration",
         "common/core/zen_logger",
         "config/manager",
-        "modules/registry",
+        "common/core/loader",
+        "modules/manifest",
         "modules/library/home/components/registry",
         "modules/settings/zen_updater",
     }

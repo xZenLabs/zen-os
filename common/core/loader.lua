@@ -1,0 +1,86 @@
+-- Applies the features a manifest lists (modules/manifest.lua), in its order.
+local Features = require("common/core/features")
+local OnRequire = require("common/core/on_require")
+local logger = require("common/core/zen_logger").new("common/core/loader")
+
+local M = {}
+local booted = false
+
+-- Ids of the tracked features applied so far in this process.
+local function applied()
+    local set = rawget(_G, "__ZEN_UI_RUNTIME_PATCHES")
+    if type(set) ~= "table" then
+        set = {}
+        _G.__ZEN_UI_RUNTIME_PATCHES = set
+    end
+    return set
+end
+
+local function wanted(plugin, row)
+    local when = row.when
+    if when == nil then return true end
+    if when == "feature" then return Features.enabled(plugin, row.id) end
+    if type(when) ~= "function" then return false end -- "on_demand"
+    local ok, result = pcall(when, plugin)
+    if not ok then logger.warn("Feature condition failed", row.id, result) end
+    return ok and result
+end
+
+-- True when the row's feature (or setup step) ran without error.
+local function apply(plugin, row)
+    local fn = row.run
+    if not fn then
+        local ok, feature = pcall(require, row.file)
+        fn = ok and (type(feature) == "table" and feature.apply or feature)
+        if type(fn) ~= "function" then
+            logger.warn("Feature failed to load", row.id, not ok and feature or "no apply function")
+            return false
+        end
+    end
+    -- Features still read the plugin from this global while they apply.
+    local prev_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+    _G.__ZEN_UI_PLUGIN = plugin
+    local ok, err = pcall(fn, plugin)
+    _G.__ZEN_UI_PLUGIN = prev_plugin
+    if not ok then logger.warn("Feature failed to apply", row.id, err) end
+    return ok
+end
+
+local function run(plugin, row)
+    if row.track == "once" and applied()[row.id] then return end
+    if wanted(plugin, row) and apply(plugin, row) and row.track then applied()[row.id] = true end
+end
+
+-- Once per process: KOReader builds a plugin instance per FileManager and per ReaderUI, and a
+-- feature patches classes, so the first instance is the one features keep.
+function M.boot(manifest, plugin)
+    if booted then return end
+    booted = true
+    local first = 1
+    while manifest[first] do
+        local from, last, trigger = first, first, manifest[first].after_require
+        -- Neighbours waiting for the same module are one deferral, queued where the first one sits.
+        while manifest[last + 1] and manifest[last + 1].after_require == trigger do last = last + 1 end
+        local function run_rows()
+            for index = from, last do run(plugin, manifest[index]) end
+        end
+        if trigger then OnRequire.whenLoaded(trigger, run_rows) else run_rows() end
+        first = last + 1
+    end
+end
+
+-- A settings switch turned `id` on. False when the feature could not be applied on the spot,
+-- which leaves a restart as the way to get it.
+function M.ensure(manifest, plugin, id)
+    if applied()[id] then return true end
+    for _i, row in ipairs(manifest) do
+        if row.id == id and row.toggle then
+            local ok = apply(plugin, row)
+            if ok then applied()[id] = true end
+            return ok
+        end
+    end
+    return true
+end
+
+return M

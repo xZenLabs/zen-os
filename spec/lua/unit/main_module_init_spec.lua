@@ -7,7 +7,6 @@ describe("ZenOS module initialization", function()
         env = env or {}
         env._G = { __zen_ui_uimgr_guard = true }
         env.require = function(name)
-            if name == "missing-provider" then error("provider module missing") end
             if name == "common/core/plugin_root" then return ZenSpec.root end
             if name == "fontlist" then return false end
             return modules[name] or {}
@@ -16,17 +15,12 @@ describe("ZenOS module initialization", function()
         return chunk()
     end
 
-    it("continues after module load and initialization failures", function()
+    it("hands the manifest and the plugin to the loader", function()
         local calls, warnings = {}, {}
+        local manifest = { { id = "feature", file = "feature-module" } }
         local battery_changes, rescans = 0, 0
         local wifi_changes, update_rechecks = 0, 0
         local icons_initialized, update_icon_resolved = false, false
-        local registry = {
-            { id = "missing", file = "missing-provider" },
-            { id = "broken", file = "broken-provider" },
-            { id = "disabled", file = "disabled-provider" },
-            { id = "reader", file = "reader-module" },
-        }
         local modules = {
             ["common/device/battery_stats"] = {
                 bluetoothChanged = function() battery_changes = battery_changes + 1 end,
@@ -45,7 +39,8 @@ describe("ZenOS module initialization", function()
             ["common/ui/status_bar_registry"] = { install = noop },
             ["ui/widget/container/widgetcontainer"] = { extend = function(_self, spec) return spec end },
             ["config/manager"] = { load = function() return {} end },
-            ["modules/registry"] = registry,
+            ["modules/manifest"] = manifest,
+            ["common/core/loader"] = { boot = function(...) calls[#calls + 1] = { ... } end },
             ["modules/library/home/components/registry"] = {
                 install = function() assert.is_true(icons_initialized) end,
             },
@@ -62,12 +57,6 @@ describe("ZenOS module initialization", function()
                 end,
             },
             ["common/core/dispatch"] = { install = noop },
-            ["broken-provider"] = { init = function() error("third-party startup failed") end },
-            ["disabled-provider"] = { init = function() return false end },
-            ["reader-module"] = { init = function(_logger, plugin)
-                calls[#calls + 1] = plugin
-                return true
-            end },
         }
         local plugin = load_main(modules)
         plugin:onBluetoothStateChanged()
@@ -87,10 +76,8 @@ describe("ZenOS module initialization", function()
         plugin.config = {}
         plugin:_initModules()
 
-        assert.same({ plugin }, calls)
-        assert.equals(3, #warnings)
-        assert.equals("broken", warnings[2][2])
-        assert.matches("third-party startup failed", warnings[2][3], 1, true)
+        assert.same({ { manifest, plugin } }, calls)
+        assert.equals(0, #warnings)
     end)
 
     it("undoes the Kindle HID system changes with the plugin settings, after its files are gone", function()
