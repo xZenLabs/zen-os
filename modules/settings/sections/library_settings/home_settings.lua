@@ -18,6 +18,7 @@ local DispatcherMenu = require("common/core/dispatcher_menu")
 local NativeMenu = require("modules/interface/app_launcher/native_menu")
 local PluginScan = require("modules/interface/app_launcher/plugin_scan")
 local OptionalProvider = require("common/core/optional_provider")
+local State = require("common/core/state")
 
 local M = {}
 local MIN_GOALS_FONT_SIZE = 10
@@ -1416,7 +1417,7 @@ function M.build(ctx)
     end
 
     local function add_strip_control(controls)
-        local quick = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
+        local quick = State.quick_settings
         local items = quick and type(quick.getItems) == "function" and quick.getItems() or {}
         require("common/ui/zen_menu_picker"){
             title = _("Choose control"),
@@ -1591,7 +1592,7 @@ function M.build(ctx)
                         },
                     }
                     if button_entry.type == "quick_setting" then
-                        local quick = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
+                        local quick = State.quick_settings
                         local settings_items = quick and quick.getSettingsItems
                             and quick.getSettingsItems(button_entry.quick_setting_id)
                         if settings_items and #settings_items > 0 then

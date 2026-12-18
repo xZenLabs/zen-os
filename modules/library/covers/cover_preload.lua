@@ -1,4 +1,5 @@
 -- Measure cover-page work and warm adjacent pages in bounded idle chunks.
+local State = require("common/core/state")
 local function apply_cover_preload()
     local CoverMenu = require("covermenu")
     if CoverMenu.__zen_cover_preload_patched then return end
@@ -148,7 +149,7 @@ local function apply_cover_preload()
     end
 
     local function hidden_home_bootstrap(menu)
-        return rawget(_G, "__ZEN_UI_HIDDEN_HOME_BOOTSTRAP") == true
+        return State.hidden_home_bootstrap == true
             or (menu and menu._zen_hidden_home_startup == true)
             or (menu and menu.show_parent
                 and menu.show_parent._zen_hidden_home_startup == true)
@@ -195,7 +196,7 @@ local function apply_cover_preload()
 
     local function cover_work_block_reason(menu)
         if hidden_home_bootstrap(menu) then return "hidden_home_startup" end
-        if rawget(_G, "__ZEN_UI_SUPPRESS_FILEMANAGER_COVERS") == true then
+        if State.suppress_filemanager_covers == true then
             return "covers_suppressed"
         end
         if home_covers_filemanager(menu) then return "hidden_under_home" end
@@ -1037,7 +1038,7 @@ local function apply_cover_preload()
         end
         if not hidden_home_bootstrap(menu) then return "not_hidden" end
         if Device.screen_saver_mode == true then return "screen_saver" end
-        if rawget(_G, "__ZEN_UI_SUPPRESS_FILEMANAGER_COVERS") == true then
+        if State.suppress_filemanager_covers == true then
             return "covers_suppressed"
         end
         if menu.no_refresh_covers == true then return "refresh_suppressed" end
@@ -1655,11 +1656,11 @@ local function apply_cover_preload()
             return
         end
         local decoded_cached = cache:has(job.path)
-        local previous = rawget(_G, "__ZEN_COVER_PRELOAD_ACTIVE")
-        _G.__ZEN_COVER_PRELOAD_ACTIVE = true
+        local previous = State.cover_preload_active
+        State.cover_preload_active = true
         local ok_info, info = pcall(BookInfoManager.getBookInfo,
             BookInfoManager, job.path, true)
-        _G.__ZEN_COVER_PRELOAD_ACTIVE = previous
+        State.cover_preload_active = previous
 
         local has_real_cover = ok_info and info and info.cover_bb
             and info.has_cover and not info.ignore_cover
@@ -1843,7 +1844,7 @@ local function apply_cover_preload()
         if menu._zen_needs_full_listing ~= true then return false, "listing_visible" end
         if not home_covers_filemanager(menu) then return false, "not_hidden" end
         if Device.screen_saver_mode == true then return false, "screen_saver" end
-        if rawget(_G, "__ZEN_UI_SUPPRESS_FILEMANAGER_COVERS") == true
+        if State.suppress_filemanager_covers == true
                 or menu.no_refresh_covers == true or menu.cover_specs == false
                 or menu._do_cover_images == false then
             return false, "covers_suppressed"
@@ -1880,7 +1881,7 @@ local function apply_cover_preload()
                 reason = "not_hidden"
             elseif Device.screen_saver_mode == true then
                 reason = "screen_saver"
-            elseif rawget(_G, "__ZEN_UI_SUPPRESS_FILEMANAGER_COVERS") == true then
+            elseif State.suppress_filemanager_covers == true then
                 reason = "covers_suppressed"
             elseif menu._zen_cover_hydrate_fn then
                 reason = "hydration_active"

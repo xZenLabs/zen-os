@@ -26,6 +26,7 @@ local UIManager      = require("ui/uimanager")
 local getFullRefreshMode = require("common/ui/refresh")
 local ZenButton      = require("common/ui/zen_button")
 local TitleStyle     = require("common/ui/zen_title_style")
+local State = require("common/core/state")
 local Screen         = Device.screen
 local _              = require("gettext")
 
@@ -817,8 +818,8 @@ function QuickstartScreen:onClose()
     UIManager:setDirty(nil, getFullRefreshMode())
     UIManager:close(self)
     -- Block filebrowser taps for 1.5s so the close-gesture doesn't open a file.
-    _G.__ZEN_QUICKSTART_JUST_CLOSED = true
-    UIManager:scheduleIn(1.5, function() _G.__ZEN_QUICKSTART_JUST_CLOSED = nil end)
+    State.quickstart_just_closed = true
+    UIManager:scheduleIn(1.5, function() State.quickstart_just_closed = nil end)
     -- Evict quickstart modules so Lua GC can free all closures and page data.
     package.loaded["modules/onboarding/screen"] = nil
     package.loaded["modules/onboarding/pages"] = nil

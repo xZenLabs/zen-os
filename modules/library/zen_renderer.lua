@@ -1,4 +1,5 @@
 local icons = require("common/ui/icons/inline_icon_map")
+local State = require("common/core/state")
 -- Zen-owned book, folder, and virtual-group tiles for library mosaic views.
 local function apply_zen_renderer()
     local MosaicMenu = require("mosaicmenu")
@@ -88,7 +89,7 @@ local function apply_zen_renderer()
 
     local function covers_suppressed(menu)
         return (menu and menu.no_refresh_covers == true)
-            or rawget(_G, "__ZEN_UI_SUPPRESS_FILEMANAGER_COVERS") == true
+            or State.suppress_filemanager_covers == true
     end
 
     local function fresh_metadata(path)
@@ -568,7 +569,7 @@ local function apply_zen_renderer()
     function ZenMosaicItem:onTapSelect()
         if self._zen_is_book and not is_file_manager_select_mode()
                 and self.menu.select_directory == nil and self.menu.select_file == nil then
-            local set_cover = rawget(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER")
+            local set_cover = State.set_opening_banner_cover
             if type(set_cover) == "function" then set_cover(self._zen_cover_frame) end
         end
         self.menu:onMenuSelect(self.entry)

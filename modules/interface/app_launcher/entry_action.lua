@@ -1,11 +1,12 @@
 local UIManager = require("ui/uimanager")
 local SettingsTransition = require("common/ui/settings_transition")
 local _ = require("gettext")
+local State = require("common/core/state")
 
 return function(entry, touch_menu, plugin, scope)
     if entry.enabled == false then return false end
     if entry.type == "quick_setting" then
-        local controls = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
+        local controls = State.quick_settings
         if controls and controls.activate and controls.activate(entry.quick_setting_id, touch_menu) then return true end
     else
         local launch

@@ -1,9 +1,10 @@
+local State = require("common/core/state")
 local function apply_browser_folder_sort()
     --[[
         Per-folder sort overrides stored in zen_ui_config.folder_sort.
         Temporarily swaps self.collate and reverse_collate for the overridden path.
 
-        Public API (used by context_menu.lua via __ZEN_FOLDER_SORT global):
+        Public API (used by context_menu.lua via State.folder_sort):
           FolderSort.get(path)                  → { collate = "title", reverse = false } or nil
           FolderSort.getActive(path)            → same, or nil where listings ignore it (home)
           FolderSort.set(path, collate, reverse) → save override
@@ -108,7 +109,7 @@ local function apply_browser_folder_sort()
     end
 
     -- Expose API on a well-known global to avoid a cross-module require cycle.
-    _G.__ZEN_FOLDER_SORT = M
+    State.folder_sort = M
 
     -- Wrap getCollate() and getSortingFunction() to inject per-folder overrides.
     -- genItemTable() calls getCollate() for the collate object and reads

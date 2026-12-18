@@ -1,5 +1,6 @@
 -- Stores the screen dimen of the last tapped MosaicMenuItem so
 -- showReaderCoroutine can position the banner over that specific cover cell.
+local State = require("common/core/state")
 local _last_cover_dimen = nil
 -- _banner_active: true while a banner is on screen + doShowReader is running.
 -- Blocks any showReaderCoroutine call that arrives BEFORE doShowReader finishes.
@@ -536,11 +537,11 @@ local function apply_opening_banner()
         pending_banner_seq = nil
     end
 
-    rawset(_G, "__ZEN_UI_CANCEL_OPENING_BANNER", function(suppress_next_open)
+    State.cancel_opening_banner = function(suppress_next_open)
         clear_pending_banner()
         _last_cover_dimen = nil
         suppress_next_banner = suppress_next_open == true
-    end)
+    end
 
     local ok_confirm, ConfirmBox = pcall(require, "ui/widget/confirmbox")
     if ok_confirm and type(ConfirmBox.new) == "function"
@@ -557,7 +558,7 @@ local function apply_opening_banner()
                 local orig_cancel = props.cancel_callback
                 props.cancel_callback = function(...)
                     if orig_cancel then orig_cancel(...) end
-                    local cancel_banner = rawget(_G, "__ZEN_UI_CANCEL_OPENING_BANNER")
+                    local cancel_banner = State.cancel_opening_banner
                     if type(cancel_banner) == "function" then cancel_banner() end
                 end
             end
@@ -575,7 +576,7 @@ local function apply_opening_banner()
     end
 
     -- Home and Zen Mosaic book widgets bypass KOReader's stock item hooks.
-    rawset(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER", set_opening_banner_cover)
+    State.set_opening_banner_cover = set_opening_banner_cover
 
     -- ReaderUI-side patches wait until KOReader first loads ReaderUI; tap hooks above stay at boot.
     require("common/core/on_require").whenLoaded("apps/reader/readerui", function()

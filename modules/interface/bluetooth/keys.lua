@@ -1,4 +1,5 @@
 -- "Map buttons" for a HID device: capture a press, pick what it does in the reader and the library.
+local State = require("common/core/state")
 local M = {}
 
 -- capture: listen for a press right away, without a tap on "Map a button".
@@ -91,7 +92,7 @@ function M.show(device, plugin, capture)
         add("common", _("Common actions"), icons.fav_add, { sub_item_table = common })
 
         add("quick_setting", _("Control"), icons.settings_quick, function(done, touch_menu)
-            local controls = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
+            local controls = State.quick_settings
             pick(_("Choose control"), controls and controls.getItems() or {}, nil, touch_menu, function(item)
                 done({ quick_setting_id = item.id, label = item.label })
             end)

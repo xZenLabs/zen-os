@@ -31,6 +31,7 @@ local _ = require("gettext")
 local logger = require("common/core/zen_logger").new("home_strip")
 local icons = require("common/ui/icons/inline_icon_map")
 local BadgeIcon = require("common/ui/icons/badge_icon")
+local State = require("common/core/state")
 
 local M = {}
 M.CONTROLS_HEIGHT = 30
@@ -163,7 +164,7 @@ function M.preferred_height(outer_width, module_cfg)
 end
 
 local function set_opening_banner_cover(cover)
-    local set_cover = rawget(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER")
+    local set_cover = State.set_opening_banner_cover
     if type(set_cover) == "function" then set_cover(cover) end
 end
 

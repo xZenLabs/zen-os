@@ -1,4 +1,5 @@
 local Features = require("common/core/features")
+local State = require("common/core/state")
 local KINDLE_PROVIDER = "modules/library/integrations/kindle_library"
 
 local function apply_navbar()
@@ -41,7 +42,7 @@ local function apply_navbar()
     local now = zen_logger.now or os.clock
 
     local function getRakuyomi()
-        return rawget(_G, "__ZEN_UI_RAKUYOMI") or {}
+        return State.rakuyomi or {}
     end
 
     local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
@@ -445,7 +446,7 @@ local function apply_navbar()
     local materializeHiddenLibrary
 
     local function syncActiveTabLabel()
-        _G.__ZEN_UI_ACTIVE_TAB_LABEL = tabs_by_id[active_tab] and tabs_by_id[active_tab].label or active_tab
+        State.active_tab_label = tabs_by_id[active_tab] and tabs_by_id[active_tab].label or active_tab
     end
 
     local function normalizeFolderPath(path)
@@ -573,26 +574,26 @@ local function apply_navbar()
     end
 
     local function withCoversSuppressed(fn)
-        local old = rawget(_G, "__ZEN_UI_SUPPRESS_FILEMANAGER_COVERS")
-        _G.__ZEN_UI_SUPPRESS_FILEMANAGER_COVERS = true
+        local old = State.suppress_filemanager_covers
+        State.suppress_filemanager_covers = true
         local ok, result = pcall(fn)
         if old == nil then
-            _G.__ZEN_UI_SUPPRESS_FILEMANAGER_COVERS = nil
+            State.suppress_filemanager_covers = nil
         else
-            _G.__ZEN_UI_SUPPRESS_FILEMANAGER_COVERS = old
+            State.suppress_filemanager_covers = old
         end
         if not ok then error(result) end
         return result
     end
 
     local function withHiddenHomeBootstrap(path, fn)
-        local old_hidden = rawget(_G, "__ZEN_UI_HIDDEN_HOME_BOOTSTRAP")
-        local old_listing = rawget(_G, "__ZEN_UI_DEFER_FILEMANAGER_LISTING")
-        _G.__ZEN_UI_HIDDEN_HOME_BOOTSTRAP = true
-        _G.__ZEN_UI_DEFER_FILEMANAGER_LISTING = { path = path }
+        local old_hidden = State.hidden_home_bootstrap
+        local old_listing = State.defer_filemanager_listing
+        State.hidden_home_bootstrap = true
+        State.defer_filemanager_listing = { path = path }
         local ok, result = pcall(withCoversSuppressed, fn)
-        _G.__ZEN_UI_HIDDEN_HOME_BOOTSTRAP = old_hidden
-        _G.__ZEN_UI_DEFER_FILEMANAGER_LISTING = old_listing
+        State.hidden_home_bootstrap = old_hidden
+        State.defer_filemanager_listing = old_listing
         if not ok then error(result) end
         return result
     end
@@ -829,7 +830,7 @@ local function apply_navbar()
 
     local function _library_sort_signature(fc, path)
         local folder_collate, folder_reverse = "", ""
-        local folder_sort = rawget(_G, "__ZEN_FOLDER_SORT")
+        local folder_sort = State.folder_sort
         if folder_sort and type(folder_sort.get) == "function" then
             local ok, override = pcall(folder_sort.get, path)
             if ok and type(override) == "table" then
@@ -1136,7 +1137,7 @@ local function apply_navbar()
         -- If inside a virtual series folder, exit it first. path is unchanged in
         -- series view, so without this the home-root branch below would refreshPath
         -- and immediately re-open the series group, trapping the user.
-        local series_exit = rawget(_G, "__ZEN_SERIES_EXIT")
+        local series_exit = State.series_exit
         if fc.item_table and fc.item_table.is_in_series_view and series_exit then
             series_exit(fc)
             fc.path_items[home_dir] = 1
@@ -1212,7 +1213,7 @@ local function apply_navbar()
             fc._zen_direct_archive_root = direct_archive and archive_root or nil
             local current_path = normalizeFolderPath(fc.path)
             local archive_dirty = tab_id == "archive"
-                and rawget(_G, "__ZEN_UI_ARCHIVE_LISTING_DIRTY") == true
+                and State.archive_listing_dirty == true
             if current_path == folder_path then
                 if (listing_deferred or archive_dirty)
                         and type(fc.refreshPath) == "function" then
@@ -1225,7 +1226,7 @@ local function apply_navbar()
                 fc._zen_opening_archive_root = direct_archive or nil
                 fc:changeToPath(folder_path)
             end
-            if tab_id == "archive" then _G.__ZEN_UI_ARCHIVE_LISTING_DIRTY = nil end
+            if tab_id == "archive" then State.archive_listing_dirty = nil end
         end
         if was_hidden then
             local original_set_dirty = UIManager.setDirty
@@ -1388,12 +1389,12 @@ local function apply_navbar()
             })
             return
         end
-        _G.__ZEN_UI_FORCE_SOURCE_TAB_RESTORE = nil
-        _G.__ZEN_UI_RAKUYOMI_RETURN_FILE = nil
+        State.force_source_tab_restore = nil
+        State.rakuyomi_return_file = nil
         if is_restore_enabled() and not skipTabState(active_tab) then
-            _G.__ZEN_UI_LIBRARY_SOURCE_TAB = active_tab
+            State.library_source_tab = active_tab
         else
-            _G.__ZEN_UI_LIBRARY_SOURCE_TAB = nil
+            State.library_source_tab = nil
         end
         local ReaderUI = require("apps/reader/readerui")
         ReaderUI:showReader(last_file)
@@ -2163,7 +2164,7 @@ local function apply_navbar()
                     elseif ct.type == "quick_setting" then
                         local quick_setting_id = ct.quick_setting_id
                         tab_callbacks[ct.id] = function()
-                            local controls = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
+                            local controls = State.quick_settings
                             if controls and controls.activate then
                                 controls.activate(quick_setting_id)
                             end
@@ -2259,7 +2260,7 @@ local function apply_navbar()
     local function createNavBar(layout)
         layout = layout or prepareNavBar()
         if not layout then
-            _G.__ZEN_UI_NAVBAR_HEIGHT = 0
+            State.navbar_height = 0
             return nil
         end
         local visible_tabs, screen_w, inner_w = layout.visible_tabs, layout.screen_w, layout.inner_w
@@ -2399,7 +2400,7 @@ local function apply_navbar()
                 return paint(self, bb, x, y)
             end
         end
-        _G.__ZEN_UI_NAVBAR_HEIGHT = navbar:getSize().h
+        State.navbar_height = navbar:getSize().h
         return navbar
     end
 
@@ -2426,7 +2427,7 @@ local function apply_navbar()
             end
             h = cache.height
         end
-        _G.__ZEN_UI_NAVBAR_HEIGHT = h
+        State.navbar_height = h
         return h
     end
 
@@ -3012,7 +3013,7 @@ local function apply_navbar()
             end
         end
         if menu._zen_standalone_navbar_injected then return end
-        _G.__ZEN_UI_ACTIVE_TAB_LABEL = tabs_by_id[view_tab_id] and tabs_by_id[view_tab_id].label or view_tab_id
+        State.active_tab_label = tabs_by_id[view_tab_id] and tabs_by_id[view_tab_id].label or view_tab_id
         StandalonePage.enable_filemanager_dispatch(menu)
         preventStandaloneSwipeClose(menu)
         if not is_navbar_enabled() then
@@ -3513,9 +3514,9 @@ local function apply_navbar()
     function FileManager:onShowingReader()
         local started_at = os.clock()
         local gv = get_shared("group_view")
-        local source_tab = rawget(_G, "__ZEN_UI_LIBRARY_SOURCE_TAB") or active_tab
-        local force_source_restore = rawget(_G, "__ZEN_UI_FORCE_SOURCE_TAB_RESTORE") == true
-        local rakuyomi_return_file = rawget(_G, "__ZEN_UI_RAKUYOMI_RETURN_FILE")
+        local source_tab = State.library_source_tab or active_tab
+        local force_source_restore = State.force_source_tab_restore == true
+        local rakuyomi_return_file = State.rakuyomi_return_file
         if force_source_restore or rakuyomi_return_file then
             logger.dbg(
                 "Rakuyomi return: onShowingReader capture:",
@@ -3523,9 +3524,9 @@ local function apply_navbar()
                 "force=", tostring(force_source_restore),
                 "file=", tostring(rakuyomi_return_file))
         end
-        _G.__ZEN_UI_LIBRARY_SOURCE_TAB = nil
-        _G.__ZEN_UI_FORCE_SOURCE_TAB_RESTORE = nil
-        _G.__ZEN_UI_RAKUYOMI_RETURN_FILE = nil
+        State.library_source_tab = nil
+        State.force_source_tab_restore = nil
+        State.rakuyomi_return_file = nil
         if (is_restore_enabled() or force_source_restore)
                 and (force_source_restore or not skipTabState(source_tab)) then
             local page = 1
@@ -3555,7 +3556,7 @@ local function apply_navbar()
                     detail_page  = detail.page
                 end
             end
-            _G.__ZEN_UI_LIBRARY_STATE = {
+            State.library_state = {
                 tab          = source_tab,
                 page         = page,
                 detail_group = detail_group,
@@ -3564,7 +3565,7 @@ local function apply_navbar()
                 rakuyomi_return_file = rakuyomi_return_file,
             }
         else
-            _G.__ZEN_UI_LIBRARY_STATE = nil
+            State.library_state = nil
         end
         local home = get_shared("home")
         if gv and gv.closeAll then gv.closeAll() end
@@ -3597,17 +3598,17 @@ local function apply_navbar()
         if FileManager.instance ~= nil or rawget(fm, "file_chooser") ~= nil then
             return false
         end
-        if rawget(_G, "__ZEN_UI_HIDDEN_HOME_BOOTSTRAP") == true
-                or rawget(_G, "__ZEN_UI_DEFER_FILEMANAGER_LISTING") ~= nil
+        if State.hidden_home_bootstrap == true
+                or State.defer_filemanager_listing ~= nil
                 or resolve_default_tab() ~= "home" then
             return false
         end
-        if rawget(_G, "__ZEN_UI_OPEN_HOME_AFTER_FILEMANAGER") == true
-                or rawget(_G, "__ZEN_UI_OPEN_TARGET_TAB") ~= nil
-                or rawget(_G, "__ZEN_UI_OPEN_TARGET_FOLDER") ~= nil
-                or rawget(_G, "__ZEN_UI_OPEN_TARGET_TAG") ~= nil
-                or rawget(_G, "__ZEN_UI_KEEP_BOOK_LOCATION") == true
-                or rawget(_G, "__ZEN_UI_LIBRARY_STATE") ~= nil then
+        if State.open_home_after_filemanager == true
+                or State.open_target_tab ~= nil
+                or State.open_target_folder ~= nil
+                or State.open_target_tag ~= nil
+                or State.keep_book_location == true
+                or State.library_state ~= nil then
             return false
         end
         return not is_restore_enabled() or not fm.focused_file
@@ -3746,16 +3747,16 @@ local function apply_navbar()
     function FileManager:showFiles(path, focused_file, selected_files)
         local started_at = os.clock()
         local chapter_handoff_pending = getRakuyomi()._chapter_handoff_pending == true
-        local open_home_after_filemanager = rawget(_G, "__ZEN_UI_OPEN_HOME_AFTER_FILEMANAGER") == true
-        local open_target_tab = rawget(_G, "__ZEN_UI_OPEN_TARGET_TAB")
-        local open_target_folder = rawget(_G, "__ZEN_UI_OPEN_TARGET_FOLDER")
-        local open_target_tag = rawget(_G, "__ZEN_UI_OPEN_TARGET_TAG")
-        local keep_book_location_requested = rawget(_G, "__ZEN_UI_KEEP_BOOK_LOCATION") == true
+        local open_home_after_filemanager = State.open_home_after_filemanager == true
+        local open_target_tab = State.open_target_tab
+        local open_target_folder = State.open_target_folder
+        local open_target_tag = State.open_target_tag
+        local keep_book_location_requested = State.keep_book_location == true
         local restore_enabled = is_restore_enabled()
-        local state_before_show = rawget(_G, "__ZEN_UI_LIBRARY_STATE")
+        local state_before_show = State.library_state
         local open_rakuyomi_on_exit = (zen_plugin.config.rakuyomi or {}).open_on_manga_exit == true
         if state_before_show and state_before_show.tab == "manga" and not open_rakuyomi_on_exit then
-            _G.__ZEN_UI_LIBRARY_STATE = nil
+            State.library_state = nil
             state_before_show = nil
         end
         local force_source_restore = state_before_show and state_before_show.force_restore == true
@@ -3777,11 +3778,11 @@ local function apply_navbar()
                 "open_target_tag=", tostring(open_target_tag))
         end
         if force_source_restore then
-            _G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB = nil
+            State.force_default_library_tab = nil
         end
         local forced_default_tab = not force_source_restore
             and not open_home_after_filemanager
-            and rawget(_G, "__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB") == true
+            and State.force_default_library_tab == true
             and resolve_default_tab() or nil
         local default_tab = forced_default_tab or resolve_default_tab()
         local startup_default_home = default_tab == "home"
@@ -3847,11 +3848,11 @@ local function apply_navbar()
         else
             orig_showFiles(self, path, effective_focused, selected_files)
         end
-        _G.__ZEN_UI_OPEN_HOME_AFTER_FILEMANAGER = nil
-        _G.__ZEN_UI_OPEN_TARGET_TAB = nil
-        _G.__ZEN_UI_OPEN_TARGET_FOLDER = nil
-        _G.__ZEN_UI_OPEN_TARGET_TAG = nil
-        _G.__ZEN_UI_KEEP_BOOK_LOCATION = nil
+        State.open_home_after_filemanager = nil
+        State.open_target_tab = nil
+        State.open_target_folder = nil
+        State.open_target_tag = nil
+        State.keep_book_location = nil
         local filemanager = FileManager.instance
         if chapter_handoff_pending then return end
         -- Android may restore a focused book after setupLayout already chose hidden Home.
@@ -3893,7 +3894,7 @@ local function apply_navbar()
         end
         if startup_default_home and filemanager and filemanager.file_chooser then
             filemanager._zen_default_tab_bootstrapped = true
-            _G.__ZEN_UI_LIBRARY_STATE = nil
+            State.library_state = nil
             local anchor_index = filemanager_stack_index(filemanager)
             if anchor_index then
                 open_default_tab_below_startup_widgets(filemanager, anchor_index)
@@ -3903,20 +3904,20 @@ local function apply_navbar()
             return
         end
         if open_home_after_filemanager then
-            _G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB = nil
-            _G.__ZEN_UI_LIBRARY_STATE = nil
+            State.force_default_library_tab = nil
+            State.library_state = nil
             open_tab("home")
             return
         end
         if open_target_tab then
-            _G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB = nil
-            _G.__ZEN_UI_LIBRARY_STATE = nil
+            State.force_default_library_tab = nil
+            State.library_state = nil
             open_tab(open_target_tab)
             return
         end
         if open_target_folder then
-            _G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB = nil
-            _G.__ZEN_UI_LIBRARY_STATE = nil
+            State.force_default_library_tab = nil
+            State.library_state = nil
             local tab_id = tabForFileManagerPath(target_folder_path) or "books"
             local opened = target_folder_path
                 and openFileManagerFolder(target_folder_path, tab_id)
@@ -3926,14 +3927,14 @@ local function apply_navbar()
             return
         end
         if open_target_tag then
-            _G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB = nil
-            _G.__ZEN_UI_LIBRARY_STATE = nil
+            State.force_default_library_tab = nil
+            State.library_state = nil
             openTag(open_target_tag, "tags")
             return
         end
-        if rawget(_G, "__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB") then
-            _G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB = nil
-            _G.__ZEN_UI_LIBRARY_STATE = nil
+        if State.force_default_library_tab then
+            State.force_default_library_tab = nil
+            State.library_state = nil
             if forced_default_tab == "books" then
                 setActiveTab("books")
                 refreshSuppressedCoversNow(filemanager)
@@ -3943,12 +3944,12 @@ local function apply_navbar()
             return
         end
         if keep_book_location then
-            _G.__ZEN_UI_LIBRARY_STATE = nil
+            State.library_state = nil
             return
         end
-        local state = rawget(_G, "__ZEN_UI_LIBRARY_STATE")
+        local state = State.library_state
         if not restore_enabled and not (state and state.force_restore) then
-            _G.__ZEN_UI_LIBRARY_STATE = nil
+            State.library_state = nil
             if not keep_book_location then
                 maybe_open_startup_default_tab(self)
             end
@@ -3995,7 +3996,7 @@ local function apply_navbar()
             local opened_chapters = return_file and has_file_opener
                 and OptionalProvider.call(Rakuyomi, "openChapterListingFromFile", return_file, true)
             if opened_chapters then
-                _G.__ZEN_UI_RAKUYOMI_CHAPTER_LIST_RESTORED = true
+                State.rakuyomi_chapter_list_restored = true
             end
             logger.dbg(
                 "Rakuyomi return: restore dispatch:",
@@ -4034,10 +4035,10 @@ local function apply_navbar()
         local result = orig_onShowHist(self, search_info)
         if self.booklist_menu then
             injectStandaloneNavbar(self.booklist_menu, "history")
-            local state = rawget(_G, "__ZEN_UI_LIBRARY_STATE")
+            local state = State.library_state
             if state and state.tab == "history" and state.page and state.page > 1 then
                 local menu = self.booklist_menu
-                _G.__ZEN_UI_LIBRARY_STATE = nil
+                State.library_state = nil
                 UIManager:nextTick(function()
                     if menu.onGotoPage then menu:onGotoPage(state.page) end
                 end)
@@ -4067,10 +4068,10 @@ local function apply_navbar()
             local inferred_tab = from_coll_list and "collections" or "favorites"
             self.booklist_menu._zen_collection_detail = from_coll_list or nil
             injectStandaloneNavbar(self.booklist_menu, inferred_tab)
-            local state = rawget(_G, "__ZEN_UI_LIBRARY_STATE")
+            local state = State.library_state
             if state and state.tab == inferred_tab and state.page and state.page > 1 then
                 local menu = self.booklist_menu
-                _G.__ZEN_UI_LIBRARY_STATE = nil
+                State.library_state = nil
                 UIManager:nextTick(function()
                     if menu.onGotoPage then menu:onGotoPage(state.page) end
                 end)
@@ -4091,10 +4092,10 @@ local function apply_navbar()
         -- Only inject navbar in browse mode, not selection mode
         if self.coll_list and file_or_selected_collections == nil then
             injectStandaloneNavbar(self.coll_list, "collections")
-            local state = rawget(_G, "__ZEN_UI_LIBRARY_STATE")
+            local state = State.library_state
             if state and state.tab == "collections" and state.page and state.page > 1 then
                 local menu = self.coll_list
-                _G.__ZEN_UI_LIBRARY_STATE = nil
+                State.library_state = nil
                 UIManager:nextTick(function()
                     if menu.onGotoPage then menu:onGotoPage(state.page) end
                 end)
@@ -4219,24 +4220,24 @@ local function apply_navbar()
 
     -- Expose a reinject function for external callers (e.g. quickstart on_close).
     -- Allows main.lua to rebuild the navbar after quickstart changes tab config.
-    _G.__ZEN_UI_NAVBAR_OPEN_DEFAULT_TAB = open_default_tab
-    _G.__ZEN_UI_NAVBAR_OPEN_TAB = open_tab
-    _G.__ZEN_UI_NAVBAR_OPEN_FOLDER = function(path)
+    State.navbar_open_default_tab = open_default_tab
+    State.navbar_open_tab = open_tab
+    State.navbar_open_folder = function(path)
         local tab_id = tabForFileManagerPath(path) or "books"
         local opened = openFileManagerFolder(path, tab_id)
         return opened == true
     end
-    _G.__ZEN_UI_NAVBAR_OPEN_TAG = function(tag_name)
+    State.navbar_open_tag = function(tag_name)
         return openTag(tag_name, "tags")
     end
-    _G.__ZEN_UI_NAVBAR_RESOLVE_DEFAULT_TAB = resolve_default_tab
-    _G.__ZEN_UI_NAVBAR_IS_DEFAULT_TAB_ACTIVE = is_default_tab_active
-    _G.__ZEN_UI_NAVBAR_DEFAULT_TAB_ICON = function()
+    State.navbar_resolve_default_tab = resolve_default_tab
+    State.navbar_is_default_tab_active = is_default_tab_active
+    State.navbar_default_tab_icon = function()
         local tab = tabs_by_id[resolve_default_tab()]
         return tab and tab.icon
     end
 
-    _G.__ZEN_UI_REINJECT_FM_NAVBAR = function()
+    State.reinject_fm_navbar = function()
         local fm = FileManager.instance
         if fm then
             if tabStaysInFileManager(active_tab) and fm.file_chooser then
@@ -4251,7 +4252,7 @@ local function apply_navbar()
     end
 
     -- skip_fm: FM was just reinit (setupLayout already re-injected its navbar).
-    _G.__ZEN_UI_REINJECT_NAVBARS = function(skip_fm)
+    State.reinject_navbars = function(skip_fm)
         local stack = UIManager._window_stack
         local top = stack and stack[#stack]
         local top_widget = top and top.widget
@@ -4273,7 +4274,7 @@ local function apply_navbar()
                     local widget = top and top.widget
                     if widget == prev
                         or not (widget and type(widget._zen_reinject_navbar) == "function")
-                        or widget._zen_navbar_height == _G.__ZEN_UI_NAVBAR_HEIGHT then
+                        or widget._zen_navbar_height == State.navbar_height then
                         break
                     end
                     prev = widget
@@ -4285,7 +4286,7 @@ local function apply_navbar()
                 injectNavbar(fm)
             end
         elseif not skip_fm then
-            _G.__ZEN_UI_REINJECT_FM_NAVBAR()
+            State.reinject_fm_navbar()
         end
     end
 end

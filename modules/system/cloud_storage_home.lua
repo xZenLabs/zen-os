@@ -4,6 +4,7 @@
 -- depth) and return to the default navbar tab underneath, matching the
 -- behavior in the File Manager and other ZenOS library views.
 
+local State = require("common/core/state")
 local function patch_cloud_storage()
     local CloudStorage = require("apps/cloudstorage/cloudstorage")
     if CloudStorage._zen_home_patched then return end
@@ -23,7 +24,7 @@ local function patch_cloud_storage()
 
     function CloudStorage:onHome()
         UIManager:close(self)
-        local open_default = rawget(_G, "__ZEN_UI_NAVBAR_OPEN_DEFAULT_TAB")
+        local open_default = State.navbar_open_default_tab
         if type(open_default) == "function" then
             open_default()
         end

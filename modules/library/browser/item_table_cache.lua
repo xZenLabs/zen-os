@@ -1,5 +1,6 @@
 -- Caches file-browser item tables and keeps access sorting tied to read history.
 local Features = require("common/core/features")
+local State = require("common/core/state")
 local function apply_browser_item_table_cache()
     local FileChooser = require("ui/widget/filechooser")
     if FileChooser._zen_item_table_cache_patched then return end
@@ -309,7 +310,7 @@ local function apply_browser_item_table_cache()
     end
 
     local function folder_sort_override(path)
-        local api = rawget(_G, "__ZEN_FOLDER_SORT")
+        local api = State.folder_sort
         if not (api and type(api.get) == "function") then return nil end
         return api.get(path)
     end
@@ -981,7 +982,7 @@ local function apply_browser_item_table_cache()
             path = path,
             key = cached.key,
             table = items,
-            last_read_file = rawget(_G, "__ZEN_UI_LAST_READ_FILE"),
+            last_read_file = State.last_read_file,
         }
         return true
     end
@@ -1018,7 +1019,7 @@ local function apply_browser_item_table_cache()
             return original_genItemTableFromPath(self, path)
         end
 
-        local deferred = rawget(_G, "__ZEN_UI_DEFER_FILEMANAGER_LISTING")
+        local deferred = State.defer_filemanager_listing
         if type(deferred) == "table" and deferred.path == path then
             logger.measure("File list generated", 0,
                 "cache=deferred", "path=", tostring(path), "items=", 0)
@@ -1051,7 +1052,7 @@ local function apply_browser_item_table_cache()
             self._zen_prepared_item_table = nil
             if prepared.path == path and prepared.key == key
                     and prepared.last_read_file
-                        == rawget(_G, "__ZEN_UI_LAST_READ_FILE") then
+                        == State.last_read_file then
                 logger.measure("File list generated", (now() - started_at) * 1000,
                     "cache=prepared", "path=", tostring(path),
                     "items=", #prepared.table)
@@ -1096,7 +1097,7 @@ local function apply_browser_item_table_cache()
         end
 
         local stale = shared_cache.values[path]
-        local last_read_file = rawget(_G, "__ZEN_UI_LAST_READ_FILE")
+        local last_read_file = State.last_read_file
         if collate_mode == "access" and last_read_file
                 and stale and stale.stable_key == stable
                 and validate_children(stale) then
@@ -1104,7 +1105,7 @@ local function apply_browser_item_table_cache()
             if Home and type(Home.invalidateBookCache) == "function" then
                 pcall(Home.invalidateBookCache, last_read_file, true)
             end
-            _G.__ZEN_UI_LAST_READ_FILE = nil
+            State.last_read_file = nil
             stale.table = apply_history_order(self, stale.table, collate, reverse)
             stale.key = key
             -- Not persisted: this runs on every reader return; disk hits re-apply history order.
@@ -1167,7 +1168,7 @@ local function apply_browser_item_table_cache()
     function FileChooser:_zen_warm_item_table(path)
         if self._dummy or self.name ~= "filemanager"
                 or type(path) ~= "string" or path == "" then return nil end
-        local deferred = rawget(_G, "__ZEN_UI_DEFER_FILEMANAGER_LISTING")
+        local deferred = State.defer_filemanager_listing
         if type(deferred) == "table" and deferred.path == path then
             return nil, { cache = "deferred", elapsed_ms = 0, items = 0 }
         end

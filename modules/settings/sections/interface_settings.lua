@@ -11,6 +11,7 @@ local LibraryFontPath = require("common/ui/fonts/library_font_path")
 local status_bar_section = require("modules/settings/sections/library_settings/status_bar_settings")
 local settings_apply = require("modules/settings/apply")
 local zen_settings_utils = require("modules/settings/utils")
+local State = require("common/core/state")
 local M = {}
 local DEFAULT_LIBRARY_FONT = defaults.library_font.font_face
 local LIBRARY_WALLPAPERS_DIR = DataStorage:getFullDataDir() .. "/resources/wallpapers"
@@ -51,7 +52,7 @@ local function refresh_background_surfaces(plugin)
         end
     end
 
-    local reinject_navbars = rawget(_G, "__ZEN_UI_REINJECT_NAVBARS")
+    local reinject_navbars = State.reinject_navbars
     if type(reinject_navbars) == "function" then
         reinject_navbars()
     else

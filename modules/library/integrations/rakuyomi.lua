@@ -1,4 +1,5 @@
 local _ = require("gettext")
+local State = require("common/core/state")
 local M = {}
 local OptionalProvider = require("common/core/optional_provider")
 
@@ -608,7 +609,7 @@ function M.onEndOfBook(ui)
             }
             local MangaReader = package.loaded["MangaReader"]
             local active_chapter = MangaReader and MangaReader.is_showing and MangaReader.chapter
-            local state = rawget(_G, "__ZEN_UI_LIBRARY_STATE")
+            local state = State.library_state
             manga_source_tabs[manga] = active_chapter and active_chapter._zen_rakuyomi_source_tab
                 or state and state.tab or "books"
             local settings = Backend.getSettings()
@@ -936,10 +937,10 @@ function M.installShowReaderCapture()
                 local chapter = MangaReader and MangaReader.is_showing and MangaReader.chapter
                 local source_tab = chapter and chapter._zen_rakuyomi_source_tab
                 if source_tab and (source_tab ~= "manga" or open_on_exit) then
-                    _G.__ZEN_UI_LIBRARY_SOURCE_TAB = source_tab
+                    State.library_source_tab = source_tab
                 end
-                _G.__ZEN_UI_FORCE_SOURCE_TAB_RESTORE = source_tab == "manga" and open_on_exit or nil
-                _G.__ZEN_UI_RAKUYOMI_RETURN_FILE = source_tab == "manga" and open_on_exit
+                State.force_source_tab_restore = source_tab == "manga" and open_on_exit or nil
+                State.rakuyomi_return_file = source_tab == "manga" and open_on_exit
                     and return_to_chapter_list and file or nil
                 if not open_on_exit or not return_to_chapter_list then
                     close_top_chapter_listing()
@@ -989,8 +990,8 @@ function M.installReaderReturnPatch()
                 if not return_to_chapter_list_on_exit_enabled() then
                     return M.openLibraryView({ hideTopClose = true, forceLibraryView = true })
                 end
-                if rawget(_G, "__ZEN_UI_RAKUYOMI_CHAPTER_LIST_RESTORED") then
-                    _G.__ZEN_UI_RAKUYOMI_CHAPTER_LIST_RESTORED = nil
+                if State.rakuyomi_chapter_list_restored then
+                    State.rakuyomi_chapter_list_restored = nil
                     return
                 end
                 if not M.openChapterListingFromFile(file, true) and orig_callback then
@@ -1010,7 +1011,7 @@ function M.installResumePatch()
     if ok_error and type(ErrorDialog.show) == "function" then
         local show = ErrorDialog.show
         function ErrorDialog:show(...)
-            local cancel_banner = rawget(_G, "__ZEN_UI_CANCEL_OPENING_BANNER")
+            local cancel_banner = State.cancel_opening_banner
             if type(cancel_banner) == "function" then cancel_banner() end
             return show(self, ...)
         end
@@ -1256,7 +1257,7 @@ function M.configureScrollBarFooter(widget)
 end
 
 function M.apply()
-    if rawget(_G, "__ZEN_UI_RAKUYOMI") == M then
+    if State.rakuyomi == M then
         return
     end
 
@@ -1266,7 +1267,7 @@ function M.apply()
     logger = require("common/core/zen_logger").new("rakuyomi")
 
     zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-    _G.__ZEN_UI_RAKUYOMI = M
+    State.rakuyomi = M
     M.installShowReaderCapture()
     M.installReaderReturnPatch()
     M.installResumePatch()

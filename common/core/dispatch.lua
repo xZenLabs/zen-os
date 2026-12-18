@@ -1,5 +1,6 @@
 local Features = require("common/core/features")
 local _ = require("gettext")
+local State = require("common/core/state")
 
 local M = {}
 local _plugin
@@ -56,7 +57,7 @@ local function refresh_incognito_indicators()
 end
 
 local function open_navbar_tab(tab_id)
-    local open = rawget(_G, "__ZEN_UI_NAVBAR_OPEN_TAB")
+    local open = State.navbar_open_tab
     if type(open) ~= "function" then return false end
     return open(tab_id) ~= false
 end
@@ -118,7 +119,7 @@ local function show_library_from_filemanager()
     local fm = ok_fm and FileManager and FileManager.instance
     if fm then require("common/core/utils").closeWidgetsAbove(fm) end
 
-    local open_default = rawget(_G, "__ZEN_UI_NAVBAR_OPEN_DEFAULT_TAB")
+    local open_default = State.navbar_open_default_tab
     if type(open_default) == "function" then
         open_default()
         return true
@@ -153,7 +154,7 @@ local function show_folder_from_filemanager(folder)
     local ok_fm, FileManager = pcall(require, "apps/filemanager/filemanager")
     local fm = ok_fm and FileManager and FileManager.instance
     if not fm or not fm.file_chooser then return false end
-    local open_folder = rawget(_G, "__ZEN_UI_NAVBAR_OPEN_FOLDER")
+    local open_folder = State.navbar_open_folder
     if type(open_folder) == "function" then return open_folder(folder) == true end
     require("common/core/utils").closeWidgetsAbove(fm)
     local paths = require("common/core/paths")
@@ -183,7 +184,7 @@ local function show_tag_from_filemanager(plugin, tag)
     local ok_fm, FileManager = pcall(require, "apps/filemanager/filemanager")
     local fm = ok_fm and FileManager and FileManager.instance
     if fm then require("common/core/utils").closeWidgetsAbove(fm) end
-    local open_tag = rawget(_G, "__ZEN_UI_NAVBAR_OPEN_TAG")
+    local open_tag = State.navbar_open_tag
     if type(open_tag) == "function" then return open_tag(tag) == true end
     local ok_shared, SharedState = pcall(require, "common/core/shared_state")
     local GroupView = ok_shared and SharedState.get(plugin, "group_view") or nil

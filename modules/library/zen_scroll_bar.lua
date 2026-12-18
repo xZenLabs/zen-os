@@ -1,4 +1,5 @@
 local icons = require("common/ui/icons/inline_icon_map")
+local State = require("common/core/state")
 local function apply_zen_scroll_bar()
     -- Replaces the pagination footer with a pill-bar, dot-style, or page-number
     -- scroll indicator. Style is read live from config; no restart needed to toggle.
@@ -25,7 +26,7 @@ local function apply_zen_scroll_bar()
     }
 
     local function getRakuyomi()
-        return rawget(_G, "__ZEN_UI_RAKUYOMI") or {}
+        return State.rakuyomi or {}
     end
 
     local orig_menu_init = Menu.init

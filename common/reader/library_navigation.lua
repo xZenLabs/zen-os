@@ -1,5 +1,6 @@
 local Features = require("common/core/features")
 local paths = require("common/core/paths")
+local State = require("common/core/state")
 
 local M = {}
 
@@ -38,7 +39,7 @@ function M.restoreEnabled(plugin)
 end
 
 function M.defaultTabIcon(plugin)
-    local get_icon = rawget(_G, "__ZEN_UI_NAVBAR_DEFAULT_TAB_ICON")
+    local get_icon = State.navbar_default_tab_icon
     if type(get_icon) == "function" then
         local icon = get_icon()
         if type(icon) == "string" and icon ~= "" then return icon end
@@ -61,14 +62,14 @@ function M.openDefault(ui, plugin, close_menu)
                     or not paths.isInHomeDir(ui.document.file),
             })
         else
-            local is_default_active = rawget(_G, "__ZEN_UI_NAVBAR_IS_DEFAULT_TAB_ACTIVE")
+            local is_default_active = State.navbar_is_default_tab_active
             if type(is_default_active) == "function" and is_default_active() then
-                local resolve = rawget(_G, "__ZEN_UI_NAVBAR_RESOLVE_DEFAULT_TAB")
+                local resolve = State.navbar_resolve_default_tab
                 if type(resolve) ~= "function" or resolve() ~= "books" then return end
             end
             local fm = require("apps/filemanager/filemanager").instance
             if fm then require("common/core/utils").closeWidgetsAbove(fm) end
-            local open_default = rawget(_G, "__ZEN_UI_NAVBAR_OPEN_DEFAULT_TAB")
+            local open_default = State.navbar_open_default_tab
             if type(open_default) == "function" then
                 open_default()
             else
@@ -112,7 +113,7 @@ function M.showFromReader(ui, plugin, opts)
     local restore = M.restoreEnabled(plugin)
     local outside_home = file and not paths.isInHomeDir(file)
     local default_requested = false
-    _G.__ZEN_UI_LAST_READ_FILE = file
+    State.last_read_file = file
 
     closeConfigMenuForTransition(ui)
     closeReaderOverlays(ui)
@@ -123,21 +124,21 @@ function M.showFromReader(ui, plugin, opts)
     local can_show_file_manager = type(ui.showFileManager) == "function"
     if can_show_file_manager then
         if open_home then
-            _G.__ZEN_UI_OPEN_HOME_AFTER_FILEMANAGER = true
+            State.open_home_after_filemanager = true
         elseif target_tab then
-            _G.__ZEN_UI_OPEN_TARGET_TAB = target_tab
+            State.open_target_tab = target_tab
         elseif target_folder then
-            _G.__ZEN_UI_OPEN_TARGET_FOLDER = target_folder
+            State.open_target_folder = target_folder
         elseif target_tag then
-            _G.__ZEN_UI_OPEN_TARGET_TAG = target_tag
+            State.open_target_tag = target_tag
         elseif force_default then
-            _G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB = true
+            State.force_default_library_tab = true
             default_requested = true
         elseif not restore and not outside_home then
-            _G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB = true
+            State.force_default_library_tab = true
             default_requested = true
         elseif outside_home and not restore then
-            _G.__ZEN_UI_KEEP_BOOK_LOCATION = true
+            State.keep_book_location = true
         end
     end
 
@@ -155,20 +156,20 @@ function M.showFromReader(ui, plugin, opts)
         ui:showFileManager(file)
         hideRestoredItemUnderline(plugin)
         -- KOReader bypasses FileManager.showFiles when an instance survived teardown.
-        if default_requested and rawget(_G, "__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB") == true then
-            local open_default = rawget(_G, "__ZEN_UI_NAVBAR_OPEN_DEFAULT_TAB")
+        if default_requested and State.force_default_library_tab == true then
+            local open_default = State.navbar_open_default_tab
             if type(open_default) == "function" then
-                _G.__ZEN_UI_FORCE_DEFAULT_LIBRARY_TAB = nil
-                _G.__ZEN_UI_LIBRARY_STATE = nil
+                State.force_default_library_tab = nil
+                State.library_state = nil
                 open_default()
             end
         end
-        if target_folder and rawget(_G, "__ZEN_UI_OPEN_TARGET_FOLDER") ~= nil then
+        if target_folder and State.open_target_folder ~= nil then
             local ok_fm, FileManager = pcall(require, "apps/filemanager/filemanager")
             local fm = ok_fm and FileManager and FileManager.instance
             if fm and fm.file_chooser then
-                _G.__ZEN_UI_OPEN_TARGET_FOLDER = nil
-                local open_folder = rawget(_G, "__ZEN_UI_NAVBAR_OPEN_FOLDER")
+                State.open_target_folder = nil
+                local open_folder = State.navbar_open_folder
                 if type(open_folder) == "function" then
                     open_folder(target_folder)
                 else
@@ -180,11 +181,11 @@ function M.showFromReader(ui, plugin, opts)
                 end
             end
         end
-        if target_tag and rawget(_G, "__ZEN_UI_OPEN_TARGET_TAG") ~= nil then
+        if target_tag and State.open_target_tag ~= nil then
             local ok_shared, SharedState = pcall(require, "common/core/shared_state")
             local GroupView = ok_shared and SharedState.get(plugin, "group_view") or nil
             if GroupView and type(GroupView.showTagDetail) == "function" then
-                _G.__ZEN_UI_OPEN_TARGET_TAG = nil
+                State.open_target_tag = nil
                 GroupView.showTagDetail(target_tag)
             end
         end

@@ -1,5 +1,6 @@
 -- Long-press file/folder dialog for context_menu.lua; loaded on first hold
 -- so its ~2k lines aren't compiled at boot.
+local State = require("common/core/state")
 return function(ctx, self_fc, item)
     local BD           = require("ui/bidi")
     local Blitbuffer   = require("ffi/blitbuffer")
@@ -1616,7 +1617,7 @@ return function(ctx, self_fc, item)
             local ok_fm, FM = pcall(require, "apps/filemanager/filemanager")
             local fm = ok_fm and FM and FM.instance
             local ok_bim, bim = pcall(require, "bookinfomanager")
-            local fdm_api = rawget(_G, "__ZEN_FOLDER_DISPLAY_MODE")
+            local fdm_api = State.folder_display_mode
             local ffiUtil_view = require("ffi/util")
             local display_folder = (is_virtual_folder and item._zen_sort_key) or file
             local real_folder = ffiUtil_view.realpath(display_folder) or display_folder
@@ -1754,7 +1755,7 @@ return function(ctx, self_fc, item)
                 })
             end
         else
-            local fsd_api = rawget(_G, "__ZEN_FOLDER_SORT")
+            local fsd_api = State.folder_sort
             if fsd_api then
                 local ffiUtil_fsd = require("ffi/util")
                 local real_folder = (is_virtual_folder and item._zen_sort_key)

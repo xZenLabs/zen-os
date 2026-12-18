@@ -1,5 +1,6 @@
 local _ = require("gettext")
 local OptionalProvider = require("common/core/optional_provider")
+local State = require("common/core/state")
 
 local M = {}
 
@@ -158,7 +159,7 @@ end
 function M.execute(entry, plugin)
     if type(entry) ~= "table" then return false end
     if by_id[entry.id] then
-        local open_tab = rawget(_G, "__ZEN_UI_NAVBAR_OPEN_TAB")
+        local open_tab = State.navbar_open_tab
         return type(open_tab) == "function" and open_tab(entry.id) == true
     end
     if entry.type == "plugin" and type(entry.plugin) == "table" then
@@ -168,7 +169,7 @@ function M.execute(entry, plugin)
         return false
     end
     if entry.type == "quick_setting" then
-        local controls = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
+        local controls = State.quick_settings
         if controls and type(controls.activate) == "function" then
             controls.activate(entry.quick_setting_id)
             return true

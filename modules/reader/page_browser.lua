@@ -1,4 +1,5 @@
 local icons = require("common/ui/icons/inline_icon_map")
+local State = require("common/core/state")
 -- zen_ui: page_browser patch
 -- Opens KOReader's native PageBrowserWidget from the bottom swipe zone
 -- or a physical Menu-key hold.
@@ -266,7 +267,7 @@ local function apply_page_browser()
         return type(search) ~= "table" or search.substring ~= false
     end
 
-    rawset(_G, "__ZEN_UI_BUILD_PAGE_BROWSER_PREVIEW", function(slot_w, slot_h)
+    State.build_page_browser_preview = function(slot_w, slot_h)
         local Blitbuffer      = require("ffi/blitbuffer")
         local Font            = require("ui/font")
         local Geom            = require("ui/geometry")
@@ -472,7 +473,7 @@ local function apply_page_browser()
         canvas:paintRect(0, panel_top, slot_w, Screen:scaleBySize(1), Blitbuffer.COLOR_LIGHT_GRAY)
         if panel.free then panel:free() end
         return canvas
-    end)
+    end
 
     -- -----------------------------------------------------------------------
     -- ZenOS customisations applied once to PageBrowserWidget

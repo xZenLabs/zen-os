@@ -1,7 +1,8 @@
+local State = require("common/core/state")
 local SCHEDULE_STATES = {
-    "__ZEN_UI_NIGHT_SCHEDULE",
-    "__ZEN_UI_BRIGHTNESS_SCHEDULE",
-    "__ZEN_UI_WARMTH_SCHEDULE",
+    "night_schedule",
+    "brightness_schedule",
+    "warmth_schedule",
 }
 
 -- Lets each schedule act just before the device suspends.
@@ -11,7 +12,7 @@ local function apply_schedule_before_suspend()
         local orig_beforeSuspend = Device._beforeSuspend
         Device._beforeSuspend = function(self, ...)
             for _i, name in ipairs(SCHEDULE_STATES) do
-                local state = rawget(_G, name)
+                local state = State[name]
                 if type(state) == "table" and type(state._on_suspend) == "function" then
                     pcall(state._on_suspend)
                 end

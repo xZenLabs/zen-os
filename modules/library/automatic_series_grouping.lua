@@ -1,5 +1,6 @@
 local Features = require("common/core/features")
 local icons = require("common/ui/icons/inline_icon_map")
+local State = require("common/core/state")
 -- Groups books in the file browser into virtual folders by metadata series name.
 local function apply_automatic_series_grouping()
     local BD = require("ui/bidi")
@@ -282,7 +283,7 @@ local function apply_automatic_series_grouping()
             local sort_func = with_sort_func and file_chooser:getSortingFunction(collate, reverse) or nil
             return collate, collate_id, sort_func
         end
-        local fsd_api = rawget(_G, "__ZEN_FOLDER_SORT")
+        local fsd_api = State.folder_sort
         local override = not file_chooser._zen_sort_override
             and fsd_api and fsd_api.getActive and fsd_api.getActive(file_chooser.path)
         if type(override) ~= "table" then
@@ -301,7 +302,7 @@ local function apply_automatic_series_grouping()
 
     function AutomaticSeries:sortSeriesItems(items, group_item, file_chooser)
         local sort_key = group_item and (group_item._zen_sort_key or group_item.path)
-        local fsd_api = rawget(_G, "__ZEN_FOLDER_SORT")
+        local fsd_api = State.folder_sort
         local override = fsd_api and fsd_api.get and fsd_api.get(sort_key)
 
         if not override then
@@ -627,7 +628,7 @@ local function apply_automatic_series_grouping()
         if not parent_item_index and file_chooser.path_items then
             parent_item_index = file_chooser.path_items[parent_path]
         end
-        local display_api = rawget(_G, "__ZEN_FOLDER_DISPLAY_MODE")
+        local display_api = State.folder_display_mode
         local display_key = group_item._zen_sort_key or group_item.path
         local display_override = display_api and type(display_api.get) == "function"
             and display_api.get(display_key)
@@ -718,14 +719,14 @@ local function apply_automatic_series_grouping()
     -- Clears current_series_group so a following changeToPath/refreshPath won't
     -- re-open the group. Does NOT navigate; the caller decides the destination.
     -- Returns the parent path, or nil when not in a series view.
-    rawset(_G, "__ZEN_SERIES_EXIT", function(file_chooser)
+    State.series_exit = function(file_chooser)
         if file_chooser and file_chooser.item_table and file_chooser.item_table.is_in_series_view then
             current_series_group = nil
             file_chooser.item_table.is_in_series_view = false
             return file_chooser.item_table.parent_path
         end
         return nil
-    end)
+    end
 
     local old_setSubTitle = TitleBar.setSubTitle
     TitleBar.setSubTitle = function(self, subtitle, no_refresh)

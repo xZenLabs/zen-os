@@ -5,6 +5,7 @@ local ClockTimer = require("common/core/clock_timer")
 local constants = require("common/core/constants")
 local WidgetResources = require("common/ui/widget_resources")
 local Background = require("common/ui/background")
+local State = require("common/core/state")
 
 local M = {}
 local _zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
@@ -106,8 +107,8 @@ end
 -- inside a broadcast so the forwarder can skip it.
 local in_broadcast = false
 local function install_broadcast_guard()
-    if rawget(_G, "__ZEN_UI_BROADCAST_GUARD_PATCHED") then return end
-    _G.__ZEN_UI_BROADCAST_GUARD_PATCHED = true
+    if State.broadcast_guard_patched then return end
+    State.broadcast_guard_patched = true
     local UIManager = require("ui/uimanager")
     local orig_broadcastEvent = UIManager.broadcastEvent
     UIManager.broadcastEvent = function(self, event, ...)

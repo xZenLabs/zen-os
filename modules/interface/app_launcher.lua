@@ -1,4 +1,5 @@
 local Features = require("common/core/features")
+local State = require("common/core/state")
         local function apply_app_launcher(plugin_ref)
     local CenterContainer = require("ui/widget/container/centercontainer")
     local Device = require("device")
@@ -139,7 +140,7 @@ local Features = require("common/core/features")
             return ActionFilter.has_registered_action(Dispatcher, entry.action)
         end
         if entry.type == "quick_setting" then
-            local controls = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
+            local controls = State.quick_settings
             return controls and controls.has and controls.has(entry.quick_setting_id)
         end
         if entry.type == "koreader_menu" then
@@ -153,7 +154,7 @@ local Features = require("common/core/features")
 
     local function entry_active(entry)
         if entry.type == "quick_setting" then
-            local controls = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
+            local controls = State.quick_settings
             return controls and controls.isActive and controls.isActive(entry.quick_setting_id)
         end
         if entry.type == "action" then
@@ -164,7 +165,7 @@ local Features = require("common/core/features")
 
     local function entry_disabled(entry)
         if entry.type ~= "quick_setting" then return false end
-        local controls = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
+        local controls = State.quick_settings
         return controls and controls.isDisabled and controls.isDisabled(entry.quick_setting_id)
     end
 
@@ -404,7 +405,7 @@ local Features = require("common/core/features")
                     and (not entry_available(entry, touch_menu) or entry_disabled(entry))
                 local quick_setting_id = entry.quick_setting_id
                 local controls = entry.type == "quick_setting"
-                    and rawget(_G, "__ZEN_UI_QUICK_SETTINGS") or nil
+                    and State.quick_settings or nil
                 local cell = make_cell{
                     cell_w = row_widths[#rows] or uniform_cell_w,
                     cell_h = cell_h,
@@ -519,13 +520,13 @@ local Features = require("common/core/features")
         return panel
     end
 
-    rawset(_G, "__ZEN_UI_BUILD_APP_LAUNCHER_PREVIEW", function(item_width)
+    State.build_app_launcher_preview = function(item_width)
         return create_panel{
             item_width = item_width,
             closeMenu = function() end,
             updateItems = function() end,
         }
-    end)
+    end
 
     local function make_app_launcher_tab(library_context)
         return {
@@ -543,7 +544,7 @@ local Features = require("common/core/features")
         end
     end
 
-    rawset(_G, "__ZEN_UI_OPEN_APP_LAUNCHER", function(touch_menu)
+    State.open_app_launcher = function(touch_menu)
         if not (touch_menu and type(touch_menu.item_table) == "table"
                 and type(touch_menu.updateItems) == "function") then
             return false
@@ -560,7 +561,7 @@ local Features = require("common/core/features")
         touch_menu._app_launcher_page = 1
         touch_menu:updateItems(1)
         return true
-    end)
+    end
 
     local function sync_tab(menu_self, library_context)
         if type(menu_self.tab_item_table) ~= "table" then return end

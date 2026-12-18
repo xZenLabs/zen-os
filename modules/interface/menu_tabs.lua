@@ -5,6 +5,7 @@ local library_navigation = require("common/reader/library_navigation")
 local paths = require("common/core/paths")
 local Recovery = require("common/core/recovery")
 local zen_updater = require("modules/settings/zen_updater")
+local State = require("common/core/state")
 
 local M = {}
 
@@ -158,7 +159,7 @@ end
 
 local function refresh_zen_menu_tabs(m_self)
     if type(m_self.tab_item_table) ~= "table" or not m_self._zen_home_tab_item then return end
-    local qs = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
+    local qs = State.quick_settings
     if qs and qs.syncTab then qs.syncTab(m_self) end
     local panel_hidden = zen_panel_hidden()
     m_self._zen_home_tab_item.icon = library_home_icon()
@@ -272,7 +273,7 @@ local function inject_zen_tab(menu_class)
     local orig_show = menu_class.onShowMenu
     if type(orig_show) == "function" then
         menu_class.onShowMenu = function(m_self, ...)
-            local refresh_settings = rawget(_G, "__ZEN_UI_REFRESH_SETTINGS")
+            local refresh_settings = State.refresh_settings
             if type(refresh_settings) == "function" then
                 refresh_settings()
             end
@@ -296,7 +297,7 @@ local function on_update_found()
             m_instance._zen_tab_item.icon = icon
         end
     end
-    local settings_page = rawget(_G, "__ZEN_UI_SETTINGS_PAGE")
+    local settings_page = State.settings_page
     if settings_page and type(settings_page.updateItems) == "function" then
         settings_page:updateItems()
     end
@@ -307,7 +308,7 @@ end
 -- Closures only use process-wide state, so one copy serves every instance.
 local function install_refresh()
     local archive_was_available = paths.getArchiveDir() ~= nil
-    _G.__ZEN_UI_REFRESH_SETTINGS = function(force)
+    State.refresh_settings = function(force)
         local archive_available = paths.getArchiveDir() ~= nil
         if not force and archive_available == archive_was_available then return end
         if archive_available and not archive_was_available then
@@ -318,12 +319,12 @@ local function install_refresh()
         for m_instance in pairs(menu_instances) do
             refresh_zen_menu_tabs(m_instance)
         end
-        local settings_page = rawget(_G, "__ZEN_UI_SETTINGS_PAGE")
+        local settings_page = State.settings_page
         if settings_page and type(settings_page.updateItems) == "function" then
             settings_page:updateItems()
         end
-        local reinject = rawget(_G, "__ZEN_UI_REINJECT_NAVBARS")
-            or rawget(_G, "__ZEN_UI_REINJECT_FM_NAVBAR")
+        local reinject = State.reinject_navbars
+            or State.reinject_fm_navbar
         if type(reinject) == "function" then reinject() end
     end
 end

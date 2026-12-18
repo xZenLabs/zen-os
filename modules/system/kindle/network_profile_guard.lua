@@ -1,5 +1,6 @@
+local State = require("common/core/state")
 local function apply_kindle_network_profile_guard()
-    if rawget(_G, "__ZEN_UI_KINDLE_NETWORK_PROFILE_GUARD") then return end
+    if State.kindle_network_profile_guard then return end
 
     local Device = require("device")
     if not (Device.isKindle and Device:isKindle()) then return end
@@ -7,7 +8,7 @@ local function apply_kindle_network_profile_guard()
     local ok_nm, NetworkMgr = pcall(require, "ui/network/manager")
     if not ok_nm or not NetworkMgr or type(NetworkMgr.getNetworkList) ~= "function" then return end
 
-    _G.__ZEN_UI_KINDLE_NETWORK_PROFILE_GUARD = true
+    State.kindle_network_profile_guard = true
     local logger = require("common/core/zen_logger").new("modules/system/kindle/network_profile_guard")
     local _ = require("gettext")
     local orig_getNetworkList = NetworkMgr.getNetworkList

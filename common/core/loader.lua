@@ -2,6 +2,7 @@
 local Features = require("common/core/features")
 local OnRequire = require("common/core/on_require")
 local logger = require("common/core/zen_logger").new("common/core/loader")
+local State = require("common/core/state")
 
 local M = {}
 local booted = false
@@ -12,10 +13,10 @@ local function traceback(err) return debug.traceback(tostring(err), 2) end
 
 -- Ids of the tracked features applied so far in this process.
 local function applied()
-    local set = rawget(_G, "__ZEN_UI_RUNTIME_PATCHES")
+    local set = State.runtime_patches
     if type(set) ~= "table" then
         set = {}
-        _G.__ZEN_UI_RUNTIME_PATCHES = set
+        State.runtime_patches = set
     end
     return set
 end

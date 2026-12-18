@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 local function patch_widget(zen_plugin)
     -- Always use the ZenOS custom Book Status layout (home + close buttons, cleaner stats)
     local BookStatusWidget = require("ui/widget/bookstatuswidget")
@@ -22,7 +23,7 @@ local function patch_widget(zen_plugin)
     end
 
     local function library_home_icon()
-        local get_default_tab_icon = rawget(_G, "__ZEN_UI_NAVBAR_DEFAULT_TAB_ICON")
+        local get_default_tab_icon = State.navbar_default_tab_icon
         local icon = type(get_default_tab_icon) == "function" and get_default_tab_icon()
         if type(icon) ~= "string" or icon == "" then
             local config = zen_plugin and zen_plugin.config

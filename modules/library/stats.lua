@@ -40,6 +40,7 @@ local ZenModalClose = require("common/ui/zen_modal_close")
 local icons = require("common/ui/icons/inline_icon_map")
 local utils = require("common/core/utils")
 local datetime = require("datetime")
+local State = require("common/core/state")
 local Screen = Device.screen
 local _ = require("gettext")
 
@@ -1341,7 +1342,7 @@ local function createTabs(createStatusRow, repaintTitleBar, stats_settings)
     local page_w = menu.inner_dimen and menu.inner_dimen.w or Screen:getWidth()
     local function bodyHeight()
         local navbar_h = tonumber(menu._zen_navbar_height)
-            or tonumber(rawget(_G, "__ZEN_UI_NAVBAR_HEIGHT")) or 0
+            or tonumber(State.navbar_height) or 0
         local h = Screen:getHeight() - tb_h - navbar_h
         if h < 1 then h = Screen:getHeight() - tb_h end
         return h
@@ -1427,7 +1428,7 @@ function StatsPage.create(createStatusRow, repaintTitleBar, zen_plugin)
         local menu_h = menu.height or (menu.inner_dimen and menu.inner_dimen.h or menu.dimen.h)
         local body_h = menu_h - tb_h
         local navbar_h = tonumber(menu._zen_navbar_height)
-            or tonumber(rawget(_G, "__ZEN_UI_NAVBAR_HEIGHT")) or 0
+            or tonumber(State.navbar_height) or 0
         local hard_body_h = Screen:getHeight() - tb_h - navbar_h
         if hard_body_h < 1 then hard_body_h = Screen:getHeight() - tb_h end
         if body_h < 1 then body_h = hard_body_h end

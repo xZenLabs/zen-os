@@ -20,6 +20,7 @@ local logger           = require("common/core/zen_logger").new("countdown_screen
 local TextWidget       = require("ui/widget/textwidget")
 local UIManager        = require("ui/uimanager")
 local WidgetContainer  = require("ui/widget/container/widgetcontainer")
+local State = require("common/core/state")
 local Screen           = Device.screen
 local util             = require("util")
 local _                = require("gettext")
@@ -80,7 +81,7 @@ local function get_screenshot_context_name()
     local props = reader and reader.doc_props
     local title = props and props.title
     if title and title ~= "" then return title end
-    return rawget(_G, "__ZEN_UI_ACTIVE_TAB_LABEL")
+    return State.active_tab_label
 end
 
 local function get_top_widget_name()
@@ -201,7 +202,7 @@ function M.run(seconds)
             logger.dbg("taking shot",
                 "file=", name,
                 "context=", tostring(context_name),
-                "active_tab_label=", tostring(rawget(_G, "__ZEN_UI_ACTIVE_TAB_LABEL")),
+                "active_tab_label=", tostring(State.active_tab_label),
                 "top_widget=", get_top_widget_name(),
                 "device=", get_device_name(),
                 "screen=", tostring(Screen:getWidth()) .. "x" .. tostring(Screen:getHeight()))

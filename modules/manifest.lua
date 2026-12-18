@@ -93,7 +93,7 @@ return {
     { id = "disable_modal_drag", file = "modules/library/disable_modal_drag" },
     { id = "browser_flat_view_compat", file = "modules/library/browser/flat_view_compat" },
     { id = "menu_single_page_scroll_guard", file = "modules/library/menu_single_page_scroll_guard" },
-    -- Before context_menu, which needs __ZEN_FOLDER_SORT.
+    -- Before context_menu, which needs State.folder_sort.
     { id = "browser_folder_sort", file = "modules/library/browser/folder_sort", safe = true },
     { id = "browser_item_table_cache", file = "modules/library/browser/item_table_cache" },
     { id = "kindle_library", file = "modules/library/integrations/kindle_library" },

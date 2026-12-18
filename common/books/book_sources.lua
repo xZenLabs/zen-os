@@ -145,6 +145,7 @@
 -- added again.
 
 local logger = require("common/core/zen_logger").new("book_sources")
+local State = require("common/core/state")
 
 local M = {}
 
@@ -705,7 +706,7 @@ local handling = {}
 -- ZenOS's opening banner, shown on tapping a cover: a source that opens its
 -- book some other way (e.g. a details page) leaves nothing to open.
 local function cancel_opening_banner()
-    local cancel = rawget(_G, "__ZEN_UI_CANCEL_OPENING_BANNER")
+    local cancel = State.cancel_opening_banner
     if type(cancel) == "function" then pcall(cancel) end
 end
 

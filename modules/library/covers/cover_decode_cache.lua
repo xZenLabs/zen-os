@@ -1,4 +1,5 @@
 -- Avoid repeated zstd decompression of CoverBrowser thumbnail BLOBs.
+local State = require("common/core/state")
 local function apply_cover_decode_cache()
     local BookInfoManager = require("bookinfomanager")
     if BookInfoManager.__zen_cover_decode_cache_patched then return end
@@ -77,7 +78,7 @@ local function apply_cover_decode_cache()
                 cache:recordFullRead(
                     (now() - started_at) * 1000,
                     info and info.cover_bb ~= nil,
-                    rawget(_G, "__ZEN_COVER_PRELOAD_ACTIVE") == true
+                    State.cover_preload_active == true
                 )
             end
             if get_cover and info and info.cover_bb and info.has_cover and not info.ignore_cover then
@@ -115,7 +116,7 @@ local function apply_cover_decode_cache()
         cache:recordFullRead(
             (now() - full_read_started_at) * 1000,
             info and info.cover_bb ~= nil,
-            rawget(_G, "__ZEN_COVER_PRELOAD_ACTIVE") == true
+            State.cover_preload_active == true
         )
         if info and info.cover_bb and info.has_cover and not info.ignore_cover then
             cache:put(filepath, signature(info), info.cover_bb, info, now())

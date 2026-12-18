@@ -4,6 +4,7 @@ local book_status = require("common/books/book_status")
 local HistoryIndex = require("modules/library/sorting/history_index")
 local icons = require("common/ui/icons/inline_icon_map")
 local apply_button_group_font = require("common/ui/library_button_font")
+local State = require("common/core/state")
 local submenu_arrow = icons.arrow_right
 local LanguageName = require("common/books/language_name")
 local MetadataIndexer = require("modules/library/group_view/metadata_indexer")
@@ -1440,10 +1441,10 @@ showDetailView = function(group_item, injectNavbar, tab_id, navbar_tab_id, opene
     UIManager:show(detail_menu)
     UIManager:nextTick(function()
         -- Restore page if returning from reader (detail view was open)
-        local dstate = rawget(_G, "__ZEN_UI_LIBRARY_STATE")
+        local dstate = State.library_state
         if dstate and dstate.detail_group == group_name then
             detail_menu.page = dstate.detail_page or 1
-            _G.__ZEN_UI_LIBRARY_STATE = nil
+            State.library_state = nil
         end
         detail_menu:updateItems()
         if detail_menu._zen_status_refresh then detail_menu:_zen_status_refresh() end
@@ -1669,13 +1670,13 @@ showGroupView = function(tab_id, injectNavbar, groups)
     -- Trigger the real render now via nextTick, after the menu has been dimensioned.
     UIManager:nextTick(function()
         -- Restore page if returning from reader
-        local state = rawget(_G, "__ZEN_UI_LIBRARY_STATE")
+        local state = State.library_state
         local restore_detail = state and state.tab == tab_id and state.detail_group
         if state and state.tab == tab_id then
             menu.page = state.page or 1
         end
         if not restore_detail then
-            _G.__ZEN_UI_LIBRARY_STATE = nil
+            State.library_state = nil
         end
         menu:updateItems()
         if menu._zen_status_refresh then menu:_zen_status_refresh() end
@@ -1965,10 +1966,10 @@ function M.showTBRView(injectNavbar)
     UIManager:show(menu)
     UIManager:nextTick(function()
         -- Restore page if returning from reader
-        local state = rawget(_G, "__ZEN_UI_LIBRARY_STATE")
+        local state = State.library_state
         if state and state.tab == "to_be_read" and state.page and state.page > 1 then
             menu.page = state.page
-            _G.__ZEN_UI_LIBRARY_STATE = nil
+            State.library_state = nil
         end
         menu:updateItems()
         if menu._zen_status_refresh then menu:_zen_status_refresh() end

@@ -5,6 +5,7 @@
 -- Each page: { title = string, image = string|nil, description = string }
 -- Interactive pages also have: choice_type, choices, on_apply.
 
+local State = require("common/core/state")
 local M = {}
 
 local _ = require("gettext")
@@ -339,7 +340,7 @@ local function buildQuickSettingsBB(slot_w, slot_h)
     local ok_bb, Blitbuffer = pcall(require, "ffi/blitbuffer")
     if not ok_bb then return nil end
 
-    local build_preview = rawget(_G, "__ZEN_UI_BUILD_QUICK_SETTINGS_PREVIEW")
+    local build_preview = State.build_quick_settings_preview
     if type(build_preview) ~= "function" then return nil end
 
     local ok_panel, panel = pcall(build_preview, slot_w)
@@ -350,7 +351,7 @@ local function buildQuickSettingsBB(slot_w, slot_h)
 end
 
 local function buildPageBrowserBB(slot_w, slot_h)
-    local build_preview = rawget(_G, "__ZEN_UI_BUILD_PAGE_BROWSER_PREVIEW")
+    local build_preview = State.build_page_browser_preview
     if type(build_preview) ~= "function" then return nil end
     local ok, bb = pcall(build_preview, slot_w, slot_h)
     return ok and bb or nil

@@ -20,6 +20,7 @@ local DispatcherMenu = require("common/core/dispatcher_menu")
 local ButtonModel = require("common/ui/nav_button_model")
 local Destination = require("common/ui/library_destination")
 local OptionalProvider = require("common/core/optional_provider")
+local State = require("common/core/state")
 
 local M = {}
 
@@ -44,8 +45,8 @@ function M.build(ctx)
             settings_apply.refresh_navbar_on_menu_close()
             return
         end
-        local reinject = rawget(_G, "__ZEN_UI_REINJECT_NAVBARS")
-            or rawget(_G, "__ZEN_UI_REINJECT_FM_NAVBAR")
+        local reinject = State.reinject_navbars
+            or State.reinject_fm_navbar
         if type(reinject) == "function" then
             UIManager:scheduleIn(0, reinject)
         else
@@ -677,7 +678,7 @@ function M.build(ctx)
     end
 
     local function addQuickSettingTab(touch_menu)
-        local controls = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
+        local controls = State.quick_settings
         if not controls or type(controls.getItems) ~= "function" then return end
         local picker_items = controls.getItems()
         if #picker_items == 0 then return end
@@ -699,7 +700,7 @@ function M.build(ctx)
     end
 
     local function chooseQuickSettingTab(ct, touch_menu)
-        local controls = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
+        local controls = State.quick_settings
         if not controls or type(controls.getItems) ~= "function" then return end
         local picker_items = controls.getItems()
         if #picker_items == 0 then return end
@@ -766,7 +767,7 @@ function M.build(ctx)
                     chooseQuickSettingTab(ct, touch_menu)
                 end,
             }, icons.settings_quick))
-            local controls = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
+            local controls = State.quick_settings
             local settings_items = controls and controls.getSettingsItems
                 and controls.getSettingsItems(ct.quick_setting_id)
             if settings_items and #settings_items > 0 then

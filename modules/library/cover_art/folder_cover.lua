@@ -5,6 +5,7 @@ local CoverWidget = require("modules/library/cover_art/cover_common")
 local BookStatus = require("common/books/book_status")
 local lfs = require("libs/libkoreader-lfs")
 local now = require("common/core/zen_logger").now
+local State = require("common/core/state")
 
 local M = {}
 local Blitbuffer, Screen, Size
@@ -60,7 +61,7 @@ end
 
 local function sort_policy(menu, path)
     local settings = rawget(_G, "G_reader_settings")
-    local override_api = rawget(_G, "__ZEN_FOLDER_SORT")
+    local override_api = State.folder_sort
     local override = override_api and type(override_api.get) == "function"
         and override_api.get(path) or nil
     local collate_id = type(override) == "table" and override.collate

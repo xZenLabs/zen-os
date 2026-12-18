@@ -24,6 +24,7 @@ local cover_common = require("modules/library/cover_art/cover_common")
 local HomePresets = require("modules/library/home/presets")
 local library_font = require("common/ui/fonts/library_font")
 local _ = require("gettext")
+local State = require("common/core/state")
 
 local M = {}
 M.SIZE = { units = 3.5 }
@@ -94,7 +95,7 @@ local function get_text_face(style, size, default_font_name)
 end
 
 local function set_opening_banner_cover(cover)
-    local set_cover = rawget(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER")
+    local set_cover = State.set_opening_banner_cover
     if type(set_cover) == "function" then set_cover(cover) end
 end
 

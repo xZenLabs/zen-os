@@ -12,6 +12,7 @@ local BookSources = require("common/books/book_sources")
 local paths = require("common/core/paths")
 local util = require("util")
 local _ = require("gettext")
+local State = require("common/core/state")
 
 local M = {}
 
@@ -61,7 +62,7 @@ local function update_location(source, destination)
 end
 
 local function invalidate_archive_listing()
-    _G.__ZEN_UI_ARCHIVE_LISTING_DIRTY = true
+    State.archive_listing_dirty = true
 end
 
 local function close_file_dialogs(fm)
@@ -120,7 +121,7 @@ local function choose_archive_folder(fm)
                 mover.data.archive_dir_path = path
                 mover.updated = true
             end
-            local refresh_settings = rawget(_G, "__ZEN_UI_REFRESH_SETTINGS")
+            local refresh_settings = State.refresh_settings
             if type(refresh_settings) == "function" then
                 UIManager:nextTick(refresh_settings)
             end

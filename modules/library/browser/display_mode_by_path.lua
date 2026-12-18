@@ -6,6 +6,7 @@
 -- the PathChanged event.  Both the enter-home and leave-home mode switches are
 -- handled inside the changeToPath wrapper so the mode is correct BEFORE
 -- refreshPath() renders anything, avoiding a double-render flash/lag.
+local State = require("common/core/state")
 local function apply_browser_display_mode_by_path()
     local FileManager = require("apps/filemanager/filemanager")
     local FileChooser  = require("ui/widget/filechooser")
@@ -124,7 +125,7 @@ local function apply_browser_display_mode_by_path()
         return _active_home_mode
     end
 
-    _G.__ZEN_FOLDER_DISPLAY_MODE = M
+    State.folder_display_mode = M
 
     FileChooser.changeToPath = function(self, path, ...)
         if not _switching and self.name == "filemanager" then
@@ -132,7 +133,7 @@ local function apply_browser_display_mode_by_path()
             -- still match the home prefix check and block the classic-mode switch.
             local resolved = ffiUtil.realpath(path) or path
             local in_home = is_in_home(resolved)
-            local saved = rawget(_G, "__ZEN_PREFERRED_DISPLAY_MODE")
+            local saved = State.preferred_display_mode
             local fm = FileManager.instance
             local cb = fm and fm.coverbrowser
             local ok_bim, BookInfoManager = pcall(require, "bookinfomanager")
@@ -141,7 +142,7 @@ local function apply_browser_display_mode_by_path()
 
             if saved and in_home then
                 -- ── Entering home_dir: restore preferred mode BEFORE refreshPath ──
-                _G.__ZEN_PREFERRED_DISPLAY_MODE = nil
+                State.preferred_display_mode = nil
                 if cb and type(cb.setDisplayMode) == "function" then
                     local target_mode = override or saved
                     apply_mode(cb, target_mode, self)
@@ -156,7 +157,7 @@ local function apply_browser_display_mode_by_path()
                 if ok_bim then
                     if current_mode ~= nil then  -- non-nil means a cover mode is active
                         if not saved then
-                            _G.__ZEN_PREFERRED_DISPLAY_MODE = current_mode
+                            State.preferred_display_mode = current_mode
                         end
                         if cb and type(cb.setDisplayMode) == "function" then
                             apply_mode(cb, nil, self)  -- nil = classic

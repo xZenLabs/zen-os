@@ -10,6 +10,7 @@ local restart = require("common/core/restart")
 local PresetStore = require("config/preset_store")
 local utils = require("modules/settings/utils")
 local icons = require("common/ui/icons/inline_icon_map")
+local State = require("common/core/state")
 
 -- Disables the built-in autowarmth plugin if it's running, then prompts restart.
 -- Uses the same dialog style as incompatible_plugins_check.
@@ -129,7 +130,7 @@ function M.build(ctx)
     end
 
     local function trigger_night_schedule_reschedule()
-        local sched = rawget(_G, "__ZEN_UI_NIGHT_SCHEDULE")
+        local sched = State.night_schedule
         if sched and type(sched.reschedule) == "function" then
             sched.reschedule()
         end
@@ -152,7 +153,7 @@ function M.build(ctx)
     end
 
     local function trigger_warmth_schedule_reschedule()
-        local sched = rawget(_G, "__ZEN_UI_WARMTH_SCHEDULE")
+        local sched = State.warmth_schedule
         if sched and type(sched.reschedule) == "function" then
             sched.reschedule()
         end
@@ -175,7 +176,7 @@ function M.build(ctx)
     end
 
     local function trigger_brightness_schedule_reschedule()
-        local sched = rawget(_G, "__ZEN_UI_BRIGHTNESS_SCHEDULE")
+        local sched = State.brightness_schedule
         if sched and type(sched.reschedule) == "function" then
             sched.reschedule()
         end

@@ -22,6 +22,7 @@ local utils = require("common/core/utils")
 local Data = require("modules/reader/end_book/data")
 local Registry = require("modules/library/home/components/registry")
 local _ = require("gettext")
+local State = require("common/core/state")
 
 local EndBook = FocusManager:extend{ name = "zen_end_book", covers_fullscreen = true }
 local WIDGETS = { stats_triplet = true, featured = true, rating = true, quotes = true, strip = true }
@@ -75,9 +76,9 @@ function EndBook:leave(options)
         if ui then
             require("common/reader/library_navigation").showFromReader(ui, plugin, options)
         elseif options.force_default then
-            _G.__ZEN_UI_NAVBAR_OPEN_DEFAULT_TAB()
+            State.navbar_open_default_tab()
         else
-            _G.__ZEN_UI_NAVBAR_OPEN_TAB(options.open_home and "home" or options.target_tab)
+            State.navbar_open_tab(options.open_home and "home" or options.target_tab)
         end
     end)
 end

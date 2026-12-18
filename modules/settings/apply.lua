@@ -7,6 +7,7 @@ local restart = require("common/core/restart")
 local SharedState = require("common/core/shared_state")
 local Loader = require("common/core/loader")
 local manifest = require("modules/manifest")
+local State = require("common/core/state")
 
 local M = {}
 local active_plugin
@@ -62,12 +63,12 @@ local function apply_navbar_refresh(after_reinit)
     if home and type(home.invalidateNavbar) == "function" then
         home.invalidateNavbar()
     end
-    local reinject_all = rawget(_G, "__ZEN_UI_REINJECT_NAVBARS")
+    local reinject_all = State.reinject_navbars
     if after_reinit then
         if type(reinject_all) == "function" then reinject_all(true) end
         return
     end
-    local reinject = reinject_all or rawget(_G, "__ZEN_UI_REINJECT_FM_NAVBAR")
+    local reinject = reinject_all or State.reinject_fm_navbar
     if type(reinject) == "function" then
         reinject()
     else
@@ -151,7 +152,7 @@ local deferred_callbacks = {}
 
 -- True when a settings menu that owns the FileManager is open.
 local function is_filemanager_menu_open()
-    if rawget(_G, "__ZEN_UI_SETTINGS_PAGE") then return true end
+    if State.settings_page then return true end
     local ok, FileManager = pcall(require, "apps/filemanager/filemanager")
     if not ok or not FileManager or not FileManager.instance then return false end
     local fm = FileManager.instance
@@ -221,7 +222,7 @@ local function install_touchmenu_close_flush()
     function TouchMenu:onCloseWidget(...)
         if orig_onCloseWidget then orig_onCloseWidget(self, ...) end
         if next(deferred_applies) == nil and next(deferred_callbacks) == nil then return end
-        if rawget(_G, "__ZEN_UI_SETTINGS_PAGE") then return end
+        if State.settings_page then return end
         UIManager:scheduleIn(0, flush_deferred_now)
     end
 end

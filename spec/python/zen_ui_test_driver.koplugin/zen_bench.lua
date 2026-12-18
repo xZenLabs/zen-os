@@ -6,6 +6,7 @@ local PluginLoader = require("pluginloader")
 local ffi = require("ffi")
 local ffiUtil = require("ffi/util")
 local rapidjson = require("rapidjson")
+local zen_state = require("zen_state")
 local time = require("ui/time")
 local Screen = require("device").screen
 
@@ -90,7 +91,7 @@ local function home_on_top()
 end
 
 local function open_tab(id)
-    local open = rawget(_G, "__ZEN_UI_NAVBAR_OPEN_TAB")
+    local open = zen_state("navbar_open_tab")
     if type(open) ~= "function" then error("ZenOS navbar open_tab unavailable") end
     open(id)
 end
@@ -357,7 +358,7 @@ end
 local SETTINGS_SECTION, SETTINGS_QUERY = "library", "font"
 
 local function settings_page()
-    local page = rawget(_G, "__ZEN_UI_SETTINGS_PAGE")
+    local page = zen_state("settings_page")
     return page and not page._closed and shown(page) and page or nil
 end
 
@@ -481,9 +482,11 @@ local function install_task_timer(own_step)
     end
 end
 
+local running = false
+
 function Bench.start()
-    if rawget(_G, "__ZEN_UI_BENCH_RUNNING") then return end
-    rawset(_G, "__ZEN_UI_BENCH_RUNNING", true)
+    if running then return end
+    running = true
     local repaint = UIManager._repaint
     local function painted(t0, ...)
         note("(repaint)", t0, time.monotonic())

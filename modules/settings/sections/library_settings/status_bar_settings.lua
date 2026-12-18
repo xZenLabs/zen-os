@@ -11,6 +11,7 @@ local IconItem = require("common/ui/icon_menu_item")
 local Bluetooth = require("modules/interface/bluetooth/bluetooth")
 local DateFormat = require("common/core/date_format")
 local StatusBar = require("common/ui/status_bar_registry")
+local State = require("common/core/state")
 
 local M = {}
 
@@ -48,7 +49,7 @@ function M.build(ctx)
     end
 
     -- Append items registered via __ZENOS_REGISTER_STATUS_ITEM (or its legacy alias).
-    local ext_registry = rawget(_G, "__ZEN_UI_STATUS_ITEMS")
+    local ext_registry = State.status_items
     if type(ext_registry) == "table" then
         for key, entry in pairs(ext_registry) do
             if type(entry) == "table" and type(entry.fetch) == "function" then

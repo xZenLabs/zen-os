@@ -15,6 +15,7 @@ local ReaderButtons = require("modules/interface/reader_controls/buttons")
 local PluginScan = require("modules/interface/app_launcher/plugin_scan")
 local DispatcherMenu = require("common/core/dispatcher_menu")
 local Destination = require("common/ui/library_destination")
+local State = require("common/core/state")
 
 local M = {}
 local DEFAULT_ENTRY_ICON = "lightning"
@@ -493,7 +494,7 @@ function M.build(ctx)
     end
 
     local function show_quick_setting_picker(on_select, touch_menu)
-        local controls = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
+        local controls = State.quick_settings
         if not controls or type(controls.getItems) ~= "function" then return end
         local picker_items = controls.getItems()
         if #picker_items == 0 then return end
@@ -845,7 +846,7 @@ function M.build(ctx)
                 end,
             }, icons.settings_quick)
             if entry.quick_setting_id ~= "zenfm" then
-                local controls = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
+                local controls = State.quick_settings
                 local settings_items = controls and controls.getSettingsItems
                     and controls.getSettingsItems(entry.quick_setting_id)
                 if settings_items and #settings_items > 0 then

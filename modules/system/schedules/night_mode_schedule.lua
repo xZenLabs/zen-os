@@ -1,8 +1,9 @@
 local Features = require("common/core/features")
+local State = require("common/core/state")
 local function apply_night_mode_schedule()
     --[[
         Toggles night mode at two user-defined times per day.
-        State survives module reloads via __ZEN_UI_NIGHT_SCHEDULE.
+        State survives module reloads via State.night_schedule.
         reschedule() is exposed so settings callbacks can trigger a re-apply.
     --]]
 
@@ -17,10 +18,10 @@ local function apply_night_mode_schedule()
     end
 
     -- Persistent state table; survives module-cache clears for stable UIManager references.
-    local state = rawget(_G, "__ZEN_UI_NIGHT_SCHEDULE")
+    local state = State.night_schedule
     if type(state) ~= "table" then
         state = {}
-        _G.__ZEN_UI_NIGHT_SCHEDULE = state
+        State.night_schedule = state
     end
 
     -- Guard against double-init after a package.loaded purge.
@@ -122,10 +123,10 @@ local function apply_night_mode_schedule()
         -- SW toggleNightMode is wrapped by the frontlight schedules; HW invert bypasses it.
         if hw_invert then
             for _i, name in ipairs({
-                "__ZEN_UI_BRIGHTNESS_SCHEDULE",
-                "__ZEN_UI_WARMTH_SCHEDULE",
+                "brightness_schedule",
+                "warmth_schedule",
             }) do
-                local frontlight_state = rawget(_G, name)
+                local frontlight_state = State[name]
                 if type(frontlight_state) == "table"
                         and type(frontlight_state.apply_mode_value) == "function" then
                     pcall(frontlight_state.apply_mode_value)

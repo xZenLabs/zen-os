@@ -35,6 +35,7 @@ local utils = require("common/core/utils")
 local ArrangeState = require("common/ui/arrange_state")
 local DispatcherMenu = require("common/core/dispatcher_menu")
 local icons = require("common/ui/icons/inline_icon_map")
+local State = require("common/core/state")
 
 local M = {}
 local show_submenu
@@ -598,7 +599,7 @@ local function apply_settings_row_metrics(sort_widget)
 end
 
 local function back_to_settings_root()
-    local settings_page = rawget(_G, "__ZEN_UI_SETTINGS_PAGE")
+    local settings_page = State.settings_page
     if settings_page and settings_page.backToRootMenu then
         if settings_page._deferred_arrange_parent then
             settings_page._deferred_arrange_parent = nil
@@ -1759,7 +1760,7 @@ function M.show(opts)
 
     local settings_resume = type(opts.settings_resume) == "table"
         and opts.settings_resume or nil
-    if not settings_resume and not menu_mode and rawget(_G, "__ZEN_UI_SETTINGS_PAGE") then
+    if not settings_resume and not menu_mode and State.settings_page then
         local ok_settings_page, settings_page = pcall(require, "modules/settings/page")
         if ok_settings_page and settings_page.claimArrangeRoute then
             settings_resume = settings_page.claimArrangeRoute()

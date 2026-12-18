@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 local M = {}
 
 function M.hasItems(config)
@@ -7,10 +8,10 @@ function M.hasItems(config)
 end
 
 local function get_registry()
-    local registry = rawget(_G, "__ZEN_UI_STATUS_ITEMS")
+    local registry = State.status_items
     if type(registry) ~= "table" then
         registry = {}
-        rawset(_G, "__ZEN_UI_STATUS_ITEMS", registry)
+        State.status_items = registry
     end
     return registry
 end

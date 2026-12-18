@@ -24,6 +24,7 @@ local UIManager      = require("ui/uimanager")
 local getFullRefreshMode = require("common/ui/refresh")
 local ZenButton      = require("common/ui/zen_button")
 local TitleStyle     = require("common/ui/zen_title_style")
+local State = require("common/core/state")
 local Screen         = Device.screen
 local _              = require("gettext")
 local ok_stw, ScrollTextWidget = pcall(require, "ui/widget/scrolltextwidget")
@@ -637,8 +638,8 @@ function ZenScreen:onClose()
     UIManager:setDirty(nil, getFullRefreshMode())
     UIManager:close(self)
     -- Block filebrowser taps briefly so the dismiss gesture doesn't open a file.
-    _G.__ZEN_QUICKSTART_JUST_CLOSED = true
-    UIManager:scheduleIn(1.5, function() _G.__ZEN_QUICKSTART_JUST_CLOSED = nil end)
+    State.quickstart_just_closed = true
+    UIManager:scheduleIn(1.5, function() State.quickstart_just_closed = nil end)
     if self.on_close then
         self.on_close()
     end

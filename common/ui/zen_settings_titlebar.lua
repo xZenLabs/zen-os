@@ -28,6 +28,7 @@ local TitleStyle = require("common/ui/zen_title_style")
 local WidgetResources = require("common/ui/widget_resources")
 local utils = require("common/core/utils")
 local _ = require("gettext")
+local State = require("common/core/state")
 
 local Screen = Device.screen
 
@@ -74,7 +75,7 @@ function ZenSettingsTitleBar:backHitbox()
 end
 
 local function default_status_factory(plugin)
-    local settings_page = rawget(_G, "__ZEN_UI_SETTINGS_PAGE")
+    local settings_page = State.settings_page
     plugin = plugin or rawget(_G, "__ZEN_UI_PLUGIN") or (settings_page and settings_page.plugin)
     local features = plugin and plugin.config and plugin.config.features
     if type(features) ~= "table" or features.status_bar ~= true then return nil end

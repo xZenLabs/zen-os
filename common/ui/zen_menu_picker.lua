@@ -1,5 +1,6 @@
 -- Full-screen paginated single-select list picker.
 
+local State = require("common/core/state")
 local function showMenuPicker(opts)
     local _          = require("gettext")
     local BD         = require("ui/bidi")
@@ -37,7 +38,7 @@ local function showMenuPicker(opts)
     local on_select = type(opts.on_select) == "function" and opts.on_select or function() end
     local back_hold_callback = opts.back_hold_callback
     if type(back_hold_callback) ~= "function" then
-        local settings_page = rawget(_G, "__ZEN_UI_SETTINGS_PAGE")
+        local settings_page = State.settings_page
         if settings_page and settings_page.backToRootMenu then
             back_hold_callback = function()
                 return settings_page:backToRootMenu()

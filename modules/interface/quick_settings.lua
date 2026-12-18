@@ -1,4 +1,5 @@
 local Features = require("common/core/features")
+local State = require("common/core/state")
 local function apply_quick_settings()
     -- Quick settings tab (Wi-Fi, action buttons, sliders) for FileManager and Reader.
     -- Optional external plugin buttons: NotionSync (CezaryPukownik/notionsync.koplugin),
@@ -935,11 +936,11 @@ local function apply_quick_settings()
         },
         launcher = {
             callback = function(touch_menu)
-                local open = rawget(_G, "__ZEN_UI_OPEN_APP_LAUNCHER")
+                local open = State.open_app_launcher
                 if type(open) ~= "function" then
                     local ok, launcher = pcall(require, "modules/interface/app_launcher")
                     if ok and type(launcher) == "table" then launcher.apply(zen_plugin) end
-                    open = rawget(_G, "__ZEN_UI_OPEN_APP_LAUNCHER")
+                    open = State.open_app_launcher
                 end
                 if type(open) ~= "function" or open(touch_menu) == false then
                     showUnavailable()
@@ -1470,7 +1471,7 @@ local function apply_quick_settings()
         return true
     end
 
-    rawset(_G, "__ZEN_UI_QUICK_SETTINGS", {
+    State.quick_settings = {
         getItems = quick_setting_items,
         getSettingsItems = quick_setting_config_items,
         defaultIcon = function(id)
@@ -1517,7 +1518,7 @@ local function apply_quick_settings()
             def.callback(host)
             return true
         end,
-    })
+    }
 
     -- ============================================================
     -- Panel builder — returns panel widget + refs for tap handling
@@ -1769,13 +1770,13 @@ local function apply_quick_settings()
         return panel
     end
 
-    rawset(_G, "__ZEN_UI_BUILD_QUICK_SETTINGS_PREVIEW", function(item_width)
+    State.build_quick_settings_preview = function(item_width)
         local touch_menu = {
             item_width = item_width,
             closeMenu = function() end,
         }
         return createQuickSettingsPanel(touch_menu)
-    end)
+    end
 
     local TouchMenu = require("ui/widget/touchmenu")
 
@@ -1850,7 +1851,7 @@ local function apply_quick_settings()
             table.insert(menu.tab_item_table, 1, make_quick_settings_tab(menu._zen_controls_library))
         end
     end
-    _G.__ZEN_UI_QUICK_SETTINGS.syncTab = function(menu) sync_tab(menu) end
+    State.quick_settings.syncTab = function(menu) sync_tab(menu) end
 
     local FileManagerMenu = require("apps/filemanager/filemanagermenu")
 

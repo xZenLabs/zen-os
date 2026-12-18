@@ -1,4 +1,5 @@
 local icons = require("common/ui/icons/inline_icon_map")
+local State = require("common/core/state")
 local FILE_COUNT = "(%d+)%s*" .. icons.file_count
 local FOLDER_COUNT = "(%d+)%s*" .. icons.folder_count
 local function apply_browser_list_item_layout()
@@ -44,7 +45,7 @@ local function apply_browser_list_item_layout()
 
     local function covers_suppressed(menu)
         return (menu and menu.no_refresh_covers == true)
-            or rawget(_G, "__ZEN_UI_SUPPRESS_FILEMANAGER_COVERS") == true
+            or State.suppress_filemanager_covers == true
     end
 
     local function is_selected(entry)

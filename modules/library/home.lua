@@ -25,6 +25,7 @@ local WidgetResources = require("common/ui/widget_resources")
 local UIManager = require("ui/uimanager")
 local _ = require("gettext")
 local now = require("common/core/zen_logger").now
+local State = require("common/core/state")
 local RAKUYOMI_PROVIDER = "modules/library/integrations/rakuyomi"
 local KINDLE_PROVIDER = "modules/library/integrations/kindle_library"
 
@@ -1167,7 +1168,7 @@ local function build_data_provider(cfg, dcfg, strip_page_state)
         local lfs = require("libs/libkoreader-lfs")
         local function is_rakuyomi_history_path(path)
             if path:lower():sub(-4) ~= ".cbz" then return false end
-            local integration = rawget(_G, "__ZEN_UI_RAKUYOMI")
+            local integration = State.rakuyomi
             if not (type(integration) == "table"
                     and type(integration.isChapterFile) == "function") then
                 return false
@@ -3227,7 +3228,7 @@ local function build_home_content(menu, zen_config, dcfg, rows, data_provider)
     local tb_h = show_status_bar and tb and tb:getSize().h or 0
     local menu_h = menu.height or (menu.inner_dimen and menu.inner_dimen.h or menu.dimen.h)
     local body_h = menu_h - tb_h
-    local navbar_h = tonumber(rawget(_G, "__ZEN_UI_NAVBAR_HEIGHT")) or 0
+    local navbar_h = tonumber(State.navbar_height) or 0
     local hard_body_h = Screen:getHeight() - tb_h - navbar_h
     if hard_body_h < 1 then hard_body_h = Screen:getHeight() - tb_h end
     if body_h < 1 then body_h = hard_body_h end
@@ -3273,7 +3274,7 @@ local function build_home_content(menu, zen_config, dcfg, rows, data_provider)
 
     local function open_book(path)
         if not path then return end
-        _G.__ZEN_UI_LIBRARY_SOURCE_TAB = "home"
+        State.library_source_tab = "home"
         if OptionalProvider.call(RAKUYOMI_PROVIDER, "resumeRecentSeries", path) then return end
         local fm = FileManager.instance
         if BookSources.open(path, fm) then return end
@@ -3758,9 +3759,9 @@ local function home_shell_is_compatible(menu, dcfg)
 end
 
 local function consume_last_read_file()
-    local last_read_file = rawget(_G, "__ZEN_UI_LAST_READ_FILE")
+    local last_read_file = State.last_read_file
     if not last_read_file then return false end
-    _G.__ZEN_UI_LAST_READ_FILE = nil
+    State.last_read_file = nil
     -- Reader close already primed status + TBR from the flushed in-memory settings.
     local primed = type(book_status.takePrimed) == "function"
         and book_status.takePrimed(last_read_file)

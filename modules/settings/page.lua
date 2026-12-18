@@ -16,6 +16,7 @@ local SettingsTitleBar = require("common/ui/zen_settings_titlebar")
 local TruncatedTextMessage = require("common/ui/truncated_text_message")
 local Gestures = require("common/core/gestures")
 local TopMenu = require("modules/system/menu_top_swipe")
+local State = require("common/core/state")
 
 local M = {}
 local active_page
@@ -34,8 +35,8 @@ end
 local function release_active(page)
     local parent = open_parent(page)
     if active_page == page then active_page = parent end
-    if rawget(_G, "__ZEN_UI_SETTINGS_PAGE") == page then
-        _G.__ZEN_UI_SETTINGS_PAGE = parent
+    if State.settings_page == page then
+        State.settings_page = parent
     end
 end
 
@@ -47,7 +48,7 @@ local function install_modal_keyboard_dismissal()
     InputDialog._zen_settings_keyboard_dismissal = true
     local orig_init = InputDialog.init
     InputDialog.init = function(self, ...)
-        if rawget(_G, "__ZEN_UI_SETTINGS_PAGE") then
+        if State.settings_page then
             local original_enter_callback = self.enter_callback
             self.enter_callback = function()
                 if self:isKeyboardVisible() then
@@ -347,7 +348,7 @@ function ZenSettingsPage:init()
         self.key_events.ZenSettingsFocusLeft = { { "Left" } }
         self.key_events.ZenSettingsFocusRight = { { "Right" } }
     end
-    _G.__ZEN_UI_SETTINGS_PAGE = self
+    State.settings_page = self
 end
 
 function ZenSettingsPage:updateItems(...)
@@ -1118,7 +1119,7 @@ end
 
 -- Hold-on-back from a screen stacked over the page; false when no page is open.
 function M.backToRoot()
-    local page = rawget(_G, "__ZEN_UI_SETTINGS_PAGE")
+    local page = State.settings_page
     return page ~= nil and page:backToRootMenu()
 end
 
@@ -1196,7 +1197,7 @@ function M.noteArrangeRoute(resume)
 end
 
 function M.rememberStandaloneArrangeRoute(path, opener_text, arrange_path)
-    if rawget(_G, "__ZEN_UI_SETTINGS_PAGE") or type(path) ~= "table"
+    if State.settings_page or type(path) ~= "table"
             or type(opener_text) ~= "string" then
         return false
     end

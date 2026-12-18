@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 local function apply_menu_single_page_scroll_guard()
     -- Prevents a screen flash when the user swipes (or presses a page-turn key)
     -- on a Menu that has only one page.
@@ -36,7 +37,7 @@ local function apply_menu_single_page_scroll_guard()
         FileChooser._zen_tap_cooldown_patched = true
         local orig_select = FileChooser.onMenuSelect
         FileChooser.onMenuSelect = function(fc_self, item)
-            if _G.__ZEN_QUICKSTART_JUST_CLOSED then return true end
+            if State.quickstart_just_closed then return true end
             return orig_select and orig_select(fc_self, item)
         end
     end

@@ -1,3 +1,4 @@
+local State = require("common/core/state")
 local M = {}
 local BookOpenTap = require("common/ui/book_open_tap")
 local Scale = require("common/ui/scale")
@@ -414,12 +415,12 @@ function M.build(opts)
             }
         end
         local callback = function()
-            local set_cover = rawget(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER")
+            local set_cover = State.set_opening_banner_cover
             local banner_prepared = type(set_cover) == "function" and set_cover(cover) == true
             if type(opts.open_book) == "function" then
                 opts.open_book(book.path, cover, function()
                     if banner_prepared then
-                        local cancel_banner = rawget(_G, "__ZEN_UI_CANCEL_OPENING_BANNER")
+                        local cancel_banner = State.cancel_opening_banner
                         if type(cancel_banner) == "function" then cancel_banner(true) end
                     end
                 end)

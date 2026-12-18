@@ -7,6 +7,7 @@
 --   - Background download queue with cover badge progress
 --   - Default download folder falls back to Device.home_dir
 
+local State = require("common/core/state")
 local function apply_opds()
     local ok_opds, OPDSBrowser = pcall(require, "opdsbrowser")
     if not ok_opds or not OPDSBrowser then return end
@@ -1622,7 +1623,7 @@ local function apply_opds()
         else
             UIManager:close(self)
         end
-        local open_default = rawget(_G, "__ZEN_UI_NAVBAR_OPEN_DEFAULT_TAB")
+        local open_default = State.navbar_open_default_tab
         if type(open_default) == "function" then
             open_default()
         end

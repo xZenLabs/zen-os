@@ -1,7 +1,8 @@
-local NIGHT_SCHEDULE_STATES = { "__ZEN_UI_NIGHT_SCHEDULE" }
+local State = require("common/core/state")
+local NIGHT_SCHEDULE_STATES = { "night_schedule" }
 local FRONTLIGHT_SCHEDULE_STATES = {
-    "__ZEN_UI_BRIGHTNESS_SCHEDULE",
-    "__ZEN_UI_WARMTH_SCHEDULE",
+    "brightness_schedule",
+    "warmth_schedule",
 }
 
 -- Hook the global Resume broadcast so schedules are independent of the
@@ -14,11 +15,11 @@ local function apply_schedule_resume_reapply()
 
     local function reschedule_states(states)
         for _i, name in ipairs(states) do
-            local state = rawget(_G, name)
+            local state = State[name]
             if type(state) == "table" then
                 local fn = state.force_reschedule or state.reschedule
                 -- Avoid redundant synchronous LIPC writes while Kindle powerd is waking.
-                if name ~= "__ZEN_UI_NIGHT_SCHEDULE" and Device.isKindle and Device:isKindle() then
+                if name ~= "night_schedule" and Device.isKindle and Device:isKindle() then
                     fn = state.reschedule
                 end
                 if type(fn) == "function" then pcall(fn) end

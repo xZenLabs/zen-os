@@ -1,9 +1,10 @@
 local Features = require("common/core/features")
+local State = require("common/core/state")
 local function apply_warmth_schedule()
     --[[
         Sets screen warmth by time or light/dark mode.
         Only active on devices with natural-light frontlight.
-        State survives module reloads via __ZEN_UI_WARMTH_SCHEDULE.
+        State survives module reloads via State.warmth_schedule.
     --]]
 
     local Device = require("device")
@@ -13,10 +14,10 @@ local function apply_warmth_schedule()
     local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     if not zen_plugin or type(zen_plugin.config) ~= "table" then return end
 
-    local state = rawget(_G, "__ZEN_UI_WARMTH_SCHEDULE")
+    local state = State.warmth_schedule
     if type(state) ~= "table" then
         state = {}
-        _G.__ZEN_UI_WARMTH_SCHEDULE = state
+        State.warmth_schedule = state
     end
 
     if state.initialized then return end

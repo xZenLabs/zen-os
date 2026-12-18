@@ -3,6 +3,7 @@
 -- The hook lives on FileManager because FileChooser and its root frame are
 -- rebuilt during navigation and menu refreshes.
 
+local State = require("common/core/state")
 local function apply_library_background()
     local ok_fm, FileManager = pcall(require, "apps/filemanager/filemanager")
     if not ok_fm or type(FileManager) ~= "table" then return end
@@ -94,7 +95,7 @@ local function apply_library_background()
         if not surface then return false end
         local reopen = surface._zen_library_bg_reopen
         if type(reopen) ~= "function" then
-            local open_tab = rawget(_G, "__ZEN_UI_NAVBAR_OPEN_TAB")
+            local open_tab = State.navbar_open_tab
             if tab_id and type(open_tab) == "function" then
                 reopen = function() return open_tab(tab_id) end
             end

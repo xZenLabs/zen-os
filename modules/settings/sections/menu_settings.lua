@@ -17,6 +17,7 @@ local icon_utils = require("common/core/utils")
 local plugin_root = require("common/core/plugin_root")
 local Destination = require("common/ui/library_destination")
 local Bluetooth = require("modules/interface/bluetooth/bluetooth")
+local State = require("common/core/state")
 
 local M = {}
 
@@ -71,7 +72,7 @@ function M.build(ctx)
     local function getControlIcon(id)
         local icon = config.quick_settings[id .. "_icon"]
         if type(icon) ~= "string" or icon == "" then
-            local controls = rawget(_G, "__ZEN_UI_QUICK_SETTINGS")
+            local controls = State.quick_settings
             icon = controls and controls.defaultIcon and controls.defaultIcon(id)
         end
         if type(icon) ~= "string" then return nil end
