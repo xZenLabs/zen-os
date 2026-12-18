@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import io
 import json
 import math
@@ -30,6 +31,7 @@ SPEC_DIR = Path(__file__).parents[1]
 CORPUS_CACHE = SPEC_DIR / ".cache" / "bench-corpus"
 ARTIFACTS = SPEC_DIR / ".artifacts" / "benchmark"
 BASELINES = ARTIFACTS / "baselines"
+MOVE_MAP = SPEC_DIR.parent / "tools" / "refactor" / "move_map.py"  # phase 1 renames; temporary
 JITP = os.environ.get("ZEN_UI_BENCH_JITP")
 if JITP:
     ARTIFACTS /= f"profile-{JITP}"  # a profiled run never replaces timing results
@@ -629,6 +631,45 @@ def comparison_notes(results: dict, baseline: dict) -> list[str]:
     return notes
 
 
+def module_moves(path: Path = MOVE_MAP) -> dict[str, str]:
+    """Old -> new module paths of the layout move (phase 1); empty once the map is deleted."""
+    if not path.is_file():
+        return {}
+    spec = importlib.util.spec_from_file_location("zen_move_map", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return {old[:-4]: new[:-4] for old, new, _kind in module.MAP if old.endswith(".lua")}
+
+
+def moved_name(name: str, moves: dict[str, str]) -> str:
+    """A require name, or a ZenOS file path or task label (`zenos.koplugin/<path>.lua:12`), moved."""
+    if name in moves:
+        return moves[name]
+    for plugin in ZEN_PLUGINS:
+        head, sep, rest = name.partition(f"{plugin}/")
+        if sep:
+            path, lua, tail = rest.partition(".lua")
+            return f"{head}{sep}{moves.get(path, path)}{lua}{tail}"
+    return name
+
+
+def align_modules(current: list[dict], baseline: list[dict], moves: dict[str, str]) -> dict:
+    """Own load time per module on both sides, baseline names moved to the current layout. A name
+    the current side still loads stays as it is (common/restart is now a shim at its old path)."""
+    now = {row["name"]: row for row in current}
+    then = {(row["name"] if row["name"] in now else moved_name(row["name"], moves)): row for row in baseline}
+
+    def one_side(rows: dict, other: dict) -> list[dict]:
+        return sorted(({"name": name, "zen": row["zen"], "own_ms": row["own_ms"]}
+                       for name, row in rows.items() if name not in other), key=lambda row: -row["own_ms"])
+
+    both = [{"name": name, "zen": row["zen"], "baseline": then[name]["own_ms"], "current": row["own_ms"],
+             "noise": _pick(then[name], "_spread", "own_ms") or 0.0} for name, row in now.items() if name in then]
+    return {"both": sorted(both, key=lambda row: -abs(row["current"] - row["baseline"])),
+            "only_baseline": one_side(then, now), "only_current": one_side(now, then),
+            "moved": sum(name != row["name"] for name, row in then.items())}
+
+
 def format_comparison(results: dict, baseline: dict) -> str:
     rows = compare(results, baseline)
     width = max((len(row["label"]) for row in rows), default=10)
@@ -640,7 +681,8 @@ def format_comparison(results: dict, baseline: dict) -> str:
         lines.append(f"{row['label']:{width}}  {row['baseline']:10.1f} {row['current']:10.1f} "
                      f"{row['delta']:+10.1f} {_percent(row):>6} {row['limit']:8.1f} {row['noise']:8.1f}  {row['flag']}")
     flagged = Counter(row["flag"] for row in rows)
-    lines += ["", f"{flagged['REGRESSION']} regression(s), {flagged['improved']} improvement(s), {len(rows)} compared"]
+    lines += ["", f"{flagged['REGRESSION']} regression(s), {flagged['improved']} improvement(s), {len(rows)} compared",
+              "", *_module_section(results, baseline)]
     return "\n".join(lines)
 
 
@@ -648,6 +690,17 @@ def merge_runs(runs: list):
     """One tree from repeat runs: every number becomes its median, and each dict gains `_spread`,
     the range of its numeric children across the runs."""
     first = runs[0]
+    if isinstance(first, list) and all(isinstance(run, list) for run in runs):
+        # Module and task rows merge per name; any other list is the first run's.
+        key = next((key for key in ("name", "task")
+                    if all(isinstance(row, dict) and key in row for run in runs for row in run)), None)
+        if key is None:
+            return first
+        groups: dict = {}
+        for run in runs:
+            for row in run:
+                groups.setdefault(row[key], []).append(row)
+        return [merge_runs(rows) for rows in groups.values()]
     if not isinstance(first, dict):
         return statistics.median(runs) if all(map(_number, runs)) else first
     merged, spread = {}, {}
@@ -811,6 +864,35 @@ def _refresh_cell(entry: dict) -> str:
     return f"{len(block['modes'])}: {' + '.join(parts)}{share}" if parts else f"0{share}"
 
 
+def _module_section(results: dict, baseline: dict, top: int = TOP) -> list[str]:
+    current, previous = _pick(results, "startup", "loads", "modules"), _pick(baseline, "startup", "loads", "modules")
+    if not (current and previous):
+        return []
+    moves = module_moves()
+    aligned = align_modules(current, previous, moves)
+    source = (f"{aligned['moved']} baseline names moved through `tools/refactor/move_map.py`" if moves
+              else "`tools/refactor/move_map.py` not found, names compared as they are")
+    lines = ["## Boot load cost per module vs baseline (own time, restart median)", "",
+             f"{source}; a name still loaded under its old path keeps it.", "",
+             "| Modules | Count | Baseline | Now | Δ |", "|---|---:|---:|---:|---:|"]
+    for label, zen in (("ZenOS, on both sides", True), ("Others, on both sides", False)):
+        rows = [row for row in aligned["both"] if row["zen"] == zen]
+        old, new = sum(row["baseline"] for row in rows), sum(row["current"] for row in rows)
+        lines.append(f"| {label} | {len(rows)} | {_fmt(old, MS)} | {_fmt(new, MS)} | {_fmt(new - old, MS, sign=True)} |")
+    for label, key, column in (("Only in baseline", "only_baseline", 0), ("Only now", "only_current", 1)):
+        total = _fmt(sum(row["own_ms"] for row in aligned[key]), MS)
+        cells = [total, "—"] if column == 0 else ["—", total]
+        lines.append(f"| {label} | {len(aligned[key])} | {cells[0]} | {cells[1]} | |")
+    lines += ["", "| Largest changes | Baseline | Now | Δ | Baseline range |", "|---|---:|---:|---:|---:|"]
+    lines += [f"| `{row['name']}` | {_fmt(row['baseline'], MS, 2)} | {_fmt(row['current'], MS, 2)} | "
+              f"{_fmt(row['current'] - row['baseline'], MS, 2, sign=True)} | {_fmt(row['noise'], MS, 2)} |"
+              for row in aligned["both"][:top]]
+    for label, key in (("Only in baseline", "only_baseline"), ("Only now", "only_current")):
+        names = ", ".join(f"`{row['name']}` {_fmt(row['own_ms'], MS, 2)}" for row in aligned[key])
+        lines += ["", f"{label}: {names or 'none'}"]
+    return [*lines, ""]
+
+
 def render_report(results: dict, baseline: dict | None = None, top: int = TOP) -> str:
     env = results["environment"]
     corpora = results.get("corpora", {})
@@ -855,6 +937,8 @@ def render_report(results: dict, baseline: dict | None = None, top: int = TOP) -
         lines += _stock_section(results, stock)
     if startup:
         lines += _boot_section(startup, stock.get("startup") or {}, top)
+    if baseline:
+        lines += _module_section(results, baseline, top)
     if corpora:
         names = list(corpora)
 

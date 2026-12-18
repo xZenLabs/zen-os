@@ -117,6 +117,11 @@ limits near the size of the values mean the baseline is too noisy to gate on.
 The stock variant is the control: its timings should not move with a ZenOS change, so the
 comparison prints their median change and warns when it exceeds 10%.
 
+The comparison also lines up the boot load cost per module. Baseline module names taken before
+the layout move are renamed through `tools/refactor/move_map.py` (a name the current run still
+loads under its old path keeps it), and modules found on one side only are listed with their
+own time. These rows are for attribution and never flag a regression.
+
 Set `KOREADER_DIR` to an emulator runtime directory containing `luajit`,
 `frontend`, `spec/rocks`, and bundled plugins such as CoverBrowser. Emulator
 runs stage those bundled plugins alongside the test driver and ZenOS, copied by

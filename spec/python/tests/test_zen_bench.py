@@ -245,3 +245,47 @@ def test_scenario_loads_and_live_heap_reach_the_report() -> None:
     assert "flat_50/zen_settings_open_first modules loaded" in labels
     assert "flat_50/zen_settings_open_first live heap KiB" in labels
 
+
+def test_moved_names_follow_the_move_map(tmp_path: Path) -> None:
+    moves = {"common/utils": "common/core/utils"}
+    assert zen_bench.moved_name("common/utils", moves) == "common/core/utils"
+    assert zen_bench.moved_name("plugins/zenos.koplugin/common/utils.lua", moves) == \
+        "plugins/zenos.koplugin/common/core/utils.lua"
+    assert zen_bench.moved_name("zenos.koplugin/common/utils.lua:12", moves) == "zenos.koplugin/common/core/utils.lua:12"
+    assert zen_bench.moved_name("plugins/coverbrowser.koplugin/common/utils.lua", moves).startswith("plugins/cover")
+    assert zen_bench.moved_name("device", moves) == "device"
+    map_file = tmp_path / "move_map.py"
+    map_file.write_text('MAP = [("common/utils.lua", "common/core/utils.lua", "common"), ("a.crt", "b/a.crt", "asset")]\n')
+    assert zen_bench.module_moves(map_file) == moves
+    assert zen_bench.module_moves(tmp_path / "missing.py") == {}
+
+
+def test_module_tables_line_up_across_the_move(tmp_path: Path, monkeypatch) -> None:
+    def rows(*pairs) -> list[dict]:
+        return [{"name": name, "kind": "require", "zen": name != "device", "own_ms": own, "total_ms": own}
+                for name, own in pairs]
+
+    def startup(modules: list[dict]) -> dict:
+        return {"environment": {}, "startup": {"loads": {"modules": modules}}}
+
+    monkeypatch.setattr(zen_bench, "BASELINES", tmp_path)
+    for own in (1.0, 2.0, 1.5):  # repeat runs list the modules in different orders
+        zen_bench.save_baseline("old", startup(rows(("modules/registry", 0.8), ("device", 3.0),
+                                                    ("common/restart", 0.5), ("common/utils", own))[::-1 if own == 2 else 1]))
+    baseline = zen_bench.load_baseline("old")
+    merged = {row["name"]: row for row in baseline["startup"]["loads"]["modules"]}
+    assert (merged["common/utils"]["own_ms"], merged["common/utils"]["_spread"]["own_ms"]) == (1.5, 1.0)
+    current = rows(("common/core/utils", 2.0), ("common/restart", 0.1), ("common/core/loader", 1.0), ("device", 3.0))
+    aligned = zen_bench.align_modules(current, baseline["startup"]["loads"]["modules"], {
+        "common/utils": "common/core/utils", "common/restart": "common/core/restart"})
+    assert [(row["name"], row["baseline"], row["current"]) for row in aligned["both"]] == [
+        ("common/core/utils", 1.5, 2.0), ("common/restart", 0.5, 0.1), ("device", 3.0, 3.0)]
+    assert [row["name"] for row in aligned["only_baseline"]] == ["modules/registry"]
+    assert [row["name"] for row in aligned["only_current"]] == ["common/core/loader"]
+    assert aligned["moved"] == 1
+    monkeypatch.setattr(zen_bench, "module_moves", lambda: {"common/utils": "common/core/utils"})
+    text = "\n".join(zen_bench._module_section(startup(current), baseline))
+    assert "| ZenOS, on both sides | 2 | 2.0 ms | 2.1 ms | +0.1 ms |" in text
+    assert "| Only in baseline | 1 | 0.8 ms | — | |" in text
+    assert "| `common/core/utils` | 1.50 ms | 2.00 ms | +0.50 ms | 1.00 ms |" in text
+    assert "Only now: `common/core/loader` 1.00 ms" in text
