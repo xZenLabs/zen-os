@@ -36,7 +36,7 @@ describe("file manager status bar visibility", function()
         FileManager = {}
         UIManager = { _window_stack = {} }
         original_modules = {}
-        original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+        original_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
         original_status_builder = rawget(_G, "__ZENOS_BUILD_STATUS_ROW")
         created_text_widgets = {}
 
@@ -131,7 +131,7 @@ describe("file manager status bar visibility", function()
             value = package.loaded["modules/library/status_bar"],
         }
         ZenSpec.unload("modules/library/status_bar")
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { status_bar = true },
                 status_bar = {},
@@ -143,7 +143,7 @@ describe("file manager status bar visibility", function()
         for name, saved in pairs(original_modules) do
             package.loaded[name] = saved.value
         end
-        _G.__ZEN_UI_PLUGIN = original_plugin
+        _G.ZEN_SPEC_PLUGIN = original_plugin
         _G.__ZENOS_BUILD_STATUS_ROW = original_status_builder
     end)
 
@@ -189,7 +189,7 @@ describe("file manager status bar visibility", function()
     it("routes all back hitboxes through the button's tap feedback", function()
         local status_api
         require("common/core/shared_state").register = function(_plugin, api) status_api = api end
-        _G.__ZEN_UI_PLUGIN.config.status_bar = {
+        _G.ZEN_SPEC_PLUGIN.config.status_bar = {
             left_order = {}, center_order = {}, right_order = {}, show_bottom_border = false,
         }
         replace("common/core/paths", {
@@ -444,16 +444,16 @@ describe("file manager status bar visibility", function()
     end)
 
     it("keeps the patch active with empty status items", function()
-        _G.__ZEN_UI_PLUGIN.config.status_bar = {
+        _G.ZEN_SPEC_PLUGIN.config.status_bar = {
             left_order = {}, center_order = {}, right_order = {},
         }
 
         ZenSpec.applyFeature("modules/library/status_bar")
 
-        assert.is_true(_G.__ZEN_UI_PLUGIN.config.features.status_bar)
-        assert.are.same({}, _G.__ZEN_UI_PLUGIN.config.status_bar.left_order)
-        assert.are.same({}, _G.__ZEN_UI_PLUGIN.config.status_bar.center_order)
-        assert.are.same({}, _G.__ZEN_UI_PLUGIN.config.status_bar.right_order)
+        assert.is_true(_G.ZEN_SPEC_PLUGIN.config.features.status_bar)
+        assert.are.same({}, _G.ZEN_SPEC_PLUGIN.config.status_bar.left_order)
+        assert.are.same({}, _G.ZEN_SPEC_PLUGIN.config.status_bar.center_order)
+        assert.are.same({}, _G.ZEN_SPEC_PLUGIN.config.status_bar.right_order)
         assert.is_function(FileManager._updateStatusBar)
         assert.is_function(_G.__ZENOS_BUILD_STATUS_ROW)
     end)
@@ -481,9 +481,9 @@ describe("file manager status bar visibility", function()
         end
         Bluetooth.getCachedState = function() return cached_state end
         require("common/ui/icons/inline_icon_map").bluetooth_on = "bluetooth-on"
-        _G.__ZEN_UI_PLUGIN.config.status_bar = { left_order = { "time" }, center_order = {} }
+        _G.ZEN_SPEC_PLUGIN.config.status_bar = { left_order = { "time" }, center_order = {} }
         ZenSpec.applyFeature("modules/library/status_bar")
-        assert.are.same({ "bluetooth", "wifi", "battery" }, _G.__ZEN_UI_PLUGIN.config.status_bar.right_order)
+        assert.are.same({ "bluetooth", "wifi", "battery" }, _G.ZEN_SPEC_PLUGIN.config.status_bar.right_order)
 
         local build_group = get_upvalue(status_api.buildStatusRow, "_buildGroup")
         assert.are.equal("bluetooth-on", build_group({ "bluetooth" }, { size = 14 }, false)[1].text)
@@ -500,7 +500,7 @@ describe("file manager status bar visibility", function()
         local status_api
         local SharedState = require("common/core/shared_state")
         SharedState.register = function(_plugin, api) status_api = api end
-        _G.__ZEN_UI_PLUGIN.config.status_bar.wifi_hide_when_off = true
+        _G.ZEN_SPEC_PLUGIN.config.status_bar.wifi_hide_when_off = true
         ZenSpec.applyFeature("modules/library/status_bar")
 
         local build_group = get_upvalue(status_api.buildStatusRow, "_buildGroup")
@@ -508,11 +508,11 @@ describe("file manager status bar visibility", function()
         NetworkMgr.wifi_on = false
         assert.is_nil(build_group({ "wifi" }, { size = 14 }, false))
 
-        _G.__ZEN_UI_PLUGIN.config.status_bar.wifi_hide_when_off = false
+        _G.ZEN_SPEC_PLUGIN.config.status_bar.wifi_hide_when_off = false
         local off = build_group({ "wifi" }, { size = 14 }, false)
         assert.are.equal("\u{ECA9}", off[1].text)
 
-        _G.__ZEN_UI_PLUGIN.config.status_bar.wifi_hide_when_off = true
+        _G.ZEN_SPEC_PLUGIN.config.status_bar.wifi_hide_when_off = true
         NetworkMgr.wifi_on = true
         NetworkMgr.connected = false
         NetworkMgr.pending_connection = true
@@ -535,7 +535,7 @@ describe("file manager status bar visibility", function()
         Bluetooth.isChanging = function() return changing end
         NetworkMgr.isWifiChanging = function() return changing end
         require("common/ui/icons/inline_icon_map").bluetooth_on = "bluetooth-on"
-        _G.__ZEN_UI_PLUGIN.config.status_bar.wifi_hide_when_off = true
+        _G.ZEN_SPEC_PLUGIN.config.status_bar.wifi_hide_when_off = true
         ZenSpec.applyFeature("modules/library/status_bar")
         local build_group = get_upvalue(status_api.buildStatusRow, "_buildGroup")
 
@@ -685,7 +685,7 @@ describe("file manager status bar visibility", function()
     it("builds the setup row without an extra titlebar repaint", function()
         local next_tick
         local repaint_count = 0
-        _G.__ZEN_UI_PLUGIN.config.status_bar.hide_browser_bar = false
+        _G.ZEN_SPEC_PLUGIN.config.status_bar.hide_browser_bar = false
         FileManager.setupLayout = function() end
         FileManager.updateTitleBarPath = function(self, path) self.updated_path = path end
         UIManager.nextTick = function(_self, callback) next_tick = callback end
@@ -810,7 +810,7 @@ describe("file manager status bar visibility", function()
     it("clears restored item focus when the chevron navigates with underlines hidden", function()
         local status_api
         local back_callback
-        _G.__ZEN_UI_PLUGIN.config.features.browser_hide_underline = true
+        _G.ZEN_SPEC_PLUGIN.config.features.browser_hide_underline = true
         ZenSpec.replace("common/core/paths", {
             getHomeDir = function() return "/library" end,
             normPath = function(path) return path end,
@@ -856,12 +856,12 @@ describe("file manager status bar visibility", function()
     it("hides back at the Folder tab root and shows it in descendants", function()
         local status_api
         local back_buttons = 0
-        _G.__ZEN_UI_PLUGIN.config.features.navbar = true
-        _G.__ZEN_UI_PLUGIN.config.navbar = {
+        _G.ZEN_SPEC_PLUGIN.config.features.navbar = true
+        _G.ZEN_SPEC_PLUGIN.config.navbar = {
             show_tabs = { folder = true },
             folder_path = "/library/Fiction/",
         }
-        _G.__ZEN_UI_PLUGIN.config.status_bar = {
+        _G.ZEN_SPEC_PLUGIN.config.status_bar = {
             left_order = {}, center_order = {}, right_order = {},
         }
         ZenSpec.replace("common/core/paths", {
@@ -907,7 +907,7 @@ describe("file manager status bar visibility", function()
         assert.are.equal("B", icon)
         assert.are.equal("73%", label)
 
-        _G.__ZEN_UI_PLUGIN.config.status_bar.battery_hide_percent = true
+        _G.ZEN_SPEC_PLUGIN.config.status_bar.battery_hide_percent = true
         icon, label = item_fetchers.battery()
         assert.are.equal("B", icon)
         assert.is_nil(label)
@@ -916,7 +916,7 @@ describe("file manager status bar visibility", function()
     it("hides back only for a directly opened Archive root", function()
         local status_api
         local back_buttons = 0
-        _G.__ZEN_UI_PLUGIN.config.status_bar = {
+        _G.ZEN_SPEC_PLUGIN.config.status_bar = {
             left_order = {}, center_order = {}, right_order = {},
         }
         ZenSpec.replace("common/core/paths", {

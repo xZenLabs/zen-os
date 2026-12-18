@@ -98,7 +98,7 @@ describe("highlight handles", function()
         local Blitbuffer = require("ffi/blitbuffer")
         for _i, color in ipairs({ false, Blitbuffer.ColorRGB32(0x3f, 0x35, 0x24, 0xff) }) do
             ZenSpec.replace("common/reader/themes", { getTextColor = function(plugin)
-                assert.are.equal(rawget(_G, "__ZEN_UI_PLUGIN"), plugin)
+                assert.are.equal(rawget(_G, "ZEN_SPEC_PLUGIN"), plugin)
                 return color or nil
             end })
             local colors = {}

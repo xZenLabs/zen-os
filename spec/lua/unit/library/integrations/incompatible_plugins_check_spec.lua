@@ -79,7 +79,7 @@ describe("incompatible plugin and patch check", function()
         for _i, name in ipairs(module_names) do
             original_modules[name] = package.loaded[name]
         end
-        original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+        original_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
         original_settings = _G.G_reader_settings
         original_ptutil = package.loaded["ptutil"]
         original_sui_core = package.loaded["sui_core"]
@@ -103,7 +103,7 @@ describe("incompatible plugin and patch check", function()
         package.loaded["neo_i18n"] = nil
         package.loaded["suntime"] = nil
         package.loaded["lib/setting"] = nil
-        _G.__ZEN_UI_PLUGIN = nil
+        _G.ZEN_SPEC_PLUGIN = nil
         data_dir = os.tmpname()
         os.remove(data_dir)
         assert.is_true(lfs.mkdir(data_dir))
@@ -182,7 +182,7 @@ describe("incompatible plugin and patch check", function()
         package.loaded["neo_i18n"] = original_neo_i18n
         package.loaded["suntime"] = original_suntime
         package.loaded["lib/setting"] = original_appearance_setting
-        _G.__ZEN_UI_PLUGIN = original_plugin
+        _G.ZEN_SPEC_PLUGIN = original_plugin
         _G.G_reader_settings = original_settings
         for _i, filename in ipairs(patch_files) do
             os.remove(patch_dir .. "/" .. filename)

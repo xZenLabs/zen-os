@@ -47,7 +47,7 @@ describe("Zen mode menu patch", function()
     before_each(function()
         saved_modules = {}
         for _i, name in ipairs(dependencies) do saved_modules[name] = package.loaded[name] end
-        saved_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+        saved_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
         FileManagerMenu = menu_class()
         ReaderMenu = menu_class()
         ReaderConfig = {
@@ -73,13 +73,13 @@ describe("Zen mode menu patch", function()
                 refresh_menus = entries.refreshZenModeMenus
             end,
         })
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
         ZenSpec.unload("modules/interface/zen_mode")
         ZenSpec.applyFeature("modules/interface/zen_mode")
     end)
 
     after_each(function()
-        _G.__ZEN_UI_PLUGIN = saved_plugin
+        _G.ZEN_SPEC_PLUGIN = saved_plugin
         for _i, name in ipairs(dependencies) do
             package.loaded[name] = saved_modules[name]
         end

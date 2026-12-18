@@ -4,12 +4,12 @@ describe("reader highlight names", function()
     end
 
     before_each(function()
-        _G.__ZEN_UI_PLUGIN = nil
+        _G.ZEN_SPEC_PLUGIN = nil
         ZenSpec.unload("modules/reader/highlights/names")
     end)
 
     after_each(function()
-        _G.__ZEN_UI_PLUGIN = nil
+        _G.ZEN_SPEC_PLUGIN = nil
         ZenSpec.unload("modules/reader/highlights/names")
     end)
 
@@ -101,7 +101,7 @@ describe("reader highlight names", function()
             highlight_colors = { { "Yellow", "yellow" } },
         }
         ZenSpec.replace("apps/reader/modules/readerhighlight", ReaderHighlight)
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = { highlight_lookup = { color_names = { yellow = "Funny" } } },
         }
 

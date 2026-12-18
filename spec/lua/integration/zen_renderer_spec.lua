@@ -264,7 +264,7 @@ describe("Zen renderer", function()
                 frame._zen_cover_border_color = dimmed and 6 or nil
             end,
             rounded_enabled = function()
-                return _G.__ZEN_UI_PLUGIN.config.features.browser_cover_rounded_corners == true
+                return _G.ZEN_SPEC_PLUGIN.config.features.browser_cover_rounded_corners == true
             end,
         })
         ZenSpec.unload("modules/library/cover_art/folder_cover")
@@ -338,7 +338,7 @@ describe("Zen renderer", function()
         _G.G_reader_settings = {
             readSetting = function() return "2:3" end,
         }
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = { features = { browser_cover_mosaic_uniform = true } },
         }
         ZenSpec.unload("modules/library/zen_renderer")
@@ -388,7 +388,7 @@ describe("Zen renderer", function()
     end)
 
     it("dims only folders whose books are all finished", function()
-        _G.__ZEN_UI_PLUGIN.config.browser_cover_badges = { dim_finished_books = true }
+        _G.ZEN_SPEC_PLUGIN.config.browser_cover_badges = { dim_finished_books = true }
         ZenSpec.applyFeature("modules/library/zen_renderer")
         local menu = {
             name = "filemanager",
@@ -431,7 +431,7 @@ describe("Zen renderer", function()
 
     it("dims a finished book without cached cover metadata", function()
         resolved_status = "complete"
-        _G.__ZEN_UI_PLUGIN.config.browser_cover_badges = { dim_finished_books = true }
+        _G.ZEN_SPEC_PLUGIN.config.browser_cover_badges = { dim_finished_books = true }
         ZenSpec.applyFeature("modules/library/zen_renderer")
         local menu = {
             name = "filemanager",
@@ -469,7 +469,7 @@ describe("Zen renderer", function()
         ZenSpec.replace("apps/filemanager/filemanagerutil", {})
         ZenSpec.replace("apps/filemanager/filemanager", { setupLayout = function() end })
         ZenSpec.replace("ui/widget/container/rightcontainer", class())
-        _G.__ZEN_UI_PLUGIN.config.browser_cover_badges = { dim_finished_books = true }
+        _G.ZEN_SPEC_PLUGIN.config.browser_cover_badges = { dim_finished_books = true }
         ZenSpec.unload("modules/library/browser/list_item_layout")
         ZenSpec.applyFeature("modules/library/browser/list_item_layout")
 
@@ -498,13 +498,13 @@ describe("Zen renderer", function()
         row:update()
         assert.is_nil(row.updated_dim)
         assert.is_true(entry.dim)
-        _G.__ZEN_UI_PLUGIN.config.features.browser_cover_rounded_corners = true
+        _G.ZEN_SPEC_PLUGIN.config.features.browser_cover_rounded_corners = true
         local outline
         row:paintTo({
             paintBorder = function(_bb, ...) outline = { ... } end,
         }, 5, 7)
         assert.are.same({ 9, 11, 312, 56, 3, 0, 8 }, outline)
-        _G.__ZEN_UI_PLUGIN.config.features.browser_cover_rounded_corners = false
+        _G.ZEN_SPEC_PLUGIN.config.features.browser_cover_rounded_corners = false
         row:paintTo({ paintBorder = function(_bb, ...) outline = { ... } end }, 5, 7)
         assert.are.same({ 9, 11, 312, 56, 3, 0, 0 }, outline)
         require("apps/filemanager/filemanager").instance = nil
@@ -647,7 +647,7 @@ describe("Zen renderer", function()
         assert.is_true(texts["22%"])
         assert.is_nil(texts["22% Read"])
 
-        _G.__ZEN_UI_PLUGIN.config.browser_list_item_layout = { show_progress_bar = false }
+        _G.ZEN_SPEC_PLUGIN.config.browser_list_item_layout = { show_progress_bar = false }
         texts = render()
         assert.are.equal(1, #bars)
         assert.is_true(texts["22% Read"])
@@ -906,7 +906,7 @@ describe("Zen renderer", function()
     end)
 
     it("uses non-uniform sizing for group previews when configured", function()
-        _G.__ZEN_UI_PLUGIN.config.features.browser_cover_mosaic_uniform = false
+        _G.ZEN_SPEC_PLUGIN.config.features.browser_cover_mosaic_uniform = false
         calc_dimensions = function() return 64, 96 end
         ZenSpec.applyFeature("modules/library/zen_renderer")
         local menu = {
@@ -956,7 +956,7 @@ describe("Zen renderer", function()
             return "/library/background.jpg"
         end
         Background.paintScreenRegion = function() return true end
-        local config = _G.__ZEN_UI_PLUGIN.config
+        local config = _G.ZEN_SPEC_PLUGIN.config
         config.library_background = { enabled = true, path = "/library/background.jpg" }
         local item = setmetatable({
             menu = { name = "filemanager" }, width = 100, height = 150,
@@ -981,8 +981,8 @@ describe("Zen renderer", function()
     end)
 
     it("bounds two-line folder name labels to their cover when title strips are off", function()
-        _G.__ZEN_UI_PLUGIN.config.browser_folder_cover = { name_opaque = true }
-        _G.__ZEN_UI_PLUGIN.config.features.browser_cover_rounded_corners = true
+        _G.ZEN_SPEC_PLUGIN.config.browser_folder_cover = { name_opaque = true }
+        _G.ZEN_SPEC_PLUGIN.config.features.browser_cover_rounded_corners = true
         ZenSpec.applyFeature("modules/library/zen_renderer")
         local function folder_menu(title)
             return {
@@ -1056,7 +1056,7 @@ describe("Zen renderer", function()
         assert.are.equal(2, two_line_label.lines_per_page)
         assert.are.equal(24, two_line_label.height)
 
-        _G.__ZEN_UI_PLUGIN.config.browser_folder_cover.name_opaque = false
+        _G.ZEN_SPEC_PLUGIN.config.browser_folder_cover.name_opaque = false
         local translucent_menu = folder_menu(string.rep("Translucent folder name ", 10))
         MosaicMenu._updateItemsBuildUI(translucent_menu)
         local translucent_overlay = translucent_menu.layout[1][1]._underline_container[1][1]
@@ -1073,7 +1073,7 @@ describe("Zen renderer", function()
         assert.are.equal(translucent_strip.dimen.h, short_strip.dimen.h)
         assert.are.equal(translucent_strip.strip, short_strip.strip)
 
-        _G.__ZEN_UI_PLUGIN.config.browser_folder_cover.name_centered = true
+        _G.ZEN_SPEC_PLUGIN.config.browser_folder_cover.name_centered = true
         local centered_menu = folder_menu("Centered")
         MosaicMenu._updateItemsBuildUI(centered_menu)
         local centered_overlay = centered_menu.layout[1][1]._underline_container[1][1]
@@ -1152,7 +1152,7 @@ describe("Zen renderer", function()
             end,
             isCachedCoverInvalid = function() return mode == "undersized" end,
         })
-        _G.__ZEN_UI_PLUGIN.config.browser_page_count = { show_page_count = true }
+        _G.ZEN_SPEC_PLUGIN.config.browser_page_count = { show_page_count = true }
         ZenSpec.unload("modules/library/zen_renderer")
         ZenSpec.applyFeature("modules/library/zen_renderer")
 
@@ -1206,14 +1206,14 @@ describe("Zen renderer", function()
         assert.is_nil(item._zen_cover_frame.dim)
         assert.is_false(item.file_deleted)
         assert.is_true(cover_books[1].has_real_cover)
-        _G.__ZEN_UI_PLUGIN.config.features.browser_cover_rounded_corners = true
+        _G.ZEN_SPEC_PLUGIN.config.features.browser_cover_rounded_corners = true
         local outline
         item:paintTo({
             paintRect = function() end,
             paintBorder = function(_bb, ...) outline = { ... } end,
         }, 0, 0)
         assert.are.same({ 0, 0, 100, 150, 3, 0, 8 }, outline)
-        _G.__ZEN_UI_PLUGIN.config.features.browser_cover_rounded_corners = false
+        _G.ZEN_SPEC_PLUGIN.config.features.browser_cover_rounded_corners = false
         item:paintTo({
             paintRect = function() end,
             paintBorder = function(_bb, ...) outline = { ... } end,
@@ -1224,14 +1224,14 @@ describe("Zen renderer", function()
 
     it("paints status, page, and series badges at the configured scale", function()
         ZenSpec.applyFeature("modules/library/zen_renderer")
-        _G.__ZEN_UI_PLUGIN.config.browser_cover_badges = {
+        _G.ZEN_SPEC_PLUGIN.config.browser_cover_badges = {
             show_mosaic_progress = true,
             show_native_progress_bar = true,
             show_favorite_badge = true,
             badge_size = "compact",
         }
-        _G.__ZEN_UI_PLUGIN.config.browser_page_count = { show_page_count = true }
-        _G.__ZEN_UI_PLUGIN.config.browser_series_badge = { show_series_badge = true }
+        _G.ZEN_SPEC_PLUGIN.config.browser_page_count = { show_page_count = true }
+        _G.ZEN_SPEC_PLUGIN.config.browser_series_badge = { show_series_badge = true }
         local item_class = MosaicMenu._zen_mosaic_item_class
         local item = setmetatable({
             _zen_cover_frame = { dimen = { x = 0, y = 0, w = 100, h = 150 }, bordersize = 1 },
@@ -1270,12 +1270,12 @@ describe("Zen renderer", function()
         assert.are.equal(7, item._zen_series_badge.size)
         assert.are.equal(8, item._zen_favorite_badge.size)
 
-        _G.__ZEN_UI_PLUGIN.config.browser_cover_badges.show_native_progress_bar = false
+        _G.ZEN_SPEC_PLUGIN.config.browser_cover_badges.show_native_progress_bar = false
         item:paintTo(bb, 0, 0)
         assert.are.equal(1, native_progress_paints)
 
-        _G.__ZEN_UI_PLUGIN.config.browser_cover_badges.show_native_progress_bar = true
-        _G.__ZEN_UI_PLUGIN.config.browser_cover_badges.badge_size = "extra_large"
+        _G.ZEN_SPEC_PLUGIN.config.browser_cover_badges.show_native_progress_bar = true
+        _G.ZEN_SPEC_PLUGIN.config.browser_cover_badges.badge_size = "extra_large"
         local large = {}
         bb.paintRectRGB32 = function(_self, x, y, width, height)
             large[#large + 1] = { x = x, y = y, width = width, height = height }
@@ -1323,7 +1323,7 @@ describe("Zen renderer", function()
     end
 
     it("draws the favorite badge from the icon pack's favorite_badge when it has one", function()
-        _G.__ZEN_UI_PLUGIN.config.browser_cover_badges = { show_favorite_badge = true }
+        _G.ZEN_SPEC_PLUGIN.config.browser_cover_badges = { show_favorite_badge = true }
         local pack_icons, icon_paints = {}, {}
         fake_badge_icon(pack_icons, icon_paints)
         ZenSpec.applyFeature("modules/library/zen_renderer")
@@ -1366,7 +1366,7 @@ describe("Zen renderer", function()
     end)
 
     it("draws the read status badge from the icon pack's status icons when it has them", function()
-        _G.__ZEN_UI_PLUGIN.config.browser_cover_badges = { show_mosaic_progress = true }
+        _G.ZEN_SPEC_PLUGIN.config.browser_cover_badges = { show_mosaic_progress = true }
         local pack_icons, icon_paints, checks = {}, {}, 0
         local utils = require("common/core/utils")
         local real_check = utils.paintBadgeCheck
@@ -1444,7 +1444,7 @@ describe("Zen renderer", function()
             { badge_size = "compact", badge_font_size = 30 },
         }) do
             badges.show_mosaic_progress = true
-            _G.__ZEN_UI_PLUGIN.config.browser_cover_badges = badges
+            _G.ZEN_SPEC_PLUGIN.config.browser_cover_badges = badges
             for _j, case in ipairs({ { 1, "100%" }, { 0.46, "46%" } }) do
                 local item = setmetatable({
                     _zen_cover_frame = { dimen = { x = 0, y = 0, w = 300, h = 450 }, bordersize = 1 },
@@ -1544,12 +1544,12 @@ describe("Zen renderer", function()
                 return collection == "favorites"
             end,
         })
-        _G.__ZEN_UI_PLUGIN.config.browser_cover_badges = {
+        _G.ZEN_SPEC_PLUGIN.config.browser_cover_badges = {
             show_mosaic_progress = true,
             show_favorite_badge = true,
         }
-        _G.__ZEN_UI_PLUGIN.config.browser_page_count = { show_page_count = true }
-        _G.__ZEN_UI_PLUGIN.config.browser_series_badge = { show_series_badge = true }
+        _G.ZEN_SPEC_PLUGIN.config.browser_page_count = { show_page_count = true }
+        _G.ZEN_SPEC_PLUGIN.config.browser_series_badge = { show_series_badge = true }
         ZenSpec.unload("common/books/book_status")
         ZenSpec.unload("common/core/utils")
         ZenSpec.unload("modules/library/zen_renderer")
@@ -1584,7 +1584,7 @@ describe("Zen renderer", function()
 
     it("honors finished dimming and the new-banner setting", function()
         ZenSpec.applyFeature("modules/library/zen_renderer")
-        _G.__ZEN_UI_PLUGIN.config.browser_cover_badges = {
+        _G.ZEN_SPEC_PLUGIN.config.browser_cover_badges = {
             dim_finished_books = true,
             show_mosaic_progress = true,
         }
@@ -1611,7 +1611,7 @@ describe("Zen renderer", function()
         assert.is_true(badge_rects > 0)
         assert.are.equal(6, item._zen_cover_frame._zen_cover_border_color)
 
-        _G.__ZEN_UI_PLUGIN.config.browser_cover_badges = { show_new_banner = true }
+        _G.ZEN_SPEC_PLUGIN.config.browser_cover_badges = { show_new_banner = true }
         item._zen_effective_status = "new"
         item:paintTo(bb, 0, 0)
         assert.is_nil(item._zen_cover_frame._zen_cover_border_color)
@@ -1629,7 +1629,7 @@ describe("Zen renderer", function()
         item:onFocus()
         assert.are.equal(0, item._underline_container.color)
 
-        _G.__ZEN_UI_PLUGIN.config.features.browser_hide_underline = true
+        _G.ZEN_SPEC_PLUGIN.config.features.browser_hide_underline = true
         item:onFocus()
         assert.are.equal(0, item._underline_container.color)
         item:onUnfocus()

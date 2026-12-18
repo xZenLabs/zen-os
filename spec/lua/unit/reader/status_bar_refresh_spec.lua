@@ -110,7 +110,7 @@ describe("reader top status bar refresh", function()
         for _i, name in ipairs(dependencies) do
             saved_modules[name] = package.loaded[name] or false
         end
-        saved_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+        saved_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
         saved_settings = G_reader_settings
         scheduled = {}
         unscheduled = {}
@@ -346,7 +346,7 @@ describe("reader top status bar refresh", function()
                 end,
             },
         }
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             ui = startup_reader,
             config = {
                 features = { reader_top_status_bar = true },
@@ -387,7 +387,7 @@ describe("reader top status bar refresh", function()
         for _i, name in ipairs(dependencies) do
             package.loaded[name] = saved_modules[name] or nil
         end
-        _G.__ZEN_UI_PLUGIN = saved_plugin
+        _G.ZEN_SPEC_PLUGIN = saved_plugin
         G_reader_settings = saved_settings
     end)
 
@@ -591,7 +591,7 @@ describe("reader top status bar refresh", function()
         typeset:onSetPageMargins(typeset.unscaled_margins)
         assert.same({ 5, 30, 5, 12 }, document.applied_margins)
 
-        _G.__ZEN_UI_PLUGIN.config.reader_top_status_bar.show_bottom_border = true
+        _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar.show_bottom_border = true
         typeset:onSetPageMargins(typeset.unscaled_margins)
         assert.same({ 5, 31, 5, 12 }, document.applied_margins)
     end)
@@ -612,7 +612,7 @@ describe("reader top status bar refresh", function()
 
     it("reserves taller pin icons and releases an empty header", function()
         local typeset, document = make_typeset("page")
-        local cfg = _G.__ZEN_UI_PLUGIN.config.reader_top_status_bar
+        local cfg = _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar
         cfg.font_size, cfg.right_order = 30, { "pin" }
         typeset:onSetPageMargins(typeset.unscaled_margins)
         assert.same({ 5, 44, 5, 12 }, document.applied_margins)
@@ -628,7 +628,7 @@ describe("reader top status bar refresh", function()
         assert.same({ 5, 10, 5, 12 }, document.applied_margins)
 
         typeset.view.view_mode = "page"
-        _G.__ZEN_UI_PLUGIN.config.features.reader_top_status_bar = false
+        _G.ZEN_SPEC_PLUGIN.config.features.reader_top_status_bar = false
         typeset:onSetPageMargins(typeset.unscaled_margins)
         assert.same({ 5, 10, 5, 12 }, document.applied_margins)
     end)
@@ -681,7 +681,7 @@ describe("reader top status bar refresh", function()
         assert.are.equal("B", icon)
         assert.are.equal("73%", suffix)
 
-        _G.__ZEN_UI_PLUGIN.config.reader_top_status_bar.battery_hide_percent = true
+        _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar.battery_hide_percent = true
         icon, suffix = item_fetchers.battery()
         assert.are.equal("B", icon)
         assert.is_nil(suffix)
@@ -707,7 +707,7 @@ describe("reader top status bar refresh", function()
         assert.are.equal("120", item_fetchers.total_pages(context))
         assert.are.equal("7 / 120", item_fetchers.page_progress(context))
 
-        local cfg = _G.__ZEN_UI_PLUGIN.config.reader_top_status_bar
+        local cfg = _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar
         cfg.page_separator = "of"
         assert.are.equal("7 of 120", item_fetchers.page_progress(context))
 
@@ -728,7 +728,7 @@ describe("reader top status bar refresh", function()
     it("hides Wi-Fi only when it is off and the option is enabled", function()
         assert.are.equal("\u{ECA9}", item_fetchers.wifi())
 
-        _G.__ZEN_UI_PLUGIN.config.reader_top_status_bar.wifi_hide_when_off = true
+        _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar.wifi_hide_when_off = true
         assert.is_nil(item_fetchers.wifi())
 
         NetworkMgr.wifi_on = true
@@ -740,7 +740,7 @@ describe("reader top status bar refresh", function()
         local changing = true
         NetworkMgr.isWifiChanging = function() return changing end
         package.loaded["modules/interface/bluetooth/bluetooth"].isChanging = function() return changing end
-        _G.__ZEN_UI_PLUGIN.config.reader_top_status_bar.wifi_hide_when_off = true
+        _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar.wifi_hide_when_off = true
         for _i, enabled in ipairs({ false, true }) do
             NetworkMgr.wifi_on, NetworkMgr.connected = enabled, enabled
             bluetooth_enabled = enabled
@@ -787,7 +787,7 @@ describe("reader top status bar refresh", function()
     end)
 
     it("colors icon glyphs while keeping their labels in the reader text color", function()
-        _G.__ZEN_UI_PLUGIN.config.reader_top_status_bar.colored = true
+        _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar.colored = true
         local texts = collect_item_texts({ "battery" })
         assert.are.equal("rgb:51:170:85", texts[1].color)
 
@@ -798,7 +798,7 @@ describe("reader top status bar refresh", function()
         assert.is_false(widgets[2].invert_night_mode)
         assert.are.equal("73%", widgets[2].text)
 
-        _G.__ZEN_UI_PLUGIN.config.reader_top_status_bar.colored = false
+        _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar.colored = false
         assert.is_nil(collect_item_texts({ "battery" })[1].color)
     end)
 
@@ -824,7 +824,7 @@ describe("reader top status bar refresh", function()
     end)
 
     it("uses KOReader footer padding with right bookmark clearance and optional reader margins", function()
-        local cfg = _G.__ZEN_UI_PLUGIN.config.reader_top_status_bar
+        local cfg = _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar
         for _i, name in ipairs({
             "ui/widget/container/centercontainer",
             "ui/widget/container/leftcontainer",
@@ -849,7 +849,7 @@ describe("reader top status bar refresh", function()
                 dogear_visible = true,
                 dogear = { icon = { dimen = { x = 550, w = 50 } } },
             }
-            _G.__ZEN_UI_PLUGIN.config.features.reader_status_bar_margins = nil
+            _G.ZEN_SPEC_PLUGIN.config.features.reader_status_bar_margins = nil
             local original_header, _, _, _, original_slots = build_header(view)
             assert.are.equal(10, original_header[1][1][1].width)
             assert.are.equal(60, original_header[#original_header][1][2].width)
@@ -862,7 +862,7 @@ describe("reader top status bar refresh", function()
             assert.are.equal(10, unbookmarked_header[1][1][1].width)
             assert.are.equal(10, unbookmarked_header[#unbookmarked_header][1][2].width)
 
-            _G.__ZEN_UI_PLUGIN.config.features.reader_status_bar_margins = true
+            _G.ZEN_SPEC_PLUGIN.config.features.reader_status_bar_margins = true
             local margin_header = build_header(view)
             assert.are.equal(30, margin_header[1][1][1].width)
             assert.are.equal(40, margin_header[#margin_header][1][2].width)
@@ -892,7 +892,7 @@ describe("reader top status bar refresh", function()
             assert.are.equal(30, wider_margin_header[1][1][1].width)
             assert.are.equal(90, wider_margin_header[#wider_margin_header][1][2].width)
 
-            _G.__ZEN_UI_PLUGIN.config.features.reader_status_bar_margins = false
+            _G.ZEN_SPEC_PLUGIN.config.features.reader_status_bar_margins = false
             local restored_header, _, _, _, restored_slots = build_header(view)
             assert.are.equal(10, restored_header[1][1][1].width)
             assert.are.equal(60, restored_header[#restored_header][1][2].width)
@@ -910,14 +910,14 @@ describe("reader top status bar refresh", function()
                 dogear_visible = true,
                 dogear = { dogear_size = 50 },
             }
-            _G.__ZEN_UI_PLUGIN.config.features.reader_status_bar_margins = false
+            _G.ZEN_SPEC_PLUGIN.config.features.reader_status_bar_margins = false
             caps = {}
             local slots = select(5, build_header(view))
             assert.are.equal(slot == "center" and 480 or 530, caps[_i])
             if slot == "center" then
                 assert.is_true(slots.center.x + slots.center.w <= 540)
             end
-            _G.__ZEN_UI_PLUGIN.config.features.reader_status_bar_margins = true
+            _G.ZEN_SPEC_PLUGIN.config.features.reader_status_bar_margins = true
             caps = {}
             build_header(view)
             assert.are.equal(510, caps[_i])
@@ -926,7 +926,7 @@ describe("reader top status bar refresh", function()
             caps = {}
             build_header(view)
             assert.are.equal(530, caps[_i])
-            _G.__ZEN_UI_PLUGIN.config.features.reader_status_bar_margins = false
+            _G.ZEN_SPEC_PLUGIN.config.features.reader_status_bar_margins = false
             caps = {}
             build_header(view)
             assert.are.equal(580, caps[_i])
@@ -945,7 +945,7 @@ describe("reader top status bar refresh", function()
         view.view_mode = "scroll"
         assert.are.equal(dogear_region, ReaderDogear.getRefreshRegion(dogear))
         view.view_mode = "page"
-        _G.__ZEN_UI_PLUGIN.config.features.reader_top_status_bar = false
+        _G.ZEN_SPEC_PLUGIN.config.features.reader_top_status_bar = false
         assert.are.equal(dogear_region, ReaderDogear.getRefreshRegion(dogear))
     end)
 
@@ -957,11 +957,11 @@ describe("reader top status bar refresh", function()
         assert.is_nil(view._zen_header_dimen)
 
         view.render_mode = 1
-        _G.__ZEN_UI_PLUGIN.config.reader_top_status_bar.hide_in_cbz = true
+        _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar.hide_in_cbz = true
         ReaderView.paintTo(view, require("device").screen.bb, 0, 0)
         assert.is_nil(view._zen_header_dimen)
 
-        _G.__ZEN_UI_PLUGIN.config.reader_top_status_bar.hide_in_cbz = false
+        _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar.hide_in_cbz = false
         ReaderView.paintTo(view, require("device").screen.bb, 0, 0)
         assert.is_not_nil(view._zen_header_dimen)
     end)
@@ -989,11 +989,11 @@ describe("reader top status bar refresh", function()
         ReaderView.paintTo(view, require("device").screen.bb, 0, 0)
         assert.is_not_nil(view._zen_header_dimen)
         footer.has_no_mode = false
-        _G.__ZEN_UI_PLUGIN.config.reader_footer = { status_bar_enabled = false }
+        _G.ZEN_SPEC_PLUGIN.config.reader_footer = { status_bar_enabled = false }
         view._zen_header_dimen = nil
         ReaderView.paintTo(view, require("device").screen.bb, 0, 0)
         assert.is_not_nil(view._zen_header_dimen)
-        _G.__ZEN_UI_PLUGIN.config.reader_footer = nil
+        _G.ZEN_SPEC_PLUGIN.config.reader_footer = nil
 
         reset_paint_log()
         ReaderFooter.applyFooterMode(footer)
@@ -1022,13 +1022,13 @@ describe("reader top status bar refresh", function()
     end)
 
     it("refreshes autonomously without exposing a setting", function()
-        _G.__ZEN_UI_PLUGIN.config.reader_top_status_bar.auto_refresh = false
+        _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar.auto_refresh = false
         make_view()
         assert.are.equal(1, #scheduled)
     end)
 
     it("does not arm a minute timer for a static header", function()
-        local cfg = _G.__ZEN_UI_PLUGIN.config.reader_top_status_bar
+        local cfg = _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar
         cfg.left_order = { "book_title" }
         cfg.center_order = { "chapter" }
         cfg.right_order = { "percent_read" }
@@ -1086,9 +1086,9 @@ describe("reader top status bar refresh", function()
 
     it("paints footer-style progress and chapter ticks on the shared border", function()
         local view = make_view()
-        _G.__ZEN_UI_PLUGIN.config.reader_top_status_bar.show_bottom_border = true
-        _G.__ZEN_UI_PLUGIN.config.reader_top_status_bar.bottom_border_progress = true
-        _G.__ZEN_UI_PLUGIN.config.reader_top_status_bar.show_chapter_marks = true
+        _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar.show_bottom_border = true
+        _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar.bottom_border_progress = true
+        _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar.show_chapter_marks = true
         view.footer = {
             ui = view.ui,
             pageno = 5,
@@ -1108,7 +1108,7 @@ describe("reader top status bar refresh", function()
         assert.same({ x = 126, y = 20, w = 2, h = 1, color = "black" }, paint_rects[3])
         assert.same({ x = 474, y = 20, w = 2, h = 1, color = "black" }, paint_rects[4])
 
-        _G.__ZEN_UI_PLUGIN.config.features.reader_status_bar_margins = true
+        _G.ZEN_SPEC_PLUGIN.config.features.reader_status_bar_margins = true
         reset_paint_log()
         ReaderView.paintTo(view, require("device").screen.bb, 0, 0)
 
@@ -1151,8 +1151,8 @@ describe("reader top status bar refresh", function()
     end)
 
     it("defers configured dynamic slot refreshes until after resume", function()
-        _G.__ZEN_UI_PLUGIN.config.reader_top_status_bar.left_order = { "book_title" }
-        _G.__ZEN_UI_PLUGIN.config.reader_top_status_bar.right_order = { "wifi", "battery" }
+        _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar.left_order = { "book_title" }
+        _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar.right_order = { "wifi", "battery" }
         make_view()
 
         ReaderUI.onResume({})
@@ -1180,7 +1180,7 @@ describe("reader top status bar refresh", function()
 
     it("uses the active reader theme background for a direct slot refresh", function()
         package.loaded["common/reader/themes"].getBackgroundColor = function() return "sepia" end
-        _G.__ZEN_UI_PLUGIN.config.reader_top_status_bar.right_order = {}
+        _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar.right_order = {}
         make_view()
 
         clock_text = "12:35"
@@ -1405,7 +1405,7 @@ describe("reader top status bar refresh", function()
 
     it("filters hidden-flow chapter marks once per flow and ToC", function()
         local view = make_view()
-        local cfg = _G.__ZEN_UI_PLUGIN.config.reader_top_status_bar
+        local cfg = _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar
         cfg.show_bottom_border, cfg.bottom_border_progress, cfg.show_chapter_marks = true, true, true
         local tick_lookups = 0
         view.footer = { ui = view.ui, pageno = 5, pages = 10, percent_finished = 0.5 }

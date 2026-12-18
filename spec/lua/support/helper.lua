@@ -23,9 +23,9 @@ _G.ZenSpec = {
     root = root,
     memorySettings = memory_settings,
     -- The one place specs depend on a feature module's return shape, { apply = function(plugin) }.
-    -- Without a plugin, the spec's own (__ZEN_UI_PLUGIN, a spec-only global) is the one applied.
+    -- Without a plugin, the spec's own (ZEN_SPEC_PLUGIN, a spec-only global) is the one applied.
     applyFeature = function(name, plugin, ...)
-        if plugin == nil then plugin = rawget(_G, "__ZEN_UI_PLUGIN") end
+        if plugin == nil then plugin = rawget(_G, "ZEN_SPEC_PLUGIN") end
         return require(name).apply(plugin, ...)
     end,
     -- At runtime plugin.config is ConfigManager.get(): this config/manager answers with the spec
@@ -34,7 +34,7 @@ _G.ZenSpec = {
         manager = manager or setmetatable({}, { __index = require("config/manager") })
         local get = manager.get
         manager.get = function(...)
-            local plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+            local plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
             if plugin and plugin.config then return plugin.config end
             if get then return get(...) end
         end

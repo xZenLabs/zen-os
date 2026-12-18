@@ -26,7 +26,7 @@ describe("TouchMenu footer", function()
 
     before_each(function()
         original_defaults = _G.G_defaults
-        original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+        original_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
         original_reader_settings = _G.G_reader_settings
         _G.G_reader_settings = ZenSpec.memorySettings()
         original_modules = {}
@@ -37,7 +37,7 @@ describe("TouchMenu footer", function()
 
     after_each(function()
         _G.G_defaults = original_defaults
-        _G.__ZEN_UI_PLUGIN = original_plugin
+        _G.ZEN_SPEC_PLUGIN = original_plugin
         _G.G_reader_settings = original_reader_settings
         for _i, name in ipairs(module_names) do
             package.loaded[name] = original_modules[name] or nil
@@ -81,7 +81,7 @@ describe("TouchMenu footer", function()
             end,
         }
         _G.G_defaults = { readSetting = function() return 40 end }
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = { quick_settings = { background_hatching = true } },
         }
         ZenSpec.replace("common/core/plugin_root", "/plugin")
@@ -213,7 +213,7 @@ describe("TouchMenu footer", function()
         }, 0, 0)
         assert.is_nil(hatch_args)
 
-        _G.__ZEN_UI_PLUGIN.config.quick_settings.background_hatching = false
+        _G.ZEN_SPEC_PLUGIN.config.quick_settings.background_hatching = false
         paint_order = {}
         hatch_args = nil
         refresh = nil
@@ -278,7 +278,7 @@ describe("TouchMenu footer", function()
         end
         screen.waveform_full, screen.waveform_flashnight = 2, 8
         _G.G_reader_settings = ZenSpec.memorySettings()
-        local config = _G.__ZEN_UI_PLUGIN.config
+        local config = _G.ZEN_SPEC_PLUGIN.config
         config.features = { reader_themes = true }
         config.reader_themes = { dark_mode = "dark_graphite", light_mode = "light_tan" }
         ReaderUI.instance = { document = {} }

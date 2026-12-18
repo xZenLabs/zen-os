@@ -330,7 +330,7 @@ describe("file browser navbar navigation", function()
             end,
         })
         _G.G_reader_settings = ZenSpec.memorySettings()
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { navbar = true, restore_library_view = false },
                 navbar = {
@@ -380,7 +380,7 @@ describe("file browser navbar navigation", function()
         }) do
             State[name] = nil
         end
-        _G.__ZEN_UI_PLUGIN = nil
+        _G.ZEN_SPEC_PLUGIN = nil
         package.loaded["common/data/memory_policy"] = original_memory_policy
         package.loaded["common/ui/color_text_widget"] = original_color_text_widget
         package.loaded["common/ui/button_feedback"] = original_feedback
@@ -423,7 +423,7 @@ describe("file browser navbar navigation", function()
             "home", "books", "archive", "authors", "series", "tags", "to_be_read",
             "history", "favorites", "collections", "search",
             "page_left", "page_right", "menu",
-        }, { unpack(_G.__ZEN_UI_PLUGIN.config.navbar.tab_order, 1, 14) })
+        }, { unpack(_G.ZEN_SPEC_PLUGIN.config.navbar.tab_order, 1, 14) })
         assert.are.equal("Home", State.active_tab_label)
     end)
 
@@ -466,7 +466,7 @@ describe("file browser navbar navigation", function()
     end)
 
     it("opens a hidden default tab and keeps its top-menu icon", function()
-        _G.__ZEN_UI_PLUGIN.config.navbar.show_tabs.home = false
+        _G.ZEN_SPEC_PLUGIN.config.navbar.show_tabs.home = false
 
         assert.are.equal("home", State.navbar_resolve_default_tab())
         assert.are.equal("home", State.navbar_default_tab_icon())
@@ -475,7 +475,7 @@ describe("file browser navbar navigation", function()
     end)
 
     it("applies updated label and icon to the existing built-in Folder tab", function()
-        local navbar = _G.__ZEN_UI_PLUGIN.config.navbar
+        local navbar = _G.ZEN_SPEC_PLUGIN.config.navbar
         navbar.folder_label = "Novels"
         navbar.folder_icon = "library"
         navbar.default_tab = "folder"
@@ -496,19 +496,19 @@ describe("file browser navbar navigation", function()
         UIManager._window_stack = { { widget = { _zen_navbar_tab_id = "home" } } }
         assert.is_true(State.navbar_is_default_tab_active())
 
-        _G.__ZEN_UI_PLUGIN.config.navbar.default_tab = "authors"
+        _G.ZEN_SPEC_PLUGIN.config.navbar.default_tab = "authors"
         assert.is_false(State.navbar_is_default_tab_active())
         assert.is_true(State.navbar_open_tab("authors"))
         UIManager._window_stack = { { widget = { _zen_navbar_tab_id = "authors" } } }
         assert.is_true(State.navbar_is_default_tab_active())
 
-        _G.__ZEN_UI_PLUGIN.config.navbar.default_tab = "books"
+        _G.ZEN_SPEC_PLUGIN.config.navbar.default_tab = "books"
         assert.is_false(State.navbar_is_default_tab_active())
         FileManager.onPathChanged(fm, "/library/folder")
         UIManager._window_stack = { { widget = fm } }
         assert.is_true(State.navbar_is_default_tab_active())
 
-        _G.__ZEN_UI_PLUGIN.config.navbar.default_tab = "tags"
+        _G.ZEN_SPEC_PLUGIN.config.navbar.default_tab = "tags"
         assert.is_false(State.navbar_is_default_tab_active())
         assert.is_true(State.navbar_open_tab("tags"))
         UIManager._window_stack = { { widget = { _zen_navbar_tab_id = "tags" } } }
@@ -516,8 +516,8 @@ describe("file browser navbar navigation", function()
     end)
 
     it("reloads and opens a file-manager-backed Library default at the root", function()
-        _G.__ZEN_UI_PLUGIN.config.features.restore_library_view = true
-        _G.__ZEN_UI_PLUGIN.config.navbar.default_tab = "books"
+        _G.ZEN_SPEC_PLUGIN.config.features.restore_library_view = true
+        _G.ZEN_SPEC_PLUGIN.config.navbar.default_tab = "books"
         assert.are.equal("books", State.navbar_resolve_default_tab())
 
         local fm = make_instance()
@@ -533,7 +533,7 @@ describe("file browser navbar navigation", function()
     end)
 
     it("keeps the physical folder and focused book when restoring Reader", function()
-        _G.__ZEN_UI_PLUGIN.config.features.restore_library_view = true
+        _G.ZEN_SPEC_PLUGIN.config.features.restore_library_view = true
         local fm = make_instance()
         FileManager._test_next_instance = fm
         calls = {}
@@ -548,7 +548,7 @@ describe("file browser navbar navigation", function()
     end)
 
     it("skips chapter-list restoration during a RAM chapter handoff", function()
-        _G.__ZEN_UI_PLUGIN.config.rakuyomi = { open_on_manga_exit = true }
+        _G.ZEN_SPEC_PLUGIN.config.rakuyomi = { open_on_manga_exit = true }
         local restored = 0
         State.rakuyomi = {
             _chapter_handoff_pending = true,
@@ -576,11 +576,11 @@ describe("file browser navbar navigation", function()
             openLibraryView = function() opened_library = opened_library + 1; return true end,
             openChapterListingFromFile = function() opened_chapters = opened_chapters + 1; return true end,
         }
-        _G.__ZEN_UI_PLUGIN.config.rakuyomi = {
+        _G.ZEN_SPEC_PLUGIN.config.rakuyomi = {
             open_on_manga_exit = false, return_to_chapter_list_on_exit = true,
         }
         for _i, restore in ipairs({ false, true }) do
-            _G.__ZEN_UI_PLUGIN.config.features.restore_library_view = restore
+            _G.ZEN_SPEC_PLUGIN.config.features.restore_library_view = restore
             State.force_default_library_tab = not restore or nil
             State.library_state = {
                 tab = "manga", force_restore = true, rakuyomi_return_file = "/library/chapter.cbz",
@@ -604,7 +604,7 @@ describe("file browser navbar navigation", function()
         State.rakuyomi = {
             openLibraryView = function() opened_library = opened_library + 1; return true end,
         }
-        _G.__ZEN_UI_PLUGIN.config.rakuyomi = {
+        _G.ZEN_SPEC_PLUGIN.config.rakuyomi = {
             open_on_manga_exit = true, return_to_chapter_list_on_exit = false,
         }
         State.library_state = { tab = "manga", force_restore = true }
@@ -629,7 +629,7 @@ describe("file browser navbar navigation", function()
             end,
         }
         for _i, chapter_list in ipairs({ false, true }) do
-            _G.__ZEN_UI_PLUGIN.config.rakuyomi = {
+            _G.ZEN_SPEC_PLUGIN.config.rakuyomi = {
                 open_on_manga_exit = true, return_to_chapter_list_on_exit = chapter_list,
             }
             State.library_state = {
@@ -647,7 +647,7 @@ describe("file browser navbar navigation", function()
     end)
 
     it("lets a forced default Home override saved Series state", function()
-        _G.__ZEN_UI_PLUGIN.config.features.restore_library_view = true
+        _G.ZEN_SPEC_PLUGIN.config.features.restore_library_view = true
         State.library_state = { tab = "series", page = 2 }
         State.force_default_library_tab = true
         local fm = make_instance()
@@ -663,7 +663,7 @@ describe("file browser navbar navigation", function()
     end)
 
     it("defers hidden FileManager construction for a default Home startup", function()
-        _G.__ZEN_UI_PLUGIN.config.features.restore_library_view = true
+        _G.ZEN_SPEC_PLUGIN.config.features.restore_library_view = true
         local fm = make_instance()
         FileManager.onPathChanged(fm, "/library")
         calls = {}
@@ -713,7 +713,7 @@ describe("file browser navbar navigation", function()
     end)
 
     it("finishes deferred Home when Android restores a focused book", function()
-        _G.__ZEN_UI_PLUGIN.config.features.restore_library_view = true
+        _G.ZEN_SPEC_PLUGIN.config.features.restore_library_view = true
         local fm = make_instance()
         fm.invisible = true
         fm._zen_hidden_home_startup = true
@@ -873,7 +873,7 @@ describe("file browser navbar navigation", function()
     end)
 
     it("does not defer initial setupLayout when Library is the default", function()
-        _G.__ZEN_UI_PLUGIN.config.navbar.default_tab = "books"
+        _G.ZEN_SPEC_PLUGIN.config.navbar.default_tab = "books"
         local fm = {
             root_path = "/library/subfolder",
             _test_setup_file_chooser = { path_items = {} },
@@ -889,7 +889,7 @@ describe("file browser navbar navigation", function()
     end)
 
     it("does not request another repaint after setupLayout", function()
-        _G.__ZEN_UI_PLUGIN.config.navbar.default_tab = "books"
+        _G.ZEN_SPEC_PLUGIN.config.navbar.default_tab = "books"
         local file_chooser = { path_items = {} }
         local fm = {
             root_path = "/library",
@@ -906,7 +906,7 @@ describe("file browser navbar navigation", function()
     end)
 
     it("reapplies a Library default after cold-start path tracking", function()
-        _G.__ZEN_UI_PLUGIN.config.navbar.default_tab = "books"
+        _G.ZEN_SPEC_PLUGIN.config.navbar.default_tab = "books"
         local fm = make_instance()
         fm.file_chooser.path = "/library/Fiction"
         fm[1] = { fm.file_chooser }
@@ -922,7 +922,7 @@ describe("file browser navbar navigation", function()
     end)
 
     it("defers hidden FileManager construction when restoring Home", function()
-        _G.__ZEN_UI_PLUGIN.config.features.restore_library_view = true
+        _G.ZEN_SPEC_PLUGIN.config.features.restore_library_view = true
         State.library_state = { tab = "home", page = 2 }
         local fm = make_instance()
         calls = {}
@@ -1348,7 +1348,7 @@ describe("file browser navbar navigation", function()
         fc._zen_lib_mtime_snapshot = { ["/library"] = 10 }
         fc._zen_lib_mtime_snapshot_at = os.clock()
         dir_mtimes["/library"] = 10
-        _G.__ZEN_UI_PLUGIN.config.browser_flat_view = { enabled = true }
+        _G.ZEN_SPEC_PLUGIN.config.browser_flat_view = { enabled = true }
         local next_ticks = {}
         UIManager.nextTick = function(_self, callback)
             next_ticks[#next_ticks + 1] = callback
@@ -1524,7 +1524,7 @@ describe("file browser navbar navigation", function()
 
     it("keeps Library active when Folder contains the library root", function()
         local fm = make_instance()
-        _G.__ZEN_UI_PLUGIN.config.navbar.folder_path = "/"
+        _G.ZEN_SPEC_PLUGIN.config.navbar.folder_path = "/"
         dir_mtimes["/"] = 10
         fm.file_chooser.changeToPath = function(self, path)
             self.path = path
@@ -1541,7 +1541,7 @@ describe("file browser navbar navigation", function()
         local fm = make_instance()
         local fc = fm.file_chooser
         local rendered_paths = {}
-        _G.__ZEN_UI_PLUGIN.config.navbar.folder_path = "/library"
+        _G.ZEN_SPEC_PLUGIN.config.navbar.folder_path = "/library"
         fm.invisible = true
         fm._zen_hidden_home_startup = true
         fc.path = "/library"
@@ -1581,7 +1581,7 @@ describe("file browser navbar navigation", function()
 
     it("keeps Folder active when FileChooser canonicalizes its configured path", function()
         local fm = make_instance()
-        _G.__ZEN_UI_PLUGIN.config.navbar.folder_path = "/alias/Fiction/"
+        _G.ZEN_SPEC_PLUGIN.config.navbar.folder_path = "/alias/Fiction/"
         real_paths["/alias/Fiction/"] = "/library/Fiction"
         real_paths["/alias/Fiction"] = "/library/Fiction"
         dir_mtimes["/library/Fiction"] = 10
@@ -1608,7 +1608,7 @@ describe("file browser navbar navigation", function()
             self.path = path
             FileManager.onPathChanged(fm, path)
         end
-        local navbar_config = _G.__ZEN_UI_PLUGIN.config.navbar
+        local navbar_config = _G.ZEN_SPEC_PLUGIN.config.navbar
         navbar_config.custom_tabs = {{
             id = "ct_folder",
             type = "action",
@@ -1646,7 +1646,7 @@ describe("file browser navbar navigation", function()
             self.path = path
             FileManager.onPathChanged(fm, path)
         end
-        local navbar_config = _G.__ZEN_UI_PLUGIN.config.navbar
+        local navbar_config = _G.ZEN_SPEC_PLUGIN.config.navbar
         navbar_config.custom_tabs = {
             { id = "ct_fiction", type = "folder", folder = "/library/Fiction",
                 label = "Fiction", icon = "tab_folder" },
@@ -1686,9 +1686,9 @@ describe("file browser navbar navigation", function()
     it("reveals a deferred FileManager for tabs configured as folder destinations", function()
         local fm = make_instance()
         local fc = fm.file_chooser
-        _G.__ZEN_UI_PLUGIN.config.navbar.folder_path = "/library"
-        _G.__ZEN_UI_PLUGIN.config.navbar.manga_action = "folder"
-        _G.__ZEN_UI_PLUGIN.config.navbar.manga_folder = "/library/Manga"
+        _G.ZEN_SPEC_PLUGIN.config.navbar.folder_path = "/library"
+        _G.ZEN_SPEC_PLUGIN.config.navbar.manga_action = "folder"
+        _G.ZEN_SPEC_PLUGIN.config.navbar.manga_folder = "/library/Manga"
         dir_mtimes["/library/Manga"] = 10
         fm.invisible = true
         fm._zen_hidden_home_startup = true
@@ -1748,7 +1748,7 @@ describe("file browser navbar navigation", function()
             calls[#calls + 1] = "discard_prepared"
         end
         dir_mtimes["/library/Fiction"] = 10
-        local navbar_config = _G.__ZEN_UI_PLUGIN.config.navbar
+        local navbar_config = _G.ZEN_SPEC_PLUGIN.config.navbar
         navbar_config.tab_order = { "home", "folder" }
         UIManager.setDirty = function(_self, widget, mode)
             if widget == nil and mode == "partial" then page_refreshes = page_refreshes + 1 end
@@ -1805,8 +1805,8 @@ describe("file browser navbar navigation", function()
     it("falls back to a usable Library when a configured folder is missing", function()
         local fm = make_instance()
         local fc = fm.file_chooser
-        _G.__ZEN_UI_PLUGIN.config.navbar.manga_action = "folder"
-        _G.__ZEN_UI_PLUGIN.config.navbar.manga_folder = "/library/Missing"
+        _G.ZEN_SPEC_PLUGIN.config.navbar.manga_action = "folder"
+        _G.ZEN_SPEC_PLUGIN.config.navbar.manga_folder = "/library/Missing"
         fm.invisible = true
         fm._zen_hidden_home_startup = true
         fc._zen_hidden_home_startup = true
@@ -1924,7 +1924,7 @@ describe("file browser navbar navigation", function()
 
     it("refreshes Authors to retained Home through touch and keyboard navigation", function()
         device_has_keys = true
-        _G.__ZEN_UI_PLUGIN.config.navbar.tab_order = { "home", "authors" }
+        _G.ZEN_SPEC_PLUGIN.config.navbar.tab_order = { "home", "authors" }
         local fm = make_instance()
         home_widget._zen_navbar_tab_id = "home"
         UIManager._window_stack = { { widget = fm }, { widget = home_widget } }
@@ -1980,7 +1980,7 @@ describe("file browser navbar navigation", function()
     end)
 
     it("opens a custom tag tab directly in that tag's detail view", function()
-        local navbar = _G.__ZEN_UI_PLUGIN.config.navbar
+        local navbar = _G.ZEN_SPEC_PLUGIN.config.navbar
         navbar.custom_tabs = {
             { id = "ct_tag", type = "tag", tag = "Science", label = "Science" },
         }
@@ -1997,7 +1997,7 @@ describe("file browser navbar navigation", function()
     end)
 
     it("opens a custom status tab directly in that status view", function()
-        local navbar = _G.__ZEN_UI_PLUGIN.config.navbar
+        local navbar = _G.ZEN_SPEC_PLUGIN.config.navbar
         navbar.custom_tabs = {
             { id = "ct_finished", type = "status", status = "complete",
                 label = "Finished" },
@@ -2047,7 +2047,7 @@ describe("file browser navbar navigation", function()
     end)
 
     it("launches available native menu tabs and retains unavailable ones", function()
-        local navbar = _G.__ZEN_UI_PLUGIN.config.navbar
+        local navbar = _G.ZEN_SPEC_PLUGIN.config.navbar
         navbar.custom_tabs = {
             {
                 id = "ct_network",
@@ -2377,7 +2377,7 @@ describe("file browser navbar navigation", function()
         assert.are.same({ { fm, "full" } }, dirty)
         FileManager.onSetRotationMode(fm, 1)
         assert.are.equal(1, #dirty)
-        _G.__ZEN_UI_PLUGIN.config.features.navbar = false
+        _G.ZEN_SPEC_PLUGIN.config.features.navbar = false
         FileManager.onSetRotationMode(fm, 2)
         assert.are.equal(1, #dirty)
     end)
@@ -2557,7 +2557,7 @@ describe("file browser navbar navigation", function()
         assert.are.equal("white", frame.background)
 
         frame.background = nil -- Wallpaper painting clears the retained frame's fill.
-        _G.__ZEN_UI_PLUGIN.config.library_background = { enabled = false }
+        _G.ZEN_SPEC_PLUGIN.config.library_background = { enabled = false }
         UIManager._window_stack = { { widget = fm }, { widget = home_menu } }
         State.reinject_navbars()
 
@@ -2570,7 +2570,7 @@ describe("file browser navbar navigation", function()
     it("uses rendered tab centers when tapping a standalone navbar background", function()
         local fm = make_instance()
         fm[1] = { fm.file_chooser }
-        local navbar_config = _G.__ZEN_UI_PLUGIN.config.navbar
+        local navbar_config = _G.ZEN_SPEC_PLUGIN.config.navbar
         navbar_config.show_tabs.stats = true
         navbar_config.tab_order = { "home", "books", "authors", "stats", "to_be_read" }
 
@@ -2591,7 +2591,7 @@ describe("file browser navbar navigation", function()
         })
 
         assert.is_true(State.navbar_open_tab("stats"))
-        assert.are.equal(_G.__ZEN_UI_PLUGIN, stats_plugin)
+        assert.are.equal(_G.ZEN_SPEC_PLUGIN, stats_plugin)
         assert.are.equal(1, page_refreshes)
         local navbar = stats_page[1][1][2]
         calls = {}
@@ -2603,7 +2603,7 @@ describe("file browser navbar navigation", function()
 
     describe("with no visible tabs", function()
         local function set_tabs(enabled)
-            local navbar_config = _G.__ZEN_UI_PLUGIN.config.navbar
+            local navbar_config = _G.ZEN_SPEC_PLUGIN.config.navbar
             for id in pairs(navbar_config.show_tabs) do navbar_config.show_tabs[id] = false end
             for _i, id in ipairs(enabled) do navbar_config.show_tabs[id] = true end
         end
@@ -2630,7 +2630,7 @@ describe("file browser navbar navigation", function()
             local fm = make_instance()
             fm[1] = { fm.file_chooser }
             set_tabs({ "authors", "stats" })
-            _G.__ZEN_UI_PLUGIN.config.navbar.tab_order = { "authors", "stats" }
+            _G.ZEN_SPEC_PLUGIN.config.navbar.tab_order = { "authors", "stats" }
             local stats_page = open_stats(fm)
             assert.is_not_nil(stats_page[1][1][2])
             assert.is_true(stats_page.height < 600)
@@ -2655,7 +2655,7 @@ describe("file browser navbar navigation", function()
             local fm = make_instance()
             fm[1] = { fm.file_chooser }
             set_tabs({ "authors", "books" })
-            _G.__ZEN_UI_PLUGIN.config.navbar.tab_order = { "authors", "books" }
+            _G.ZEN_SPEC_PLUGIN.config.navbar.tab_order = { "authors", "books" }
             local authors_menu = {
                 name = "authors",
                 dimen = { w = 800, h = 600 },
@@ -2687,7 +2687,7 @@ describe("file browser navbar navigation", function()
             local fm = make_instance()
             fm[1] = { fm.file_chooser }
             set_tabs({ "authors", "books" })
-            _G.__ZEN_UI_PLUGIN.config.navbar.tab_order = { "authors", "books" }
+            _G.ZEN_SPEC_PLUGIN.config.navbar.tab_order = { "authors", "books" }
             local function make_view(name)
                 local view = {
                     name = name,
@@ -2729,7 +2729,7 @@ describe("file browser navbar navigation", function()
             local fm = make_instance()
             fm[1] = { fm.file_chooser }
             set_tabs({ "home", "books" })
-            _G.__ZEN_UI_PLUGIN.config.navbar.tab_order = { "home", "books" }
+            _G.ZEN_SPEC_PLUGIN.config.navbar.tab_order = { "home", "books" }
             local home_menu
             home_show_callback = function(inject)
                 home_menu = {
@@ -2756,7 +2756,7 @@ describe("file browser navbar navigation", function()
             local fm = make_instance()
             fm[1] = { fm.file_chooser }
             set_tabs({})
-            _G.__ZEN_UI_PLUGIN.config.navbar.tab_order = { "authors", "books" }
+            _G.ZEN_SPEC_PLUGIN.config.navbar.tab_order = { "authors", "books" }
             local stats_page = open_stats(fm)
 
             assert.is_nil(stats_page[1][1][2])
@@ -2780,7 +2780,7 @@ describe("file browser navbar navigation", function()
         ZenSpec.replace("modules/library/integrations/kindle_library", { isAvailable = function()
             error("kindle plugin did not load")
         end })
-        local navbar_config = _G.__ZEN_UI_PLUGIN.config.navbar
+        local navbar_config = _G.ZEN_SPEC_PLUGIN.config.navbar
         navbar_config.show_tabs.kindle = true
         navbar_config.show_tabs.manga = true
         navbar_config.tab_order = { "kindle", "manga", "books" }
@@ -2792,7 +2792,7 @@ describe("file browser navbar navigation", function()
     end)
 
     it("opens Kindle as a standalone tab and resets it to page one", function()
-        local navbar_config = _G.__ZEN_UI_PLUGIN.config.navbar
+        local navbar_config = _G.ZEN_SPEC_PLUGIN.config.navbar
         navbar_config.show_tabs.kindle = true
         navbar_config.tab_order = { "kindle" }
 
@@ -2877,7 +2877,7 @@ describe("file browser navbar navigation", function()
         local FileManagerHistory = require("apps/filemanager/filemanagerhistory")
         local FileManagerCollection = require("apps/filemanager/filemanagercollection")
         for _i, navbar_enabled in ipairs({ true, false }) do
-            _G.__ZEN_UI_PLUGIN.config.features.navbar = navbar_enabled
+            _G.ZEN_SPEC_PLUGIN.config.features.navbar = navbar_enabled
             for _j, view in ipairs({ "history", "favorites", "collections", "collection_detail" }) do
                 local fm = make_instance()
                 local action_calls, page_calls = 0, 0
@@ -2947,7 +2947,7 @@ describe("file browser navbar navigation", function()
             calls[#calls + 1] = "underlines_hidden"
             menu.layout[1][1]._underline_container.color = "white"
         end
-        _G.__ZEN_UI_PLUGIN.config.features.browser_hide_underline = true
+        _G.ZEN_SPEC_PLUGIN.config.features.browser_hide_underline = true
         local detail = {
             name = "collections",
             page = 2,
@@ -3022,7 +3022,7 @@ describe("file browser navbar navigation", function()
     end)
 
     it("fills the active tab black on monochrome screens unless a color was picked", function()
-        local navbar = _G.__ZEN_UI_PLUGIN.config.navbar
+        local navbar = _G.ZEN_SPEC_PLUGIN.config.navbar
         navbar.show_icons = true
         navbar.active_tab_filled = true
         navbar.filled_background_opacity = 100
@@ -3041,7 +3041,7 @@ describe("file browser navbar navigation", function()
     end)
 
     it("centers the active white icon and label in one blue frame", function()
-        local navbar = _G.__ZEN_UI_PLUGIN.config.navbar
+        local navbar = _G.ZEN_SPEC_PLUGIN.config.navbar
         screen_is_color = true
         navbar.active_tab_use_accent = false
         navbar.show_icons = true
@@ -3101,7 +3101,7 @@ describe("file browser navbar navigation", function()
     end)
 
     it("frames the active content with both icons and labels or either one alone", function()
-        local navbar = _G.__ZEN_UI_PLUGIN.config.navbar
+        local navbar = _G.ZEN_SPEC_PLUGIN.config.navbar
         navbar.filled_background_opacity = 100
         local fm = make_instance()
         fm[1] = { fm.file_chooser }
@@ -3141,7 +3141,7 @@ describe("file browser navbar navigation", function()
     end)
 
     it("keeps filled and outlined frames equal, wide with labels and compact without them", function()
-        local navbar = _G.__ZEN_UI_PLUGIN.config.navbar
+        local navbar = _G.ZEN_SPEC_PLUGIN.config.navbar
         navbar.tab_order = { "home", "books" }
         navbar.home_label = "H"
         navbar.books_label = string.rep("Long label ", 8)
@@ -3223,7 +3223,7 @@ describe("file browser navbar navigation", function()
             end
             bb:paintRectRGB32(x + 8, y + 8, 4, 4, frame[1][1]._tint_color or Blitbuffer.COLOR_BLACK)
         end
-        local navbar = _G.__ZEN_UI_PLUGIN.config.navbar
+        local navbar = _G.ZEN_SPEC_PLUGIN.config.navbar
         screen_is_color = true
         navbar.active_tab_use_accent = false
         navbar.show_icons = true
@@ -3326,7 +3326,7 @@ describe("file browser navbar navigation", function()
         built_widgets = {}
         Menu.init({ name = "filemanager" })
         assert.are.equal(0, navbars_built())
-        _G.__ZEN_UI_PLUGIN.config.navbar.icon_size = 40
+        _G.ZEN_SPEC_PLUGIN.config.navbar.icon_size = 40
         Menu.init({ name = "filemanager" })
         assert.are.equal(1, navbars_built())
     end)
@@ -3343,7 +3343,7 @@ describe("file browser navbar navigation", function()
             painted_background = frame.background
         end
         screen_is_color = true
-        local config = _G.__ZEN_UI_PLUGIN.config
+        local config = _G.ZEN_SPEC_PLUGIN.config
         config.accent_color = "#204080"
         local navbar = config.navbar
         navbar.active_tab_filled = true
@@ -3391,7 +3391,7 @@ describe("file browser navbar navigation", function()
         screen_is_color = true
         local screen = package.loaded["device"].screen
         screen.night_mode = false
-        local config = _G.__ZEN_UI_PLUGIN.config
+        local config = _G.ZEN_SPEC_PLUGIN.config
         config.accent_color = "#204080"
         config.accent_night_enabled = true
         config.accent_night_color = "#CC8844"
@@ -3442,7 +3442,7 @@ describe("file browser navbar navigation", function()
         mock.COLOR_BLACK = Blitbuffer.COLOR_BLACK
         local screen = package.loaded["device"].screen
         screen_is_color = true
-        local navbar = _G.__ZEN_UI_PLUGIN.config.navbar
+        local navbar = _G.ZEN_SPEC_PLUGIN.config.navbar
         navbar.show_icons = true
         navbar.active_tab_filled = true
         navbar.filled_background_opacity = 100
@@ -3507,7 +3507,7 @@ describe("file browser navbar navigation", function()
         FrameContainer.paintTo = function() end
         local screen = package.loaded["device"].screen
         screen_is_color = true
-        local navbar = _G.__ZEN_UI_PLUGIN.config.navbar
+        local navbar = _G.ZEN_SPEC_PLUGIN.config.navbar
         navbar.active_tab_color, navbar.outlined_color = { 0, 0, 0 }, { 0, 0, 0 }
         assert.is_false(navbar.active_tab_use_accent)
         local fm = make_instance()
@@ -3553,7 +3553,7 @@ describe("file browser navbar navigation", function()
 
     it("uses the selected style's color for active labels when icons are hidden", function()
         screen_is_color = true
-        local navbar = _G.__ZEN_UI_PLUGIN.config.navbar
+        local navbar = _G.ZEN_SPEC_PLUGIN.config.navbar
         navbar.active_tab_filled = true
         navbar.filled_background_opacity = 100
         navbar.filled_outline_color = { 10, 20, 30 }
@@ -3616,7 +3616,7 @@ describe("file browser navbar navigation", function()
         local FrameContainer = package.loaded["ui/widget/container/framecontainer"]
         FrameContainer.paintTo = function() end
         screen_is_color = true
-        local config = _G.__ZEN_UI_PLUGIN.config
+        local config = _G.ZEN_SPEC_PLUGIN.config
         config.accent_color = "#204080"
         local navbar = config.navbar
         navbar.filled_background_opacity = 100
@@ -3680,7 +3680,7 @@ describe("file browser navbar navigation", function()
 
     it("captures the active view and closes library overlays before Reader opens", function()
         local fm = make_instance()
-        _G.__ZEN_UI_PLUGIN.config.features.restore_library_view = true
+        _G.ZEN_SPEC_PLUGIN.config.features.restore_library_view = true
         assert.is_true(State.navbar_open_tab("series"))
         shared.group_view.getActivePage = function(tab_id)
             assert.are.equal("series", tab_id)

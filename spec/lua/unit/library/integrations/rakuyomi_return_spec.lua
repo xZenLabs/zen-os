@@ -52,7 +52,7 @@ describe("Rakuyomi reader return", function()
             new = function() return { warn = function() end } end,
         })
         ZenSpec.replace("gettext", function(text) return text end)
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { restore_library_view = return_enabled },
                 rakuyomi = {
@@ -65,7 +65,7 @@ describe("Rakuyomi reader return", function()
             restoreEnabled = function(plugin) return plugin.config.features.restore_library_view end,
             showFromReader = function(reader, plugin, opts)
                 assert.are.equal(require("apps/reader/readerui").instance, reader)
-                assert.are.equal(_G.__ZEN_UI_PLUGIN, plugin)
+                assert.are.equal(_G.ZEN_SPEC_PLUGIN, plugin)
                 assert.are.equal(not plugin.config.features.restore_library_view, opts.force_default)
                 opened_zen = opened_zen + 1
                 opts.after_close()
@@ -94,7 +94,7 @@ describe("Rakuyomi reader return", function()
         for _i, name in ipairs(module_names) do
             original_modules[name] = package.loaded[name]
         end
-        original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+        original_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
         original_rakuyomi = State.rakuyomi
     end)
 
@@ -103,7 +103,7 @@ describe("Rakuyomi reader return", function()
         for _i, name in ipairs(module_names) do
             package.loaded[name] = original_modules[name]
         end
-        _G.__ZEN_UI_PLUGIN = original_plugin
+        _G.ZEN_SPEC_PLUGIN = original_plugin
         State.rakuyomi = original_rakuyomi
         ZenSpec.unload("modules/library/integrations/rakuyomi")
     end)
@@ -138,7 +138,7 @@ describe("Rakuyomi reader return", function()
             ZenSpec.unload("common/reader/library_navigation")
             local menu_closed = false
 
-            require("common/reader/library_navigation").openDefault(reader, _G.__ZEN_UI_PLUGIN, function()
+            require("common/reader/library_navigation").openDefault(reader, _G.ZEN_SPEC_PLUGIN, function()
                 menu_closed = true
             end)
 

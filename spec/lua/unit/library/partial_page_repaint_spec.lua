@@ -12,9 +12,9 @@ describe("partial page repaint", function()
     before_each(function()
         original_settings = G_reader_settings
         _G.G_reader_settings = ZenSpec.memorySettings()
-        original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+        original_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
         plugin = { config = { features = { partial_page_repaint = true } } }
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
         original_modules = {}
         for _i, name in ipairs(module_names) do
             original_modules[name] = package.loaded[name]
@@ -23,7 +23,7 @@ describe("partial page repaint", function()
 
     after_each(function()
         _G.G_reader_settings = original_settings
-        _G.__ZEN_UI_PLUGIN = original_plugin
+        _G.ZEN_SPEC_PLUGIN = original_plugin
         for _i, name in ipairs(module_names) do
             package.loaded[name] = original_modules[name]
         end

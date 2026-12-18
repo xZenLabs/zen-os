@@ -35,7 +35,7 @@ describe("reader interaction patches", function()
     end
 
     before_each(function()
-        _G.__ZEN_UI_PLUGIN = nil
+        _G.ZEN_SPEC_PLUGIN = nil
         ZenSpec.replace("common/ui/fonts/library_font", {
             withMenuFaces = function(callback) return callback() end,
         })
@@ -43,7 +43,7 @@ describe("reader interaction patches", function()
     end)
 
     after_each(function()
-        _G.__ZEN_UI_PLUGIN = nil
+        _G.ZEN_SPEC_PLUGIN = nil
         ZenSpec.unload("common/ui/fonts/library_font")
         ZenSpec.unload("common/reader/font")
     end)
@@ -170,7 +170,7 @@ describe("reader interaction patches", function()
             },
             saveConfig = function() saves = saves + 1 end,
         }
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
         local ReaderUI = { onReaderReady = function() end }
         ZenSpec.replace("apps/reader/readerui", ReaderUI)
         ZenSpec.replace("common/books/book_status", {
@@ -202,7 +202,7 @@ describe("reader interaction patches", function()
             },
             saveConfig = function() saves = saves + 1 end,
         }
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
         local ReaderUI = { onReaderReady = function() end }
         ZenSpec.replace("apps/reader/readerui", ReaderUI)
         ZenSpec.replace("common/books/book_status", {
@@ -420,7 +420,7 @@ describe("reader interaction patches", function()
             end,
         }
         local plugin = { marker = "plugin" }
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
         ZenSpec.replace("apps/reader/readerui", ReaderUI)
         ZenSpec.replace("common/reader/library_navigation", {
             showFromReader = function(ui, received_plugin)
@@ -468,7 +468,7 @@ describe("reader interaction patches", function()
             onShowBookmark = function() stock_calls = stock_calls + 1 end,
         }
         ZenSpec.replace("apps/reader/modules/readerbookmark", ReaderBookmark)
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = { page_browser = { bookmarks_font_size = 19 } },
         }
         apply_patch("modules/reader/bookmarks")

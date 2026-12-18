@@ -9,7 +9,7 @@ describe("file browser search", function()
         search_files = nil
         searched_paths = {}
         stock_calls = {}
-        _G.__ZEN_UI_PLUGIN = { config = { features = { search = true } } }
+        _G.ZEN_SPEC_PLUGIN = { config = { features = { search = true } } }
 
         local FileManagerFileSearcher = {
             onShowFileSearch = function()
@@ -83,7 +83,7 @@ describe("file browser search", function()
     end)
 
     after_each(function()
-        _G.__ZEN_UI_PLUGIN = nil
+        _G.ZEN_SPEC_PLUGIN = nil
         ZenSpec.unload("modules/library/search")
         ZenSpec.unload("ui/trapper")
     end)
@@ -135,7 +135,7 @@ describe("file browser search", function()
 
     it("searches every non-overlapping home folder", function()
         local FileManagerFileSearcher = require("apps/filemanager/filemanagerfilesearcher")
-        _G.__ZEN_UI_PLUGIN.config.additional_home_dirs = {
+        _G.ZEN_SPEC_PLUGIN.config.additional_home_dirs = {
             "/extra", "/library/nested", "/extra",
         }
         FileManagerFileSearcher.ui = { coverbrowser = {} }
@@ -172,7 +172,7 @@ describe("file browser search", function()
 
         it("adds them to each home folder's results, after the files found there", function()
             local FileManagerFileSearcher = require("apps/filemanager/filemanagerfilesearcher")
-            _G.__ZEN_UI_PLUGIN.config.additional_home_dirs = { "/extra" }
+            _G.ZEN_SPEC_PLUGIN.config.additional_home_dirs = { "/extra" }
             FileManagerFileSearcher.ui = { coverbrowser = {} }
             FileManagerFileSearcher:onShowFileSearch()
             dialog.getInputText = function() return "egg" end
@@ -299,7 +299,7 @@ describe("file browser search", function()
                         tostring(use_patterns), substring and "substring" or "whole-word"), function()
                     if use_patterns == "absent" then searcher.use_patterns = nil
                     else searcher.use_patterns = use_patterns end
-                    _G.__ZEN_UI_PLUGIN.config.search = { substring = substring }
+                    _G.ZEN_SPEC_PLUGIN.config.search = { substring = substring }
                     local both = { "/library/Dune Vol. 1.epub", "/library/a1.epub" }
                     -- File name (first book) and title (second book).
                     assert.are.same(both, found("Vol. 1"))
@@ -314,7 +314,7 @@ describe("file browser search", function()
 
     it("uses KOReader file search when Zen Search is disabled", function()
         local FileManagerFileSearcher = require("apps/filemanager/filemanagerfilesearcher")
-        _G.__ZEN_UI_PLUGIN.config.features.search = false
+        _G.ZEN_SPEC_PLUGIN.config.features.search = false
 
         assert.are.equal("stock search", FileManagerFileSearcher:onShowFileSearch())
         assert.are.equal("stock match", FileManagerFileSearcher:isFileMatch())

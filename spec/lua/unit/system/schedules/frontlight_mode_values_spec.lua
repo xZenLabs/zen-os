@@ -4,14 +4,14 @@ describe("frontlight light/dark mode values", function()
     local dirty_calls
 
     before_each(function()
-        original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+        original_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
         State.brightness_schedule = nil
         State.warmth_schedule = nil
         dirty_calls = 0
     end)
 
     after_each(function()
-        _G.__ZEN_UI_PLUGIN = original_plugin
+        _G.ZEN_SPEC_PLUGIN = original_plugin
         State.brightness_schedule = nil
         State.warmth_schedule = nil
         ZenSpec.unload("modules/system/schedules/brightness_schedule")
@@ -52,7 +52,7 @@ describe("frontlight light/dark mode values", function()
             turnOnFrontlight = function(self) self.is_on = true end,
             updateResumeFrontlightState = function() end,
         }
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { brightness_schedule = false },
                 brightness_schedule = {
@@ -88,7 +88,7 @@ describe("frontlight light/dark mode values", function()
             turnOnFrontlight = function(self) self.is_on = true end,
             updateResumeFrontlightState = function() end,
         }
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { brightness_schedule = false },
                 brightness_schedule = {
@@ -125,7 +125,7 @@ describe("frontlight light/dark mode values", function()
             isFrontlightOff = function(self) return not self.is_on end,
             updateResumeFrontlightState = function() end,
         }
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { brightness_schedule = true },
                 brightness_schedule = {
@@ -170,7 +170,7 @@ describe("frontlight light/dark mode values", function()
             isFrontlightOff = function(self) return not self.is_on end,
             updateResumeFrontlightState = function() end,
         }
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { brightness_schedule = true },
                 brightness_schedule = {
@@ -205,7 +205,7 @@ describe("frontlight light/dark mode values", function()
                 self.values[#self.values + 1] = value
             end,
         }
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { warmth_schedule = false },
                 warmth_schedule = {
@@ -242,7 +242,7 @@ describe("frontlight light/dark mode values", function()
                 return true
             end,
         }
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { warmth_schedule = true },
                 warmth_schedule = {
@@ -275,7 +275,7 @@ describe("frontlight light/dark mode values", function()
                 self.calls = (self.calls or 0) + 1
             end,
         }
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { brightness_schedule = false },
                 brightness_schedule = { use_mode_values = false },

@@ -5,21 +5,21 @@ describe("connection alerts", function()
     before_each(function()
         originals = {}
         for _i, name in ipairs(names) do originals[name] = package.loaded[name] end
-        plugin_global = rawget(_G, "__ZEN_UI_PLUGIN")
+        plugin_global = rawget(_G, "ZEN_SPEC_PLUGIN")
         shown, developer = {}, {}
         UIManager = { show = function(_self, widget, mode) shown[#shown + 1] = { widget.text, mode } end }
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.replace("ui/uimanager", UIManager)
         ZenSpec.unload("modules/system/wifi/connection_alerts")
         Alerts = require("modules/system/wifi/connection_alerts")
-        _G.__ZEN_UI_PLUGIN = { config = { developer = developer } }
+        _G.ZEN_SPEC_PLUGIN = { config = { developer = developer } }
         ZenSpec.applyFeature("modules/system/wifi/connection_alerts")
-        _G.__ZEN_UI_PLUGIN = nil
+        _G.ZEN_SPEC_PLUGIN = nil
     end)
 
     after_each(function()
         for _i, name in ipairs(names) do package.loaded[name] = originals[name] end
-        _G.__ZEN_UI_PLUGIN = plugin_global
+        _G.ZEN_SPEC_PLUGIN = plugin_global
     end)
 
     it("shows every notice until the setting is on, and follows it live", function()

@@ -28,8 +28,8 @@ describe("home cover rendering", function()
         render_request = nil
         release_request = nil
         generated_calls = 0
-        old_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-        _G.__ZEN_UI_PLUGIN = {
+        old_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
+        _G.ZEN_SPEC_PLUGIN = {
             config = { features = { browser_cover_rounded_corners = true } },
         }
         ZenSpec.replace("ffi/blitbuffer", {
@@ -84,7 +84,7 @@ describe("home cover rendering", function()
     end)
 
     after_each(function()
-        _G.__ZEN_UI_PLUGIN = old_plugin
+        _G.ZEN_SPEC_PLUGIN = old_plugin
     end)
 
     it("snapshots only four packed corner squares", function()
@@ -112,11 +112,11 @@ describe("home cover rendering", function()
             paintRect = function() end,
         }
 
-        _G.__ZEN_UI_PLUGIN.config.features.browser_cover_rounded_corners = false
+        _G.ZEN_SPEC_PLUGIN.config.features.browser_cover_rounded_corners = false
         frame:paintTo(target, 10, 20)
         assert.are.same({}, allocations)
 
-        _G.__ZEN_UI_PLUGIN.config.features.browser_cover_rounded_corners = true
+        _G.ZEN_SPEC_PLUGIN.config.features.browser_cover_rounded_corners = true
         frame:paintTo(target, 10, 20)
         assert.are.same({ { 32, 8 } }, allocations)
     end)
@@ -132,7 +132,7 @@ describe("home cover rendering", function()
             end,
         }
 
-        _G.__ZEN_UI_PLUGIN.config.features.browser_cover_rounded_corners = false
+        _G.ZEN_SPEC_PLUGIN.config.features.browser_cover_rounded_corners = false
         Cover.set_dimmed_border(frame, true)
         frame:paintTo(target, 10, 20)
 

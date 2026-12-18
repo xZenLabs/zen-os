@@ -177,8 +177,8 @@ describe("folder cover context-menu integration", function()
     before_each(function()
         saved_modules = {}
         color_screen = true
-        original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-        _G.__ZEN_UI_PLUGIN = nil
+        original_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
+        _G.ZEN_SPEC_PLUGIN = nil
     end)
 
     after_each(function()
@@ -189,7 +189,7 @@ describe("folder cover context-menu integration", function()
                 package.loaded[name] = value
             end
         end
-        _G.__ZEN_UI_PLUGIN = original_plugin
+        _G.ZEN_SPEC_PLUGIN = original_plugin
     end)
 
     it("hides managed cover files only from the file manager", function()
@@ -530,7 +530,7 @@ describe("folder cover context-menu integration", function()
             end,
         }
 
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { browser_cover_mosaic_uniform = true },
                 context_menu = { allow_delete = false },
@@ -865,7 +865,7 @@ describe("folder cover context-menu integration", function()
         local chooser = { name = "filemanager", path = "/library", showFileDialog = function() return "stock" end }
         local fm = { file_chooser = chooser }
         local FileManager = { instance = fm, moveFile = function() end, setupLayout = function() end }
-        _G.__ZEN_UI_PLUGIN = { config = { context_menu = { show_archive = true, show_plugin_actions = true } } }
+        _G.ZEN_SPEC_PLUGIN = { config = { context_menu = { show_archive = true, show_plugin_actions = true } } }
         FileManager.file_dialog_added_buttons = { function() error("chapter file actions must stay hidden") end }
         install_stubs({
             FileChooser = { show_filter = {}, show_file = function() return true end },
@@ -1020,7 +1020,7 @@ describe("folder cover context-menu integration", function()
         }
         FileManager.instance = file_manager
         local context_menu_config = { allow_delete = true }
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = { context_menu = context_menu_config },
         }
 
@@ -1185,7 +1185,7 @@ describe("folder cover context-menu integration", function()
         assert(find_button(dialog, "Details")).callback()
         assert.is_nil(details_options.edit_callback)
         assert.is_false(details_options.home_context)
-        assert.are.equal(_G.__ZEN_UI_PLUGIN, details_options.plugin)
+        assert.are.equal(_G.ZEN_SPEC_PLUGIN, details_options.plugin)
         assert.is_nil(find_button(dialog, "Edit metadata"))
 
         assert(find_button(dialog, "Edit")).callback()
@@ -1452,7 +1452,7 @@ describe("folder cover context-menu integration", function()
             end,
         })
         replace("ui/widget/checkbutton", widget_class())
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = {
                 context_menu = { allow_delete = true },
                 features = { browser_cover_rounded_corners = true },

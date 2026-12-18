@@ -3,7 +3,7 @@ describe("library background cleanup", function()
 
     before_each(function()
         ZenSpec.pluginConfig()
-        original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+        original_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
         ZenSpec.replace("device", { screen = {} })
         ZenSpec.replace("ffi/blitbuffer", { COLOR_WHITE = "white" })
         ZenSpec.replace("common/core/zen_logger", {
@@ -18,7 +18,7 @@ describe("library background cleanup", function()
     end)
 
     after_each(function()
-        _G.__ZEN_UI_PLUGIN = original_plugin
+        _G.ZEN_SPEC_PLUGIN = original_plugin
         ZenSpec.unload("common/ui/background")
     end)
 
@@ -87,7 +87,7 @@ describe("library background cleanup", function()
                 return buffer
             end,
         })
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = {
                 library_background = {
                     enabled = true,
@@ -122,7 +122,7 @@ describe("library background cleanup", function()
         assert.is_nil(buffers[1].darkened)
 
         screen.night_mode = true
-        _G.__ZEN_UI_PLUGIN.config.library_background.opacity = 25
+        _G.ZEN_SPEC_PLUGIN.config.library_background.opacity = 25
         assert.is_true(Background.paintScreenRegion(destination,
             0, 0, 0, 0, 800, 600, "/library/background.png"))
         assert.are.equal(2, #buffers)
@@ -130,7 +130,7 @@ describe("library background cleanup", function()
         assert.are.equal(0.75, buffers[2].lightened)
         assert.is_nil(buffers[2].darkened)
 
-        _G.__ZEN_UI_PLUGIN.config.library_background.invert_with_dark_mode = false
+        _G.ZEN_SPEC_PLUGIN.config.library_background.invert_with_dark_mode = false
         assert.is_true(Background.paintScreenRegion(destination,
             0, 0, 0, 0, 800, 600, "/library/background.png"))
         assert.are.equal(3, #buffers)
@@ -157,7 +157,7 @@ describe("library background cleanup", function()
             config = config,
             saveConfig = function() saved = saved + 1 end,
         }
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
         -- Paint passes no plugin, so the save goes through ConfigManager (as plugin:saveConfig does).
         ZenSpec.pluginConfig({ save = function(cfg) if cfg == config then saved = saved + 1 end end })
         ZenSpec.replace("libs/libkoreader-lfs", {
@@ -229,7 +229,7 @@ describe("library background cleanup", function()
             config = config,
             saveConfig = function() saved = saved + 1 end,
         }
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
         ZenSpec.replace("libs/libkoreader-lfs", {
             attributes = function() return nil end,
         })
@@ -283,7 +283,7 @@ describe("library background cleanup", function()
             config = config,
             saveConfig = function() saved = saved + 1 end,
         }
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
         ZenSpec.replace("libs/libkoreader-lfs", {
             attributes = function(checked_path, attribute)
                 assert.are.equal(path, checked_path)

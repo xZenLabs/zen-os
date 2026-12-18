@@ -34,8 +34,8 @@ describe("empty library shortcut", function()
 
     before_each(function()
         saved_modules = {}
-        saved_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-        _G.__ZEN_UI_PLUGIN = { config = {} }
+        saved_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
+        _G.ZEN_SPEC_PLUGIN = { config = {} }
         for _i, name in ipairs(dependencies) do
             saved_modules[name] = package.loaded[name] or false
         end
@@ -76,7 +76,7 @@ describe("empty library shortcut", function()
     end)
 
     after_each(function()
-        _G.__ZEN_UI_PLUGIN = saved_plugin
+        _G.ZEN_SPEC_PLUGIN = saved_plugin
         for _i, name in ipairs(dependencies) do
             package.loaded[name] = saved_modules[name] or nil
         end
@@ -103,7 +103,7 @@ describe("empty library shortcut", function()
                 button.frame:paintTo({}, 10, 20)
                 assert.are.equal("outlined", painted)
                 button.callback()
-                assert.are.equal(_G.__ZEN_UI_PLUGIN, opened.plugin)
+                assert.are.equal(_G.ZEN_SPEC_PLUGIN, opened.plugin)
                 assert.are.same({
                     { key = "_zen_settings_root", value = "library" },
                     { key = "text", value = "Folders" },

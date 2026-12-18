@@ -2,13 +2,13 @@ describe("stable page statistics", function()
     local saved_plugin, saved_settings
 
     before_each(function()
-        saved_plugin, saved_settings = _G.__ZEN_UI_PLUGIN, G_reader_settings
-        _G.__ZEN_UI_PLUGIN = nil
+        saved_plugin, saved_settings = _G.ZEN_SPEC_PLUGIN, G_reader_settings
+        _G.ZEN_SPEC_PLUGIN = nil
         ZenSpec.unload("modules/reader/stable_page_statistics")
     end)
 
     after_each(function()
-        _G.__ZEN_UI_PLUGIN, _G.G_reader_settings = saved_plugin, saved_settings
+        _G.ZEN_SPEC_PLUGIN, _G.G_reader_settings = saved_plugin, saved_settings
     end)
 
     it("freezes finished books once for fresh and existing installs while preserving later choices", function()
@@ -28,7 +28,7 @@ describe("stable page statistics", function()
             _G.G_reader_settings = ZenSpec.memorySettings(initial)
             local saves = 0
             local plugin = { config = { _meta = {} }, saveConfig = function() saves = saves + 1 end }
-            _G.__ZEN_UI_PLUGIN = plugin
+            _G.ZEN_SPEC_PLUGIN = plugin
             ZenSpec.applyFeature("modules/reader/stable_page_statistics")
             local settings = G_reader_settings:readSetting("statistics")
             assert.is_table(settings)

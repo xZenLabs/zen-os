@@ -60,7 +60,7 @@ describe("night mode schedule", function()
                 reader_themes = { dark_mode = "dark_warm_gray" },
             },
         }
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
         ui_manager = {
             setDirty = function() end,
             scheduleIn = function(_self, secs, fn) scheduled[fn] = secs end,
@@ -100,7 +100,7 @@ describe("night mode schedule", function()
         State.warmth_schedule = nil
         _G.brightness_mode_reapplies = nil
         _G.warmth_mode_reapplies = nil
-        _G.__ZEN_UI_PLUGIN = nil
+        _G.ZEN_SPEC_PLUGIN = nil
     end)
 
     it("keeps hardware inversion on for an open themed reader", function()

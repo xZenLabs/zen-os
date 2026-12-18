@@ -132,7 +132,7 @@ describe("ZenOS collection actions", function()
         })
         ZenSpec.replace("device", { isTouchDevice = function() return false end })
 
-        _G.__ZEN_UI_PLUGIN = { config = { features = { collections = true } } }
+        _G.ZEN_SPEC_PLUGIN = { config = { features = { collections = true } } }
         ZenSpec.unload("modules/library/collections")
         ZenSpec.applyFeature("modules/library/collections")
         collection_manager:onShowCollList()
@@ -147,7 +147,7 @@ describe("ZenOS collection actions", function()
     end)
 
     after_each(function()
-        _G.__ZEN_UI_PLUGIN = nil
+        _G.ZEN_SPEC_PLUGIN = nil
         ZenSpec.unload("modules/library/collections")
         for _i, name in ipairs(replaced_modules) do
             package.loaded[name] = saved_modules[name] or nil

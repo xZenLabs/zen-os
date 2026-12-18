@@ -21,8 +21,8 @@ describe("metadata editor from Book Details", function()
         custom_cover = nil
         cover_chooser = nil
         cover_picker = nil
-        previous_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-        _G.__ZEN_UI_PLUGIN = { config = { metadata = {
+        previous_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
+        _G.ZEN_SPEC_PLUGIN = { config = { metadata = {
             hardcover_enabled = true,
             google_books_enabled = false,
             open_library_enabled = false,
@@ -134,7 +134,7 @@ describe("metadata editor from Book Details", function()
     end)
 
     after_each(function()
-        _G.__ZEN_UI_PLUGIN = previous_plugin
+        _G.ZEN_SPEC_PLUGIN = previous_plugin
         ZenSpec.unload("modules/library/metadata_editor")
     end)
 
@@ -301,7 +301,7 @@ describe("metadata editor from Book Details", function()
     end)
 
     it("retains EPUB backups when enabled in metadata settings", function()
-        _G.__ZEN_UI_PLUGIN.config.metadata.epub_backup = true
+        _G.ZEN_SPEC_PLUGIN.config.metadata.epub_backup = true
         BookInfo:showFromBookDetails("/books/test.epub")
         local restore_available
         local editor = {
@@ -394,9 +394,9 @@ describe("metadata editor Hardcover controller", function()
             },
         }}
         editions_result = {}
-        previous_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+        previous_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
         previous_utils = package.loaded["common/core/utils"]
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = { metadata = {
                 hardcover_enabled = true,
                 google_books_enabled = false,
@@ -565,13 +565,13 @@ describe("metadata editor Hardcover controller", function()
     end)
 
     after_each(function()
-        _G.__ZEN_UI_PLUGIN = previous_plugin
+        _G.ZEN_SPEC_PLUGIN = previous_plugin
         package.loaded["common/core/utils"] = previous_utils
         ZenSpec.unload("modules/library/metadata_editor")
     end)
 
     it("shows editions before applying an exact ISBN match", function()
-        _G.__ZEN_UI_PLUGIN.config.metadata.hardcover_auto_match = true
+        _G.ZEN_SPEC_PLUGIN.config.metadata.hardcover_auto_match = true
         editions_result = {
             {
                 id = 9,
@@ -668,7 +668,7 @@ describe("metadata editor Hardcover controller", function()
     end)
 
     it("merges provider editions into one progressive results list", function()
-        _G.__ZEN_UI_PLUGIN.config.metadata.open_library_enabled = true
+        _G.ZEN_SPEC_PLUGIN.config.metadata.open_library_enabled = true
         search_result = {{
             id = 1,
             title = "Hardcover result",
@@ -748,8 +748,8 @@ describe("metadata editor Hardcover controller", function()
     end)
 
     it("stops progressive loading when the results picker closes", function()
-        _G.__ZEN_UI_PLUGIN.config.metadata.google_books_enabled = true
-        _G.__ZEN_UI_PLUGIN.config.metadata.open_library_enabled = true
+        _G.ZEN_SPEC_PLUGIN.config.metadata.google_books_enabled = true
+        _G.ZEN_SPEC_PLUGIN.config.metadata.open_library_enabled = true
         search_result = {{ id = 1, title = "Hardcover result" }}
         editions_result = {{ id = 11, edition_format = "Hardcover" }}
         google_search_result = {{ id = "google-1", title = "Google result" }}
@@ -763,9 +763,9 @@ describe("metadata editor Hardcover controller", function()
     end)
 
     it("auto-picks the first exact match without querying later providers", function()
-        _G.__ZEN_UI_PLUGIN.config.metadata.google_books_enabled = true
-        _G.__ZEN_UI_PLUGIN.config.metadata.open_library_enabled = true
-        _G.__ZEN_UI_PLUGIN.config.metadata.hardcover_auto_match = true
+        _G.ZEN_SPEC_PLUGIN.config.metadata.google_books_enabled = true
+        _G.ZEN_SPEC_PLUGIN.config.metadata.open_library_enabled = true
+        _G.ZEN_SPEC_PLUGIN.config.metadata.hardcover_auto_match = true
         search_result = {{ id = 1, title = "Hardcover result" }}
         google_search_result = {{
             id = "google-1",
@@ -791,9 +791,9 @@ describe("metadata editor Hardcover controller", function()
     end)
 
     it("skips a keyed provider without a key but keeps credential-free results", function()
-        _G.__ZEN_UI_PLUGIN.config.metadata.hardcover_enabled = false
-        _G.__ZEN_UI_PLUGIN.config.metadata.google_books_enabled = true
-        _G.__ZEN_UI_PLUGIN.config.metadata.open_library_enabled = true
+        _G.ZEN_SPEC_PLUGIN.config.metadata.hardcover_enabled = false
+        _G.ZEN_SPEC_PLUGIN.config.metadata.google_books_enabled = true
+        _G.ZEN_SPEC_PLUGIN.config.metadata.open_library_enabled = true
         google_key = ""
         open_library_search_result = {{
             id = "/works/OL1W",
@@ -838,7 +838,7 @@ describe("metadata editor Hardcover controller", function()
     end)
 
     it("does not replace a manually selected cover during metadata autofill", function()
-        _G.__ZEN_UI_PLUGIN.config.metadata.hardcover_auto_match = true
+        _G.ZEN_SPEC_PLUGIN.config.metadata.hardcover_auto_match = true
         search_result[1].exact_edition.image_url =
             "https://assets.hardcover.app/edition/9/cover.jpg"
         editions_result = { search_result[1].exact_edition }
@@ -854,7 +854,7 @@ describe("metadata editor Hardcover controller", function()
     end)
 
     it("does not stage a cover during a field-only metadata lookup", function()
-        _G.__ZEN_UI_PLUGIN.config.metadata.hardcover_auto_match = true
+        _G.ZEN_SPEC_PLUGIN.config.metadata.hardcover_auto_match = true
         search_result[1].exact_edition.image_url =
             "https://assets.hardcover.app/edition/9/cover.jpg"
         editions_result = { search_result[1].exact_edition }
@@ -921,7 +921,7 @@ describe("metadata editor Hardcover controller", function()
         })
 
         for _i, auto_match in ipairs({ false, true }) do
-            _G.__ZEN_UI_PLUGIN.config.metadata.hardcover_auto_match = auto_match
+            _G.ZEN_SPEC_PLUGIN.config.metadata.hardcover_auto_match = auto_match
             shown.on_hardcover(shown.metadata, {})
 
             assert.is_nil(picker)
@@ -1001,7 +1001,7 @@ describe("metadata editor Hardcover controller", function()
     end)
 
     it("auto-picks the highest-ranked non-audio match", function()
-        _G.__ZEN_UI_PLUGIN.config.metadata = {
+        _G.ZEN_SPEC_PLUGIN.config.metadata = {
             hardcover_enabled = true,
             google_books_enabled = false,
             open_library_enabled = false,
@@ -1035,8 +1035,8 @@ describe("metadata editor Hardcover controller", function()
     end)
 
     it("auto-picks the searched book over a derivative title listed first", function()
-        _G.__ZEN_UI_PLUGIN.config.metadata.open_library_enabled = true
-        _G.__ZEN_UI_PLUGIN.config.metadata.hardcover_auto_match = true
+        _G.ZEN_SPEC_PLUGIN.config.metadata.open_library_enabled = true
+        _G.ZEN_SPEC_PLUGIN.config.metadata.hardcover_auto_match = true
         search_result = {
             {
                 id = 1,
@@ -1078,7 +1078,7 @@ describe("metadata editor Hardcover controller", function()
     end)
 
     it("stages a selected Hardcover edition cover", function()
-        _G.__ZEN_UI_PLUGIN.config.metadata.hardcover_auto_match = true
+        _G.ZEN_SPEC_PLUGIN.config.metadata.hardcover_auto_match = true
         editions_result = {{
             id = 10,
             edition_format = "Hardcover",

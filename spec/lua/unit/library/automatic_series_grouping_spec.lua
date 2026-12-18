@@ -46,7 +46,7 @@ describe("automatic series grouping patch", function()
             collate_mixed = false,
             home_dir = "/library",
         })
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { automatic_series_grouping = true, hide_grouped_series = false },
                 browser_cover_badges = { dim_finished_books = false },
@@ -161,7 +161,7 @@ describe("automatic series grouping patch", function()
     end)
 
     after_each(function()
-        _G.__ZEN_UI_PLUGIN = nil
+        _G.ZEN_SPEC_PLUGIN = nil
         State.folder_sort = nil
         State.folder_display_mode = nil
         State.series_exit = nil
@@ -368,7 +368,7 @@ describe("automatic series grouping patch", function()
         metadata[first.path] = { series = "Saga", series_index = 1 }
         metadata[second.path] = { series = "Saga", series_index = 2 }
         metadata[single.path] = { series = "Solo", series_index = 1 }
-        _G.__ZEN_UI_PLUGIN.config.features.hide_grouped_series = true
+        _G.ZEN_SPEC_PLUGIN.config.features.hide_grouped_series = true
         local fc = chooser()
 
         FileChooser.switchItemTable(fc, nil, { up, first, second, single, loose, folder })
@@ -387,7 +387,7 @@ describe("automatic series grouping patch", function()
         local second = item("/library/Two.epub", "Two")
         metadata[first.path] = { series = "Only", series_index = 1 }
         metadata[second.path] = { series = "Only", series_index = 2 }
-        _G.__ZEN_UI_PLUGIN.config.features.hide_grouped_series = true
+        _G.ZEN_SPEC_PLUGIN.config.features.hide_grouped_series = true
         local fc = chooser()
 
         FileChooser.switchItemTable(fc, nil, { first, second })
@@ -578,7 +578,7 @@ describe("automatic series grouping patch", function()
         metadata[loose.path] = { title = "Loose" }
         first._zen_effective_status = "complete"
         second._zen_effective_status = "complete"
-        _G.__ZEN_UI_PLUGIN.config.browser_cover_badges.dim_finished_books = true
+        _G.ZEN_SPEC_PLUGIN.config.browser_cover_badges.dim_finished_books = true
         local source = { first, second, loose }
         local fc = chooser()
 
@@ -769,7 +769,7 @@ describe("automatic series grouping patch", function()
         assert.are.equal("selected", FileChooser.onMenuSelect(fc, ordinary))
         assert.are.equal(1, original_select_calls)
 
-        _G.__ZEN_UI_PLUGIN.config.features.automatic_series_grouping = false
+        _G.ZEN_SPEC_PLUGIN.config.features.automatic_series_grouping = false
         metadata[ordinary.path] = { series = "Saga", series_index = 1 }
         FileChooser.switchItemTable(fc, nil, { ordinary })
         assert.are.same({ ordinary }, fc.item_table)

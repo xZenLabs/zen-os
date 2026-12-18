@@ -60,7 +60,7 @@ describe("home strip widget", function()
         cover_frame_border = 0
         touch_device = false
         State.navbar_open_tab = nil
-        rawset(_G, "__ZEN_UI_PLUGIN", nil)
+        rawset(_G, "ZEN_SPEC_PLUGIN", nil)
         State.set_opening_banner_cover = nil
         ZenSpec.replace("common/ui/background", { tile_bg = function(color) return color end })
         ZenSpec.replace("ffi/blitbuffer", {
@@ -331,7 +331,7 @@ describe("home strip widget", function()
     end)
 
     it("dims finished covers even when strip badges are hidden", function()
-        rawset(_G, "__ZEN_UI_PLUGIN", {
+        rawset(_G, "ZEN_SPEC_PLUGIN", {
             config = {
                 browser_cover_badges = { dim_finished_books = true },
             },
@@ -377,7 +377,7 @@ describe("home strip widget", function()
     end)
 
     it("shows enabled status badges on dimmed finished covers", function()
-        rawset(_G, "__ZEN_UI_PLUGIN", {
+        rawset(_G, "ZEN_SPEC_PLUGIN", {
             config = {
                 browser_cover_badges = {
                     dim_finished_books = true,
@@ -413,7 +413,7 @@ describe("home strip widget", function()
     end)
 
     it("leaves the rounded cover border to the shared painter after a new banner", function()
-        rawset(_G, "__ZEN_UI_PLUGIN", {
+        rawset(_G, "ZEN_SPEC_PLUGIN", {
             config = {
                 features = { browser_cover_rounded_corners = true },
                 browser_cover_badges = { show_new_banner = true },
@@ -448,7 +448,7 @@ describe("home strip widget", function()
             browser_page_count = { show_page_count = true },
             browser_series_badge = { show_series_badge = true },
         }
-        rawset(_G, "__ZEN_UI_PLUGIN", { config = config })
+        rawset(_G, "ZEN_SPEC_PLUGIN", { config = config })
         require("modules/library/home/widgets/strip").build{
             width = 600, height = 300, component_id = "strip",
             module_cfg = { count = 3, interactive = false, show_badges = true },
@@ -485,7 +485,7 @@ describe("home strip widget", function()
             browser_cover_badges = { badge_font_size = 10 },
             browser_series_badge = { show_series_badge = true },
         }
-        rawset(_G, "__ZEN_UI_PLUGIN", { config = config })
+        rawset(_G, "ZEN_SPEC_PLUGIN", { config = config })
         require("modules/library/home/widgets/strip").build{
             width = 600, height = 300, component_id = "strip",
             module_cfg = { count = 3, interactive = false, show_badges = true },
@@ -538,7 +538,7 @@ describe("home strip widget", function()
             })
             ZenSpec.unload("modules/library/home/widgets/strip_common")
             ZenSpec.unload("modules/library/home/widgets/strip")
-            rawset(_G, "__ZEN_UI_PLUGIN", { config = { browser_cover_badges = cover_badges } })
+            rawset(_G, "ZEN_SPEC_PLUGIN", { config = { browser_cover_badges = cover_badges } })
             require("modules/library/home/widgets/strip").build{
                 width = 600, height = 300, component_id = "strip",
                 module_cfg = { count = 3, interactive = false, show_badges = true },
@@ -1175,7 +1175,7 @@ describe("home strip widget", function()
     end)
 
     it("sizes dynamic tabs evenly between compact page controls", function()
-        rawset(_G, "__ZEN_UI_PLUGIN", {
+        rawset(_G, "ZEN_SPEC_PLUGIN", {
             config = { features = { browser_cover_rounded_corners = true } },
         })
         local controls = {
@@ -1288,7 +1288,7 @@ describe("home strip widget", function()
         local Blitbuffer = require("ffi/blitbuffer")
         local screen = require("device").screen
         screen.isColorScreen = function() return true end
-        rawset(_G, "__ZEN_UI_PLUGIN", { config = { accent_color = "#204080" } })
+        rawset(_G, "ZEN_SPEC_PLUGIN", { config = { accent_color = "#204080" } })
         local FrameContainer = widget_class("ui/widget/container/framecontainer")
         ZenSpec.replace("ui/widget/container/framecontainer", { new = function(_self, values)
             values.paintTo = function(self, bb, x, y)
@@ -1358,7 +1358,7 @@ describe("home strip widget", function()
     end)
 
     it("squares strip controls when rounded library covers are disabled", function()
-        rawset(_G, "__ZEN_UI_PLUGIN", {
+        rawset(_G, "ZEN_SPEC_PLUGIN", {
             config = { features = { browser_cover_rounded_corners = false } },
         })
         local Strip = require("modules/library/home/widgets/strip")
@@ -1968,7 +1968,7 @@ describe("home strip widget", function()
     end)
 
     it("keeps a group cover at book size, drills into it, and returns to its source", function()
-        rawset(_G, "__ZEN_UI_PLUGIN", {
+        rawset(_G, "ZEN_SPEC_PLUGIN", {
             config = {
                 browser_folder_cover = {
                     name_centered = true,
@@ -2202,7 +2202,7 @@ describe("home strip widget", function()
     end)
 
     it("uses Home's active config for group-label corner styling", function()
-        rawset(_G, "__ZEN_UI_PLUGIN", {
+        rawset(_G, "ZEN_SPEC_PLUGIN", {
             config = {
                 features = { browser_cover_rounded_corners = true },
             },
@@ -2524,7 +2524,7 @@ describe("home strip widget", function()
         require("device").hasKeys = function() return false end
         require("ffi/blitbuffer").isColor8 = function() return true end
         require("common/books/cover_utils").BORDER_SIZE = 2
-        _G.__ZEN_UI_PLUGIN = { config = { features = { browser_cover_rounded_corners = false } } }
+        _G.ZEN_SPEC_PLUGIN = { config = { features = { browser_cover_rounded_corners = false } } }
         for _i, name in ipairs({
             "ui/geometry", "ui/widget/widget", "ui/widget/container/widgetcontainer",
             "ui/widget/container/inputcontainer", "ui/widget/container/framecontainer",

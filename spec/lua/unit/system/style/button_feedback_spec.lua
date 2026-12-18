@@ -13,8 +13,8 @@ describe("rounded button feedback", function()
     before_each(function()
         ZenSpec.pluginConfig()
         originals, settings, logs = {}, _G.G_reader_settings, {}
-        plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-        _G.__ZEN_UI_PLUGIN = nil
+        plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
+        _G.ZEN_SPEC_PLUGIN = nil
         for _i, name in ipairs(modules) do originals[name] = package.loaded[name] or false end
         _G.G_reader_settings = { isFalse = function() return false end }
         screen = {
@@ -49,7 +49,7 @@ describe("rounded button feedback", function()
     after_each(function()
         if screen.bb then screen.bb:free() end
         _G.G_reader_settings = settings
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
         for _i, name in ipairs(modules) do package.loaded[name] = originals[name] or nil end
     end)
 
@@ -83,7 +83,7 @@ describe("rounded button feedback", function()
     end)
 
     it("flashes the accent with contrasting glyphs and restores every original pixel", function()
-        _G.__ZEN_UI_PLUGIN = { config = { accent_color = "#204080" } }
+        _G.ZEN_SPEC_PLUGIN = { config = { accent_color = "#204080" } }
         screen.isColorScreen = function() return true end
         screen.bb = Blitbuffer.new(64, 64, Blitbuffer.TYPE_BBRGB32)
         screen.bb:fill(Blitbuffer.COLOR_WHITE)
@@ -108,7 +108,7 @@ describe("rounded button feedback", function()
     end)
 
     it("uses consistent Colorsoft processing for the first frame and colored feedback", function()
-        _G.__ZEN_UI_PLUGIN = { config = { accent_color = "#204080" } }
+        _G.ZEN_SPEC_PLUGIN = { config = { accent_color = "#204080" } }
         local Device = package.loaded.device
         Device.isKindle = function() return true end
         Device.hasColorScreen = function() return true end
@@ -196,7 +196,7 @@ describe("rounded button feedback", function()
     end)
 
     it("keeps colored feedback on color devices in light and night mode", function()
-        _G.__ZEN_UI_PLUGIN = { config = { accent_color = "#204080" } }
+        _G.ZEN_SPEC_PLUGIN = { config = { accent_color = "#204080" } }
         local kindle = true
         package.loaded.device.isKindle = function() return kindle end
         screen.isColorScreen = function() return true end
@@ -212,7 +212,7 @@ describe("rounded button feedback", function()
             Feedback.restore(region, saved, 16)
             assert.are.equal(255, screen.bb:getPixel(36, 36):getColor8().a)
         end
-        _G.__ZEN_UI_PLUGIN.config.accent_enabled = false
+        _G.ZEN_SPEC_PLUGIN.config.accent_enabled = false
         local saved = Feedback.highlight(region, 16)
         assert.is_nil(saved)
         assert.are.equal(0, screen.bb:getPixel(36, 36):getColor8().a)
@@ -309,7 +309,7 @@ describe("rounded button feedback", function()
     end)
 
     it("clips colored feedback snapshots at screen edges and restores rotated buffers", function()
-        _G.__ZEN_UI_PLUGIN = { config = { accent_color = "#FFFF80" } }
+        _G.ZEN_SPEC_PLUGIN = { config = { accent_color = "#FFFF80" } }
         screen.isColorScreen = function() return true end
         screen.bb = Blitbuffer.new(48, 64, Blitbuffer.TYPE_BBRGB32)
         screen.bb:setRotation(1)
@@ -706,7 +706,7 @@ describe("rounded button feedback", function()
     end)
 
     it("submits the accent highlight before restoring pixels and opening the next screen", function()
-        _G.__ZEN_UI_PLUGIN = { config = { accent_color = "#204080" } }
+        _G.ZEN_SPEC_PLUGIN = { config = { accent_color = "#204080" } }
         screen.isColorScreen = function() return true end
         screen.bb = Blitbuffer.new(48, 48, Blitbuffer.TYPE_BBRGB32)
         screen.bb:fill(Blitbuffer.COLOR_WHITE)
@@ -831,7 +831,7 @@ describe("rounded button feedback", function()
     end)
 
     it("restores colored text-button feedback after vsync repaint and translucent taps", function()
-        _G.__ZEN_UI_PLUGIN = { config = { accent_color = "#204080" } }
+        _G.ZEN_SPEC_PLUGIN = { config = { accent_color = "#204080" } }
         screen.isColorScreen = function() return true end
         screen.bb = Blitbuffer.new(80, 60, Blitbuffer.TYPE_BBRGB32)
         screen.bb:fill(Blitbuffer.COLOR_WHITE)

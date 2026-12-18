@@ -35,7 +35,7 @@ describe("end of book", function()
         _G.G_reader_settings = ZenSpec.memorySettings()
         plugin = { config = { _meta = {} }, saves = 0 }
         function plugin:saveConfig() self.saves = self.saves + 1 end
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
         shown, native_calls, top = 0, 0, nil
         status = { onEndOfBook = function() native_calls = native_calls + 1 end }
         menu = { document_end_action = { sub_item_table = { { text = "Auto mark" } } } }
@@ -590,7 +590,7 @@ describe("end of book", function()
     after_each(function()
         _G.G_reader_settings = settings
         _G.G_defaults = default_settings
-        _G.__ZEN_UI_PLUGIN = nil
+        _G.ZEN_SPEC_PLUGIN = nil
         for _i, name in ipairs(names) do
             package.loaded[name], _G[name] = saved[name][1], saved[name][2]
         end

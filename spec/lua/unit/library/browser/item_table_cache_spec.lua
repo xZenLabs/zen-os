@@ -133,7 +133,7 @@ describe("file browser item-table cache", function()
             saved_modules[name] = package.loaded[name]
         end
         saved_settings = _G.G_reader_settings
-        saved_plugin = _G.__ZEN_UI_PLUGIN
+        saved_plugin = _G.ZEN_SPEC_PLUGIN
 
         FileChooser = new_filechooser_class()
         ZenSpec.replace("common/books/cover_utils", { BORDER_SIZE = 2 })
@@ -252,7 +252,7 @@ describe("file browser item-table cache", function()
                 return setting_values[key] == true
             end,
         }
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             version = "test-plugin",
             config = {
                 features = { browser_hide_up_folder = true, zen_mode = true },
@@ -274,7 +274,7 @@ describe("file browser item-table cache", function()
             package.loaded[name] = saved_modules[name]
         end
         _G.G_reader_settings = saved_settings
-        _G.__ZEN_UI_PLUGIN = saved_plugin
+        _G.ZEN_SPEC_PLUGIN = saved_plugin
     end)
 
     it("rebuilds item selection state when scanning an unchanged file", function()
@@ -431,7 +431,7 @@ describe("file browser item-table cache", function()
         local chooser = setmetatable({ name = "filemanager" }, { __index = FileChooser })
 
         chooser:genItemTableFromPath("/library/series")
-        _G.__ZEN_UI_PLUGIN.config.browser_hide_up_folder.hide_up_folder = false
+        _G.ZEN_SPEC_PLUGIN.config.browser_hide_up_folder.hide_up_folder = false
         chooser:genItemTableFromPath("/library/series")
 
         assert.are.equal(2, generated["/library/series"])
@@ -441,9 +441,9 @@ describe("file browser item-table cache", function()
         local chooser = setmetatable({ name = "filemanager" }, { __index = FileChooser })
 
         chooser:genItemTableFromPath("/library")
-        _G.__ZEN_UI_PLUGIN.config.features.hide_grouped_series = true
+        _G.ZEN_SPEC_PLUGIN.config.features.hide_grouped_series = true
         chooser:genItemTableFromPath("/library")
-        _G.__ZEN_UI_PLUGIN.config.features.automatic_series_grouping = false
+        _G.ZEN_SPEC_PLUGIN.config.features.automatic_series_grouping = false
         chooser:genItemTableFromPath("/library")
 
         assert.are.equal(3, generated["/library"])
@@ -825,7 +825,7 @@ describe("file browser item-table cache", function()
         assert.are.equal(2, generated["/library"])
         run_scheduled()
 
-        _G.__ZEN_UI_PLUGIN.version = "next-plugin"
+        _G.ZEN_SPEC_PLUGIN.version = "next-plugin"
         local incompatible_chooser = apply_new_filechooser()
         incompatible_chooser:genItemTableFromPath("/library")
         assert.are.equal(3, generated["/library"])

@@ -270,11 +270,11 @@ describe("file browser group views", function()
         ZenSpec.replace("ui/widget/filechooser", { show_filter = {} })
         ZenSpec.replace("ui/widget/booklist", { collates = SortFixtures.collates(metadata) })
 
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
         State.library_state = nil
         ZenSpec.unload("modules/library/group_view")
         ZenSpec.applyFeature("modules/library/group_view")
-        _G.__ZEN_UI_PLUGIN = nil
+        _G.ZEN_SPEC_PLUGIN = nil
     end
 
     before_each(function()
@@ -285,7 +285,7 @@ describe("file browser group views", function()
     end)
 
     after_each(function()
-        _G.__ZEN_UI_PLUGIN = nil
+        _G.ZEN_SPEC_PLUGIN = nil
         State.library_state = nil
         ZenSpec.unload("modules/library/group_view")
         for _i, name in ipairs(replaced_modules) do

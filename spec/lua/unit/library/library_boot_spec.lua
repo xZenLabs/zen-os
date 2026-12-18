@@ -7,7 +7,7 @@ describe("library features at boot", function()
     local saved, preloads, real_plugin
 
     before_each(function()
-        saved, preloads, real_plugin = {}, {}, rawget(_G, "__ZEN_UI_PLUGIN")
+        saved, preloads, real_plugin = {}, {}, rawget(_G, "ZEN_SPEC_PLUGIN")
         for _i, name in ipairs(PROVIDERS) do
             saved[name], preloads[name] = package.loaded[name], package.preload[name]
         end
@@ -15,7 +15,7 @@ describe("library features at boot", function()
             saved[name] = package.loaded[name]
             package.loaded[name] = { installed = function() end } -- a failed plugin scan
         end
-        _G.__ZEN_UI_PLUGIN = nil
+        _G.ZEN_SPEC_PLUGIN = nil
     end)
 
     after_each(function()
@@ -23,7 +23,7 @@ describe("library features at boot", function()
             package.loaded[name], package.preload[name] = saved[name], preloads[name]
         end
         for _i, name in ipairs(INERT) do package.loaded[name] = saved[name] end
-        _G.__ZEN_UI_PLUGIN = real_plugin
+        _G.ZEN_SPEC_PLUGIN = real_plugin
     end)
 
     local function verify_startup()
@@ -41,7 +41,7 @@ describe("library features at boot", function()
         assert.is_true(applied.navbar)
         assert.is_true(applied.cover_preload)
         assert.is_nil(applied.rakuyomi)
-        assert.is_nil(_G.__ZEN_UI_PLUGIN)
+        assert.is_nil(_G.ZEN_SPEC_PLUGIN)
     end
 
     it("loads Home and navigation when the provider modules cannot load", function()

@@ -3,12 +3,12 @@ describe("opening banner", function()
     local old_plugin
 
     before_each(function()
-        old_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+        old_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
     end)
 
     after_each(function()
         G_reader_settings:delSetting("file_ask_to_open")
-        _G.__ZEN_UI_PLUGIN = old_plugin
+        _G.ZEN_SPEC_PLUGIN = old_plugin
     end)
 
     local function apply_patch()
@@ -163,7 +163,7 @@ describe("opening banner", function()
             return {}
         end })
         local config = { browser_cover_badges = {} }
-        _G.__ZEN_UI_PLUGIN = { config = config }
+        _G.ZEN_SPEC_PLUGIN = { config = config }
         apply_patch()
 
         local set_cover = State.set_opening_banner_cover
@@ -189,7 +189,7 @@ describe("opening banner", function()
             font_size = size
             return {}
         end })
-        _G.__ZEN_UI_PLUGIN = { config = {
+        _G.ZEN_SPEC_PLUGIN = { config = {
             browser_cover_badges = {}, opening_banner = { font_size = 12 } } }
         apply_patch()
 
@@ -209,7 +209,7 @@ describe("opening banner", function()
             font_size = size
             return {}
         end })
-        _G.__ZEN_UI_PLUGIN = { config = {
+        _G.ZEN_SPEC_PLUGIN = { config = {
             browser_cover_badges = { badge_size = "compact" },
             opening_banner = { font_size = 60 } } }
         apply_patch()
@@ -236,7 +236,7 @@ describe("opening banner", function()
         end })
         -- Identity scale so the expected inset is exact.
         require("device").screen.scaleBySize = function(_, value) return value end
-        _G.__ZEN_UI_PLUGIN = { config = { browser_cover_badges = {},
+        _G.ZEN_SPEC_PLUGIN = { config = { browser_cover_badges = {},
             opening_banner = { font_size = 24 } } }
         apply_patch()
 
@@ -260,7 +260,7 @@ describe("opening banner", function()
         end })
         -- 3x UI scale: Font:getFace scales the size itself, so it must not grow here.
         require("device").screen.scaleBySize = function(_, value) return math.ceil(value * 3) end
-        _G.__ZEN_UI_PLUGIN = { config = { browser_cover_badges = {} } }
+        _G.ZEN_SPEC_PLUGIN = { config = { browser_cover_badges = {} } }
         apply_patch()
 
         local set_cover = State.set_opening_banner_cover

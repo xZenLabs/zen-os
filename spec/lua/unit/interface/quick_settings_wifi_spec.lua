@@ -74,7 +74,7 @@ describe("quick settings Wi-Fi", function()
         for _i, name in ipairs(module_names) do
             original_modules[name] = package.loaded[name]
         end
-        original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+        original_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
         original_quick_settings = State.quick_settings
         original_settings = G_reader_settings
         native_available = true
@@ -144,7 +144,7 @@ describe("quick settings Wi-Fi", function()
                 switcher_calls = switcher_calls + 1
                 assert.is_function(callback)
                 assert.is_false(settings_subpage)
-                assert.are.equal(_G.__ZEN_UI_PLUGIN, plugin)
+                assert.are.equal(_G.ZEN_SPEC_PLUGIN, plugin)
                 return true
             end,
             toggleWifi = function(touch_menu, callback, settings_subpage, plugin)
@@ -152,7 +152,7 @@ describe("quick settings Wi-Fi", function()
                 assert.is_function(touch_menu.updateItems)
                 assert.is_function(callback)
                 assert.is_false(settings_subpage)
-                assert.are.equal(_G.__ZEN_UI_PLUGIN, plugin)
+                assert.are.equal(_G.ZEN_SPEC_PLUGIN, plugin)
                 NetworkMgr.toggle_callback = callback
             end,
         })
@@ -202,7 +202,7 @@ describe("quick settings Wi-Fi", function()
         }
         ZenSpec.replace("ui/network/manager", NetworkMgr)
 
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { quick_settings = true },
                 quick_settings = {
@@ -230,7 +230,7 @@ describe("quick settings Wi-Fi", function()
             package.loaded[name] = original_modules[name]
         end
         ZenSpec.unload("modules/interface/quick_settings")
-        _G.__ZEN_UI_PLUGIN = original_plugin
+        _G.ZEN_SPEC_PLUGIN = original_plugin
         State.quick_settings = original_quick_settings
         _G.G_reader_settings = original_settings
     end)
@@ -326,7 +326,7 @@ describe("quick settings Wi-Fi", function()
         local Dispatcher = package.loaded["dispatcher"]
         local labels = 0
         Dispatcher.menuTextFunc = function() labels = labels + 1; return "Action" end
-        local buttons = _G.__ZEN_UI_PLUGIN.config.quick_settings.custom_buttons
+        local buttons = _G.ZEN_SPEC_PLUGIN.config.quick_settings.custom_buttons
         buttons[#buttons + 1] = { id = "cb_2", type = "action", action = { toggle_a = true } }
         for _j = 1, 3 do assert.is_true(State.quick_settings.has("cb_2")) end
         assert.are.equal(1, labels)

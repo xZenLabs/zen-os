@@ -24,19 +24,19 @@ describe("background provider paint routing", function()
     }
 
     before_each(function()
-        original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+        original_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
         original_broadcast_guard = State.broadcast_guard_patched
         original_open_tab = State.navbar_open_tab
         original_modules = {}
         for _i, name in ipairs(module_names) do
             original_modules[name] = package.loaded[name]
         end
-        _G.__ZEN_UI_PLUGIN = { config = {} }
+        _G.ZEN_SPEC_PLUGIN = { config = {} }
         State.broadcast_guard_patched = nil
     end)
 
     after_each(function()
-        _G.__ZEN_UI_PLUGIN = original_plugin
+        _G.ZEN_SPEC_PLUGIN = original_plugin
         State.broadcast_guard_patched = original_broadcast_guard
         State.navbar_open_tab = original_open_tab
         for _i, name in ipairs(module_names) do

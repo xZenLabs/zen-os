@@ -39,8 +39,8 @@ describe("managed folder cover files", function()
         realpaths = {}
         save_calls = {}
         save_fails = false
-        original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-        _G.__ZEN_UI_PLUGIN = nil
+        original_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
+        _G.ZEN_SPEC_PLUGIN = nil
         original_rename = os.rename
         original_remove = os.remove
 
@@ -92,7 +92,7 @@ describe("managed folder cover files", function()
     after_each(function()
         rawset(os, "rename", original_rename)
         rawset(os, "remove", original_remove)
-        _G.__ZEN_UI_PLUGIN = original_plugin
+        _G.ZEN_SPEC_PLUGIN = original_plugin
         ZenSpec.unload("common/books/folder_cover_files")
     end)
 

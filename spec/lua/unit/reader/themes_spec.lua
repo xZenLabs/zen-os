@@ -335,7 +335,7 @@ describe("reader themes", function()
                 reader_themes = { dark_mode = "dark_graphite", light_mode = "light_tan" },
             },
         }
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
         ZenSpec.replace("document/credocument", {})
         ZenSpec.replace("apps/reader/modules/readertypeset", {})
         ZenSpec.replace("apps/reader/modules/readerfooter", {})
@@ -397,7 +397,7 @@ describe("reader themes", function()
                 reader_themes = { dark_mode = "dark_graphite", light_mode = "light_tan" },
             },
         }
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
         ZenSpec.replace("document/credocument", {})
         ZenSpec.replace("apps/reader/modules/readertypeset", {})
         ZenSpec.replace("apps/reader/modules/readerfooter", {})
@@ -498,7 +498,7 @@ describe("reader themes", function()
                 },
             },
         }
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
         ZenSpec.replace("document/credocument", CreDocument)
         ZenSpec.replace("apps/reader/modules/readertypeset", ReaderTypeset)
         ZenSpec.replace("apps/reader/modules/readerfooter", ReaderFooter)

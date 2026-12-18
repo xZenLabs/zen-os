@@ -319,17 +319,17 @@ describe("OPDS header", function()
         ZenSpec.unload("modules/system/opds")
         ZenSpec.unload("modules/system/opds/browser")
         _G.G_reader_settings = ZenSpec.memorySettings()
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = { opds = {} },
             saveConfig = function() saved = saved + 1 end,
         }
-        require("modules/system/opds/browser")(_G.__ZEN_UI_PLUGIN) -- a part of the opds feature: a plain function
+        require("modules/system/opds/browser")(_G.ZEN_SPEC_PLUGIN) -- a part of the opds feature: a plain function
     end)
 
     after_each(function()
         ZenSpec.unload("modules/system/opds")
         ZenSpec.unload("modules/system/opds/browser")
-        _G.__ZEN_UI_PLUGIN = nil
+        _G.ZEN_SPEC_PLUGIN = nil
         for _i, name in ipairs(replaced) do package.loaded[name] = originals[name] end
     end)
 
@@ -354,7 +354,7 @@ describe("OPDS header", function()
             Deferred.init(first)
             Deferred.init(second)
             assert.are.equal(1, loaded)
-            assert.are.equal(_G.__ZEN_UI_PLUGIN, given)
+            assert.are.equal(_G.ZEN_SPEC_PLUGIN, given)
             assert.is_true(first.stock_init and first.zen)
             assert.is_true(second.stock_init and second.zen)
         end)
@@ -432,7 +432,7 @@ describe("OPDS header", function()
 
     it("adds the status row above the title bar and refreshes it in place", function()
         local rows = {}
-        local plugin = _G.__ZEN_UI_PLUGIN
+        local plugin = _G.ZEN_SPEC_PLUGIN
         plugin.config.features = { status_bar = true }
         plugin.config.status_bar = { right_order = { "battery" } }
         require("common/core/shared_state").register(plugin, { buildStatusRow = function(width)
@@ -530,7 +530,7 @@ describe("OPDS header", function()
         local reader = { document = {} }
         ZenSpec.replace("apps/reader/readerui", { instance = reader })
         ZenSpec.unload("common/reader/themes")
-        local plugin = _G.__ZEN_UI_PLUGIN
+        local plugin = _G.ZEN_SPEC_PLUGIN
         plugin.config.features = { reader_themes = true }
         plugin.config.reader_themes = { dark_mode = "dark_graphite", light_mode = "light_tan" }
         local callback, flashes = nil, 0
@@ -759,7 +759,7 @@ describe("OPDS header", function()
 
         local items = browser:genItemTableFromCatalog({}, "https://example.test/feed")
         assert.is_true(items[1]._zen_opds_downloaded)
-        assert.is_true(_G.__ZEN_UI_PLUGIN.config.opds.downloaded["Author - Book"])
+        assert.is_true(_G.ZEN_SPEC_PLUGIN.config.opds.downloaded["Author - Book"])
         assert.are.equal(1, saved)
 
         existing_files["/downloads/Author - Book.epub"] = nil
@@ -785,7 +785,7 @@ describe("OPDS header", function()
 
         local items = browser:genItemTableFromCatalog({}, "https://example.test/feed")
         assert.is_true(items[1]._zen_opds_downloaded)
-        assert.is_true(_G.__ZEN_UI_PLUGIN.config.opds.downloaded["Author - Book"])
+        assert.is_true(_G.ZEN_SPEC_PLUGIN.config.opds.downloaded["Author - Book"])
         assert.are.equal(1, saved)
     end)
 
@@ -847,7 +847,7 @@ describe("OPDS header", function()
         scheduled[#scheduled].callback()
         assert.is_nil(items[1]._zen_opds_downloading)
         assert.is_true(items[1]._zen_opds_downloaded)
-        assert.are.equal("/downloads/Book 1.epub", _G.__ZEN_UI_PLUGIN.config.opds.downloaded["Book 1"])
+        assert.are.equal("/downloads/Book 1.epub", _G.ZEN_SPEC_PLUGIN.config.opds.downloaded["Book 1"])
         assert.are.equal(2, #children)
 
         pipe_bytes = "err:Could not save file"
@@ -922,7 +922,7 @@ describe("OPDS header", function()
     end)
 
     it("retries the default catalog quietly while the network cannot resolve hosts", function()
-        _G.__ZEN_UI_PLUGIN.config.opds.default_url = "/default"
+        _G.ZEN_SPEC_PLUGIN.config.opds.default_url = "/default"
         local UIManager = package.loaded["ui/uimanager"]
         local shown, online, loads = {}, false, 0
         UIManager.show = function(_self, widget) shown[#shown + 1] = widget end
@@ -1019,7 +1019,7 @@ describe("OPDS header", function()
             if has_cover then assert.is_false(cover[1].image_disposable) end
 
             for _j, rounded in ipairs({ false, true, false }) do
-                _G.__ZEN_UI_PLUGIN.config.features = { browser_cover_rounded_corners = rounded }
+                _G.ZEN_SPEC_PLUGIN.config.features = { browser_cover_rounded_corners = rounded }
                 local pixels = {}
                 local bb = { paintRect = function(_self, x, y, w, h, color)
                     for py = y, y + h - 1 do
@@ -1095,7 +1095,7 @@ describe("OPDS header", function()
         }
         for _i, class in ipairs(classes) do
             for _j, rounded in ipairs({ false, true }) do
-                _G.__ZEN_UI_PLUGIN.config.features = { browser_cover_rounded_corners = rounded }
+                _G.ZEN_SPEC_PLUGIN.config.features = { browser_cover_rounded_corners = rounded }
                 local item = class:new{
                     entry = {}, cover_w = 100, cover_h = 150,
                     cell_w = 140, cell_h = 200, strip_h = 20,
@@ -1190,7 +1190,7 @@ describe("OPDS header", function()
 
     it("waits for the default catalog and preserves its credentials", function()
         NetworkMgr.connected, NetworkMgr.pending_connection = false, true
-        _G.__ZEN_UI_PLUGIN.config.opds.default_url = "/default"
+        _G.ZEN_SPEC_PLUGIN.config.opds.default_url = "/default"
         local browser = setmetatable({ servers = {{
             url = "/default", title = "Server", username = "user", password = "secret",
         }} }, { __index = Browser })

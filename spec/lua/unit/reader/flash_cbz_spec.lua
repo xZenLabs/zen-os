@@ -5,14 +5,14 @@ describe("CBZ page-turn refresh", function()
         saved_view = package.loaded["apps/reader/modules/readerview"]
         saved_paging = package.loaded["apps/reader/modules/readerpaging"]
         saved_manager = package.loaded["ui/uimanager"]
-        saved_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+        saved_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
     end)
 
     after_each(function()
         package.loaded["apps/reader/modules/readerview"] = saved_view
         package.loaded["apps/reader/modules/readerpaging"] = saved_paging
         package.loaded["ui/uimanager"] = saved_manager
-        _G.__ZEN_UI_PLUGIN = saved_plugin
+        _G.ZEN_SPEC_PLUGIN = saved_plugin
         ZenSpec.unload("modules/reader/flash_cbz")
     end)
 
@@ -41,10 +41,10 @@ describe("CBZ page-turn refresh", function()
             end,
         })
         local plugin = { config = { features = {} } }
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
         ZenSpec.unload("modules/reader/flash_cbz")
         ZenSpec.applyFeature("modules/reader/flash_cbz")
-        _G.__ZEN_UI_PLUGIN = nil
+        _G.ZEN_SPEC_PLUGIN = nil
 
         assert.are.equal("stock", view:onPageUpdate(2, "scrolling"))
         assert.are.equal(0, #refreshes)
@@ -93,7 +93,7 @@ describe("CBZ page-turn refresh", function()
             end,
         })
         local plugin = { config = { features = { reader_flash_cbz = true } } }
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
         ZenSpec.unload("modules/reader/flash_cbz")
         ZenSpec.applyFeature("modules/reader/flash_cbz")
 

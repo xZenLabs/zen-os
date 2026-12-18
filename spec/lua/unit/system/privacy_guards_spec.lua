@@ -3,7 +3,7 @@ describe("incognito mode guards", function()
     local original_reader_ui
 
     before_each(function()
-        original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+        original_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
         original_reader_ui = package.loaded["apps/reader/readerui"]
         ZenSpec.unload("modules/system/incognito_mode")
         -- Preloaded so apply patches it now, leaving no on_require hook behind.
@@ -11,7 +11,7 @@ describe("incognito mode guards", function()
     end)
 
     after_each(function()
-        _G.__ZEN_UI_PLUGIN = original_plugin
+        _G.ZEN_SPEC_PLUGIN = original_plugin
         package.loaded["apps/reader/readerui"] = original_reader_ui
     end)
 
@@ -38,7 +38,7 @@ describe("incognito mode guards", function()
             end,
         })
         plugin.saveConfig = function() env.saves = env.saves + 1 end
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
         return env
     end
 
@@ -78,7 +78,7 @@ describe("incognito mode guards", function()
             getPluginInstance = function() return stats_instance end,
         })
         local plugin = { config = { features = { incognito_mode = false } } }
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
 
         local Incognito = require("modules/system/incognito_mode")
         ZenSpec.applyFeature("modules/system/incognito_mode")
@@ -205,12 +205,12 @@ describe("lockdown mode guards", function()
     local original_plugin
 
     before_each(function()
-        original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+        original_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
         ZenSpec.unload("modules/system/lockdown_mode")
     end)
 
     after_each(function()
-        _G.__ZEN_UI_PLUGIN = original_plugin
+        _G.ZEN_SPEC_PLUGIN = original_plugin
     end)
 
     it("blocks configured hold gestures only while lockdown is active", function()
@@ -227,7 +227,7 @@ describe("lockdown mode guards", function()
                 lockdown = { disable_hold_search = true, disable_word_selection = true },
             },
         }
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
 
         ZenSpec.applyFeature("modules/system/lockdown_mode")
         assert.are.equal("hold", ReaderHighlight:onHold({}, {}))

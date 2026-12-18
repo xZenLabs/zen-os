@@ -12,8 +12,8 @@ describe("interface accent", function()
     before_each(function()
         originals = {}
         for _i, name in ipairs(modules) do originals[name] = package.loaded[name] or false end
-        plugin = rawget(_G, "__ZEN_UI_PLUGIN")
-        _G.__ZEN_UI_PLUGIN = { config = { accent_color = "#204080" } }
+        plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
+        _G.ZEN_SPEC_PLUGIN = { config = { accent_color = "#204080" } }
         screen = {
             isColorScreen = function() return true end,
             scaleBySize = function(_self, size) return size end,
@@ -30,7 +30,7 @@ describe("interface accent", function()
     end)
 
     after_each(function()
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
         for _i, name in ipairs(modules) do package.loaded[name] = originals[name] or nil end
     end)
 
@@ -39,12 +39,12 @@ describe("interface accent", function()
         assert.are.equal(tostring(Blitbuffer.ColorRGB32(32, 64, 128, 255)), tostring(Accent.color()))
         assert.is_true(Accent.isEnabled())
         for _i, value in ipairs({ false, {}, "#123", "204080", "#GG0000" }) do
-            _G.__ZEN_UI_PLUGIN.config.accent_color = value
+            _G.ZEN_SPEC_PLUGIN.config.accent_color = value
             assert.are.equal("#000000", Accent.hex())
             assert.are.equal(Blitbuffer.COLOR_BLACK, Accent.color())
             assert.is_false(Accent.isEnabled())
         end
-        _G.__ZEN_UI_PLUGIN.config.accent_color = "#abcdef"
+        _G.ZEN_SPEC_PLUGIN.config.accent_color = "#abcdef"
         assert.are.equal("#ABCDEF", Accent.hex())
         screen.isColorScreen = function() return false end
         assert.is_false(Accent.isSupported())
@@ -54,9 +54,9 @@ describe("interface accent", function()
     end)
 
     it("reads the live config after the temporary patch-application global is cleared", function()
-        local config = _G.__ZEN_UI_PLUGIN.config
+        local config = _G.ZEN_SPEC_PLUGIN.config
         ZenSpec.replace("config/manager", { get = function() return config end })
-        _G.__ZEN_UI_PLUGIN = nil
+        _G.ZEN_SPEC_PLUGIN = nil
         assert.are.equal("#204080", Accent.hex())
         assert.is_true(Accent.isEnabled())
         config.accent_color = "#336699"
@@ -64,7 +64,7 @@ describe("interface accent", function()
     end)
 
     it("disables the accent without losing the saved color or opacity", function()
-        local config = _G.__ZEN_UI_PLUGIN.config
+        local config = _G.ZEN_SPEC_PLUGIN.config
         config.accent_opacity = 50
         local color = tostring(Accent.color())
         config.accent_enabled = false
@@ -84,14 +84,14 @@ describe("interface accent", function()
         assert.are.equal(tostring(Blitbuffer.ColorRGB32(223, 191, 127, 255)), tostring(Accent.color()))
         assert.are.equal(Blitbuffer.COLOR_BLACK, Accent.foreground())
         screen.night_mode = false
-        _G.__ZEN_UI_PLUGIN.config.accent_color = "#FFFF80"
+        _G.ZEN_SPEC_PLUGIN.config.accent_color = "#FFFF80"
         assert.are.equal(Blitbuffer.COLOR_BLACK, Accent.foreground())
-        _G.__ZEN_UI_PLUGIN.config.accent_color = "#0080FF"
+        _G.ZEN_SPEC_PLUGIN.config.accent_color = "#0080FF"
         assert.are.equal(Blitbuffer.COLOR_BLACK, Accent.foreground())
     end)
 
     it("blends opacity over the interface background and updates contrast and cached colors", function()
-        local config = _G.__ZEN_UI_PLUGIN.config
+        local config = _G.ZEN_SPEC_PLUGIN.config
         assert.are.equal(100, Accent.opacity())
         config.accent_opacity = 50
         assert.are.equal(tostring(Blitbuffer.ColorRGB32(143, 159, 191, 255)), tostring(Accent.color()))
@@ -116,7 +116,7 @@ describe("interface accent", function()
     end)
 
     it("switches to the optional night accent and restores the regular accent live", function()
-        local config = _G.__ZEN_UI_PLUGIN.config
+        local config = _G.ZEN_SPEC_PLUGIN.config
         config.accent_night_color = "#cc8844"
         config.accent_night_opacity = 50
         local day = tostring(Accent.color())
@@ -143,7 +143,7 @@ describe("interface accent", function()
     end)
 
     it("validates the night accent and respects the global switch and screen support", function()
-        local config = _G.__ZEN_UI_PLUGIN.config
+        local config = _G.ZEN_SPEC_PLUGIN.config
         config.accent_night_enabled = true
         screen.night_mode = true
         for _i, value in ipairs({ false, {}, "#123", "CC8844", "#GG0000" }) do
@@ -175,13 +175,13 @@ describe("interface accent", function()
             { false, 100 }, { {}, 100 }, { "invalid", 100 },
             { -10, 0 }, { 140, 100 }, { 49.6, 50 }, { "25", 25 },
         }) do
-            _G.__ZEN_UI_PLUGIN.config.accent_opacity = entry[1]
+            _G.ZEN_SPEC_PLUGIN.config.accent_opacity = entry[1]
             assert.are.equal(entry[2], Accent.opacity())
         end
     end)
 
     it("uses the navbar accent by default and restores saved colors when disabled", function()
-        local config = _G.__ZEN_UI_PLUGIN.config
+        local config = _G.ZEN_SPEC_PLUGIN.config
         config.navbar = {}
         local defaults = {
             active_tab_color = { 0, 0, 0 },
@@ -237,7 +237,7 @@ describe("interface accent", function()
     end)
 
     it("uses accent opacity and cancels its night compensation before navbar painting", function()
-        local config = _G.__ZEN_UI_PLUGIN.config
+        local config = _G.ZEN_SPEC_PLUGIN.config
         config.accent_opacity = 50
         local default = { 0, 0, 0 }
         assert.are.same({ 143, 159, 191 }, Accent.navbarColor(config, "active_tab_color", default))
@@ -335,7 +335,7 @@ describe("interface accent", function()
             end,
         })
         local buttons = require("common/ui/zen_button")
-        local config = _G.__ZEN_UI_PLUGIN.config
+        local config = _G.ZEN_SPEC_PLUGIN.config
         local bb = Blitbuffer.new(100, 50, Blitbuffer.TYPE_BBRGB32)
         for _i, state in ipairs({
             { "#204080", 100, false, true, true },
@@ -368,7 +368,7 @@ describe("interface accent", function()
 
     it("updates retained button fills and icon contrast only when night mode changes", function()
         screen.night_mode = false
-        local config = _G.__ZEN_UI_PLUGIN.config
+        local config = _G.ZEN_SPEC_PLUGIN.config
         config.accent_night_enabled = true
         config.accent_night_color = "#CC8844"
         local paints, frees, styles = 0, 0, {}
@@ -432,7 +432,7 @@ describe("interface accent", function()
     end)
 
     it("updates retained slider accents when night mode changes and preserves explicit colors", function()
-        local config = _G.__ZEN_UI_PLUGIN.config
+        local config = _G.ZEN_SPEC_PLUGIN.config
         config.accent_night_enabled = true
         config.accent_night_color = "#CC8844"
         local Slider = require("common/ui/zen_slider")
@@ -458,7 +458,7 @@ describe("interface accent", function()
     it("keeps the rail color unchanged when the fill grows over it and retreats", function()
         local bb = Blitbuffer.new(140, 40, Blitbuffer.TYPE_BBRGB32)
         for _i, enabled in ipairs({ true, false }) do
-            _G.__ZEN_UI_PLUGIN.config.accent_enabled = enabled
+            _G.ZEN_SPEC_PLUGIN.config.accent_enabled = enabled
             local slider = require("common/ui/zen_slider"):new{
                 width = 120, value_min = 0, value_max = 100, knob_radius = 8,
                 hide_knob = true,
@@ -586,7 +586,7 @@ describe("interface accent", function()
         assert.are.equal(128, icon._bb:getPixel(0, 0).alpha)
         icon._bb:free()
         source:free()
-        _G.__ZEN_UI_PLUGIN.config.accent_color = "#FFFF80"
+        _G.ZEN_SPEC_PLUGIN.config.accent_color = "#FFFF80"
         Accent.styleIcon({ _render = function() error("light accents keep dark icons") end }, true)
     end)
 

@@ -78,7 +78,7 @@ describe("page browser entry", function()
     before_each(function()
         shown, events, zones = nil, {}, nil
         reader_store = { settings = {}, presets = {} }
-        _G.__ZEN_UI_PLUGIN = nil
+        _G.ZEN_SPEC_PLUGIN = nil
         G_reader_settings = ZenSpec.memorySettings()
         ZenSpec.replace("common/core/plugin_root", "/tmp/zen-ui")
         ZenSpec.replace("common/core/utils", {
@@ -118,7 +118,7 @@ describe("page browser entry", function()
     end)
 
     after_each(function()
-        _G.__ZEN_UI_PLUGIN = nil
+        _G.ZEN_SPEC_PLUGIN = nil
         package.loaded["db"] = nil
         ZenSpec.unload("common/books/cover_utils")
         ZenSpec.unload("ui/widget/booklist")
@@ -323,7 +323,7 @@ describe("page browser entry", function()
         local plugin = {
             config = { features = { page_browser = false } },
         }
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
         ZenSpec.applyFeature("modules/reader/page_browser")
 
         local ui = {
@@ -445,7 +445,7 @@ describe("page browser entry", function()
                 features = { page_browser = false },
             },
         }
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
         ZenSpec.applyFeature("modules/reader/page_browser")
 
         local ui = { registerTouchZones = function() end, document = {} }
@@ -511,7 +511,7 @@ describe("page browser entry", function()
             end,
             setDirty = function() end,
         })
-        _G.__ZEN_UI_PLUGIN = { config = { features = { page_browser = true } } }
+        _G.ZEN_SPEC_PLUGIN = { config = { features = { page_browser = true } } }
         ZenSpec.applyFeature("modules/reader/page_browser")
 
         local menu_key = {
@@ -566,7 +566,7 @@ describe("page browser entry", function()
         })
         ZenSpec.replace("apps/reader/modules/readermenu", ReaderMenu)
         ZenSpec.replace("apps/reader/modules/readerconfig", ReaderConfig)
-        _G.__ZEN_UI_PLUGIN = { config = { features = { page_browser = true } } }
+        _G.ZEN_SPEC_PLUGIN = { config = { features = { page_browser = true } } }
         ZenSpec.applyFeature("modules/reader/page_browser")
         ReaderConfig.onSwipeShowConfigMenu({ ui = { handleEvent = function() end } }, { direction = "north" })
         local key_owner = {}
@@ -758,7 +758,7 @@ describe("page browser entry", function()
         ZenSpec.replace("ui/geometry", Geom)
         ZenSpec.replace("apps/reader/modules/readermenu", ReaderMenu)
         ZenSpec.replace("apps/reader/modules/readerconfig", ReaderConfig)
-        _G.__ZEN_UI_PLUGIN = { config = { features = { page_browser = true } } }
+        _G.ZEN_SPEC_PLUGIN = { config = { features = { page_browser = true } } }
         ZenSpec.applyFeature("modules/reader/page_browser")
         ReaderConfig.onSwipeShowConfigMenu(
             { ui = { handleEvent = function() end } }, { direction = "north" })
@@ -933,7 +933,7 @@ describe("page browser entry", function()
         ZenSpec.replace("apps/reader/modules/readermenu", { initGesListener = function() end })
         ZenSpec.replace("apps/reader/modules/readerconfig", { onSwipeShowConfigMenu = function() end })
         local config = { features = { page_browser = false }, reader_bottom_swipe = { mode = "none" } }
-        _G.__ZEN_UI_PLUGIN = { config = config }
+        _G.ZEN_SPEC_PLUGIN = { config = config }
         ZenSpec.applyFeature("modules/reader/page_browser")
         local ui = {}
         assert.is_true(require("apps/reader/modules/readerthumbnail").onShowPageBrowser{ ui = ui })
@@ -958,7 +958,7 @@ describe("page browser entry", function()
             expect(actual == entry and menu == nil and owner == plugin and scope == "reader")
             activated = activated + 1
         end)
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
         ZenSpec.applyFeature("modules/reader/page_browser")
         local ui = {
             registerTouchZones = function(_self, registered) zones = registered end,
@@ -1002,7 +1002,7 @@ describe("page browser entry", function()
         install_widget_dependencies({ new = function(_, spec) return spec end })
         ZenSpec.replace("apps/reader/modules/readermenu", ReaderMenu)
         ZenSpec.replace("apps/reader/modules/readerconfig", ReaderConfig)
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { page_browser = true, lockdown_mode = true },
                 lockdown = { disable_bottom_menu_swipe = true },
@@ -1058,7 +1058,7 @@ describe("page browser entry", function()
         })
         reader_store.settings.page_browser_layout = "grid"
         local plugin = { config = { features = { page_browser = true } } }
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
         ZenSpec.applyFeature("modules/reader/page_browser")
 
         ReaderConfig.onSwipeShowConfigMenu({ ui = { handleEvent = function() end } }, { direction = "north" })
@@ -1203,7 +1203,7 @@ describe("page browser entry", function()
         ZenSpec.replace("apps/reader/modules/readersearch", ReaderSearch)
         ZenSpec.replace("apps/reader/modules/readermenu", { initGesListener = function() end })
         ZenSpec.replace("apps/reader/modules/readerconfig", { onSwipeShowConfigMenu = function() end })
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { page_browser = false },
                 search = { substring = false },
@@ -1247,7 +1247,7 @@ describe("page browser entry", function()
         ZenSpec.replace("apps/reader/modules/readersearch", ReaderSearch)
         ZenSpec.replace("apps/reader/modules/readermenu", { initGesListener = function() end })
         ZenSpec.replace("apps/reader/modules/readerconfig", { onSwipeShowConfigMenu = function() end })
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { page_browser = false },
                 search = { substring = false },
@@ -1271,7 +1271,7 @@ describe("page browser entry", function()
         ZenSpec.replace("apps/reader/modules/readersearch", ReaderSearch)
         ZenSpec.replace("apps/reader/modules/readermenu", { initGesListener = function() end })
         ZenSpec.replace("apps/reader/modules/readerconfig", { onSwipeShowConfigMenu = function() end })
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = { features = { page_browser = false, search = false } },
         }
 
@@ -1304,7 +1304,7 @@ describe("page browser entry", function()
         ZenSpec.replace("apps/reader/modules/readersearch", ReaderSearch)
         ZenSpec.replace("apps/reader/modules/readermenu", { initGesListener = function() end })
         ZenSpec.replace("apps/reader/modules/readerconfig", { onSwipeShowConfigMenu = function() end })
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { page_browser = false },
                 search = { substring = false },
@@ -1332,7 +1332,7 @@ describe("page browser entry", function()
         ZenSpec.replace("apps/reader/modules/readermenu", { initGesListener = function() end })
         ZenSpec.replace("apps/reader/modules/readerconfig", { onSwipeShowConfigMenu = function() end })
         ZenSpec.replace("common/core/clock_timer", { unbind = function(target) unbound = target end })
-        _G.__ZEN_UI_PLUGIN = { config = { features = { page_browser = true } } }
+        _G.ZEN_SPEC_PLUGIN = { config = { features = { page_browser = true } } }
         ZenSpec.applyFeature("modules/reader/page_browser")
         require("apps/reader/modules/readerthumbnail"):onShowPageBrowser()
         local function status_row(value)
@@ -1420,7 +1420,7 @@ describe("page browser entry", function()
         local details
         ZenSpec.replace("modules/reader/book_details/book_details", { show = function(ui) details = ui end })
         local saves = 0
-        _G.__ZEN_UI_PLUGIN = { saveConfig = function() saves = saves + 1 end,
+        _G.ZEN_SPEC_PLUGIN = { saveConfig = function() saves = saves + 1 end,
             config = { features = { page_browser = true }, page_browser = {
                 tab_order = { "browser", "aa", "annotations", "toc" },
                 tabs = { bookmarks = false, highlights = false, annotations = true } } } }
@@ -1514,7 +1514,7 @@ describe("page browser entry", function()
         reopened:_zenSelectTab("aa")
         local saved = saves
         reopened:onClose()
-        local cfg = _G.__ZEN_UI_PLUGIN.config.page_browser
+        local cfg = _G.ZEN_SPEC_PLUGIN.config.page_browser
         expect(cfg.last_tab == "aa" and saves == saved + 1)
         -- A fresh reader (restart) keeps the persisted tab but not the transient controls state.
         local other_book = shell()
@@ -1608,7 +1608,7 @@ describe("page browser entry", function()
             prepare = function(buttons) return buttons end, apply = function() end,
         })
         local plugin = { config = { features = { page_browser = true, reader_references = false } } }
-        _G.__ZEN_UI_PLUGIN = plugin
+        _G.ZEN_SPEC_PLUGIN = plugin
         ZenSpec.applyFeature("modules/reader/page_browser")
         require("apps/reader/modules/readerthumbnail"):onShowPageBrowser()
         local closed, refreshed, invalidated, bookmarked = 0, 0, 0
@@ -1882,7 +1882,7 @@ describe("page browser entry", function()
                 return close_button
             end,
         })
-        _G.__ZEN_UI_PLUGIN = { config = { features = { page_browser = false } } }
+        _G.ZEN_SPEC_PLUGIN = { config = { features = { page_browser = false } } }
         ZenSpec.applyFeature("modules/reader/page_browser")
 
         ReaderSearch:onShowFulltextSearchInput("needle")
@@ -1947,7 +1947,7 @@ describe("page browser entry", function()
             unschedule = function() end,
         })
         ZenSpec.replace("common/ui/zen_modal_close", { installDialog = function() end })
-        _G.__ZEN_UI_PLUGIN = { config = { features = { page_browser = false } } }
+        _G.ZEN_SPEC_PLUGIN = { config = { features = { page_browser = false } } }
         ZenSpec.applyFeature("modules/reader/page_browser")
 
         ReaderSearch:onShowFulltextSearchInput("needle")
@@ -2012,7 +2012,7 @@ describe("page browser entry", function()
             scheduleIn = function() end,
             unschedule = function() end,
         })
-        _G.__ZEN_UI_PLUGIN = { config = { features = { page_browser = false } } }
+        _G.ZEN_SPEC_PLUGIN = { config = { features = { page_browser = false } } }
         ZenSpec.applyFeature("modules/reader/page_browser")
 
         ReaderSearch:onShowFindAllResults(true)

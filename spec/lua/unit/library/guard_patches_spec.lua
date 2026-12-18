@@ -9,13 +9,13 @@ describe("file browser guard patches", function()
     end
 
     before_each(function()
-        original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+        original_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
         original_memory_policy = package.loaded["common/data/memory_policy"]
         _G.G_reader_settings = ZenSpec.memorySettings()
     end)
 
     after_each(function()
-        _G.__ZEN_UI_PLUGIN = original_plugin
+        _G.ZEN_SPEC_PLUGIN = original_plugin
         package.loaded["common/data/memory_policy"] = original_memory_policy
     end)
 
@@ -40,7 +40,7 @@ describe("file browser guard patches", function()
             getHomeDir = function() return "/library" end,
             normPath = function(path) return path end,
         })
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = { developer = { show_hidden_outside_home = true } },
         }
 
@@ -68,7 +68,7 @@ describe("file browser guard patches", function()
             getHomeDir = function() return "/library" end,
             normPath = function(path) return path end,
         })
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = { developer = { show_hidden_outside_home = true } },
         }
 
@@ -490,7 +490,7 @@ describe("file browser guard patches", function()
             isHomeRoot = function(path) return path == "/library" end,
             isHomeLocked = function() return home_locked end,
         })
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { browser_hide_up_folder = true },
                 browser_hide_up_folder = { hide_up_folder = true },
@@ -536,7 +536,7 @@ describe("file browser guard patches", function()
             isHomeRoot = function() return true end,
             isHomeLocked = function() return true end,
         })
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { browser_hide_up_folder = false },
                 browser_hide_up_folder = { hide_up_folder = false },
@@ -574,7 +574,7 @@ describe("file browser guard patches", function()
             isHomeRoot = function() return false end,
             isHomeLocked = function() return false end,
         })
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { browser_hide_up_folder = false },
                 browser_hide_up_folder = { hide_up_folder = false },
@@ -643,7 +643,7 @@ describe("file browser guard patches", function()
             onMovableTouch = stock_touch,
         }
         ZenSpec.replace("ui/widget/container/movablecontainer", MovableContainer)
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = { developer = { allow_modal_drag = true } },
         }
 
@@ -683,7 +683,7 @@ describe("file browser guard patches", function()
                 registered = callback
             end,
         })
-        _G.__ZEN_UI_PLUGIN = { config = {} }
+        _G.ZEN_SPEC_PLUGIN = { config = {} }
 
         apply_patch("modules/library/browser/hide_underline")
         assert.is_true(shared.hide_underline_active)

@@ -15,9 +15,9 @@ describe("embedded page-browser lists", function()
     before_each(function()
         saved_modules = {}
         for _i, name in ipairs(module_names) do saved_modules[name] = package.loaded[name] or false end
-        saved_settings, saved_plugin = G_reader_settings, rawget(_G, "__ZEN_UI_PLUGIN")
+        saved_settings, saved_plugin = G_reader_settings, rawget(_G, "ZEN_SPEC_PLUGIN")
         _G.G_reader_settings = ZenSpec.memorySettings()
-        _G.__ZEN_UI_PLUGIN = { config = { page_browser = { toc_font_size = 22, bookmarks_font_size = 24 } } }
+        _G.ZEN_SPEC_PLUGIN = { config = { page_browser = { toc_font_size = 22, bookmarks_font_size = 24 } } }
         font_scopes, updates, closes, focus_rebuilds = 0, 0, 0, 0
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.replace("device", { screen = { scaleBySize = function(_self, value) return value end } })
@@ -113,7 +113,7 @@ describe("embedded page-browser lists", function()
         })
         browser = {
             focus_page = 5,
-            _zen_plugin = _G.__ZEN_UI_PLUGIN,
+            _zen_plugin = _G.ZEN_SPEC_PLUGIN,
             _zenFocusedDocumentPage = function() return 5 end,
             _zenRebuildFocusLayout = function() focus_rebuilds = focus_rebuilds + 1 end,
             onClose = function() closes = closes + 1; return true end,
@@ -138,7 +138,7 @@ describe("embedded page-browser lists", function()
     end)
 
     after_each(function()
-        _G.G_reader_settings, _G.__ZEN_UI_PLUGIN = saved_settings, saved_plugin
+        _G.G_reader_settings, _G.ZEN_SPEC_PLUGIN = saved_settings, saved_plugin
         for _i, name in ipairs(module_names) do package.loaded[name] = saved_modules[name] or nil end
     end)
 
@@ -281,7 +281,7 @@ describe("embedded page-browser lists", function()
     end)
 
     it("marks the reading position's chapter, not the browsed page, and keeps plugin config", function()
-        _G.__ZEN_UI_PLUGIN = nil
+        _G.ZEN_SPEC_PLUGIN = nil
         browser.focus_page = 10
         browser._zenFocusedDocumentPage = function() return 10 end
         browser.ui.getCurrentPage = function() return 12 end
@@ -305,7 +305,7 @@ describe("embedded page-browser lists", function()
             }, { 1, 3, 8, 9 }, 21)
         end
         widget_mock.foldHitWidth = function(style, row) return style.size + (row.fold == "collapsed" and 40 or 0) end
-        _G.__ZEN_UI_PLUGIN.config.page_browser.toc_show_page_counts = true
+        _G.ZEN_SPEC_PLUGIN.config.page_browser.toc_show_page_counts = true
         local selected_page
         local menu = Panels.build(browser, "toc", 600, 700, function(page) selected_page = page end)
         local function titles()

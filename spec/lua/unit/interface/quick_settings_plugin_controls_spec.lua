@@ -110,7 +110,7 @@ describe("quick settings plugin controls", function()
         for _i, name in ipairs(module_names) do
             original_modules[name] = package.loaded[name]
         end
-        original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+        original_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
         original_quick_settings = State.quick_settings
         original_open_launcher = State.open_app_launcher
         original_launcher_preview = State.build_app_launcher_preview
@@ -282,7 +282,7 @@ describe("quick settings plugin controls", function()
         end })
         ZenSpec.replace("modules/settings/page", {
             show = function(plugin)
-                assert.are.equal(_G.__ZEN_UI_PLUGIN, plugin)
+                assert.are.equal(_G.ZEN_SPEC_PLUGIN, plugin)
                 settings_shows = settings_shows + 1
             end,
         })
@@ -344,7 +344,7 @@ describe("quick settings plugin controls", function()
         })
         ZenSpec.replace("utils/flight_utilities", nil)
 
-        _G.__ZEN_UI_PLUGIN = {
+        _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { quick_settings = true },
                 quick_settings = {
@@ -366,7 +366,7 @@ describe("quick settings plugin controls", function()
             package.loaded[name] = original_modules[name]
         end
         ZenSpec.unload("modules/interface/quick_settings")
-        _G.__ZEN_UI_PLUGIN = original_plugin
+        _G.ZEN_SPEC_PLUGIN = original_plugin
         State.quick_settings = original_quick_settings
         State.open_app_launcher = original_open_launcher
         State.build_app_launcher_preview = original_launcher_preview
@@ -415,7 +415,7 @@ describe("quick settings plugin controls", function()
 
     for _i, linked in ipairs({ false, true }) do
         it("waits for Wi-Fi before connecting an idle daemon with linked=" .. tostring(linked), function()
-            _G.__ZEN_UI_PLUGIN.config.quick_settings.tailscale_toggle_wifi = linked
+            _G.ZEN_SPEC_PLUGIN.config.quick_settings.tailscale_toggle_wifi = linked
             use_backend_state("Stopped")
             NetworkMgr.wifi_on, NetworkMgr.connected = false, false
 
@@ -430,7 +430,7 @@ describe("quick settings plugin controls", function()
     end
 
     it("turns linked Wi-Fi off after disconnecting a connected daemon", function()
-        _G.__ZEN_UI_PLUGIN.config.quick_settings.tailscale_toggle_wifi = true
+        _G.ZEN_SPEC_PLUGIN.config.quick_settings.tailscale_toggle_wifi = true
         use_backend_state("Running")
         State.quick_settings.activate("tailscale")
         assert.are.same({ "tailscale_off", "wifi_off" }, actions)
@@ -480,7 +480,7 @@ describe("quick settings plugin controls", function()
     end)
 
     it("turns Wi-Fi on before and off after Tailscale when linked", function()
-        _G.__ZEN_UI_PLUGIN.config.quick_settings.tailscale_toggle_wifi = true
+        _G.ZEN_SPEC_PLUGIN.config.quick_settings.tailscale_toggle_wifi = true
         NetworkMgr.wifi_on = false
         NetworkMgr.connected = false
 
@@ -497,7 +497,7 @@ describe("quick settings plugin controls", function()
     end)
 
     it("refreshes and turns Wi-Fi off when Tailscale ignores the callback", function()
-        _G.__ZEN_UI_PLUGIN.config.quick_settings.tailscale_toggle_wifi = true
+        _G.ZEN_SPEC_PLUGIN.config.quick_settings.tailscale_toggle_wifi = true
         tailscale.running = true
         tailscale.onToggleTailscale = function(self)
             actions[#actions + 1] = "tailscale_off"
@@ -519,7 +519,7 @@ describe("quick settings plugin controls", function()
     end)
 
     it("keeps Wi-Fi on when a signed-out Tailscale daemon connects", function()
-        _G.__ZEN_UI_PLUGIN.config.quick_settings.tailscale_toggle_wifi = true
+        _G.ZEN_SPEC_PLUGIN.config.quick_settings.tailscale_toggle_wifi = true
         tailscale.running = true
         tailscale.onToggleTailscale = function()
             actions[#actions + 1] = "tailscale_connect"
@@ -530,7 +530,7 @@ describe("quick settings plugin controls", function()
     end)
 
     it("turns Wi-Fi off when an older Tailscale daemon is still exiting", function()
-        _G.__ZEN_UI_PLUGIN.config.quick_settings.tailscale_toggle_wifi = true
+        _G.ZEN_SPEC_PLUGIN.config.quick_settings.tailscale_toggle_wifi = true
         tailscale.running = true
         tailscale.onToggleTailscale = function(_self, callback)
             actions[#actions + 1] = "tailscale_off"
@@ -576,7 +576,7 @@ describe("quick settings plugin controls", function()
         end
         FileManagerMenu.setUpdateItemTable = function(self) self.tab_item_table = {} end -- drop the before_each wrapper
         ZenSpec.applyFeature("modules/interface/quick_settings")
-        local config = _G.__ZEN_UI_PLUGIN.config.quick_settings
+        local config = _G.ZEN_SPEC_PLUGIN.config.quick_settings
         config.button_order = { "zen" }
         config.show_buttons = { zen = true }
         local menu = {}
@@ -605,7 +605,7 @@ describe("quick settings plugin controls", function()
     end)
 
     it("offers Battery Stats as a control and opens the Zen page", function()
-        _G.__ZEN_UI_PLUGIN.config._meta = { installed_plugins = {} }
+        _G.ZEN_SPEC_PLUGIN.config._meta = { installed_plugins = {} }
         local controls = {}
         for _i, item in ipairs(State.quick_settings.getItems()) do
             controls[item.id] = item
@@ -619,11 +619,11 @@ describe("quick settings plugin controls", function()
         local touch_menu = { closeMenu = function() closes = (closes or 0) + 1 end }
         assert.is_true(State.quick_settings.activate("battery_stats", touch_menu))
         assert.are.equal(1, closes)
-        assert.are.equal(_G.__ZEN_UI_PLUGIN, opened_plugin)
+        assert.are.equal(_G.ZEN_SPEC_PLUGIN, opened_plugin)
     end)
 
     it("preserves configured controls while the setup tour is pending", function()
-        _G.__ZEN_UI_PLUGIN.config._meta = { quickstart_menu_tour_pending = true }
+        _G.ZEN_SPEC_PLUGIN.config._meta = { quickstart_menu_tour_pending = true }
         local menu = {}
         FileManagerMenu.setUpdateItemTable(menu)
         local function rendered_ids()
@@ -637,14 +637,14 @@ describe("quick settings plugin controls", function()
         end
 
         assert.are.same({ "tailscale" }, rendered_ids())
-        assert.are.same({ "tailscale" }, _G.__ZEN_UI_PLUGIN.config.quick_settings.button_order)
+        assert.are.same({ "tailscale" }, _G.ZEN_SPEC_PLUGIN.config.quick_settings.button_order)
 
-        _G.__ZEN_UI_PLUGIN.config._meta.quickstart_menu_tour_pending = false
+        _G.ZEN_SPEC_PLUGIN.config._meta.quickstart_menu_tour_pending = false
         assert.are.same({ "tailscale" }, rendered_ids())
     end)
 
     it("hides reader controls only in the library without changing their saved order", function()
-        local config = _G.__ZEN_UI_PLUGIN.config.quick_settings
+        local config = _G.ZEN_SPEC_PLUGIN.config.quick_settings
         local settingsList = {
             reader_action = { reader = true },
             rolling_action = { rolling = true },
@@ -712,7 +712,7 @@ describe("quick settings plugin controls", function()
     end)
 
     it("flashes the Launcher circle for both cell and panel activation", function()
-        local plugin = _G.__ZEN_UI_PLUGIN
+        local plugin = _G.ZEN_SPEC_PLUGIN
         plugin.config.features.app_launcher = true
         apply_launcher(plugin)
         require("device").screen.getHeight = function() return 800 end
@@ -751,7 +751,7 @@ describe("quick settings plugin controls", function()
         local device = require("device")
         device.hasFrontlight = function() return true end
         device.hasNaturalLight = function() return true end
-        local config = _G.__ZEN_UI_PLUGIN.config.quick_settings
+        local config = _G.ZEN_SPEC_PLUGIN.config.quick_settings
         config.show_frontlight = false
         config.show_warmth = false
         config.unified_light_slider = true
@@ -778,7 +778,7 @@ describe("quick settings plugin controls", function()
         Blitbuffer.COLOR_GRAY, Blitbuffer.COLOR_BLACK = "gray", "black"
         NetworkMgr.isWifiChanging = function() return true end
         NetworkMgr.getCurrentNetwork = function() error("Controls must not query the changing radio") end
-        local config = _G.__ZEN_UI_PLUGIN.config.quick_settings
+        local config = _G.ZEN_SPEC_PLUGIN.config.quick_settings
         config.button_order = { "wifi" }
         config.show_buttons.wifi = true
         local menu, touch_menu = {}, { item_width = 600 }
@@ -799,7 +799,7 @@ describe("quick settings plugin controls", function()
     end)
 
     it("updates configured labels and icons without reapplying the patch", function()
-        local config = _G.__ZEN_UI_PLUGIN.config.quick_settings
+        local config = _G.ZEN_SPEC_PLUGIN.config.quick_settings
         config.gyro_label = "Turn with device"
         config.gyro_icon = "atom"
         config.zen_settings_label = "Preferences"
@@ -822,7 +822,7 @@ describe("quick settings plugin controls", function()
     end)
 
     it("applies and reverts icon overrides on any built-in control", function()
-        local config = _G.__ZEN_UI_PLUGIN.config.quick_settings
+        local config = _G.ZEN_SPEC_PLUGIN.config.quick_settings
         local function wifi_icon()
             for _i, item in ipairs(State.quick_settings.getItems()) do
                 if item.id == "wifi" then return item.icon end
@@ -838,7 +838,7 @@ describe("quick settings plugin controls", function()
     end)
 
     it("renders Settings icon changes and resets without a restart", function()
-        local config = _G.__ZEN_UI_PLUGIN.config.quick_settings
+        local config = _G.ZEN_SPEC_PLUGIN.config.quick_settings
         config.button_order = { "zen_settings" }
         config.show_buttons = { zen_settings = true }
         local menu = {}
@@ -864,7 +864,7 @@ describe("quick settings plugin controls", function()
 
     it("lists ZenPM only when installed and opens it after closing the menu", function()
         local controls = State.quick_settings
-        local config = _G.__ZEN_UI_PLUGIN.config
+        local config = _G.ZEN_SPEC_PLUGIN.config
         config._meta = { installed_plugins = {} }
         assert.is_false(controls.has("zenpm"))
         assert.is_false(controls.activate("zenpm"))
@@ -931,7 +931,7 @@ describe("quick settings plugin controls", function()
     end)
 
     it("uses the startup plugin directory list for visibility", function()
-        _G.__ZEN_UI_PLUGIN.config._meta = {
+        _G.ZEN_SPEC_PLUGIN.config._meta = {
             installed_plugins = { localsend = true },
         }
 
@@ -940,10 +940,10 @@ describe("quick settings plugin controls", function()
     end)
 
     it("shows and dispatches Airplane mode only when its plugin is installed", function()
-        _G.__ZEN_UI_PLUGIN.config._meta = { installed_plugins = {} }
+        _G.ZEN_SPEC_PLUGIN.config._meta = { installed_plugins = {} }
         assert.is_false(State.quick_settings.has("airplanemode"))
 
-        _G.__ZEN_UI_PLUGIN.config._meta.installed_plugins.airplanemode = true
+        _G.ZEN_SPEC_PLUGIN.config._meta.installed_plugins.airplanemode = true
         local closes = 0
         local toggle
         require("ui/uimanager").nextTick = function(_self, callback) toggle = callback end
@@ -1037,7 +1037,7 @@ describe("quick settings plugin controls", function()
             closeMenu = function() closes = closes + 1 end,
         }))
         assert.are.equal(reader, library_open.ui)
-        assert.are.equal(_G.__ZEN_UI_PLUGIN, library_open.plugin)
+        assert.are.equal(_G.ZEN_SPEC_PLUGIN, library_open.plugin)
         assert.are.equal(1, closes)
         default_tab_icon = "/tmp/zen-ui/icons/archive.svg"
         for _i, item in ipairs(State.quick_settings.getItems()) do
@@ -1057,7 +1057,7 @@ describe("quick settings plugin controls", function()
             return resolve(icons_dir, name)
         end
         default_tab_icon = "home"
-        local config = _G.__ZEN_UI_PLUGIN.config.quick_settings
+        local config = _G.ZEN_SPEC_PLUGIN.config.quick_settings
         config.button_order = { "library_home" }
         config.show_buttons = { library_home = true }
         local menu = {}
@@ -1070,8 +1070,8 @@ describe("quick settings plugin controls", function()
     end)
 
     it("keeps the Zen Settings control inert when Lockdown disables settings", function()
-        _G.__ZEN_UI_PLUGIN.config.lockdown = { disable_settings_panel = true }
-        _G.__ZEN_UI_PLUGIN.config.features.lockdown_mode = true
+        _G.ZEN_SPEC_PLUGIN.config.lockdown = { disable_settings_panel = true }
+        _G.ZEN_SPEC_PLUGIN.config.features.lockdown_mode = true
 
         assert.is_true(State.quick_settings.isDisabled("zen_settings"))
         assert.is_false(State.quick_settings.activate("zen_settings"))
@@ -1079,9 +1079,9 @@ describe("quick settings plugin controls", function()
     end)
 
     it("opens Launcher inside Controls when disabled and its patch was not loaded", function()
-        local plugin = _G.__ZEN_UI_PLUGIN
+        local plugin = _G.ZEN_SPEC_PLUGIN
         plugin.config.features.app_launcher = false
-        _G.__ZEN_UI_PLUGIN = nil
+        _G.ZEN_SPEC_PLUGIN = nil
         local touch_menu = {
             closeMenu = function() error("Launcher should remain inside Controls") end,
             updateItems = function() end,
@@ -1096,7 +1096,7 @@ describe("quick settings plugin controls", function()
     end)
 
     it("adds and removes the Controls tab live with the remembered menu context", function()
-        local features = _G.__ZEN_UI_PLUGIN.config.features
+        local features = _G.ZEN_SPEC_PLUGIN.config.features
         local ReaderMenu = require("apps/reader/modules/readermenu")
         for _i, case in ipairs({ { FileManagerMenu, true }, { ReaderMenu, false } }) do
             local menu = { tab_item_table = {} }
@@ -1121,9 +1121,9 @@ describe("quick settings plugin controls", function()
     end)
 
     it("preserves the Settings and Home pair when restoring the Launcher tab", function()
-        local plugin = _G.__ZEN_UI_PLUGIN
+        local plugin = _G.ZEN_SPEC_PLUGIN
         plugin.config.features.app_launcher = true
-        _G.__ZEN_UI_PLUGIN = nil
+        _G.ZEN_SPEC_PLUGIN = nil
         local ReaderMenu = require("apps/reader/modules/readermenu")
         for _i, Menu in ipairs({ FileManagerMenu, ReaderMenu }) do
             Menu.onShowMenu = function(self) return self.tab_item_table end
@@ -1161,9 +1161,9 @@ describe("quick settings plugin controls", function()
     end)
 
     it("opens the same optional Launcher pages from Controls and the menu tab", function()
-        local plugin = _G.__ZEN_UI_PLUGIN
+        local plugin = _G.ZEN_SPEC_PLUGIN
         plugin.ui = { file_chooser = {} }
-        _G.__ZEN_UI_PLUGIN = nil
+        _G.ZEN_SPEC_PLUGIN = nil
         local ReaderMenu = require("apps/reader/modules/readermenu")
         for _i, Menu in ipairs({ FileManagerMenu, ReaderMenu }) do
             Menu.onShowMenu = function(self) return self.tab_item_table end
@@ -1223,7 +1223,7 @@ describe("quick settings plugin controls", function()
     end)
 
     it("places the shared status row like Controls and reserves space on every Launcher page", function()
-        local plugin = _G.__ZEN_UI_PLUGIN
+        local plugin = _G.ZEN_SPEC_PLUGIN
         plugin.config.features.app_launcher = true
         apply_launcher(plugin)
         local Widget = require("ui/widget/container/centercontainer")
@@ -1380,7 +1380,7 @@ describe("quick settings plugin controls", function()
     end)
 
     it("runs plugin menu and rotate holds from Controls and Launcher buttons", function()
-        local plugin = _G.__ZEN_UI_PLUGIN
+        local plugin = _G.ZEN_SPEC_PLUGIN
         local target, holds = { key = "marked", method = "__menu_callback" }, {}
         local PluginScan = require("modules/interface/app_launcher/plugin_scan")
         PluginScan.exists = function() return true end
@@ -1442,7 +1442,7 @@ describe("quick settings plugin controls", function()
     it("rotates once by a held choice without changing the tap action", function()
         local Screen = require("device").screen
         local UIManager = require("ui/uimanager")
-        local config = _G.__ZEN_UI_PLUGIN.config.quick_settings
+        local config = _G.ZEN_SPEC_PLUGIN.config.quick_settings
         local shown, closed, closes, modes = nil, nil, 0, {}
         Screen.getRotationMode = function() return Screen.DEVICE_ROTATED_UPRIGHT end
         UIManager.show = function(_self, widget) shown = widget end
@@ -1499,7 +1499,7 @@ describe("quick settings plugin controls", function()
 
     it("closes the menu before toggling Zen mode", function()
         local calls = {}
-        _G.__ZEN_UI_PLUGIN.onToggleZenMode = function()
+        _G.ZEN_SPEC_PLUGIN.onToggleZenMode = function()
             calls[#calls + 1] = "toggle"
         end
         local touch_menu = {
@@ -1513,7 +1513,7 @@ describe("quick settings plugin controls", function()
     end)
 
     it("runs independently configured folder and tag destination buttons", function()
-        local config = _G.__ZEN_UI_PLUGIN.config.quick_settings
+        local config = _G.ZEN_SPEC_PLUGIN.config.quick_settings
         config.custom_buttons = {
             { id = "cb_1", type = "folder", folder = "/library/Fiction",
                 label = "Fiction", icon = "tab_folder" },
