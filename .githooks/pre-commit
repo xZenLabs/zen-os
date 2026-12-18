@@ -1,3 +1,4 @@
 #!/bin/sh
 # CI's lint gate. Enable once per clone: git config core.hooksPath .githooks
-exec bash "$(dirname "$0")/../luacheck.sh"
+# Lints the tree being committed, which with worktrees is not always this file's checkout.
+exec bash "$(git rev-parse --show-toplevel)/luacheck.sh"
