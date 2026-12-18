@@ -23,6 +23,6 @@ apt-get install -y \
     libfribidi-dev libpng-dev libjpeg-dev libsqlite3-dev \
     python3 python3-pip python3-venv rsync curl ca-certificates
 cp -a /src/. /work/
-luarocks --tree=/work/.luarocks install luacheck
+luarocks --tree=/work/.luarocks install luacheck 1.2.0-1
 ZEN_UI_KOREADER_CACHE=/cache ZEN_UI_RUN_EMULATOR=1 \
     xvfb-run -s "-screen 0 800x600x24" ./spec/run "'"$SUITE"'"'

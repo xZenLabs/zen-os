@@ -49,11 +49,10 @@ jobs:
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && 'dev' || github.sha }}
 
-      - name: Run LuaCheck gate
+      - name: Run lint gate
         uses: ./.github/actions/luacheck-gate
         with:
           lua-version: "5.1"
-          targets: "_meta.lua main.lua common config modules"
 
   release:
     name: Build & Release

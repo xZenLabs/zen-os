@@ -18,4 +18,4 @@ runs:
           sudo apt-get update
           sudo apt-get install -y "${pkgs[@]}"
         fi
-        luarocks --tree="$GITHUB_WORKSPACE/.luarocks" install luacheck
+        luarocks --tree="$GITHUB_WORKSPACE/.luarocks" install luacheck 1.2.0-1

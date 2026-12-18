@@ -1,0 +1,392 @@
+-- ZenOS convention lint: the rules LuaCheck cannot express. Run through ./luacheck.sh.
+-- Plain Lua 5.1 on LuaCheck's parser, so it runs under CI's Lua and LuaJIT alike.
+local decoder = require("luacheck.decoder")
+local parser = require("luacheck.parser")
+
+local M = {}
+
+local SHIPPED, DRIVER, TOOLING = "shipped", "driver", "tooling"
+local RUNTIME = { [SHIPPED] = true, [DRIVER] = true } -- runs inside KOReader
+local ALL = { [SHIPPED] = true, [DRIVER] = true, [TOOLING] = true }
+
+local function scope_of(path)
+    if path:find("/vendor/", 1, true) or path:find("^spec/%.") or path:find("^dist/") then return nil end
+    if path:find("^spec/python/zen_ui_test_driver%.koplugin/") then return DRIVER end
+    if path:find("^spec/") or path:find("^tools/") then return TOOLING end
+    return SHIPPED
+end
+
+local function is_id(node, name)
+    return type(node) == "table" and node.tag == "Id" and node[1] == name
+end
+
+local function is_field(node, object, field)
+    return node.tag == "Index" and is_id(node[1], object)
+        and node[2].tag == "String" and node[2][1] == field
+end
+
+-- `require("name")` or `pcall(require, "name")`.
+local function requires(node, name)
+    local arg = is_id(node[1], "require") and node[2]
+        or is_id(node[1], "pcall") and is_id(node[2], "require") and node[3]
+    return arg and arg.tag == "String" and arg[1] == name
+end
+
+local function is_gettext_import(node)
+    return node.tag == "Local" and #node[1] == 1 and is_id(node[1][1], "_")
+        and node[2] and #node[2] == 1 and node[2][1].tag == "Call"
+        and is_id(node[2][1][1], "require") and requires(node[2][1], "gettext")
+end
+
+local function version_parts(version)
+    local major, minor, patch = tostring(version):match("^(%d+)%.(%d+)%.?(%d*)")
+    return tonumber(major) or 0, tonumber(minor) or 0, tonumber(patch) or 0
+end
+
+local function version_at_least(version, floor)
+    local a1, a2, a3 = version_parts(version)
+    local b1, b2, b3 = version_parts(floor)
+    if a1 ~= b1 then return a1 > b1 end
+    if a2 ~= b2 then return a2 > b2 end
+    return a3 >= b3
+end
+
+-- First and last string of an entry, which may be built with `..`.
+local function entry_ends(node)
+    local first, last = node, node
+    while first.tag == "Op" and first[1] == "concat" do first = first[2] end
+    while last.tag == "Op" and last[1] == "concat" do last = last[3] end
+    return first.tag == "String" and first[1] or nil, last.tag == "String" and last[1] or nil
+end
+
+local FIX_WORDS = { fix = true, fixed = true, fixes = true, bugfix = true }
+
+-- A rule is { name, scopes, check(file, report) }: later phases append theirs here.
+-- file: path, scope, root, ast, lines, text(from, to), each(tag, fn). report(line, message).
+M.rules = {
+    {
+        name = "gettext-shadow",
+        scopes = ALL,
+        check = function(file, report)
+            local function bound(node, kind)
+                if is_id(node, "_") then
+                    report(node.line, "`_` is gettext: never " .. kind .. " (use `_i`, `_k`, …)")
+                end
+            end
+            local function each_bound(list, kind)
+                for i = 1, #list do bound(list[i], kind) end
+            end
+            file.each("Forin", function(node) each_bound(node[1], "a loop variable") end)
+            file.each("Fornum", function(node) bound(node[1], "a loop variable") end)
+            if file.scope == TOOLING then return end -- specs stub with `_` parameters: loops only there
+            file.each("Function", function(node) each_bound(node[1], "a parameter") end)
+            file.each("Localrec", function(node) each_bound(node[1], "a local") end)
+            file.each("Set", function(node) each_bound(node[1], "an assignment target") end)
+            file.each("Local", function(node)
+                if not is_gettext_import(node) then each_bound(node[1], "a local") end
+            end)
+        end,
+    },
+    {
+        name = "gettext-import",
+        scopes = RUNTIME,
+        check = function(file, report)
+            local imports = {}
+            file.each("Local", function(node)
+                if is_gettext_import(node) then
+                    imports[node[2][1]] = true
+                    return
+                end
+                for _i, value in ipairs(node[2] or {}) do
+                    if is_id(value, "_") then
+                        report(value.line, "no gettext alias: call `_()` itself")
+                    end
+                end
+            end)
+            file.each("Call", function(node)
+                if requires(node, "gettext") and not imports[node] then
+                    report(node.line, 'bind gettext only as `local _ = require("gettext")`')
+                end
+            end)
+        end,
+    },
+    {
+        name = "gettext-literal",
+        scopes = RUNTIME,
+        check = function(file, report)
+            file.each("Call", function(node)
+                if not is_id(node[1], "_") then return end
+                local arg, seen = node[2], false
+                -- Only what string extraction sees: `_("…")`, `_('…')`, `_([[…]])`.
+                if #node == 2 and arg.tag == "String" then
+                    local open = file.text(arg.offset, arg.offset + 1)
+                    seen = file.text(node[1].end_offset + 1, arg.offset - 1):find("^%s*%(%s*$") ~= nil
+                        and (open == "[[" or open:find("^[\"']") ~= nil)
+                end
+                if not seen then
+                    report(node.line, "`_()` takes one plain string literal, or extraction misses it")
+                end
+            end)
+        end,
+    },
+    {
+        name = "no-print",
+        scopes = RUNTIME,
+        check = function(file, report)
+            file.each("Call", function(node)
+                if is_id(node[1], "print") then report(node.line, "no print() in runtime code: use the logger") end
+            end)
+        end,
+    },
+    {
+        name = "changelog",
+        scopes = RUNTIME,
+        check = function(file, report)
+            if file.path ~= "config/changelog.lua" then return end
+            local meta = io.open(file.root .. "/_meta.lua", "r")
+            local current = meta and meta:read("*a"):match("version%s*=%s*[\"']([^\"']+)[\"']")
+            if meta then meta:close() end
+            if not current then return report(1, "cannot read the current version from _meta.lua") end
+            local versions = file.ast[#file.ast]
+            versions = versions and versions.tag == "Return" and versions[1]
+            if not versions or versions.tag ~= "Table" then return report(1, "expected `return { [version] = { … } }`") end
+            for _i, pair in ipairs(versions) do
+                local key, entries = pair[1], pair[2]
+                if pair.tag == "Pair" and key.tag == "String" and entries.tag == "Table"
+                        and version_at_least(key[1], current) then
+                    local fixes_started
+                    for _j, entry in ipairs(entries) do
+                        local first, last = entry_ends(entry)
+                        local is_fix = first ~= nil and first:find("^Fix: %S") ~= nil
+                        if first and first:find("^%l") then
+                            report(entry.line, "entry starts with a capital letter")
+                        end
+                        if last and last:find("%.$") then
+                            report(entry.line, "entry has no trailing full stop")
+                        end
+                        if first and not is_fix and FIX_WORDS[(first:match("^%a+") or ""):lower()] then
+                            report(entry.line, "write a fix as `Fix: …`")
+                        elseif fixes_started and not is_fix then
+                            report(entry.line, "fixes go last: move this entry above the `Fix: …` lines")
+                        end
+                        fixes_started = fixes_started or is_fix
+                    end
+                end
+            end
+        end,
+    },
+    {
+        name = "whitespace",
+        scopes = RUNTIME,
+        check = function(file, report)
+            for number, line in ipairs(file.lines) do
+                if line:find("\t", 1, true) then report(number, "tab character: indent with 4 spaces") end
+                if line:find("%s$") then report(number, "trailing whitespace") end
+            end
+        end,
+    },
+    {
+        name = "logger",
+        scopes = RUNTIME,
+        check = function(file, report)
+            file.each("Call", function(node)
+                if requires(node, "logger") then
+                    report(node.line, 'log through require("common/zen_logger").new(…), not KOReader\'s logger')
+                end
+            end)
+        end,
+    },
+    {
+        name = "shell-out",
+        scopes = RUNTIME,
+        check = function(file, report)
+            file.each("Index", function(node)
+                local name = is_field(node, "os", "execute") and "os.execute"
+                    or is_field(node, "io", "popen") and "io.popen"
+                if name then
+                    report(node.line, name .. " spawns a process: allow it with the reason it needs a shell")
+                end
+            end)
+        end,
+    },
+}
+
+local function index_nodes(node, by_tag)
+    if node.tag then
+        local list = by_tag[node.tag]
+        if not list then
+            list = {}
+            by_tag[node.tag] = list
+        end
+        list[#list + 1] = node
+    end
+    for i = 1, #node do
+        if type(node[i]) == "table" then index_nodes(node[i], by_tag) end
+    end
+end
+
+local function split_lines(source)
+    local lines = {}
+    for line in (source .. "\n"):gmatch("(.-)\r?\n") do lines[#lines + 1] = line end
+    if lines[#lines] == "" then lines[#lines] = nil end
+    return lines
+end
+
+-- `-- lint: allow <rule> <reason>` covers its own line, or the next code line when it stands alone.
+local function read_allows(comments, code_lines, last_line, rule_names, add)
+    local allows = {}
+    for _i, comment in ipairs(comments) do
+        local directive = comment.contents:match("^%s*lint:%s*(.-)%s*$")
+        if directive then
+            local rule, reason = directive:match("^allow%s+(%S+)%s*(.*)$")
+            local line = comment.line
+            if not rule then
+                add(line, "allow", "expected `-- lint: allow <rule> <reason>`")
+            elseif not rule_names[rule] then
+                add(line, "allow", "unknown rule '" .. rule .. "'")
+            elseif reason == "" then
+                add(line, "allow", "allowing " .. rule .. " needs a reason")
+            else
+                local target = line
+                if not code_lines[target] then
+                    repeat target = target + 1 until code_lines[target] or target > last_line
+                end
+                allows[target] = allows[target] or {}
+                allows[target][rule] = { line = line }
+            end
+        end
+    end
+    return allows
+end
+
+local function check_file(root, path, scope, out)
+    local function add(line, rule, message)
+        out[#out + 1] = { path = path, line = line or 1, rule = rule, message = message }
+    end
+    local handle, open_err = io.open(root .. "/" .. path, "rb")
+    if not handle then return add(1, "syntax", "cannot read: " .. tostring(open_err)) end
+    local source = handle:read("*a")
+    handle:close()
+
+    local chars = decoder.decode(source)
+    local ok, ast, comments, code_lines = pcall(parser.parse, chars)
+    if not ok then
+        local err = ast
+        return add(type(err) == "table" and err.line or 1, "syntax", type(err) == "table" and err.msg or tostring(err))
+    end
+
+    local by_tag = {}
+    index_nodes(ast, by_tag)
+    local lines = split_lines(source)
+    local file = {
+        path = path, scope = scope, root = root, ast = ast, lines = lines,
+        text = function(from, to) return from > to and "" or chars:get_substring(from, to) end,
+        each = function(tag, fn)
+            for _i, node in ipairs(by_tag[tag] or {}) do fn(node) end
+        end,
+    }
+
+    local rule_names = {}
+    for _i, rule in ipairs(M.rules) do rule_names[rule.name] = true end
+    local allows = read_allows(comments, code_lines, #lines, rule_names, add)
+    for _i, rule in ipairs(M.rules) do
+        if rule.scopes[scope] then
+            rule.check(file, function(line, message)
+                local allow = allows[line] and allows[line][rule.name]
+                if allow then
+                    allow.used = true
+                else
+                    add(line, rule.name, message)
+                end
+            end)
+        end
+    end
+    for _line, by_rule in pairs(allows) do
+        for rule, allow in pairs(by_rule) do
+            if not allow.used then add(allow.line, "allow", "nothing to allow: no " .. rule .. " violation here") end
+        end
+    end
+end
+
+-- Violations for root-relative paths, in path, line, rule order.
+function M.check(root, paths)
+    local out = {}
+    for _i, path in ipairs(paths) do
+        local scope = scope_of(path)
+        if scope then check_file(root, path, scope, out) end
+    end
+    for i, violation in ipairs(out) do violation.order = i end
+    table.sort(out, function(a, b)
+        if a.path ~= b.path then return a.path < b.path end
+        if a.line ~= b.line then return a.line < b.line end
+        if a.rule ~= b.rule then return a.rule < b.rule end
+        return a.order < b.order
+    end)
+    return out
+end
+
+function M.format(violation)
+    return ("%s:%d: [%s] %s"):format(violation.path, violation.line, violation.rule, violation.message)
+end
+
+-- Stored totals, `<rule> <count>` per line: rules that cannot reach 0 yet. No paths, so file moves leave it alone.
+function M.read_totals(path)
+    local totals = {}
+    local handle = io.open(path, "r")
+    if not handle then return totals end
+    for line in handle:lines() do
+        local rule, count = line:match("^([%w%-]+)%s+(%d+)%s*$")
+        if rule then totals[rule] = tonumber(count) end
+    end
+    handle:close()
+    return totals
+end
+
+-- Output lines and whether the lint passes. A total may only go down, and must follow the count down.
+function M.verdict(violations, totals)
+    totals = totals or {}
+    local counts, lines, ok = {}, {}, true
+    for _i, violation in ipairs(violations) do
+        counts[violation.rule] = (counts[violation.rule] or 0) + 1
+    end
+    for _i, violation in ipairs(violations) do
+        if counts[violation.rule] > (totals[violation.rule] or 0) then
+            lines[#lines + 1] = M.format(violation)
+            ok = false
+        end
+    end
+    local stored = {}
+    for rule in pairs(totals) do stored[#stored + 1] = rule end
+    table.sort(stored)
+    for _i, rule in ipairs(stored) do
+        local count, total = counts[rule] or 0, totals[rule]
+        if count > total then
+            lines[#lines + 1] = ("[%s] %d violations, stored total is %d: fix the new ones"):format(rule, count, total)
+        elseif count < total then
+            lines[#lines + 1] = ("[%s] %d violations, stored total is %d: lower the stored total to %d")
+                :format(rule, count, total, count)
+            ok = false
+        end
+    end
+    return lines, ok
+end
+
+-- CLI: lua conventions.lua [root] [totals file] < root-relative paths, one per line.
+local function main(root, totals_path)
+    root = root or "."
+    local paths = {}
+    for path in io.lines() do
+        if path ~= "" then paths[#paths + 1] = path end
+    end
+    local lines, ok = M.verdict(M.check(root, paths), M.read_totals(totals_path or root .. "/tools/lint/totals.txt"))
+    for _i, line in ipairs(lines) do io.stdout:write(line, "\n") end
+    if not ok then
+        io.stdout:write("Convention lint failed. Rules: CONTRIBUTING.md > Conventions\n")
+        os.exit(1)
+    end
+    io.stdout:write(("Convention lint: %d files OK\n"):format(#paths))
+end
+
+if arg and arg[0] and arg[0]:find("conventions%.lua$") then main(arg[1], arg[2]) end
+
+return M

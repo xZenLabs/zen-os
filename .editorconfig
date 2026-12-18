@@ -1,0 +1,21 @@
+# Editor defaults matching the code as written. ./luacheck.sh enforces the Lua part (whitespace rule).
+root = true
+
+[{*.lua,*.py,*.sh,*.yml,*.json,spec/run,.githooks/*}]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{lua,py}]
+indent_size = 4
+
+[*.{yml,json}]
+indent_size = 2
+
+# Vendored files stay as upstream wrote them (tabs).
+[**/vendor/**]
+indent_style = unset
+indent_size = unset
+trim_trailing_whitespace = unset

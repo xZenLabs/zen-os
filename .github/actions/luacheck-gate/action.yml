@@ -1,15 +1,11 @@
 name: LuaCheck Gate
-description: Run LuaCheck and fail on any non-zero LuaCheck exit.
+description: Run ./luacheck.sh (LuaCheck, then the convention lint) and fail on any non-zero exit.
 
 inputs:
   lua-version:
-    description: Lua runtime version used for LuaCheck.
+    description: Lua runtime version used for LuaCheck and the convention lint.
     required: false
     default: "5.1"
-  targets:
-    description: Space-separated files/directories to lint.
-    required: false
-    default: "_meta.lua main.lua common config modules"
 
 runs:
   using: composite
@@ -22,10 +18,11 @@ runs:
     - name: Set up LuaRocks
       uses: leafo/gh-actions-luarocks@v4
 
+    # Pinned: the convention lint is built on this version's parser.
     - name: Install LuaCheck
       shell: bash
-      run: luarocks install luacheck
+      run: luarocks install luacheck 1.2.0-1
 
-    - name: Run LuaCheck
+    - name: Run lint
       shell: bash
-      run: luacheck -q ${{ inputs.targets }}
+      run: ./luacheck.sh

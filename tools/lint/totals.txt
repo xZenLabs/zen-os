@@ -1,0 +1,6 @@
+gettext-import 8
+gettext-literal 10
+gettext-shadow 15
+logger 6
+no-print 4
+shell-out 23

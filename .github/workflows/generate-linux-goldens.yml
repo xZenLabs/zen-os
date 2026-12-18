@@ -25,7 +25,7 @@ jobs:
             build-essential gettext git lua5.1 luarocks meson nasm ninja-build pkg-config xvfb \
             libsdl2-dev libfreetype6-dev libfontconfig1-dev libharfbuzz-dev libxtst-dev \
             libfribidi-dev libpng-dev libjpeg-dev libsqlite3-dev
-          luarocks --tree="$GITHUB_WORKSPACE/.luarocks" install luacheck
+          luarocks --tree="$GITHUB_WORKSPACE/.luarocks" install luacheck 1.2.0-1
 
       - name: Restore stable KOReader build
         id: stable-koreader-cache

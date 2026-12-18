@@ -35,7 +35,7 @@ LOCALES_DIR = os.path.join(SCRIPT_DIR, "locales")
 LUA_DIRS = [
     SCRIPT_DIR,
 ]
-LUA_EXCLUDE_DIRS = {"node_modules", ".git", "dist", "spec"}
+LUA_EXCLUDE_DIRS = {"node_modules", ".git", "dist", "spec", "tools"}
 LUA_EXCLUDE_FILES = {"extract_translatable_strings.py"}
 
 GOOGLE_TRANSLATE_URL = "https://translation.googleapis.com/language/translate/v2"

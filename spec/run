@@ -122,10 +122,9 @@ PY
 
 run_lua() {
   require_runtime
-  local luacheck_bin="$ROOT/.luarocks/bin/luacheck" lint_status=0
-  if [[ ! -x "$luacheck_bin" ]]; then luacheck_bin="$(command -v luacheck)"; fi
+  local lint_status=0
   # Callers use `run_lua ||`, which disables set -e here: track lint explicitly.
-  "$luacheck_bin" -q --cache "$ROOT/spec/.cache/luacheck" _meta.lua main.lua common config modules spec/lua spec/python/zen_ui_test_driver.koplugin || lint_status=$?
+  "$ROOT/luacheck.sh" || lint_status=$?
   local ko_home
   ko_home="$(mktemp -d "${TMPDIR:-/tmp}/zen-ui-spec-home.XXXXXX")"
   trap "rm -rf '$ko_home'" RETURN
@@ -155,7 +154,7 @@ run_lua() {
       exit 1
     fi
   ) || return
-  if [[ "$lint_status" -ne 0 ]]; then echo "LuaCheck failed (exit $lint_status), see warnings above" >&2; fi
+  if [[ "$lint_status" -ne 0 ]]; then echo "Lint failed (exit $lint_status), see ./luacheck.sh output above" >&2; fi
   return "$lint_status"
 }
 
