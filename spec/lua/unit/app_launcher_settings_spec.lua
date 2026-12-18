@@ -221,6 +221,28 @@ describe("app launcher settings", function()
         assert.are.equal(2, saves)
     end)
 
+    it("toggles row break dividers off by default", function()
+        local section = require(
+            "modules/settings/sections/app_launcher_settings").build({
+                config = { features = { app_launcher = true } },
+                save_and_apply = function() end,
+        })
+        local toggle
+        for _i, item in ipairs(section.sub_item_table) do
+            if item.text == "Row break dividers" then toggle = item end
+        end
+        local refreshes = 0
+        local menu = { updateItems = function() refreshes = refreshes + 1 end }
+        assert.is_false(toggle.checked_func())
+        toggle.callback(menu)
+        assert.is_true(launcher_cfg.break_dividers)
+        assert.is_true(toggle.checked_func())
+        toggle.callback(menu)
+        assert.is_false(toggle.checked_func())
+        assert.are.equal(2, saves)
+        assert.are.equal(2, refreshes)
+    end)
+
     it("sets the switcher limit and defaults to hiding finished books", function()
         local spin_options
         local refreshes = 0

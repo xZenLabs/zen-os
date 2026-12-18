@@ -1098,6 +1098,21 @@ function M.build(ctx)
             end,
         },
         {
+            icon_glyph = icons.move,
+            text = _("Row break dividers"),
+            help_text = _("Draw titled row breaks as a rule with the title in small capitals."),
+            checked_func = function()
+                return cfg.break_dividers == true
+            end,
+            callback = function(touch_menu)
+                cfg.break_dividers = cfg.break_dividers ~= true
+                save_app_launcher()
+                if touch_menu and touch_menu.updateItems then
+                    touch_menu:updateItems(1)
+                end
+            end,
+        },
+        {
             icon_glyph = icons.view_mosaic,
             text_func = function()
                 return _("Items per row") .. ": "

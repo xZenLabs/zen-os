@@ -443,18 +443,38 @@
             end
         end
 
+        local function break_header(title)
+            if not cfg.break_dividers then
+                return TextWidget:new{
+                    text = title, face = label_face, bold = true, padding = 0,
+                    max_width = inner_w, truncate_with_ellipsis = true,
+                }
+            end
+            local LineWidget = require("ui/widget/linewidget")
+            local util = require("util")
+            local gap = Screen:scaleBySize(12)
+            local text = require("ffi/utf8proc").uppercase_dumb(title)
+            -- Tracking would break joined scripts and combining marks, so space Latin only.
+            if not text:find("[\204-\255]") then
+                text = table.concat(util.splitToChars(text), "\u{2009}")
+            end
+            local label = TextWidget:new{
+                text = text, face = library_font.getFace(math.floor(label_size * 0.8)), padding = 0,
+                max_width = inner_w - 2 * gap - Screen:scaleBySize(48), truncate_with_ellipsis = true,
+            }
+            local rule_w = math.floor((inner_w - label:getSize().w) / 2) - gap
+            local function rule()
+                return LineWidget:new{ dimen = Geom:new{ w = rule_w, h = Screen:scaleBySize(1) } }
+            end
+            return HorizontalGroup:new{ align = "center",
+                rule(), HorizontalSpan:new{ width = gap }, label, HorizontalSpan:new{ width = gap }, rule() }
+        end
+
         for _i, row in ipairs(rows) do
             if row_titles[_i] then
                 panel[#panel + 1] = CenterContainer:new{
                     dimen = Geom:new{ w = panel_width, h = title_h },
-                    TextWidget:new{
-                        text = row_titles[_i],
-                        face = label_face,
-                        bold = true,
-                        padding = 0,
-                        max_width = inner_w,
-                        truncate_with_ellipsis = true,
-                    },
+                    break_header(row_titles[_i]),
                 }
                 panel[#panel + 1] = VerticalSpan:new{ width = title_gap }
             end

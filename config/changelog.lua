@@ -521,6 +521,7 @@ return {
         "Add progress bar to list view (Library > List > Show progress bar)",
         "Add page buttons to bar and dots scroll bars (Library > Scroll bar > Page buttons)",
         "Choose the format of time left in book (Reader > Bottom status bar > Time until book end)",
+        "Show Launcher row breaks as titled dividers (Launcher > Row break dividers)",
         "Fix: 100% progress text overlapping the cover badge border",
     },
 }

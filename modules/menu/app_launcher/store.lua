@@ -12,6 +12,7 @@ local function default_config()
         entries = {},
         next_id = 0,
         show_labels = true,
+        break_dividers = false,
         columns = 0, -- 0 = auto
         open_first = false,
         page_order = PagePlan.normalizeOrder(),
@@ -39,6 +40,7 @@ local function normalize(cfg)
     if type(cfg.entries) ~= "table" then cfg.entries = {} end
     if type(cfg.next_id) ~= "number" then cfg.next_id = 0 end
     if type(cfg.show_labels) ~= "boolean" then cfg.show_labels = true end
+    if type(cfg.break_dividers) ~= "boolean" then cfg.break_dividers = false end
     if type(cfg.columns) ~= "number" or cfg.columns < 2 or cfg.columns > 8 then
         cfg.columns = 0
     else
