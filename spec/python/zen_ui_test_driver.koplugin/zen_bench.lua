@@ -889,7 +889,9 @@ function Bench.run(init_fts)
             local page = settings_page()
             if page and #page.item_table_stack > 0 then return back() end
         end
-        -- The first open of the process is the one that loads the settings modules.
+        -- The first open of the process is the one that loads the settings modules; a one-shot
+        -- sample, so background work left by earlier scenarios must not land in it.
+        drain()
         execute("zen_settings_open_first", open, nil, 0, 1, nil, true)
         execute("zen_settings_open", open, close, nil, nil, nil, true)
         execute("zen_settings_section", section, root, nil, nil, nil, true)
