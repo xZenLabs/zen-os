@@ -12,6 +12,7 @@ describe("config manager folder-path migration", function()
     local function reload_manager(language)
         _G.G_reader_settings = ZenSpec.memorySettings(language and { language = language } or {})
         ZenSpec.unload("config/defaults")
+        ZenSpec.unload("config/migrations")
         ZenSpec.unload("config/manager")
         Manager = require("config/manager")
     end

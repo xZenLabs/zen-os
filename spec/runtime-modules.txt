@@ -122,6 +122,7 @@ config/defaults.lua|unit
 config/google_books_key.lua|unit
 config/hardcover_token.lua|unit
 config/manager.lua|unit
+config/migrations.lua|unit
 config/preset_store.lua|unit
 config/screensaver_presets.lua|unit
 main.lua|integration
