@@ -2041,6 +2041,7 @@ local function screenshot(output)
 end
 
 function Driver:handleCommand(command)
+    local state_field = require("zen_state") -- a local: this function is at LuaJIT's 60-upvalue cap
     local kind = command and command.type
     local params = command and command.params or {}
     if kind == "shutdown" then return { ok = true } end
@@ -2957,7 +2958,7 @@ function Driver:handleCommand(command)
         }
     end
     if kind == "settings_page_state" then
-        local page = zen_state("settings_page")
+        local page = state_field("settings_page")
         if not page then return { ok = false, error = "settings page unavailable" } end
         local first_row = page.item_group and page.item_group[1]
         local focus_frame = first_row and first_row.item_frame
@@ -3056,7 +3057,7 @@ function Driver:handleCommand(command)
         }
     end
     if kind == "settings_page_footer_tap" then
-        local page = zen_state("settings_page")
+        local page = state_field("settings_page")
         if not page then return { ok = false, error = "settings page unavailable" } end
         local pager = require("common/ui/zen_pager")
         local Screen = require("device").screen
@@ -3094,7 +3095,7 @@ function Driver:handleCommand(command)
         }
     end
     if kind == "settings_page_titlebar_tap" then
-        local page = zen_state("settings_page")
+        local page = state_field("settings_page")
         local button = page and page.title_bar
             and page.title_bar[(params.button or "search") .. "_button"]
         if not (page and button and button.dimen) then
@@ -3114,7 +3115,7 @@ function Driver:handleCommand(command)
         return { ok = handled == true }
     end
     if kind == "settings_modal_enter_behavior" then
-        if not zen_state("settings_page") then
+        if not state_field("settings_page") then
             return { ok = false, error = "settings page unavailable" }
         end
         local InputDialog = require("ui/widget/inputdialog")
@@ -3145,7 +3146,7 @@ function Driver:handleCommand(command)
         }
     end
     if kind == "settings_page_select" or kind == "settings_page_hold" then
-        local page = zen_state("settings_page")
+        local page = state_field("settings_page")
         if not page then return { ok = false, error = "settings page unavailable" } end
         for index, item in ipairs(page.item_table or {}) do
             local label = item._zen_display_text or item.text or ""
@@ -3199,19 +3200,19 @@ function Driver:handleCommand(command)
         return { ok = false, error = "input unavailable" }
     end
     if kind == "settings_page_back" then
-        local page = zen_state("settings_page")
+        local page = state_field("settings_page")
         if not page then return { ok = false, error = "settings page unavailable" } end
         local ok_back, err = pcall(page.backToUpperMenu, page, true)
         return { ok = ok_back, error = ok_back and nil or tostring(err) }
     end
     if kind == "settings_page_search" and type(params.query) == "string" then
-        local page = zen_state("settings_page")
+        local page = state_field("settings_page")
         if not page then return { ok = false, error = "settings page unavailable" } end
         local ok_search, err = pcall(page._onSearchChanged, page, params.query)
         return { ok = ok_search, error = ok_search and nil or tostring(err) }
     end
     if kind == "settings_page_type_search" and type(params.text) == "string" then
-        local page = zen_state("settings_page")
+        local page = state_field("settings_page")
         local title_bar = page and page.title_bar
         local input = title_bar and title_bar.search_input
         if not input and title_bar and type(title_bar.openSearch) == "function" then
@@ -3238,14 +3239,14 @@ function Driver:handleCommand(command)
         return { ok = ok_type, error = ok_type and nil or tostring(err) }
     end
     if kind == "settings_page_submit_search" then
-        local page = zen_state("settings_page")
+        local page = state_field("settings_page")
         local input = page and page.title_bar and page.title_bar.search_input
         if not input then return { ok = false, error = "settings search unavailable" } end
         local ok_submit, err = pcall(input.onTextInput, input, "\n")
         return { ok = ok_submit, error = ok_submit and nil or tostring(err) }
     end
     if kind == "settings_page_non_touch_search" then
-        local page = zen_state("settings_page")
+        local page = state_field("settings_page")
         local title_bar = page and page.title_bar
         local search_button = title_bar and title_bar.search_button
         local button_x, button_y = focus_position(page, search_button)
@@ -3761,7 +3762,7 @@ function Driver:handleCommand(command)
         return { ok = true }
     end
     if kind == "close_settings_page" then
-        local page = zen_state("settings_page")
+        local page = state_field("settings_page")
         if not page then return { ok = false, error = "settings page unavailable" } end
         page:closeMenu()
         return { ok = true }
@@ -3776,12 +3777,12 @@ function Driver:handleCommand(command)
         end
         return {
             ok = true,
-            settings_open = zen_state("settings_page") ~= nil,
+            settings_open = state_field("settings_page") ~= nil,
             arrange_count = arrange_count,
         }
     end
     if kind == "custom_action_state" then
-        local settings_page = zen_state("settings_page")
+        local settings_page = state_field("settings_page")
         local plugin = settings_page and settings_page.plugin
         if not plugin then
             local loader = require("pluginloader")
@@ -3806,7 +3807,7 @@ function Driver:handleCommand(command)
         local scope = type(params.scope) == "string" and params.scope or "active"
         local NativeMenu = require("modules/interface/app_launcher/native_menu")
         local items = NativeMenu.scan(scope)
-        local controls = zen_state("quick_settings")
+        local controls = state_field("quick_settings")
         local ids = {}
         for _i, item in ipairs(items) do ids[#ids + 1] = item.id end
         return {
@@ -3820,7 +3821,7 @@ function Driver:handleCommand(command)
         }
     end
     if kind == "activate_custom_control" and type(params.id) == "string" then
-        local controls = zen_state("quick_settings")
+        local controls = state_field("quick_settings")
         if not (controls and type(controls.activate) == "function") then
             return { ok = false, error = "controls unavailable" }
         end
@@ -3852,7 +3853,7 @@ function Driver:handleCommand(command)
         return {
             ok = true,
             open = fm and fm.history and fm.history.booklist_menu ~= nil,
-            settings_open = zen_state("settings_page") ~= nil,
+            settings_open = state_field("settings_page") ~= nil,
         }
     end
     if kind == "close_history" then
@@ -3926,7 +3927,7 @@ function Driver:handleCommand(command)
             books = true, folder = true, home = true, authors = true, series = true,
             tags = true, to_be_read = true, stats = true,
         }
-        local open_tab = zen_state("navbar_open_tab")
+        local open_tab = state_field("navbar_open_tab")
         if not allowed[params.id] and params.id:sub(1, 3) ~= "ct_" then
             return { ok = false, error = "navbar tab is not allowed" }
         end
@@ -3944,7 +3945,7 @@ function Driver:handleCommand(command)
         return { ok = ok == true, error = err }
     end
     if kind == "race_home_to_books" then
-        local open_tab = zen_state("navbar_open_tab")
+        local open_tab = state_field("navbar_open_tab")
         if type(open_tab) ~= "function" or open_tab("home") ~= true then
             return { ok = false, error = "Home tab unavailable" }
         end
