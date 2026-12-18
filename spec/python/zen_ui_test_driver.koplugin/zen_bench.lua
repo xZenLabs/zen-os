@@ -26,6 +26,13 @@ local SETTLE = tonumber(env("ZEN_UI_BENCH_SETTLE")) or 2
 local WARMUPS = tonumber(env("ZEN_UI_BENCH_WARMUP")) or 2
 local MEASURES = tonumber(env("ZEN_UI_BENCH_MEASURE")) or 10
 local PAGING_CAP = 30
+local DRAIN_HORIZON, DRAIN_CAP = 1.5, 3 -- seconds: how far ahead a pending task counts, and the longest wait
+-- Framebuffer entry points by the mode UIManager asked for; the base class chains them down to Full.
+local REFRESH_IMPS = {
+    refreshFullImp = "full", refreshPartialImp = "partial", refreshNoMergePartialImp = "[partial]",
+    refreshFlashPartialImp = "flashpartial", refreshUIImp = "ui", refreshNoMergeUIImp = "[ui]",
+    refreshFlashUIImp = "flashui", refreshFastImp = "fast", refreshA2Imp = "a2",
+}
 
 local function ms(delta) return time.to_us(delta) / 1000.0 end
 local function realpath(path) return path and ffiUtil.realpath(path) or path end
@@ -46,7 +53,7 @@ end
 
 local function memory(force_gc)
     local natural = collectgarbage("count")
-    if force_gc then collectgarbage("collect") end
+    if force_gc then collectgarbage("collect") collectgarbage("collect") end -- second pass frees what finalizers released
     local usage = ffi.new("struct zen_bench_rusage")
     ffi.C.getrusage(0, usage)
     return {
@@ -350,27 +357,83 @@ end
 
 local Bench = {}
 local repaints = 0 -- UI repaint passes since start
+local window, window_fts = {}, time.monotonic() -- label -> { runs, total ms, longest ms, first start ms }
+
+local function note(label, t0, t1)
+    local elapsed = ms(t1 - t0)
+    local entry = window[label]
+    if not entry then
+        entry = { 0, 0, 0, ms(t0 - window_fts) }
+        window[label] = entry
+    end
+    entry[1], entry[2] = entry[1] + 1, entry[2] + elapsed
+    if elapsed > entry[3] then entry[3] = elapsed end
+end
+
+-- Close the current timing window and open the next; `base` backdates its start.
+local function take_window(base)
+    local done = window
+    window, window_fts = {}, base or time.monotonic()
+    return done
+end
+
+local function task_label(action)
+    if type(action) ~= "function" then return type(action) end
+    local info = debug.getinfo(action, "S")
+    return (info.source:gsub("^@", ""):gsub("^.-plugins/", ""):gsub("^%./", "")) .. ":" .. info.linedefined
+end
+
+-- UIManager:_checkTasks (identical from v2025.10 on) with each action timed in place:
+-- wrapping the action instead would break unschedule(), which matches by identity.
+local function install_task_timer(own_step)
+    UIManager._checkTasks = function(self)
+        self._now = time.now()
+        local wait_until
+        self._task_queue_dirty = false
+        while self._task_queue[1] do
+            local task_time = self._task_queue[#self._task_queue].time
+            if task_time > self._now then
+                wait_until = task_time
+                break
+            end
+            local task = table.remove(self._task_queue)
+            local t0 = time.monotonic()
+            task.action(unpack(task.args, 1, task.args.n))
+            local t1 = time.monotonic()
+            if task.action ~= own_step then note(task_label(task.action), t0, t1) end
+        end
+        return wait_until, self._now
+    end
+end
 
 function Bench.start()
     if rawget(_G, "__ZEN_UI_BENCH_RUNNING") then return end
     rawset(_G, "__ZEN_UI_BENCH_RUNNING", true)
     local repaint = UIManager._repaint
+    local function painted(t0, ...)
+        note("(repaint)", t0, time.monotonic())
+        return ...
+    end
     UIManager._repaint = function(...)
         repaints = repaints + 1
-        return repaint(...)
+        local t0 = time.monotonic()
+        return painted(t0, repaint(...))
     end
     local init_fts = time.monotonic()
     local runner = coroutine.create(function() Bench.run(init_fts) end)
     local function step()
-        local resumed, err = coroutine.resume(runner)
+        local resumed, delay = coroutine.resume(runner)
         if not resumed then
-            io.stderr:write("zen_bench failed: " .. tostring(err) .. "\n")
+            io.stderr:write("zen_bench failed: " .. tostring(delay) .. "\n")
             marker("BENCHMARK_FAILED")
             UIManager:quit(1)
         elseif coroutine.status(runner) ~= "dead" then
-            UIManager:nextTick(step)
+            UIManager:scheduleIn(delay or 0, step)
         end
     end
+    install_task_timer(step)
+    local requires = rawget(_G, "__ZEN_BENCH_REQUIRES")
+    take_window(requires and requires.started) -- boot tasks are placed from the early patch on
     UIManager:nextTick(step)
 end
 
@@ -379,6 +442,20 @@ end
 local function settle(ticks)
     local target = repaints + (ticks or SETTLE)
     repeat coroutine.yield() until repaints >= target
+end
+
+-- Idle until nothing is due within DRAIN_HORIZON (at most DRAIN_CAP), so delayed background
+-- work is recorded here instead of landing in a later scenario.
+local function drain(base)
+    take_window(base)
+    local t0 = time.monotonic()
+    repeat
+        coroutine.yield(0.02)
+        local queue = UIManager._task_queue
+        local pending = queue[#queue]
+    until not pending or pending.time - time.now() > time.s(DRAIN_HORIZON)
+        or time.monotonic() - t0 > time.s(DRAIN_CAP)
+    return { idle_ms = ms(time.monotonic() - t0), tasks = take_window() }
 end
 
 local function read_targets()
@@ -390,12 +467,14 @@ local function read_targets()
     return decoded or {}
 end
 
--- Wraps refresh entry points; captures only while `rec.active`.
+-- Wraps refresh entry points: requests are captured while `rec.active`, what reaches the
+-- framebuffer while `rec.t0` is set.
 local function install_recorder()
     local rec = { active = false }
     function rec.reset()
         rec.set_dirty_calls, rec.refresh_count, rec.full, rec.partial = 0, 0, 0, 0
         rec.requests, rec.actual = {}, {}
+        rec.t0, rec.verify, rec.content_ms, rec.early_ms = nil, nil, nil, nil
     end
     rec.reset()
     local function record(x, y, w, h, kind, full)
@@ -423,14 +502,34 @@ local function install_recorder()
             return refresh_ui(screen, x, y, w, h, ...)
         end
     end
-    local refresh_full_imp = Screen.refreshFullImp
-    if type(refresh_full_imp) == "function" then
-        Screen.refreshFullImp = function(screen, x, y, w, h, ...)
-            if rec.active then
-                local bx, by, bw, bh = (screen.full_bb or screen.bb):getBoundedRect(x, y, w, h)
-                rec.actual[#rec.actual + 1] = { bx, by, bw, bh }
+    -- UIManager holds the public refresh functions by value, so only the Imp methods they
+    -- look up on the screen can be wrapped; `depth` keeps the outermost of a chained call.
+    local depth = 0
+    local function leave(...)
+        depth = depth - 1
+        return ...
+    end
+    local function submitted(screen, mode, x, y, w, h)
+        local bx, by, bw, bh = (screen.full_bb or screen.bb):getBoundedRect(x, y, w, h)
+        local at = ms(time.monotonic() - rec.t0)
+        rec.actual[#rec.actual + 1] = { bx, by, bw, bh, mode, at }
+        if bw * bh * 2 < screen:getWidth() * screen:getHeight() or rec.content_ms then return end
+        -- Content is on screen at the first large refresh once the postcondition holds.
+        if not rec.verify then
+            rec.early_ms = at
+        else
+            local checked, state = pcall(rec.verify)
+            if checked and state.success then rec.content_ms = at end
+        end
+    end
+    for method, mode in pairs(REFRESH_IMPS) do
+        local imp = Screen[method]
+        if type(imp) == "function" then
+            Screen[method] = function(screen, x, y, w, h, ...)
+                if depth == 0 and rec.t0 then submitted(screen, mode, x, y, w, h) end
+                depth = depth + 1
+                return leave(imp(screen, x, y, w, h, ...))
             end
-            return refresh_full_imp(screen, x, y, w, h, ...)
         end
     end
     return rec
@@ -501,9 +600,11 @@ function Bench.run(init_fts)
     local frame_hash = framebuffer_hasher()
     local jitp = env("ZEN_UI_BENCH_JITP")
     local profiler = jitp and require("zen_bench_profiler")
+    local requires = rawget(_G, "__ZEN_BENCH_REQUIRES")
+    local output = env("ZEN_UI_BENCH_OUTPUT")
     local scenario
     local results = {
-        schema_version = 1,
+        schema_version = 2,
         profile = profile,
         library_dir = adapter.root,
         settle_ticks = SETTLE,
@@ -516,12 +617,13 @@ function Bench.run(init_fts)
         timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ"),
     }
 
-    local function invoke(action)
+    local function invoke(action, watch)
         local cpu = os.clock()
         local called, result = pcall(action)
         local cpu_ms = (os.clock() - cpu) * 1000
         if not called then return fail("Action exception: " .. tostring(result)), cpu_ms end
         if type(result) == "table" and result.pending then
+            if watch then rec.verify = result.verify end
             settle()
             local verified, out = pcall(result.verify)
             return verified and out or fail("Verification exception: " .. tostring(out)), cpu_ms
@@ -533,15 +635,18 @@ function Bench.run(init_fts)
         local before = memory(false)
         rec.reset()
         rec.active = instrumented ~= false
+        take_window()
         local t0 = time.monotonic()
+        rec.t0 = t0
         paint.begin()
         if profiler and scenario == jitp then profiler.start() end
-        local result, cpu_ms = invoke(action)
+        local result, cpu_ms = invoke(action, true)
         local elapsed = ms(time.monotonic() - t0)
         if profiler then profiler.stop() end
         local first_paint = paint.first()
         paint.stop()
-        rec.active = false
+        rec.active, rec.t0 = false, nil
+        local tasks = take_window()
         if type(result) ~= "table" then return { status = "FAILED", reason = "No structured result" } end
         if result.unsupported then return { status = "UNSUPPORTED", reason = result.reason } end
         if not result.success then return { status = "FAILED", reason = result.reason } end
@@ -555,6 +660,9 @@ function Bench.run(init_fts)
             wall_time_ms = elapsed,
             action_cpu_ms = cpu_ms,
             first_content_paint_ms = first_paint and ms(first_paint - t0) or nil,
+            first_refresh_ms = rec.actual[1] and rec.actual[1][6],
+            time_to_content_ms = rec.content_ms or rec.early_ms,
+            tasks = tasks,
             natural_lua_heap_kb = after.natural_lua_heap_kb,
             lua_heap_delta_kb = after.natural_lua_heap_kb - before.natural_lua_heap_kb,
             rss_peak_kib = after.rss_peak_kib,
@@ -692,12 +800,25 @@ function Bench.run(init_fts)
         ready = adapter:startup_ready()
     end
     results.startup_ready = ready
+    local ready_fts = time.monotonic()
     if ready.success then
-        results.internal_harness_to_ui_ready_ms = ms(time.monotonic() - init_fts)
+        results.internal_harness_to_ui_ready_ms = ms(ready_fts - init_fts)
         marker("BENCHMARK_UI_READY")
         if profiler then profiler.stop() end
     end
+    -- The boot log goes to disk before the checkpoint so it is not counted as heap.
+    if output then
+        local file = assert(io.open(output .. ".boot", "w"))
+        file:write(rapidjson.encode({
+            requires = requires and requires.drain(),
+            patch_to_ui_ready_ms = requires and ms(ready_fts - requires.started),
+            tasks = take_window(),
+        }))
+        file:close()
+    end
     results.memory_checkpoints.post_init_idle = memory(true)
+    if ready.success and profile ~= "startup" then results.after_boot = drain(ready_fts) end
+    results.harness_pause_ms = ms(time.monotonic() - ready_fts)
 
     if not ready.success then
         results.run_status, results.failure_reason = "FAILED", "Startup UI readiness failed"
@@ -706,6 +827,7 @@ function Bench.run(init_fts)
         local render = execute("library_first_render", function() return adapter:library_first_render() end, nil, 0, 1)
         if render[1].status == "PASS" then marker("BENCHMARK_LIBRARY_READY") end
         results.memory_checkpoints.post_library_render_idle = memory(true)
+        results.after_boot = drain(ready_fts)
         results.run_status = render[1].status == "PASS" and "PASS" or "FAILED"
     else
         execute("start_to_home", function() return adapter:start_to_home() end,
@@ -752,6 +874,7 @@ function Bench.run(init_fts)
                     end, 0)
             end
             execute("close_book", close, function() return adapter:open_book(next_book()) end)
+            results.after_close = drain()
         end
         execute("open_quick_settings", function() return adapter:open_quick_settings() end,
             function() return adapter:close_quick_settings() end)
@@ -762,7 +885,7 @@ function Bench.run(init_fts)
         results.run_status = "PASS"
     end
 
-    local output = env("ZEN_UI_BENCH_OUTPUT")
+    results.late_requires = requires and requires.drain()
     if output then
         local file = assert(io.open(output, "w"))
         file:write(rapidjson.encode(results))
