@@ -243,4 +243,4 @@ local function apply_library_background()
     end
 end
 
-return apply_library_background
+return { apply = apply_library_background }

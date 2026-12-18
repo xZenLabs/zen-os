@@ -81,4 +81,4 @@ local function apply_partial_page_repaint()
     end
 end
 
-return apply_partial_page_repaint
+return { apply = apply_partial_page_repaint }

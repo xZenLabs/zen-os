@@ -21,4 +21,4 @@ local function apply_schedule_before_suspend()
     end
 end
 
-return apply_schedule_before_suspend
+return { apply = apply_schedule_before_suspend }

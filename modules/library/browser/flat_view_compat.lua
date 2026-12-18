@@ -205,4 +205,4 @@ local function apply_browser_flat_view_compat()
     end
 end
 
-return apply_browser_flat_view_compat
+return { apply = apply_browser_flat_view_compat }

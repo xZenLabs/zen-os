@@ -1,4 +1,4 @@
-return function()
+return { apply = function()
     local plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     local config = plugin.config
     if not config._meta.end_book_action_migrated then
@@ -61,4 +61,4 @@ return function()
         end
         return mergeAndSort(self, prefix, menu_items, ...)
     end
-end
+end }

@@ -48,4 +48,4 @@ local function apply_margin_hold_guard()
     end
 end
 
-return apply_margin_hold_guard
+return { apply = apply_margin_hold_guard }

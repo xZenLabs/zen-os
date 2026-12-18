@@ -875,7 +875,7 @@ return function(ctx)
                             or utils.resolveLocalIcon(_icons_dir, "quicksettings"),
                         callback = function() launch(function()
                             if not self.ui.menu.onShowReaderControls then
-                                require("modules/interface/reader_controls")(_plugin_ref)
+                                require("modules/interface/reader_controls").apply(_plugin_ref)
                             end
                             self.ui.menu:onShowReaderControls()
                         end) end }},
@@ -1225,7 +1225,7 @@ return function(ctx)
 
         if is_aa then
             if not self.ui.menu.createZenReaderControlsPanel then
-                require("modules/interface/reader_controls")(_plugin_ref)
+                require("modules/interface/reader_controls").apply(_plugin_ref)
             end
             local panel = self.ui.menu:createZenReaderControlsPanel{
                 ui = self.ui, width = self.dimen.w, height = controls_h,

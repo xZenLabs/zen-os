@@ -400,4 +400,4 @@ local function apply_book_status()
     on_require.whenLoaded("apps/reader/modules/readerstatus", patch_reader_status)
 end
 
-return apply_book_status
+return { apply = apply_book_status }

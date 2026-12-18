@@ -245,4 +245,4 @@ local function apply_favorites()
 
 end
 
-return apply_favorites
+return { apply = apply_favorites }

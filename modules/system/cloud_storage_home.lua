@@ -36,4 +36,4 @@ local function apply_cloud_storage_home()
     require("common/core/on_require").whenLoaded("apps/cloudstorage/cloudstorage", patch_cloud_storage)
 end
 
-return apply_cloud_storage_home
+return { apply = apply_cloud_storage_home }

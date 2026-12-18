@@ -665,4 +665,4 @@ local function apply()
     logger.dbg("onDictButtonsReady handler installed")
 end
 
-return apply
+return { apply = apply }

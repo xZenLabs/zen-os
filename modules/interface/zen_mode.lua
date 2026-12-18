@@ -168,4 +168,4 @@ local function apply_zen_mode()
     if active_menu then sync_menu(active_menu) end
 end
 
-return apply_zen_mode
+return { apply = apply_zen_mode }

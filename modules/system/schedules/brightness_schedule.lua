@@ -175,4 +175,4 @@ local function apply_brightness_schedule()
     end
 end
 
-return apply_brightness_schedule
+return { apply = apply_brightness_schedule }

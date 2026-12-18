@@ -31,4 +31,4 @@ local function apply_disable_modal_drag()
     MovableContainer.onMovablePanRelease  = noop
 end
 
-return apply_disable_modal_drag
+return { apply = apply_disable_modal_drag }

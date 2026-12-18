@@ -47,4 +47,4 @@ local function apply_browser_show_hidden()
     end
 end
 
-return apply_browser_show_hidden
+return { apply = apply_browser_show_hidden }

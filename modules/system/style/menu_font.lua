@@ -176,4 +176,4 @@ local function apply_menu_font()
     end
 end
 
-return apply_menu_font
+return { apply = apply_menu_font }

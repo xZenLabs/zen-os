@@ -191,4 +191,4 @@ local function apply_touch_menu_footer()
     end
 end
 
-return apply_touch_menu_footer
+return { apply = apply_touch_menu_footer }

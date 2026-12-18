@@ -1237,4 +1237,4 @@ local function apply_metadata_editor()
     end
 end
 
-return apply_metadata_editor
+return { apply = apply_metadata_editor }

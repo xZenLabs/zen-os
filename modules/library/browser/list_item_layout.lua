@@ -961,4 +961,4 @@ local function apply_browser_list_item_layout()
     end
 end
 
-return apply_browser_list_item_layout
+return { apply = apply_browser_list_item_layout }

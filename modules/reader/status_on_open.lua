@@ -88,4 +88,4 @@ local function apply_status_on_open()
     end
 end
 
-return apply_status_on_open
+return { apply = apply_status_on_open }

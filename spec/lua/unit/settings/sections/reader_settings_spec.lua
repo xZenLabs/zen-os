@@ -99,9 +99,9 @@ describe("reader settings", function()
         ZenSpec.replace("ui/widget/spinwidget", {
             new = function(_, spec) return spec end,
         })
-        ZenSpec.replace("modules/reader/highlights/names", function(plugin)
+        ZenSpec.replace("modules/reader/highlights/names", { apply = function(plugin)
             highlight_names_plugin = plugin
-        end)
+        end })
         ZenSpec.unload("modules/settings/sections/reader_settings")
         ReaderSettings = require("modules/settings/sections/reader_settings")
     end)

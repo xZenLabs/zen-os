@@ -61,4 +61,4 @@ local function apply_schedule_resume_reapply()
     end
 end
 
-return apply_schedule_resume_reapply
+return { apply = apply_schedule_resume_reapply }

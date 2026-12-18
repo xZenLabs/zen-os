@@ -1,4 +1,4 @@
-return function()
+return { apply = function()
     local Device = require("device")
     if not (Device.isKindle and Device:isKindle()) then return end
 
@@ -11,4 +11,4 @@ return function()
         return orig_getCapacityHW(self, ...) or self:unchecked_read_int_file(self.batt_capacity_file)
     end
     powerd._zen_capacity_fallback = true
-end
+end }

@@ -22,4 +22,4 @@ local function apply_night_mode_reconcile()
     end
 end
 
-return apply_night_mode_reconcile
+return { apply = apply_night_mode_reconcile }

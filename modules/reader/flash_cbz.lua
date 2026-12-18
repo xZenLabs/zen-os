@@ -39,4 +39,4 @@ local function apply_reader_flash_cbz()
     end
 end
 
-return apply_reader_flash_cbz
+return { apply = apply_reader_flash_cbz }

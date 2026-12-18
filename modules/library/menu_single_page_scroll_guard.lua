@@ -42,4 +42,4 @@ local function apply_menu_single_page_scroll_guard()
     end
 end
 
-return apply_menu_single_page_scroll_guard
+return { apply = apply_menu_single_page_scroll_guard }

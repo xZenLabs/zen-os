@@ -71,4 +71,4 @@ local function apply_empty_library()
     end
 end
 
-return apply_empty_library
+return { apply = apply_empty_library }

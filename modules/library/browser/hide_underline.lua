@@ -103,4 +103,4 @@ local function apply_browser_hide_underline()
     end
 end
 
-return apply_browser_hide_underline
+return { apply = apply_browser_hide_underline }

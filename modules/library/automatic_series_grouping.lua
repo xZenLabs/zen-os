@@ -916,4 +916,4 @@ local function apply_automatic_series_grouping()
     end
 end
 
-return apply_automatic_series_grouping
+return { apply = apply_automatic_series_grouping }

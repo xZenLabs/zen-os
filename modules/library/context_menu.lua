@@ -983,4 +983,4 @@ local function apply_context_menu()
     end
 end
 
-return apply_context_menu
+return { apply = apply_context_menu }

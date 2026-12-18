@@ -571,4 +571,4 @@ local function apply_responsive_keyboard()
     end
 end
 
-return apply_responsive_keyboard
+return { apply = apply_responsive_keyboard }

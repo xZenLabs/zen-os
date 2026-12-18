@@ -381,4 +381,4 @@ local function apply_incompatible_plugins_check()
     return true
 end
 
-return apply_incompatible_plugins_check
+return { apply = apply_incompatible_plugins_check }

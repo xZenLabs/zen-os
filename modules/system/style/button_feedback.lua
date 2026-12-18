@@ -1,4 +1,4 @@
-return function()
+return { apply = function()
     local Button = require("ui/widget/button")
     local IconButton = require("ui/widget/iconbutton")
     local BD = require("ui/bidi")
@@ -81,4 +81,4 @@ return function()
         if not G_reader_settings:isFalse("flash_ui") then UIManager:forceRePaint() end
         return true
     end
-end
+end }

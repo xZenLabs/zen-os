@@ -786,4 +786,4 @@ local function apply_reader_footer()
     UIManager:scheduleIn(0, refresh_reader_footer)
 end
 
-return apply_reader_footer
+return { apply = apply_reader_footer }

@@ -207,7 +207,7 @@ describe("ZenOS main lifecycle", function()
                 build_update_pages = function() return update_pages end,
                 finish = function(plugin) called("quickstart.finish", plugin) end,
             },
-            ["modules/library/integrations/incompatible_plugins_check"] = function() return incompatible end,
+            ["modules/library/integrations/incompatible_plugins_check"] = { apply = function() return incompatible end },
             ["modules/manifest"] = {}, -- no features: these cases are about main.lua
             ["modules/reader/annotations/book_note"] = recorder("book_note"),
             ["modules/interface/app_launcher/model"] = recorder("launcher_model"),

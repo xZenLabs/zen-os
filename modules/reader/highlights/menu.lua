@@ -464,4 +464,4 @@ local function apply()
 
 end
 
-return apply
+return { apply = apply }

@@ -980,4 +980,4 @@ local function apply_page_browser()
 
 end -- apply_page_browser
 
-return apply_page_browser
+return { apply = apply_page_browser }

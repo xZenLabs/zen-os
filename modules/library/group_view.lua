@@ -2066,6 +2066,6 @@ if ok_sources and type(BookSources) == "table" and type(BookSources.onChanged) =
     BookSources.onChanged(sources_changed)
 end
 
-return function()
+return { apply = function()
     register_group_view_api(rawget(_G, "__ZEN_UI_PLUGIN"))
-end
+end }

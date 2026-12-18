@@ -160,4 +160,4 @@ local function apply(plugin)
     end
 end
 
-return apply
+return { apply = apply }

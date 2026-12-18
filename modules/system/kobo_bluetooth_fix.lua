@@ -22,4 +22,4 @@ local function apply_kobo_bluetooth_fix()
     applied = true
 end
 
-return apply_kobo_bluetooth_fix
+return { apply = apply_kobo_bluetooth_fix }

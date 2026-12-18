@@ -47,4 +47,4 @@ local function apply_top_menu_swipe_zones()
     end
 end
 
-return apply_top_menu_swipe_zones
+return { apply = apply_top_menu_swipe_zones }

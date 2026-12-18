@@ -932,7 +932,7 @@ count_image_widgets = function(widget, seen, depth)
 end
 
 local function active_home_menu()
-    local apply_home = require("modules/library/home")
+    local apply_home = require("modules/library/home").apply
     local register_home_api = find_upvalue(apply_home, "register_home_api")
     local Home = find_upvalue(register_home_api, "M")
     local menu = Home and find_upvalue(Home.hasActive, "_home_menu") or nil
@@ -3830,7 +3830,7 @@ function Driver:handleCommand(command)
             or "modules/settings/sections/library_settings/home_settings"
         local ok_call, opened = pcall(function()
             local plugin = params.page == "stats" and nil
-                or require("modules/library/home")
+                or require("modules/library/home").apply
             local register_home_api = type(plugin) == "function"
                 and find_upvalue(plugin, "register_home_api") or nil
             return require(module_name).openWidgetSettings(

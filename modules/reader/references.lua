@@ -1,4 +1,4 @@
-return function()
+return { apply = function()
     local References = require("modules/reader/references/api")
     local plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     References.configure(plugin)
@@ -177,4 +177,4 @@ return function()
         end
         if dimensions then return dimensions(self, ...) end
     end
-end
+end }

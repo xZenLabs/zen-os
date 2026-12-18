@@ -285,4 +285,4 @@ local function apply_zen_scroll_bar()
     end
 end
 
-return apply_zen_scroll_bar
+return { apply = apply_zen_scroll_bar }

@@ -101,4 +101,4 @@ local function apply_browser_hide_up_folder()
 end
 
 
-return apply_browser_hide_up_folder
+return { apply = apply_browser_hide_up_folder }

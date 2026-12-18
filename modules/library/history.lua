@@ -310,4 +310,4 @@ local function apply_history()
 
 end
 
-return apply_history
+return { apply = apply_history }

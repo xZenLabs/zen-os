@@ -122,4 +122,4 @@ local function apply_reader_themes()
     return true
 end
 
-return apply_reader_themes
+return { apply = apply_reader_themes }

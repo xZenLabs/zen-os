@@ -275,7 +275,7 @@ describe("home data and book caches", function()
     end
 
     it("refreshes date-dependent Home once per day but allows explicit refreshes", function()
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         for index = 1, 30 do
             local name = debug.getupvalue(Home.refreshDateDependentActive, index)
             if name == "load_zen_config" then
@@ -307,7 +307,7 @@ describe("home data and book caches", function()
     end)
 
     it("keeps shifted goal rows inside the focus border", function()
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local build_home_content = select(2, get_compute_row_heights(Home))
         local wrap_home_focus_target
         for i = 1, 80 do
@@ -390,7 +390,7 @@ describe("home data and book caches", function()
             setRefreshCallback = function() end,
         })
         ZenSpec.unload("modules/library/home")
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local build_home_content = select(2, get_compute_row_heights(Home))
         local rows = {}
         for i, id in ipairs({ "featured", "reading_goals" }) do
@@ -441,7 +441,7 @@ describe("home data and book caches", function()
         require("device").screen.scaleBySize = function(_self, value) return value end
         require("common/ui/background").clearWhiteBackgrounds = function() end
         require("modules/library/home/components/registry").gridHeights = function() return { 900 } end
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local build_home_content = select(2, get_compute_row_heights(Home))
         local rows = {{ id = "featured", build = function(ctx)
             assert.is_true(ctx.showBookMenu(file, "recently_read"))
@@ -482,7 +482,7 @@ describe("home data and book caches", function()
         require("device").screen.scaleBySize = function(_self, value) return value end
         require("common/ui/background").clearWhiteBackgrounds = function() end
         require("modules/library/home/components/registry").gridHeights = function() return { 900 } end
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local build_home_content = select(2, get_compute_row_heights(Home))
         local rows = {{ id = "featured", build = function(ctx)
             assert.is_true(ctx.showBookMenu(file, "recently_read"))
@@ -516,7 +516,7 @@ describe("home data and book caches", function()
             setRefreshCallback = function() end,
         })
         ZenSpec.unload("modules/library/home")
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local compute_row_heights = get_compute_row_heights(Home)
         local rows = {
             { id = "featured", preferredHeight = function() return 600 end },
@@ -573,7 +573,7 @@ describe("home data and book caches", function()
         })
         ZenSpec.unload("modules/library/home")
 
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local refresh_home_clock_widgets = get_refresh_home_clock_widgets(Home)
         local widget = { dimen = { x = 10, y = 20, w = 30, h = 40 } }
         local home = {
@@ -609,7 +609,7 @@ describe("home data and book caches", function()
     end)
 
     it("focuses every strip control and activates it with OK or Enter", function()
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local install_home_key_handlers = get_install_home_key_handlers(Home)
         local activated = {}
         local contexted = {}
@@ -677,7 +677,7 @@ describe("home data and book caches", function()
     end)
 
     it("routes physical page turns to the active book strip", function()
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local install_home_key_handlers = get_install_home_key_handlers(Home)
         local fallback = {}
         local menu = {
@@ -722,7 +722,7 @@ describe("home data and book caches", function()
             end,
         })
         ZenSpec.unload("modules/library/home")
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({}, { quotes = {} })
         provider:resetPerformanceStats()
 
@@ -749,7 +749,7 @@ describe("home data and book caches", function()
             stepQuote = function(_cfg, delta) return { text = "Quote " .. delta } end,
         })
         ZenSpec.unload("modules/library/home")
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local rebuilds, refreshes = 0, 0
         set_home_menu(Home, { _home_rebuild = function() rebuilds = rebuilds + 1 end })
         local provider = get_build_data_provider(Home)({}, { quotes = {} })
@@ -764,7 +764,7 @@ describe("home data and book caches", function()
     end)
 
     it("reuses history/status data across providers and opens one sidecar per book miss", function()
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local build_data_provider = get_build_data_provider(Home)
         local cfg = { browser_cover_badges = {} }
         local dcfg = {
@@ -819,7 +819,7 @@ describe("home data and book caches", function()
             end,
         })
 
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
             rows = {
                 order = { "featured" },
@@ -845,7 +845,7 @@ describe("home data and book caches", function()
             end,
         })
 
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
             rows = { order = { "strip" }, enabled = { strip = true } },
             modules = { strip = {} },
@@ -878,7 +878,7 @@ describe("home data and book caches", function()
             end,
         })
 
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
             rows = { order = { "strip" }, enabled = { strip = true } },
             modules = { strip = {} },
@@ -908,7 +908,7 @@ describe("home data and book caches", function()
             end,
         })
 
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
             rows = { order = { "strip" }, enabled = { strip = true } },
             modules = { strip = {} },
@@ -923,7 +923,7 @@ describe("home data and book caches", function()
     it("keeps a book source's progress without a sidecar, and unknown apart from 0%", function()
         local known
         require("common/books/book_status").getFileStatusData = function() return known end
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local build_data_provider = get_build_data_provider(Home)
         local path = "/library/alpha.epub"
         local function get_percent(percent_finished)
@@ -964,7 +964,7 @@ describe("home data and book caches", function()
             end,
         })
 
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
             rows = { order = { "strip" }, enabled = { strip = true } },
             modules = { strip = {} },
@@ -999,7 +999,7 @@ describe("home data and book caches", function()
                 return { mode = "file", modification = 1 }
             end,
         })
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
             rows = { order = { "strip" }, enabled = { strip = true } },
             modules = { strip = {} },
@@ -1034,7 +1034,7 @@ describe("home data and book caches", function()
                 return { mode = "file", modification = 1 }
             end,
         })
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
             rows = { order = { "strip" }, enabled = { strip = true } },
             modules = { strip = {} },
@@ -1078,7 +1078,7 @@ describe("home data and book caches", function()
         require("device").screen.scaleBySize = function(_self, value) return value end
         require("common/ui/background").clearWhiteBackgrounds = function() end
         require("modules/library/home/components/registry").gridHeights = function() return { 900 } end
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         Home.sourcesChanged = function(paths) refreshed[#refreshed + 1] = paths[1] end
         local build_home_content = select(2, get_compute_row_heights(Home))
         local rows = {{ id = "featured", build = function(ctx)
@@ -1101,7 +1101,7 @@ describe("home data and book caches", function()
         ZenSpec.replace("modules/library/integrations/kindle_library", {
             isBookPath = failed, getBookPaths = failed,
         })
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = Home.newDataProvider({ browser_cover_badges = {} }, {
             rows = { order = { "strip" }, enabled = { strip = true } }, modules = {},
         })
@@ -1120,7 +1120,7 @@ describe("home data and book caches", function()
         integration.getRecentBook = function() error("manga provider did not load") end
         integration.isTmpfsChapterFile = function(path) return path == temporary end
         history_items[1].time = 100
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = Home.newDataProvider({ browser_cover_badges = {} }, { modules = {} })
 
         assert.equals("/library/alpha.epub", provider:getFeaturedBook("recently_read", "default").path)
@@ -1130,7 +1130,7 @@ describe("home data and book caches", function()
 
     it("keeps a Home book when a provider's metadata hook fails", function()
         require("bookinfomanager").getBookInfo = function() error("broken provider metadata hook") end
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = Home.newDataProvider({ browser_cover_badges = {} }, { modules = {} })
 
         assert.equals("/library/alpha.epub", provider:getFeaturedBook("recently_read", "default").path)
@@ -1143,7 +1143,7 @@ describe("home data and book caches", function()
             isChapterFile = function(path) return path == "/library/chapter.cbz" end,
         }
 
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local build_data_provider = get_build_data_provider(Home)
         local dcfg = {
             rows = { order = { "strip" }, enabled = { strip = true } },
@@ -1171,7 +1171,7 @@ describe("home data and book caches", function()
             return path:find("/rakuyomi/tmpfs/", 1, true) ~= nil
         end
         _G.__ZEN_UI_RAKUYOMI = { isChapterFile = function(path) return path:sub(-4) == ".cbz" end }
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local build_data_provider = get_build_data_provider(Home)
         local dcfg = { rows = { order = { "strip" }, enabled = { strip = true } }, modules = { strip = {} } }
         for _i, exclude in ipairs({ false, true }) do
@@ -1210,7 +1210,7 @@ describe("home data and book caches", function()
         require("libs/libkoreader-lfs").attributes = function(path, key)
             if path ~= file and path ~= other then return attributes(path, key) end
         end
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local build_data_provider = get_build_data_provider(Home)
         local dcfg = { rows = { enabled = { strip = true } }, modules = { strip = {} } }
         local provider = build_data_provider({ browser_cover_badges = {} }, dcfg)
@@ -1238,7 +1238,7 @@ describe("home data and book caches", function()
         integration.getRecentBook = function(series)
             return { path = series.file, title = "Series", chapter_label = series.chapter_label, status = "reading" }
         end
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local menu = { _zen_home_suspended = true }
         set_home_menu(Home, menu)
         local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, { modules = {} })
@@ -1257,7 +1257,7 @@ describe("home data and book caches", function()
         require("modules/library/integrations/rakuyomi").isTmpfsChapterFile = function(path)
             return is_tmpfs and path == temporary
         end
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
             rows = { order = { "strip" }, enabled = { strip = true } },
             modules = { featured = { path = temporary }, strip = {
@@ -1279,7 +1279,7 @@ describe("home data and book caches", function()
     end)
 
     it("reuses matching Home stats across provider rebuilds", function()
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local build_data_provider = get_build_data_provider(Home)
         local dcfg = {
             middle_stats_triplet = { "today_pages", "today_duration", "streak" },
@@ -1298,7 +1298,7 @@ describe("home data and book caches", function()
     end)
 
     it("keeps comic-free goal totals separate from other Home stats", function()
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
             goals = { exclude_cbz_cbr = true, periods = { "daily" } },
             modules = {},
@@ -1335,7 +1335,7 @@ describe("home data and book caches", function()
         end
         history_items[2] = { file = "/library/beta.epub" }
 
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         Home.setCoverCacheBudget(10)
         local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
             rows = {
@@ -1377,7 +1377,7 @@ describe("home data and book caches", function()
                 cover_bb = has_cover and get_cover and cover() or nil,
             }
         end
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = Home.newDataProvider({ browser_cover_badges = {} }, {
             rows = { enabled = { strip = true } }, modules = {},
         })
@@ -1428,7 +1428,7 @@ describe("home data and book caches", function()
             return true
         end
 
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
             rows = {
                 order = { "strip_recent" },
@@ -1496,7 +1496,7 @@ describe("home data and book caches", function()
                 rendered[#rendered + 1] = { width, height }
                 return source, true
             end
-            local Home = get_home_module(require("modules/library/home"))
+            local Home = get_home_module(require("modules/library/home").apply)
             local notified = {}
             local menu = {
                 _zen_home_notify_strip_cover = function(_self, path)
@@ -1561,7 +1561,7 @@ describe("home data and book caches", function()
             return true
         end
 
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local notified = {}
         local rebuilds = 0
         local menu = {
@@ -1612,7 +1612,7 @@ describe("home data and book caches", function()
             fetched = true
             return true
         end
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local home_menu = { _home_rebuild = function() error("rebuilt hidden Home") end }
         set_home_menu(Home, home_menu)
         local page = { name = "zen_end_book", _zen_home_notify_strip_cover = function(_self, path)
@@ -1651,7 +1651,7 @@ describe("home data and book caches", function()
         BookInfoManager.getBookInfo = function() return { title = "Alpha" } end
         BookInfoManager.isExtractingInBackground = function() return false end
         BookInfoManager.extractInBackground = function() return true end
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local menu = {}
         set_home_menu(Home, menu)
         UIManager._window_stack = {{ widget = menu }}
@@ -1697,7 +1697,7 @@ describe("home data and book caches", function()
             return true
         end
 
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local notifications = 0
         local rebuilds = 0
         local menu = {
@@ -1733,7 +1733,7 @@ describe("home data and book caches", function()
                 return { "/library/alpha.epub" }
             end,
         })
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local build_data_provider = get_build_data_provider(Home)
         local provider = build_data_provider({ browser_cover_badges = {} }, {
             rows = {
@@ -1753,7 +1753,7 @@ describe("home data and book caches", function()
     end)
 
     it("loads a custom strip as metadata-only without opening sidecars", function()
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
             rows = {
                 order = { "strip_custom" },
@@ -1787,7 +1787,7 @@ describe("home data and book caches", function()
             end,
         })
         ZenSpec.unload("modules/library/home")
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local build_data_provider = get_build_data_provider(Home)
         local provider = build_data_provider({ browser_cover_badges = {} }, {
             rows = {
@@ -1842,7 +1842,7 @@ describe("home data and book caches", function()
         })
         ZenSpec.unload("modules/library/home")
 
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local build_data_provider = get_build_data_provider(Home)
         local provider = build_data_provider({
             browser_cover_badges = {},
@@ -1909,7 +1909,7 @@ describe("home data and book caches", function()
         })
         ZenSpec.unload("modules/library/home")
 
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local build_data_provider = get_build_data_provider(Home)
         local provider = build_data_provider({
             browser_cover_badges = {},
@@ -1933,7 +1933,7 @@ describe("home data and book caches", function()
     end)
 
     it("resolves favorite state only for strips that display badges", function()
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local build_data_provider = get_build_data_provider(Home)
         local cfg = { browser_cover_badges = { show_favorite_badge = true } }
         local dcfg = {
@@ -1952,7 +1952,7 @@ describe("home data and book caches", function()
     end)
 
     it("suspends retained Home without rebuilding it in the background", function()
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local UIManager = require("ui/uimanager")
         local rebuilds = 0
         local resumes = 0
@@ -1990,7 +1990,7 @@ describe("home data and book caches", function()
     end)
 
     it("refreshes Home once on the next tick when book sources report changes", function()
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local UIManager = require("ui/uimanager")
         local ticks, resumes = {}, 0
         local orig_next_tick = UIManager.nextTick
@@ -2020,7 +2020,7 @@ describe("home data and book caches", function()
     end)
 
     it("leaves Home's refresh for when it's shown again after book sources change", function()
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local UIManager = require("ui/uimanager")
         local menu = {
             _home_rebuild = function() error("Home is hidden") end,
@@ -2037,7 +2037,7 @@ describe("home data and book caches", function()
     end)
 
     it("rebuilds Home when book sources change without naming books", function()
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local UIManager = require("ui/uimanager")
         local menu = {
             _home_rebuild = function() error("Home is hidden") end,
@@ -2051,7 +2051,7 @@ describe("home data and book caches", function()
     end)
 
     it("registers with the book sources, which tell whether Home is on top", function()
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local UIManager = require("ui/uimanager")
         local BookSources = require("common/books/book_sources")
         local menu = {}
@@ -2073,14 +2073,14 @@ describe("home data and book caches", function()
     end)
 
     it("declines tag-strip navigation when Home has no book strip", function()
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         set_home_menu(Home, { _zen_home_has_strip = false })
 
         assert.is_false(Home.showTagInStrip("Science"))
     end)
 
     it("refreshes a stale retained navbar before resuming Home", function()
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local UIManager = require("ui/uimanager")
         local order = {}
         local menu = {
@@ -2123,7 +2123,7 @@ describe("home data and book caches", function()
         ZenSpec.replace("ui/uimanager", UIManager)
         ZenSpec.unload("modules/library/home")
 
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local rebuilds = 0
         local resumes = 0
         local home = {
@@ -2191,7 +2191,7 @@ describe("home data and book caches", function()
         ZenSpec.replace("ui/uimanager", UIManager)
         ZenSpec.unload("modules/library/home")
 
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local request_home_repaint = get_request_home_repaint(Home)
         local resumes = 0
         local home = {
@@ -2259,7 +2259,7 @@ describe("home data and book caches", function()
         ZenSpec.replace("ui/uimanager", UIManager)
         ZenSpec.unload("modules/library/home")
 
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local request_home_repaint = get_request_home_repaint(Home)
         local suspended_home = { _zen_home_suspended = true }
         local blocker = {}
@@ -2286,7 +2286,7 @@ describe("home data and book caches", function()
     end)
 
     it("requires retained Home to be raised before resuming it", function()
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local UIManager = require("ui/uimanager")
         local menu = {
             _home_rebuild = function() end,
@@ -2301,7 +2301,7 @@ describe("home data and book caches", function()
     end)
 
     it("parks a built Home across a reading session and discards it only when forced", function()
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local UIManager = require("ui/uimanager")
         local closed = {}
         UIManager.close = function(_self, widget) closed[#closed + 1] = widget end
@@ -2327,7 +2327,7 @@ describe("home data and book caches", function()
     end)
 
     it("does not park a Home that was never built", function()
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local menu = {}
         set_home_menu(Home, menu)
         require("ui/uimanager")._window_stack = { { widget = menu } }
@@ -2355,7 +2355,7 @@ describe("home data and book caches", function()
             return true
         end
 
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local menu = { _home_rebuild = function() end }
         set_home_menu(Home, menu)
         UIManager._window_stack = { { widget = menu } }
@@ -2389,7 +2389,7 @@ describe("home data and book caches", function()
             },
             coll_settings = {},
         })
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
             rows = { order = { "strip" }, enabled = { strip = true } },
             modules = { strip = {} },
@@ -2412,7 +2412,7 @@ describe("home data and book caches", function()
                 }
             end,
         })
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
             rows = { order = { "strip" }, enabled = { strip = true } },
             modules = { strip = {} },
@@ -2443,7 +2443,7 @@ describe("home data and book caches", function()
         require("common/books/book_status").getFileStatusData = function(path)
             return { effective_status = statuses[path], percent_finished = 0.25 }
         end
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
             rows = { order = { "strip" }, enabled = { strip = true } }, modules = { strip = {} },
         })
@@ -2471,7 +2471,7 @@ describe("home data and book caches", function()
                 return { "/library/alpha.epub" }
             end,
         })
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
             rows = { order = { "strip" }, enabled = { strip = true } },
             modules = { strip = {} },
@@ -2515,7 +2515,7 @@ describe("home data and book caches", function()
                 },
             },
         })
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
             rows = { order = { "strip" }, enabled = { strip = true } },
             modules = { strip = {} },
@@ -2540,7 +2540,7 @@ describe("home data and book caches", function()
 
     it("refreshes cached book statuses when the file-update setting changes", function()
         local cfg = { group_view = { file_updates_as_new = true }, browser_cover_badges = { dim_finished_books = true } }
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local build = get_build_data_provider(Home)
         local dcfg = {
             rows = { order = { "strip" }, enabled = { strip = true } },
@@ -2571,7 +2571,7 @@ describe("home data and book caches", function()
                 return { status = "reading", percent_finished = 0.25 }
             end,
         })
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({
             browser_cover_badges = { dim_finished_books = true },
         }, {
@@ -2600,7 +2600,7 @@ describe("home data and book caches", function()
             coll = { favorites = favorites },
             coll_settings = {},
         })
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
             rows = { order = { "strip" }, enabled = { strip = true } },
             modules = { strip = {} },
@@ -2639,7 +2639,7 @@ describe("home data and book caches", function()
                 file = "/library/recent-" .. tostring(i) .. ".epub",
             }
         end
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
             rows = { order = { "strip_recent" }, enabled = { strip_recent = true } },
             modules = { strip_recent = {} },
@@ -2683,7 +2683,7 @@ describe("home data and book caches", function()
             },
             coll_settings = {},
         })
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local build_data_provider = get_build_data_provider(Home)
         local dcfg = {
             rows = { order = { "strip" }, enabled = { strip = true } },
@@ -2712,7 +2712,7 @@ describe("home data and book caches", function()
             },
             coll_settings = {},
         })
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
             rows = { order = { "strip" }, enabled = { strip = true } },
             modules = { strip = {} },
@@ -2735,7 +2735,7 @@ describe("home data and book caches", function()
         ZenSpec.replace("common/data/db_bookinfo", {
             getGroupedByAuthor = function() return groups end,
         })
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
             rows = { order = { "strip" }, enabled = { strip = true } },
             modules = { strip = {} },
@@ -2767,7 +2767,7 @@ describe("home data and book caches", function()
                 }
             end,
         })
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local cfg = {
             browser_cover_badges = {},
             group_view = {
@@ -2806,7 +2806,7 @@ describe("home data and book caches", function()
                 }}
             end,
         })
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
             rows = { order = { "strip" }, enabled = { strip = true } },
             modules = { strip = {} },
@@ -2841,7 +2841,7 @@ describe("home data and book caches", function()
             end,
             groupPathsBySeries = group_paths_by_series,
         })
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({
             features = { automatic_series_grouping = true },
             browser_cover_badges = {},
@@ -2876,7 +2876,7 @@ describe("home data and book caches", function()
                 }}
             end,
         })
-        local Home = get_home_module(require("modules/library/home"))
+        local Home = get_home_module(require("modules/library/home").apply)
         local provider = get_build_data_provider(Home)({ browser_cover_badges = {} }, {
             rows = { order = { "strip" }, enabled = { strip = true } },
             modules = { strip = {} },

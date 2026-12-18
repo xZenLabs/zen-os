@@ -937,8 +937,8 @@ local function apply_quick_settings()
             callback = function(touch_menu)
                 local open = rawget(_G, "__ZEN_UI_OPEN_APP_LAUNCHER")
                 if type(open) ~= "function" then
-                    local ok, apply = pcall(require, "modules/interface/app_launcher")
-                    if ok and type(apply) == "function" then apply(zen_plugin) end
+                    local ok, launcher = pcall(require, "modules/interface/app_launcher")
+                    if ok and type(launcher) == "table" then launcher.apply(zen_plugin) end
                     open = rawget(_G, "__ZEN_UI_OPEN_APP_LAUNCHER")
                 end
                 if type(open) ~= "function" or open(touch_menu) == false then
@@ -1872,4 +1872,4 @@ local function apply_quick_settings()
     end)
 end
 
-return apply_quick_settings
+return { apply = apply_quick_settings }

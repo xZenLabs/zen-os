@@ -77,4 +77,4 @@ local function apply_add_sort_title_natural()
     }
 end
 
-return apply_add_sort_title_natural
+return { apply = apply_add_sort_title_natural }

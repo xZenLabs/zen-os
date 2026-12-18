@@ -36,7 +36,7 @@ local function preserve_screen(Screen, root)
     end
 end
 
-return function()
+return { apply = function()
     if applied then return end
     local Device = require("device")
     if not (Device.isKindle and Device:isKindle()) then return end
@@ -93,4 +93,4 @@ return function()
         return orig_exit(self, ...)
     end
     applied = true
-end
+end }

@@ -1311,4 +1311,4 @@ local function apply_reader_top_status_bar()
     end
 end
 
-return apply_reader_top_status_bar
+return { apply = apply_reader_top_status_bar }

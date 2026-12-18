@@ -1,4 +1,4 @@
-return function()
+return { apply = function()
     local BD = require("ui/bidi")
     local Geom = require("ui/geometry")
     local Pill = require("common/ui/pill")
@@ -38,4 +38,4 @@ return function()
     function HorizontalScrollBar:paintTo(bb, x, y)
         paint(self, bb, x, y, false)
     end
-end
+end }

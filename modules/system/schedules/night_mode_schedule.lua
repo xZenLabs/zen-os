@@ -199,4 +199,4 @@ local function apply_night_mode_schedule()
     end
 end
 
-return apply_night_mode_schedule
+return { apply = apply_night_mode_schedule }

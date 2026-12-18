@@ -1,4 +1,4 @@
-return function()
+return { apply = function()
     local Device = require("device")
     if not (Device.isKindle and Device:isKindle()) then return end
 
@@ -19,4 +19,4 @@ return function()
             return
         end
     end
-end
+end }

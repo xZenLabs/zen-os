@@ -1,5 +1,5 @@
 -- Paints rounded RGB32 frame backgrounds raw so their corners match the fill on Android at night.
-return function()
+return { apply = function()
     local Blitbuffer = require("ffi/blitbuffer")
     local FrameContainer = require("ui/widget/container/framecontainer")
     local RawPaint = require("common/ui/raw_paint")
@@ -18,4 +18,4 @@ return function()
         self.background = background
         if not ok then error(err, 0) end
     end
-end
+end }

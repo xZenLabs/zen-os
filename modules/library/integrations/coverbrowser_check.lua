@@ -56,4 +56,4 @@ local function apply_coverbrowser_check()
     end)
 end
 
-return apply_coverbrowser_check
+return { apply = apply_coverbrowser_check }

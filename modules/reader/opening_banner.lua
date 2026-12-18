@@ -739,4 +739,4 @@ local function apply_opening_banner()
     end)
 end
 
-return apply_opening_banner
+return { apply = apply_opening_banner }

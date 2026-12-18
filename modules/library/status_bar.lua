@@ -1601,4 +1601,4 @@ local function apply_status_bar()
 end
 
 
-return apply_status_bar
+return { apply = apply_status_bar }

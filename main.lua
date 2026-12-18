@@ -35,8 +35,8 @@ do
         "modules/library/integrations/incompatible_plugins_check")
     if not ok_compat then
         logger.warn("Incompatible-plugin check failed:", incompatible_check)
-    elseif type(incompatible_check) == "function" then
-        _incompatible_plugins_restart_required = incompatible_check()
+    elseif type(incompatible_check) == "table" then
+        _incompatible_plugins_restart_required = incompatible_check.apply()
     end
 end
 

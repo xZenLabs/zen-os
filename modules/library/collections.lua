@@ -1101,4 +1101,4 @@ local function apply_collections()
     logger.dbg("all hooks installed")
 end
 
-return apply_collections
+return { apply = apply_collections }

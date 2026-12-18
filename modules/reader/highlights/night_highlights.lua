@@ -148,4 +148,4 @@ local function apply_night_highlights()
     end
 end
 
-return apply_night_highlights
+return { apply = apply_night_highlights }

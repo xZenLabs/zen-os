@@ -946,4 +946,4 @@ local function apply_zen_renderer()
     end
 end
 
-return apply_zen_renderer
+return { apply = apply_zen_renderer }

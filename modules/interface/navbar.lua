@@ -4291,4 +4291,4 @@ local function apply_navbar()
 end
 
 
-return apply_navbar
+return { apply = apply_navbar }

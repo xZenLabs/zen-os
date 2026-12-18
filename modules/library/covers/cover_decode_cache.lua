@@ -172,4 +172,4 @@ local function apply_cover_decode_cache()
     end
 end
 
-return apply_cover_decode_cache
+return { apply = apply_cover_decode_cache }

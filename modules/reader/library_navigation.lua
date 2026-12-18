@@ -15,4 +15,4 @@ local function apply_library_navigation()
     ReaderUI._zen_library_navigation_patched = true
 end
 
-return apply_library_navigation
+return { apply = apply_library_navigation }

@@ -1,4 +1,4 @@
-return function()
+return { apply = function()
     local Device = require("device")
     if not (Device.isKindle and Device:isKindle() and Device:supportsScreensaver()) then return end
 
@@ -34,4 +34,4 @@ return function()
         return orig_checkUnexpectedWakeup(self, ...)
     end
     powerd._zen_wakeup_recovery = true
-end
+end }

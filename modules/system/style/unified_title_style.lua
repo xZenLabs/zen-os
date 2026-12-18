@@ -21,4 +21,4 @@ local function apply_unified_title_style()
     end
 end
 
-return apply_unified_title_style
+return { apply = apply_unified_title_style }

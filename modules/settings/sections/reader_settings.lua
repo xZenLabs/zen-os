@@ -109,7 +109,7 @@ function M.build(ctx)
 
     local function save_highlights()
         plugin:saveConfig()
-        require("modules/reader/highlights/names")(plugin)
+        require("modules/reader/highlights/names").apply(plugin)
         local ok, ReaderUI = pcall(require, "apps/reader/readerui")
         local reader = ok and ReaderUI.instance
         if reader and reader.view and type(reader.view.resetHighlightBoxesCache) == "function" then

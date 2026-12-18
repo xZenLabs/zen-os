@@ -44,4 +44,4 @@ local function apply_screensaver_cover()
     end)
 end
 
-return apply_screensaver_cover
+return { apply = apply_screensaver_cover }

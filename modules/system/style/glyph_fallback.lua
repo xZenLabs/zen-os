@@ -1,6 +1,6 @@
 -- Stock getGlyph renders in the face before checking coverage: symbol fonts whose hinted
 -- missing glyph fails assert there (e.g. "…" for a truncated name in the font chooser).
-return function()
+return { apply = function()
     local Font = require("ui/font")
     local RenderText = require("ui/rendertext")
     local getGlyph = RenderText.getGlyph
@@ -12,4 +12,4 @@ return function()
         if not fallback or fallback.hash == face.hash then error(glyph, 0) end
         return getGlyph(self, fallback, charcode, bold)
     end
-end
+end }

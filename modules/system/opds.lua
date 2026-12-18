@@ -23,4 +23,4 @@ local function apply_opds()
     end
 end
 
-return apply_opds
+return { apply = apply_opds }

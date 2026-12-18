@@ -688,4 +688,4 @@ local Features = require("common/core/features")
     end
 end
 
-return apply_app_launcher
+return { apply = apply_app_launcher }

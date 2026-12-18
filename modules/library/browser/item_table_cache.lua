@@ -1315,4 +1315,4 @@ local function apply_browser_item_table_cache()
     end
 end
 
-return apply_browser_item_table_cache
+return { apply = apply_browser_item_table_cache }

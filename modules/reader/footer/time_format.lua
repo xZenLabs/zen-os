@@ -106,4 +106,4 @@ local function apply_reader_footer_time_format()
     end
 end
 
-return apply_reader_footer_time_format
+return { apply = apply_reader_footer_time_format }

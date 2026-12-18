@@ -483,4 +483,4 @@ local function apply_nonblocking_wifi()
     end
 end
 
-return apply_nonblocking_wifi
+return { apply = apply_nonblocking_wifi }

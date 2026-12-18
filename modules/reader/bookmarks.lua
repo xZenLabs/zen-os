@@ -315,4 +315,4 @@ local function apply_bookmarks()
     end)
 end
 
-return apply_bookmarks
+return { apply = apply_bookmarks }

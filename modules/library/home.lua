@@ -4501,6 +4501,6 @@ end
 
 SharedState.registerLoader("home", register_home_api)
 
-return function()
+return { apply = function()
     register_home_api(rawget(_G, "__ZEN_UI_PLUGIN"))
-end
+end }

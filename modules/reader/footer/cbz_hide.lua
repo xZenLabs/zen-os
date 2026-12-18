@@ -66,4 +66,4 @@ local function apply_reader_footer_cbz_hide()
     end
 end
 
-return apply_reader_footer_cbz_hide
+return { apply = apply_reader_footer_cbz_hide }

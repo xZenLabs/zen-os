@@ -270,4 +270,4 @@ local function apply_browser_folder_sort()
 
 end
 
-return apply_browser_folder_sort
+return { apply = apply_browser_folder_sort }

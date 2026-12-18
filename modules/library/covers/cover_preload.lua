@@ -2553,4 +2553,4 @@ local function apply_cover_preload()
     end
 end
 
-return apply_cover_preload
+return { apply = apply_cover_preload }

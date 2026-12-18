@@ -155,4 +155,4 @@ local function apply_warmth_schedule()
     end
 end
 
-return apply_warmth_schedule
+return { apply = apply_warmth_schedule }

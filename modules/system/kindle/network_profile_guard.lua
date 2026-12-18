@@ -22,4 +22,4 @@ local function apply_kindle_network_profile_guard()
     end
 end
 
-return apply_kindle_network_profile_guard
+return { apply = apply_kindle_network_profile_guard }

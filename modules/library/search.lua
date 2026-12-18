@@ -398,4 +398,4 @@ local function apply_search()
     end
 end
 
-return apply_search
+return { apply = apply_search }

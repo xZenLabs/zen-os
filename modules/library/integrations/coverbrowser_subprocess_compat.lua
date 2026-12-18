@@ -40,4 +40,4 @@ local function apply_coverbrowser_subprocess_compat()
     wrap_method("extractInBackground")
 end
 
-return apply_coverbrowser_subprocess_compat
+return { apply = apply_coverbrowser_subprocess_compat }

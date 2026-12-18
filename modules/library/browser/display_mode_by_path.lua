@@ -191,4 +191,4 @@ local function apply_browser_display_mode_by_path()
     end
 end
 
-return apply_browser_display_mode_by_path
+return { apply = apply_browser_display_mode_by_path }

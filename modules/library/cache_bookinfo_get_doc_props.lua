@@ -197,4 +197,4 @@ local function apply_cache_bookinfo_get_doc_props()
     end
 end
 
-return apply_cache_bookinfo_get_doc_props
+return { apply = apply_cache_bookinfo_get_doc_props }

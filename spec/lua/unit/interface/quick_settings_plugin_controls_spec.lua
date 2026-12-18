@@ -270,7 +270,7 @@ describe("quick settings plugin controls", function()
         ZenSpec.replace("modules/interface/app_launcher/menu_host", {
             show = function(options) hosted_menu = options end,
         })
-        ZenSpec.replace("modules/interface/app_launcher", function(plugin)
+        ZenSpec.replace("modules/interface/app_launcher", { apply = function(plugin)
             launcher_apply_calls = launcher_apply_calls + 1
             launcher_apply_plugin = plugin
             _G.__ZEN_UI_OPEN_APP_LAUNCHER = function(touch_menu)
@@ -278,7 +278,7 @@ describe("quick settings plugin controls", function()
                 touch_menu.opened_launcher = true
                 return true
             end
-        end)
+        end })
         ZenSpec.replace("modules/settings/page", {
             show = function(plugin)
                 assert.are.equal(_G.__ZEN_UI_PLUGIN, plugin)

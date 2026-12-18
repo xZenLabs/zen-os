@@ -41,4 +41,4 @@ local function apply_reader_bar_refresh()
     end
 end
 
-return apply_reader_bar_refresh
+return { apply = apply_reader_bar_refresh }

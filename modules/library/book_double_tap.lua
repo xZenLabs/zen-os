@@ -79,4 +79,4 @@ local function apply_book_double_tap()
     end
 end
 
-return apply_book_double_tap
+return { apply = apply_book_double_tap }
