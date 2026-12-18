@@ -294,7 +294,8 @@ return function(plugin)
                 end
                 action(_("Manage profiles"), function()
                     require("common/ui/zen_arrange_list").show{ title = _("Profiles"), menu_mode = true,
-                        allow_arrange = false, item_table = ui.profiles:getSubMenuItems() }
+                        allow_arrange = false, item_table = ui.profiles:getSubMenuItems(),
+                        refresh_func = function() return ui.profiles:getSubMenuItems() end }
                 end)
             else
                 action(_("Enable KOReader's Profiles plugin to save reader profiles."), function() end)
