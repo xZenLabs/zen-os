@@ -23,7 +23,7 @@ export SDL_WINDOW_ACTIVATE_WHEN_RAISED="$ZEN_UI_TEST_FOREGROUND"
 
 usage() {
   cat <<'EOF'
-Usage: ./spec/run [--fg] <lua|smoke|full|nightly-smoke|legacy-upgrade|update-goldens|package-check|website-screenshots|bench|runtime>
+Usage: ./spec/run [--fg] <lua|smoke|full|nightly-smoke|legacy-upgrade|update-goldens|package-check|website-screenshots|bench>
 
 Set KOREADER_DIR to a KOReader emulator/runtime directory containing luajit,
 frontend, and the Busted rocks under spec/rocks. The runtime is never mutated.
@@ -437,7 +437,6 @@ case "$COMMAND" in
   package-check) package_check ;;
   website-screenshots) run_website_screenshots "${ARGS[@]:1}" ;;
   bench) run_bench ;;
-  runtime) require_runtime; printf '%s\n' "$RUNTIME" ;;
   full) run_test_suite stable; package_check ;;
   update-goldens)
     ZEN_UI_RUN_EMULATOR=1 ZEN_UI_UPDATE_GOLDENS=1 run_lua
