@@ -54,13 +54,17 @@ local function set_aside(path)
     return kept
 end
 
--- The file as it was before a migration rewrote it; each migration replaces the last copy.
-local function copy_aside(path)
+-- The file as it was before a migration rewrote it; each migration replaces the last copy. A
+-- start retrying a failed step finds a copy at the same stamp and keeps that original.
+local function copy_aside(path, stamp)
+    local target = path .. ".pre-migration"
+    local kept = read_config_file(target)
+    if kept and Migrations.stamp(kept) == stamp then return end
     local source = io.open(path, "rb")
     if not source then return end
     local text = source:read("*a")
     source:close()
-    local copy = text and io.open(path .. ".pre-migration", "wb")
+    local copy = text and io.open(target, "wb")
     if not copy then return end
     copy:write(text)
     copy:close()
@@ -154,8 +158,9 @@ local function load_config()
         stored._meta.quickstart_completed = false
     end
     local fresh_config = next(stored) == nil or recovered_fresh_config
-    local chain = Migrations.start(Migrations.stamp(stored))
-    if chain.pending then copy_aside(get_settings_path()) end
+    local stamp = Migrations.stamp(stored)
+    local chain = Migrations.start(stamp)
+    if chain.pending then copy_aside(get_settings_path(), stamp) end
     local migrated = chain.stored(stored)
     local cfg = merged_with_defaults(stored)
     migrated = chain.loaded(cfg) or migrated

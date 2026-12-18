@@ -148,7 +148,7 @@ What follows from that, and is pinned by tests:
 
 - **The stamp** is `_meta.schema_version` as saved, read before the merge: missing or not a number counts as 0. The defaults do not carry it; only a completed chain writes it. The chain starts at 2, because every release before it saved 1 from the defaults.
 - **One-time steps** carry a `version` and run while the stamp is below it. Gate a step only when its input can come from an older release alone (old key names, old file layouts). The defaults merge, fresh-install detection, creating missing stores, credential-file permissions, the device-dependent font fallback and anything current code can still produce run on every start, as do steps guarded by their own `_meta.*_migrated` flag. A new one-time step raises `VERSION` and takes that number.
-- **Before a migration** `config.lua` is copied to `config.lua.pre-migration`, one copy, replaced each time.
+- **Before a migration** `config.lua` is copied to `config.lua.pre-migration`. There is one copy, replaced by the next migration; a start that retries a failed step keeps it.
 - **A newer stamp**, after a downgrade, skips every one-time step and is never lowered.
 - **A one-time step that throws** is logged with its traceback and skipped; the others still run, the config is saved, and the stamp stays put so the next start tries again. No notice: settings load as before, only the old format is not converted yet. A throw in an every-start step takes the damaged-settings path below.
 - **Known gap**: a trip back to a release older than the stamp and forward again keeps the stamp, so an old format that release writes meanwhile is not converted.

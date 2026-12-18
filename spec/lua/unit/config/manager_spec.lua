@@ -1001,9 +1001,12 @@ describe("config manager folder-path migration", function()
         it("are skipped at the current stamp", function()
             settings_file.data = { _meta = { schema_version = VERSION } }
             legacy_globals()
+            launcher_store = { entries = {}, book_details_order = { "pages" } }
             local config = Manager.load()
             assert.are_not.equal("3:4", config.uniform_cover_ratio)
             assert.equals("access", G_reader_settings:readSetting("zen_tags_global_collate"))
+            -- Registered steps are gated too.
+            assert.same({ "pages" }, launcher_store.book_details_order)
         end)
 
         it("are skipped at a newer version's stamp, which is kept", function()
@@ -1173,6 +1176,23 @@ describe("config manager folder-path migration", function()
             reload_manager()
             Manager.load()
             assert.is_nil(read(path .. ".pre-migration"))
+        end)
+
+        it("keeps the copy from before the first try while a failed step is retried", function()
+            local original = 'return { _meta = { schema_version = 1 }, navbar = { default_tab = "books" } }'
+            write(path, original)
+            for _start = 1, 2 do
+                reload_manager()
+                local read_setting = G_reader_settings.readSetting
+                G_reader_settings.readSetting = function(self, key)
+                    if key == "uniform_cover_ratio" then error("step broke") end
+                    return read_setting(self, key)
+                end
+                Manager.load()
+                write(path, written_settings:gsub("^%-%-[^\n]*\n", ""))
+            end
+            assert.are_not.equal(original, read(path))
+            assert.equals(original, read(path .. ".pre-migration"))
         end)
 
         it("starts on reset defaults when loading throws, keeping the file", function()
