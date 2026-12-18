@@ -876,6 +876,34 @@ describe("home featured widget", function()
         assert.is_nil(progress_bar_width("25%", "120 pages"))
     end)
 
+    it("hides the progress row when progress is unknown, but not at 0%", function()
+        local Featured = require("modules/filebrowser/patches/home/widgets/featured_common")
+        local progress_bar = spy.on(require("common/ui/book_progress"), "bar")
+        local function build(percent, progress_meta)
+            created = {}
+            Featured.build({
+                width = 600,
+                height = 220,
+                module_cfg = { progress_meta = progress_meta
+                    or { left = "percent", right = "total_pages" } },
+                data = { getFeaturedBook = function()
+                    return { path = "/library/alpha.epub", title = "Alpha",
+                        status = "complete", percent = percent, pages = 120 }
+                end },
+            }, "recently_read")
+        end
+
+        build(nil)
+        assert.is_false(has_text("0%"))
+        assert.is_false(has_text("120 pages"))
+        build(nil, { left = "off", right = "off" })
+        assert.spy(progress_bar).was_not_called()
+        build(0)
+        assert.is_truthy(progress_bar_width("0%", "120 pages"))
+        build(0.4)
+        assert.is_truthy(progress_bar_width("40%", "120 pages"))
+    end)
+
     it("supplies the featured cover before opening its book", function()
         local captured_cover
         rawset(_G, "__ZEN_UI_SET_OPENING_BANNER_COVER", function(cover)

@@ -245,6 +245,31 @@ describe("book info grouping cache", function()
         end
     end)
 
+    it("lists a book with several authors under each of them", function()
+        require("bookinfomanager").db_conn.exec = function()
+            return {
+                { "/books/", "/books/", "/books/", "/books/" },
+                { "eye.epub", "memory.epub", "left-hand.epub", "blank.epub" },
+                { "Robert Jordan", "Robert Jordan\n Brandon Sanderson \r\n\nRobert Jordan",
+                    "Le Guin, Ursula K.", " \n " },
+            }
+        end
+        require("common/book_sources").register("cloud", { books = function()
+            return {
+                { file = "/books/cloud-1.epub", info = { authors = { "Brandon Sanderson", "Janci Patterson" } } },
+                { file = "/books/cloud-2.epub", info = { authors = "Robert Jordan\nTeresa Patterson" } },
+            }
+        end })
+
+        assert.are.same({
+            { author = "Brandon Sanderson", files = { "/books/memory.epub", "/books/cloud-1.epub" } },
+            { author = "Janci Patterson", files = { "/books/cloud-1.epub" } },
+            { author = "Le Guin, Ursula K.", files = { "/books/left-hand.epub" } },
+            { author = "Robert Jordan", files = { "/books/eye.epub", "/books/memory.epub", "/books/cloud-2.epub" } },
+            { author = "Teresa Patterson", files = { "/books/cloud-2.epub" } },
+        }, DbBookInfo.getGroupedByAuthor())
+    end)
+
     it("loads lightweight sorting metadata in one batch", function()
         local metadata = DbBookInfo.getLightMetadata()
 

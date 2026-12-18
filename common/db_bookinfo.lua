@@ -107,13 +107,17 @@ function M.getCacheStats()
     return { hits = cache_hits, misses = cache_misses }
 end
 
--- Returns the authors string as-is (no splitting) so multi-author books
--- are grouped under their combined author string.
+-- KOReader separates authors with newlines. Commas are part of a name ("Le Guin, Ursula K.").
 local function splitAuthors(authors_str)
-    if not authors_str or authors_str == "" then return {} end
-    local trimmed = authors_str:match("^%s*(.-)%s*$")
-    if trimmed == "" then return {} end
-    return { trimmed }
+    local authors, seen = {}, {}
+    for name in (authors_str or ""):gmatch("[^\r\n]+") do
+        name = name:match("^%s*(.-)%s*$")
+        if name ~= "" and not seen[name] then
+            seen[name] = true
+            authors[#authors + 1] = name
+        end
+    end
+    return authors
 end
 
 local function add_unseen_file(seen, filepath)

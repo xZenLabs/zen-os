@@ -1443,6 +1443,12 @@ local function build_data_provider(cfg, dcfg, strip_page_state)
             -- Shares book_status's cache (primed on reader close) instead of re-parsing the sidecar.
             full_status = book_status.getFileStatusData(path)
             doc_settings = full_status.doc_settings
+            if not doc_settings then
+                -- No sidecar: a book source may know its status and progress
+                -- (a catalog book read on another device).
+                pct = full_status.percent_finished
+                status = full_status.status
+            end
         end
         if doc_settings then
             pct = doc_settings:readSetting("percent_finished")
@@ -1518,7 +1524,7 @@ local function build_data_provider(cfg, dcfg, strip_page_state)
             has_real_cover = has_real_cover,
             is_cover_pending = metadata_only and cover_pending or nil,
             bookinfo = bookinfo_without_cover(book_info),
-            percent = pct or 0,
+            percent = pct, -- nil when unknown, which isn't 0%
             percent_finished = pct,
             status = display_status,
             pages = pages,
@@ -2255,6 +2261,17 @@ local function build_data_provider(cfg, dcfg, strip_page_state)
             end
         end
         return books
+    end
+
+    -- A remembered group can be gone after a restart, e.g. when its author was renamed.
+    function provider:isStripGroupMissing(request)
+        local drill = request.drill
+        if type(drill) ~= "table" or drill.files or drill.path or drill.series then return false end
+        local groups = source_groups(request.kind)
+        for _i, group in ipairs(groups) do
+            if group.label == drill.label then return false end
+        end
+        return #groups > 0
     end
 
     function provider:getStripItemsForPage(request, count, order_key, component_id, page_delta)
