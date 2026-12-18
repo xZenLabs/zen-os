@@ -54,6 +54,18 @@ local function set_aside(path)
     return kept
 end
 
+-- The file as it was before a migration rewrote it; each migration replaces the last copy.
+local function copy_aside(path)
+    local source = io.open(path, "rb")
+    if not source then return end
+    local text = source:read("*a")
+    source:close()
+    local copy = text and io.open(path .. ".pre-migration", "wb")
+    if not copy then return end
+    copy:write(text)
+    copy:close()
+end
+
 -- Defaults for an install whose settings were lost: setup does not replay and first-run steps
 -- leave the user's KOReader settings and presets alone.
 local function reset_config()
@@ -139,10 +151,12 @@ local function load_config()
         stored._meta.quickstart_completed = false
     end
     local fresh_config = next(stored) == nil or recovered_fresh_config
-    local chain = Migrations.start()
+    local chain = Migrations.start(Migrations.stamp(stored))
+    if chain.pending then copy_aside(get_settings_path()) end
     local migrated = chain.stored(stored)
     local cfg = merged_with_defaults(stored)
     migrated = chain.loaded(cfg) or migrated
+    migrated = chain.finish(cfg) or migrated
     local initialized_brand_marker = fresh_config
         and plugin_root:match("/" .. BrandMigration.PLUGIN_DIR .. "$") ~= nil
         and BrandMigration.markConfigMigrationComplete(cfg)

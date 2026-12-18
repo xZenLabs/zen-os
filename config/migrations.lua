@@ -11,9 +11,13 @@ local plugin_root = require("common/core/plugin_root") or ""
 local BrandMigration = require("common/core/brand_migration")
 local PluginScan = require("modules/interface/app_launcher/plugin_scan")
 
+local logger = require("common/core/zen_logger").new("config/migrations")
+
 local HYPERREADABLE_LIBRARY_FONT = LibraryFontPath.BUNDLED_DEFAULT
 
 local M = {}
+-- The newest step's version. Every saved config carried 1 before anything read it, so 2 is the first.
+M.VERSION = 2
 
 local function same_table(left, right)
     if type(left) ~= "table" or type(right) ~= "table" then return false end
@@ -1017,8 +1021,8 @@ local function migrate_home_layout_grid(store)
     return changed
 end
 
-local function migrate_settings_files()
-    -- Initial settings are built only for stores that do not exist yet.
+-- Initial settings are built only for stores that do not exist yet.
+local function ensure_stores()
     local changed = PresetStore.migrateStores({
         home = HomePresets.defaultHomePage,
         reader = capture_reader_footer_settings,
@@ -1033,16 +1037,17 @@ local function migrate_settings_files()
     if GoogleBooksKey.ensureFile() then
         changed = true
     end
-    -- Home migrations share one private copy and save once.
+    return changed
+end
+
+-- Home migrations share one private copy and save once.
+local function migrate_home_presets()
     local home = PresetStore.loadStore("home")
     local home_changed = migrate_home_quote_font_size(home)
     home_changed = migrate_home_featured_config(home) or home_changed
     home_changed = migrate_home_strip_config(home) or home_changed
     home_changed = migrate_home_layout_grid(home) or home_changed
-    if home_changed and PresetStore.saveStore("home", home) then
-        changed = true
-    end
-    return changed
+    return home_changed and PresetStore.saveStore("home", home) or false
 end
 
 local function migrate_changed_defaults(cfg)
@@ -1292,38 +1297,53 @@ local function load_reader_themes(cfg, ctx)
     return false
 end
 
--- `stored` steps see the table as saved, where a missing key still means never set;
--- the others run after the defaults merge. Each returns whether it changed anything.
+-- In load order. `stored` steps see the table as saved, where a missing key still means
+-- never set; the others run after the defaults merge. A step with a `version` runs once, while
+-- the stored _meta.schema_version is below it; the rest run on every start. Each returns
+-- whether it changed anything.
 local STORED = {
-    { id = "brand_paths", run = migrate_brand_plugin_paths },
+    { id = "brand_paths", version = 2, run = migrate_brand_plugin_paths },
     { id = "home_lock", run = migrate_home_lock },
     { id = "pre_quickstart", run = mark_pre_quickstart },
     { id = "quickstart_completed", run = mark_quickstart_completed },
-    { id = "rakuyomi_keys", run = migrate_legacy_rakuyomi_keys },
-    { id = "group_view_keys", run = migrate_legacy_group_view_keys },
-    { id = "owned_keys", run = migrate_legacy_owned_keys },
-    { id = "page_browser_tabs", run = function(stored) return require("modules/reader/page_browser/tabs").migrate(stored) end },
+    { id = "rakuyomi_keys", version = 2, run = migrate_legacy_rakuyomi_keys },
+    { id = "group_view_keys", version = 2, run = migrate_legacy_group_view_keys },
+    { id = "owned_keys", version = 2, run = migrate_legacy_owned_keys },
+    { id = "page_browser_tabs", version = 2,
+      run = function(stored) return require("modules/reader/page_browser/tabs").migrate(stored) end },
 }
 local LOADED = {
     { id = "installed_plugins", run = record_installed_plugins },
     { id = "renamed_keys", run = normalize_renamed_keys },
-    { id = "substring_search", run = migrate_legacy_substring_search },
-    { id = "updater_keys", run = migrate_legacy_updater_keys },
+    { id = "substring_search", version = 2, run = migrate_legacy_substring_search },
+    { id = "updater_keys", version = 2, run = migrate_legacy_updater_keys },
     { id = "folder_paths", run = migrate_folder_path_settings },
-    { id = "folder_cover_keys", run = migrate_folder_cover_keys },
+    { id = "folder_cover_keys", version = 2, run = migrate_folder_cover_keys },
     { id = "bim_folder_cover_keys", run = migrate_bim_folder_cover_keys },
-    { id = "reader_footer_backup", run = migrate_reader_footer_backup },
-    { id = "settings_files", run = migrate_settings_files },
-    { id = "page_browser_layout", run = function(cfg, ctx) return migrate_page_browser_layout(cfg, ctx.reader()) end },
-    { id = "launcher_book_info", run = migrate_launcher_book_info },
+    { id = "reader_footer_backup", version = 2, run = migrate_reader_footer_backup },
+    { id = "stores", run = ensure_stores },
+    { id = "home_presets", version = 2, run = migrate_home_presets },
+    { id = "page_browser_layout", version = 2,
+      run = function(cfg, ctx) return migrate_page_browser_layout(cfg, ctx.reader()) end },
+    { id = "launcher_book_info", version = 2, run = migrate_launcher_book_info },
     { id = "reader_themes", run = load_reader_themes },
-    { id = "reader_presets", run = function(_cfg, ctx) return migrate_reader_preset_zen_settings(ctx.reader()) end },
+    { id = "reader_presets", version = 2,
+      run = function(_cfg, ctx) return migrate_reader_preset_zen_settings(ctx.reader()) end },
     { id = "changed_defaults", run = migrate_changed_defaults },
 }
 
--- Runs the steps around the defaults merge: stored(table) before it, loaded(cfg) after.
-function M.start()
-    local reader_store
+-- The stamp as saved, before the defaults merge: missing or not a number counts as 0.
+function M.stamp(stored)
+    local meta = type(stored) == "table" and rawget(stored, "_meta")
+    local stamp = type(meta) == "table" and meta.schema_version
+    return type(stamp) == "number" and stamp or 0
+end
+
+-- Runs the steps around the defaults merge: stored(table) before it, loaded(cfg) after, then
+-- finish(cfg) stamps the config. A one-time step that throws is logged and skipped, and leaves
+-- the stamp where it was, so the next start runs it again.
+function M.start(stamp)
+    local reader_store, failed
     local ctx = {
         -- Read once the stores exist, shared by the reader store's steps.
         reader = function()
@@ -1334,13 +1354,32 @@ function M.start()
     local function run(steps, cfg)
         local changed = false
         for _i, step in ipairs(steps) do
-            if step.run(cfg, ctx) then changed = true end
+            local result
+            if not step.version then
+                result = step.run(cfg, ctx)
+            elseif stamp < step.version then
+                local ok, value = xpcall(step.run, debug.traceback, cfg, ctx)
+                if ok then
+                    result = value
+                else
+                    failed = true
+                    logger.warn("Settings migration failed", step.id, value)
+                end
+            end
+            if result then changed = true end
         end
         return changed
     end
     return {
+        pending = stamp < M.VERSION,
         stored = function(stored) return run(STORED, stored) end,
         loaded = function(cfg) return run(LOADED, cfg) end,
+        finish = function(cfg)
+            if stamp >= M.VERSION or failed then return false end
+            cfg._meta.schema_version = M.VERSION
+            logger.info("Settings migrated from schema", stamp, "to", M.VERSION)
+            return true
+        end,
     }
 end
 

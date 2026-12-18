@@ -957,6 +957,71 @@ describe("config manager folder-path migration", function()
         assert.is_false(config.page_browser.tabs.annotations)
     end)
 
+    -- Imports from older releases run while the saved stamp is below the chain's version.
+    describe("one-time steps", function()
+        local VERSION = require("config/migrations").VERSION
+
+        local function legacy_globals()
+            _G.G_reader_settings = ZenSpec.memorySettings({
+                zen_tags_global_collate = "access", uniform_cover_ratio = "3:4",
+            })
+        end
+
+        it("run once for a config stamped 1, which every older release saved", function()
+            settings_file.data = { _meta = { schema_version = 1 } }
+            legacy_globals()
+            local config = Manager.load()
+            assert.equals("access", config.group_view.tags_global.collate)
+            assert.equals("3:4", config.uniform_cover_ratio)
+            assert.is_nil(G_reader_settings:readSetting("zen_tags_global_collate"))
+            assert.equals(VERSION, settings_file.data._meta.schema_version)
+
+            -- The next start leaves legacy keys that turn up again alone.
+            reload_manager()
+            legacy_globals()
+            Manager.load()
+            assert.equals("access", G_reader_settings:readSetting("zen_tags_global_collate"))
+            assert.equals("3:4", G_reader_settings:readSetting("uniform_cover_ratio"))
+        end)
+
+        it("run for a fresh install, which has no stamp", function()
+            legacy_globals()
+            assert.equals("3:4", Manager.load().uniform_cover_ratio)
+            assert.equals(VERSION, settings_file.data._meta.schema_version)
+        end)
+
+        it("are skipped at the current stamp", function()
+            settings_file.data = { _meta = { schema_version = VERSION } }
+            legacy_globals()
+            local config = Manager.load()
+            assert.are_not.equal("3:4", config.uniform_cover_ratio)
+            assert.equals("access", G_reader_settings:readSetting("zen_tags_global_collate"))
+        end)
+
+        it("are skipped at a newer version's stamp, which is kept", function()
+            settings_file.data = { _meta = { schema_version = VERSION + 1 } }
+            legacy_globals()
+            local config = Manager.load()
+            assert.equals("access", G_reader_settings:readSetting("zen_tags_global_collate"))
+            assert.equals(VERSION + 1, config._meta.schema_version)
+        end)
+
+        it("leave the stamp where it was when one throws, and the rest still run", function()
+            settings_file.data = { _meta = { schema_version = 1 } }
+            legacy_globals()
+            local read = G_reader_settings.readSetting
+            G_reader_settings.readSetting = function(self, key)
+                if key == "uniform_cover_ratio" then error("step broke") end
+                return read(self, key)
+            end
+            local config = Manager.load()
+            assert.equals("access", config.group_view.tags_global.collate)
+            assert.equals(1, settings_file.data._meta.schema_version)
+            -- Not the damaged-settings path: the config stays the user's.
+            assert.is_nil(Manager.takeRecovery())
+        end)
+    end)
+
     -- A real config.lua in a folder of its own: missing, valid, or damaged in each way.
     describe("damaged settings file", function()
         local lfs = require("libs/libkoreader-lfs")
@@ -1087,6 +1152,19 @@ describe("config manager folder-path migration", function()
             assert.equals("books", Manager.load().navbar.default_tab)
             assert.is_true(Manager.takeRecovery().restored)
             assert.equals(1, #broken_files())
+        end)
+
+        it("copies config.lua aside before a migration rewrites it", function()
+            local original = 'return { _meta = { schema_version = 1 }, navbar = { default_tab = "books" } }'
+            write(path, original)
+            Manager.load()
+            assert.equals(original, read(path .. ".pre-migration"))
+            -- Stamped and saved: the next start has nothing to migrate and copies nothing.
+            write(path, written_settings:gsub("^%-%-[^\n]*\n", ""))
+            os.remove(path .. ".pre-migration")
+            reload_manager()
+            Manager.load()
+            assert.is_nil(read(path .. ".pre-migration"))
         end)
 
         it("starts on reset defaults when loading throws, keeping the file", function()

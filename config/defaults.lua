@@ -11,7 +11,6 @@ local defaults = {
     accent_night_color = "#000000",
     accent_night_opacity = 100,
     _meta = {
-        schema_version = 1,
         files_per_page_defaulted = false,
         screensaver_backup_created = false,
         footer_backup_created = false,
