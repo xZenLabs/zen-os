@@ -188,6 +188,12 @@ local function has_declared_submenu(item, display_text, raw_text)
         or (display_text and item.sub_title ~= nil)
 end
 
+-- Native leaves (_zen_settings_submenu == false) only jump to their row, so they get no caret.
+local function result_has_submenu(entry)
+    return entry.sub_items ~= nil
+        or type(entry.open_callback) == "function" and entry.item._zen_settings_submenu ~= false
+end
+
 local ZenSettingsPage = Menu:extend{}
 
 function ZenSettingsPage:_resolveSubItems(item)
@@ -218,8 +224,7 @@ function ZenSettingsPage:_prepareItems()
             item._zen_settings_row = true
             item._zen_display_text = text
             item._zen_has_submenu = has_declared_submenu(item, text, raw)
-                or (item._zen_search_result
-                    and type(item._zen_search_result.open_callback) == "function")
+                or (item._zen_search_result and result_has_submenu(item._zen_search_result))
             item._zen_caret_icon = caret
         end
     end
@@ -818,23 +823,26 @@ function ZenSettingsPage:_buildSearchIndex()
             local label = search_item_text(item)
             if visible(item) and label ~= ""
                     and type(item._zen_search_open) == "function" then
-                local crumbs = {}
-                for i = 2, #levels do crumbs[#crumbs + 1] = levels[i].title end
-                if not item._zen_search_breadcrumb and owner_title and owner_title ~= "" then
-                    crumbs[#crumbs + 1] = owner_title
+                local breadcrumb = item._zen_search_breadcrumb
+                if not breadcrumb then
+                    local crumbs = {}
+                    for i = 2, #levels do crumbs[#crumbs + 1] = levels[i].title end
+                    if owner_title and owner_title ~= "" then crumbs[#crumbs + 1] = owner_title end
+                    breadcrumb = table.concat(crumbs, " › ")
                 end
-                local breadcrumb = item._zen_search_breadcrumb or table.concat(crumbs, " › ")
                 local help_text = item.help_text
+                -- Kept on the item: cached providers (KOReader's menus) skip re-normalizing.
+                item._zen_search_haystack = item._zen_search_haystack or normalized(table.concat({
+                    label,
+                    breadcrumb,
+                    type(help_text) == "string" and help_text or "",
+                }, " "))
                 index[#index + 1] = {
                     item = item,
                     label = label,
                     breadcrumb = breadcrumb,
                     open_callback = item._zen_search_open,
-                    haystack = normalized(table.concat({
-                        label,
-                        breadcrumb,
-                        type(help_text) == "string" and help_text or "",
-                    }, " ")),
+                    haystack = item._zen_search_haystack,
                 }
             end
         end
@@ -909,7 +917,7 @@ function ZenSettingsPage:_searchResults(query)
                 _zen_display_text = entry.label,
                 _zen_settings_breadcrumb = entry.breadcrumb,
                 _zen_settings_submenu = has_declared_submenu(source, entry.label),
-                _zen_has_submenu = entry.sub_items ~= nil or entry.open_callback ~= nil,
+                _zen_has_submenu = result_has_submenu(entry),
                 _zen_search_result = entry,
             }
         end
@@ -970,7 +978,7 @@ function ZenSettingsPage:_openSearchResult(entry)
         if self.title_bar and self.title_bar.collapseSearch then
             self.title_bar:collapseSearch()
         end
-        entry.open_callback()
+        entry.open_callback(self, entry.item)
         return
     end
     self:_leaveNativeViews()

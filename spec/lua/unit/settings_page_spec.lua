@@ -1368,6 +1368,122 @@ describe("Zen settings page", function()
         assert.is_true(settings.title_bar.search_collapsed)
     end)
 
+    it("searches KOReader's own settings from a per-menu cache and opens them in place", function()
+        local saved_native = package.loaded["modules/menu/app_launcher/native_menu"]
+        local saved_bridge = package.loaded["modules/settings/koreader_settings"]
+        ZenSpec.replace("apps/reader/readerui", {})
+        ZenSpec.unload("modules/menu/app_launcher/native_menu")
+        ZenSpec.unload("modules/settings/koreader_settings")
+        local ok, err = pcall(function()
+            require("modules/settings/koreader_settings").install = function() end
+            local NativeMenu = require("modules/menu/app_launcher/native_menu")
+            local menu = require("apps/filemanager/filemanager").instance.menu
+            local label_calls, font_builds, hidden_shown, screen_label = 0, 0, false, "Screen"
+            local timeout = {
+                text = "Screen timeout", help_text = "Sleep delay", keep_menu_open = true,
+                callback = function() screen_label = "Display" end,
+            }
+            local function tabs()
+                return {
+                    {
+                        id = "setting",
+                        {
+                            text_func = function()
+                                label_calls = label_calls + 1
+                                return screen_label
+                            end,
+                            sub_item_table = {
+                                { text = "Rotation" },
+                                timeout,
+                                { text = "Hidden option", show_func = function() return hidden_shown end },
+                            },
+                        },
+                        {
+                            text = "Fonts",
+                            sub_item_table_func = function()
+                                font_builds = font_builds + 1
+                                return {{ text = "Font face" }}
+                            end,
+                        },
+                        {
+                            text = "Locked",
+                            enabled_func = function() return false end,
+                            sub_item_table = {{ text = "Locked child" }},
+                        },
+                        { text = "Empty", sub_item_table_func = function() return {} end },
+                    },
+                    { id = "zen_ui", { text = "Injected option" } },
+                }
+            end
+            menu.tab_item_table = tabs()
+            local function new_page()
+                return make_page({{
+                    text = "KOReader",
+                    _zen_settings_root = "koreader",
+                    _zen_search_items_func = function() return NativeMenu.searchItems("KOReader") end,
+                    sub_item_table_func = function() return NativeMenu.settingsItems("active") end,
+                }})
+            end
+            local settings = new_page()
+
+            settings:_onSearchChanged("sleep delay")
+            assert.are.equal(1, #settings.item_table)
+            assert.are.equal("Screen timeout", settings.item_table[1].text)
+            assert.are.equal("KOReader › Settings › Screen", settings.item_table[1]._zen_settings_breadcrumb)
+            assert.is_false(settings.item_table[1]._zen_has_submenu)
+            settings:_onSearchChanged("font")
+            assert.are.equal("Fonts", settings.item_table[1].text)
+            assert.is_true(settings.item_table[1]._zen_has_submenu)
+            assert.are.equal(0, font_builds)
+            settings:_onSearchChanged("injected")
+            assert.are.equal(0, #settings.item_table)
+            settings:_onSearchChanged("hidden")
+            assert.are.equal(0, #settings.item_table)
+
+            -- Toggles drop the page index and new pages build their own; the native rows stay cached.
+            hidden_shown = true
+            settings._search_index = nil
+            settings:_onSearchChanged("hidden")
+            assert.are.equal(1, #settings.item_table)
+            new_page():_onSearchChanged("screen")
+            assert.are.equal(1, label_calls)
+            menu.tab_item_table = tabs()
+            new_page():_onSearchChanged("screen")
+            assert.are.equal(2, label_calls)
+
+            settings = new_page()
+            settings:_onSearchChanged("timeout")
+            settings:onMenuSelect(settings.item_table[1])
+            assert.is_false(settings._search_active)
+            assert.are.equal("Screen", settings.title_bar.title)
+            assert.are.equal(3, #settings.item_table_stack)
+            assert.are.equal(2, settings.itemnumber)
+            assert.are.equal("Screen timeout", settings.item_table[2].text)
+
+            -- A native action may rename rows, so the next search re-reads them.
+            settings:onMenuSelect(settings.item_table[2])
+            settings:_onSearchChanged("display")
+            assert.are.equal("Display", settings.item_table[1].text)
+
+            -- Disabled or empty submenus can't open, so their row is focused and painted instead.
+            for _i, case in ipairs({ { "locked", 3 }, { "empty", 4 } }) do
+                settings:_onSearchChanged(case[1])
+                settings:onMenuSelect(settings.item_table[1])
+                assert.are.equal("Settings", settings.title_bar.title)
+                assert.are.equal(case[2], settings.itemnumber)
+                assert.are.equal(settings.item_table, settings.updated_item_tables[#settings.updated_item_tables])
+            end
+
+            settings:_onSearchChanged("fonts")
+            settings:onMenuSelect(settings.item_table[1])
+            assert.are.equal(1, font_builds)
+            assert.are.equal("Font face", settings.item_table[1].text)
+        end)
+        package.loaded["modules/menu/app_launcher/native_menu"] = saved_native
+        package.loaded["modules/settings/koreader_settings"] = saved_bridge
+        assert.is_true(ok, err)
+    end)
+
     it("keeps native item tables stable for plugins that push submenus later", function()
         local owner = {}
         local saved_native = package.loaded["modules/menu/app_launcher/native_menu"]

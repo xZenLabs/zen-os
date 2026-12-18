@@ -86,6 +86,9 @@ function M.build(plugin)
             text = _("KOReader"),
             icon_file = plugin_root .. "/icons/koreader.png",
             _zen_settings_root = "koreader",
+            _zen_search_items_func = function()
+                return require("modules/menu/app_launcher/native_menu").searchItems(_("KOReader"))
+            end,
             sub_item_table_func = function()
                 local items = require("modules/menu/app_launcher/native_menu").settingsItems("active")
                 table.insert(items, IconItem.decorate({

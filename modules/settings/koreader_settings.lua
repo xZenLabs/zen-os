@@ -17,6 +17,7 @@ function M.invoke(page, item, callback, ...)
         setting = item._zen_native_setting,
     }
     if not current(ctx) then page:closeMenu(); return false end
+    ctx.owner._zen_search_items = nil -- labels such as "Font size: 22" may change
     local previous = context
     context = ctx
     local ok, err = pcall(callback, ...)
@@ -26,6 +27,15 @@ function M.invoke(page, item, callback, ...)
         page:closeMenu()
     end
     return ctx.handled and not ctx.tool
+end
+
+-- KOReader accepts a truthy checked_func or a static checked; rows want a boolean either way.
+function M.checkedFunc(original)
+    if not original.checked_func and original.checked == nil then return nil end
+    return function()
+        if original.checked_func then return not not original.checked_func() end
+        return not not original.checked
+    end
 end
 
 function M.copyItems(source, owner, setting, copies)
@@ -46,15 +56,11 @@ function M.copyItems(source, owner, setting, copies)
         local item = {}
         for key, value in pairs(original) do item[key] = value end
         item._zen_native_owner = owner
+        item._zen_native_source = original
         item._zen_native_setting = setting or original.id == "search_settings"
             or original.id == "advanced_settings"
         if original.enabled_func then item.enabled = nil end
-        if original.checked_func or original.checked ~= nil then
-            item.checked_func = function()
-                if original.checked_func then return not not original.checked_func() end
-                return not not original.checked
-            end
-        end
+        item.checked_func = M.checkedFunc(original)
         if type(original.sub_item_table_func) == "function" then
             item.sub_item_table = nil
             item.sub_item_table_func = function(page)
