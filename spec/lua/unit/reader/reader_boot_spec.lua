@@ -12,6 +12,7 @@ describe("reader features at boot", function()
         "reader_bar_refresh", "margin_hold_guard", "bookmarks", "highlight_names", "night_highlights",
         "highlight_menu",
     }
+    local THEMES = { "reader_themes" }
     local calls, given, warnings, real_logger
 
     local function both(first, second)
@@ -27,6 +28,7 @@ describe("reader features at boot", function()
         ZenSpec.replace(READERUI, {})
         ZenSpec.unload("common/core/on_require")
         local boot, rows = ZenSpec.featureBoot("stable_page_statistics", "reader_themes")
+        ZenSpec.replace("modules/interface/reader_controls/profiles", { install = function() end })
         for _i, row in ipairs(rows) do
             if row.file then
                 ZenSpec.replace(row.file, { apply = function(plugin)
@@ -60,29 +62,31 @@ describe("reader features at boot", function()
         local plugin = { config = { features = { reader_top_status_bar = false } } }
 
         boot(plugin)
-        assert.same(both(BOOT, LAZY), calls)
+        assert.same(both(both(BOOT, LAZY), THEMES), calls)
         assert.are.equal(#calls, #given)
         for _i, applied_with in ipairs(given) do assert.are.equal(plugin, applied_with) end
         assert.is_nil(_G.__ZEN_UI_PLUGIN)
         assert.is_nil(State.runtime_patches.reader_top_status_bar)
 
         boot(plugin)
-        assert.are.equal(20, #calls)
+        assert.are.equal(21, #calls)
     end)
 
     it("records the status bar once its flag is on", function()
         local boot = prepare()
 
         boot({ config = { features = { reader_top_status_bar = true } } })
-        assert.are.equal("reader_top_status_bar", calls[#calls])
+        assert.same({ "reader_top_status_bar", "reader_themes" }, { calls[#calls - 1], calls[#calls] })
         assert.is_true(State.runtime_patches.reader_top_status_bar)
     end)
 
-    it("leaves themes unloaded while off, and records them once on", function()
+    -- Themes read their flag when they paint, and a theme picked in a book switches them on.
+    it("loads themes and records them once, whatever their flag says", function()
         prepare()({ config = { features = { reader_themes = false } } })
-        assert.is_nil(State.runtime_patches.reader_themes)
-        assert.are.equal(20, #calls)
+        assert.are.equal("reader_themes", calls[#calls])
+        assert.is_true(State.runtime_patches.reader_themes)
 
+        State.runtime_patches = nil
         prepare()({ config = { features = { reader_themes = true } } })
         assert.are.equal("reader_themes", calls[#calls])
         assert.is_true(State.runtime_patches.reader_themes)
@@ -108,7 +112,7 @@ describe("reader features at boot", function()
         boot({ config = { features = {} } })
         assert.are.equal(previous, _G.__ZEN_UI_PLUGIN)
         assert.are.equal("end_book", calls[4])
-        assert.are.equal(20, #calls)
+        assert.are.equal(21, #calls)
         assert.are.equal(1, #warnings)
         assert.are.equal("book_status", warnings[1][2])
         assert.matches("failed book_status", warnings[1][3])
@@ -131,7 +135,7 @@ describe("reader features at boot", function()
         ZenSpec.unload(READERUI)
         assert.is_true(ok, loaded)
         assert.are.equal(reader_ui, loaded)
-        assert.are.equal(21, #calls)
+        assert.are.equal(22, #calls)
         assert.are.equal("reader_top_status_bar", calls[21])
         assert.is_nil(package.preload[READERUI])
     end)

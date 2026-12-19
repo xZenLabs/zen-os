@@ -306,7 +306,6 @@ local function boot_plugin(world)
         for key in pairs(config.features) do config.features[key] = features end
     end
     for _i, flag in ipairs(world.case.on or {}) do config.features[flag] = true end
-    if world.case.no_reader_controls then config.reader_controls = nil end
     plugin.config = config
     plugin.saveConfig = function() world.log("plugin.saveConfig") end
     world.plugin = plugin
@@ -596,19 +595,8 @@ local CASES = {
         { "boot", expect = { LIBRARY, INTERFACE, READER, SYSTEM_KOBO_MTK }, marked = { MARKED, MARKED_FLAGS } },
         OPEN,
     } },
-    -- Same as any device: the default config has a reader_controls table, which loads themes.
+    -- Themes load on any device, whatever their flag says.
     { name = "colour kindle", device = { "isKindle", "hasColorScreen" }, steps = { BOOT, OPEN } },
-    { name = "no reader controls config", no_reader_controls = true, steps = {
-        BOOT,
-        { "readerui", expect = { OPENED, READER_LAZY, STATUS_BAR },
-            marked = { MARKED, MARKED_FLAGS, { "reader_controls", "reader_top_status_bar" } } },
-    } },
-    { name = "colour kindle, no reader controls config", no_reader_controls = true,
-        device = { "isKindle", "hasColorScreen" }, steps = {
-        BOOT,
-        { "readerui", expect = { OPENED, READER_LAZY, STATUS_BAR, { "reader_themes" } },
-            marked = { MARKED, MARKED_FLAGS, MARKED_LAZY } },
-    } },
     { name = "rakuyomi installed", rakuyomi = true, steps = {
         { "boot", expect = { LIBRARY_RAKUYOMI, INTERFACE, READER, SYSTEM },
             marked = { MARKED, MARKED_FLAGS, { "rakuyomi" } } },
@@ -623,9 +611,9 @@ local CASES = {
         { "boot", expect = { LIBRARY, INTERFACE, READER, SYSTEM_OPDS_DISABLED }, marked = { MARKED, MARKED_FLAGS } },
         OPEN,
     } },
-    { name = "themes flag alone", features = false, on = { "reader_themes" }, no_reader_controls = true, steps = {
+    { name = "themes flag alone", features = false, on = { "reader_themes" }, steps = {
         BOOT_FLAGS_OFF,
-        { "readerui", expect = { OPENED, READER_LAZY, { "reader_themes" } },
+        { "readerui", expect = { OPENED, READER_LAZY, THEMES },
             marked = { MARKED, { "reader_controls", "reader_themes" } } },
     } },
     -- A failed apply is not marked, and nothing after it is skipped.

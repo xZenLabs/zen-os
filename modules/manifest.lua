@@ -35,17 +35,6 @@ local function zen_opds_unusable(plugin)
     return Features.not_disabled(plugin, "zen_opds") and not koreader_opds_enabled()
 end
 
-local function has_reader_controls(plugin)
-    return plugin.config and type(plugin.config.reader_controls) == "table"
-end
-
-local function wants_reader_themes(plugin)
-    local Device = require("device")
-    return Features.enabled(plugin, "reader_themes")
-        or Device.isKindle and Device:isKindle() and Device.hasColorScreen and Device:hasColorScreen()
-        or has_reader_controls(plugin)
-end
-
 local function is_kobo()
     local Device = require("device")
     return Device.isKobo and Device:isKobo()
@@ -161,11 +150,11 @@ return {
     { id = "highlight_menu", file = "modules/reader/highlights/menu", after_require = READERUI },
     { id = "reader_top_status_bar", file = "modules/reader/status_bar", when = "feature", after_require = READERUI,
         track = "once", toggle = true },
-    { id = "reader_controls_profiles", when = has_reader_controls, after_require = READERUI, run = function(plugin)
+    -- Always, as reader_controls installs them too: themes read their flag when they paint.
+    { id = "reader_controls_profiles", after_require = READERUI, run = function(plugin)
         require("modules/interface/reader_controls/profiles").install(plugin)
     end },
-    { id = "reader_themes", file = "modules/reader/themes", when = wants_reader_themes, after_require = READERUI,
-        track = "once", toggle = true },
+    { id = "reader_themes", file = "modules/reader/themes", after_require = READERUI, track = "once", toggle = true },
 
     -- Device and background behaviour. Every kindle feature loads on every device and checks
     -- the device itself.
