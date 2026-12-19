@@ -194,6 +194,385 @@ local function show_goals_summary(rows)
     UIManager:show(dialog)
 end
 
+-- Selected periods in order without repeats, else the legacy single period.
+local function goal_periods(goals)
+    local valid_periods = { daily = true, weekly = true, monthly = true, yearly = true }
+    local periods, seen = {}, {}
+    for _i, period in ipairs(type(goals.periods) == "table" and goals.periods or {}) do
+        if valid_periods[period] and not seen[period] then
+            periods[#periods + 1] = period
+            seen[period] = true
+        end
+    end
+    if #periods == 0 then periods[1] = goals.period == "weekly" and "weekly" or "daily" end
+    return periods
+end
+
+-- Each target, at least 1.
+local function goal_targets(goals)
+    local daily_pages_target = tonumber(goals.daily_pages_target) or 30
+    if daily_pages_target < 1 then daily_pages_target = 1 end
+    local weekly_pages_target = tonumber(goals.weekly_pages_target) or 210
+    if weekly_pages_target < 1 then weekly_pages_target = 1 end
+    local monthly_pages_target = tonumber(goals.monthly_pages_target) or 900
+    if monthly_pages_target < 1 then monthly_pages_target = 1 end
+    local yearly_pages_target = tonumber(goals.yearly_pages_target) or 1000
+    if yearly_pages_target < 1 then yearly_pages_target = 1 end
+    local daily_time_target_min = tonumber(goals.daily_time_target_min) or 30
+    if daily_time_target_min < 1 then daily_time_target_min = 1 end
+    local weekly_time_target_min = tonumber(goals.weekly_time_target_min) or 210
+    if weekly_time_target_min < 1 then weekly_time_target_min = 1 end
+    local monthly_time_target_min = tonumber(goals.monthly_time_target_min) or 900
+    if monthly_time_target_min < 1 then monthly_time_target_min = 1 end
+    local yearly_time_target_min = tonumber(goals.yearly_time_target_min) or 1000
+    if yearly_time_target_min < 1 then yearly_time_target_min = 1 end
+    local monthly_books_target = tonumber(goals.monthly_books_target) or 1
+    if monthly_books_target < 1 then monthly_books_target = 1 end
+    local yearly_books_target = tonumber(goals.yearly_books_target) or 12
+    if yearly_books_target < 1 then yearly_books_target = 1 end
+    return {
+        daily_pages_target = daily_pages_target, weekly_pages_target = weekly_pages_target,
+        monthly_pages_target = monthly_pages_target, yearly_pages_target = yearly_pages_target,
+        daily_time_target_min = daily_time_target_min, weekly_time_target_min = weekly_time_target_min,
+        monthly_time_target_min = monthly_time_target_min, yearly_time_target_min = yearly_time_target_min,
+        monthly_books_target = monthly_books_target, yearly_books_target = yearly_books_target,
+    }
+end
+
+-- Progress toward the period's goal, in its metric.
+local function period_progress(period, metric, stats, t)
+    local daily_pages_target, weekly_pages_target = t.daily_pages_target, t.weekly_pages_target
+    local monthly_pages_target, yearly_pages_target = t.monthly_pages_target, t.yearly_pages_target
+    local daily_time_target_min, weekly_time_target_min = t.daily_time_target_min, t.weekly_time_target_min
+    local monthly_time_target_min, yearly_time_target_min = t.monthly_time_target_min, t.yearly_time_target_min
+    local monthly_books_target, yearly_books_target = t.monthly_books_target, t.yearly_books_target
+    local current, target
+    if metric == "time" then
+        local duration = period == "weekly" and stats.week_duration
+            or period == "monthly" and stats.month_duration
+            or period == "yearly" and stats.year_duration or stats.today_duration
+        current = math.floor((duration or 0) / 60)
+        target = period == "weekly" and weekly_time_target_min
+            or period == "monthly" and monthly_time_target_min
+            or period == "yearly" and yearly_time_target_min or daily_time_target_min
+    elseif metric == "books" then
+        current = period == "monthly" and (stats.finished_this_month or 0)
+            or (stats.finished_this_year or 0)
+        target = period == "monthly" and monthly_books_target or yearly_books_target
+    else
+        local pages = period == "weekly" and stats.week_pages
+            or period == "monthly" and stats.month_pages
+            or period == "yearly" and stats.year_pages or stats.today_pages
+        current = math.floor(pages or 0)
+        target = period == "weekly" and weekly_pages_target
+            or period == "monthly" and monthly_pages_target
+            or period == "yearly" and yearly_pages_target or daily_pages_target
+    end
+    return current, target
+end
+
+-- A goal row: its progress, plus every metric's figures for the summary popup.
+local function goal_row(period, metric, current, target, stats, t, labels, summary_labels)
+    local daily_pages_target, weekly_pages_target = t.daily_pages_target, t.weekly_pages_target
+    local monthly_pages_target, yearly_pages_target = t.monthly_pages_target, t.yearly_pages_target
+    local daily_time_target_min, weekly_time_target_min = t.daily_time_target_min, t.weekly_time_target_min
+    local monthly_time_target_min, yearly_time_target_min = t.monthly_time_target_min, t.yearly_time_target_min
+    local monthly_books_target, yearly_books_target = t.monthly_books_target, t.yearly_books_target
+    return {
+        label = labels[period], summary_label = summary_labels[period], current = current, target = target,
+        unit = metric == "time" and _("min") or metric == "books" and _("Books") or _("pages"),
+        pages_current = math.floor(period == "weekly" and stats.week_pages
+            or period == "monthly" and stats.month_pages
+            or period == "yearly" and stats.year_pages or stats.today_pages or 0),
+        pages_target = period == "weekly" and weekly_pages_target
+            or period == "monthly" and monthly_pages_target
+            or period == "yearly" and yearly_pages_target or daily_pages_target,
+        time_current = math.floor((period == "weekly" and stats.week_duration
+            or period == "monthly" and stats.month_duration
+            or period == "yearly" and stats.year_duration or stats.today_duration or 0) / 60),
+        time_target = period == "weekly" and weekly_time_target_min
+            or period == "monthly" and monthly_time_target_min
+            or period == "yearly" and yearly_time_target_min or daily_time_target_min,
+        books_current = period == "monthly" and math.floor(stats.finished_this_month or 0)
+            or period == "yearly" and math.floor(stats.finished_this_year or 0) or nil,
+        books_target = period == "monthly" and monthly_books_target
+            or period == "yearly" and yearly_books_target or nil,
+    }
+end
+
+-- One row per selected period.
+local function build_goal_rows(stats, metrics, legacy_metric, periods, t)
+    local goal_rows = {}
+    local labels = {
+        -- Translators: Settings and Home label for daily reading goals: pages read or reading minutes per day.
+        daily = _("Daily"),
+        -- Translators: Settings and Home label for weekly reading goals: pages read or reading minutes per week.
+        weekly = _("Weekly"),
+        -- Translators: Settings and Home label for monthly reading goals: pages read, books finished, or reading minutes per month.
+        monthly = _("Monthly"),
+        -- Translators: Settings and Home label for yearly reading goals: pages read, books finished, or reading minutes per year.
+        yearly = _("Yearly"),
+    }
+    local today = os.time()
+    local month = _(os.date("%B", today)) -- lint: allow gettext-literal month name comes from os.date
+    local summary_labels = {
+        daily = string.format(_("%s goal (%s)"), labels.daily,
+            month .. " " .. os.date("%d", today)),
+        weekly = string.format(_("%s goal"), labels.weekly),
+        monthly = string.format(_("%s goal (%s)"), labels.monthly, month),
+        yearly = string.format(_("%s goal (%s)"), labels.yearly, os.date("%Y", today)),
+    }
+    for _i, period in ipairs(periods) do
+        local metric = (period == "monthly" or period == "yearly") and metrics[period] == "books"
+            and "books" or metrics[period] == "time" and "time"
+            or metrics[period] == "pages" and "pages" or legacy_metric
+        local current, target = period_progress(period, metric, stats, t)
+        goal_rows[#goal_rows + 1] = goal_row(period, metric, current, target, stats, t, labels, summary_labels)
+    end
+    return goal_rows
+end
+
+-- Largest font size whose text ink fits the row, else the smallest; widest label and value at that size.
+local function fit_font(goal_rows, max_px, min_px, row_h)
+    local chosen_face
+    local chosen_line_h
+    local chosen_bar_h
+    local chosen_ink_top
+    local chosen_ink_bottom
+    local left_text_w = 0
+    local right_text_w = 0
+
+    for px = max_px, min_px, -1 do
+        local face = Font:getFace("smallinfofont", Scale.font(px))
+        local lw, rw = 0, 0
+        local candidate_ink_top
+        local candidate_ink_bottom
+        for _i, row in ipairs(goal_rows) do
+            local left_probe = TextWidget:new{ text = row.label, face = face }
+            local right_probe = TextWidget:new{
+                text = tostring(row.current) .. " / " .. tostring(row.target) .. " " .. row.unit .. " (100%)",
+                face = face,
+            }
+            lw = math.max(lw, left_probe:getSize().w or 0)
+            rw = math.max(rw, right_probe:getSize().w or 0)
+            local left_top, left_bottom = text_ink_bounds(left_probe)
+            local right_top, right_bottom = text_ink_bounds(right_probe)
+            candidate_ink_top = math.min(
+                candidate_ink_top or left_top, left_top, right_top)
+            candidate_ink_bottom = math.max(
+                candidate_ink_bottom or left_bottom, left_bottom, right_bottom)
+            WidgetResources.free(left_probe)
+            WidgetResources.free(right_probe)
+        end
+        local line_probe = TextWidget:new{ text = "A", face = face }
+        local candidate_line_h = line_probe:getSize().h or math.max(10, min_px)
+        WidgetResources.free(line_probe)
+        local candidate_bar_h = bar_height(candidate_line_h)
+        local candidate_offset = math.floor((row_h - candidate_line_h) / 2)
+        if candidate_ink_top + candidate_offset >= 0
+                and candidate_ink_bottom + candidate_offset <= row_h
+                and candidate_bar_h <= row_h then
+            chosen_face = face
+            chosen_line_h = candidate_line_h
+            chosen_bar_h = candidate_bar_h
+            chosen_ink_top = candidate_ink_top
+            chosen_ink_bottom = candidate_ink_bottom
+            left_text_w = lw
+            right_text_w = rw
+            break
+        end
+    end
+    if not chosen_face then
+        chosen_face = Font:getFace("smallinfofont", Scale.font(min_px))
+        for _i, row in ipairs(goal_rows) do
+            local left_probe = TextWidget:new{ text = row.label, face = chosen_face }
+            local right_probe = TextWidget:new{
+                text = tostring(row.current) .. " / " .. tostring(row.target) .. " " .. row.unit .. " (100%)",
+                face = chosen_face,
+            }
+            left_text_w = math.max(left_text_w, left_probe:getSize().w or 0)
+            right_text_w = math.max(right_text_w, right_probe:getSize().w or 0)
+            local left_top, left_bottom = text_ink_bounds(left_probe)
+            local right_top, right_bottom = text_ink_bounds(right_probe)
+            chosen_ink_top = math.min(
+                chosen_ink_top or left_top, left_top, right_top)
+            chosen_ink_bottom = math.max(
+                chosen_ink_bottom or left_bottom, left_bottom, right_bottom)
+            WidgetResources.free(left_probe)
+            WidgetResources.free(right_probe)
+        end
+    end
+
+    if not chosen_line_h then
+        local line_probe = TextWidget:new{ text = "A", face = chosen_face }
+        chosen_line_h = line_probe:getSize().h or math.max(10, min_px)
+        WidgetResources.free(line_probe)
+        chosen_bar_h = bar_height(chosen_line_h)
+    end
+    return chosen_face, chosen_line_h, chosen_bar_h, chosen_ink_top, chosen_ink_bottom, left_text_w, right_text_w
+end
+
+-- Row gap up to 15% of the ink height, narrowed until each row's text ink fits.
+local function fit_row_gap(goal_rows, height, row_h, line_h, ink_h, chosen_ink_top, chosen_ink_bottom)
+    local row_gap_h = 0
+    if #goal_rows > 1 then
+        local desired_gap = math.max(1, math.floor(ink_h * 0.15 + 0.5))
+        local available_gap = math.max(0,
+            math.floor((height - ink_h * #goal_rows) / (#goal_rows - 1)))
+        row_gap_h = math.min(desired_gap, available_gap)
+        while row_gap_h > 0 do
+            row_h = math.max(1,
+                math.floor((height - row_gap_h * (#goal_rows - 1)) / #goal_rows))
+            local offset = math.floor((row_h - line_h) / 2)
+            if chosen_ink_top + offset >= 0
+                    and chosen_ink_bottom + offset <= row_h then
+                break
+            end
+            row_gap_h = row_gap_h - 1
+        end
+        row_h = math.max(1,
+            math.floor((height - row_gap_h * (#goal_rows - 1)) / #goal_rows))
+    end
+    return row_gap_h, row_h
+end
+
+-- Label, bar and value per row, and the ink bounds of the whole body.
+local function build_goal_body(goal_rows, l)
+    local left_text_w, right_text_w, content_w, min_bar_w = l.left_text_w, l.right_text_w, l.content_w, l.min_bar_w
+    local gap, bar_h, chosen_face, row_h = l.gap, l.bar_h, l.chosen_face, l.row_h
+    local line_h, row_gap_h = l.line_h, l.row_gap_h
+    local left_w = left_text_w + 2
+    local right_w = right_text_w + 2
+    local text_budget = math.max(2, content_w - min_bar_w - gap * 2)
+    if left_w + right_w > text_budget then
+        left_w = math.max(1, math.min(left_w, math.floor(text_budget * 0.3)))
+        right_w = math.max(1, text_budget - left_w)
+    end
+    local bar_w = math.max(1, content_w - left_w - right_w - gap * 2)
+    local rows = {}
+    local body_ink_top
+    local body_ink_bottom
+    local row_y = 0
+    for i, row in ipairs(goal_rows) do
+        local bar, pct = progress_bar(bar_w, row.current, row.target, bar_h)
+        local value_text = tostring(row.current) .. " / " .. tostring(row.target)
+            .. " " .. row.unit .. " (" .. tostring(pct) .. "%)"
+        local left_text = TextWidget:new{
+            text = row.label, face = chosen_face, fgcolor = Blitbuffer.COLOR_GRAY_3,
+            max_width = left_w, truncate_with_ellipsis = true,
+        }
+        local right_text = TextWidget:new{
+            text = value_text, face = chosen_face, fgcolor = Blitbuffer.COLOR_GRAY_3,
+            max_width = right_w, truncate_with_ellipsis = true,
+        }
+        local left_top, left_bottom = text_ink_bounds(left_text)
+        local right_top, right_bottom = text_ink_bounds(right_text)
+        local left_offset = math.floor((row_h - line_h) / 2)
+        local right_offset = left_offset
+        local bar_top = math.floor((row_h - bar_h) / 2)
+        left_top, left_bottom = left_top + left_offset, left_bottom + left_offset
+        right_top, right_bottom = right_top + right_offset, right_bottom + right_offset
+        local ink_top = math.min(left_top, right_top, bar_top)
+        local ink_bottom = math.max(left_bottom, right_bottom, bar_top + bar_h)
+        body_ink_top = math.min(body_ink_top or row_y + ink_top, row_y + ink_top)
+        body_ink_bottom = math.max(
+            body_ink_bottom or row_y + ink_bottom, row_y + ink_bottom)
+        rows[#rows + 1] = HorizontalGroup:new{
+            LeftContainer:new{
+                dimen = Geom:new{ w = left_w, h = row_h },
+                left_text,
+            },
+            HorizontalSpan:new{ width = gap },
+            CenterContainer:new{
+                dimen = Geom:new{ w = bar_w, h = row_h },
+                bar,
+            },
+            HorizontalSpan:new{ width = gap },
+            RightContainer:new{
+                dimen = Geom:new{ w = right_w, h = row_h },
+                right_text,
+            },
+        }
+        row_y = row_y + row_h
+        if i < #goal_rows and row_gap_h > 0 then
+            rows[#rows + 1] = VerticalSpan:new{ width = row_gap_h }
+            row_y = row_y + row_gap_h
+        end
+    end
+    return rows, body_ink_top, body_ink_bottom
+end
+
+-- The body centred in the cell, shiftable by Home, with tap for the summary and hold for settings.
+local function wrap_goal_body(ctx, width, height, rows, body_ink_top, body_ink_bottom, goal_rows)
+    local body = VerticalGroup:new(rows)
+    local body_size = body:getSize()
+    local body_h = body_size.h or height
+    local body_top = math.floor(math.max(0, height - body_h) / 2)
+    local visual_shift = 0
+    local body_container = CenterContainer:new{
+        dimen = Geom:new{ w = width, h = height },
+        body,
+    }
+    local original_body_paint = body_container.paintTo
+    body_container.paintTo = function(self, bb, x, y)
+        return original_body_paint(self, bb, x, y + visual_shift)
+    end
+    if type(ctx.setContentBounds) == "function" then
+        local visual_top = body_top + (body_ink_top or 0)
+        local visual_bottom = body_top + (body_ink_bottom or body_h)
+        ctx.setContentBounds{
+            top = visual_top,
+            bottom = visual_bottom,
+            min_shift = -visual_top,
+            max_shift = height - visual_bottom,
+            set_shift = function(shift) visual_shift = shift end,
+        }
+    end
+
+    local body_frame = FrameContainer:new{
+        width = width,
+        height = height,
+        padding = 0,
+        bordersize = 0,
+        background = Background.tile_bg(Blitbuffer.COLOR_WHITE),
+        body_container,
+    }
+    local tap = InputContainer:new{
+        dimen = Geom:new{ w = width, h = height },
+        ges_events = {
+            TapReadingGoals = {
+                GestureRange:new{ ges = "tap", range = Geom:new{
+                    x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight(),
+                } },
+            },
+            HoldReadingGoals = {
+                GestureRange:new{ ges = "hold", range = Geom:new{
+                    x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight(),
+                } },
+            },
+        },
+    }
+    tap.onTapReadingGoals = function(tap_self, _arg, ges)
+        if not (tap_self.dimen and ges and ges.pos and tap_self.dimen:contains(ges.pos)) then
+            return false
+        end
+        if ctx.openTopMenu and ctx.openTopMenu(ges) then return true end
+        show_goals_summary(goal_rows)
+        return true
+    end
+    tap.onHoldReadingGoals = function(tap_self, _arg, ges)
+        if not (tap_self.dimen and ges and ges.pos and tap_self.dimen:contains(ges.pos)) then
+            return false
+        end
+        if ctx.editMode and ctx.openWidgetSettings then
+            return ctx.openWidgetSettings()
+        end
+        return false
+    end
+    tap[1] = body_frame
+    return tap
+end
+
 return {
     id = "reading_goals",
     label = _("Reading goals"),
@@ -205,103 +584,9 @@ return {
         local goals = ctx.config.goals or {}
         local legacy_metric = goals.metric == "time" and "time" or "pages"
         local metrics = type(goals.metrics) == "table" and goals.metrics or {}
-        local valid_periods = { daily = true, weekly = true, monthly = true, yearly = true }
-        local periods, seen = {}, {}
-        for _i, period in ipairs(type(goals.periods) == "table" and goals.periods or {}) do
-            if valid_periods[period] and not seen[period] then
-                periods[#periods + 1] = period
-                seen[period] = true
-            end
-        end
-        if #periods == 0 then periods[1] = goals.period == "weekly" and "weekly" or "daily" end
-        local daily_pages_target = tonumber(goals.daily_pages_target) or 30
-        if daily_pages_target < 1 then daily_pages_target = 1 end
-        local weekly_pages_target = tonumber(goals.weekly_pages_target) or 210
-        if weekly_pages_target < 1 then weekly_pages_target = 1 end
-        local monthly_pages_target = tonumber(goals.monthly_pages_target) or 900
-        if monthly_pages_target < 1 then monthly_pages_target = 1 end
-        local yearly_pages_target = tonumber(goals.yearly_pages_target) or 1000
-        if yearly_pages_target < 1 then yearly_pages_target = 1 end
-        local daily_time_target_min = tonumber(goals.daily_time_target_min) or 30
-        if daily_time_target_min < 1 then daily_time_target_min = 1 end
-        local weekly_time_target_min = tonumber(goals.weekly_time_target_min) or 210
-        if weekly_time_target_min < 1 then weekly_time_target_min = 1 end
-        local monthly_time_target_min = tonumber(goals.monthly_time_target_min) or 900
-        if monthly_time_target_min < 1 then monthly_time_target_min = 1 end
-        local yearly_time_target_min = tonumber(goals.yearly_time_target_min) or 1000
-        if yearly_time_target_min < 1 then yearly_time_target_min = 1 end
-        local monthly_books_target = tonumber(goals.monthly_books_target) or 1
-        if monthly_books_target < 1 then monthly_books_target = 1 end
-        local yearly_books_target = tonumber(goals.yearly_books_target) or 12
-        if yearly_books_target < 1 then yearly_books_target = 1 end
-
-        local goal_rows = {}
-        local labels = {
-            -- Translators: Settings and Home label for daily reading goals: pages read or reading minutes per day.
-            daily = _("Daily"),
-            -- Translators: Settings and Home label for weekly reading goals: pages read or reading minutes per week.
-            weekly = _("Weekly"),
-            -- Translators: Settings and Home label for monthly reading goals: pages read, books finished, or reading minutes per month.
-            monthly = _("Monthly"),
-            -- Translators: Settings and Home label for yearly reading goals: pages read, books finished, or reading minutes per year.
-            yearly = _("Yearly"),
-        }
-        local today = os.time()
-        local month = _(os.date("%B", today)) -- lint: allow gettext-literal month name comes from os.date
-        local summary_labels = {
-            daily = string.format(_("%s goal (%s)"), labels.daily,
-                month .. " " .. os.date("%d", today)),
-            weekly = string.format(_("%s goal"), labels.weekly),
-            monthly = string.format(_("%s goal (%s)"), labels.monthly, month),
-            yearly = string.format(_("%s goal (%s)"), labels.yearly, os.date("%Y", today)),
-        }
-        for _i, period in ipairs(periods) do
-            local metric = (period == "monthly" or period == "yearly") and metrics[period] == "books"
-                and "books" or metrics[period] == "time" and "time"
-                or metrics[period] == "pages" and "pages" or legacy_metric
-            local current, target
-            if metric == "time" then
-                local duration = period == "weekly" and stats.week_duration
-                    or period == "monthly" and stats.month_duration
-                    or period == "yearly" and stats.year_duration or stats.today_duration
-                current = math.floor((duration or 0) / 60)
-                target = period == "weekly" and weekly_time_target_min
-                    or period == "monthly" and monthly_time_target_min
-                    or period == "yearly" and yearly_time_target_min or daily_time_target_min
-            elseif metric == "books" then
-                current = period == "monthly" and (stats.finished_this_month or 0)
-                    or (stats.finished_this_year or 0)
-                target = period == "monthly" and monthly_books_target or yearly_books_target
-            else
-                local pages = period == "weekly" and stats.week_pages
-                    or period == "monthly" and stats.month_pages
-                    or period == "yearly" and stats.year_pages or stats.today_pages
-                current = math.floor(pages or 0)
-                target = period == "weekly" and weekly_pages_target
-                    or period == "monthly" and monthly_pages_target
-                    or period == "yearly" and yearly_pages_target or daily_pages_target
-            end
-            goal_rows[#goal_rows + 1] = {
-                label = labels[period], summary_label = summary_labels[period], current = current, target = target,
-                unit = metric == "time" and _("min") or metric == "books" and _("Books") or _("pages"),
-                pages_current = math.floor(period == "weekly" and stats.week_pages
-                    or period == "monthly" and stats.month_pages
-                    or period == "yearly" and stats.year_pages or stats.today_pages or 0),
-                pages_target = period == "weekly" and weekly_pages_target
-                    or period == "monthly" and monthly_pages_target
-                    or period == "yearly" and yearly_pages_target or daily_pages_target,
-                time_current = math.floor((period == "weekly" and stats.week_duration
-                    or period == "monthly" and stats.month_duration
-                    or period == "yearly" and stats.year_duration or stats.today_duration or 0) / 60),
-                time_target = period == "weekly" and weekly_time_target_min
-                    or period == "monthly" and monthly_time_target_min
-                    or period == "yearly" and yearly_time_target_min or daily_time_target_min,
-                books_current = period == "monthly" and math.floor(stats.finished_this_month or 0)
-                    or period == "yearly" and math.floor(stats.finished_this_year or 0) or nil,
-                books_target = period == "monthly" and monthly_books_target
-                    or period == "yearly" and yearly_books_target or nil,
-            }
-        end
+        local periods = goal_periods(goals)
+        local t = goal_targets(goals)
+        local goal_rows = build_goal_rows(stats, metrics, legacy_metric, periods, t)
         local pad_h = Screen:scaleBySize(8)
         local content_w = math.max(20, width - pad_h * 2)
         local module_cfg = ctx.module_cfg or {}
@@ -312,229 +597,18 @@ return {
         local min_px = MIN_FONT_SIZE
         local min_bar_w = math.max(24, math.floor(content_w * 0.16))
         local gap = math.max(2, math.floor(content_w * 0.01))
-        local chosen_face
-        local chosen_line_h
-        local chosen_bar_h
-        local chosen_ink_top
-        local chosen_ink_bottom
-        local left_text_w = 0
-        local right_text_w = 0
         local row_h = math.max(1, math.floor(height / #goal_rows))
-
-        for px = max_px, min_px, -1 do
-            local face = Font:getFace("smallinfofont", Scale.font(px))
-            local lw, rw = 0, 0
-            local candidate_ink_top
-            local candidate_ink_bottom
-            for _i, row in ipairs(goal_rows) do
-                local left_probe = TextWidget:new{ text = row.label, face = face }
-                local right_probe = TextWidget:new{
-                    text = tostring(row.current) .. " / " .. tostring(row.target) .. " " .. row.unit .. " (100%)",
-                    face = face,
-                }
-                lw = math.max(lw, left_probe:getSize().w or 0)
-                rw = math.max(rw, right_probe:getSize().w or 0)
-                local left_top, left_bottom = text_ink_bounds(left_probe)
-                local right_top, right_bottom = text_ink_bounds(right_probe)
-                candidate_ink_top = math.min(
-                    candidate_ink_top or left_top, left_top, right_top)
-                candidate_ink_bottom = math.max(
-                    candidate_ink_bottom or left_bottom, left_bottom, right_bottom)
-                WidgetResources.free(left_probe)
-                WidgetResources.free(right_probe)
-            end
-            local line_probe = TextWidget:new{ text = "A", face = face }
-            local candidate_line_h = line_probe:getSize().h or math.max(10, min_px)
-            WidgetResources.free(line_probe)
-            local candidate_bar_h = bar_height(candidate_line_h)
-            local candidate_offset = math.floor((row_h - candidate_line_h) / 2)
-            if candidate_ink_top + candidate_offset >= 0
-                    and candidate_ink_bottom + candidate_offset <= row_h
-                    and candidate_bar_h <= row_h then
-                chosen_face = face
-                chosen_line_h = candidate_line_h
-                chosen_bar_h = candidate_bar_h
-                chosen_ink_top = candidate_ink_top
-                chosen_ink_bottom = candidate_ink_bottom
-                left_text_w = lw
-                right_text_w = rw
-                break
-            end
-        end
-        if not chosen_face then
-            chosen_face = Font:getFace("smallinfofont", Scale.font(min_px))
-            for _i, row in ipairs(goal_rows) do
-                local left_probe = TextWidget:new{ text = row.label, face = chosen_face }
-                local right_probe = TextWidget:new{
-                    text = tostring(row.current) .. " / " .. tostring(row.target) .. " " .. row.unit .. " (100%)",
-                    face = chosen_face,
-                }
-                left_text_w = math.max(left_text_w, left_probe:getSize().w or 0)
-                right_text_w = math.max(right_text_w, right_probe:getSize().w or 0)
-                local left_top, left_bottom = text_ink_bounds(left_probe)
-                local right_top, right_bottom = text_ink_bounds(right_probe)
-                chosen_ink_top = math.min(
-                    chosen_ink_top or left_top, left_top, right_top)
-                chosen_ink_bottom = math.max(
-                    chosen_ink_bottom or left_bottom, left_bottom, right_bottom)
-                WidgetResources.free(left_probe)
-                WidgetResources.free(right_probe)
-            end
-        end
-
-        if not chosen_line_h then
-            local line_probe = TextWidget:new{ text = "A", face = chosen_face }
-            chosen_line_h = line_probe:getSize().h or math.max(10, min_px)
-            WidgetResources.free(line_probe)
-            chosen_bar_h = bar_height(chosen_line_h)
-        end
+        local chosen_face, chosen_line_h, chosen_bar_h, chosen_ink_top, chosen_ink_bottom, left_text_w, right_text_w =
+            fit_font(goal_rows, max_px, min_px, row_h)
         local line_h = chosen_line_h
         local bar_h = chosen_bar_h
         local ink_h = math.max(1, chosen_ink_bottom - chosen_ink_top)
-        local row_gap_h = 0
-        if #goal_rows > 1 then
-            local desired_gap = math.max(1, math.floor(ink_h * 0.15 + 0.5))
-            local available_gap = math.max(0,
-                math.floor((height - ink_h * #goal_rows) / (#goal_rows - 1)))
-            row_gap_h = math.min(desired_gap, available_gap)
-            while row_gap_h > 0 do
-                row_h = math.max(1,
-                    math.floor((height - row_gap_h * (#goal_rows - 1)) / #goal_rows))
-                local offset = math.floor((row_h - line_h) / 2)
-                if chosen_ink_top + offset >= 0
-                        and chosen_ink_bottom + offset <= row_h then
-                    break
-                end
-                row_gap_h = row_gap_h - 1
-            end
-            row_h = math.max(1,
-                math.floor((height - row_gap_h * (#goal_rows - 1)) / #goal_rows))
-        end
-
-        local left_w = left_text_w + 2
-        local right_w = right_text_w + 2
-        local text_budget = math.max(2, content_w - min_bar_w - gap * 2)
-        if left_w + right_w > text_budget then
-            left_w = math.max(1, math.min(left_w, math.floor(text_budget * 0.3)))
-            right_w = math.max(1, text_budget - left_w)
-        end
-        local bar_w = math.max(1, content_w - left_w - right_w - gap * 2)
-        local rows = {}
-        local body_ink_top
-        local body_ink_bottom
-        local row_y = 0
-        for i, row in ipairs(goal_rows) do
-            local bar, pct = progress_bar(bar_w, row.current, row.target, bar_h)
-            local value_text = tostring(row.current) .. " / " .. tostring(row.target)
-                .. " " .. row.unit .. " (" .. tostring(pct) .. "%)"
-            local left_text = TextWidget:new{
-                text = row.label, face = chosen_face, fgcolor = Blitbuffer.COLOR_GRAY_3,
-                max_width = left_w, truncate_with_ellipsis = true,
-            }
-            local right_text = TextWidget:new{
-                text = value_text, face = chosen_face, fgcolor = Blitbuffer.COLOR_GRAY_3,
-                max_width = right_w, truncate_with_ellipsis = true,
-            }
-            local left_top, left_bottom = text_ink_bounds(left_text)
-            local right_top, right_bottom = text_ink_bounds(right_text)
-            local left_offset = math.floor((row_h - line_h) / 2)
-            local right_offset = left_offset
-            local bar_top = math.floor((row_h - bar_h) / 2)
-            left_top, left_bottom = left_top + left_offset, left_bottom + left_offset
-            right_top, right_bottom = right_top + right_offset, right_bottom + right_offset
-            local ink_top = math.min(left_top, right_top, bar_top)
-            local ink_bottom = math.max(left_bottom, right_bottom, bar_top + bar_h)
-            body_ink_top = math.min(body_ink_top or row_y + ink_top, row_y + ink_top)
-            body_ink_bottom = math.max(
-                body_ink_bottom or row_y + ink_bottom, row_y + ink_bottom)
-            rows[#rows + 1] = HorizontalGroup:new{
-                LeftContainer:new{
-                    dimen = Geom:new{ w = left_w, h = row_h },
-                    left_text,
-                },
-                HorizontalSpan:new{ width = gap },
-                CenterContainer:new{
-                    dimen = Geom:new{ w = bar_w, h = row_h },
-                    bar,
-                },
-                HorizontalSpan:new{ width = gap },
-                RightContainer:new{
-                    dimen = Geom:new{ w = right_w, h = row_h },
-                    right_text,
-                },
-            }
-            row_y = row_y + row_h
-            if i < #goal_rows and row_gap_h > 0 then
-                rows[#rows + 1] = VerticalSpan:new{ width = row_gap_h }
-                row_y = row_y + row_gap_h
-            end
-        end
-        local body = VerticalGroup:new(rows)
-        local body_size = body:getSize()
-        local body_h = body_size.h or height
-        local body_top = math.floor(math.max(0, height - body_h) / 2)
-        local visual_shift = 0
-        local body_container = CenterContainer:new{
-            dimen = Geom:new{ w = width, h = height },
-            body,
-        }
-        local original_body_paint = body_container.paintTo
-        body_container.paintTo = function(self, bb, x, y)
-            return original_body_paint(self, bb, x, y + visual_shift)
-        end
-        if type(ctx.setContentBounds) == "function" then
-            local visual_top = body_top + (body_ink_top or 0)
-            local visual_bottom = body_top + (body_ink_bottom or body_h)
-            ctx.setContentBounds{
-                top = visual_top,
-                bottom = visual_bottom,
-                min_shift = -visual_top,
-                max_shift = height - visual_bottom,
-                set_shift = function(shift) visual_shift = shift end,
-            }
-        end
-
-        local body_frame = FrameContainer:new{
-            width = width,
-            height = height,
-            padding = 0,
-            bordersize = 0,
-            background = Background.tile_bg(Blitbuffer.COLOR_WHITE),
-            body_container,
-        }
-        local tap = InputContainer:new{
-            dimen = Geom:new{ w = width, h = height },
-            ges_events = {
-                TapReadingGoals = {
-                    GestureRange:new{ ges = "tap", range = Geom:new{
-                        x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight(),
-                    } },
-                },
-                HoldReadingGoals = {
-                    GestureRange:new{ ges = "hold", range = Geom:new{
-                        x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight(),
-                    } },
-                },
-            },
-        }
-        tap.onTapReadingGoals = function(tap_self, _arg, ges)
-            if not (tap_self.dimen and ges and ges.pos and tap_self.dimen:contains(ges.pos)) then
-                return false
-            end
-            if ctx.openTopMenu and ctx.openTopMenu(ges) then return true end
-            show_goals_summary(goal_rows)
-            return true
-        end
-        tap.onHoldReadingGoals = function(tap_self, _arg, ges)
-            if not (tap_self.dimen and ges and ges.pos and tap_self.dimen:contains(ges.pos)) then
-                return false
-            end
-            if ctx.editMode and ctx.openWidgetSettings then
-                return ctx.openWidgetSettings()
-            end
-            return false
-        end
-        tap[1] = body_frame
-        return tap
+        local row_gap_h
+        row_gap_h, row_h = fit_row_gap(goal_rows, height, row_h, line_h, ink_h, chosen_ink_top, chosen_ink_bottom)
+        local rows, body_ink_top, body_ink_bottom = build_goal_body(goal_rows, {
+            left_text_w = left_text_w, right_text_w = right_text_w, content_w = content_w, min_bar_w = min_bar_w,
+            gap = gap, bar_h = bar_h, chosen_face = chosen_face, row_h = row_h, line_h = line_h, row_gap_h = row_gap_h,
+        })
+        return wrap_goal_body(ctx, width, height, rows, body_ink_top, body_ink_bottom, goal_rows)
     end,
 }
