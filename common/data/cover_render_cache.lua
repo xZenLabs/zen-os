@@ -2,6 +2,7 @@
 local Blitbuffer = require("ffi/blitbuffer")
 local RenderImage
 
+---@class ZenCoverRenderCache
 local M = {
     DEFAULT_BYTE_BUDGET = 24 * 1024 * 1024,
     _byte_budget = 24 * 1024 * 1024,
@@ -109,6 +110,9 @@ local function resize(source, width, height)
     return out
 end
 
+---@param cache_key string
+---@param evicted? boolean
+---@return boolean
 function M:_drop(cache_key, evicted)
     local entry = self._entries[cache_key]
     if not entry then return true end
@@ -125,6 +129,8 @@ function M:_drop(cache_key, evicted)
     return true
 end
 
+---@param needed number
+---@return boolean
 function M:_makeRoom(needed)
     while self._bytes + needed > self._byte_budget do
         local oldest_key
@@ -141,6 +147,10 @@ function M:_makeRoom(needed)
     return self._bytes + needed <= self._byte_budget
 end
 
+---@param path string
+---@param width number
+---@param height number
+---@return ZenBlitbuffer?
 function M:get(path, width, height)
     local entry, cache_key = find_reusable(self, path, width, height)
     if not is_reusable(entry, width, height) then
@@ -172,14 +182,26 @@ function M:get(path, width, height)
     return resized
 end
 
+---@param path string
+---@param width number
+---@param height number
+---@return boolean
 function M:hasReusable(path, width, height)
     return find_reusable(self, path, width, height) ~= nil
 end
 
+---@param path string
+---@param width number
+---@param height number
+---@return boolean
 function M:hasExact(path, width, height)
     return self._entries[exact_key(path, width, height)] ~= nil
 end
 
+---@param path string
+---@param width number
+---@param height number
+---@return boolean
 function M:touchExact(path, width, height)
     local entry = self._entries[exact_key(path, width, height)]
     if not entry then return false end
@@ -188,6 +210,10 @@ function M:touchExact(path, width, height)
     return true
 end
 
+---@param path string
+---@param width number
+---@param height number
+---@return boolean
 function M:touchReusable(path, width, height)
     local entry = find_reusable(self, path, width, height)
     if not is_reusable(entry, width, height) then return false end
@@ -198,6 +224,10 @@ end
 
 -- Returns an immutable cache-owned bitmap. Callers must keep it
 -- non-disposable, never modify it, and pair the lease with releaseShared().
+---@param path string
+---@param width number
+---@param height number
+---@return ZenBlitbuffer?
 function M:getShared(path, width, height)
     local entry = self._entries[exact_key(path, width, height)]
     if not entry then
@@ -212,6 +242,9 @@ function M:getShared(path, width, height)
     return entry.bb
 end
 
+---@param path string
+---@param bb ZenBlitbuffer?
+---@return boolean
 function M:releaseShared(path, bb)
     local wanted_path = path_key(path)
     for _cache_key, entry in pairs(self._entries) do
@@ -237,6 +270,9 @@ end
 
 -- Releases a getShared() lease once, when the widget holding it is freed.
 -- `cache_key` upvalue name is read by the test driver.
+---@param widget table?
+---@param cache_key string? the path given to getShared()
+---@param bb ZenBlitbuffer?
 function M:releaseOnFree(widget, cache_key, bb)
     if not widget or not cache_key then return end
     local original_free = widget.free
@@ -250,6 +286,11 @@ function M:releaseOnFree(widget, cache_key, bb)
     end
 end
 
+---@param path string?
+---@param width number
+---@param height number
+---@param bb ZenBlitbuffer?
+---@return ZenBlitbuffer?
 function M:put(path, width, height, bb)
     if not path or not bb then return nil end
     local cache_key = exact_key(path, width, height)
@@ -291,6 +332,12 @@ end
 
 -- Takes ownership of bb when it can be retained. The returned bitmap is
 -- cache-owned when the second return value is true. That lease must be released.
+---@param path string?
+---@param width number
+---@param height number
+---@param bb ZenBlitbuffer?
+---@return ZenBlitbuffer?
+---@return boolean
 function M:putShared(path, width, height, bb)
     if not path or not bb then return nil, false end
     local size = bytes(bb)
@@ -318,6 +365,12 @@ end
 
 -- Takes ownership of source. On success the returned bitmap is cache-owned and
 -- leased; when the cache cannot retain it, the bitmap remains caller-owned.
+---@param path string
+---@param source ZenBlitbuffer?
+---@param width number
+---@param height number
+---@return ZenBlitbuffer?
+---@return boolean
 function M:renderShared(path, source, width, height)
     local cached = self:getShared(path, width, height)
     if cached then
@@ -331,6 +384,11 @@ function M:renderShared(path, source, width, height)
 end
 
 -- Takes ownership of source. The returned bitmap is caller-owned.
+---@param path string
+---@param source ZenBlitbuffer?
+---@param width number
+---@param height number
+---@return ZenBlitbuffer?
 function M:render(path, source, width, height)
     local cached = self:get(path, width, height)
     if cached then
@@ -344,6 +402,8 @@ function M:render(path, source, width, height)
     return out
 end
 
+---@param value number?
+---@return boolean
 function M:setByteBudget(value)
     value = tonumber(value)
     if not value or value < 1 then return false end
@@ -352,6 +412,8 @@ function M:setByteBudget(value)
     return true
 end
 
+---@param path string
+---@return boolean
 function M:drop(path)
     local wanted_path = path_key(path)
     local keys = {}
@@ -371,6 +433,7 @@ function M:clear()
     self._puts, self._evictions = 0, 0
 end
 
+---@return table<string, number>
 function M:stats()
     return {
         bytes = self._bytes,

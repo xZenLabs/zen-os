@@ -1,5 +1,6 @@
 local DBConnection = require("common/data/db_connection")
 
+---@class ZenPmPending
 local M = {}
 
 local function add_path(paths, seen, path)
@@ -28,6 +29,7 @@ local function candidate_paths()
     return paths
 end
 
+---@return string[]
 function M.paths()
     local available = {}
     for _i, path in ipairs(candidate_paths()) do
@@ -36,6 +38,7 @@ function M.paths()
     return available
 end
 
+---@return string?
 function M.path()
     return M.paths()[1]
 end
@@ -45,6 +48,10 @@ local function close_sqlite(conn, stmt)
     if conn then pcall(conn.close, conn) end
 end
 
+---@param path? string
+---@return { id: string, install_path: string }[]
+---@return string?
+---@return table<string, boolean>?
 function M.read(path)
     path = path or M.path()
     if not path then return {}, nil end
@@ -76,6 +83,9 @@ function M.read(path)
     return ok and pending or {}, path, ok and installed or nil
 end
 
+---@param ids table<string, boolean>
+---@param path? string
+---@return boolean
 function M.clear(ids, path)
     if type(ids) ~= "table" or next(ids) == nil then return true end
     path = path or M.path()

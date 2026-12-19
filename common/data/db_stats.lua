@@ -6,6 +6,7 @@ local logger = require("common/core/zen_logger").new("db_stats")
 local now = require("common/core/zen_logger").now
 local DBConn = require("common/data/db_connection")
 
+---@class ZenDbStats
 local StatsDB = {}
 
 local FLUSH_MIN_INTERVAL_S = 10
@@ -80,6 +81,8 @@ local function get_stats_plugin()
     return stats_plugin
 end
 
+---@param stats_plugin? table
+---@return number
 function StatsDB.dayShift(stats_plugin)
     stats_plugin = stats_plugin or get_stats_plugin()
     local settings = stats_plugin and stats_plugin.settings
@@ -102,6 +105,9 @@ end
 -- database directly call this first (rate limited).
 StatsDB.flushPendingStats = flush_pending_stats
 
+---@param now_t? string|osdate
+---@return integer
+---@return integer
 function StatsDB.weekStart(now_t)
     now_t = now_t or os.date("*t")
     local settings = require("config/preset_store").getSettings("stats")
@@ -318,6 +324,11 @@ local function field_set(fields)
     return set
 end
 
+---@param path string
+---@param md5? string
+---@return number?
+---@return number?
+---@return number?
 function StatsDB.queryBookAveragePageTime(path, md5)
     if type(md5) ~= "string" or md5 == "" then
         local ok_util, util = pcall(require, "util")
@@ -378,6 +389,9 @@ function StatsDB.queryBookAveragePageTime(path, md5)
     return duration / pages, total_pages, read_time
 end
 
+---@param stats_plugin table?
+---@param fields table<string, boolean>?
+---@return table<string, number>?
 function StatsDB.queryBookDetails(stats_plugin, fields)
     fields = type(fields) == "table" and fields or {}
     local needs_stats = fields.read_time == true or fields.time_remaining == true
@@ -456,6 +470,9 @@ function StatsDB.queryBookDetails(stats_plugin, fields)
     return result
 end
 
+---@param fields? table
+---@param exclude_cbz_cbr? boolean
+---@return table<string, number>
 function StatsDB.queryHomeStats(fields, exclude_cbz_cbr)
     local stats = {
         today_pages = 0,
@@ -608,6 +625,8 @@ local ALL_PARTS = {
 }
 
 -- parts: set of today/week/month/year/streak/lifetime/peaks/books_year; nil = all.
+---@param parts? table<string, boolean>
+---@return table<string, number>
 function StatsDB.queryStats(parts)
     parts = type(parts) == "table" and parts or ALL_PARTS
     local stats = {
@@ -714,6 +733,8 @@ local function valid_series_days(days)
     return 14
 end
 
+---@param days? number
+---@return { date: string, pages: number, duration: number, books: integer }[]
 function StatsDB.queryDailySeries(days)
     days = valid_series_days(days)
     local shift = StatsDB.dayShift()
@@ -762,6 +783,9 @@ function StatsDB.queryDailySeries(days)
     return series
 end
 
+---@param period_begin number
+---@param period_end? number
+---@return { title: string, pages: number, duration: number, book_id: number? }[]
 function StatsDB.queryBooksForPeriod(period_begin, period_end)
     period_begin = tonumber(period_begin) or 0
     period_end = tonumber(period_end) or period_begin
@@ -915,12 +939,15 @@ local function wrapped_scan(conn, starts, data)
 end
 
 -- The calendar year the current reading day falls in.
+---@param shift? number
+---@return number?
 function StatsDB.readingYear(shift)
     return tonumber(os.date("%Y", os.time() - (shift or StatsDB.dayShift())))
 end
 
 -- Seconds read this calendar year, and that year: one indexed scan of the raw table,
 -- cheap enough for startup (no page_stat view, no flush).
+---@return number
 function StatsDB.queryYearDuration()
     local conn = DBConn.open(DBConn.getStatsDbPath())
     if not conn then return 0 end
@@ -932,6 +959,7 @@ end
 
 -- Calendar-year recap for Reading Wrapped. Durations are seconds, lists are sorted by
 -- reading time, and records (best_day, best_month, most_annotated) stay nil without data.
+---@return table
 function StatsDB.queryWrapped()
     flush_pending_stats()
     local started_at = now()

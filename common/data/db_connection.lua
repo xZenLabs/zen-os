@@ -3,10 +3,12 @@
 local SQ3 = require("lua-ljsqlite3/init")
 local logger = require("common/core/zen_logger").new("db_connection")
 
+---@class ZenDbConnection
 local M = {}
 
 -- Returns the filesystem path to statistics.sqlite3.
 -- Tries the primary location first; falls back to the settings subdir.
+---@return string
 function M.getStatsDbPath()
     local DataStorage = require("datastorage")
     local lfs = require("libs/libkoreader-lfs")
@@ -18,6 +20,8 @@ function M.getStatsDbPath()
 end
 
 -- Returns true when a readable SQLite file exists at path.
+---@param path string
+---@return boolean
 function M.isAvailable(path)
     local lfs = require("libs/libkoreader-lfs")
     return lfs.attributes(path, "mode") == "file"
@@ -25,6 +29,9 @@ end
 
 -- Opens a SQLite connection to path.
 -- Returns (conn, nil) on success, (nil, errmsg) on failure.
+---@param path string
+---@return table?
+---@return string?
 function M.open(path)
     if not M.isAvailable(path) then
         return nil, "file not found: " .. tostring(path)

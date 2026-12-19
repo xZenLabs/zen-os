@@ -11,6 +11,7 @@ local MemoryPolicy = require("common/data/memory_policy")
 local bimOk, BookInfoManager = pcall(require, "bookinfomanager")
 local BookSources = require("common/books/book_sources")
 
+---@class ZenDbBookinfo
 local M = {}
 local GROUP_CACHE_TTL_S = 300
 local DIRECTORY_METADATA_CACHE_MAX = 32
@@ -83,6 +84,8 @@ end
 
 -- Returns a blob-less statement interchangeable with manager.get_stmt, or nil
 -- before the connection opens or when upstream's column layout differs.
+---@param manager table
+---@return table?
 function M.getMetadataStatement(manager)
     local conn = type(manager) == "table" and manager.db_conn
     if not conn or not manager.get_stmt then return nil end
@@ -102,6 +105,7 @@ function M.getMetadataStatement(manager)
     return metadata_stmt
 end
 
+---@return { hits: integer, misses: integer }
 function M.getCacheStats()
     return { hits = cache_hits, misses = cache_misses }
 end
@@ -167,6 +171,7 @@ end
 --   { { author="Name", files={"/abs/path", ...} }, ... }
 -- Includes existing books within home_dir and books from common/books/book_sources.
 -- Each book appears under every author it has (multi-author support).
+---@return { author: string, files: string[] }[]
 function M.getGroupedByAuthor()
     local started_at = now()
     if not bimOk then
@@ -235,6 +240,7 @@ end
 -- Returns a sorted list of language groups:
 --   { { language="en", files={"/abs/path", ...} }, ... }
 -- Includes existing books within home_dir and books from common/books/book_sources.
+---@return { language: string, files: string[] }[]
 function M.getGroupedByLanguage()
     local started_at = now()
     if not bimOk then
@@ -303,6 +309,7 @@ end
 --   { { series="Name", items={ {file="/abs/path", series_index=N}, ... } }, ... }
 -- Items within each series are sorted by series_index (then filename as tiebreak).
 -- Includes existing books within home_dir and books from common/books/book_sources.
+---@return { series: string, items: { file: string, series_index: number?, filename: string? }[] }[]
 function M.getGroupedBySeries()
     local started_at = now()
     if not bimOk then
@@ -494,6 +501,8 @@ end
 
 -- Lightweight metadata for path-list sorting. With no directory this keeps the
 -- existing whole-library result; a directory uses a bounded, parameterized query.
+---@param directory? string
+---@return table<string, table>
 function M.getLightMetadata(directory)
     if not bimOk then return {} end
     if directory ~= nil then return load_directory_metadata(directory) end
@@ -527,6 +536,10 @@ function M.getLightMetadata(directory)
     return metadata
 end
 
+---@param files string[]
+---@param metadata table<string, table>
+---@param group_single_series? boolean
+---@return (string|{ series: string, files: string[] })[]
 function M.groupPathsBySeries(files, metadata, group_single_series)
     local groups, result = {}, {}
     local series_count, ungrouped_count = 0, 0
@@ -569,6 +582,7 @@ end
 --   { { tag="Name", files={"/abs/path", ...} }, ... }
 -- Books may appear under multiple tags. Tags are split by comma and trimmed.
 -- Includes existing books within home_dir and books from common/books/book_sources.
+---@return { tag: string, files: string[] }[]
 function M.getGroupedByTags()
     local started_at = now()
     if not bimOk then
@@ -633,6 +647,8 @@ end
 
 -- Returns the books for one exact Calibre tag. Reuses the cached tag groups so
 -- Home widgets and tag tabs do not issue a second database query.
+---@param tag_name string?
+---@return string[]
 function M.getTagBooks(tag_name)
     if type(tag_name) ~= "string" or tag_name == "" then return {} end
     for _i, group in ipairs(M.getGroupedByTags()) do
@@ -645,6 +661,7 @@ end
 
 -- Returns the total number of fully-indexed books in the bookinfo cache,
 -- across all directories. Uses a SQL COUNT so no lfs calls are made.
+---@return number
 function M.getTotalBookCount()
     if not bimOk then
         logger.warn("BookInfoManager not available")
@@ -669,6 +686,7 @@ end
 -- newline-separated, on statistics books, which have no paths: one scan matching the exact
 -- title and authors KOReader stored (unknown authors are "N/A" there). Keywords also come
 -- from deleted files; books matching rows with differing keywords get none.
+---@param books table[]
 function M.addCacheInfo(books)
     if not bimOk then return end
     BookInfoManager:openDbConnection()

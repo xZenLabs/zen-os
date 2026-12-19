@@ -1,4 +1,5 @@
 -- Byte-bounded cache for decoded CoverBrowser thumbnails.
+---@class ZenCoverDecodeCache
 local M = {
     DEFAULT_BYTE_BUDGET = 6 * 1024 * 1024,
     MAX_METADATA_ENTRIES = 256,
@@ -68,6 +69,8 @@ local function copy_entry(self, entry, fast)
     return bb
 end
 
+---@param key string
+---@param evicted? boolean
 function M:_dropMetadata(key, evicted)
     if not self._metadata_entries[key] then return end
     self._metadata_entries[key] = nil
@@ -90,6 +93,8 @@ function M:_makeMetadataRoom()
     end
 end
 
+---@param key string
+---@param evicted? boolean
 function M:_drop(key, evicted)
     local entry = self._entries[key]
     if not entry then return end
@@ -102,6 +107,7 @@ function M:_drop(key, evicted)
     if evicted then self._evictions = self._evictions + 1 end
 end
 
+---@param bytes number
 function M:_makeRoom(bytes)
     while self._bytes + bytes > self._byte_budget do
         local oldest_key
@@ -117,12 +123,19 @@ function M:_makeRoom(bytes)
     end
 end
 
+---@param key string
+---@return boolean
 function M:has(key)
     return key ~= nil and self._entries[key] ~= nil
 end
 
 -- Returns a caller-owned copy. Cache entries are never shared with ImageWidget,
 -- which may free its source buffer when the widget is released.
+---@param key string
+---@param signature string
+---@param metadata? table
+---@param validated_at? number
+---@return ZenBlitbuffer?
 function M:get(key, signature, metadata, validated_at)
     local entry = key and self._entries[key]
     if not entry then
@@ -147,6 +160,10 @@ end
 
 -- Returns a complete caller-owned bookinfo without touching SQLite while the
 -- cached metadata is still inside its bounded validation window.
+---@param key string
+---@param current_time number
+---@param max_age number
+---@return table?
 function M:getFresh(key, current_time, max_age)
     local entry = key and self._entries[key]
     if not entry or not entry.metadata or not entry.validated_at
@@ -164,6 +181,10 @@ function M:getFresh(key, current_time, max_age)
 end
 
 -- Returns metadata without copying the cached cover bitmap.
+---@param key string
+---@param current_time number
+---@param max_age number
+---@return table?
 function M:getFreshMetadata(key, current_time, max_age)
     local entry = key and (self._entries[key] or self._metadata_entries[key])
     if not entry or not entry.metadata or not entry.validated_at
@@ -177,6 +198,10 @@ function M:getFreshMetadata(key, current_time, max_age)
 end
 
 -- Keeps metadata for generated covers without retaining a decoded bitmap.
+---@param key string
+---@param metadata table?
+---@param validated_at number?
+---@return boolean
 function M:putMetadata(key, metadata, validated_at)
     if not key or type(metadata) ~= "table" then return false end
     local cover_entry = self._entries[key]
@@ -202,6 +227,12 @@ function M:putMetadata(key, metadata, validated_at)
 end
 
 -- Stores a private copy so callers retain normal ownership of the source bb.
+---@param key string
+---@param signature string
+---@param bb ZenBlitbuffer?
+---@param metadata? table
+---@param validated_at? number
+---@return boolean
 function M:put(key, signature, bb, metadata, validated_at)
     if not key or not bb then return false end
     local bytes = bb_bytes(bb)
@@ -237,15 +268,20 @@ function M:recordMiss()
     self._misses = self._misses + 1
 end
 
+---@param elapsed_ms number
 function M:recordLookup(elapsed_ms)
     self._lookup_ms = self._lookup_ms + (tonumber(elapsed_ms) or 0)
 end
 
+---@param elapsed_ms number
 function M:recordValidation(elapsed_ms)
     self._validation_reads = self._validation_reads + 1
     self._validation_ms = self._validation_ms + (tonumber(elapsed_ms) or 0)
 end
 
+---@param elapsed_ms number
+---@param decoded? boolean
+---@param preloaded boolean
 function M:recordFullRead(elapsed_ms, decoded, preloaded)
     elapsed_ms = tonumber(elapsed_ms) or 0
     self._full_reads = self._full_reads + 1
@@ -257,6 +293,7 @@ function M:recordFullRead(elapsed_ms, decoded, preloaded)
     if preloaded then self._preload_reads = self._preload_reads + 1 end
 end
 
+---@param key string
 function M:drop(key)
     self:_drop(key)
     self:_dropMetadata(key)
@@ -287,6 +324,8 @@ function M:clear()
     self._metadata_evictions = 0
 end
 
+---@param bytes number?
+---@return boolean
 function M:setByteBudget(bytes)
     bytes = tonumber(bytes)
     if not bytes or bytes < 0 then return false end
@@ -295,6 +334,7 @@ function M:setByteBudget(bytes)
     return true
 end
 
+---@return table<string, number>
 function M:stats()
     local count = 0
     for _key in pairs(self._entries) do count = count + 1 end

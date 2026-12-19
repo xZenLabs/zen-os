@@ -7,6 +7,7 @@ local lfs = require("libs/libkoreader-lfs")
 local OptionalProvider = require("common/core/optional_provider")
 local BookStatus = require("common/books/book_status")
 
+---@class ZenDbLibrary
 local LibraryDB = {}
 
 -- In-memory cache so the expensive sidecar scan only runs once per cache
@@ -166,6 +167,8 @@ local function newest_first(a, b) return a.modified > b.modified end
 
 -- { finished, reading, total, finished_this_month, finished_this_year } from one walk (reading + finished <=
 -- total); finished skips Rakuyomi. Cached CACHE_TTL seconds, or until a book source reports a change.
+---@param exclude_cbz_cbr? boolean
+---@return ZenBookCounts
 function LibraryDB.getBookCounts(exclude_cbz_cbr)
     local now = os.time()
     local cached = _cache[exclude_cbz_cbr == true and "without_comics" or "all"]
@@ -176,6 +179,13 @@ function LibraryDB.getBookCounts(exclude_cbz_cbr)
         return cached.book_counts
     end
 
+    ---@class ZenBookCounts
+    ---@field finished integer
+    ---@field reading integer
+    ---@field total integer
+    ---@field finished_this_month integer
+    ---@field finished_this_year integer
+    ---@field finished_books { file: string, modified: string }[] newest first
     local counts = {
         finished = 0,
         reading = 0,
@@ -225,6 +235,8 @@ end
 -- Books finished in `year`, newest first: { file, modified }. Parses only the sidecars
 -- written since that year began (less a day of clock slack), so a long history costs a
 -- stat per book rather than a read.
+---@param year integer
+---@return { file: string, modified: string }[]
 function LibraryDB.finishedIn(year)
     local prefix, books = tostring(year), {}
     local ok, err = pcall(walk_books, nil, function(file, status, finished_date)

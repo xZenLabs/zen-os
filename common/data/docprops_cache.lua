@@ -4,6 +4,7 @@ local lfs = require("libs/libkoreader-lfs")
 local sqlite3 = require("lua-ljsqlite3/init")
 local logger = require("common/core/zen_logger").new("docprops_cache")
 
+---@class ZenDocpropsCache
 local M = {}
 local DB_PATH = DataStorage:getSettingsDir() .. "/docprops_cache.sqlite"
 local db
@@ -93,6 +94,8 @@ local function attempt(callback)
     return ok, result
 end
 
+---@param callback fun(db: table): any
+---@return any
 function M.withDB(callback)
     -- Let the enclosing transaction recover and retry all its operations together.
     if in_operation then return callback(db) end

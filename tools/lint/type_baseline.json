@@ -1,8 +1,8 @@
 {
   "assign-type-mismatch": 10,
-  "cast-local-type": 52,
+  "cast-local-type": 53,
   "inject-field": 8,
-  "need-check-nil": 204,
+  "need-check-nil": 200,
   "param-type-mismatch": 96,
   "redundant-parameter": 18,
   "return-type-mismatch": 1,

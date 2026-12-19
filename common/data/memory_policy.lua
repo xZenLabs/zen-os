@@ -1,6 +1,7 @@
 local ok_util, util = pcall(require, "util")
 if not ok_util then util = {} end
 
+---@class ZenMemoryPolicy
 local M = {}
 
 local MIB = 1024 * 1024
@@ -36,6 +37,7 @@ local function read_memory()
     return available, total
 end
 
+---@return ZenMemoryProfile
 function M.getProfile()
     local available, total = read_memory()
     local cover_budget = DEFAULT_COVER_BUDGET
@@ -58,6 +60,16 @@ function M.getProfile()
     end
 
     local render_budget = math.floor(cover_budget * 0.8)
+    ---@class ZenMemoryProfile
+    ---@field available_bytes number?
+    ---@field total_bytes number?
+    ---@field available_fraction number?
+    ---@field pressure string "normal", "low" or "critical"
+    ---@field low_memory boolean
+    ---@field cover_bytes number
+    ---@field render_bytes number
+    ---@field decode_bytes number
+    ---@field home_bytes number
     return {
         available_bytes = available,
         total_bytes = total,
@@ -88,10 +100,15 @@ local function apply_loaded_home_budget(profile, mode)
     home_cache_api.setCoverCacheBudget(budget)
 end
 
+---@param api table
 function M.registerHomeCache(api)
     home_cache_api = api
 end
 
+---@param render_cache ZenCoverRenderCache?
+---@param decode_cache ZenCoverDecodeCache?
+---@param profile? ZenMemoryProfile
+---@return ZenMemoryProfile
 function M.applyCoverBudgets(render_cache, decode_cache, profile)
     profile = profile or M.getProfile()
     local factor = profile.pressure == "critical" and 0.5 or 1
@@ -109,6 +126,8 @@ function M.applyCoverBudgets(render_cache, decode_cache, profile)
     return profile
 end
 
+---@param profile? ZenMemoryProfile
+---@return number
 function M.homeByteBudget(profile)
     profile = profile or M.getProfile()
     if profile.pressure == "critical" then
@@ -117,21 +136,29 @@ function M.homeByteBudget(profile)
     return profile.home_bytes
 end
 
+---@param profile? ZenMemoryProfile
+---@return boolean
 function M.canPreload(profile)
     profile = profile or M.getProfile()
     return profile.pressure == "normal"
 end
 
+---@param profile? ZenMemoryProfile
+---@return boolean
 function M.canPrewarmGroups(profile)
     profile = profile or M.getProfile()
     return profile.pressure == "normal" and not profile.low_memory
 end
 
+---@param profile? ZenMemoryProfile
+---@return boolean
 function M.limitGroupCache(profile)
     profile = profile or M.getProfile()
     return profile.low_memory or profile.pressure ~= "normal"
 end
 
+---@param bb ZenBlitbuffer?
+---@return number
 function M.bitmapBytes(bb)
     if not bb then return 0 end
     local ok, bytes = pcall(function()
