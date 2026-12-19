@@ -298,6 +298,11 @@ modules/library/stats/tabs/source.lua|integration
 modules/library/stats/tabs/view.lua|integration
 modules/library/stats/zen_line_graph.lua|unit
 modules/library/status_bar.lua|integration
+modules/library/status_bar/config.lua|integration
+modules/library/status_bar/embedded_row.lua|integration
+modules/library/status_bar/items.lua|integration
+modules/library/status_bar/refresh.lua|integration
+modules/library/status_bar/title_row.lua|integration
 modules/library/status_on_open.lua|integration
 modules/library/zen_renderer.lua|integration
 modules/library/zen_scroll_bar.lua|unit
