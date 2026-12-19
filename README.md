@@ -239,6 +239,7 @@ end
 - If your plugin loads before ZenOS, register on `ZenOSReady`. Unregister with `_G.__ZENOS_UNREGISTER_HOME_ITEM(id)`.
 - Returns `false` for bad arguments or a built-in ID clash. Re-registering an ID replaces it.
 - Legacy `__ZEN_UI_*` aliases and `ZenUIReady` still work.
+- The builder context and options are typed as `ZenHomeItemContext` and `ZenHomeItemOptions` in `modules/library/home/components/registry.lua`, and status items (`__ZENOS_REGISTER_STATUS_ITEM`) as `ZenStatusItemOptions` in `common/ui/status_bar_registry.lua`.
 
 ### Pull requests
 
