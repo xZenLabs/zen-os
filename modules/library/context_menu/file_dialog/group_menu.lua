@@ -120,14 +120,14 @@ return function(ctx)
     local vstack = VerticalGroup:new{ align = "left" }
     table.insert(vstack, TextWidget:new{
         text = BD.auto(group_name),
-        face = library_font.getFace(20),
+        face = library_font.getScaledFace(20),
         bold = true,
         max_width = text_col_w,
     })
     table.insert(vstack, VerticalSpan:new{ width = Screen:scaleBySize(2) })
     table.insert(vstack, TextWidget:new{
         text = subtitle,
-        face = library_font.getFace(17),
+        face = library_font.getScaledFace(17),
         max_width = text_col_w,
     })
 

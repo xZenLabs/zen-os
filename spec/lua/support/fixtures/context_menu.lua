@@ -149,6 +149,7 @@ return function()
             scaleValue = function(value) return value end,
             getFontName = function() return "font" end,
             getFace = function() return {} end,
+            getScaledFace = function() return {} end,
         })
     end
 

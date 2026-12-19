@@ -112,7 +112,7 @@ return function(ctx)
         if title_str then
             table.insert(vstack, TextWidget:new{
                 text = title_str,
-                face = library_font.getFace(fs_title),
+                face = library_font.getScaledFace(fs_title),
                 bold = true,
                 max_width = text_col_w,
             })
@@ -121,7 +121,7 @@ return function(ctx)
             table.insert(vstack, VerticalSpan:new{ width = Screen:scaleBySize(2) })
             table.insert(vstack, TextWidget:new{
                 text = authors_str,
-                face = library_font.getFace(fs_authors),
+                face = library_font.getScaledFace(fs_authors),
                 max_width = text_col_w,
             })
         end
@@ -129,7 +129,7 @@ return function(ctx)
             table.insert(vstack, VerticalSpan:new{ width = Screen:scaleBySize(2) })
             table.insert(vstack, TextWidget:new{
                 text = _("Kindle Library"),
-                face = library_font.getFace(fs_tags),
+                face = library_font.getScaledFace(fs_tags),
                 fgcolor = Blitbuffer.COLOR_GRAY_3,
                 max_width = text_col_w,
             })
@@ -138,7 +138,7 @@ return function(ctx)
             table.insert(vstack, VerticalSpan:new{ width = Screen:scaleBySize(2) })
             table.insert(vstack, TextWidget:new{
                 text = series_str_arg,
-                face = library_font.getFace(fs_authors),
+                face = library_font.getScaledFace(fs_authors),
                 fgcolor = Blitbuffer.COLOR_GRAY_3,
                 max_width = text_col_w,
             })
@@ -147,7 +147,7 @@ return function(ctx)
             table.insert(vstack, VerticalSpan:new{ width = Screen:scaleBySize(3) })
             table.insert(vstack, TextWidget:new{
                 text = tags_str_arg,
-                face = library_font.getFace(fs_tags),
+                face = library_font.getScaledFace(fs_tags),
                 fgcolor = Blitbuffer.COLOR_GRAY_3,
                 max_width = text_col_w,
             })
@@ -156,7 +156,7 @@ return function(ctx)
             table.insert(vstack, VerticalSpan:new{ width = Screen:scaleBySize(3) })
             table.insert(vstack, TextWidget:new{
                 text = pages_str_arg,
-                face = library_font.getFace(fs_tags),
+                face = library_font.getScaledFace(fs_tags),
                 fgcolor = Blitbuffer.COLOR_GRAY_3,
                 max_width = text_col_w,
             })
@@ -422,7 +422,7 @@ return function(ctx)
             local vstack = VerticalGroup:new{ align = "left" }
             table.insert(vstack, TextWidget:new{
                 text = folder_name_str,
-                face = library_font.getFace(20),
+                face = library_font.getScaledFace(20),
                 bold = true,
                 max_width = text_col_w,
             })
@@ -430,7 +430,7 @@ return function(ctx)
                 table.insert(vstack, VerticalSpan:new{ width = Screen:scaleBySize(2) })
                 table.insert(vstack, TextWidget:new{
                     text = folder_count_str,
-                    face = library_font.getFace(17),
+                    face = library_font.getScaledFace(17),
                     max_width = text_col_w,
                 })
             end
@@ -438,7 +438,7 @@ return function(ctx)
                 table.insert(vstack, VerticalSpan:new{ width = Screen:scaleBySize(2) })
                 table.insert(vstack, TextWidget:new{
                     text = virtual_folder_str,
-                    face = library_font.getFace(14),
+                    face = library_font.getScaledFace(14),
                     fgcolor = Blitbuffer.COLOR_GRAY_3,
                     max_width = text_col_w,
                 })
@@ -556,7 +556,7 @@ return function(ctx)
         if title_line then
             table.insert(vstack, TextWidget2:new{
                 text = title_line,
-                face = library_font.getFace(20),
+                face = library_font.getScaledFace(20),
                 bold = true,
                 max_width = text_col_w,
             })
@@ -565,7 +565,7 @@ return function(ctx)
             table.insert(vstack, VerticalSpan2:new{ width = Screen:scaleBySize(2) })
             table.insert(vstack, TextWidget2:new{
                 text = sub_line,
-                face = library_font.getFace(17),
+                face = library_font.getScaledFace(17),
                 max_width = text_col_w,
             })
         end
@@ -573,7 +573,7 @@ return function(ctx)
             table.insert(vstack, VerticalSpan2:new{ width = Screen:scaleBySize(2) })
             table.insert(vstack, TextWidget2:new{
                 text = _("Kindle Library"),
-                face = library_font.getFace(14),
+                face = library_font.getScaledFace(14),
                 fgcolor = Blitbuffer2.COLOR_GRAY_3,
                 max_width = text_col_w,
             })
@@ -582,7 +582,7 @@ return function(ctx)
             table.insert(vstack, VerticalSpan2:new{ width = Screen:scaleBySize(2) })
             table.insert(vstack, TextWidget2:new{
                 text = kindle_series_str,
-                face = library_font.getFace(17),
+                face = library_font.getScaledFace(17),
                 fgcolor = Blitbuffer2.COLOR_GRAY_3,
                 max_width = text_col_w,
             })
@@ -591,7 +591,7 @@ return function(ctx)
             table.insert(vstack, VerticalSpan2:new{ width = Screen:scaleBySize(3) })
             table.insert(vstack, TextWidget2:new{
                 text = pages_str,
-                face = library_font.getFace(14),
+                face = library_font.getScaledFace(14),
                 fgcolor = Blitbuffer2.COLOR_GRAY_3,
                 max_width = text_col_w,
             })

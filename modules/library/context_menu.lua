@@ -700,7 +700,7 @@ local function apply_context_menu(zen_plugin)
                             align = "left",
                             TextWidget:new{
                                 text = title,
-                                face = library_font.getFace(20),
+                                face = library_font.getScaledFace(20),
                                 bold = true,
                                 max_width = text_w,
                             },

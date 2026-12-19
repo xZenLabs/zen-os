@@ -113,6 +113,13 @@ function M.getFace(size)
     return Font:getFace(M.getFontName(), math.max(1, math.floor(size)))
 end
 
+-- Face at a nominal size scaled by the library font size setting.
+---@param size number
+---@return table?
+function M.getScaledFace(size)
+    return M.getFace(M.scaleValue(size))
+end
+
 -- Widget style face: "default", portable "fonts/..." or legacy absolute plugin path.
 ---@param font_face? string
 ---@param default_name? string
