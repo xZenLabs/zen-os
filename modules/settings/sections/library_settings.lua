@@ -320,39 +320,6 @@ function M.build(ctx)
         end
     end
 
-    local function build_series_items()
-        local sub_items = {
-            {
-                text = _("Group book series into folders"),
-                checked_func = function()
-                    return config.features.automatic_series_grouping ~= false
-                end,
-                callback = function(touchmenu_instance)
-                    config.features.automatic_series_grouping =
-                        config.features.automatic_series_grouping == false
-                    save_and_refresh_series_grouping()
-                    if touchmenu_instance then
-                        touchmenu_instance.item_table = build_series_items()
-                    end
-                end,
-            },
-        }
-        if config.features.automatic_series_grouping ~= false then
-            sub_items[#sub_items + 1] = {
-                text = _("Hide grouped series"),
-                checked_func = function()
-                    return config.features.hide_grouped_series == true
-                end,
-                callback = function()
-                    config.features.hide_grouped_series =
-                        config.features.hide_grouped_series ~= true
-                    save_and_refresh_series_grouping()
-                end,
-            }
-        end
-        return sub_items
-    end
-
     local folders_item = {
         text = _("Folders"),
         sub_item_table = {
@@ -415,9 +382,30 @@ function M.build(ctx)
                 },
             }, icons.settings_covers),
             IconItem.decorate({
-                text = _("Series"),
-                sub_item_table_func = build_series_items,
+                text = _("Group book series into folders"),
+                checked_func = function()
+                    return config.features.automatic_series_grouping ~= false
+                end,
+                callback = function()
+                    config.features.automatic_series_grouping =
+                        config.features.automatic_series_grouping == false
+                    save_and_refresh_series_grouping()
+                end,
             }, icons.series),
+            IconItem.decorate({
+                text = _("Hide grouped series"),
+                enabled_func = function()
+                    return config.features.automatic_series_grouping ~= false
+                end,
+                checked_func = function()
+                    return config.features.hide_grouped_series == true
+                end,
+                callback = function()
+                    config.features.hide_grouped_series =
+                        config.features.hide_grouped_series ~= true
+                    save_and_refresh_series_grouping()
+                end,
+            }, icons.hide_reader_actions),
             -- Folder name subsection
             IconItem.decorate({
                 text = _("Folder name"),

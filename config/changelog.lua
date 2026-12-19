@@ -535,6 +535,7 @@ return {
         "Choose the brightness and warmth sliders in one row: Off, Brightness, Warmth, Both or Unified (Controls > Sliders)",
         "Show Home, Launcher or Zen Settings in Controls from their entry in Buttons, or add them with Add > Control (Controls > Buttons)",
         "Show all Lockdown mode options in one list (Interface > Lockdown mode)",
+        "Move the two Series options up into Folders (Library > Folders)",
         "Fix: 100% progress text overlapping the cover badge border",
         "Fix: night mode schedule overriding a manual toggle after sleep",
         "Fix: books deleted outside KOReader, e.g. over USB, staying on Home",

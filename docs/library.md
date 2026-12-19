@@ -45,7 +45,7 @@ Bar, dots, or page number. Page number can show `x / y` and lets you hold to ski
 ## Folders
 
 - **Covers**: gallery, first cover, stack, or name only. Can show spine lines and item counts.
-- **Series**: auto-group books from the same series into virtual folders. Nothing moves on disk.
+- **Group book series into folders**: auto-group books from the same series into virtual folders. Nothing moves on disk. **Hide grouped series** then hides those series folders from the list.
 - **Folder name**: show/hide, background, and position.
 - **Home folder**: set your library root, add extra roots, and lock navigation to it (Off, Only in Zen mode, On).
 - **Hide up folder**: hides the `..` row.

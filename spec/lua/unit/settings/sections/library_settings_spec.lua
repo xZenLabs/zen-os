@@ -97,7 +97,8 @@ describe("library settings", function()
         end
         assert.are.same({ "Appearance", "Folders", "Books", "Context menu" }, labels(items))
         assert.are.same({ "Layout", "Covers", "Scroll bar" }, labels(items[1].sub_item_table))
-        assert.are.same({ "Covers", "Series", "Folder name", "Home folder", "Hide up folder" },
+        assert.are.same({ "Covers", "Group book series into folders", "Hide grouped series", "Folder name",
+            "Home folder", "Hide up folder" },
             labels(items[2].sub_item_table))
         assert.are.same({ "Book details", "Metadata", "Double tap",
             "Include new books in TBR", "Treat file updates as New", "Show all files from subfolders" },
@@ -433,7 +434,7 @@ describe("library settings", function()
         assert.are.equal(7, saved)
     end)
 
-    it("nests series settings and refreshes the library when they change", function()
+    it("keeps the series rows in Folders and refreshes the library when they change", function()
         local invalidations = 0
         local clears = 0
         local refreshes = 0
@@ -472,31 +473,22 @@ describe("library settings", function()
         end
 
         assert.is_not_nil(folders)
-        local series
-        for _i, item in ipairs(folders.sub_item_table) do
-            if item.text == "Series" then
-                series = item
-                break
-            end
-        end
+        local group, hide = folders.sub_item_table[2], folders.sub_item_table[3]
+        assert.are.same({ "Group book series into folders", "Hide grouped series" }, { group.text, hide.text })
+        assert.is_nil(group.sub_item_table_func)
 
-        assert.is_not_nil(series)
-        local series_items = series.sub_item_table_func()
-        assert.are.same({ "Group book series into folders", "Hide grouped series" }, {
-            series_items[1].text, series_items[2].text,
-        })
-
-        local touchmenu = { item_table = series_items }
-        series_items[1].callback(touchmenu)
-
+        local touchmenu = { item_table = folders.sub_item_table }
+        group.callback(touchmenu)
         assert.is_false(config.features.automatic_series_grouping)
-        assert.are.equal(1, #touchmenu.item_table)
+        assert.is_false(group.checked_func())
+        assert.is_false(hide.enabled_func())
+        assert.are.equal(folders.sub_item_table, touchmenu.item_table)
 
-        touchmenu.item_table[1].callback(touchmenu)
+        group.callback(touchmenu)
         assert.is_true(config.features.automatic_series_grouping)
-        assert.are.equal("Hide grouped series", touchmenu.item_table[2].text)
+        assert.is_true(hide.enabled_func())
 
-        touchmenu.item_table[2].callback()
+        hide.callback()
         assert.is_true(config.features.hide_grouped_series)
         assert.are.equal(3, saves)
         assert.are.equal(3, invalidations)
