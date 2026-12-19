@@ -8,7 +8,7 @@ local _ = require("gettext")
 
 ---@class ZenCardStyle
 ---@field border? boolean
----@field color? string a PALETTE key
+---@field color? string a PALETTE key, "#RRGGBB", or "mixed" (a PALETTE colour per widget)
 
 ---@class ZenCard
 ---@field width integer
@@ -37,6 +37,29 @@ M.PALETTE = {
 
 local by_key = {}
 for _i, entry in ipairs(M.PALETTE) do by_key[entry.key] = entry end
+
+---@param color any
+---@return integer[]? rgb
+local function hex_rgb(color)
+    if type(color) ~= "string" then return nil end
+    local r, g, b = color:match("^#(%x%x)(%x%x)(%x%x)$")
+    if r then return { tonumber(r, 16), tonumber(g, 16), tonumber(b, 16) } end
+end
+
+-- The style of the `index`th boxed widget: "mixed" takes the next palette colour, the colour
+-- ones only on colour screens.
+---@param style ZenCardStyle
+---@param index integer
+---@return ZenCardStyle
+function M.itemStyle(style, index)
+    if style.color ~= "mixed" then return style end
+    local colour = require("common/ui/accent").isSupported()
+    local keys = {}
+    for _i, entry in ipairs(M.PALETTE) do
+        if (entry.color == true) == colour then keys[#keys + 1] = entry.key end
+    end
+    return { border = style.border, color = keys[(index - 1) % #keys + 1] }
+end
 
 -- Pixels a corner of radius r cuts off each end of row j (0 at the rect's edge).
 ---@param r integer
@@ -71,7 +94,8 @@ end
 ---@return ZenCardStyle?
 function M.active(style)
     if type(style) ~= "table" then return nil end
-    if style.border == true or by_key[style.color] then return style end
+    local color = style.color
+    if style.border == true or by_key[color] or color == "mixed" or hex_rgb(color) then return style end
 end
 
 ---@param bb ZenBlitbuffer
@@ -84,8 +108,8 @@ function M.paint(bb, x, y, w, h, style)
     local Screen = require("device").screen
     local r = Screen:scaleBySize(M.RADIUS)
     local entry = by_key[style.color]
-    if entry then
-        local rgb = entry.rgb
+    local rgb = entry and entry.rgb or hex_rgb(style.color)
+    if rgb then
         if require("common/ui/accent").isSupported() and bb.multiplyRectRGB then
             local color = Blitbuffer.ColorRGB32(rgb[1], rgb[2], rgb[3], 0xFF)
             M.eachRoundedRow(x, y, w, h, r, function(fx, fy, fw, fh) bb:multiplyRectRGB(fx, fy, fw, fh, color) end)

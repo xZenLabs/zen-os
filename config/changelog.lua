@@ -551,7 +551,7 @@ return {
         "Add Notes widget with tick-box to-dos (Home > Widgets)",
         "Add Reading heatmap widget in the accent color, with a streak and best header, filling the row with your latest weeks (Home > Widgets)",
         "Add Reading activity widget with today by hour and this week by day (Home > Widgets)",
-        "Add a box with an optional background color around any Home widget (Home > Widgets > a widget > Box)",
+        "Add a box with a border and a background color, mixed or custom, around the widgets of a Home page (Home > Pages > a page > Box)",
         "Add Home pages, switched by tabs at the top or a swipe (Home > Pages)",
         "Add a width per Home widget, so narrower ones sit side by side (Home > Widgets > a widget > Width)",
         "Add Home edit mode to move, resize and remove widgets in place (Home > Edit layout)",

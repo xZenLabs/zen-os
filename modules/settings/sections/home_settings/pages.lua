@@ -1,4 +1,4 @@
--- Home settings part: the Pages arrange list (add, reorder; per page its widgets, rename, remove).
+-- Home settings part: the Pages arrange list (add, reorder; per page its widgets, box, rename, remove).
 return function(pctx, ctx)
     local _ = require("gettext")
     local T = require("ffi/util").template
@@ -44,6 +44,7 @@ return function(pctx, ctx)
                             keep_menu_open = true,
                             callback = function() pctx.arrange_widgets(item.orig_item) end,
                         },
+                        pctx.build_box_item(function() return Pages.rows(pctx.dcfg, item.orig_item) end),
                         {
                             text = _("Rename"),
                             keep_menu_open = true,

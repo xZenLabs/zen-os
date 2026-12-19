@@ -429,12 +429,11 @@ function M.build(ctx)
 
     pctx.build_widget_settings_items = build_widget_settings_items
 
-    -- A Home widget's own settings, then its box.
+    -- A Home widget's own settings, then its width.
     local function build_home_widget_items(id)
         local items = build_widget_settings_items(id) or {}
         if #items > 0 then items[#items].separator = true end
         items[#items + 1] = pctx.build_width_item(id)
-        items[#items + 1] = pctx.build_box_item(id)
         return items
     end
     pctx.build_home_widget_items = build_home_widget_items

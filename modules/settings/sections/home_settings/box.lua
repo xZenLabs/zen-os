@@ -1,4 +1,4 @@
--- Home settings part: a widget's width, and the box around it, a border and a background colour.
+-- Home settings part: a widget's width, and a page's box: a border and a background colour.
 return function(pctx)
     local _ = require("gettext")
     local T = require("ffi/util").template
@@ -33,42 +33,65 @@ return function(pctx)
         }
     end
 
-    function pctx.build_box_item(id)
-        local function card(create)
-            if type(pctx.dcfg.modules) ~= "table" then pctx.dcfg.modules = {} end
-            local modules = pctx.dcfg.modules
-            local mcfg = modules[id]
-            if type(mcfg) == "table" and type(mcfg.card) == "table" then return mcfg.card end
-            if not create then return nil end
-            if type(mcfg) ~= "table" then mcfg = {}; modules[id] = mcfg end
-            mcfg.card = {}
-            return mcfg.card
+    -- The box around every widget of a page: a border and a background colour.
+    ---@param page_rows fun(): table the page's rows, which hold its `box`
+    function pctx.build_box_item(page_rows)
+        local function box(create)
+            local rows = page_rows()
+            if type(rows.box) ~= "table" and create then rows.box = {} end
+            return type(rows.box) == "table" and rows.box or nil
         end
         local function current_color()
-            local cfg = card()
+            local cfg = box()
             return cfg and cfg.color
         end
+        local function is_custom(color) return type(color) == "string" and color:sub(1, 1) == "#" end
         -- Colours only on colour screens, unless one is already chosen.
-        local colour_screen = require("common/ui/accent").isSupported()
-        local options = { { "none", _("None") } }
-        local labels = {}
+        local Accent = require("common/ui/accent")
+        local colour_screen = Accent.isSupported()
+        local options = { { "none", _("None") }, { "mixed", _("Mixed") } }
+        local labels = { mixed = _("Mixed") }
         for _i, entry in ipairs(ZenCard.PALETTE) do
             labels[entry.key] = entry.label
             if colour_screen or not entry.color or current_color() == entry.key then
                 options[#options + 1] = { entry.key, entry.label }
             end
         end
+        local color_items = Items.radios{
+            cfg = box, key = "color", options = options, default = "none", on_change = reinit_refresh,
+        }
+        color_items[#color_items + 1] = {
+            text_func = function()
+                local color = current_color()
+                return is_custom(color) and T(_("Custom: %1"), color) or _("Custom…")
+            end,
+            show_func = function() return colour_screen or is_custom(current_color()) end,
+            checked_func = function() return is_custom(current_color()) end,
+            keep_menu_open = true,
+            callback = function(touchmenu_instance)
+                local color = current_color()
+                require("ui/uimanager"):show(require("common/ui/color_wheel_widget"):new{
+                    title_text = _("Box background"),
+                    hex = is_custom(color) and color or "#CCD8F4",
+                    callback = function(hex)
+                        box(true).color = hex
+                        reinit_refresh(touchmenu_instance)
+                    end,
+                })
+            end,
+        }
         return {
             text = _("Box"),
+            help_text = _("A rounded box around each widget on this page. Mixed gives each box its own color."),
             sub_item_table = {
-                Items.toggle{ text = _("Border"), cfg = card, key = "border", on_change = reinit_refresh },
+                Items.toggle{ text = _("Border"), cfg = box, key = "border", on_change = reinit_refresh },
                 {
                     text_func = function()
-                        return T(_("Background: %1"), labels[current_color()] or _("None"))
+                        local color = current_color()
+                        return T(_("Background: %1"), is_custom(color) and _("Custom")
+                            or labels[color] or _("None"))
                     end,
-                    sub_item_table = Items.radios{
-                        cfg = card, key = "color", options = options, default = "none", on_change = reinit_refresh,
-                    },
+                    sub_item_table = color_items,
                 },
             },
         }

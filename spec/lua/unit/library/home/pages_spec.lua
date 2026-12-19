@@ -78,4 +78,18 @@ describe("home pages", function()
         assert.equals(1, Pages.count(dcfg))
         assert.is_false(Pages.remove(dcfg, 1))
     end)
+
+    it("keeps each page's box with its widgets through normalize, reorder and remove", function()
+        local dcfg = home()
+        dcfg.rows.box = { color = "mixed" }
+        Pages.add(dcfg, "Two", ORDER)
+        Pages.rows(dcfg, 2).box = { border = true }
+        Pages.normalize(dcfg, ORDER)
+        assert.same({ color = "mixed" }, Pages.rows(dcfg, 1).box)
+        Pages.reorder(dcfg, { 2, 1 })
+        assert.same({ border = true }, Pages.rows(dcfg, 1).box)
+        assert.same({ color = "mixed" }, Pages.rows(dcfg, 2).box)
+        Pages.remove(dcfg, 1)
+        assert.same({ color = "mixed" }, dcfg.rows.box)
+    end)
 end)

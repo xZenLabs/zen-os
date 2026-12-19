@@ -568,6 +568,9 @@ return function(ctx)
             return final_widget, content_bounds
         end
 
+        -- The page's box goes around each of its widgets.
+        local page_rows = require("modules/library/home/pages").rows(dcfg, ctx.home_page)
+        local page_box = ZenCard.active(type(page_rows) == "table" and page_rows.box)
         for r, packed_row in ipairs(packed) do
             local h = row_heights[r] and row_heights[r].h or 120
             local full = #packed_row.items == 1 and packed_row.items[1]._home_w == Layout.COLUMNS
@@ -575,8 +578,7 @@ return function(ctx)
             local right = 0
             for _k, comp in ipairs(packed_row.items) do
                 local x, w = Layout.columns(content_w, row_gap, comp._home_col, comp._home_w)
-                local mcfg = type(dcfg.modules) == "table" and dcfg.modules[comp.id]
-                local card = ZenCard.active(type(mcfg) == "table" and mcfg.card)
+                local card = page_box and ZenCard.itemStyle(page_box, #item_states + 1)
                 local inset = card and card_pad or 0
                 -- Boxed items build inside the box and keep their content where it is.
                 local state = {
