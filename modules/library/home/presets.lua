@@ -4,6 +4,7 @@ local M = {}
 
 M.DEFAULT_PRESET_NAME = "Zen Default"
 M.BOOKSHELF_PRESET_NAME = "Bookshelf"
+M.DASHBOARD_PRESET_NAME = "Dashboard"
 M.CUSTOM_PRESET_NAME = "Custom preset"
 
 local function featured_text_styles()
@@ -261,6 +262,39 @@ local function deepcopy(value, seen)
     return out
 end
 
+-- Tiles in mixed-colour boxes: featured book and reading list, clock and quote, two cover
+-- shelves, then a row of six stats.
+local DASHBOARD_STATS = {
+    "library_books", "library_authors", "library_series", "today_duration", "finished_this_year", "streak",
+}
+
+local function dashboard_home_page()
+    local page = deepcopy(DEFAULT_HOME_PAGE)
+    page.title = M.DASHBOARD_PRESET_NAME
+    local order = { "featured", "reading", "datetime", "quotes", "up_next", "tbr" }
+    local enabled, modules = {}, page.modules
+    for _i, id in ipairs(order) do enabled[id] = true end
+    modules.featured.width, modules.featured.show_status_bar = 3, false
+    modules.reading = { width = 3 }
+    modules.datetime.width = 2
+    modules.quotes = { width = 4 }
+    modules.up_next = { width = 3 }
+    modules.tbr = { width = 3 }
+    for i, field in ipairs(DASHBOARD_STATS) do
+        local id = i == 1 and "stat" or "stat_" .. i
+        order[#order + 1] = id
+        enabled[id] = true
+        modules[id] = { field = field, width = 1 }
+    end
+    for _i, id in ipairs({ "stats_triplet", "reading_goals", "strip" }) do
+        order[#order + 1] = id
+        enabled[id] = false
+    end
+    page.rows = { capacity_units = 10, layout_schema_version = 2, order = order, enabled = enabled,
+        box = { color = "mixed" } }
+    return page
+end
+
 local function same_source(a, b)
     if type(a) ~= "table" or type(b) ~= "table"
             or a.kind ~= b.kind or a.value ~= b.value then
@@ -299,6 +333,11 @@ function M.getBuiltinPresets()
             name = M.BOOKSHELF_PRESET_NAME,
             builtin = true,
             home_page = deepcopy(BOOKSHELF_HOME_PAGE),
+        },
+        {
+            name = M.DASHBOARD_PRESET_NAME,
+            builtin = true,
+            home_page = dashboard_home_page(),
         },
     }
 end

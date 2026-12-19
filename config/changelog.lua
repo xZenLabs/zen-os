@@ -557,6 +557,7 @@ return {
         "Add Home edit mode to move, resize and remove widgets in place (Home > Edit layout)",
         "Add Stat widget, one number in its own box such as books, authors, series or time read today, this week or all time, as often as you like (Home > Edit layout > Add)",
         "Add Currently reading, To be read and Up next in series widgets (Home > Edit layout > Add)",
+        "Add Dashboard preset: Home widgets as tiles in mixed-color boxes, with a row of stats (Home > Presets)",
         "Ask before opening Reading Wrapped, with View or Later",
         "Home charts and progress bars take the accent color, with rounded bar tops under Rounded cover corners",
         "Stack folder covers are larger, spread wider and show up to 3 books without a frame (Library > Folders > Covers > Stack)",
