@@ -544,6 +544,5 @@ return {
         "Fix: a Reader controls heading left alone at the bottom of a page, apart from its settings",
         "Fix: Book info editor ignoring Library > Metadata settings and not opening them",
         "Fix: reader themes not refreshing the screen after closing a book opened from OPDS",
-        "Fix: repeated tags in ZenOS log lines",
     },
 }
