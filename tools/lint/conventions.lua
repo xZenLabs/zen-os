@@ -254,6 +254,116 @@ local function check_globals(file, report)
     file.each("Id", flag)
 end
 
+-- Folders held to annotation-export, switched on one at a time as their backfill lands.
+M.annotated = {}
+
+-- The comment-only lines right above `line`, nearest first. LuaCheck reads `---@x` as the comment `-@x`.
+local function doc_block(file, line)
+    if not file.docs then
+        file.docs = {}
+        for _i, comment in ipairs(file.comments) do
+            if not file.code_lines[comment.line] then file.docs[comment.line] = comment.contents end
+        end
+    end
+    local block = {}
+    for number = line - 1, 1, -1 do
+        if not file.docs[number] then break end
+        block[#block + 1] = file.docs[number]
+    end
+    return block
+end
+
+local function has_tag(block, pattern)
+    for _i, text in ipairs(block) do
+        if text:find(pattern) then return true end
+    end
+    return false
+end
+
+local function returns_value(block)
+    for i = 1, #block do
+        local node = block[i]
+        if type(node) == "table" and node.tag ~= "Function" then
+            if node.tag == "Return" and #node > 0 or returns_value(node) then return true end
+        end
+    end
+    return false
+end
+
+-- `function M.name()` / `function M:name()` outside any function body: what a module exports.
+local function each_export(block, fn)
+    for i = 1, #block do
+        local node = block[i]
+        if type(node) == "table" and node.tag ~= "Function" then
+            local value = node.tag == "Set" and node[2][1]
+            if value and value.tag == "Function" and node[1][1].tag == "Index" and node.offset == value.offset then
+                fn(node[1][1], value)
+            elseif not node.tag or node.tag == "Do" or node.tag == "If" or node.tag:find("^For")
+                    or node.tag == "While" or node.tag == "Repeat" then
+                each_export(node, fn)
+            end
+        end
+    end
+end
+
+local function function_name(target, method)
+    if target.tag == "Index" then
+        local sep = method and target == method and ":" or "."
+        return function_name(target[1], method) .. sep .. tostring(target[2][1])
+    end
+    return tostring(target[1])
+end
+
+-- What the module returns, when it is a table: the line its `---@class` belongs above.
+local function module_table_line(ast)
+    local last = ast[#ast]
+    if not (last and last.tag == "Return" and #last == 1) then return nil end
+    local value = last[1]
+    if value.tag == "Table" then return last.line end
+    if value.tag ~= "Id" then return nil end
+    local line
+    for _i, node in ipairs(ast) do
+        if node.tag == "Local" then
+            for j, id in ipairs(node[1]) do
+                local init = node[2] and node[2][j]
+                if id[1] == value[1] then line = init and init.tag ~= "Function" and node.line or nil end
+            end
+        elseif node.tag == "Localrec" and node[1][1][1] == value[1] then
+            line = nil
+        end
+    end
+    return line
+end
+
+local function check_exports(file, report)
+    local on = false
+    for _i, prefix in ipairs(M.annotated) do on = on or file.path:sub(1, #prefix) == prefix end
+    if not on then return end
+    local table_line = module_table_line(file.ast)
+    if table_line and not has_tag(doc_block(file, table_line), "^%-@class%s+Zen")
+            and not has_tag(doc_block(file, table_line), "^%-@type%s+Zen") then
+        report(table_line, "module table without `---@class Zen<Name>`")
+    end
+    each_export(file.ast, function(target, fn)
+        local block, documented = doc_block(file, fn.line), {}
+        for _i, text in ipairs(block) do
+            local name = text:match("^%-@param%s+([%w_%.]+)")
+            if name then documented[name] = true end
+        end
+        local params = fn[1]
+        local name = function_name(target, params[1] and params[1].implicit and target)
+        for _i, param in ipairs(params) do
+            local param_name = param.tag == "Dots" and "..." or param[1]
+            if not param.implicit and not documented[param_name] then
+                report(fn.line, ("%s has no `---@param %s`"):format(name, param_name))
+            end
+        end
+        if returns_value(fn[2]) and not has_tag(block, "^%-@return") then
+            report(fn.line, name .. " returns a value and has no `---@return`")
+        end
+    end)
+end
+
 -- A rule is { name, scopes, check(file, report) }: later phases append theirs here.
 -- file: path, scope, root, ast, lines, text(from, to), each(tag, fn). report(line, message).
 M.rules = {
@@ -461,6 +571,7 @@ M.rules = {
     },
     { name = "layout", scopes = { [SHIPPED] = true }, check = check_layout },
     { name = "globals", scopes = RUNTIME, check = check_globals },
+    { name = "annotation-export", scopes = { [SHIPPED] = true }, check = check_exports },
 }
 
 local function split_lines(source)
@@ -517,7 +628,7 @@ local function check_file(root, path, scope, out)
     index_nodes(ast, by_tag)
     local lines = split_lines(source)
     local file = {
-        path = path, scope = scope, root = root, ast = ast, lines = lines,
+        path = path, scope = scope, root = root, ast = ast, lines = lines, comments = comments, code_lines = code_lines,
         text = function(from, to) return from > to and "" or chars:get_substring(from, to) end,
         each = function(tag, fn)
             for _i, node in ipairs(by_tag[tag] or {}) do fn(node) end

@@ -235,6 +235,47 @@ describe("convention lint", function()
             { lint.verdict(shell, { ["shell-out"] = 3 }) })
     end)
 
+    it("holds exported functions and module tables in switched-on folders to annotations", function()
+        local lint = load_lint()
+        lint.annotated = { "common/" }
+        local planted = {
+            ["common/typed.lua"] = {
+                "---@class ZenTyped",
+                "local M = {}",
+                "---@param a string",
+                "---@return string",
+                "function M.done(a) return a end",
+                "function M.bare(a, ...) return a end",
+                "---@param b number",
+                "function M:method(b, c) end",
+                "function M.none() end",
+                "local function helper(x) return x end",
+                "if helper then function M.nested(d) end end",
+                "return M",
+            },
+            ["common/untyped.lua"] = { "local M = {}", "return M" },
+            ["common/literal.lua"] = { "return { a = 1 }" },
+            ["common/returns_function.lua"] = { "local function make(a) return a end", "return make" },
+            ["config/off.lua"] = { "local M = {}", "function M.x(a) return a end", "return M" },
+        }
+        local paths = {}
+        for path, lines in pairs(planted) do
+            plant(path, lines)
+            paths[#paths + 1] = path
+        end
+        local lines, ok = lint.verdict(lint.check(root, paths))
+        assert.same({
+            "common/literal.lua:1: [annotation-export] module table without `---@class Zen<Name>`",
+            "common/typed.lua:6: [annotation-export] M.bare has no `---@param a`",
+            "common/typed.lua:6: [annotation-export] M.bare has no `---@param ...`",
+            "common/typed.lua:6: [annotation-export] M.bare returns a value and has no `---@return`",
+            "common/typed.lua:8: [annotation-export] M:method has no `---@param c`",
+            "common/typed.lua:11: [annotation-export] M.nested has no `---@param d`",
+            "common/untyped.lua:1: [annotation-export] module table without `---@class Zen<Name>`",
+        }, lines)
+        assert.is_false(ok)
+    end)
+
     it("fires the layout rule on a planted modules tree", function()
         local lint = load_lint()
         -- The lint's own list as the architecture table, less one group and plus one unknown.
