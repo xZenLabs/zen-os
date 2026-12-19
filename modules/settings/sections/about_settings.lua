@@ -167,7 +167,7 @@ function M.build(ctx)
     table.insert(items, {
         icon_glyph = icons.fav_add,
         text = _("Support ZenOS"),
-        help_text = _("Show a QR code for donating to ZenOS on Ko-fi."),
+        help_text = _("Show a QR code to donate to ZenOS on Ko-fi."),
         callback = function()
             support.show(support.DONATE_URL, _("Donations are appreciated but never expected. Thank you!"))
         end,

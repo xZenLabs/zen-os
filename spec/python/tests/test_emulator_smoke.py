@@ -1035,7 +1035,8 @@ def test_about_qr_rows_open_close_and_are_searchable(in_reader: bool) -> None:
                                       y=int(card["y"]) + int(card["height"]) // 2)["ok"] is True
                 assert len(driver.visible_ui()["ui"]["windows"]) == windows_before
                 assert driver.command("settings_page_state")["settings"]["labels"][1] == "Created by ZenLabs"
-            for query, label in (("created by", "Created by ZenLabs"), ("support zenos", "Support ZenOS")):
+            for query, label in (("created by", "Created by ZenLabs"), ("support zenos", "Support ZenOS"),
+                                 ("donate", "Support ZenOS")):
                 assert driver.command("settings_page_search", query=query)["ok"] is True
                 assert label in driver.command("settings_page_state")["settings"]["labels"]
         finally:

@@ -124,7 +124,7 @@ describe("About settings", function()
         assert.are.equal("fav_add", support.icon_glyph)
         assert.is_true(credit.keep_menu_open)
         assert.is_true(support.keep_menu_open)
-        assert.truthy(support.help_text:find("donating", 1, true))
+        assert.truthy(support.help_text:find("donate", 1, true))
 
         credit.callback()
         support.callback()
