@@ -359,6 +359,11 @@ modules/reader/selection/highlight_viewport.lua|unit
 modules/reader/selection/lookup_plugin_items.lua|unit
 modules/reader/stable_page_statistics.lua|unit
 modules/reader/status_bar.lua|integration
+modules/reader/status_bar/border.lua|integration
+modules/reader/status_bar/header.lua|integration
+modules/reader/status_bar/items.lua|integration
+modules/reader/status_bar/refresh.lua|integration
+modules/reader/status_bar/slots.lua|integration
 modules/reader/status_on_open.lua|integration
 modules/reader/themes.lua|integration
 modules/reader/toc/tree.lua|unit
