@@ -72,231 +72,221 @@ local function apply_browser_list_item_layout(zen_plugin)
             return result
         end
 
-        function ListMenuItem:update()
-            local is_dir = not (self.entry.is_file or self.entry.file)
-            -- Intercept list mode (no covers) to fix directory text wrapping
-            if not self.do_cover_image and is_dir then
-                local original_text = self.text
-                if is_dir and not self.entry.is_go_up then
-                    self.text = FolderCover.title(self.entry, self.text, self.menu)
-                end
-                update_original(self)
-                self.text = original_text
-                if is_dir then
-                    -- Fix folder name widget (TextBoxWidget) overflowing to 3+ lines in list mode
-                    pcall(function()
-                        local widget = self[1] and self[1][1] and self[1][1][2]
-                        local wleft = widget and widget[1] and widget[1][1] and widget[1][1][2]
-                        if wleft and wleft.height_adjust and wleft.getLineHeight then
-                            local scale = library_font.getScale(18)
-                            local dimen_h = self.height - 2
-                            local fs = math.floor(20 * dimen_h * (1 / 64) / scale_by_size * scale + 0.5)
-                            local max_scaled = math.max(1, math.floor(24 * scale + 0.5))
-                            if fs > max_scaled then fs = max_scaled end
-
-                            wleft:free(true)
-                            wleft.face = library_font.getFace(fs)
-                            wleft.fgcolor = Blitbuffer.COLOR_BLACK
-                            -- TextBoxWidget:init's line height, without an extra layout pass.
-                            local lh = math.floor((1 + (wleft.line_height or 0.3)) * wleft.face.size + 0.5)
-                            wleft.height_adjust = false -- CRITICAL: prevent it from expanding
-                            wleft.height = lh * 2
-                            wleft:init() -- re-measure limited to max 2 lines
-                        end
-                    end)
-                end
-                return
+        -- List mode folder row: the stock row, its name capped at two lines.
+        local function update_list_folder(self, is_dir)
+            local original_text = self.text
+            if is_dir and not self.entry.is_go_up then
+                self.text = FolderCover.title(self.entry, self.text, self.menu)
             end
-
+            update_original(self)
+            self.text = original_text
             if is_dir then
-                -- Render all directory rows (up-folder and regular folders) with the
-                -- same padded layout so long names never overlap the top separator.
-                do
-                    local is_go_up = self.entry.is_go_up
-                    local underline_h = 1
-                    local dimen_h     = self.height - 2 * underline_h
-                    local text_safe_pad_top = math.max(2, Screen:scaleBySize(4))
-                    local text_safe_pad_bottom = math.max(2, Screen:scaleBySize(3))
-                    local content_h = math.max(1, dimen_h - text_safe_pad_top - text_safe_pad_bottom)
-                    local border_size = Cover.BORDER_SIZE
-                    local cover_v_pad = Screen:scaleBySize(4)
-                    local cover_zone_w = dimen_h
-                    local max_img  = dimen_h - 2 * border_size - 2 * cover_v_pad
-                    local ratio = Cover.getRatio()
-                    local cover_w = math.floor(max_img * ratio)
-
-                    local function _fontSize(nominal, max_size)
+                -- Fix folder name widget (TextBoxWidget) overflowing to 3+ lines in list mode
+                pcall(function()
+                    local widget = self[1] and self[1][1] and self[1][1][2]
+                    local wleft = widget and widget[1] and widget[1][1] and widget[1][1][2]
+                    if wleft and wleft.height_adjust and wleft.getLineHeight then
                         local scale = library_font.getScale(18)
-                        local fs = math.floor(nominal * dimen_h * (1 / 64) / scale_by_size * scale + 0.5)
-                        if max_size then
-                            local max_scaled = math.max(1, math.floor(max_size * scale + 0.5))
-                            if fs >= max_scaled then return max_scaled end
-                        end
-                        return fs
-                    end
+                        local dimen_h = self.height - 2
+                        local fs = math.floor(20 * dimen_h * (1 / 64) / scale_by_size * scale + 0.5)
+                        local max_scaled = math.max(1, math.floor(24 * scale + 0.5))
+                        if fs > max_scaled then fs = max_scaled end
 
-                    -- Folder icon: open for up-folder, outline for regular directories
-                    local folder_icon = is_go_up and icons.folder_up or icons.settings_folders
-                    local cover_frame = FrameContainer:new{
-                        width = cover_w + 2 * border_size,
-                        height = max_img + 2 * border_size,
-                        margin = 0, padding = 0, bordersize = border_size,
-                        CenterContainer:new{
-                            dimen = { w = cover_w, h = max_img },
-                            TextWidget:new{
-                                text = folder_icon,
-                                face = library_font.getFace(_fontSize(20)),
-                            },
-                        },
-                    }
-                    if not is_go_up and self.do_cover_image then
-                        -- Cached-only first paint; the shared hydration queue decodes later.
-                        local hydrating = self._zen_folder_hydrating == true
-                        local wants_preview = not covers_suppressed(self.menu)
-                        local deferred = wants_preview and not hydrating
-                            and type(self.menu._zen_request_cover_hydration) == "function"
-                        local folder_result = FolderCover.build(
-                            self.menu, self.entry, self.text, cover_w, max_img, {
-                                load_covers = wants_preview,
-                                cached_only = deferred,
-                                allow_expensive = hydrating,
-                                cover_specs = {
-                                    max_cover_w = cover_w,
-                                    max_cover_h = max_img,
-                                    uniform = true,
-                                },
-                            })
-                        if deferred and folder_result.needs_hydration then
-                            FolderCover.queueHydration(self, "folder")
-                        end
-                        cover_frame = folder_result.frame
-                        self._zen_folder_count = folder_result.count > 0 and folder_result.count or nil
-                        self._foldercover_processed = true
-                        self._has_cover_image = folder_result.cover_count > 0
-                        if self._has_cover_image then self.menu._has_cover_images = true end
+                        wleft:free(true)
+                        wleft.face = library_font.getFace(fs)
+                        wleft.fgcolor = Blitbuffer.COLOR_BLACK
+                        -- TextBoxWidget:init's line height, without an extra layout pass.
+                        local lh = math.floor((1 + (wleft.line_height or 0.3)) * wleft.face.size + 0.5)
+                        wleft.height_adjust = false -- CRITICAL: prevent it from expanding
+                        wleft.height = lh * 2
+                        wleft:init() -- re-measure limited to max 2 lines
                     end
-                    CoverWidget.decorate_cover_frame(cover_frame)
-                    local wleft = CenterContainer:new{
-                        dimen = { w = cover_zone_w, h = dimen_h },
-                        cover_frame,
-                    }
-                    self._cover_frame = cover_frame
+                end)
+            end
+        end
 
-                    local pad_left = Screen:scaleBySize(6)
-                    local pad_right = Screen:scaleBySize(10)
-                    local left_offset = cover_zone_w + pad_left
-                    local fs_title = _fontSize(18, 21)
-                    fs_title = math.min(fs_title, math.max(9, math.floor(content_h * 0.45)))
-                    local title_text = is_go_up
-                        and (BD.mirroredUILayout() and BD.ltr("../ " .. icons.arrow_up) or icons.arrow_up .. "  ../")
-                        or BD.directory(FolderCover.title(self.entry, self.text, self.menu))
+        -- Folder row in cover mode, up-folder included: icon or folder cover, name and counts.
+        local function update_folder_row(self)
+            local is_go_up = self.entry.is_go_up
+            local underline_h = 1
+            local dimen_h     = self.height - 2 * underline_h
+            local text_safe_pad_top = math.max(2, Screen:scaleBySize(4))
+            local text_safe_pad_bottom = math.max(2, Screen:scaleBySize(3))
+            local content_h = math.max(1, dimen_h - text_safe_pad_top - text_safe_pad_bottom)
+            local border_size = Cover.BORDER_SIZE
+            local cover_v_pad = Screen:scaleBySize(4)
+            local cover_zone_w = dimen_h
+            local max_img  = dimen_h - 2 * border_size - 2 * cover_v_pad
+            local ratio = Cover.getRatio()
+            local cover_w = math.floor(max_img * ratio)
 
-                    local right_widgets = {}
-                    local right_w = 0
-                    local synthetic_count = (self.entry._zen_files or self.entry.series_items
-                        or (self.menu._zen_coll_list and self.entry.name))
-                        and self._zen_folder_count or nil
-                    if not is_go_up and (self.mandatory or synthetic_count) then
-                        local mandatory = self.mandatory
-                        local file_count = type(mandatory) == "number" and mandatory or 0
-                        local dir_count = 0
-                        if type(mandatory) == "string" then
-                            file_count = tonumber(mandatory:match(FILE_COUNT)) or 0
-                            dir_count = tonumber(mandatory:match(FOLDER_COUNT)) or 0
-                        end
-                        if synthetic_count then file_count = synthetic_count end
-                        local fs_right = _fontSize(16, 20)
-                        fs_right = math.min(fs_right, math.max(8, math.floor(content_h * 0.34)))
-                        if dir_count > 0 then
-                            table.insert(right_widgets, TextWidget:new{
-                                text = tostring(dir_count) .. " " .. (dir_count == 1 and _("Folder") or _("Folders")),
-                                face = library_font.getFace(fs_right),
-                                padding = 0,
-                            })
-                        end
-                        table.insert(right_widgets, TextWidget:new{
-                            text = tostring(file_count) .. " " .. (file_count == 1 and _("Book") or _("Books")),
-                            face = library_font.getFace(fs_right),
-                            padding = 0,
-                        })
-                        for _i, widget in ipairs(right_widgets) do
-                            right_w = math.max(right_w, widget:getWidth())
-                        end
-                        local right_available = math.max(0, self.width - left_offset - 2 * pad_right)
-                        right_w = math.min(right_w, math.floor(right_available * 0.45))
-                    end
-
-                    local main_w = math.max(1, self.width - left_offset - right_w - 2 * pad_right)
-                    local line_probe = TextWidget:new{
-                        text = "Ag",
-                        face = library_font.getFace(fs_title),
-                        bold = true,
-                        padding = 0,
-                    }
-                    local title_h = math.min(content_h, line_probe:getSize().h * 2)
-                    line_probe:free()
-                    local wtitle = TextBoxWidget:new{
-                        text = title_text,
-                        face = library_font.getFace(fs_title),
-                        width = main_w,
-                        height = title_h,
-                        height_adjust = true,
-                        height_overflow_show_ellipsis = true,
-                        alignment = "left",
-                        bold = true,
-                        fgcolor = Blitbuffer.COLOR_BLACK,
-                    }
-                    local row_dimen = { w = self.width, h = dimen_h }
-                    local widget = OverlapGroup:new{
-                        dimen = row_dimen,
-                        LeftContainer:new{
-                            dimen = { w = self.width, h = dimen_h },
-                            HorizontalGroup:new{
-                                wleft,
-                                HorizontalSpan:new{ width = pad_left },
-                                LeftContainer:new{
-                                    dimen = { w = main_w, h = dimen_h },
-                                    VerticalGroup:new{
-                                        VerticalSpan:new{ width = text_safe_pad_top },
-                                        wtitle,
-                                    },
-                                },
-                            },
-                        },
-                    }
-                    if #right_widgets > 0 then
-                        local right_stack = VerticalGroup:new{ align = "right" }
-                        table.insert(right_stack, VerticalSpan:new{ width = text_safe_pad_top })
-                        for _i, right_widget in ipairs(right_widgets) do
-                            table.insert(right_stack, right_widget)
-                        end
-                        table.insert(widget, RightContainer:new{
-                            dimen = row_dimen,
-                            HorizontalGroup:new{
-                                right_stack,
-                                HorizontalSpan:new{ width = pad_right },
-                            },
-                        })
-                    end
-                    if self._underline_container[1] then
-                        self._underline_container[1]:free()
-                    end
-                    self._underline_container[1] = VerticalGroup:new{
-                        VerticalSpan:new{ width = underline_h },
-                        widget,
-                    }
-                    self.bookinfo_found = true
-                    self.init_done = true
+            local function _fontSize(nominal, max_size)
+                local scale = library_font.getScale(18)
+                local fs = math.floor(nominal * dimen_h * (1 / 64) / scale_by_size * scale + 0.5)
+                if max_size then
+                    local max_scaled = math.max(1, math.floor(max_size * scale + 0.5))
+                    if fs >= max_scaled then return max_scaled end
                 end
-                return
+                return fs
             end
 
-            -- filepath set in ListMenuItem:init()
-            local filepath = self.filepath
-            if not filepath then
-                return update_original(self)
+            -- Folder icon: open for up-folder, outline for regular directories
+            local folder_icon = is_go_up and icons.folder_up or icons.settings_folders
+            local cover_frame = FrameContainer:new{
+                width = cover_w + 2 * border_size,
+                height = max_img + 2 * border_size,
+                margin = 0, padding = 0, bordersize = border_size,
+                CenterContainer:new{
+                    dimen = { w = cover_w, h = max_img },
+                    TextWidget:new{
+                        text = folder_icon,
+                        face = library_font.getFace(_fontSize(20)),
+                    },
+                },
+            }
+            if not is_go_up and self.do_cover_image then
+                -- Cached-only first paint; the shared hydration queue decodes later.
+                local hydrating = self._zen_folder_hydrating == true
+                local wants_preview = not covers_suppressed(self.menu)
+                local deferred = wants_preview and not hydrating
+                    and type(self.menu._zen_request_cover_hydration) == "function"
+                local folder_result = FolderCover.build(
+                    self.menu, self.entry, self.text, cover_w, max_img, {
+                        load_covers = wants_preview,
+                        cached_only = deferred,
+                        allow_expensive = hydrating,
+                        cover_specs = {
+                            max_cover_w = cover_w,
+                            max_cover_h = max_img,
+                            uniform = true,
+                        },
+                    })
+                if deferred and folder_result.needs_hydration then
+                    FolderCover.queueHydration(self, "folder")
+                end
+                cover_frame = folder_result.frame
+                self._zen_folder_count = folder_result.count > 0 and folder_result.count or nil
+                self._foldercover_processed = true
+                self._has_cover_image = folder_result.cover_count > 0
+                if self._has_cover_image then self.menu._has_cover_images = true end
+            end
+            CoverWidget.decorate_cover_frame(cover_frame)
+            local wleft = CenterContainer:new{
+                dimen = { w = cover_zone_w, h = dimen_h },
+                cover_frame,
+            }
+            self._cover_frame = cover_frame
+
+            local pad_left = Screen:scaleBySize(6)
+            local pad_right = Screen:scaleBySize(10)
+            local left_offset = cover_zone_w + pad_left
+            local fs_title = _fontSize(18, 21)
+            fs_title = math.min(fs_title, math.max(9, math.floor(content_h * 0.45)))
+            local title_text = is_go_up
+                and (BD.mirroredUILayout() and BD.ltr("../ " .. icons.arrow_up) or icons.arrow_up .. "  ../")
+                or BD.directory(FolderCover.title(self.entry, self.text, self.menu))
+
+            local right_widgets = {}
+            local right_w = 0
+            local synthetic_count = (self.entry._zen_files or self.entry.series_items
+                or (self.menu._zen_coll_list and self.entry.name))
+                and self._zen_folder_count or nil
+            if not is_go_up and (self.mandatory or synthetic_count) then
+                local mandatory = self.mandatory
+                local file_count = type(mandatory) == "number" and mandatory or 0
+                local dir_count = 0
+                if type(mandatory) == "string" then
+                    file_count = tonumber(mandatory:match(FILE_COUNT)) or 0
+                    dir_count = tonumber(mandatory:match(FOLDER_COUNT)) or 0
+                end
+                if synthetic_count then file_count = synthetic_count end
+                local fs_right = _fontSize(16, 20)
+                fs_right = math.min(fs_right, math.max(8, math.floor(content_h * 0.34)))
+                if dir_count > 0 then
+                    table.insert(right_widgets, TextWidget:new{
+                        text = tostring(dir_count) .. " " .. (dir_count == 1 and _("Folder") or _("Folders")),
+                        face = library_font.getFace(fs_right),
+                        padding = 0,
+                    })
+                end
+                table.insert(right_widgets, TextWidget:new{
+                    text = tostring(file_count) .. " " .. (file_count == 1 and _("Book") or _("Books")),
+                    face = library_font.getFace(fs_right),
+                    padding = 0,
+                })
+                for _i, widget in ipairs(right_widgets) do
+                    right_w = math.max(right_w, widget:getWidth())
+                end
+                local right_available = math.max(0, self.width - left_offset - 2 * pad_right)
+                right_w = math.min(right_w, math.floor(right_available * 0.45))
             end
 
+            local main_w = math.max(1, self.width - left_offset - right_w - 2 * pad_right)
+            local line_probe = TextWidget:new{
+                text = "Ag",
+                face = library_font.getFace(fs_title),
+                bold = true,
+                padding = 0,
+            }
+            local title_h = math.min(content_h, line_probe:getSize().h * 2)
+            line_probe:free()
+            local wtitle = TextBoxWidget:new{
+                text = title_text,
+                face = library_font.getFace(fs_title),
+                width = main_w,
+                height = title_h,
+                height_adjust = true,
+                height_overflow_show_ellipsis = true,
+                alignment = "left",
+                bold = true,
+                fgcolor = Blitbuffer.COLOR_BLACK,
+            }
+            local row_dimen = { w = self.width, h = dimen_h }
+            local widget = OverlapGroup:new{
+                dimen = row_dimen,
+                LeftContainer:new{
+                    dimen = { w = self.width, h = dimen_h },
+                    HorizontalGroup:new{
+                        wleft,
+                        HorizontalSpan:new{ width = pad_left },
+                        LeftContainer:new{
+                            dimen = { w = main_w, h = dimen_h },
+                            VerticalGroup:new{
+                                VerticalSpan:new{ width = text_safe_pad_top },
+                                wtitle,
+                            },
+                        },
+                    },
+                },
+            }
+            if #right_widgets > 0 then
+                local right_stack = VerticalGroup:new{ align = "right" }
+                table.insert(right_stack, VerticalSpan:new{ width = text_safe_pad_top })
+                for _i, right_widget in ipairs(right_widgets) do
+                    table.insert(right_stack, right_widget)
+                end
+                table.insert(widget, RightContainer:new{
+                    dimen = row_dimen,
+                    HorizontalGroup:new{
+                        right_stack,
+                        HorizontalSpan:new{ width = pad_right },
+                    },
+                })
+            end
+            if self._underline_container[1] then
+                self._underline_container[1]:free()
+            end
+            self._underline_container[1] = VerticalGroup:new{
+                VerticalSpan:new{ width = underline_h },
+                widget,
+            }
+            self.bookinfo_found = true
+            self.init_done = true
+        end
+
+        -- Book row geometry: a squared cover zone as in stock list mode.
+        local function book_geometry(self)
+            local L = {}
             local underline_h = 1 -- matches self.underline_h in ListMenuItem:init()
             local dimen_h = self.height - 2 * underline_h
             local border_size = Cover.BORDER_SIZE
@@ -316,53 +306,17 @@ local function apply_browser_list_item_layout(zen_plugin)
                 end
                 return fs
             end
+            L.underline_h, L.dimen_h, L.border_size = underline_h, dimen_h, border_size
+            L.cover_zone_w, L.max_img, L.cover_w = cover_zone_w, max_img, cover_w
+            L._fontSize = _fontSize
+            return L
+        end
 
-            -- Attempt to get bookinfo (without cover) first to check availability.
-            local bookinfo = DecodeCache:getFreshMetadata(filepath, now(), METADATA_TTL_S)
-                or BookInfoManager:getBookInfo(filepath, false)
-
-            -- If not yet indexed fall back to the original renderer so the
-            -- loading hint ("…") is shown and the item queues for extraction.
-            if not bookinfo then
-                return update_original(self)
-            end
-
-            -- Set cover_specs early so that when we fall through to original_update
-            -- (below), extraction is queued with our portrait specs rather than the
-            -- stock square ones.
-            local cover_specs
-            if self.do_cover_image then
-                cover_specs = {
-                    max_cover_w = cover_w,
-                    max_cover_h = max_img,
-                }
-                self.menu.cover_specs = cover_specs
-            end
-
-            -- Mirror stock CoverBrowser: if cover hasn't been fetched yet, defer so
-            -- the item is added to items_to_update and extraction is queued.
-            if self.do_cover_image and not bookinfo.cover_fetched then
-                return update_original(self)
-            end
-
-            local want_cover = self.do_cover_image and not covers_suppressed(self.menu)
-            local real_cover = want_cover and bookinfo.has_cover and not bookinfo.ignore_cover
-
-            -- Mirror stock: if the cached thumbnail is too small for our specs
-            -- (e.g. first extracted in mosaic mode at a smaller size), fall through
-            -- so KOReader queues a re-extraction at the correct cover_specs.
-            -- Providers may only fill cover dimensions on a full read, so confirm there.
-            local full
-            if real_cover and BookInfoManager.isCachedCoverInvalid(bookinfo, cover_specs) then
-                full = BookInfoManager:getBookInfo(filepath, true)
-                if full and full.cover_bb
-                        and BookInfoManager.isCachedCoverInvalid(full, cover_specs) then
-                    full.cover_bb:free()
-                    RenderCache:drop(filepath)
-                    return update_original(self)
-                end
-            end
-
+        -- Text colour, dimmed for a deleted file, and the cover.
+        local function build_book_cover(self, filepath, L)
+            local real_cover, full, cover_w = L.real_cover, L.full, L.cover_w
+            local max_img, border_size, cover_zone_w = L.max_img, L.border_size, L.cover_zone_w
+            local dimen_h, bookinfo = L.dimen_h, L.bookinfo
             local file_deleted = self.entry.dim and not is_selected(self.entry)
             local fgcolor = file_deleted and Blitbuffer.COLOR_DARK_GRAY or Blitbuffer.COLOR_BLACK
 
@@ -421,7 +375,12 @@ local function apply_browser_list_item_layout(zen_plugin)
                 self.menu._has_cover_images = true
                 self._has_cover_image = true
             end
+            L.fgcolor, L.wleft = fgcolor, wleft
+        end
 
+        -- Enabled fields, title, authors and series, read status and progress, and tags.
+        local function read_book_fields(self, filepath, L)
+            local bookinfo = L.bookinfo
             local book_info = self.menu.getBookInfo(filepath)
             self.been_opened = book_info.been_opened
 
@@ -497,7 +456,19 @@ local function apply_browser_list_item_layout(zen_plugin)
                     :gsub("%s+·%s+", ", ")
                     :gsub("^,%s*", ""):gsub(",%s*$", "")
             end
+            L.list_cfg, L.field_order, L.show = list_cfg, field_order, show
+            L.filename, L.filetype, L.title = filename, filetype, title
+            L.authors, L.series_str, L.status_label = authors, series_str, status_label
+            L.progress_str, L.progress_ratio, L.pages = progress_str, progress_ratio, pages
+            L.tags_str = tags_str
+        end
 
+        -- Font sizes, and the right column (status, pages, file type) clamped to its share of the row.
+        local function build_right_column(self, L)
+            local dimen_h, _fontSize, cover_zone_w = L.dimen_h, L._fontSize, L.cover_zone_w
+            local status_label, progress_str, progress_ratio = L.status_label, L.progress_str, L.progress_ratio
+            local fgcolor, show, pages = L.fgcolor, L.show, L.pages
+            local filetype = L.filetype
             local pad_left  = self.do_cover_image and Screen:scaleBySize(6) or Screen:scaleBySize(10)
             local pad_right = Screen:scaleBySize(10)
             local fs_title   = _fontSize(18, 21)
@@ -616,7 +587,20 @@ local function apply_browser_list_item_layout(zen_plugin)
             end
 
             local main_w = math.max(1, self.width - left_offset - wright_w - 2 * pad_right)
+            L.pad_right, L.fs_title, L.fs_meta = pad_right, fs_title, fs_meta
+            L.text_safe_pad_top, L.content_h, L.left_offset = text_safe_pad_top, content_h, left_offset
+            L.wright_filetype, L.wright_status, L.wright_pages = wright_filetype, wright_status, wright_pages
+            L.main_w = main_w
+        end
 
+        -- Title and the enabled metadata that fit under it, in their saved order.
+        local function build_text_column(self, L)
+            local fs_title, fs_meta, main_w = L.fs_title, L.fs_meta, L.main_w
+            local content_h, fgcolor, show = L.content_h, L.fgcolor, L.show
+            local title, authors, tags_str = L.title, L.authors, L.tags_str
+            local series_str, filename, bookinfo = L.series_str, L.filename, L.bookinfo
+            local field_order, text_safe_pad_top, dimen_h = L.field_order, L.text_safe_pad_top, L.dimen_h
+            local left_offset = L.left_offset
             local function make_text_line(text, bold_flag)
                 return TextBoxWidget:new{
                     text = text,
@@ -726,7 +710,15 @@ local function apply_browser_list_item_layout(zen_plugin)
                     },
                 },
             }
+            L.wmain = wmain
+        end
 
+        -- Cover, text and right column in one row, with the favorite star, under the underline.
+        local function compose_book_row(self, filepath, L)
+            local dimen_h, wmain, wleft = L.dimen_h, L.wmain, L.wleft
+            local wright_status, wright_pages, wright_filetype = L.wright_status, L.wright_pages, L.wright_filetype
+            local text_safe_pad_top, field_order, content_h = L.text_safe_pad_top, L.field_order, L.content_h
+            local pad_right, underline_h = L.pad_right, L.underline_h
             local row_dimen = { w = self.width, h = dimen_h }
             local widget = OverlapGroup:new{
                 dimen = row_dimen,
@@ -799,6 +791,83 @@ local function apply_browser_list_item_layout(zen_plugin)
 
             self.bookinfo_found = true
             self.init_done = true
+        end
+
+        function ListMenuItem:update()
+            local is_dir = not (self.entry.is_file or self.entry.file)
+            -- Intercept list mode (no covers) to fix directory text wrapping
+            if not self.do_cover_image and is_dir then
+                update_list_folder(self, is_dir)
+                return
+            end
+
+            if is_dir then
+                -- Render all directory rows (up-folder and regular folders) with the
+                -- same padded layout so long names never overlap the top separator.
+                update_folder_row(self)
+                return
+            end
+
+            -- filepath set in ListMenuItem:init()
+            local filepath = self.filepath
+            if not filepath then
+                return update_original(self)
+            end
+
+            local L = book_geometry(self)
+            local cover_w, max_img = L.cover_w, L.max_img
+
+            -- Attempt to get bookinfo (without cover) first to check availability.
+            local bookinfo = DecodeCache:getFreshMetadata(filepath, now(), METADATA_TTL_S)
+                or BookInfoManager:getBookInfo(filepath, false)
+
+            -- If not yet indexed fall back to the original renderer so the
+            -- loading hint ("…") is shown and the item queues for extraction.
+            if not bookinfo then
+                return update_original(self)
+            end
+
+            -- Set cover_specs early so that when we fall through to original_update
+            -- (below), extraction is queued with our portrait specs rather than the
+            -- stock square ones.
+            local cover_specs
+            if self.do_cover_image then
+                cover_specs = {
+                    max_cover_w = cover_w,
+                    max_cover_h = max_img,
+                }
+                self.menu.cover_specs = cover_specs
+            end
+
+            -- Mirror stock CoverBrowser: if cover hasn't been fetched yet, defer so
+            -- the item is added to items_to_update and extraction is queued.
+            if self.do_cover_image and not bookinfo.cover_fetched then
+                return update_original(self)
+            end
+
+            local want_cover = self.do_cover_image and not covers_suppressed(self.menu)
+            local real_cover = want_cover and bookinfo.has_cover and not bookinfo.ignore_cover
+
+            -- Mirror stock: if the cached thumbnail is too small for our specs
+            -- (e.g. first extracted in mosaic mode at a smaller size), fall through
+            -- so KOReader queues a re-extraction at the correct cover_specs.
+            -- Providers may only fill cover dimensions on a full read, so confirm there.
+            local full
+            if real_cover and BookInfoManager.isCachedCoverInvalid(bookinfo, cover_specs) then
+                full = BookInfoManager:getBookInfo(filepath, true)
+                if full and full.cover_bb
+                        and BookInfoManager.isCachedCoverInvalid(full, cover_specs) then
+                    full.cover_bb:free()
+                    RenderCache:drop(filepath)
+                    return update_original(self)
+                end
+            end
+            L.bookinfo, L.real_cover, L.full = bookinfo, real_cover, full
+            build_book_cover(self, filepath, L)
+            read_book_fields(self, filepath, L)
+            build_right_column(self, L)
+            build_text_column(self, L)
+            compose_book_row(self, filepath, L)
         end
 
         -- Suppress stock hints and apply the configured finished-book dimming.
