@@ -429,6 +429,10 @@ modules/settings/sections/library_settings/layout.lua|integration
 modules/settings/sections/library_settings/metadata_settings.lua|unit
 modules/settings/sections/library_settings/mosaic_layout_dialog.lua|unit
 modules/settings/sections/menu_settings.lua|integration
+modules/settings/sections/menu_settings/add_buttons.lua|integration
+modules/settings/sections/menu_settings/arrange.lua|integration
+modules/settings/sections/menu_settings/button_items.lua|integration
+modules/settings/sections/menu_settings/buttons.lua|integration
 modules/settings/sections/navbar_settings.lua|integration
 modules/settings/sections/navbar_settings/arrange.lua|integration
 modules/settings/sections/navbar_settings/builtin_tabs.lua|integration
