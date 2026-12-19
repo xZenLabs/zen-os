@@ -9,9 +9,7 @@
   <p>by <a href="https://zen-labs.org">ZenLabs</a></p>
   <p>
     <a href="https://github.com/xZenLabs/zen-os/releases/latest"><img src="https://img.shields.io/github/v/release/xZenLabs/zen-os?label=release" alt="Latest release" /></a>
-    <a href="https://github.com/xZenLabs/zen-os/releases"><img src="https://img.shields.io/github/downloads/xZenLabs/zen-os/total" alt="Downloads" /></a>
-    <a href="https://github.com/xZenLabs/zen-os/actions/workflows/release.yml?query=branch%3Amain"><img src="https://github.com/xZenLabs/zen-os/actions/workflows/release.yml/badge.svg?branch=main" alt="Release build" /></a>
-    <a href="https://github.com/xZenLabs/zen-os/actions/workflows/release-beta.yml?query=branch%3Adev"><img src="https://github.com/xZenLabs/zen-os/actions/workflows/release-beta.yml/badge.svg?branch=dev" alt="Alpha build" /></a>
+    <a href="https://github.com/xZenLabs/zen-os/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FxZenLabs%2Fzen-os%2Fbadges%2Fdownloads.json" alt="Downloads" /></a>
     <a href="#built-to-be-dependable"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FxZenLabs%2Fzen-os%2Fbadges%2Ftests-main.json" alt="Tests" /></a>
     <a href="#translations"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FxZenLabs%2Fzen-os%2Fbadges%2Flanguages-main.json" alt="Languages" /></a>
     <a href="#compatibility"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FxZenLabs%2Fzen-os%2Fmain%2Fspec%2Fkoreader-lock.json&query=%24.stable.tag&label=tested%20on%20KOReader" alt="Tested KOReader version" /></a>

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Write the README's shields.io endpoint files: passing tests and languages for one branch."""
+"""Write the README's shields.io endpoint files: passing tests and languages for one branch, all-time downloads."""
 import json
+import os
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -37,6 +38,8 @@ def main(branch, out_dir, shards_dir, lua_dir):
     languages = len(list((ROOT / "locales").glob("*.po")))
     write_badge(out_dir / f"tests-{branch}.json", "tests", f"{tests:,} passing", "brightgreen")
     write_badge(out_dir / f"languages-{branch}.json", "languages", str(languages), "blue")
+    # shields' own downloads badge only sums the newest releases.
+    write_badge(out_dir / "downloads.json", "downloads", f"{int(os.environ['DOWNLOADS']):,}", "brightgreen")
 
 
 if __name__ == "__main__":

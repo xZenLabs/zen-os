@@ -1,5 +1,5 @@
 name: Publish Badges
-description: Write the README badge counts for one branch to the orphan badges branch, creating it on first run.
+description: Write the README badge counts for one branch, plus all-time downloads, to the orphan badges branch, creating it on first run.
 
 inputs:
   branch:
@@ -27,7 +27,10 @@ runs:
         BRANCH: ${{ inputs.branch }}
         SHARDS: ${{ runner.temp }}/shards
         LUA: ${{ runner.temp }}/lua
+        GH_TOKEN: ${{ github.token }}
       run: |
+        DOWNLOADS="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --jq '.[].assets[].download_count' | awk '{n += $1} END {print n + 0}')"
+        export DOWNLOADS
         # A retry starts from the commit the other branch's workflow pushed first.
         for attempt in 1 2 3; do
           site="$(mktemp -d)"
@@ -40,7 +43,7 @@ runs:
             git -C "$site" rm -rfq .
           fi
           python3 .github/scripts/badge_counts.py "$BRANCH" "$site" "$SHARDS" "$LUA"
-          git -C "$site" add "tests-$BRANCH.json" "languages-$BRANCH.json"
+          git -C "$site" add "tests-$BRANCH.json" "languages-$BRANCH.json" downloads.json
           if git -C "$site" diff --cached --quiet; then
             echo "Badges unchanged."
             exit 0
