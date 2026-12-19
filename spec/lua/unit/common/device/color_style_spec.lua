@@ -72,6 +72,18 @@ describe("Color style", function()
         assert.are.equal(1, exits)
     end)
 
+    it("wraps Device.exit once however often it starts", function()
+        local ColorStyle = start()
+        local config = { kindle = { vivid_colors = true } }
+        ColorStyle.init(config)
+        local wrapped = Device.exit
+        ColorStyle.init(config)
+        assert.are.equal(wrapped, Device.exit)
+        Device:exit()
+        assert.are.equal(path("factory"), read("param"))
+        assert.are.equal(1, exits)
+    end)
+
     it("still restores the original after a crash left Vivid loaded", function()
         start().init({ kindle = { vivid_colors = true } })
         kindle_device() -- crashed: exit never ran

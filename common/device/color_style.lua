@@ -96,10 +96,14 @@ function M.setVivid(config, on)
     return true
 end
 
+local exit_wrapped
+
 ---@param config ZenConfig
 function M.init(config)
     if not get_backend() then return end
     apply(M.isVivid(config))
+    if exit_wrapped then return end
+    exit_wrapped = true
     local orig_exit = Device.exit
     Device.exit = function(self, ...)
         restore() -- kernel state: the stock UI gets back what it had
