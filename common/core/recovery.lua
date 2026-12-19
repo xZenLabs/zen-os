@@ -8,9 +8,15 @@ local CrashMarker = require("common/core/crash_marker")
 local M = {}
 M.safe_mode = false
 
--- InfoMessage is modal, so it stays above the file browser or reader shown after it.
+-- A ConfirmBox with only an OK button. It is modal, so it stays above the file browser or reader
+-- shown after it.
 local function notice(text)
-    require("ui/uimanager"):show(require("ui/widget/infomessage"):new{ text = text })
+    require("ui/uimanager"):show(require("ui/widget/confirmbox"):new{
+        text = text,
+        icon = "notice-warning",
+        no_ok_button = true,
+        cancel_text = _("OK"),
+    })
 end
 
 ---@param ids string[]
@@ -35,36 +41,36 @@ function M.startBoot()
     if root then CrashMarker.installGuard(root, dir) end
 end
 
+-- The file name, as the user sees it in the plugins or patches folder.
 local function label(item)
-    if item.kind == "plugin" then
-        for _i, plugin in ipairs(require("pluginloader").disabled_plugins or {}) do
-            if plugin.name == item.name and plugin.fullname then return plugin.fullname end
-        end
-    end
-    return item.name
+    return item.kind == "plugin" and item.name .. ".koplugin" or item.name
 end
 
 -- The first instance's init: after i18n, and not on a start that restarts.
 function M.notify()
     if CrashMarker.restarting then return end
     if M.safe_mode then
-        notice(_("ZenOS started in safe mode because KOReader crashed while starting several times in a row. Only basic features are on. Turn off what you changed last in Zen Settings, then restart KOReader to leave safe mode."))
+        notice(_("ZenOS is in safe mode.\n\nOnly basic features are enabled.\n\nTurn off what you last changed in Zen Settings and restart to exit safe mode."))
     end
     local turned = CrashMarker.turnedOff()
     if not turned then return end
     CrashMarker.shown = true
-    local first = turned.items[1]
-    if turned.likely and first then
-        notice(T(first.kind == "plugin"
-            and _("KOReader crashed while starting several times in a row. The plugin %1 was running when it crashed, so ZenOS turned it off.\nTurn it back on in Zen Settings > General > Advanced > Plugin management once it has been updated.")
-            or _("KOReader crashed while starting several times in a row. The user patch %1 was running when it crashed, so ZenOS turned it off.\nTurn it back on in Zen Settings > General > Advanced > Patch management once it has been fixed."),
-            label(first)))
-        return
+    local items = turned.items
+    if #items == 0 then return end
+    -- One culprit by name; several under a heading per kind.
+    local list = { _("Culprit:") .. "\n" .. label(items[1]) }
+    if #items > 1 then
+        list = {}
+        for _i, kind in ipairs({ { "patch", _("Patches:") }, { "plugin", _("Plugins:") } }) do
+            local group = { kind[2] }
+            for _j, item in ipairs(items) do
+                if item.kind == kind[1] then group[#group + 1] = label(item) end
+            end
+            if #group > 1 then list[#list + 1] = table.concat(group, "\n") end
+        end
     end
-    local names = {}
-    for _i, item in ipairs(turned.items) do names[#names + 1] = label(item) end
-    notice(T(_("KOReader kept crashing while starting, even in safe mode, so ZenOS turned off these plugins and patches. One of them is the likely cause:\n%1\nTurn them back on one at a time in Zen Settings > General > Advanced."),
-        table.concat(names, "\n")))
+    notice(T(_("KOReader crashed multiple times.\n\n%1\n\nDisabled until manually re-enabled."),
+        table.concat(list, "\n\n")))
 end
 
 return M

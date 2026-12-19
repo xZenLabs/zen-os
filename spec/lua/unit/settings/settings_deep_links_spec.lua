@@ -36,8 +36,6 @@ local RESUME = {
 local DESCRIBED = {
     { file = "modules/interface/bluetooth/adapters/kindle.lua", path = { "General", "Bluetooth" } },
     { file = "modules/library/metadata_editor/providers.lua", path = { "Library", "Books", "Metadata" } },
-    -- Also "Patch management" beside it, which KOReader shows only once a patches folder exists.
-    { file = "common/core/recovery.lua", path = { "General", "Advanced", "Plugin management" } },
 }
 
 local SCANNED = { "main.lua", "common", "config", "modules", "spec/python/zen_ui_test_driver.koplugin" }

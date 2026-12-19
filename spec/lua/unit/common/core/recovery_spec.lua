@@ -3,7 +3,11 @@ describe("recovery", function()
     local Recovery, CrashMarker, UIManager, started, guarded
 
     local function load(state)
-        UIManager = { shown = {}, show = function(self, widget) self.shown[#self.shown + 1] = widget.text end }
+        UIManager = { shown = {}, widgets = {},
+            show = function(self, widget)
+                self.shown[#self.shown + 1] = widget.text
+                self.widgets[#self.widgets + 1] = widget
+            end }
         started, guarded = nil, nil
         CrashMarker = {
             safe_mode = state.safe_mode == true,
@@ -14,11 +18,10 @@ describe("recovery", function()
             turnedOff = function() return state.turned end,
         }
         ZenSpec.replace("ui/uimanager", UIManager)
-        ZenSpec.replace("ui/widget/infomessage", { new = function(_self, props) return props end })
+        ZenSpec.replace("ui/widget/confirmbox", { new = function(_self, props) return props end })
         ZenSpec.replace("config/preset_store", { rootDir = function() return "/settings/ZenOS" end })
         ZenSpec.replace("common/core/plugin_root", "/plugins/zenos.koplugin")
         ZenSpec.replace("common/core/crash_marker", CrashMarker)
-        ZenSpec.replace("pluginloader", { disabled_plugins = state.disabled or {} })
         ZenSpec.unload("common/core/recovery")
         Recovery = require("common/core/recovery")
         Recovery.startBoot()
@@ -43,23 +46,24 @@ describe("recovery", function()
         assert.matches("safe mode", UIManager.shown[1], 1, true)
     end)
 
-    it("names the plugin or patch it turned off, by the plugin's own name", function()
-        load({ turned = { likely = true, items = { { kind = "plugin", name = "x" } } },
-            disabled = { { name = "x", fullname = "X Reader" } } })
-        assert.same({ "KOReader crashed while starting several times in a row. The plugin X Reader was running "
-            .. "when it crashed, so ZenOS turned it off.\nTurn it back on in Zen Settings > General > Advanced > "
-            .. "Plugin management once it has been updated." }, UIManager.shown)
+    it("names the plugin or patch it turned off, by its file name, with only an OK button", function()
+        load({ turned = { likely = true, items = { { kind = "plugin", name = "x" } } } })
+        assert.same({ "KOReader crashed multiple times.\n\nCulprit:\nx.koplugin\n\n"
+            .. "Disabled until manually re-enabled." }, UIManager.shown)
+        assert.is_true(UIManager.widgets[1].no_ok_button)
+        assert.equals("OK", UIManager.widgets[1].cancel_text)
         assert.is_true(CrashMarker.shown)
         load({ turned = { likely = true, items = { { kind = "patch", name = "2-bad.lua" } } } })
-        assert.matches("The user patch 2-bad.lua was running", UIManager.shown[1], 1, true)
+        assert.matches("Culprit:\n2-bad.lua\n", UIManager.shown[1], 1, true)
     end)
 
-    it("lists everything it turned off when nothing was named", function()
-        load({ turned = { likely = false,
-            items = { { kind = "patch", name = "2-y.lua" }, { kind = "plugin", name = "x" } } } })
-        assert.equals(1, #UIManager.shown)
-        assert.matches("even in safe mode", UIManager.shown[1], 1, true)
-        assert.matches("2-y.lua\nx", UIManager.shown[1], 1, true)
+    it("lists several under a heading per kind", function()
+        load({ turned = { likely = false, items = { { kind = "plugin", name = "x" },
+            { kind = "patch", name = "2-y.lua" }, { kind = "plugin", name = "z" } } } })
+        assert.same({ "KOReader crashed multiple times.\n\nPatches:\n2-y.lua\n\nPlugins:\nx.koplugin\nz.koplugin\n\n"
+            .. "Disabled until manually re-enabled." }, UIManager.shown)
+        load({ turned = { likely = false, items = { { kind = "plugin", name = "x" }, { kind = "plugin", name = "z" } } } })
+        assert.matches("times.\n\nPlugins:\nx.koplugin\nz.koplugin\n\nDisabled", UIManager.shown[1], 1, true)
     end)
 
     it("says nothing on a start that restarts before its first frame", function()

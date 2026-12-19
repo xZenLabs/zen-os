@@ -18,10 +18,9 @@ pytestmark = pytest.mark.skipif(
 
 FAILED = "These ZenOS features failed to start"
 RESET = "ZenOS settings could not be read and were reset"
-SAFE_MODE = "ZenOS started in safe mode"
-TURNED_OFF = "KOReader crashed while starting several times in a row. The user patch"
-ALL_OFF = "KOReader kept crashing while starting, even in safe mode"
-NOTICES = (FAILED, RESET, SAFE_MODE, TURNED_OFF, ALL_OFF)
+SAFE_MODE = "ZenOS is in safe mode."
+TURNED_OFF = "KOReader crashed multiple times."
+NOTICES = (FAILED, RESET, SAFE_MODE, TURNED_OFF)
 # Stands in for a native crash: the process dies after ZenOS's init, before the UI loop's first frame.
 KILL_BEFORE_FIRST_FRAME = """
 require("ui/uimanager").run = function()
@@ -76,8 +75,9 @@ def _settle(driver: ZenDriver) -> None:
 
 
 def _dismiss(driver: ZenDriver) -> None:
+    # Notices have a single OK button along their bottom edge; a tap inside the text keeps them open.
     window = driver.visible_ui()["ui"]["windows"][0]
-    driver.command("screen_tap", x=window["x"] + window["width"] // 2, y=window["y"] + window["height"] // 2)
+    driver.command("screen_tap", x=window["x"] + window["width"] // 2, y=window["y"] + window["height"] - 20)
 
 
 def test_normal_boot_shows_no_recovery_notice() -> None:
@@ -217,8 +217,11 @@ def test_three_crashed_starts_start_in_safe_mode_and_a_finished_start_leaves_it(
         kill = ko_home / "patches" / "2-zen-recovery-kill-before-first-frame.lua"
         kill.parent.mkdir(parents=True)
         kill.write_text(KILL_BEFORE_FIRST_FRAME, encoding="utf-8")
-        # Controls carries the Zen Settings button, so only safe mode puts the menu tab back.
+        # Controls carries the Zen Settings button and Lockdown hides the panel, so only safe mode puts the menu
+        # tab back.
         config = ("return { updater = { update_auto_check = false }, "
+                  "features = { quick_settings = true, lockdown_mode = true }, "
+                  "lockdown = { disable_settings_panel = true }, "
                   "quick_settings = { show_buttons = { zen_settings = true } } }\n")
 
         for count in (1, 2, 3):
@@ -329,7 +332,7 @@ def test_a_crashing_safe_start_turns_off_all_third_party_code_and_lists_it() -> 
             _wait_notices(driver, 1)
             _settle(driver)
             shown = _notices(driver)
-            assert len(shown) == 1 and ALL_OFF in shown[0] and kill.name in shown[0], shown
+            assert len(shown) == 1 and TURNED_OFF in shown[0] and kill.name in shown[0], shown
             assert not kill.exists() and kill.with_name(kill.name + ".disabled").exists()
         finally:
             stop(process)
