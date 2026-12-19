@@ -190,9 +190,10 @@ local function open(on_changed, settings_subpage, plugin)
             require("modules/interface/bluetooth/keys").show(device, plugin, capture)
         end)
     end
-    -- A remote does nothing until its buttons have actions: offered whenever one connects.
+    -- A remote does nothing until its buttons have actions: offered when one without mappings connects.
     offer_mapping = function(device)
-        if not ((device.hid or device.le) and require("common/device/hid_keys").supported()) then return end
+        local Keys = require("common/device/hid_keys")
+        if not ((device.hid or device.le) and Keys.supported()) or #Keys.list(device.address) > 0 then return end
         UIManager:show(ConfirmBox:new{
             text = T(_("Assign actions to the buttons on %1?"), device.name),
             ok_text = _("Map buttons"),

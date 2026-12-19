@@ -383,7 +383,10 @@ describe("Bluetooth switcher", function()
 
     it("pairs HID devices without asking once set up and still guards button mapping", function()
         local mapped, needed = 0, false
-        ZenSpec.replace("common/device/hid_keys", { supported = function() return true end })
+        ZenSpec.replace("common/device/hid_keys", {
+            supported = function() return true end,
+            list = function() return {} end,
+        })
         ZenSpec.replace("modules/interface/bluetooth/keys", { show = function() mapped = mapped + 1 end })
         adapter.hidSetupNeeded = function() return needed end
         adapter.hidRebootNeeded = function() return false end
@@ -418,9 +421,12 @@ describe("Bluetooth switcher", function()
         assert.are.equal(1, mapped) -- mapping waits for the full restart
     end)
 
-    it("offers button mapping whenever a BTLE or HID device connects", function()
-        local mapped, supported = {}, true
-        ZenSpec.replace("common/device/hid_keys", { supported = function() return supported end })
+    it("offers button mapping when a BTLE or HID device without mappings connects", function()
+        local mapped, supported, bindings = {}, true, {}
+        ZenSpec.replace("common/device/hid_keys", {
+            supported = function() return supported end,
+            list = function(address) return bindings[address] or {} end,
+        })
         ZenSpec.replace("modules/interface/bluetooth/keys", { show = function(device, _plugin, capture)
             mapped[#mapped + 1] = { device.name, capture }
         end })
@@ -448,6 +454,9 @@ describe("Bluetooth switcher", function()
 
         remote.device.le, remote.device.hid = nil, true
         assert.is_truthy(connect(remote))
+        bindings[remote.device.address] = { { code = 115 } }
+        assert.is_nil(connect(remote)) -- already mapped: reconnecting asks nothing
+        bindings[remote.device.address] = nil
         supported = false
         assert.is_nil(connect(remote))
         supported = true
@@ -565,7 +574,10 @@ describe("Bluetooth switcher", function()
 
     it("lists paired Kindle devices before the scan finishes and keeps them usable", function()
         local mapped, known_reads = 0, 0
-        ZenSpec.replace("common/device/hid_keys", { supported = function() return true end })
+        ZenSpec.replace("common/device/hid_keys", {
+            supported = function() return true end,
+            list = function() return {} end,
+        })
         ZenSpec.replace("modules/interface/bluetooth/keys", { show = function() mapped = mapped + 1 end })
         adapter.id = "kindle"
         adapter.getDeviceList = function(known_only)

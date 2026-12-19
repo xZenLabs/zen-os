@@ -527,6 +527,7 @@ return {
         "Show a notice naming any ZenOS features that failed to start",
         "Start in safe mode, with only basic features on, after KOReader crashes while starting three times in a row",
         "Use less battery while a Bluetooth remote is paired",
+        "Stop asking to map buttons when a remote that already has mappings connects",
         "Start up faster: ZenOS loads its files without searching every other plugin first",
         "Open Zen Settings faster on older devices",
         "Move Language and Time and date from About > Device to General (Zen Settings > General)",
