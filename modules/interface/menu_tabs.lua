@@ -62,13 +62,8 @@ local function zen_panel_hidden()
 end
 
 local function flip_lh_rh_icons()
-    local _cfg = plugin_ref and plugin_ref.config
-    local _qs = _cfg and _cfg.quick_settings
-    if type(_qs) == "table" and _qs.flip_lh_rh_icon ~= nil then
-        return _qs.flip_lh_rh_icon == true
-    end
-    local _menu = _cfg and _cfg.menu
-    return type(_menu) == "table" and _menu.flip_lh_rh_icons == true
+    local _qs = plugin_ref and plugin_ref.config and plugin_ref.config.quick_settings
+    return type(_qs) == "table" and _qs.flip_lh_rh_icon == true
 end
 
 local function library_home_icon()

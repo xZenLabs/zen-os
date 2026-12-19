@@ -4,7 +4,6 @@ local library_font_default = FontLanguage.supportsBundledFonts()
     and LibraryFontPath.BUNDLED_DEFAULT or "default"
 
 ---@class ZenConfig
----@field menu? { flip_lh_rh_icons?: boolean } legacy: menu_tabs reads it when quick_settings has no flip_lh_rh_icon
 local defaults = {
     accent_enabled = true,
     accent_color = "#000000",
