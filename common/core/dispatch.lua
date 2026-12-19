@@ -7,10 +7,6 @@ local State = require("common/core/state")
 local M = {}
 local zen_action_active
 
-local function feature_enabled(key, plugin)
-    return Features.enabled(plugin, key)
-end
-
 local function save_config(plugin)
     if plugin and type(plugin.saveConfig) == "function" then
         plugin:saveConfig()
@@ -292,19 +288,19 @@ end
 
 zen_action_active = {
     zen_ui_toggle_zen_mode = function(plugin)
-        return feature_enabled("zen_mode", plugin)
+        return Features.enabled(plugin, "zen_mode")
     end,
     zen_ui_toggle_lockdown_mode = function(plugin)
-        return feature_enabled("lockdown_mode", plugin)
+        return Features.enabled(plugin, "lockdown_mode")
     end,
     zen_ui_toggle_incognito_mode = function(plugin)
-        return feature_enabled("incognito_mode", plugin)
+        return Features.enabled(plugin, "incognito_mode")
     end,
     zen_ui_toggle_reader_top_status_bar = function(plugin)
         return is_top_status_bar_enabled(plugin)
     end,
     zen_ui_toggle_reader_themes = function(plugin)
-        return feature_enabled("reader_themes", plugin)
+        return Features.enabled(plugin, "reader_themes")
     end,
     zen_ui_toggle_reader_bottom_status_bar = function(plugin)
         return is_bottom_status_bar_enabled(plugin)
