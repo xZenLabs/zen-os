@@ -60,40 +60,38 @@ local function get_pn_icons()
     return _icon_l, _icon_r
 end
 
-local function get_plugin()
-    return _plugin
-end
-
--- Config accessors -- read live so style changes take effect on next repaint.
-
-local function get_config()
-    local p = get_plugin()
-    local c = p and type(p.config) == "table" and p.config.zen_scroll_bar
-    return type(c) == "table" and c or {}
+-- Read live so style changes take effect on next repaint. Without a plugin (safe mode skips the
+-- scroll bar feature that sets it) or a stored key: the defaults a fresh config has.
+local function setting(key)
+    local c = _plugin and type(_plugin.config) == "table" and _plugin.config.zen_scroll_bar
+    local value
+    if type(c) == "table" then value = c[key] end
+    if value == nil then value = require("config/defaults").zen_scroll_bar[key] end
+    return value
 end
 
 ---@return string
 function M.getStyle()
-    local s = get_config().style
+    local s = setting("style")
     if s == "dots" or s == "bar" or s == "page_number" then return s end
     return "page_number"
 end
 
 ---@return string
 function M.getPageFormat()
-    return get_config().page_number_format or "current"
+    return setting("page_number_format")
 end
 
 ---@return string
 function M.getHoldSkip()
-    return get_config().hold_skip or "10"
+    return setting("hold_skip")
 end
 
 -- page_number always has chevrons; bar and dots only with the page_buttons option.
 ---@param style? string
 ---@return boolean
 function M.hasPageButtons(style)
-    return (style or M.getStyle()) == "page_number" or get_config().page_buttons == true
+    return (style or M.getStyle()) == "page_number" or setting("page_buttons") == true
 end
 
 ---@return number

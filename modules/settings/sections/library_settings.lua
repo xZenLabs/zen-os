@@ -989,7 +989,7 @@ function M.build(ctx)
     }
     local function get_pn_format()
         return (type(config.zen_scroll_bar) == "table"
-            and config.zen_scroll_bar.page_number_format) or "current"
+            and config.zen_scroll_bar.page_number_format) or "total"
     end
     local pn_format_sub_items = {}
     for _i, entry in ipairs(pn_formats) do
@@ -1013,7 +1013,7 @@ function M.build(ctx)
     }
     local function get_hold_skip()
         return (type(config.zen_scroll_bar) == "table"
-            and config.zen_scroll_bar.hold_skip) or "10"
+            and config.zen_scroll_bar.hold_skip) or "ends"
     end
     local hold_skip_sub_items = {}
     for _i, entry in ipairs(hold_skip_opts) do

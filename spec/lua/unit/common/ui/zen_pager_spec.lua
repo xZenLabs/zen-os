@@ -54,6 +54,18 @@ describe("Zen pager positioning", function()
         end
     end)
 
+    it("falls back to the config defaults without a plugin or a stored key", function()
+        local defaults = require("config/defaults").zen_scroll_bar
+        Pager.setPlugin(nil)
+        assert.are.equal(defaults.page_number_format, Pager.getPageFormat())
+        assert.are.equal(defaults.hold_skip, Pager.getHoldSkip())
+        assert.are.equal(defaults.style, Pager.getStyle())
+        Pager.setPlugin({ config = { zen_scroll_bar = { hold_skip = "20" } } })
+        assert.are.equal("20", Pager.getHoldSkip())
+        assert.are.equal(defaults.page_number_format, Pager.getPageFormat())
+        Pager.setPlugin(nil)
+    end)
+
     it("centers a footer in the fixed space after a full page of rows", function()
         assert.are.equal(485, Pager.getCenteredFooterY(220, 750, 40, true))
     end)
