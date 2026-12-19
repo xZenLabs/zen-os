@@ -7,6 +7,8 @@ describe("home edit mode", function()
                 "weather", "notes", "heatmap", "activity" }) do
             ZenSpec.replace("modules/library/home/widgets/" .. id, { id = id, label = id, size = "s", build = function() end })
         end
+        ZenSpec.replace("modules/library/home/widgets/stat",
+            { id = "stat", label = "stat", size = "xs", multiple = true, build = function() end })
         ZenSpec.unload("modules/library/home/components/registry")
         ZenSpec.unload("modules/library/home/pages")
         ZenSpec.unload("modules/library/home/editor")
@@ -65,5 +67,25 @@ describe("home edit mode", function()
         for _i, entry in ipairs(Editor.addable(dcfg, 1)) do addable[entry.id] = entry.page or 0 end
         assert.equals(2, addable.featured)
         assert.equals(0, addable.quotes)
+    end)
+
+    it("adds numbered copies of a widget that can be on Home more than once", function()
+        local dcfg = home()
+        local Registry = require("modules/library/home/components/registry")
+        local function addable(type_id)
+            for _i, entry in ipairs(Editor.addable(dcfg, 1)) do
+                if entry.id == type_id or entry.id:match("^" .. type_id .. "_%d+$") then return entry end
+            end
+        end
+        assert.equals("stat", addable("stat").id)
+        Editor.place(dcfg, 1, "stat")
+        assert.equals("stat_2", addable("stat").id)
+        Editor.place(dcfg, 1, "stat_2")
+        assert.equals("stat", Registry.get("stat_2").id)
+        assert.is_nil(Registry.get("quotes_2"))
+        assert.are.same({ "datetime", "featured", "quotes", "stat", "stat_2" }, Editor.ids(dcfg, 1))
+        assert.is_nil(addable("featured"))
+        Editor.remove(dcfg, 1, "stat")
+        assert.equals("stat", addable("stat").id)
     end)
 end)

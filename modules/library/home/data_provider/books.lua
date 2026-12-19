@@ -34,13 +34,20 @@ return function(pctx, ctx)
         if requested == configured then return "featured" end
     end
 
+    -- Stats field -> getBookCounts key; one library walk serves them all.
+    local BOOK_COUNT_FIELDS = {
+        finished_this_month = "finished_this_month", finished_this_year = "finished_this_year",
+        finished_total = "finished", reading_books = "reading", library_books = "total",
+    }
+
     local function add_finished_counts(stats, fields, exclude_cbz_cbr)
-        if not (fields and (fields.finished_this_month or fields.finished_this_year)) then return end
-        local counts = require("common/data/db_library").getBookCounts(exclude_cbz_cbr) or {}
-        stats.finished_this_month = fields.finished_this_month
-            and (counts.finished_this_month or 0) or 0
-        stats.finished_this_year = fields.finished_this_year
-            and (counts.finished_this_year or 0) or 0
+        local counts
+        for field, key in pairs(BOOK_COUNT_FIELDS) do
+            if fields and fields[field] then
+                counts = counts or require("common/data/db_library").getBookCounts(exclude_cbz_cbr) or {}
+                stats[field] = counts[key] or 0
+            end
+        end
     end
 
     local function get_stats(fields, exclude_cbz_cbr)

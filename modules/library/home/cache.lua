@@ -36,7 +36,8 @@ return function(ctx)
             file_signature(db_path), file_signature(db_path and db_path .. "-wal"),
             os.date("%Y-%j", os.time() - shift),
         }
-        if type(fields) == "table" and (fields.finished_this_month or fields.finished_this_year) then
+        if type(fields) == "table" and (fields.finished_this_month or fields.finished_this_year
+                or fields.finished_total or fields.reading_books or fields.library_books) then
             parts[#parts + 1] = tostring(book_status.revision())
         end
         return table.concat(parts, "|")
@@ -76,6 +77,7 @@ return function(ctx)
         dataset.strip_paths = {}
         dataset.kindle_paths = nil
         dataset.tbr = nil
+        dataset.library_counts = nil
     end
 
     local function invalidate_home_dataset_path(path, history_changed)

@@ -112,6 +112,24 @@ return function(pctx, ctx)
         return get_paths_by_status("reading", HOME_STRIP_MAX_BOOKS)
     end
 
+    -- library_authors, library_series or library_tbr; kept until the library changes.
+    function provider:getLibraryCount(key)
+        dataset.library_counts = dataset.library_counts or {}
+        local counts = dataset.library_counts
+        if counts[key] == nil then
+            local db = require("common/data/db_bookinfo")
+            if key == "library_authors" then
+                counts[key] = #db.getGroupedByAuthor()
+            elseif key == "library_series" then
+                counts[key] = #db.getGroupedBySeries()
+            elseif key == "library_tbr" then
+                local index = get_tbr_index()
+                counts[key] = index and index.getCount(tbr_sort_options("default", false)) or 0
+            end
+        end
+        return counts[key] or 0
+    end
+
     local function append_unique_paths(dst, src, limit, include_path)
         if type(src) ~= "table" then return end
         local seen = {}

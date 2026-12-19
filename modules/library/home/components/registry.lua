@@ -9,6 +9,7 @@ local builtin_components = {
     require("modules/library/home/widgets/notes"),
     require("modules/library/home/widgets/heatmap"),
     require("modules/library/home/widgets/activity"),
+    require("modules/library/home/widgets/stat"),
 }
 
 local builtin_by_id = {}
@@ -502,8 +503,24 @@ function M.list()
     return components
 end
 
+-- A widget with `multiple` set is on Home again under `<type>_2`, `<type>_3`, ...
 function M.get(id)
-    return builtin_by_id[id] or external_by_id[id]
+    local comp = builtin_by_id[id] or external_by_id[id]
+    if comp or type(id) ~= "string" then return comp end
+    local base = id:match("^(.-)_%d+$")
+    comp = base and (builtin_by_id[base] or external_by_id[base])
+    return comp and comp.multiple and comp or nil
+end
+
+-- A widget's name in lists, from its own settings when its type names it (`title`).
+---@param id string
+---@param module_cfg table?
+---@return string?
+function M.label(id, module_cfg)
+    local comp = M.get(id)
+    if not comp then return nil end
+    return type(comp.title) == "function" and comp.title(type(module_cfg) == "table" and module_cfg or {})
+        or comp.label or id
 end
 
 function M.normalizeRows(rows, default_order, default_enabled)

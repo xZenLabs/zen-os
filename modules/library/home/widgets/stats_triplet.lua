@@ -19,12 +19,17 @@ local _ = require("gettext")
 local _icons_dir = icon_utils.pluginDir()
 
 local calendar_icon_path = icon_utils.resolveIcon(_icons_dir, "calendar")
+local tbr_icon_path = icon_utils.resolveIcon(_icons_dir, "tab_to_be_read")
 local stat_icon_paths = {
     book_days = calendar_icon_path,
-    book_duration = icon_utils.resolveIcon(_icons_dir, "tab_to_be_read"),
+    book_duration = tbr_icon_path,
     book_page_minutes = icon_utils.resolveIcon(_icons_dir, "book.opened"),
     book_daily_minutes = calendar_icon_path,
     streak = icon_utils.resolveIcon(_icons_dir, "flame"),
+    library_books = icon_utils.resolveIcon(_icons_dir, "tab_books"),
+    library_authors = icon_utils.resolveIcon(_icons_dir, "tab_authors"),
+    library_series = icon_utils.resolveIcon(_icons_dir, "tab_series"),
+    library_tbr = tbr_icon_path,
 }
 local ICON_GAP = Device.screen:scaleBySize(5)
 local MIN_FONT_SIZE = 8
@@ -34,6 +39,10 @@ local DEFAULT_FONT_SIZE = 16
 local DEFAULT_MAX_FONT_SIZE = 18
 local DEFAULT_LABEL_SCALE = 0.6
 
+local function count(key) return function(s) return tostring(s[key] or 0) end end
+local function duration(key) return function(s) return DateFormat.duration(s[key] or 0) end end
+
+-- `library` fields come from the data provider's library counts, the others from its stats.
 local FIELD_MAP = {
     book_days = { id = "book_days", label = _("Days"), get = function(s) return s.book_days or "—" end },
     book_duration = { id = "book_duration", label = _("Total time"), get = function(s) return s.book_duration or "—" end },
@@ -44,6 +53,22 @@ local FIELD_MAP = {
     streak = { id = "streak", label = _("Day streak"), get = function(s) return tostring(s.streak or 0) end },
     week_pages = { id = "week_pages", label = _("Pages this week"), get = function(s) return tostring(s.week_pages or 0) end },
     week_duration = { id = "week_duration", label = _("Time this week"), get = function(s) return DateFormat.duration(s.week_duration or 0) end },
+    month_pages = { id = "month_pages", label = _("Pages this month"), get = count("month_pages") },
+    month_duration = { id = "month_duration", label = _("Time this month"), get = duration("month_duration") },
+    year_pages = { id = "year_pages", label = _("Pages this year"), get = count("year_pages") },
+    year_duration = { id = "year_duration", label = _("Time this year"), get = duration("year_duration") },
+    lifetime_pages = { id = "lifetime_pages", label = _("Pages read"), get = count("lifetime_pages") },
+    lifetime_duration = { id = "lifetime_duration", label = _("Time read"), get = duration("lifetime_duration") },
+    finished_this_month = { id = "finished_this_month", label = _("Finished this month"),
+        get = count("finished_this_month") },
+    finished_this_year = { id = "finished_this_year", label = _("Finished this year"),
+        get = count("finished_this_year") },
+    finished_total = { id = "finished_total", label = _("Books finished"), get = count("finished_total") },
+    reading_books = { id = "reading_books", label = _("Reading now"), get = count("reading_books") },
+    library_books = { id = "library_books", label = _("Books"), get = count("library_books") },
+    library_authors = { id = "library_authors", label = _("Authors"), get = count("library_authors"), library = true },
+    library_series = { id = "library_series", label = _("Series"), get = count("library_series"), library = true },
+    library_tbr = { id = "library_tbr", label = _("To be read"), get = count("library_tbr"), library = true },
 }
 
 local function metric_content(width, height, value_widget, label_widget, shift_state)
@@ -158,6 +183,168 @@ local function preferred_height(ctx)
     return math.max(20, content_h + 12 + border_size * 2)
 end
 
+-- One cell per field, side by side, sized to ctx.
+---@param ctx table
+---@param fields table[] FIELD_MAP entries
+---@return table widget
+local function build_stats(ctx, fields)
+    local outer_width = ctx.width
+    local height = ctx.height
+    local stats = ctx.data.stats or {}
+    for _i, field in ipairs(fields) do
+        if field.library and type(ctx.data.getLibraryCount) == "function" then
+            stats = setmetatable({ [field.id] = ctx.data:getLibraryCount(field.id) }, { __index = stats })
+        end
+    end
+    local n = #fields
+    local module_cfg = ctx.module_cfg or {}
+    local show_icons = module_cfg.show_icons ~= false
+    local stat_style = module_cfg.stat_style == "outline" and "outline"
+        or module_cfg.stat_style == "none" and "none"
+        or "divider"
+    local horizontal_padding = stat_style == "outline"
+        and Device.screen:scaleBySize(8) or 0
+    local width = math.max(1, outer_width - horizontal_padding * 2)
+
+    local gap_w = stat_style == "outline" and math.max(10, math.floor(width * 0.045))
+        or stat_style == "divider" and 8
+        or 6
+    local cell_w = math.max(20, math.floor((width - gap_w * (n - 1)) / n))
+    local card_h = math.max(20, height)
+    local border_size = stat_style == "outline" and 2 or 0
+    local inner_w = math.max(1, cell_w - border_size * 2)
+    local inner_h = math.max(1, card_h - border_size * 2)
+    local Screen = Device.screen
+    local shift_state = { value = 0 }
+    -- A manual size is kept when it fits and stepped down when it would spill out of the row.
+    local font_size = fitting_font_size(fields, stats, inner_w, inner_h,
+        module_cfg.automatic_font_size ~= false and configured_max_font_size(ctx)
+            or configured_font_size(ctx), show_icons, module_cfg)
+    local value_face = Font:getFace("smallinfofont", Scale.font(font_size))
+    local label_face = Font:getFace("smallinfofont", Scale.font(label_font_size(module_cfg, font_size)))
+    local row = HorizontalGroup:new{ align = "center" }
+    local visual_top
+    local visual_bottom
+    local divider_visual_top
+    local divider_visual_bottom
+
+    for _i, field in ipairs(fields) do
+        local value_widget = TextWidget:new{
+            text = field.get(stats),
+            face = value_face,
+            bold = true,
+            fgcolor = Blitbuffer.COLOR_BLACK,
+        }
+        if show_icons and stat_icon_paths[field.id] then
+            local value_size = value_widget:getSize()
+            local icon_size = math.max(8, math.floor((value_size.h or 12) * 0.62))
+            value_widget = HorizontalGroup:new{
+                align = "center",
+                IconWidget:new{
+                    file = stat_icon_paths[field.id],
+                    width = icon_size,
+                    height = icon_size,
+                    alpha = true,
+                },
+                HorizontalSpan:new{ width = ICON_GAP },
+                value_widget,
+            }
+        end
+        local content, metric_top, metric_h = metric_content(
+            inner_w, inner_h, value_widget,
+            TextWidget:new{ text = field.label, face = label_face, fgcolor = Blitbuffer.COLOR_BLACK },
+            shift_state)
+        visual_top = math.min(visual_top or metric_top, metric_top)
+        visual_bottom = math.max(visual_bottom or metric_top + metric_h,
+            metric_top + metric_h)
+        local card = FrameContainer:new{
+            width = cell_w,
+            height = card_h,
+            padding = 0,
+            bordersize = border_size,
+            color = Blitbuffer.COLOR_DARK_GRAY,
+            radius = stat_style == "outline" and 8 or 0,
+            background = Background.tile_bg(Blitbuffer.COLOR_WHITE),
+            CenterContainer:new{
+                dimen = Geom:new{ w = inner_w, h = inner_h },
+                content,
+            },
+        }
+        table.insert(row, card)
+        if _i < n then
+            if stat_style == "outline" then
+                table.insert(row, HorizontalSpan:new{ width = gap_w })
+            elseif stat_style == "divider" then
+                local divider_trim = math.min(
+                    math.max(0, metric_h - 1),
+                    math.max(1, Screen:scaleBySize(4))
+                )
+                local divider_h = math.min(card_h, math.max(1, metric_h - divider_trim))
+                local divider_bottom = metric_top + metric_h
+                local divider_top = divider_bottom - divider_h
+                divider_visual_top = math.min(
+                    divider_visual_top or divider_top, divider_top)
+                divider_visual_bottom = math.max(
+                    divider_visual_bottom or divider_bottom, divider_bottom)
+                local divider_shift = divider_top - math.floor((card_h - divider_h) / 2)
+                local divider_container = CenterContainer:new{
+                    dimen = Geom:new{ w = gap_w, h = card_h },
+                    LineWidget:new{
+                        dimen = Geom:new{ w = 2, h = divider_h },
+                        background = Blitbuffer.COLOR_DARK_GRAY,
+                    },
+                }
+                local original_divider_paint = divider_container.paintTo
+                divider_container.paintTo = function(self, bb, x, y)
+                    return original_divider_paint(
+                        self, bb, x, y + divider_shift + shift_state.value)
+                end
+                table.insert(row, divider_container)
+            else
+                table.insert(row, HorizontalSpan:new{ width = gap_w })
+            end
+        end
+    end
+
+    local row_container = CenterContainer:new{
+        dimen = Geom:new{ w = outer_width, h = height },
+        row,
+    }
+    if type(ctx.setContentBounds) == "function" then
+        local fixed = stat_style == "outline"
+        local top = fixed and 0 or divider_visual_top or visual_top or 0
+        local bottom = fixed and height or divider_visual_bottom or visual_bottom or height
+        ctx.setContentBounds{
+            top = top,
+            bottom = bottom,
+            min_shift = fixed and 0 or -top,
+            max_shift = fixed and 0 or height - bottom,
+            set_shift = function(shift)
+                if not fixed then shift_state.value = shift end
+            end,
+        }
+    end
+
+    return FrameContainer:new{
+        width = outer_width,
+        height = height,
+        padding = 0,
+        bordersize = 0,
+        background = Background.tile_bg(Blitbuffer.COLOR_WHITE),
+        row_container,
+    }
+end
+
+local function triplet_fields(config)
+    local fields = {}
+    for _i, fid in ipairs(config.middle_stats_triplet or { "today_pages", "today_duration", "streak" }) do
+        fields[#fields + 1] = FIELD_MAP[fid] or FIELD_MAP.today_pages
+        if #fields >= 3 then break end
+    end
+    while #fields < 3 do fields[#fields + 1] = FIELD_MAP.today_pages end
+    return fields
+end
+
 return {
     id = "stats_triplet",
     label = _("Reading stats"),
@@ -172,156 +359,8 @@ return {
         return fields
     end,
     preferredHeight = preferred_height,
-    build = function(ctx)
-        local outer_width = ctx.width
-        local height = ctx.height
-        local stats = ctx.data.stats or {}
-        local module_cfg = ctx.module_cfg or {}
-        local show_icons = module_cfg.show_icons ~= false
-        local stat_style = module_cfg.stat_style == "outline" and "outline"
-            or module_cfg.stat_style == "none" and "none"
-            or "divider"
-        local horizontal_padding = stat_style == "outline"
-            and Device.screen:scaleBySize(8) or 0
-        local width = math.max(1, outer_width - horizontal_padding * 2)
-
-        local config = ctx.config.middle_stats_triplet or { "today_pages", "today_duration", "streak" }
-        local fields = {}
-        for _i, fid in ipairs(config) do
-            local entry = FIELD_MAP[fid] or FIELD_MAP.today_pages
-            table.insert(fields, entry)
-            if #fields >= 3 then break end
-        end
-        while #fields < 3 do
-            table.insert(fields, FIELD_MAP.today_pages)
-        end
-
-        local gap_w = stat_style == "outline" and math.max(10, math.floor(width * 0.045))
-            or stat_style == "divider" and 8
-            or 6
-        local cell_w = math.max(20, math.floor((width - gap_w * 2) / 3))
-        local card_h = math.max(20, height)
-        local border_size = stat_style == "outline" and 2 or 0
-        local inner_w = math.max(1, cell_w - border_size * 2)
-        local inner_h = math.max(1, card_h - border_size * 2)
-        local Screen = Device.screen
-        local shift_state = { value = 0 }
-        -- A manual size is kept when it fits and stepped down when it would spill out of the row.
-        local font_size = fitting_font_size(fields, stats, inner_w, inner_h,
-            module_cfg.automatic_font_size ~= false and configured_max_font_size(ctx)
-                or configured_font_size(ctx), show_icons, module_cfg)
-        local value_face = Font:getFace("smallinfofont", Scale.font(font_size))
-        local label_face = Font:getFace("smallinfofont", Scale.font(label_font_size(module_cfg, font_size)))
-        local row = HorizontalGroup:new{ align = "center" }
-        local visual_top
-        local visual_bottom
-        local divider_visual_top
-        local divider_visual_bottom
-
-        for _i, field in ipairs(fields) do
-            local value_widget = TextWidget:new{
-                text = field.get(stats),
-                face = value_face,
-                bold = true,
-                fgcolor = Blitbuffer.COLOR_BLACK,
-            }
-            if show_icons and stat_icon_paths[field.id] then
-                local value_size = value_widget:getSize()
-                local icon_size = math.max(8, math.floor((value_size.h or 12) * 0.62))
-                value_widget = HorizontalGroup:new{
-                    align = "center",
-                    IconWidget:new{
-                        file = stat_icon_paths[field.id],
-                        width = icon_size,
-                        height = icon_size,
-                        alpha = true,
-                    },
-                    HorizontalSpan:new{ width = ICON_GAP },
-                    value_widget,
-                }
-            end
-            local content, metric_top, metric_h = metric_content(
-                inner_w, inner_h, value_widget,
-                TextWidget:new{ text = field.label, face = label_face, fgcolor = Blitbuffer.COLOR_BLACK },
-                shift_state)
-            visual_top = math.min(visual_top or metric_top, metric_top)
-            visual_bottom = math.max(visual_bottom or metric_top + metric_h,
-                metric_top + metric_h)
-            local card = FrameContainer:new{
-                width = cell_w,
-                height = card_h,
-                padding = 0,
-                bordersize = border_size,
-                color = Blitbuffer.COLOR_DARK_GRAY,
-                radius = stat_style == "outline" and 8 or 0,
-                background = Background.tile_bg(Blitbuffer.COLOR_WHITE),
-                CenterContainer:new{
-                    dimen = Geom:new{ w = inner_w, h = inner_h },
-                    content,
-                },
-            }
-            table.insert(row, card)
-            if _i < 3 then
-                if stat_style == "outline" then
-                    table.insert(row, HorizontalSpan:new{ width = gap_w })
-                elseif stat_style == "divider" then
-                    local divider_trim = math.min(
-                        math.max(0, metric_h - 1),
-                        math.max(1, Screen:scaleBySize(4))
-                    )
-                    local divider_h = math.min(card_h, math.max(1, metric_h - divider_trim))
-                    local divider_bottom = metric_top + metric_h
-                    local divider_top = divider_bottom - divider_h
-                    divider_visual_top = math.min(
-                        divider_visual_top or divider_top, divider_top)
-                    divider_visual_bottom = math.max(
-                        divider_visual_bottom or divider_bottom, divider_bottom)
-                    local divider_shift = divider_top - math.floor((card_h - divider_h) / 2)
-                    local divider_container = CenterContainer:new{
-                        dimen = Geom:new{ w = gap_w, h = card_h },
-                        LineWidget:new{
-                            dimen = Geom:new{ w = 2, h = divider_h },
-                            background = Blitbuffer.COLOR_DARK_GRAY,
-                        },
-                    }
-                    local original_divider_paint = divider_container.paintTo
-                    divider_container.paintTo = function(self, bb, x, y)
-                        return original_divider_paint(
-                            self, bb, x, y + divider_shift + shift_state.value)
-                    end
-                    table.insert(row, divider_container)
-                else
-                    table.insert(row, HorizontalSpan:new{ width = gap_w })
-                end
-            end
-        end
-
-        local row_container = CenterContainer:new{
-            dimen = Geom:new{ w = outer_width, h = height },
-            row,
-        }
-        if type(ctx.setContentBounds) == "function" then
-            local fixed = stat_style == "outline"
-            local top = fixed and 0 or divider_visual_top or visual_top or 0
-            local bottom = fixed and height or divider_visual_bottom or visual_bottom or height
-            ctx.setContentBounds{
-                top = top,
-                bottom = bottom,
-                min_shift = fixed and 0 or -top,
-                max_shift = fixed and 0 or height - bottom,
-                set_shift = function(shift)
-                    if not fixed then shift_state.value = shift end
-                end,
-            }
-        end
-
-        return FrameContainer:new{
-            width = outer_width,
-            height = height,
-            padding = 0,
-            bordersize = 0,
-            background = Background.tile_bg(Blitbuffer.COLOR_WHITE),
-            row_container,
-        }
-    end,
+    build = function(ctx) return build_stats(ctx, triplet_fields(ctx.config)) end,
+    -- Shared with the single stat widget.
+    FIELDS = FIELD_MAP,
+    buildStats = build_stats,
 }

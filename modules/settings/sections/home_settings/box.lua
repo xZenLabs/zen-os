@@ -7,7 +7,7 @@ return function(pctx)
     local ZenCard = require("common/ui/zen_card")
     local reinit_refresh = pctx.reinit_refresh
 
-    local WIDTH_LABELS = { [2] = _("Third"), [3] = _("Half"), [4] = _("Two thirds"), [6] = _("Full") }
+    local WIDTH_LABELS = { [1] = _("Sixth"), [2] = _("Third"), [3] = _("Half"), [4] = _("Two thirds"), [6] = _("Full") }
 
     -- Nil when the widget only lays out at full width.
     function pctx.build_width_item(id)

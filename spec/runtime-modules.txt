@@ -302,6 +302,7 @@ modules/library/home/widgets/heatmap.lua|unit
 modules/library/home/widgets/notes.lua|unit
 modules/library/home/widgets/quotes.lua|integration
 modules/library/home/widgets/reading_goals.lua|integration
+modules/library/home/widgets/stat.lua|unit
 modules/library/home/widgets/stats_triplet.lua|integration
 modules/library/home/widgets/strip.lua|integration
 modules/library/home/widgets/strip_common.lua|integration

@@ -87,6 +87,19 @@ function M.fits(dcfg, page, id)
     return #overflow == 0
 end
 
+-- An id for one more widget of a type with `multiple`: the type's own while no page has it.
+---@param dcfg table
+---@param type_id string
+---@return string
+function M.newId(dcfg, type_id)
+    local id, n = type_id, 1
+    while Pages.pageOf(dcfg, id) do
+        n = n + 1
+        id = type_id .. "_" .. n
+    end
+    return id
+end
+
 -- Puts a widget on a page, taking it off the page it was on.
 ---@param dcfg table
 ---@param page integer
@@ -94,7 +107,12 @@ end
 function M.place(dcfg, page, id)
     local from = Pages.pageOf(dcfg, id)
     if from then Pages.rows(dcfg, from).enabled[id] = false end
-    Pages.rows(dcfg, page).enabled[id] = true
+    local rows = Pages.rows(dcfg, page)
+    rows.enabled[id] = true
+    for _i, entry in ipairs(rows.order) do
+        if entry == id then return end
+    end
+    rows.order[#rows.order + 1] = id
 end
 
 -- Takes a widget off its page; the widget after it, else before it, is the one to select next.
@@ -112,15 +130,19 @@ function M.remove(dcfg, page, id)
     return next_id
 end
 
--- Widgets that can be added to a page: those on no page and, moved, those on another.
+-- Widgets that can be added to a page: those on no page, moved, those on another, and one more
+-- of each type with `multiple`.
 ---@param dcfg table
 ---@param page integer
 ---@return { id: string, label: string, page: integer? }[]
 function M.addable(dcfg, page)
     local out = {}
     for _i, comp in ipairs(Registry.list()) do
-        local at = Pages.pageOf(dcfg, comp.id)
-        if at ~= page then out[#out + 1] = { id = comp.id, label = comp.label or comp.id, page = at } end
+        local at = not comp.multiple and Pages.pageOf(dcfg, comp.id) or nil
+        if comp.multiple or at ~= page then
+            out[#out + 1] = { id = comp.multiple and M.newId(dcfg, comp.id) or comp.id,
+                label = comp.label or comp.id, page = at }
+        end
     end
     return out
 end

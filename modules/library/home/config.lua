@@ -242,10 +242,17 @@ return function(ctx)
             and math.max(4, math.min(32, math.floor(quote_font_size + 0.5))) or nil
         dcfg.quotes.font_size_override = dcfg.quotes.font_size and true or nil
 
-        -- Per-widget home settings.
-        for _i, comp in ipairs(Registry.list()) do
-            local mcfg = ensure_module_cfg(dcfg, comp.id)
+        -- Per-widget home settings, numbered copies of a widget included.
+        local defaulted = {}
+        local function widget_defaults(id, comp)
+            if defaulted[id] or not comp then return end
+            defaulted[id] = true
+            local mcfg = ensure_module_cfg(dcfg, id)
             if type(comp.defaults) == "function" then pcall(comp.defaults, mcfg) end
+        end
+        for _i, comp in ipairs(Registry.list()) do widget_defaults(comp.id, comp) end
+        for i = 1, Pages.count(dcfg) do
+            for _i, id in ipairs(Pages.rows(dcfg, i).order) do widget_defaults(id, Registry.get(id)) end
         end
         ensure_home_widget_cfg(dcfg)
 
@@ -326,7 +333,8 @@ return function(ctx)
         local order = {
             "today_pages", "today_duration", "week_pages", "week_duration",
             "month_pages", "month_duration",
-            "year_pages", "year_duration", "finished_this_month", "finished_this_year", "streak",
+            "year_pages", "year_duration", "lifetime_pages", "lifetime_duration",
+            "finished_this_month", "finished_this_year", "finished_total", "reading_books", "library_books", "streak",
         }
         local out = {}
         for _i, key in ipairs(order) do

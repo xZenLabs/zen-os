@@ -470,6 +470,17 @@ function StatsDB.queryBookDetails(stats_plugin, fields)
     return result
 end
 
+-- Total time, total pages, book count, average time over books with recorded time.
+local SQL_LIFETIME = [[
+    SELECT
+        COALESCE(SUM(total_read_time), 0),
+        COALESCE(SUM(total_read_pages), 0),
+        COUNT(*),
+        COALESCE(AVG(CASE WHEN total_read_time > 0
+                         THEN total_read_time END), 0)
+    FROM book;
+]]
+
 ---@param fields? table
 ---@param exclude_cbz_cbr? boolean
 ---@return table<string, number>
@@ -502,6 +513,10 @@ function StatsDB.queryHomeStats(fields, exclude_cbz_cbr)
         query_period_stats(conn, starts, requested, book_filter, stats)
         if requested.streak then
             stats.streak = query_streak(conn, starts)
+        end
+        if requested.lifetime_pages or requested.lifetime_duration then
+            local seconds, pages = conn:rowexec(SQL_LIFETIME)
+            stats.lifetime_duration, stats.lifetime_pages = tonumber(seconds) or 0, tonumber(pages) or 0
         end
     end)
     if not ok then
@@ -680,16 +695,7 @@ function StatsDB.queryStats(parts)
         if parts.streak then stats.streak = query_streak(conn, starts) end
 
         if parts.lifetime then
-            -- Total time, total pages, book count, average time over books with recorded time.
-            local ok_lt, lt1, lt2, lt3, lt4 = pcall(conn.rowexec, conn, [[
-                SELECT
-                    COALESCE(SUM(total_read_time), 0),
-                    COALESCE(SUM(total_read_pages), 0),
-                    COUNT(*),
-                    COALESCE(AVG(CASE WHEN total_read_time > 0
-                                     THEN total_read_time END), 0)
-                FROM book;
-            ]])
+            local ok_lt, lt1, lt2, lt3, lt4 = pcall(conn.rowexec, conn, SQL_LIFETIME)
             if ok_lt then
                 stats.lifetime_read_time = tonumber(lt1) or 0
                 stats.lifetime_pages     = tonumber(lt2) or 0

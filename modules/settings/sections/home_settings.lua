@@ -227,9 +227,8 @@ function M.build(ctx)
     end
 
     local function component_label(id)
-        local comp = Registry.get(id)
-        if comp and comp.label then return comp.label end
-        return tostring(id) .. " (" .. _("Unavailable") .. ")"
+        return Registry.label(id, type(pctx.dcfg.modules) == "table" and pctx.dcfg.modules[id] or nil)
+            or tostring(id) .. " (" .. _("Unavailable") .. ")"
     end
 
     -- The rows of the page being edited; the end-of-book screen has one.

@@ -162,6 +162,7 @@ describe("Home widget content settings", function()
                 }
             end,
             get = function(id) return { id = id, label = id, size = 2 } end,
+            label = function(id) return id end,
             totalUnits = function() return 4 end,
             sizeUnits = function() return 2 end,
             widths = function() return { 6 } end,

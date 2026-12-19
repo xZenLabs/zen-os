@@ -4,6 +4,7 @@ return function(pctx, ctx)
     local T = require("ffi/util").template
     local Pages = require("modules/library/home/pages")
     local Registry = require("modules/library/home/components/registry")
+    local Editor = require("modules/library/home/editor")
     local DEFAULT_ORDER = pctx.H.DEFAULT_ORDER
     local DEFAULT_ENABLED = pctx.H.DEFAULT_ENABLED
     local save_home = pctx.save_home
@@ -21,6 +22,20 @@ return function(pctx, ctx)
         return page ~= pctx.page and page or nil
     end
 
+    -- Home packs side-by-side widgets; the end-of-book screen sums their units.
+    local function has_room(cid)
+        if not ctx.widget_config then return Editor.fits(pctx.dcfg, pctx.page, cid) end
+        return used_home_units() + component_units(cid) <= capacity_units
+    end
+
+    local function no_room_message(cid)
+        if not ctx.widget_config then
+            local UIManager = require("ui/uimanager")
+            return UIManager:show(require("ui/widget/infomessage"):new{ text = _("No room on this page.") })
+        end
+        show_capacity_message(used_home_units(), component_units(cid))
+    end
+
     -- Turning a widget on that is on another page moves it here.
     local function toggle_widget_enabled(cid)
         local rows = pctx.rows()
@@ -33,10 +48,8 @@ return function(pctx, ctx)
         else
             local comp = Registry.get(cid)
             if not comp then return false end
-            local used = used_home_units()
-            local needed = component_units(cid)
-            if used + needed > capacity_units then
-                show_capacity_message(used, needed)
+            if not has_room(cid) then
+                no_room_message(cid)
                 return false
             end
             local from = other_page(cid)
@@ -45,6 +58,29 @@ return function(pctx, ctx)
         end
         save_home("reinit")
         return true
+    end
+
+    -- One more of a widget that can be on Home more than once; on_added(id) shows it in the list.
+    local function add_copy(on_added)
+        local UIManager = require("ui/uimanager")
+        local buttons, dialog = {}, nil
+        for _i, comp in ipairs(Registry.list()) do
+            if comp.multiple then
+                buttons[#buttons + 1] = { {
+                    text = comp.label or comp.id,
+                    callback = function()
+                        UIManager:close(dialog)
+                        local id = Editor.newId(pctx.dcfg, comp.id)
+                        if not has_room(id) then return no_room_message(id) end
+                        Editor.place(pctx.dcfg, pctx.page, id)
+                        save_home("reinit")
+                        on_added(id)
+                    end,
+                } }
+            end
+        end
+        dialog = require("ui/widget/buttondialog"):new{ title = _("Add widget"), buttons = buttons }
+        UIManager:show(dialog)
     end
 
     -- `page` defaults to the one Home shows.
@@ -57,20 +93,18 @@ return function(pctx, ctx)
         end
         pctx.page = Pages.clamp(pctx.dcfg, page or pctx.shown_page())
         local rows = pctx.rows()
-        local order = rows.order
-        local sort_items = {}
+        local sort_items
         local function should_dim_widget(id)
             local comp = Registry.get(id)
             if not comp then return true end
-            return rows.enabled[id] ~= true
-                and used_home_units() + component_units(id) > capacity_units
+            return rows.enabled[id] ~= true and not has_room(id)
         end
         local function update_dim_states()
             for _i, sort_item in ipairs(sort_items) do
                 sort_item.dim = should_dim_widget(sort_item.orig_item)
             end
         end
-        for _i, id in ipairs(order) do
+        local function new_item(id)
             local item = {
                 text_func = function()
                     local from = other_page(id)
@@ -92,12 +126,21 @@ return function(pctx, ctx)
             item.sub_item_table_func = function()
                 return pctx.build_home_widget_items(id)
             end
-            sort_items[#sort_items + 1] = item
+            return item
         end
+        sort_items = {}
+        for _i, id in ipairs(rows.order) do sort_items[#sort_items + 1] = new_item(id) end
         ZenArrangeList.show{
             title = Pages.count(pctx.dcfg) > 1 and ctx.widget_config == nil
                 and T(_("Widgets: %1"), Pages.title(pctx.dcfg, pctx.page)) or _("Widgets"),
             item_table = sort_items,
+            add_callback = not ctx.widget_config and function(menu_proxy)
+                add_copy(function(id)
+                    sort_items[#sort_items + 1] = new_item(id)
+                    update_dim_states()
+                    menu_proxy:updateItems()
+                end)
+            end or nil,
             plugin = ctx.plugin,
             callback = function()
                 local new_order = {}
