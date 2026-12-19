@@ -82,7 +82,7 @@ Every group, library and support file is named here. The lint reads this table a
 | `modules/interface/network/` | library | Wi-Fi: device adapters and the switcher |
 | `modules/interface/touch_menu/` | library | Pieces of the top menu shared by Controls and Launcher |
 | `modules/interface/menu_tabs.lua` | support | The Zen Settings and Library tabs in the top menu, placed by `main.lua` |
-| `modules/system/kindle/` | group | Kindle-only fixes. Each one loads on every device and checks the device itself |
+| `modules/system/kindle/` | group | Kindle-only fixes, loaded on a Kindle only |
 | `modules/system/schedules/` | group | Night mode, warmth and brightness schedules, and their suspend and resume hooks |
 | `modules/system/style/` | group | App-wide look: menu font, title style, button feedback, rounded shapes, glyph fallback |
 | `modules/system/wifi/` | group | Connection alerts and non-blocking Wi-Fi |

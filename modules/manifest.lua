@@ -14,10 +14,28 @@ local function unless_off(flag)
     return function(plugin) return Features.not_disabled(plugin, flag) end
 end
 
--- nil is a failed scan: Rakuyomi may be there.
-local function rakuyomi_may_be_installed()
+-- nil is a failed scan: the plugin may be there.
+local function may_be_installed(...)
     local installed = require("modules/interface/app_launcher/plugin_scan").installed()
-    return not installed or installed.rakuyomi
+    if not installed then return true end
+    for index = 1, select("#", ...) do
+        if installed[select(index, ...)] then return true end
+    end
+    return false
+end
+
+local function rakuyomi_may_be_installed()
+    return may_be_installed("rakuyomi")
+end
+
+local function is_kindle()
+    local Device = require("device")
+    return Device.isKindle and Device:isKindle()
+end
+
+-- Off Kindle only for a Kindle library plugin someone copied over.
+local function kindle_library_may_be_used()
+    return is_kindle() or may_be_installed("kindle", "kindle_plugin")
 end
 
 local function koreader_opds_enabled()
@@ -80,7 +98,7 @@ return {
     -- Before context_menu, which needs State.folder_sort.
     { id = "browser_folder_sort", file = "modules/library/browser/folder_sort", safe = true },
     { id = "browser_item_table_cache", file = "modules/library/browser/item_table_cache" },
-    { id = "kindle_library", file = "modules/library/integrations/kindle_library" },
+    { id = "kindle_library", file = "modules/library/integrations/kindle_library", when = kindle_library_may_be_used },
     { id = "metadata_editor", file = "modules/library/metadata_editor" },
     { id = "context_menu", file = "modules/library/context_menu" },
     { id = "browser_list_item_layout", file = "modules/library/browser/list_item_layout" },
@@ -156,8 +174,7 @@ return {
     end },
     { id = "reader_themes", file = "modules/reader/themes", after_require = READERUI, track = "once", toggle = true },
 
-    -- Device and background behaviour. Every kindle feature loads on every device and checks
-    -- the device itself.
+    -- Device and background behaviour.
     { id = "responsive_keyboard", file = "modules/system/keyboard", when = unless_off("zen_keyboard") },
     { id = "night_mode_schedule", file = "modules/system/schedules/night_mode_schedule" },
     { id = "warmth_schedule", file = "modules/system/schedules/warmth_schedule" },
@@ -173,11 +190,11 @@ return {
     end },
     { id = "opds", file = "modules/system/opds", when = zen_opds_usable },
     { id = "cloud_storage_home", file = "modules/system/cloud_storage_home" },
-    { id = "kindle_autosuspend_resume", file = "modules/system/kindle/autosuspend_resume", safe = true },
-    { id = "kindle_battery_capacity", file = "modules/system/kindle/battery_capacity", safe = true },
-    { id = "kindle_exit_message", file = "modules/system/kindle/exit_message" },
-    { id = "kindle_wakeup_recovery", file = "modules/system/kindle/wakeup_recovery", safe = true },
-    { id = "kindle_network_profile_guard", file = "modules/system/kindle/network_profile_guard", safe = true },
+    { id = "kindle_autosuspend_resume", file = "modules/system/kindle/autosuspend_resume", when = is_kindle, safe = true },
+    { id = "kindle_battery_capacity", file = "modules/system/kindle/battery_capacity", when = is_kindle, safe = true },
+    { id = "kindle_exit_message", file = "modules/system/kindle/exit_message", when = is_kindle },
+    { id = "kindle_wakeup_recovery", file = "modules/system/kindle/wakeup_recovery", when = is_kindle, safe = true },
+    { id = "kindle_network_profile_guard", file = "modules/system/kindle/network_profile_guard", when = is_kindle, safe = true },
     { id = "color_style", run = function(plugin) require("common/device/color_style").init(plugin.config) end },
     -- Wraps the reader features (margin_hold_guard) only when KOReader started in a book;
     -- started in the library they load later and wrap it.

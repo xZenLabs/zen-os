@@ -195,7 +195,7 @@ local function sandbox(case)
     local device = {}
     for _i, predicate in ipairs(case.device or {}) do device[predicate] = function() return true end end
     local logger = permissive({ warn = function(...) world.warnings[#world.warnings + 1] = { ... } end })
-    local installed = { rakuyomi = case.rakuyomi == true }
+    local installed = { rakuyomi = case.rakuyomi == true, kindle = case.kindle_plugin == true }
     local fakes = {
         ["gettext"] = function(text) return text end,
         ["device"] = permissive(device),
@@ -383,25 +383,24 @@ local LIBRARY = {
     "comic_info.install", "add_sort_title_natural", "coverbrowser_check",
     "coverbrowser_subprocess_compat", "cover_decode_cache", "disable_modal_drag",
     "browser_flat_view_compat", "menu_single_page_scroll_guard", "browser_folder_sort",
-    "browser_item_table_cache", "kindle_virtual_library", "metadata_editor", "context_menu",
-    "browser_list_item_layout", "browser_display_mode_by_path", "browser_show_hidden",
-    "cache_bookinfo_get_doc_props", "automatic_series_grouping", "group_view", "home_page",
-    "filebrowser_status_on_open", "library_background", "empty_library", "require rakuyomi",
-    "zen_scroll_bar", "navbar", "status_bar", "browser_hide_underline", "browser_hide_up_folder",
-    "favorites", "collections", "history", "search", "partial_page_repaint", "zen_renderer",
-    "book_double_tap", "cover_preload",
+    "browser_item_table_cache", "metadata_editor", "context_menu", "browser_list_item_layout",
+    "browser_display_mode_by_path", "browser_show_hidden", "cache_bookinfo_get_doc_props",
+    "automatic_series_grouping", "group_view", "home_page", "filebrowser_status_on_open",
+    "library_background", "empty_library", "require rakuyomi", "zen_scroll_bar", "navbar", "status_bar",
+    "browser_hide_underline", "browser_hide_up_folder", "favorites", "collections", "history", "search",
+    "partial_page_repaint", "zen_renderer", "book_double_tap", "cover_preload",
 }
 local LIBRARY_FLAGS_OFF = {
     "book_sources.installMetadataIntegration", "book_sources.installSelectionGuard",
     "comic_info.install", "add_sort_title_natural", "coverbrowser_check",
     "coverbrowser_subprocess_compat", "cover_decode_cache", "disable_modal_drag",
     "browser_flat_view_compat", "menu_single_page_scroll_guard", "browser_folder_sort",
-    "browser_item_table_cache", "kindle_virtual_library", "metadata_editor", "context_menu",
-    "browser_list_item_layout", "browser_display_mode_by_path", "browser_show_hidden",
-    "cache_bookinfo_get_doc_props", "automatic_series_grouping", "group_view", "home_page",
-    "filebrowser_status_on_open", "library_background", "empty_library", "require rakuyomi",
-    "zen_scroll_bar", "status_bar", "browser_hide_up_folder", "partial_page_repaint",
-    "zen_renderer", "book_double_tap", "cover_preload",
+    "browser_item_table_cache", "metadata_editor", "context_menu", "browser_list_item_layout",
+    "browser_display_mode_by_path", "browser_show_hidden", "cache_bookinfo_get_doc_props",
+    "automatic_series_grouping", "group_view", "home_page", "filebrowser_status_on_open",
+    "library_background", "empty_library", "require rakuyomi", "zen_scroll_bar", "status_bar",
+    "browser_hide_up_folder", "partial_page_repaint", "zen_renderer", "book_double_tap",
+    "cover_preload",
 }
 local LIBRARY_RAKUYOMI = {
     "book_sources.installMetadataIntegration", "book_sources.installSelectionGuard",
@@ -409,12 +408,12 @@ local LIBRARY_RAKUYOMI = {
     "add_sort_title_natural", "coverbrowser_check", "coverbrowser_subprocess_compat",
     "cover_decode_cache", "disable_modal_drag", "browser_flat_view_compat",
     "menu_single_page_scroll_guard", "browser_folder_sort", "browser_item_table_cache",
-    "kindle_virtual_library", "metadata_editor", "context_menu", "browser_list_item_layout",
-    "browser_display_mode_by_path", "browser_show_hidden", "cache_bookinfo_get_doc_props",
-    "automatic_series_grouping", "group_view", "home_page", "filebrowser_status_on_open",
-    "library_background", "empty_library", "apply rakuyomi", "zen_scroll_bar", "navbar",
-    "status_bar", "browser_hide_underline", "browser_hide_up_folder", "favorites", "collections",
-    "history", "search", "partial_page_repaint", "zen_renderer", "book_double_tap", "cover_preload",
+    "metadata_editor", "context_menu", "browser_list_item_layout", "browser_display_mode_by_path",
+    "browser_show_hidden", "cache_bookinfo_get_doc_props", "automatic_series_grouping", "group_view",
+    "home_page", "filebrowser_status_on_open", "library_background", "empty_library", "apply rakuyomi",
+    "zen_scroll_bar", "navbar", "status_bar", "browser_hide_underline", "browser_hide_up_folder",
+    "favorites", "collections", "history", "search", "partial_page_repaint", "zen_renderer",
+    "book_double_tap", "cover_preload",
 }
 local LIBRARY_SCAN_FAILED = {
     "book_sources.installMetadataIntegration", "book_sources.installSelectionGuard",
@@ -426,8 +425,8 @@ local LIBRARY_SCAN_FAILED = {
     "browser_display_mode_by_path", "browser_show_hidden", "cache_bookinfo_get_doc_props",
     "automatic_series_grouping", "group_view", "home_page", "filebrowser_status_on_open",
     "library_background", "empty_library", "zen_scroll_bar", "navbar", "status_bar",
-    "browser_hide_underline", "browser_hide_up_folder", "favorites", "collections", "history",
-    "search", "partial_page_repaint", "zen_renderer", "book_double_tap", "cover_preload",
+    "browser_hide_underline", "browser_hide_up_folder", "favorites", "collections", "history", "search",
+    "partial_page_repaint", "zen_renderer", "book_double_tap", "cover_preload",
 }
 
 local INTERFACE = {
@@ -445,50 +444,59 @@ local READER = {
 
 local SYSTEM = {
     "responsive_keyboard", "night_mode_schedule", "warmth_schedule", "brightness_schedule",
-    "menu_top_swipe", "frontlight_bar", "opds", "cloud_storage_home", "kindle_autosuspend_resume",
-    "kindle_battery_capacity", "kindle_exit_message", "kindle_wakeup_recovery",
-    "kindle_network_profile_guard", "color_style.init", "lockdown_mode", "incognito_mode",
-    "menu_font", "unified_title_style", "button_feedback", "rounded_scrollbars", "raw_rounded_fill",
-    "glyph_fallback", "connection_alerts", "nonblocking_wifi",
+    "menu_top_swipe", "frontlight_bar", "opds", "cloud_storage_home", "color_style.init",
+    "lockdown_mode", "incognito_mode", "menu_font", "unified_title_style", "button_feedback",
+    "rounded_scrollbars", "raw_rounded_fill", "glyph_fallback", "connection_alerts", "nonblocking_wifi",
     "schedule_resume_reapply", "schedule_before_suspend", "night_mode_reconcile",
 }
 local SYSTEM_FLAGS_OFF = {
-    "night_mode_schedule", "warmth_schedule", "brightness_schedule", "menu_top_swipe",
-    "frontlight_bar", "cloud_storage_home", "kindle_autosuspend_resume", "kindle_battery_capacity",
-    "kindle_exit_message", "kindle_wakeup_recovery", "kindle_network_profile_guard",
-    "color_style.init", "lockdown_mode", "incognito_mode", "menu_font", "unified_title_style",
-    "button_feedback", "rounded_scrollbars", "raw_rounded_fill", "glyph_fallback",
-    "connection_alerts", "nonblocking_wifi",
-    "schedule_resume_reapply", "schedule_before_suspend", "night_mode_reconcile",
+    "night_mode_schedule", "warmth_schedule", "brightness_schedule", "menu_top_swipe", "frontlight_bar",
+    "cloud_storage_home", "color_style.init", "lockdown_mode", "incognito_mode", "menu_font",
+    "unified_title_style", "button_feedback", "rounded_scrollbars", "raw_rounded_fill",
+    "glyph_fallback", "connection_alerts", "nonblocking_wifi", "schedule_resume_reapply",
+    "schedule_before_suspend", "night_mode_reconcile",
 }
 local SYSTEM_KOBO = {
     "responsive_keyboard", "night_mode_schedule", "warmth_schedule", "brightness_schedule",
-    "menu_top_swipe", "frontlight_bar", "opds", "cloud_storage_home", "kindle_autosuspend_resume",
-    "kindle_battery_capacity", "kindle_exit_message", "kindle_wakeup_recovery",
-    "kindle_network_profile_guard", "color_style.init", "lockdown_mode", "incognito_mode",
-    "menu_font", "unified_title_style", "button_feedback", "rounded_scrollbars", "raw_rounded_fill",
-    "glyph_fallback", "kobo_network.install", "connection_alerts", "nonblocking_wifi",
-    "schedule_resume_reapply", "schedule_before_suspend", "night_mode_reconcile",
+    "menu_top_swipe", "frontlight_bar", "opds", "cloud_storage_home", "color_style.init",
+    "lockdown_mode", "incognito_mode", "menu_font", "unified_title_style", "button_feedback",
+    "rounded_scrollbars", "raw_rounded_fill", "glyph_fallback", "kobo_network.install",
+    "connection_alerts", "nonblocking_wifi", "schedule_resume_reapply", "schedule_before_suspend",
+    "night_mode_reconcile",
 }
 local SYSTEM_KOBO_MTK = {
     "responsive_keyboard", "night_mode_schedule", "warmth_schedule", "brightness_schedule",
-    "menu_top_swipe", "frontlight_bar", "opds", "cloud_storage_home", "kindle_autosuspend_resume",
-    "kindle_battery_capacity", "kindle_exit_message", "kindle_wakeup_recovery",
-    "kindle_network_profile_guard", "color_style.init", "lockdown_mode", "incognito_mode",
-    "menu_font", "unified_title_style", "button_feedback", "rounded_scrollbars", "raw_rounded_fill",
-    "glyph_fallback", "kobo_network.install", "kobo_bluetooth_fix", "connection_alerts",
-    "nonblocking_wifi",
-    "schedule_resume_reapply", "schedule_before_suspend", "night_mode_reconcile",
+    "menu_top_swipe", "frontlight_bar", "opds", "cloud_storage_home", "color_style.init",
+    "lockdown_mode", "incognito_mode", "menu_font", "unified_title_style", "button_feedback",
+    "rounded_scrollbars", "raw_rounded_fill", "glyph_fallback", "kobo_network.install",
+    "kobo_bluetooth_fix", "connection_alerts", "nonblocking_wifi", "schedule_resume_reapply",
+    "schedule_before_suspend", "night_mode_reconcile",
 }
 local SYSTEM_OPDS_DISABLED = {
     "responsive_keyboard", "night_mode_schedule", "warmth_schedule", "brightness_schedule",
-    "menu_top_swipe", "frontlight_bar", "plugin.saveConfig", "cloud_storage_home",
-    "kindle_autosuspend_resume", "kindle_battery_capacity", "kindle_exit_message",
-    "kindle_wakeup_recovery", "kindle_network_profile_guard", "color_style.init", "lockdown_mode",
-    "incognito_mode", "menu_font", "unified_title_style", "button_feedback", "rounded_scrollbars",
-    "raw_rounded_fill", "glyph_fallback", "connection_alerts", "nonblocking_wifi",
+    "menu_top_swipe", "frontlight_bar", "plugin.saveConfig", "cloud_storage_home", "color_style.init",
+    "lockdown_mode", "incognito_mode", "menu_font", "unified_title_style", "button_feedback",
+    "rounded_scrollbars", "raw_rounded_fill", "glyph_fallback", "connection_alerts", "nonblocking_wifi",
     "schedule_resume_reapply", "schedule_before_suspend", "night_mode_reconcile",
 }
+
+-- On a Kindle: its library row after the item table cache, its fixes after cloud storage.
+local KINDLE_FIXES = {
+    "kindle_autosuspend_resume", "kindle_battery_capacity", "kindle_exit_message", "kindle_wakeup_recovery",
+    "kindle_network_profile_guard",
+}
+local function with(list, after, tokens)
+    local result = {}
+    for _i, token in ipairs(list) do
+        result[#result + 1] = token
+        if token == after then
+            for _j, added in ipairs(tokens) do result[#result + 1] = added end
+        end
+    end
+    return result
+end
+local LIBRARY_KINDLE = with(LIBRARY, "browser_item_table_cache", { "kindle_virtual_library" })
+local SYSTEM_KINDLE = with(SYSTEM, "cloud_storage_home", KINDLE_FIXES)
 
 -- What the two deferrals run when ReaderUI first loads: interface's, then reader's.
 local OPENED = { "load readerui", "reader_controls" }
@@ -595,8 +603,19 @@ local CASES = {
         { "boot", expect = { LIBRARY, INTERFACE, READER, SYSTEM_KOBO_MTK }, marked = { MARKED, MARKED_FLAGS } },
         OPEN,
     } },
-    -- Themes load on any device, whatever their flag says.
-    { name = "colour kindle", device = { "isKindle", "hasColorScreen" }, steps = { BOOT, OPEN } },
+    -- Kindle rows load on a Kindle only; themes load on any device, whatever their flag says.
+    { name = "kindle", device = { "isKindle" }, steps = {
+        { "boot", expect = { LIBRARY_KINDLE, INTERFACE, READER, SYSTEM_KINDLE }, marked = { MARKED, MARKED_FLAGS } },
+        OPEN,
+    } },
+    { name = "colour kindle", device = { "isKindle", "hasColorScreen" }, steps = {
+        { "boot", expect = { LIBRARY_KINDLE, INTERFACE, READER, SYSTEM_KINDLE }, marked = { MARKED, MARKED_FLAGS } },
+        OPEN,
+    } },
+    { name = "kindle library plugin off kindle", kindle_plugin = true, steps = {
+        { "boot", expect = { LIBRARY_KINDLE, INTERFACE, READER, SYSTEM }, marked = { MARKED, MARKED_FLAGS } },
+        OPEN,
+    } },
     { name = "rakuyomi installed", rakuyomi = true, steps = {
         { "boot", expect = { LIBRARY_RAKUYOMI, INTERFACE, READER, SYSTEM },
             marked = { MARKED, MARKED_FLAGS, { "rakuyomi" } } },
@@ -632,16 +651,16 @@ local CASES = {
 -- Safe mode, after repeated crashes: only rows marked `safe`, in manifest order, and nothing
 -- waits for ReaderUI.
 local SAFE = {
-    "add_sort_title_natural", "coverbrowser_subprocess_compat", "browser_folder_sort",
-    "kindle_autosuspend_resume", "kindle_battery_capacity", "kindle_wakeup_recovery",
-    "kindle_network_profile_guard", "incognito_mode", "glyph_fallback", "night_mode_reconcile",
+    "add_sort_title_natural", "coverbrowser_subprocess_compat", "browser_folder_sort", "incognito_mode",
+    "glyph_fallback", "night_mode_reconcile",
 }
 local SAFE_KOBO_MTK = {
-    "add_sort_title_natural", "coverbrowser_subprocess_compat", "browser_folder_sort",
-    "kindle_autosuspend_resume", "kindle_battery_capacity", "kindle_wakeup_recovery",
-    "kindle_network_profile_guard", "incognito_mode", "glyph_fallback", "kobo_bluetooth_fix",
-    "night_mode_reconcile",
+    "add_sort_title_natural", "coverbrowser_subprocess_compat", "browser_folder_sort", "incognito_mode",
+    "glyph_fallback", "kobo_bluetooth_fix", "night_mode_reconcile",
 }
+local SAFE_KINDLE = with(SAFE, "browser_folder_sort", {
+    "kindle_autosuspend_resume", "kindle_battery_capacity", "kindle_wakeup_recovery", "kindle_network_profile_guard",
+})
 local SAFE_OPENED = { "readerui", expect = { { "load readerui" } }, marked = {} }
 for _i, case in ipairs({
     { name = "safe mode", steps = { { "boot", expect = { SAFE }, marked = {} }, SAFE_OPENED } },
@@ -650,6 +669,9 @@ for _i, case in ipairs({
     } },
     { name = "safe mode, started in a book", reader_open = true, steps = {
         { "boot", expect = { SAFE }, marked = {} },
+    } },
+    { name = "safe mode, kindle", device = { "isKindle" }, steps = {
+        { "boot", expect = { SAFE_KINDLE }, marked = {} }, SAFE_OPENED,
     } },
     { name = "safe mode, kobo mtk", device = { "isKobo", "isMTK" }, steps = {
         { "boot", expect = { SAFE_KOBO_MTK }, marked = {} }, SAFE_OPENED,
