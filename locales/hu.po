@@ -5847,8 +5847,8 @@ msgstr "Megnyitás ezzel…"
 #. Type: dialog
 #. Context: A párbeszédpanel szövege a könyvek metaadat-szerkesztőjében.
 #: metadata_editor.lua:96
-msgid "Open Zen UI Settings → Library → Metadata to configure providers."
-msgstr "A szolgáltatók beállításához nyissa meg a Zen UI Beállítások → Könyvtár → Metaadatok menüpontot."
+msgid "Open Zen Settings > Library > Metadata to configure providers."
+msgstr "A szolgáltatók beállításához nyissa meg a Zen beállítások > Könyvtár > Metaadatok menüpontot."
 
 #. Type: setting
 #. Context: Opens the installed ZenPM plugin from Extras settings.

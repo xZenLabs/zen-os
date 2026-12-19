@@ -5847,8 +5847,8 @@ msgstr "Deschide cu…"
 #. Type: dialog
 #. Context: Text de dialog în editorul metadatelor cărților.
 #: metadata_editor.lua:96
-msgid "Open Zen UI Settings → Library → Metadata to configure providers."
-msgstr "Deschide Setări Zen UI → Bibliotecă → Metadate pentru a configura furnizorii."
+msgid "Open Zen Settings > Library > Metadata to configure providers."
+msgstr "Deschide Setări Zen > Bibliotecă > Metadate pentru a configura furnizorii."
 
 #. Type: setting
 #. Context: Opens the installed ZenPM plugin from Extras settings.

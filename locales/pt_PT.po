@@ -5847,8 +5847,8 @@ msgstr "Abra com…"
 #. Type: dialog
 #. Context: Texto de uma janela de diálogo no editor de metadados dos livros.
 #: metadata_editor.lua:96
-msgid "Open Zen UI Settings → Library → Metadata to configure providers."
-msgstr "Abra as Definições da Zen UI → Biblioteca → Metadados para configurar os fornecedores."
+msgid "Open Zen Settings > Library > Metadata to configure providers."
+msgstr "Abra as Definições Zen > Biblioteca > Metadados para configurar os fornecedores."
 
 #. Type: setting
 #. Context: Opens the installed ZenPM plugin from Extras settings.

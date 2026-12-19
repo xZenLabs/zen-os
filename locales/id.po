@@ -5847,8 +5847,8 @@ msgstr "Buka dengan…"
 #. Type: dialog
 #. Context: Isi dialog yang ditampilkan pada editor metadata buku.
 #: metadata_editor.lua:96
-msgid "Open Zen UI Settings → Library → Metadata to configure providers."
-msgstr "Buka Pengaturan Zen UI → Pustaka → Metadata untuk mengatur penyedia."
+msgid "Open Zen Settings > Library > Metadata to configure providers."
+msgstr "Buka Pengaturan Zen > Pustaka > Metadata untuk mengatur penyedia."
 
 #. Type: setting
 #. Context: Opens the installed ZenPM plugin from Extras settings.

@@ -5847,8 +5847,8 @@ msgstr "Otevřít pomocí…"
 #. Type: dialog
 #. Context: Text dialogu v editoru metadat knih.
 #: metadata_editor.lua:96
-msgid "Open Zen UI Settings → Library → Metadata to configure providers."
-msgstr "Poskytovatele nakonfigurujte otevřením Nastavení Zen UI → Knihovna → Metadata."
+msgid "Open Zen Settings > Library > Metadata to configure providers."
+msgstr "Poskytovatele nakonfigurujte otevřením Nastavení Zen > Knihovna > Metadata."
 
 #. Type: setting
 #. Context: Opens the installed ZenPM plugin from Extras settings.

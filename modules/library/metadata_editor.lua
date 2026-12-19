@@ -82,7 +82,7 @@ local function build_show_from_book_details(zen_plugin)
     local function open_metadata_settings()
         if not zen_plugin then
             UIManager:show(InfoMessage:new{
-                text = _("Open Zen UI Settings → Library → Metadata to configure providers."),
+                text = _("Open Zen Settings > Library > Metadata to configure providers."),
             })
             return
         end

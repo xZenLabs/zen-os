@@ -5848,8 +5848,8 @@ msgstr "Ανοιχτό με…"
 #. Type: dialog
 #. Context: Κείμενο παραθύρου διαλόγου στον επεξεργαστή μεταδεδομένων βιβλίων.
 #: metadata_editor.lua:96
-msgid "Open Zen UI Settings → Library → Metadata to configure providers."
-msgstr "Ανοίξτε τις Ρυθμίσεις UI του Zen → Βιβλιοθήκη → Μεταδεδομένα για να διαμορφώσετε τους παρόχους."
+msgid "Open Zen Settings > Library > Metadata to configure providers."
+msgstr "Ανοίξτε τις Ρυθμίσεις Zen > Βιβλιοθήκη > Μεταδεδομένα για να διαμορφώσετε τους παρόχους."
 
 #. Type: setting
 #. Context: Opens the installed ZenPM plugin from Extras settings.

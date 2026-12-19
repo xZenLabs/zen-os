@@ -5856,8 +5856,8 @@ msgstr "Отворете с..."
 #. Type: dialog
 #. Context: Текст на диалогов прозорец в редактора на метаданни за книги.
 #: metadata_editor.lua:96
-msgid "Open Zen UI Settings → Library → Metadata to configure providers."
-msgstr "Отворете настройките на Zen UI → Библиотека → Метаданни, за да конфигурирате доставчиците."
+msgid "Open Zen Settings > Library > Metadata to configure providers."
+msgstr "Отворете настройките на Zen > Библиотека > Метаданни, за да конфигурирате доставчиците."
 
 #. Type: setting
 #. Context: Opens the installed ZenPM plugin from Extras settings.
