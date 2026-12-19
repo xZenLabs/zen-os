@@ -2989,6 +2989,12 @@ msgstr "Kontextmenü deaktivieren"
 
 #. Type: setting
 #. Context: Bezeichnung einer Einstellung in den Einstellungen zu zeitgesteuerten Geräteaktionen und zum Ruhebildschirm.
+#: global_settings.lua:864
+msgid "Disable library context menu"
+msgstr "Kontextmenü deaktivieren"
+
+#. Type: setting
+#. Context: Bezeichnung einer Einstellung in den Einstellungen zu zeitgesteuerten Geräteaktionen und zum Ruhebildschirm.
 #: global_settings.lua:918
 msgid "Disable multi-word selection"
 msgstr "Mehrwortauswahl deaktivieren"
@@ -3016,6 +3022,12 @@ msgstr "Deaktivieren Sie den Zen-Modus, um auf die Standardmenüs von KOReader z
 #: menu_tour.lua:11
 msgid "Disable Zen Mode with this icon to adjust KOReader settings that aren’t available in Zen Settings."
 msgstr "Deaktivieren Sie den Zen-Modus mit diesem Symbol, um KOReader-Einstellungen anzupassen, die in den Zen-Einstellungen nicht verfügbar sind."
+
+#. Type: setting
+#. Context: Bezeichnung einer Einstellung in den Einstellungen zu zeitgesteuerten Geräteaktionen und zum Ruhebildschirm.
+#: global_settings.lua:891
+msgid "Disable Zen Settings"
+msgstr "Einstellungsmenü deaktivieren"
 
 #. Type: label
 #. Context: Bezeichnung im Editor für Buchmetadaten.
@@ -6849,6 +6861,12 @@ msgstr "Fehler melden"
 #. Context: Bezeichnung einer Einstellung in den Einstellungen zu zeitgesteuerten Geräteaktionen und zum Ruhebildschirm.
 #: global_settings.lua:880
 msgid "Require hold to toggle buttons"
+msgstr "Gedrückthalten zum Umschalten der Buttons erforderlich"
+
+#. Type: setting
+#. Context: Bezeichnung einer Einstellung in den Einstellungen zu zeitgesteuerten Geräteaktionen und zum Ruhebildschirm.
+#: global_settings.lua:880
+msgid "Require hold to toggle Controls buttons"
 msgstr "Gedrückthalten zum Umschalten der Buttons erforderlich"
 
 #. Type: button

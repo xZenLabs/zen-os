@@ -2985,6 +2985,12 @@ msgstr "Απενεργοποίηση μενού περιβάλλοντος"
 
 #. Type: setting
 #. Context: Ονομασία ρύθμισης στις ρυθμίσεις προγραμματισμένων ενεργειών της συσκευής και της οθόνης αναστολής λειτουργίας.
+#: global_settings.lua:864
+msgid "Disable library context menu"
+msgstr "Απενεργοποίηση μενού περιβάλλοντος"
+
+#. Type: setting
+#. Context: Ονομασία ρύθμισης στις ρυθμίσεις προγραμματισμένων ενεργειών της συσκευής και της οθόνης αναστολής λειτουργίας.
 #: global_settings.lua:918
 msgid "Disable multi-word selection"
 msgstr "Απενεργοποίηση επιλογής πολλών λέξεων"
@@ -3012,6 +3018,12 @@ msgstr "Απενεργοποιήστε τη λειτουργία Zen για πρ
 #: menu_tour.lua:11
 msgid "Disable Zen Mode with this icon to adjust KOReader settings that aren’t available in Zen Settings."
 msgstr "Απενεργοποιήστε τη λειτουργία Zen με αυτό το εικονίδιο για να αλλάξετε ρυθμίσεις του KOReader που δεν είναι διαθέσιμες στις Ρυθμίσεις Zen."
+
+#. Type: setting
+#. Context: Ονομασία ρύθμισης στις ρυθμίσεις προγραμματισμένων ενεργειών της συσκευής και της οθόνης αναστολής λειτουργίας.
+#: global_settings.lua:891
+msgid "Disable Zen Settings"
+msgstr "Απενεργοποίηση πίνακα ρυθμίσεων"
 
 #. Type: label
 #. Context: Ετικέτα στον επεξεργαστή μεταδεδομένων βιβλίων.
@@ -6845,6 +6857,12 @@ msgstr "Αναφορά σφάλματος"
 #. Context: Ονομασία ρύθμισης στις ρυθμίσεις προγραμματισμένων ενεργειών της συσκευής και της οθόνης αναστολής λειτουργίας.
 #: global_settings.lua:880
 msgid "Require hold to toggle buttons"
+msgstr "Παρατεταμένο πάτημα για εναλλαγή κουμπιών"
+
+#. Type: setting
+#. Context: Ονομασία ρύθμισης στις ρυθμίσεις προγραμματισμένων ενεργειών της συσκευής και της οθόνης αναστολής λειτουργίας.
+#: global_settings.lua:880
+msgid "Require hold to toggle Controls buttons"
 msgstr "Παρατεταμένο πάτημα για εναλλαγή κουμπιών"
 
 #. Type: button

@@ -2984,6 +2984,12 @@ msgstr "Vô hiệu dụng menu ngữ cảnh"
 
 #. Type: setting
 #. Context: Tên mục cài đặt trong phần cài đặt lịch hoạt động của thiết bị và màn hình ngủ.
+#: global_settings.lua:864
+msgid "Disable library context menu"
+msgstr "Vô hiệu dụng menu ngữ cảnh"
+
+#. Type: setting
+#. Context: Tên mục cài đặt trong phần cài đặt lịch hoạt động của thiết bị và màn hình ngủ.
 #: global_settings.lua:918
 msgid "Disable multi-word selection"
 msgstr "Vô hiệu dụng chọn nhiều từ"
@@ -3011,6 +3017,12 @@ msgstr "Tắt chế độ Zen để truy cập các menu KOReader mặc định.
 #: menu_tour.lua:11
 msgid "Disable Zen Mode with this icon to adjust KOReader settings that aren’t available in Zen Settings."
 msgstr "Tắt Chế độ Zen bằng biểu tượng này để điều chỉnh cài đặt KOReader không có trong Cài đặt Zen."
+
+#. Type: setting
+#. Context: Tên mục cài đặt trong phần cài đặt lịch hoạt động của thiết bị và màn hình ngủ.
+#: global_settings.lua:891
+msgid "Disable Zen Settings"
+msgstr "Vô hiệu dụng bảng cài đặt"
 
 #. Type: label
 #. Context: Nhãn hoặc chú thích hiển thị trong trình chỉnh sửa siêu dữ liệu sách.
@@ -6844,6 +6856,12 @@ msgstr "Báo cáo lỗi"
 #. Context: Tên mục cài đặt trong phần cài đặt lịch hoạt động của thiết bị và màn hình ngủ.
 #: global_settings.lua:880
 msgid "Require hold to toggle buttons"
+msgstr "Yêu cầu giữ để chuyển đổi nút"
+
+#. Type: setting
+#. Context: Tên mục cài đặt trong phần cài đặt lịch hoạt động của thiết bị và màn hình ngủ.
+#: global_settings.lua:880
+msgid "Require hold to toggle Controls buttons"
 msgstr "Yêu cầu giữ để chuyển đổi nút"
 
 #. Type: button

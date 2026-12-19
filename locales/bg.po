@@ -2993,6 +2993,12 @@ msgstr "Изключване на контекстното меню"
 
 #. Type: setting
 #. Context: Име на настройка в настройките за действия по график и екрана при заспиване на устройството.
+#: global_settings.lua:864
+msgid "Disable library context menu"
+msgstr "Изключване на контекстното меню"
+
+#. Type: setting
+#. Context: Име на настройка в настройките за действия по график и екрана при заспиване на устройството.
 #: global_settings.lua:918
 msgid "Disable multi-word selection"
 msgstr "Изключване на избиране на няколко думи"
@@ -3020,6 +3026,12 @@ msgstr "Деактивирайте режим Zen, за да получите д
 #: menu_tour.lua:11
 msgid "Disable Zen Mode with this icon to adjust KOReader settings that aren’t available in Zen Settings."
 msgstr "Деактивирайте Zen Mode с тази икона, за да коригирате настройките на KOReader, които не са налични в Zen Settings."
+
+#. Type: setting
+#. Context: Име на настройка в настройките за действия по график и екрана при заспиване на устройството.
+#: global_settings.lua:891
+msgid "Disable Zen Settings"
+msgstr "Изключване на панела с настройки"
 
 #. Type: label
 #. Context: Надпис в редактора на метаданни за книги.
@@ -6853,6 +6865,12 @@ msgstr "Докладвай грешка"
 #. Context: Име на настройка в настройките за действия по график и екрана при заспиване на устройството.
 #: global_settings.lua:880
 msgid "Require hold to toggle buttons"
+msgstr "Изискване на задържане за превключване на бутони"
+
+#. Type: setting
+#. Context: Име на настройка в настройките за действия по график и екрана при заспиване на устройството.
+#: global_settings.lua:880
+msgid "Require hold to toggle Controls buttons"
 msgstr "Изискване на задържане за превключване на бутони"
 
 #. Type: button

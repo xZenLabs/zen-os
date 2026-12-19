@@ -2984,6 +2984,12 @@ msgstr "Wyłącz menu kontekstowe"
 
 #. Type: setting
 #. Context: Settings label in the device schedules and sleep-screen settings.
+#: global_settings.lua:864
+msgid "Disable library context menu"
+msgstr "Wyłącz menu kontekstowe"
+
+#. Type: setting
+#. Context: Settings label in the device schedules and sleep-screen settings.
 #: global_settings.lua:918
 msgid "Disable multi-word selection"
 msgstr "Wyłącz zaznaczanie wielu słów"
@@ -3011,6 +3017,12 @@ msgstr "Wyłącz tryb zen, aby uzyskać dostęp do domyślnych menu KOReader."
 #: menu_tour.lua:11
 msgid "Disable Zen Mode with this icon to adjust KOReader settings that aren’t available in Zen Settings."
 msgstr "Wyłącz tryb Zen za pomocą tej ikony, aby dostosować ustawienia KOReader niedostępne w Ustawieniach Zen."
+
+#. Type: setting
+#. Context: Settings label in the device schedules and sleep-screen settings.
+#: global_settings.lua:891
+msgid "Disable Zen Settings"
+msgstr "Wyłącz panel ustawień"
 
 #. Type: label
 #. Context: Label in the book metadata editor.
@@ -6844,6 +6856,12 @@ msgstr "Zgłoś błąd"
 #. Context: Settings label in the device schedules and sleep-screen settings.
 #: global_settings.lua:880
 msgid "Require hold to toggle buttons"
+msgstr "Wymagaj przytrzymania do przełączania przycisków"
+
+#. Type: setting
+#. Context: Settings label in the device schedules and sleep-screen settings.
+#: global_settings.lua:880
+msgid "Require hold to toggle Controls buttons"
 msgstr "Wymagaj przytrzymania do przełączania przycisków"
 
 #. Type: button

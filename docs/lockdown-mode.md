@@ -16,18 +16,12 @@ Toggle it with the **Lockdown** button in Controls or the `ZenOS: Toggle Lockdow
 
 ## What you can lock
 
-**Library**
-- **Disable context menu**: no holding books to edit, delete, or move.
-
-**Controls**
-- **Require hold to toggle buttons**: stops accidental taps.
-- **Disable settings panel**: hides the way into settings.
-
-**Reader**
+- **Magnify UI**: switches the Library to a 2×2 grid and 3-item list for bigger targets, then puts your old layout back when Lockdown turns off.
+- **Disable library context menu**: no holding books to edit, delete, or move.
+- **Require hold to toggle Controls buttons**: stops accidental taps.
+- **Disable Zen Settings**: hides the Zen Settings tab and disables its Controls button. While Controls is off, the tab stays as the way back.
 - **Disable bottom menu swipe**: no page browser or reader menu.
 - **Disable multi-word selection**
 - **Disable word search on hold**
-
-**Magnify UI** switches the Library to a 2×2 grid and 3-item list for bigger targets, then puts your old layout back when Lockdown turns off.
 
 **Where:** Zen Settings > Interface > Lockdown mode

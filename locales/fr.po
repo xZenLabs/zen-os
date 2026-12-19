@@ -2984,6 +2984,12 @@ msgstr "Désactiver le menu contextuel"
 
 #. Type: setting
 #. Context: Nom d’un réglage dans les réglages des actions programmées de l’appareil et de l’écran de veille.
+#: global_settings.lua:864
+msgid "Disable library context menu"
+msgstr "Désactiver le menu contextuel"
+
+#. Type: setting
+#. Context: Nom d’un réglage dans les réglages des actions programmées de l’appareil et de l’écran de veille.
 #: global_settings.lua:918
 msgid "Disable multi-word selection"
 msgstr "Désactiver la sélection multi-mots"
@@ -3011,6 +3017,12 @@ msgstr "Désactivez le mode zen pour accéder aux menus par défaut de KOReader.
 #: menu_tour.lua:11
 msgid "Disable Zen Mode with this icon to adjust KOReader settings that aren’t available in Zen Settings."
 msgstr "Désactivez le mode Zen à l’aide de cette icône pour modifier les paramètres de KOReader qui ne sont pas disponibles dans les paramètres Zen."
+
+#. Type: setting
+#. Context: Nom d’un réglage dans les réglages des actions programmées de l’appareil et de l’écran de veille.
+#: global_settings.lua:891
+msgid "Disable Zen Settings"
+msgstr "Désactiver le panneau de paramètres"
 
 #. Type: label
 #. Context: Libellé dans l’éditeur de métadonnées des livres.
@@ -6844,6 +6856,12 @@ msgstr "Signaler un bug"
 #. Context: Nom d’un réglage dans les réglages des actions programmées de l’appareil et de l’écran de veille.
 #: global_settings.lua:880
 msgid "Require hold to toggle buttons"
+msgstr "Appui long requis pour basculer les boutons"
+
+#. Type: setting
+#. Context: Nom d’un réglage dans les réglages des actions programmées de l’appareil et de l’écran de veille.
+#: global_settings.lua:880
+msgid "Require hold to toggle Controls buttons"
 msgstr "Appui long requis pour basculer les boutons"
 
 #. Type: button

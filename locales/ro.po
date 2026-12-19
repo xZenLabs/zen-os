@@ -2984,6 +2984,12 @@ msgstr "Dezactivează meniul contextual"
 
 #. Type: setting
 #. Context: Denumirea unei setări în setările pentru acțiunile programate ale dispozitivului și ecranul de repaus.
+#: global_settings.lua:864
+msgid "Disable library context menu"
+msgstr "Dezactivează meniul contextual"
+
+#. Type: setting
+#. Context: Denumirea unei setări în setările pentru acțiunile programate ale dispozitivului și ecranul de repaus.
 #: global_settings.lua:918
 msgid "Disable multi-word selection"
 msgstr "Dezactivează selecția mai multor cuvinte"
@@ -3011,6 +3017,12 @@ msgstr "Dezactivează modul zen pentru a accesa meniurile implicite KOReader."
 #: menu_tour.lua:11
 msgid "Disable Zen Mode with this icon to adjust KOReader settings that aren’t available in Zen Settings."
 msgstr "Dezactivați modul Zen cu această pictogramă pentru a ajusta setările KOReader care nu sunt disponibile în Setările Zen."
+
+#. Type: setting
+#. Context: Denumirea unei setări în setările pentru acțiunile programate ale dispozitivului și ecranul de repaus.
+#: global_settings.lua:891
+msgid "Disable Zen Settings"
+msgstr "Dezactivează panoul de setări"
 
 #. Type: label
 #. Context: Etichetă în editorul metadatelor cărților.
@@ -6844,6 +6856,12 @@ msgstr "Raportează o eroare"
 #. Context: Denumirea unei setări în setările pentru acțiunile programate ale dispozitivului și ecranul de repaus.
 #: global_settings.lua:880
 msgid "Require hold to toggle buttons"
+msgstr "Necesită apăsare lungă pentru a comuta butoanele"
+
+#. Type: setting
+#. Context: Denumirea unei setări în setările pentru acțiunile programate ale dispozitivului și ecranul de repaus.
+#: global_settings.lua:880
+msgid "Require hold to toggle Controls buttons"
 msgstr "Necesită apăsare lungă pentru a comuta butoanele"
 
 #. Type: button

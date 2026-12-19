@@ -2984,6 +2984,12 @@ msgstr "Contextmenu uitschakelen"
 
 #. Type: setting
 #. Context: Naam van een instelling in de instellingen voor geplande apparaatacties en het slaapscherm.
+#: global_settings.lua:864
+msgid "Disable library context menu"
+msgstr "Contextmenu uitschakelen"
+
+#. Type: setting
+#. Context: Naam van een instelling in de instellingen voor geplande apparaatacties en het slaapscherm.
 #: global_settings.lua:918
 msgid "Disable multi-word selection"
 msgstr "Multi-woordselectie uitschakelen"
@@ -3011,6 +3017,12 @@ msgstr "Schakel de zenmodus uit om de standaardmenu's van KOReader te openen."
 #: menu_tour.lua:11
 msgid "Disable Zen Mode with this icon to adjust KOReader settings that aren’t available in Zen Settings."
 msgstr "Schakel de zenmodus uit met dit pictogram om KOReader-instellingen aan te passen die niet beschikbaar zijn in de Zen-instellingen."
+
+#. Type: setting
+#. Context: Naam van een instelling in de instellingen voor geplande apparaatacties en het slaapscherm.
+#: global_settings.lua:891
+msgid "Disable Zen Settings"
+msgstr "Instellingenpaneel uitschakelen"
 
 #. Type: label
 #. Context: Label in de editor voor boekmetadata.
@@ -6844,6 +6856,12 @@ msgstr "Een fout melden"
 #. Context: Naam van een instelling in de instellingen voor geplande apparaatacties en het slaapscherm.
 #: global_settings.lua:880
 msgid "Require hold to toggle buttons"
+msgstr "Lang indrukken vereist om knoppen te schakelen"
+
+#. Type: setting
+#. Context: Naam van een instelling in de instellingen voor geplande apparaatacties en het slaapscherm.
+#: global_settings.lua:880
+msgid "Require hold to toggle Controls buttons"
 msgstr "Lang indrukken vereist om knoppen te schakelen"
 
 #. Type: button

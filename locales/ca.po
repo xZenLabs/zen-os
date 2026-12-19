@@ -2990,6 +2990,12 @@ msgstr "Desactiva el menú contextual"
 
 #. Type: setting
 #. Context: Settings label in the device schedules and sleep-screen settings.
+#: global_settings.lua:864
+msgid "Disable library context menu"
+msgstr "Desactiva el menú contextual"
+
+#. Type: setting
+#. Context: Settings label in the device schedules and sleep-screen settings.
 #: global_settings.lua:918
 msgid "Disable multi-word selection"
 msgstr "Desactiva la selecció de diverses paraules"
@@ -3017,6 +3023,12 @@ msgstr "Desactiva el mode Zen per accedir als menús predeterminats del KOReader
 #: menu_tour.lua:11
 msgid "Disable Zen Mode with this icon to adjust KOReader settings that aren’t available in Zen Settings."
 msgstr "Desactiva el mode Zen amb aquesta icona per ajustar la configuració del KOReader que no és disponible a la configuració de Zen."
+
+#. Type: setting
+#. Context: Settings label in the device schedules and sleep-screen settings.
+#: global_settings.lua:891
+msgid "Disable Zen Settings"
+msgstr "Desactiva el tauler de configuració"
 
 #. Type: label
 #. Context: Label in the book metadata editor.
@@ -6850,6 +6862,12 @@ msgstr "Informa d’un error"
 #. Context: Settings label in the device schedules and sleep-screen settings.
 #: global_settings.lua:880
 msgid "Require hold to toggle buttons"
+msgstr "Cal mantenir premut el botó per activar-lo o desactivar-lo"
+
+#. Type: setting
+#. Context: Settings label in the device schedules and sleep-screen settings.
+#: global_settings.lua:880
+msgid "Require hold to toggle Controls buttons"
 msgstr "Cal mantenir premut el botó per activar-lo o desactivar-lo"
 
 #. Type: button

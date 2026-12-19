@@ -2984,6 +2984,12 @@ msgstr "Nonaktifkan menu konteks"
 
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan jadwal perangkat dan layar tidur.
+#: global_settings.lua:864
+msgid "Disable library context menu"
+msgstr "Nonaktifkan menu konteks"
+
+#. Type: setting
+#. Context: Nama pengaturan pada pengaturan jadwal perangkat dan layar tidur.
 #: global_settings.lua:918
 msgid "Disable multi-word selection"
 msgstr "Nonaktifkan pemilihan multi-kata"
@@ -3011,6 +3017,12 @@ msgstr "Nonaktifkan mode zen untuk mengakses menu bawaan KOReader."
 #: menu_tour.lua:11
 msgid "Disable Zen Mode with this icon to adjust KOReader settings that aren’t available in Zen Settings."
 msgstr "Nonaktifkan Mode Zen dengan ikon ini untuk menyesuaikan pengaturan KOReader yang tidak tersedia di Pengaturan Zen."
+
+#. Type: setting
+#. Context: Nama pengaturan pada pengaturan jadwal perangkat dan layar tidur.
+#: global_settings.lua:891
+msgid "Disable Zen Settings"
+msgstr "Nonaktifkan panel pengaturan"
 
 #. Type: label
 #. Context: Teks penanda atau keterangan pada editor metadata buku.
@@ -6844,6 +6856,12 @@ msgstr "Laporkan Bug"
 #. Context: Nama pengaturan pada pengaturan jadwal perangkat dan layar tidur.
 #: global_settings.lua:880
 msgid "Require hold to toggle buttons"
+msgstr "Perlu tahan untuk mengalihkan tombol"
+
+#. Type: setting
+#. Context: Nama pengaturan pada pengaturan jadwal perangkat dan layar tidur.
+#: global_settings.lua:880
+msgid "Require hold to toggle Controls buttons"
 msgstr "Perlu tahan untuk mengalihkan tombol"
 
 #. Type: button

@@ -2984,6 +2984,12 @@ msgstr "禁用上下文菜单"
 
 #. Type: setting
 #. Context: 设备定时任务及休眠屏幕设置中的设置项名称。
+#: global_settings.lua:864
+msgid "Disable library context menu"
+msgstr "禁用上下文菜单"
+
+#. Type: setting
+#. Context: 设备定时任务及休眠屏幕设置中的设置项名称。
 #: global_settings.lua:918
 msgid "Disable multi-word selection"
 msgstr "禁用多词选择"
@@ -3011,6 +3017,12 @@ msgstr "禁用 zen 模式以访问默认 KOReader 菜单。"
 #: menu_tour.lua:11
 msgid "Disable Zen Mode with this icon to adjust KOReader settings that aren’t available in Zen Settings."
 msgstr "使用此图标关闭禅模式，即可调整 Zen 设置中没有的 KOReader 设置。"
+
+#. Type: setting
+#. Context: 设备定时任务及休眠屏幕设置中的设置项名称。
+#: global_settings.lua:891
+msgid "Disable Zen Settings"
+msgstr "禁用设置面板"
 
 #. Type: label
 #. Context: 书籍元数据编辑器中用于标识项目或信息的文字。
@@ -6844,6 +6856,12 @@ msgstr "报告问题"
 #. Context: 设备定时任务及休眠屏幕设置中的设置项名称。
 #: global_settings.lua:880
 msgid "Require hold to toggle buttons"
+msgstr "需要长按才能切换按钮"
+
+#. Type: setting
+#. Context: 设备定时任务及休眠屏幕设置中的设置项名称。
+#: global_settings.lua:880
+msgid "Require hold to toggle Controls buttons"
 msgstr "需要长按才能切换按钮"
 
 #. Type: button

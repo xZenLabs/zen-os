@@ -2984,6 +2984,12 @@ msgstr "停用右鍵選單"
 
 #. Type: setting
 #. Context: 裝置排程與休眠畫面設定中的設定項目名稱。
+#: global_settings.lua:864
+msgid "Disable library context menu"
+msgstr "停用右鍵選單"
+
+#. Type: setting
+#. Context: 裝置排程與休眠畫面設定中的設定項目名稱。
 #: global_settings.lua:918
 msgid "Disable multi-word selection"
 msgstr "停用多詞選取"
@@ -3011,6 +3017,12 @@ msgstr "停用 Zen 模式即可使用 KOReader 的預設選單。"
 #: menu_tour.lua:11
 msgid "Disable Zen Mode with this icon to adjust KOReader settings that aren’t available in Zen Settings."
 msgstr "使用此圖示關閉 Zen 模式，即可調整 Zen 設定中沒有的 KOReader 設定。"
+
+#. Type: setting
+#. Context: 裝置排程與休眠畫面設定中的設定項目名稱。
+#: global_settings.lua:891
+msgid "Disable Zen Settings"
+msgstr "停用設定面板"
 
 #. Type: label
 #. Context: 書籍中繼資料編輯器中用來標示項目或資訊的文字。
@@ -6844,6 +6856,12 @@ msgstr "回報問題"
 #. Context: 裝置排程與休眠畫面設定中的設定項目名稱。
 #: global_settings.lua:880
 msgid "Require hold to toggle buttons"
+msgstr "需要長按才能切換按鈕"
+
+#. Type: setting
+#. Context: 裝置排程與休眠畫面設定中的設定項目名稱。
+#: global_settings.lua:880
+msgid "Require hold to toggle Controls buttons"
 msgstr "需要長按才能切換按鈕"
 
 #. Type: button
