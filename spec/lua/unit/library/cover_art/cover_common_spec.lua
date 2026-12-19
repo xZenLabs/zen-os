@@ -138,7 +138,7 @@ describe("home cover rendering", function()
         assert.is_nil(colors.black)
     end)
 
-    it("keeps the corner radius fixed for smaller list covers", function()
+    it("scales the corner radius down with small covers, square below 2 px", function()
         local Cover = require("modules/library/cover_art/cover_common")
         local target = {
             getType = function() return "bb8" end,
@@ -147,13 +147,16 @@ describe("home cover rendering", function()
         }
         local large = Cover.make_cover_widget(
             { path = "/library/large.epub" }, 100, 150)
+        local medium = Cover.make_cover_widget(
+            { path = "/library/medium.epub" }, 40, 60)
         local small = Cover.make_cover_widget(
             { path = "/library/small.epub" }, 18, 28)
 
         large:paintTo(target, 10, 20)
+        medium:paintTo(target, 10, 20)
         small:paintTo(target, 10, 20)
 
-        assert.are.same({ { 32, 8 }, { 32, 8 } }, allocations)
+        assert.are.same({ { 32, 8 }, { 16, 4 } }, allocations)
     end)
 
     it("fits a non-uniform frame to the real cover aspect ratio", function()

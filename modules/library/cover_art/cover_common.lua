@@ -112,6 +112,10 @@ local function apply_cover_border(frame)
     local orig_paintTo = frame.paintTo
     if type(orig_paintTo) ~= "function" then return end
     local base_radius = Screen:scaleBySize(8)
+    -- 10% of the short side, so small covers keep the corner shape of large ones.
+    local function radius(w, h)
+        return math.min(base_radius, math.floor(math.min(w, h) * 0.1), math.floor((math.min(w, h) - 1) / 2))
+    end
     frame.paintTo = function(self, bb, x, y)
         local rounded = rounded_enabled()
         -- For rounded corners we need the background that sits *behind* the
@@ -121,7 +125,7 @@ local function apply_cover_border(frame)
         if rounded then
             local w, h = self:getSize().w, self:getSize().h
             if w and h and w > 0 and h > 0 then
-                snap_r = math.min(base_radius, math.floor((math.min(w, h) - 1) / 2))
+                snap_r = radius(w, h)
                 if snap_r >= 2 then
                     snap = Blitbuffer.new(snap_r * 4, snap_r, bb:getType())
                     snap:blitFrom(bb, 0, 0, x, y, snap_r, snap_r)
@@ -145,8 +149,7 @@ local function apply_cover_border(frame)
             paint_rect_border(bb, tx, ty, tw, th, bsz, border_color)
             return
         end
-        local max_r = math.floor((math.min(tw, th) - 1) / 2)
-        local r = math.min(base_radius, max_r)
+        local r = radius(tw, th)
         if r < 2 or not snap then
             paint_rect_border(bb, tx, ty, tw, th, bsz, border_color)
             if snap then snap:free() end
@@ -235,6 +238,8 @@ function M.make_cover_widget(book, max_w, max_h, opts)
     local border = tonumber(opts.border) or M.BORDER_SIZE
     local bg = opts.background or Blitbuffer.COLOR_LIGHT_GRAY
     local target_w, target_h = M.target_dims(book, max_w, max_h, opts)
+    -- About 1 px per 50 px of the short side, so small covers keep the look of large ones.
+    if border > 1 then border = math.max(1, math.min(border, math.floor(math.min(target_w, target_h) / 50))) end
 
     local child
     local cover_bb
