@@ -24,7 +24,7 @@ function M.build(ctx)
     local pctx = { make_enable_feature_item = make_enable_feature_item }
     require(PARTS .. "highlights")(pctx, ctx)
 
-    local items, appearance_items = {}, {}
+    local items, appearance_items, navigation_items = {}, {}, {}
     items[#items + 1] = IconItem.decorate({
         text = _("Appearance"),
         sub_item_table = appearance_items,
@@ -33,6 +33,10 @@ function M.build(ctx)
     table.insert(appearance_items, require(PARTS .. "top_status_bar")(pctx, ctx))
     table.insert(appearance_items, require(PARTS .. "themes")(pctx, ctx))
     table.insert(items, pctx.highlight_lookup_item())
+    table.insert(items, IconItem.decorate({
+        text = _("Navigation"),
+        sub_item_table = navigation_items,
+    }, icons.koreader_navigation))
 
     -- Feature toggles
 
@@ -90,12 +94,12 @@ function M.build(ctx)
             return require("modules/settings/sections/app_launcher_settings").build(editor_ctx).sub_item_table
         end,
     }
-    table.insert(items, IconItem.decorate({
+    table.insert(navigation_items, IconItem.decorate({
         text = _("Bottom swipe gesture"),
         sub_item_table = swipe_items,
     }, icons.bottom_swipe))
 
-    table.insert(items, IconItem.decorate({
+    table.insert(navigation_items, IconItem.decorate({
         text = _("Page Browser"),
         sub_item_table = {{
             text = _("Top status bar"),
@@ -132,8 +136,9 @@ function M.build(ctx)
             end,
         }},
     }, icons.page_browser))
+    navigation_items[#navigation_items + 1] = require("modules/settings/sections/reader_controls_settings").build(ctx)
 
-    table.insert(items, {
+    table.insert(navigation_items, {
         text = _("Table of contents"),
         icon_name = "toc", -- Same icon as the page browser tab.
         sub_item_table = {{
@@ -204,7 +209,7 @@ function M.build(ctx)
     local function features() return config.features end
     local function save_config() plugin:saveConfig() end
 
-    table.insert(items, IconItem.decorate(Items.toggle{
+    table.insert(navigation_items, IconItem.decorate(Items.toggle{
         text = _("Restore library location on exit"),
         cfg = features, key = "restore_library_view",
         on_change = function() save_and_apply("restore_library_view") end,
@@ -232,7 +237,6 @@ function M.build(ctx)
         end,
     }, icons.reader_status_bar_margins))
 
-    items[#items + 1] = require("modules/settings/sections/reader_controls_settings").build(ctx)
     items[#items + 1] = IconItem.decorate({
         text = _("End of book"),
         sub_item_table_func = function()

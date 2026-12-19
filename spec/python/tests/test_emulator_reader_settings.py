@@ -46,7 +46,7 @@ def test_reader_and_launcher_add_buttons_share_the_active_plus_icon(custom_icons
             driver = ZenDriver(socket)
             assert driver.command("open_settings_page")["ok"]
             icons = []
-            for path in [("Reader", "Reader controls", "Buttons"), ("Interface", "Launcher", "Buttons")]:
+            for path in [("Reader", "Navigation", "Reader controls", "Buttons"), ("Interface", "Launcher", "Buttons")]:
                 while "Reader" not in driver.command("settings_page_state")["settings"]["labels"]:
                     assert driver.command("settings_page_back")["ok"]
                 for label in path:
@@ -111,17 +111,25 @@ def test_reader_settings_hierarchy_icons_and_bottom_swipe(configured):
                     assert driver.command("settings_page_back")["ok"]
                 select("Reader")
 
+            def open_navigation():
+                open_reader()
+                select("Navigation")
+
             open_reader()
-            assert state()["labels"] == ["Appearance", "Highlight / Lookup",
-                                          "Bottom swipe gesture", "Page Browser", "Table of contents",
-                                          "Footnotes and pinned pages", "Annotation viewer",
-                                          "Restore library location on exit", "Reader controls", "End of book"]
+            assert state()["labels"] == ["Appearance", "Highlight / Lookup", "Navigation",
+                                          "Footnotes and pinned pages", "Annotation viewer", "End of book"]
             assert [item.get("icon_glyph") for item in state()["items"]] == [
-                "\uead7", "\uea48", "\uee3e",
-                "\uec6b", None, None, None, "\ue76e", "\ue7bd", "\ue7c0",
+                "\uead7", "\uea48", "\ue7be", None, None, "\ue7c0",
+            ]
+            select("Navigation")
+            assert state()["labels"] == ["Bottom swipe gesture", "Page Browser", "Reader controls",
+                                          "Table of contents", "Restore library location on exit"]
+            assert [item.get("icon_glyph") for item in state()["items"]] == [
+                "\uee3e", "\uec6b", "\ue7bd", None, "\ue76e",
             ]
             select("Reader controls")
             assert state()["labels"] == ["Buttons"]
+            assert driver.command("settings_page_back")["ok"]
             assert driver.command("settings_page_back")["ok"]
             select("Appearance")
             assert state()["labels"] == ["Top status bar", "Bottom status bar", "Align status bars with book margins",
@@ -136,7 +144,7 @@ def test_reader_settings_hierarchy_icons_and_bottom_swipe(configured):
             assert state()["labels"] == ["5 min left in chapter", "5 min left", "5m", "hh:mm"]
             assert all(item["radio"] for item in state()["items"])
             assert driver.command("close_settings_page")["ok"]
-            open_reader()
+            open_navigation()
             select("Bottom swipe gesture")
             assert state()["labels"] == ["KOReader reader menu", "Reader controls", "Zen page browser", "None", "Custom"]
             assert all(item["radio"] for item in state()["items"])
@@ -144,7 +152,7 @@ def test_reader_settings_hierarchy_icons_and_bottom_swipe(configured):
             assert [item["checked"] for item in state()["items"]] == [False, False, False, True, False]
             assert driver.command("close_settings_page")["ok"]
             assert not driver.command("activate_reader_control", name="page_browser")["activated"]
-            open_reader()
+            open_navigation()
             select("Bottom swipe gesture")
             select("Reader controls")
             assert [item["checked"] for item in state()["items"]] == [False, True, False, False, False]
@@ -154,7 +162,7 @@ def test_reader_settings_hierarchy_icons_and_bottom_swipe(configured):
             assert controls["active_tab"] == "reader_controls"
             assert controls["menu_bottom"] == controls["screen_height"]
             driver.command("reader_controls", action="close")
-            open_reader()
+            open_navigation()
             select("Bottom swipe gesture")
             select("None")
             select("Custom", control=not configured)
@@ -176,7 +184,7 @@ def test_reader_settings_hierarchy_icons_and_bottom_swipe(configured):
             assert [item["checked"] for item in state()["items"]] == [False, False, False, True, False]
             assert driver.command("close_settings_page")["ok"]
             assert not driver.command("activate_reader_control", name="page_browser")["activated"]
-            open_reader()
+            open_navigation()
             select("Bottom swipe gesture")
             select("Custom", control=True)
             select("Action")

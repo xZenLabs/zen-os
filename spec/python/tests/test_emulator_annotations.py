@@ -324,7 +324,7 @@ def test_page_browser_tab_order(document_type: str) -> None:
             driver = ZenDriver(socket)
             assert driver.open_book(book)["ok"]
             assert driver.command("open_settings_page")["ok"]
-            for label in ("Reader", "Page Browser", "Tabs"):
+            for label in ("Reader", "Navigation", "Page Browser", "Tabs"):
                 assert driver.command("settings_page_select", label=label)["ok"]
             arrange = driver.command("arrange_page_state")["arrange"]
             controls = "Contrast" if document_type == "pdf" else "Font"

@@ -207,7 +207,8 @@ return function(ctx)
                     buttons[#buttons + 1] = {{ text = _("Settings"), icon = GlyphIcons.iconPath(GlyphIcons.SVG.settings),
                         callback = function() launch(function()
                             require("modules/settings/page").show(_plugin_ref, {
-                                path = {{ key = "text", value = _("Reader") }, { key = "text", value = _("Page Browser") }},
+                                path = {{ key = "text", value = _("Reader") }, { key = "text", value = _("Navigation") },
+                                    { key = "text", value = _("Page Browser") }},
                             })
                         end) end }}
                 end

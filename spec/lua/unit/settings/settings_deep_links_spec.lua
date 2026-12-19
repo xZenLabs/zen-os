@@ -9,7 +9,8 @@ local function root(id) return { key = "_zen_settings_root", value = id } end
 local OPEN = {
     { file = "modules/reader/references/drawer.lua",
         path = { text("Reader"), text("Footnotes and pinned pages"), text("Pinned page options") } },
-    { file = "modules/reader/page_browser/widget/lifecycle.lua", path = { text("Reader"), text("Page Browser") } },
+    { file = "modules/reader/page_browser/widget/lifecycle.lua",
+        path = { text("Reader"), text("Navigation"), text("Page Browser") } },
     { file = "modules/reader/annotations/viewer.lua", path = { text("Reader"), text("Annotation viewer") } },
     { file = "modules/reader/highlights/menu.lua",
         path = { text("Reader"), text("Highlight / Lookup"), text("Highlight") } },

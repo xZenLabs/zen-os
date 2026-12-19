@@ -502,7 +502,7 @@ return {
         "Polish Traditional Chinese (Taiwan) UI terminology",
     },
     ["5.0.0"] = {
-        "Edit custom hidden flows by holding a page in the page browser (Reader > Page Browser > Edit hidden flows)",
+        "Edit custom hidden flows by holding a page in the page browser (Reader > Navigation > Page Browser > Edit hidden flows)",
         "Change the icon of any Controls button, and Tailscale uses its own logo (Controls > Buttons)",
         "Hold Rotate in Controls or the Launcher to rotate once by a different amount",
         "Hide the menu tab bar when only one tab is left",
@@ -531,6 +531,7 @@ return {
         "Move Vivid colors from General > Color to sit after Accent color (Interface > Appearance)",
         "Move Zen Search and Zen Keyboard from Extras to Interface (Zen Settings > Interface)",
         "Move Lockdown mode from Extras to under Zen mode (Interface > Lockdown mode)",
+        "Move Bottom swipe gesture, Page Browser, Reader controls, Table of contents and Restore library location on exit into Navigation (Reader > Navigation)",
         "Fix: 100% progress text overlapping the cover badge border",
         "Fix: night mode schedule overriding a manual toggle after sleep",
         "Fix: books deleted outside KOReader, e.g. over USB, staying on Home",

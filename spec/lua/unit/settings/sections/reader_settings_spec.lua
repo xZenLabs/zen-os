@@ -98,27 +98,31 @@ describe("reader settings", function()
         ReaderSettings = require("modules/settings/sections/reader_settings")
     end)
 
-    it("groups appearance settings under the reader root", function()
+    it("groups appearance and navigation settings under the reader root", function()
         local config = { features = {}, reader_themes = {} }
         local items = ReaderSettings.build({ config = config, plugin = { saveConfig = function() end },
             save_and_apply = function() end })
-        local labels = {}
-        for _i, item in ipairs(items) do labels[#labels + 1] = item.text end
-        assert.are.same({ "Appearance", "Highlight / Lookup", "Bottom swipe gesture", "Page Browser",
-            "Table of contents", "Footnotes and pinned pages", "Annotation viewer", "Restore library location on exit",
-            "Reader controls", "End of book" }, labels)
-        assert.are.equal("toc", items[5].icon_name)
-        assert.are.equal("Show chapter page counts", items[5].sub_item_table[1].text)
-        assert.is_false(items[5].sub_item_table[1].checked_func())
-        items[5].sub_item_table[1].callback()
+        local function labels(list)
+            local texts = {}
+            for _i, item in ipairs(list) do texts[#texts + 1] = item.text end
+            return texts
+        end
+        assert.are.same({ "Appearance", "Highlight / Lookup", "Navigation", "Footnotes and pinned pages",
+            "Annotation viewer", "End of book" }, labels(items))
+        local navigation = items[3].sub_item_table
+        assert.are.same({ "Bottom swipe gesture", "Page Browser", "Reader controls", "Table of contents",
+            "Restore library location on exit" }, labels(navigation))
+        local toc = navigation[4]
+        assert.are.equal("toc", toc.icon_name)
+        assert.are.equal("Show chapter page counts", toc.sub_item_table[1].text)
+        assert.is_false(toc.sub_item_table[1].checked_func())
+        toc.sub_item_table[1].callback()
         assert.is_true(config.page_browser.toc_show_page_counts)
-        assert.is_true(items[5].sub_item_table[1].checked_func())
-        labels = {}
-        for _i, item in ipairs(items[1].sub_item_table) do labels[#labels + 1] = item.text end
+        assert.is_true(toc.sub_item_table[1].checked_func())
         assert.are.same({ "Top status bar", "Bottom status bar", "Align status bars with book margins",
-            "Reader themes", "Flash on every CBZ page turn" }, labels)
+            "Reader themes", "Flash on every CBZ page turn" }, labels(items[1].sub_item_table))
         assert.is_nil(find_item(items, "Font"))
-        local controls = items[#items - 1]
+        local controls = navigation[3]
         assert.is_nil(find_item(controls.sub_item_table, "Enable"))
         assert.is_nil(controls.checked_func)
     end)

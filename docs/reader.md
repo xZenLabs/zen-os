@@ -6,7 +6,7 @@ settingsPath: Zen Settings > Reader
 order: 50
 ---
 
-<!-- Documentation current through ZenOS v4.3.0. -->
+<!-- Documentation current through ZenOS v5.0.0. -->
 
 ![Reader](/images/zen_os/reader.webp)
 
@@ -27,20 +27,20 @@ Everything for the reading screen: status bars, themes, the page browser, reader
 Swipe up while reading. You get page previews, a scrubber, search, table of contents, bookmarks, and font settings (**Aa**) all in one place. Switch between single page, carousel, and grid views.
 
 - Hold a page preview to bookmark or pin it.
-- Turn on **Edit hidden flows** (Zen Settings > Reader > Page browser) to also start a hidden flow or restart the regular flow from that hold menu (off by default). It needs KOReader's **Custom hidden flows** and its **Edit mode** on for the book. Hidden pages stay visible, hatched, while editing.
+- Turn on **Edit hidden flows** (Zen Settings > Reader > Navigation > Page Browser) to also start a hidden flow or restart the regular flow from that hold menu (off by default). It needs KOReader's **Custom hidden flows** and its **Edit mode** on for the book. Hidden pages stay visible, hatched, while editing.
 - Books with a page map show their real page numbers everywhere.
 - Chapters with subchapters fold like KOReader's table of contents: only top-level chapters show, except the one you are reading. Tap the arrow (or press Right/Left) to unfold or fold.
-- Turn on **Show chapter page counts** (Zen Settings > Reader > Table of contents) to show each chapter's length in parentheses after its title (off by default).
+- Turn on **Show chapter page counts** (Zen Settings > Reader > Navigation > Table of contents) to show each chapter's length in parentheses after its title (off by default).
 - Turn on the **Book details** tab if you want it (off by default).
 - In **Aa**, open the three-dot menu and enable **Show full page** to see changes at actual size.
 
-**Where:** Zen Settings > Reader > Page browser
+**Where:** Zen Settings > Reader > Navigation > Page Browser
 
 ## Swipe up gesture
 
 Choose what swiping up from the bottom does: Zen page browser, Reader controls, KOReader's reader menu, nothing, or any action/Control/plugin/menu you pick.
 
-**Where:** Zen Settings > Reader > Bottom swipe gesture
+**Where:** Zen Settings > Reader > Navigation > Bottom swipe gesture
 
 ## Reader controls
 
@@ -56,7 +56,7 @@ A bottom panel with tabs for Font, Contrast, Page, Document, Book info, Profiles
 
 Reorder, hide, rename, or add buttons (actions, Controls, plugin menus, KOReader menus) under **Buttons**. Optional buttons include **Page Browser** and **KOReader reader menu**.
 
-**Where:** Zen Settings > Reader > Reader controls
+**Where:** Zen Settings > Reader > Navigation > Reader controls
 
 ## Status bars
 
@@ -114,6 +114,6 @@ Full-screen cover, details, description, and progress. Open from the Launcher, p
 
 ## Other settings
 
-- **Restore library location on exit** puts you back where you were in the Library.
+- **Restore library location on exit** (under **Navigation**) puts you back where you were in the Library.
 - **Flash on every CBZ page turn** does a full refresh for cleaner comics (on by default).
 - **Annotation viewer > Details > Date** shows or hides dates on bookmarks and highlights.

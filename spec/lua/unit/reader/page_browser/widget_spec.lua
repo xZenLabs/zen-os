@@ -830,7 +830,8 @@ describe("page browser widget", function()
             assert.is_nil(opened)
             env.ticks[1]()
             assert.are.equal(plugin, opened[1])
-            assert.are.equal("Page Browser", opened[2].path[2].value)
+            assert.are.same({ "Reader", "Navigation", "Page Browser" },
+                { opened[2].path[1].value, opened[2].path[2].value, opened[2].path[3].value })
         end)
     end)
 
