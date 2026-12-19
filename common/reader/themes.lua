@@ -3,6 +3,7 @@ local UIManager = require("ui/uimanager")
 local getFullRefreshMode = require("common/ui/refresh")
 local cre_inverts_colors = (require("version"):getNormalizedCurrentVersion() or 0) >= 202607000000
 
+---@class ZenReaderThemes
 local M = {}
 
 M.BUILTIN_THEMES = {
@@ -77,6 +78,7 @@ M.BUILTIN_THEMES = {
 }
 
 -- Ordered builtin themes with display names; built lazily so gettext is installed.
+---@return { key: string, text: string }[]
 function M.builtinList()
     local _ = require("gettext")
     return {
@@ -202,6 +204,10 @@ local function without_zen_css(css)
     return start and css:sub(1, start - 1) or css
 end
 
+---@param plugin? ZenPlugin
+---@param css? string
+---@param document? table
+---@return string
 function M.appendCss(plugin, css, document)
     local base = without_zen_css(css)
     if not is_enabled(plugin) then return base end
@@ -216,6 +222,9 @@ function M.appendCss(plugin, css, document)
         .. CSS_END
 end
 
+---@param reader table
+---@param plugin? ZenPlugin
+---@return boolean
 function M.applyBackground(reader, plugin)
     local document = reader and reader.document
     if not (document and type(document.setBackgroundColor) == "function") then return false end
@@ -232,16 +241,25 @@ function M.applyBackground(reader, plugin)
     return true
 end
 
+---@param plugin? ZenPlugin
+---@return ZenBlitbuffer?
 function M.getTextColor(plugin)
     local theme = theme_for(plugin)
     return theme and blitbuffer_color(theme.text) or nil
 end
 
+---@param plugin? ZenPlugin
+---@return ZenBlitbuffer?
 function M.getBackgroundColor(plugin)
     local theme = theme_for(plugin)
     return theme and blitbuffer_color(theme.background) or nil
 end
 
+---@param plugin? ZenPlugin
+---@param key string
+---@param theme_override? table
+---@return ZenBlitbuffer?
+---@return ZenBlitbuffer?
 function M.getPreviewColors(plugin, key, theme_override)
     local theme = theme_override
     if not theme and key == "default" then
@@ -261,6 +279,9 @@ function M.getPreviewColors(plugin, key, theme_override)
     return preview_blitbuffer_color(theme.text), preview_blitbuffer_color(theme.background)
 end
 
+---@param reader table
+---@param plugin? ZenPlugin
+---@return boolean
 function M.applyFont(reader, plugin)
     local document = reader and reader.document
     if not (document and type(document.setFontFace) == "function") then return false end
@@ -275,6 +296,8 @@ function M.applyFont(reader, plugin)
     return true
 end
 
+---@param plugin? ZenPlugin
+---@return table
 function M.capture(plugin)
     local util = require("util")
     local source = { config = { features = { reader_themes = true },
@@ -286,6 +309,7 @@ function M.capture(plugin)
     }
 end
 
+---@param plugin ZenPlugin
 function M.saveConfig(plugin)
     local PresetStore = require("config/preset_store")
     local store = PresetStore.loadStore("reader")
@@ -294,6 +318,9 @@ function M.saveConfig(plugin)
     plugin:saveConfig()
 end
 
+---@param plugin ZenPlugin
+---@param snapshot table
+---@return boolean
 function M.restore(plugin, snapshot)
     local util = require("util")
     local themes = plugin.config.reader_themes
@@ -325,6 +352,9 @@ function M.restore(plugin, snapshot)
     return M.applyCurrent(plugin)
 end
 
+---@param footer? table
+---@param plugin? ZenPlugin
+---@return boolean
 function M.applyFooterColors(footer, plugin)
     if not footer then return false end
     local Blitbuffer = require("ffi/blitbuffer")
@@ -345,6 +375,8 @@ function M.applyFooterColors(footer, plugin)
     return true
 end
 
+---@param plugin? ZenPlugin
+---@return boolean
 function M.applyCurrent(plugin)
     local ok, ReaderUI = pcall(require, "apps/reader/readerui")
     local reader = ok and ReaderUI and ReaderUI.instance
@@ -380,6 +412,7 @@ function M.applyCurrent(plugin)
     return true
 end
 
+---@param widget? table|string
 function M.refreshFull(widget)
     local Screen = require("device").screen
     local refresh_mode = getFullRefreshMode()
@@ -396,22 +429,35 @@ function M.refreshFull(widget)
     end
 end
 
+---@param plugin? ZenPlugin
+---@return boolean
 function M.isEnabled(plugin)
     return is_enabled(plugin)
 end
 
+---@param value any
+---@return string?
 function M.normalizeColor(value)
     return normalize_color(value)
 end
 
+---@param value any
+---@return number?
+---@return number?
+---@return number?
 function M.colorToHsv(value)
     return color_to_hsv(value)
 end
 
+---@param plugin? ZenPlugin
+---@return boolean
 function M.isActive(plugin)
     return theme_for(plugin) ~= nil
 end
 
+---@param plugin? ZenPlugin
+---@param dark_mode? boolean
+---@return boolean
 function M.isActiveInReader(plugin, dark_mode)
     local ok, ReaderUI = pcall(require, "apps/reader/readerui")
     local reader = ok and ReaderUI and ReaderUI.instance
@@ -424,10 +470,14 @@ function M.isActiveInReader(plugin, dark_mode)
     return reader and reader.document and active or false
 end
 
+---@param plugin? ZenPlugin
+---@param dark_mode? boolean
+---@return boolean
 function M.isActiveForMode(plugin, dark_mode)
     return theme_for(plugin, dark_mode) ~= nil
 end
 
+---@return boolean
 function M.isDarkMode()
     return is_dark_mode()
 end

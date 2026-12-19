@@ -2,13 +2,18 @@ local Event = require("ui/event")
 local util = require("util")
 local _ = require("gettext")
 
+---@class ZenReaderConfigOptions
 local M = {}
 
+---@param reader table
+---@return string
 function M.group(reader)
     return reader.config and reader.config.options and reader.config.options.prefix
         or (reader.rolling and "copt" or "kopt")
 end
 
+---@param reader table
+---@return table<string, table>
 function M.options(reader)
     local options = {}
     for _i, panel in ipairs(reader.config and reader.config.options or {}) do
@@ -19,12 +24,18 @@ function M.options(reader)
     return options
 end
 
+---@param reader table
+---@param icon string
+---@return table?
 function M.panel(reader, icon)
     for _i, panel in ipairs(reader.config and reader.config.options or {}) do
         if panel.icon == icon then return panel end
     end
 end
 
+---@param reader table
+---@param option? table
+---@return boolean
 function M.available(reader, option)
     if not option or option.show == false then return false end
     local configurable = reader.document.configurable
@@ -32,6 +43,9 @@ function M.available(reader, option)
         and (not option.enabled_func or option.enabled_func(configurable, reader.document))
 end
 
+---@param reader table
+---@param option table
+---@return string
 function M.label(reader, option)
     if option.name == "h_page_margins" then return _("Left/Right Margins") end
     if option.name == "sync_t_b_page_margins" then return _("Sync Top/Bottom Margins") end
@@ -40,6 +54,9 @@ function M.label(reader, option)
 end
 
 -- T/B sync is KOReader's per-book option; L/R sync is Zen's, kept in the book's sidecar.
+---@param reader table
+---@param name? string
+---@return boolean
 function M.syncedMargins(reader, name)
     if name == "h_page_margins" then
         local synced = reader.doc_settings and reader.doc_settings:readSetting("zen_sync_h_page_margins")
@@ -53,11 +70,20 @@ function M.syncedMargins(reader, name)
     return reader.document.configurable.sync_t_b_page_margins == 1
 end
 
+---@param reader table
+---@param name string
+---@param synced boolean
+---@return boolean?
 function M.setMarginSync(reader, name, synced)
     if name ~= "h_page_margins" then return M.apply(reader, "sync_t_b_page_margins", synced and 1 or 0) end
     if reader.doc_settings then reader.doc_settings:saveSetting("zen_sync_h_page_margins", synced) end
 end
 
+---@param reader table
+---@param option table
+---@param value any
+---@param side? integer 1 = left, 2 = right
+---@return string
 function M.valueText(reader, option, value, side)
     if option.name == "font_base_weight" then return tostring(400 + value * 100) end
     if option.name == "h_page_margins" and type(value) == "table" and (side or value[1] == value[2]) then
@@ -83,6 +109,11 @@ function M.valueText(reader, option, value, side)
     return tostring(value)
 end
 
+---@param reader table
+---@param name string
+---@param value any
+---@param callback? fun()
+---@return boolean
 function M.apply(reader, name, value, callback)
     if name == "font_face" then
         reader:handleEvent(Event:new("SetFont", value))
@@ -113,6 +144,10 @@ function M.apply(reader, name, value, callback)
     return true
 end
 
+---@param reader table
+---@param name string
+---@param value any
+---@return boolean
 function M.preview(reader, name, value)
     local input = require("device").input
     local inhibit, inhibit_until = input.inhibitInput, input.inhibitInputUntil
@@ -129,6 +164,11 @@ end
 
 -- UI-only slider positions are integers; native values can be fractional or paired.
 -- side (1 = left, 2 = right) drives one half of h_page_margins while L/R sync is off.
+---@param reader table
+---@param name string
+---@param visible_presets? integer
+---@param side? integer
+---@return table?
 function M.slider(reader, name, visible_presets, side)
     local options = M.options(reader)
     local option = options[name]
@@ -238,6 +278,8 @@ function M.slider(reader, name, visible_presets, side)
     }
 end
 
+---@param reader table
+---@return table[]
 function M.defaults(reader)
     local rows = {}
     local conf = reader.document.configurable
@@ -293,6 +335,10 @@ function M.defaults(reader)
     return rows
 end
 
+---@param reader table
+---@param selected true|table<string, boolean>
+---@param store? table
+---@return integer
 function M.saveDefaults(reader, selected, store)
     store = store or G_reader_settings
     local count = 0

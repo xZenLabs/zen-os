@@ -1,5 +1,6 @@
 local Font = require("ui/font")
 
+---@class ZenReaderFont
 local M = {}
 
 local function get_font_size(ui, fallback_size)
@@ -26,6 +27,9 @@ local function get_font_size(ui, fallback_size)
 end
 
 --- Font file and collection index behind a CRE family name.
+---@param reader_font? string
+---@param size? number
+---@return table
 function M.resolve(reader_font, size)
     local reader_font_file, reader_font_index
 
@@ -52,6 +56,9 @@ function M.resolve(reader_font, size)
     }
 end
 
+---@param ui? table
+---@param fallback_size? number
+---@return table
 function M.getInfo(ui, fallback_size)
     local settings_reader_font
     if ui and ui.doc_settings and type(ui.doc_settings.readSetting) == "function" then
@@ -63,6 +70,9 @@ function M.getInfo(ui, fallback_size)
     return M.resolve(reader_font, get_font_size(ui, fallback_size))
 end
 
+---@param info table
+---@param size? number
+---@return table?
 function M.getFace(info, size)
     local font_size = size or info.size
     local ok, face = pcall(Font.getFace, Font, info.source, font_size, info.index)
@@ -72,6 +82,10 @@ function M.getFace(info, size)
     return ok and face or nil
 end
 
+---@param info table
+---@param callback function
+---@param menu_faces? table<string, boolean>
+---@return any
 function M.withMenuFaces(info, callback, menu_faces)
     menu_faces = menu_faces or { smallinfofont = true, infont = true }
     local get_face = Font.getFace

@@ -1,5 +1,8 @@
+---@class ZenBottomSwipe
 local M = {}
 
+---@param config ZenConfig
+---@return boolean
 function M.hasTarget(config)
     local cfg = config.reader_bottom_swipe
     local entry = type(cfg) == "table" and type(cfg.entries) == "table" and cfg.entries[1]
@@ -21,6 +24,8 @@ function M.hasTarget(config)
     return false
 end
 
+---@param config ZenConfig
+---@return string
 function M.getMode(config)
     local cfg = config.reader_bottom_swipe
     local mode = type(cfg) == "table" and cfg.mode
@@ -33,6 +38,8 @@ function M.getMode(config)
     return features.reader_bottom_menu == true and "koreader" or "none"
 end
 
+---@param config ZenConfig
+---@return boolean
 function M.isEnabled(config)
     local lockdown = config.features and config.features.lockdown_mode == true
         and config.lockdown

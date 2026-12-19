@@ -81,6 +81,8 @@ local preset_order_bar = {
     [22] = "dynamic_filler2",
 }
 
+---@class ZenFooterPresets
+---@field [integer] table
 local presets = {}
 
 presets[1] = {

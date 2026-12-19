@@ -3,6 +3,7 @@ local ReaderStatusBar = require("common/reader/status_bar")
 local FontLanguage = require("common/ui/fonts/font_language")
 local LibraryFontPath = require("common/ui/fonts/library_font_path")
 
+---@class ZenReaderDefaults
 local M = { DEFAULT_VERTICAL_MARGIN = 15 }
 
 local READER_FONT = "Readerly R"
@@ -36,6 +37,8 @@ local KOPT_DEFAULTS = {
     kopt_zoom_mode_type = 1,
 }
 
+---@param name? string
+---@return boolean
 function M.isZenPreset(name)
     if type(name) ~= "string" then return false end
     for _i, preset in ipairs(require("common/reader/footer_presets")) do
@@ -214,6 +217,9 @@ local function apply_to_active_reader(preset, use_bundled_fonts, reader, preserv
     return true
 end
 
+---@param settings table
+---@param config ZenConfig
+---@return boolean
 function M.apply(settings, config)
     local use_bundled_fonts = FontLanguage.supportsBundledFonts()
     -- A preset, not a default the user set: saved book settings keep precedence.
@@ -280,6 +286,8 @@ function M.apply(settings, config)
 end
 
 --- Zen's reading font (nil where the bundled fonts don't cover the language) and size.
+---@return string?
+---@return number
 function M.font()
     local use_bundled_fonts = FontLanguage.supportsBundledFonts()
     if use_bundled_fonts then ensure_reader_font_registered() end
@@ -288,6 +296,7 @@ end
 
 -- Deferred defaults for a reflowable book, written to its sidecar before ReaderUI reads it, so the
 -- book never renders with the styles they replace (KOReader would then offer a full reload).
+---@param doc_settings table
 function M.seedDeferred(doc_settings)
     local values, font_face = cre_values(true)
     -- Book CSS shapes the DOM: a cache built under the old setting would load stale.
@@ -303,6 +312,8 @@ function M.seedDeferred(doc_settings)
     end
 end
 
+---@param reader table
+---@return boolean
 function M.applyDeferredToReader(reader)
     local use_bundled_fonts = FontLanguage.supportsBundledFonts()
     if use_bundled_fonts then ensure_reader_font_registered() end

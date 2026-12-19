@@ -1,4 +1,5 @@
 -- A reading default set by the user is stamped here; each book drops its older saved value on open.
+---@class ZenReaderDefaultSync
 local M = {}
 
 local STATE = "zen_reader_default_stamps" -- { seq = n, keys = { [default key] = seq when set } }
@@ -13,6 +14,8 @@ local BOOK_EXTRA = {
 local UNTRACKED = { copt_css = true, copt_fb2_css = true }
 local paused = false
 
+---@param key any
+---@return boolean
 function M.tracks(key)
     if type(key) ~= "string" then return false end
     return BOOK_EXTRA[key] ~= nil or not UNTRACKED[key] and key:find("^[ck]opt_") ~= nil
@@ -70,6 +73,9 @@ function M.install()
 end
 
 -- For presets and forced values, which must leave saved book settings alone.
+---@param fn function
+---@param ... any
+---@return any
 function M.quietly(fn, ...)
     local was_paused = paused
     paused = true
@@ -79,6 +85,7 @@ function M.quietly(fn, ...)
     return result
 end
 
+---@param doc_settings table
 function M.syncBook(doc_settings)
     local state = G_reader_settings:readSetting(STATE)
     local seen = doc_settings:readSetting(BOOK_SEQ) or 0

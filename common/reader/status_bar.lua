@@ -1,8 +1,11 @@
+---@class ZenReaderStatusBar
 local M = {}
 
 -- (name, size) -> face or false; Font doesn't cache failed loads, which would retry and log every paint.
 local faces, face_count = {}, 0
 
+---@param cfg? ZenConfig.ReaderTopStatusBar
+---@return table?
 function M.getHeaderFace(cfg)
     local Font = require("ui/font")
     local footer_settings = G_reader_settings:readSetting("footer")
@@ -22,6 +25,9 @@ function M.getHeaderFace(cfg)
 end
 
 -- Header band height; pin icons may be taller than the text line.
+---@param cfg? ZenConfig.ReaderTopStatusBar
+---@param has_pin? boolean
+---@return number
 function M.getHeaderHeight(cfg, has_pin)
     local Size = require("ui/size")
     local text = require("ui/widget/textwidget"):new{ text = "", face = M.getHeaderFace(cfg), padding = 0 }
@@ -35,6 +41,7 @@ function M.getHeaderHeight(cfg, has_pin)
     return height
 end
 
+---@return table
 function M.getFooterForSettings()
     local ReaderUI = require("apps/reader/readerui")
     local reader = ReaderUI.instance
@@ -109,12 +116,18 @@ end
 local TOP_TAP_HIDDEN = "zen_top_bar_tap_hidden"
 
 -- Which bar(s) a status bar tap hides: "bottom", "top" or "both"; false when lock_tap is on.
+---@param plugin? ZenPlugin
+---@param footer? table
+---@return "bottom"|"top"|"both"|false
 function M.getTapHide(plugin, footer)
     if footer and footer.settings and footer.settings.lock_tap then return false end
     local fcfg = plugin and plugin.config and plugin.config.reader_footer
     return type(fcfg) == "table" and fcfg.tap_hide or "both"
 end
 
+---@param plugin? ZenPlugin
+---@param footer? table
+---@return boolean
 function M.isTopBarTapHidden(plugin, footer)
     return M.getTapHide(plugin, footer) == "top" and G_reader_settings:isTrue(TOP_TAP_HIDDEN)
 end
@@ -123,6 +136,7 @@ function M.resetTopBarTapHidden()
     G_reader_settings:delSetting(TOP_TAP_HIDDEN)
 end
 
+---@param view table
 function M.toggleTopBar(view)
     G_reader_settings:flipNilOrFalse(TOP_TAP_HIDDEN)
     local dimen = view._zen_header_dimen
@@ -136,6 +150,8 @@ function M.toggleTopBar(view)
 end
 
 -- Off <-> on regardless of all_at_once (stock tap cycles items when it's off).
+---@param footer table
+---@return boolean?
 function M.toggleFooter(footer)
     local off = footer.mode_list.off
     if footer.mode == off then
@@ -152,11 +168,19 @@ function M.toggleFooter(footer)
     return true
 end
 
+---@param plugin? ZenPlugin
+---@return boolean
 function M.isMarginAlignmentEnabled(plugin)
     local features = plugin and plugin.config and plugin.config.features
     return features and features.reader_status_bar_margins == true or false
 end
 
+---@generic N: number?
+---@param document? table
+---@param fallback N
+---@param plugin? ZenPlugin
+---@return number|N
+---@return number|N
 function M.getHorizontalMargins(document, fallback, plugin)
     if not M.isMarginAlignmentEnabled(plugin) then return fallback, fallback end
     if document and type(document.getPageMargins) == "function" then
@@ -169,6 +193,9 @@ function M.getHorizontalMargins(document, fallback, plugin)
     return Screen:scaleBySize(margins[1]), Screen:scaleBySize(margins[2])
 end
 
+---@param settings? table
+---@param reader? table
+---@return boolean
 function M.disableKoreaderAltStatusBar(settings, reader)
     settings = settings or rawget(_G, "G_reader_settings")
     if settings and type(settings.saveSetting) == "function" then

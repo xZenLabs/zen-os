@@ -2,6 +2,7 @@ local Features = require("common/core/features")
 local paths = require("common/core/paths")
 local State = require("common/core/state")
 
+---@class ZenLibraryNavigation
 local M = {}
 
 local function closeConfigMenuForTransition(ui)
@@ -34,10 +35,14 @@ local function hideRestoredItemUnderline(plugin)
     if item and type(item.onUnfocus) == "function" then item:onUnfocus() end
 end
 
+---@param plugin? ZenPlugin
+---@return boolean
 function M.restoreEnabled(plugin)
     return Features.enabled(plugin, "restore_library_view")
 end
 
+---@param plugin? ZenPlugin
+---@return string
 function M.defaultTabIcon(plugin)
     local get_icon = State.navbar_default_tab_icon
     if type(get_icon) == "function" then
@@ -49,6 +54,9 @@ function M.defaultTabIcon(plugin)
     return (type(icon) == "string" and icon ~= "") and icon or "library"
 end
 
+---@param ui? table
+---@param plugin? ZenPlugin
+---@param close_menu fun()
 function M.openDefault(ui, plugin, close_menu)
     local was_tearing_down = ui and ui.tearing_down
     if ui and ui.document then ui.tearing_down = true end
@@ -83,6 +91,8 @@ function M.openDefault(ui, plugin, close_menu)
     end)
 end
 
+---@param plugin? ZenPlugin
+---@return boolean
 function M.returnToRakuyomiReader(plugin)
     local rakuyomi = plugin and plugin.config and plugin.config.rakuyomi
     if not rakuyomi or rakuyomi.open_on_manga_exit ~= true then return false end
@@ -100,6 +110,10 @@ function M.returnToRakuyomiReader(plugin)
     return returned
 end
 
+---@param ui? table
+---@param plugin? ZenPlugin
+---@param opts? table
+---@return boolean
 function M.showFromReader(ui, plugin, opts)
     if not ui or not ui.document then return false end
 
