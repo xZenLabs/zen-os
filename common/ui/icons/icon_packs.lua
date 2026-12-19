@@ -3,6 +3,7 @@ local DataStorage = require("datastorage")
 local json = require("json")
 local lfs = require("libs/libkoreader-lfs")
 local logger = require("common/core/zen_logger").new("icon_packs")
+local remove_tree = require("common/core/files").remove_tree
 
 local M = {}
 
@@ -114,21 +115,6 @@ local function make_path(path)
         end
     end
     return true
-end
-
-local function remove_tree(path)
-    local attr = lfs.symlinkattributes and lfs.symlinkattributes(path) or lfs.attributes(path)
-    if not attr then return true end
-    if attr.mode ~= "directory" then return os.remove(path) == true end
-
-    local ok, iter, dir_obj = pcall(lfs.dir, path)
-    if not ok then return false end
-    for entry in iter, dir_obj do
-        if entry ~= "." and entry ~= ".." then
-            if not remove_tree(path .. "/" .. entry) then return false end
-        end
-    end
-    return lfs.rmdir(path) == true
 end
 
 local function validate_pack_metadata(value, expected_id)

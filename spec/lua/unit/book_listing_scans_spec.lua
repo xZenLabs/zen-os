@@ -31,6 +31,7 @@ local SCANS = {
     ["common/core/brand_migration.lua"] = { kind = "not_books", why = "settings folders when migrating" },
     ["common/core/brand_migration/migrator.lua"] = { kind = "not_books", why = "settings folders when migrating" },
     ["common/books/folder_cover_files.lua"] = { kind = "not_books", why = "a folder's own cover image files" },
+    ["common/core/files.lua"] = { kind = "not_books", why = "removes a folder tree" },
     ["common/device/hid_keys.lua"] = { kind = "not_books", why = "input devices" },
     ["common/ui/icons/icon_packs.lua"] = { kind = "not_books", why = "icon pack folders" },
     ["common/ui/fonts/library_font_path.lua"] = { kind = "not_books", why = "font files" },

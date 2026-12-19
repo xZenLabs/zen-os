@@ -5,6 +5,7 @@ local ffi = require("ffi")
 local ffiutil = require("ffi/util")
 local json = require("json")
 local lfs = require("libs/libkoreader-lfs")
+local remove_tree = require("common/core/files").remove_tree
 local XML = require("modules/library/metadata/vendor/slaxdom")
 
 local M = {}
@@ -319,22 +320,6 @@ local function sync_directory_contents(path)
     if not called then return nil, synced end
     if synced ~= true then return nil, err or "could not sync metadata directory" end
     return true
-end
-
-local function remove_tree(path)
-    local attr = lfs.symlinkattributes(path)
-    if not attr then return true end
-    if attr.mode ~= "directory" then return remove_file(path) end
-    local called, iterator, state = pcall(lfs.dir, path)
-    if not called then return nil, iterator end
-    for entry in iterator, state do
-        if entry ~= "." and entry ~= ".." then
-            local ok, err = remove_tree(path .. "/" .. entry)
-            if not ok then return nil, err end
-        end
-    end
-    local ok, err = lfs.rmdir(path)
-    return ok == true, err
 end
 
 local function copy_tree(source, destination, skip)

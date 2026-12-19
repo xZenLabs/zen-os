@@ -24,6 +24,7 @@ common/core/date_format.lua|unit
 common/core/dispatch.lua|unit
 common/core/dispatcher_menu.lua|unit
 common/core/features.lua|unit
+common/core/files.lua|unit
 common/core/gestures.lua|unit
 common/core/i18n.lua|unit
 common/core/loader.lua|unit
