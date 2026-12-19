@@ -421,6 +421,10 @@ modules/settings/sections/library_settings/status_bar_settings.lua|integration
 modules/settings/sections/menu_settings.lua|integration
 modules/settings/sections/reader_controls_settings.lua|unit
 modules/settings/sections/reader_settings.lua|integration
+modules/settings/sections/reader_settings/bottom_status_bar.lua|integration
+modules/settings/sections/reader_settings/highlights.lua|integration
+modules/settings/sections/reader_settings/themes.lua|integration
+modules/settings/sections/reader_settings/top_status_bar.lua|integration
 modules/settings/sections/stats_settings.lua|integration
 modules/settings/sections/updates_settings.lua|integration
 modules/settings/settings.lua|integration
