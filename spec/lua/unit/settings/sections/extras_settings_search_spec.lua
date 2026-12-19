@@ -1,4 +1,4 @@
-describe("global search settings", function()
+describe("Zen Search and Zen Keyboard settings", function()
     local module_names = {
         "gettext",
         "ui/uimanager",
@@ -36,25 +36,24 @@ describe("global search settings", function()
         ZenSpec.replace("libs/libkoreader-lfs", {
             attributes = function() return nil end,
         })
-        ZenSpec.unload("modules/settings/sections/global_settings")
+        ZenSpec.unload("modules/settings/sections/extras_settings/zen_search")
     end)
 
     after_each(function()
-        ZenSpec.unload("modules/settings/sections/global_settings")
+        ZenSpec.unload("modules/settings/sections/extras_settings/zen_search")
         for _i, name in ipairs(module_names) do package.loaded[name] = originals[name] end
     end)
 
     it("defaults Zen Search on and prompts for restart when toggled", function()
         local saved, restart_prompts, updates = 0, 0, 0
         local config = { features = {} }
-        local items = require("modules/settings/sections/global_settings").build_extras_items({
+        local search_toggle = require("modules/settings/sections/extras_settings/zen_search")({
             config = config,
             plugin = { saveConfig = function() saved = saved + 1 end },
             settings_apply = {
                 prompt_restart = function() restart_prompts = restart_prompts + 1 end,
             },
         })
-        local search_toggle = items[1]
 
         assert.are.equal("Zen Search", search_toggle.text)
         assert.are.equal(search_toggle.callback, search_toggle.checkmark_callback)
@@ -81,19 +80,15 @@ describe("global search settings", function()
     it("defaults Zen Keyboard on and prompts for restart when toggled", function()
         local saved, restart_prompts = 0, 0
         local config = { features = {} }
-        local items = require("modules/settings/sections/global_settings").build_extras_items({
+        local keyboard_toggle = require("modules/settings/sections/extras_settings/zen_keyboard")({
             config = config,
             plugin = { saveConfig = function() saved = saved + 1 end },
             settings_apply = {
                 prompt_restart = function() restart_prompts = restart_prompts + 1 end,
             },
         })
-        local keyboard_toggle
-        for _i, item in ipairs(items) do
-            if item.text == "Zen Keyboard" then keyboard_toggle = item end
-        end
 
-        assert.is_not_nil(keyboard_toggle)
+        assert.are.equal("Zen Keyboard", keyboard_toggle.text)
         assert.are.equal("keyboard-icon", keyboard_toggle.icon_glyph)
         assert.is_true(keyboard_toggle.checked_func())
         keyboard_toggle.callback()

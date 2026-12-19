@@ -48,22 +48,6 @@ function M.build(plugin)
             return built[key]
         end
     end
-    -- General and Interface take rows out of Extras, so the three build together, in this order.
-    local shared = memo("shared", function()
-        local extras_items = require("modules/settings/sections/extras_settings").build(ctx)
-        local general_items = require("modules/settings/sections/general_settings").build(ctx, extras_items)
-        extras_items = require("modules/settings/utils").order_items_by_text(extras_items, {
-            _("Install ZenPM"),
-            _("Open ZenPM"),
-            _("Zen OPDS"),
-            _("Zen Search"),
-            _("Zen Keyboard"),
-            _("Stats"),
-            _("Rakuyomi"),
-        })
-        local interface_item = require("modules/settings/sections/interface_settings").build(ctx, extras_items)
-        return { general = general_items, extras = extras_items, interface = interface_item.sub_item_table }
-    end)
     local home = memo("home", function() return require("modules/settings/sections/library_settings/home_settings").build(ctx) end)
     local function lazy(item, glyph, build)
         item.sub_item_table_func = build
@@ -84,9 +68,13 @@ function M.build(plugin)
         lazy({ text = _("Reader") }, icons.settings_reader,
             memo("reader", function() return require("modules/settings/sections/reader_settings").build(ctx) end)),
         lazy({ text = _("Interface"), _zen_settings_root = "interface" }, icons.settings_global,
-            function() return shared().interface end),
-        lazy({ text = _("General") }, icons.settings, function() return shared().general end),
-        lazy({ text = _("Extras") }, icons.fav_add, function() return shared().extras end),
+            memo("interface", function()
+                return require("modules/settings/sections/interface_settings").build(ctx).sub_item_table
+            end)),
+        lazy({ text = _("General") }, icons.settings,
+            memo("general", function() return require("modules/settings/sections/general_settings").build(ctx) end)),
+        lazy({ text = _("Extras") }, icons.fav_add,
+            memo("extras", function() return require("modules/settings/sections/extras_settings").build(ctx) end)),
         {
             text = _("KOReader"),
             icon_file = plugin_root .. "/icons/koreader.png",

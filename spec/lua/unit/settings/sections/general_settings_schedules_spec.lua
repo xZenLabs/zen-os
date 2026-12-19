@@ -1,5 +1,5 @@
 local State = require("common/core/state")
-describe("global frontlight settings", function()
+describe("Schedules settings", function()
     local module_names = {
         "gettext",
         "ui/uimanager",
@@ -48,11 +48,11 @@ describe("global frontlight settings", function()
         ZenSpec.replace("libs/libkoreader-lfs", {
             attributes = function() return nil end,
         })
-        ZenSpec.unload("modules/settings/sections/global_settings")
+        ZenSpec.unload("modules/settings/sections/general_settings/schedules")
     end)
 
     after_each(function()
-        ZenSpec.unload("modules/settings/sections/global_settings")
+        ZenSpec.unload("modules/settings/sections/general_settings/schedules")
         for _i, name in ipairs(module_names) do package.loaded[name] = originals[name] end
         package.loaded["suntime"] = original_suntime
         State.brightness_schedule = original_brightness_state
@@ -85,17 +85,19 @@ describe("global frontlight settings", function()
                 self.save_calls = (self.save_calls or 0) + 1
             end,
         }
-        local items = require("modules/settings/sections/global_settings").build({
+        local schedules = require("modules/settings/sections/general_settings/schedules")({
             config = config,
             plugin = plugin,
         })
-        return items, config, plugin
+        assert.are.equal("Schedules", schedules.text)
+        -- Brightness, Night mode schedule, Warmth
+        return schedules.sub_item_table, config, plugin
     end
 
     it("uses the day/night wording pattern for light/dark values", function()
         local items = build_items()
-        local brightness = items[3].sub_item_table
-        local warmth = items[4].sub_item_table
+        local brightness = items[1].sub_item_table
+        local warmth = items[3].sub_item_table
 
         assert.are.equal("Light mode / Dark mode brightness", brightness[2].text)
         assert.are.equal("Light mode brightness: 20", brightness[4].text_func())
@@ -107,7 +109,7 @@ describe("global frontlight settings", function()
 
     it("turns mode brightness off whenever its schedule is toggled", function()
         local items, config, plugin = build_items()
-        local schedule_toggle = items[3].sub_item_table[1]
+        local schedule_toggle = items[1].sub_item_table[1]
         local reschedules = 0
         State.brightness_schedule = {
             reschedule = function() reschedules = reschedules + 1 end,
@@ -127,7 +129,7 @@ describe("global frontlight settings", function()
 
     it("turns the brightness schedule off when mode brightness is enabled", function()
         local items, config, plugin = build_items()
-        local mode_toggle = items[3].sub_item_table[2]
+        local mode_toggle = items[1].sub_item_table[2]
         local reschedules = 0
         config.features.brightness_schedule = true
         config.brightness_schedule.use_mode_values = false
@@ -145,7 +147,7 @@ describe("global frontlight settings", function()
 
     it("turns mode warmth off whenever its schedule is toggled", function()
         local items, config, plugin = build_items()
-        local schedule_toggle = items[4].sub_item_table[1]
+        local schedule_toggle = items[3].sub_item_table[1]
         local reschedules = 0
         State.warmth_schedule = {
             reschedule = function() reschedules = reschedules + 1 end,
@@ -165,7 +167,7 @@ describe("global frontlight settings", function()
 
     it("turns the warmth schedule off when mode warmth is enabled", function()
         local items, config, plugin = build_items()
-        local mode_toggle = items[4].sub_item_table[2]
+        local mode_toggle = items[3].sub_item_table[2]
         local reschedules = 0
         config.features.warmth_schedule = true
         config.warmth_schedule.use_mode_values = false

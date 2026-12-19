@@ -1,4 +1,4 @@
-describe("global sleep settings", function()
+describe("Sleep settings", function()
     local module_names = {
         "gettext",
         "ui/uimanager",
@@ -51,11 +51,11 @@ describe("global sleep settings", function()
         ZenSpec.replace("apps/reader/readerui", {})
         ZenSpec.replace("apps/filemanager/filemanager", {})
         G_reader_settings:reset()
-        ZenSpec.unload("modules/settings/sections/global_settings")
+        ZenSpec.unload("modules/settings/sections/general_settings/sleep")
     end)
 
     after_each(function()
-        ZenSpec.unload("modules/settings/sections/global_settings")
+        ZenSpec.unload("modules/settings/sections/general_settings/sleep")
         for _i, name in ipairs(module_names) do package.loaded[name] = originals[name] end
         _G.dofile = original_dofile
         G_reader_settings:reset()
@@ -84,11 +84,9 @@ describe("global sleep settings", function()
             }}
         end
 
-        local items = require("modules/settings/sections/global_settings").build({
-            config = {},
-            plugin = {},
-        })
-        local sleep_items = items[5].sub_item_table_func()
+        local sleep = require("modules/settings/sections/general_settings/sleep")()
+        assert.are.equal("Sleep", sleep.text)
+        local sleep_items = sleep.sub_item_table_func()
         local custom_image = sleep_items[1].sub_item_table[1].sub_item_table[1]
         assert.are_not.equal(stock_callback, custom_image.callback)
 
@@ -134,11 +132,9 @@ describe("global sleep settings", function()
             screensaver_stretch_limit_percentage = 8,
         })
 
-        local items = require("modules/settings/sections/global_settings").build({
-            config = {},
-            plugin = {},
-        })
-        local sleep_items = items[5].sub_item_table_func()
+        local sleep = require("modules/settings/sections/general_settings/sleep")()
+        assert.are.equal("Sleep", sleep.text)
+        local sleep_items = sleep.sub_item_table_func()
         local presets = sleep_items[#sleep_items].sub_item_table_func()
         assert.is_true(presets[2].radio)
         assert.are.equal(preset_name, presets[2].text)

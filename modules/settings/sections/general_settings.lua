@@ -10,9 +10,11 @@ local updates_section = require("modules/settings/sections/updates_settings")
 local icons = require("common/ui/icons/inline_icon_map")
 local IconItem = require("common/ui/icon_menu_item")
 
+local PARTS = "modules/settings/sections/general_settings/"
+
 local M = {}
 
-function M.build(ctx, extras_items)
+function M.build(ctx)
     local plugin = ctx.plugin
     local items = {
         IconItem.decorate({
@@ -77,14 +79,8 @@ function M.build(ctx, extras_items)
         }, icons.bluetooth_on))
     end
 
-    for _i, label in ipairs({ _("Schedules"), _("Sleep") }) do
-        for i, item in ipairs(extras_items) do
-            if item.text == label then
-                table.insert(items, table.remove(extras_items, i))
-                break
-            end
-        end
-    end
+    table.insert(items, require(PARTS .. "schedules")(ctx))
+    table.insert(items, require(PARTS .. "sleep")(ctx))
 
     if ColorStyle.isSupported() then
         table.insert(items, IconItem.decorate({

@@ -498,29 +498,6 @@ describe("Controls destination settings", function()
         assert.are.equal(5, saves)
     end)
 
-    it("toggles menu background blur", function()
-        local saves = 0
-        local section = require("modules/settings/sections/menu_settings").build({
-            config = config,
-            plugin = {},
-            save_and_apply = function(feature)
-                assert.are.equal("quick_settings", feature)
-                saves = saves + 1
-            end,
-        })
-        local hatching
-        for _i, item in ipairs(section.sub_item_table) do
-            if item.text == "Blur menu background" then hatching = item end
-        end
-
-        assert.is_table(hatching)
-        assert.are.equal("Blur menu background", hatching.text)
-        assert.is_false(hatching.checked_func())
-        hatching.callback()
-        assert.is_true(hatching.checked_func())
-        assert.are.equal(1, saves)
-    end)
-
     it("toggles reader action classification for built-in and custom controls", function()
         local settingsList = { reader_action = { reader = true } }
         require("dispatcher").registerAction = function(key) return settingsList[key] end

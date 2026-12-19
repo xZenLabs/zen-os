@@ -55,16 +55,16 @@ describe("status bar settings", function()
                 })[format or "long"]
             end,
         })
-        ZenSpec.unload("modules/settings/sections/library_settings/status_bar_settings")
+        ZenSpec.unload("modules/settings/sections/status_bar_settings")
     end)
 
     after_each(function()
         for name, saved in pairs(original_modules) do package.loaded[name] = saved.value end
-        ZenSpec.unload("modules/settings/sections/library_settings/status_bar_settings")
+        ZenSpec.unload("modules/settings/sections/status_bar_settings")
     end)
 
     it("adds Date to status slots and provides a persisted format submenu", function()
-        local page = require("modules/settings/sections/library_settings/status_bar_settings").build({
+        local page = require("modules/settings/sections/status_bar_settings").build({
             config = config,
             save_and_apply = function(feature) saves[#saves + 1] = feature end,
         })
@@ -96,7 +96,7 @@ describe("status bar settings", function()
     end)
 
     it("toggles the status bar from its expandable parent row", function()
-        local page = require("modules/settings/sections/library_settings/status_bar_settings").build({
+        local page = require("modules/settings/sections/status_bar_settings").build({
             config = config,
             save_and_apply = function(feature) saves[#saves + 1] = feature end,
         })
@@ -123,7 +123,7 @@ describe("status bar settings", function()
     end)
 
     it("adds a persisted hide-percentage option to the Battery submenu", function()
-        local page = require("modules/settings/sections/library_settings/status_bar_settings").build({
+        local page = require("modules/settings/sections/status_bar_settings").build({
             config = config,
             save_and_apply = function(feature) saves[#saves + 1] = feature end,
         })
@@ -143,7 +143,7 @@ describe("status bar settings", function()
     end)
 
     it("adds a persisted hide-when-off option to the Wi-Fi submenu", function()
-        local page = require("modules/settings/sections/library_settings/status_bar_settings").build({
+        local page = require("modules/settings/sections/status_bar_settings").build({
             config = config,
             save_and_apply = function(feature) saves[#saves + 1] = feature end,
         })

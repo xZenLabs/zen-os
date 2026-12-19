@@ -20,7 +20,10 @@ describe("Extras settings", function()
             getLastScan = function() return scan end,
         })
         replace("modules/library/integrations/rakuyomi", { is_available = function() return true end })
-        replace("modules/settings/sections/global_settings", { build_extras_items = function() return {} end })
+        for _i, part in ipairs({ { "zen_search", "Zen Search" }, { "zen_keyboard", "Zen Keyboard" },
+                { "lockdown", "Lockdown mode" } }) do
+            replace("modules/settings/sections/extras_settings/" .. part[1], function() return { text = part[2] } end)
+        end
         replace("modules/settings/sections/stats_settings", { build = function() return { text = "Stats" } end })
         replace("modules/settings/zenpm_installer", { build_item = function() return nil end })
         replace("common/ui/icons/inline_icon_map", { settings_opds = "opds-icon", custom_icons = "custom-icons" })
@@ -41,14 +44,18 @@ describe("Extras settings", function()
         local ok, err = pcall(function()
             local saved, updates, restart_prompts = 0, 0, 0
             local config = { features = {}, opds = { large_covers = true } }
-            local items = require("modules/settings/sections/extras_settings").build({
+            local ctx = {
                 config = config,
                 plugin = { saveConfig = function() saved = saved + 1 end },
                 settings_apply = { prompt_restart = function() restart_prompts = restart_prompts + 1 end },
-            })
-            assert.are.equal("Reading Wrapped", items[2].text)
-            local opds = items[3]
-            local rakuyomi = items[4]
+            }
+            local items = require("modules/settings/sections/extras_settings").build(ctx)
+            local labels = {}
+            for _i, item in ipairs(items) do labels[#labels + 1] = item.text end
+            assert.are.same({ "Zen OPDS", "Zen Search", "Zen Keyboard", "Stats", "Rakuyomi", "Reading Wrapped",
+                "Lockdown mode" }, labels)
+            local opds = items[1]
+            local rakuyomi = items[5]
             assert.are.equal("Rakuyomi", rakuyomi.text)
             assert.are.equal("tab_manga", rakuyomi.icon_name)
             assert.is_nil(rakuyomi.icon_glyph)
@@ -89,7 +96,7 @@ describe("Extras settings", function()
             assert.are.equal(3, updates)
             assert.are.equal(2, restart_prompts)
 
-            local custom_icons = items[#items]
+            local custom_icons = require("modules/settings/sections/interface_settings/custom_icons")(ctx)
             assert.are.equal("Custom icons", custom_icons.text)
             assert.are.equal("custom-icons", custom_icons.icon_glyph)
             assert.are.equal(custom_icons.callback, custom_icons.checkmark_callback)

@@ -14,10 +14,10 @@ describe("Interface settings", function()
         "common/core/shared_state",
         "common/ui/icons/inline_icon_map",
         "common/ui/icon_menu_item",
-        "modules/settings/sections/library_settings/status_bar_settings",
+        "modules/settings/sections/status_bar_settings",
         "modules/settings/sections/menu_settings",
         "modules/settings/sections/app_launcher_settings",
-        "modules/settings/sections/library_settings/navbar_settings",
+        "modules/settings/sections/navbar_settings",
         "modules/settings/apply",
         "modules/settings/utils",
         "apps/filemanager/filemanager",
@@ -52,21 +52,23 @@ describe("Interface settings", function()
         ZenSpec.replace("common/ui/icon_menu_item", {
             decorate = function(item) return item end,
         })
-        ZenSpec.replace("modules/settings/sections/library_settings/status_bar_settings", {
+        ZenSpec.replace("modules/settings/sections/status_bar_settings", {
             build = function() return {} end,
         })
         ZenSpec.replace("modules/settings/apply", {})
         ZenSpec.replace("modules/settings/utils", {
-            reorder_nested_items_by_text = function() end,
             buildColorSubMenu = function() return {} end,
             newImagePathChooser = function(options)
                 options._image_layout = true
                 return options
             end,
         })
-        for _i, section in ipairs({ "menu_settings", "app_launcher_settings", "library_settings/navbar_settings" }) do
+        for _i, section in ipairs({ "menu_settings", "app_launcher_settings", "navbar_settings" }) do
             ZenSpec.replace("modules/settings/sections/" .. section, { build = function() return { sub_item_table = {} } end })
         end
+        ZenSpec.replace("modules/settings/sections/interface_settings/custom_icons", function()
+            return { text = "Custom icons" }
+        end)
         ZenSpec.unload("common/ui/fonts/library_font_path")
         ZenSpec.unload("modules/settings/sections/interface_settings")
     end)
@@ -79,23 +81,43 @@ describe("Interface settings", function()
         end
     end)
 
-    it("builds Interface directly and removes its controls from Extras", function()
-        local extras = { { text = "Zen Keyboard" }, { text = "Custom icons" }, { text = "Zen Search" }, { text = "Stats" } }
+    it("builds Interface in menu order and leaves the Controls rows alone", function()
+        local controls = { { text = "Buttons" } }
         package.loaded["modules/settings/sections/menu_settings"].build = function()
-            return { sub_item_table = { { text = "Blur menu background" }, { text = "Buttons" } } }
+            return { sub_item_table = controls }
         end
-        package.loaded["modules/settings/sections/library_settings/status_bar_settings"].build = function()
+        package.loaded["modules/settings/sections/status_bar_settings"].build = function()
             return { text = "Status bar" }
         end
         local section = require("modules/settings/sections/interface_settings").build({
             config = { features = {} }, plugin = {}, save_and_apply = function() end,
-        }, extras)
+        })
         local labels = {}
         for _i, item in ipairs(section.sub_item_table) do labels[#labels + 1] = item.text end
         assert.are.same({ "Controls", "Launcher", "Navbar", "Status bar", "Gestures", "Accent color", "Font",
             "Wallpaper", "Custom icons", "Blur menu background", "Zen mode" }, labels)
-        assert.are.same({ { text = "Zen Keyboard" }, { text = "Zen Search" }, { text = "Stats" } }, extras)
-        assert.are.equal(1, #section.sub_item_table[1].sub_item_table)
+        assert.are.equal(controls, section.sub_item_table[1].sub_item_table)
+        assert.are.same({ { text = "Buttons" } }, controls)
+    end)
+
+    it("toggles menu background blur", function()
+        local saves = 0
+        local config = { features = {}, quick_settings = {} }
+        local section = require("modules/settings/sections/interface_settings").build({
+            config = config,
+            plugin = {},
+            save_and_apply = function(feature)
+                assert.are.equal("quick_settings", feature)
+                saves = saves + 1
+            end,
+        })
+        local hatching = section.sub_item_table[10]
+        assert.are.equal("Blur menu background", hatching.text)
+        assert.is_false(hatching.checked_func())
+        hatching.callback()
+        assert.is_true(hatching.checked_func())
+        assert.is_true(config.quick_settings.background_hatching)
+        assert.are.equal(1, saves)
     end)
 
     it("picks each top swipe half's tab and toggles the back swipe", function()
@@ -105,7 +127,7 @@ describe("Interface settings", function()
         } }
         local section = require("modules/settings/sections/interface_settings").build({
             config = config, plugin = { saveConfig = function() saves = saves + 1 end },
-        }, {})
+        })
         local gestures = section.sub_item_table[5]
         local split, left, right, back = unpack(gestures.sub_item_table)
         local menu = { updateItems = function() updates = updates + 1 end }
@@ -141,7 +163,7 @@ describe("Interface settings", function()
                 toggles = toggles + 1
                 config.features.zen_mode = not config.features.zen_mode
             end },
-        }, {})
+        })
         local toggle = section.sub_item_table[#section.sub_item_table]
         assert.are.equal("Zen mode", toggle.text)
         assert.are.equal("quick_zen", toggle.icon_name)
@@ -154,23 +176,6 @@ describe("Interface settings", function()
         assert.are.equal(2, toggles)
         config.features.lockdown_mode = true
         assert.is_false(toggle.enabled_func())
-    end)
-
-    it("keeps Outlined immediately after Filled on the Interface page", function()
-        ZenSpec.unload("modules/settings/utils")
-        require("modules/settings/utils")
-        local active_tab = { text = "Active tab", sub_item_table = {
-            { text = "Outlined" }, { text = "Filled" }, { text = "Underline" },
-        } }
-        package.loaded["modules/settings/sections/library_settings/navbar_settings"].build = function()
-            return { text = "Navbar", sub_item_table = { active_tab } }
-        end
-        require("modules/settings/sections/interface_settings").build({
-            config = { features = {} }, plugin = {}, save_and_apply = function() end,
-        }, {})
-        local labels = {}
-        for _i, item in ipairs(active_tab.sub_item_table) do labels[#labels + 1] = item.text end
-        assert.are.same({ "Underline", "Filled", "Outlined" }, labels)
     end)
 
     it("saves and resets the accent through the color wheel and defers surface refresh", function()
@@ -186,7 +191,7 @@ describe("Interface settings", function()
             config = config,
             plugin = { saveConfig = function() saves = saves + 1 end },
             save_and_apply = function() end,
-        }, {})
+        })
         local accent = section.sub_item_table[6]
         local menu = { updateItems = function() updates = updates + 1 end }
         assert.is_true(accent.show_func())
@@ -226,7 +231,7 @@ describe("Interface settings", function()
             config = config,
             plugin = { saveConfig = function() error("monochrome must not change the accent") end },
             save_and_apply = function() end,
-        }, {})
+        })
         local accent = section.sub_item_table[6]
         assert.is_false(accent.show_func())
         assert.is_false(accent.enabled_func())
@@ -249,7 +254,7 @@ describe("Interface settings", function()
         local section = require("modules/settings/sections/interface_settings").build({
             config = config, plugin = { saveConfig = function() saves = saves + 1 end },
             save_and_apply = function() end,
-        }, {})
+        })
         local accent = section.sub_item_table[6]
         local menu = { updateItems = function() updates = updates + 1 end }
         assert.is_true(accent.checked_func())
@@ -280,7 +285,7 @@ describe("Interface settings", function()
             accent_night_color = "#CC8844", accent_night_opacity = 40 }
         local section = require("modules/settings/sections/interface_settings").build({
             config = config, plugin = { saveConfig = function() saves = saves + 1 end },
-        }, {})
+        })
         local accent = section.sub_item_table[6]
         local night = accent.sub_item_table[3]
         local menu = { updateItems = function() updates = updates + 1 end }
@@ -338,7 +343,7 @@ describe("Interface settings", function()
             config = config,
             plugin = { saveConfig = function() saves = saves + 1 end },
             save_and_apply = function() end,
-        }, {}).sub_item_table
+        }).sub_item_table
 
         local function find_item(item_table, text)
             for _i, item in ipairs(item_table) do
@@ -405,7 +410,7 @@ describe("Interface settings", function()
             config = config,
             plugin = { saveConfig = function() saves = saves + 1 end },
             save_and_apply = function() end,
-        }, {}).sub_item_table
+        }).sub_item_table
 
         local font_item
         for _i, item in ipairs(items) do
@@ -481,7 +486,7 @@ describe("Interface settings", function()
             config = config,
             plugin = { saveConfig = function() saves = saves + 1 end },
             save_and_apply = function() end,
-        }, {}).sub_item_table
+        }).sub_item_table
 
         local font_item
         for _i, item in ipairs(items) do
@@ -557,7 +562,7 @@ describe("Interface settings", function()
             config = config,
             plugin = { saveConfig = function() saves = saves + 1 end },
             save_and_apply = function() end,
-        }, {}).sub_item_table
+        }).sub_item_table
         local background
         for _i, item in ipairs(items) do
             if item.text == "Wallpaper" then
@@ -663,7 +668,7 @@ describe("Interface settings", function()
             config = config,
             plugin = { saveConfig = function() saves = saves + 1 end },
             save_and_apply = function() end,
-        }, {}).sub_item_table
+        }).sub_item_table
         local background
         for _i, item in ipairs(items) do
             if item.text == "Wallpaper" then
@@ -708,7 +713,7 @@ describe("Interface settings", function()
             },
             plugin = { saveConfig = function() end },
             save_and_apply = function() end,
-        }, {}).sub_item_table
+        }).sub_item_table
         local background
         for _i, item in ipairs(items) do
             if item.text == "Wallpaper" then background = item; break end

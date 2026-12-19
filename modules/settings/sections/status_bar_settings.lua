@@ -251,6 +251,42 @@ function M.build(ctx)
         end,
         sub_item_table = {
             {
+                text = _("Show bottom border"),
+                checked_func = function() return config.status_bar.show_bottom_border == true end,
+                callback = function()
+                    config.status_bar.show_bottom_border = config.status_bar.show_bottom_border ~= true
+                    save_and_apply_status_bar()
+                end,
+            },
+            {
+                text = _("Bold text"),
+                checked_func = function() return config.status_bar.bold_text == true end,
+                callback = function()
+                    config.status_bar.bold_text = config.status_bar.bold_text ~= true
+                    save_and_apply_status_bar()
+                end,
+            },
+            {
+                text = _("Colored status icons"),
+                checked_func = function() return config.status_bar.colored == true end,
+                callback = function()
+                    config.status_bar.colored = config.status_bar.colored ~= true
+                    save_and_apply_status_bar()
+                end,
+            },
+            {
+                text = _("Left items"),
+                sub_item_table = make_status_bar_slot_items("left", _("Arrange left items")),
+            },
+            {
+                text = _("Center items"),
+                sub_item_table = make_status_bar_slot_items("center", _("Arrange center items")),
+            },
+            {
+                text = _("Right items"),
+                sub_item_table = make_status_bar_slot_items("right", _("Arrange right items")),
+            },
+            {
                 text_func = function()
                     local name = config.status_bar.custom_text
                     if name == nil or name == "" then
@@ -290,42 +326,6 @@ function M.build(ctx)
                     UIManager:show(dlg)
                     dlg:onShowKeyboard()
                 end,
-            },
-            {
-                text = _("Show bottom border"),
-                checked_func = function() return config.status_bar.show_bottom_border == true end,
-                callback = function()
-                    config.status_bar.show_bottom_border = config.status_bar.show_bottom_border ~= true
-                    save_and_apply_status_bar()
-                end,
-            },
-            {
-                text = _("Bold text"),
-                checked_func = function() return config.status_bar.bold_text == true end,
-                callback = function()
-                    config.status_bar.bold_text = config.status_bar.bold_text ~= true
-                    save_and_apply_status_bar()
-                end,
-            },
-            {
-                text = _("Colored status icons"),
-                checked_func = function() return config.status_bar.colored == true end,
-                callback = function()
-                    config.status_bar.colored = config.status_bar.colored ~= true
-                    save_and_apply_status_bar()
-                end,
-            },
-            {
-                text = _("Left items"),
-                sub_item_table = make_status_bar_slot_items("left", _("Arrange left items")),
-            },
-            {
-                text = _("Center items"),
-                sub_item_table = make_status_bar_slot_items("center", _("Arrange center items")),
-            },
-            {
-                text = _("Right items"),
-                sub_item_table = make_status_bar_slot_items("right", _("Arrange right items")),
             },
             {
                 text_func = function()

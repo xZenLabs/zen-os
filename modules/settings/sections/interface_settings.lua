@@ -8,7 +8,7 @@ local icons = require("common/ui/icons/inline_icon_map")
 local IconItem = require("common/ui/icon_menu_item")
 local defaults = require("config/defaults")
 local LibraryFontPath = require("common/ui/fonts/library_font_path")
-local status_bar_section = require("modules/settings/sections/library_settings/status_bar_settings")
+local status_bar_section = require("modules/settings/sections/status_bar_settings")
 local settings_apply = require("modules/settings/apply")
 local zen_settings_utils = require("modules/settings/utils")
 local State = require("common/core/state")
@@ -83,15 +83,6 @@ local function save_library_font(config, plugin, touchmenu_instance, prompt_rest
 end
 M.saveLibraryFont = save_library_font -- setup guide
 
-local function move_item(items, text, destination)
-    for i, item in ipairs(items) do
-        if item.text == text then
-            table.insert(destination, table.remove(items, i))
-            return
-        end
-    end
-end
-
 local function build_gestures_item(config, plugin)
     local targets = { { id = "quicksettings", text = _("Controls") }, { id = "app_launcher", text = _("Launcher") } }
     local function save(touchmenu_instance)
@@ -151,41 +142,12 @@ local function build_gestures_item(config, plugin)
     }
 end
 
-function M.build(ctx, extras_items)
+function M.build(ctx)
     local config = ctx.config
     local plugin = ctx.plugin
     local quick_settings_item = require("modules/settings/sections/menu_settings").build(ctx)
     local app_launcher_item = require("modules/settings/sections/app_launcher_settings").build(ctx)
-    local navbar_item = require("modules/settings/sections/library_settings/navbar_settings").build(ctx)
-    local utils = zen_settings_utils
-    utils.reorder_nested_items_by_text({ navbar_item }, _("Navbar"), {
-        _("Tabs") .. " \u{25B8}",
-        _("Styling"),
-        _("Default tab: "),
-    })
-
-    utils.reorder_nested_items_by_text({ navbar_item }, _("Styling"), {
-        _("Labels"),
-        _("Icons"),
-        _("Active tab"),
-        _("Show top border"),
-    })
-
-    utils.reorder_nested_items_by_text({ navbar_item }, _("Active tab"), {
-        _("Underline"),
-        _("Filled"),
-        _("Outlined"),
-    })
-
-    utils.reorder_nested_items_by_text({ navbar_item }, _("Labels"), {
-        _("Show labels"),
-        _("Label size:"),
-    })
-
-    utils.reorder_nested_items_by_text({ navbar_item }, _("Icons"), {
-        _("Show icons"),
-        _("Icon size:"),
-    })
+    local navbar_item = require("modules/settings/sections/navbar_settings").build(ctx)
 
     quick_settings_item.text = _("Controls")
     IconItem.decorate(quick_settings_item, icons.settings_quick)
@@ -194,10 +156,6 @@ function M.build(ctx, extras_items)
     app_launcher_item._zen_settings_root = "launcher"
     navbar_item.text = _("Navbar")
     local status_bar_item = status_bar_section.build(ctx)
-    utils.reorder_nested_items_by_text({ status_bar_item }, _("Status bar"), {
-        _("12-hour time"), _("Show bottom border"), _("Bold text"), _("Colored status icons"),
-        _("Left items"), _("Center items"), _("Right items"),
-    })
     local items = {
         quick_settings_item,
         app_launcher_item,
@@ -556,8 +514,17 @@ function M.build(ctx, extras_items)
     })
 
     IconItem.decorate(items[#items], icons.settings_background)
-    move_item(extras_items, _("Custom icons"), items)
-    move_item(quick_settings_item.sub_item_table, _("Blur menu background"), items)
+    table.insert(items, require("modules/settings/sections/interface_settings/custom_icons")(ctx))
+    table.insert(items, IconItem.decorate({
+        text = _("Blur menu background"),
+        checked_func = function()
+            return config.quick_settings.background_hatching == true
+        end,
+        callback = function()
+            config.quick_settings.background_hatching = config.quick_settings.background_hatching ~= true
+            ctx.save_and_apply("quick_settings")
+        end,
+    }, icons.settings_menu_blur))
     table.insert(items, {
         text = _("Zen mode"),
         icon_name = "quick_zen",

@@ -31,36 +31,6 @@ describe("settings utilities", function()
         assert.is_false(item.checked_func())
     end)
 
-    it("orders preferred items first while preserving all remaining items", function()
-        local alpha = { text = "Alpha" }
-        local beta = { text = "Beta" }
-        local duplicate_beta = { text = "Beta", id = "duplicate" }
-        local unnamed = { separator = true }
-
-        local ordered = Utils.order_items_by_text(
-            { alpha, beta, duplicate_beta, unnamed },
-            { "Beta", "Missing", "Alpha" }
-        )
-
-        assert.are.same({ beta, alpha, duplicate_beta, unnamed }, ordered)
-    end)
-
-    it("reorders the first matching nested submenu", function()
-        local one = { text = "One" }
-        local two = { text = "Two" }
-        local menu = {{
-            text = "Outer",
-            sub_item_table = {{
-                text = "Target",
-                sub_item_table = { one, two },
-            }},
-        }}
-
-        assert.is_true(Utils.reorder_nested_items_by_text(menu, "Target", { "Two", "One" }))
-        assert.are.same({ two, one }, menu[1].sub_item_table[1].sub_item_table)
-        assert.is_false(Utils.reorder_nested_items_by_text(menu, "Missing", {}))
-    end)
-
     it("formats time and resolves the active file manager directory", function()
         assert.are.equal("03:07", Utils.fmt_time(3, 7))
         ZenSpec.replace("apps/filemanager/filemanager", {

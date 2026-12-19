@@ -1278,16 +1278,6 @@ function M.build(ctx)
                 end,
             }, icons.flip_lh_rh),
             IconItem.decorate({
-                text = _("Blur menu background"),
-                checked_func = function()
-                    return config.quick_settings.background_hatching == true
-                end,
-                callback = function()
-                    config.quick_settings.background_hatching = config.quick_settings.background_hatching ~= true
-                    save_and_apply_quick_settings()
-                end,
-            }, icons.settings_menu_blur),
-            IconItem.decorate({
                 text = _("Show Home in Controls"),
                 checked_func = function()
                     return config.quick_settings.show_buttons.library_home == true

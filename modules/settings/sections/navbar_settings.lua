@@ -11,7 +11,7 @@ local Accent = require("common/ui/accent")
 local State = require("common/core/state")
 local Items = require("modules/settings/items")
 
-local PARTS = "modules/settings/sections/library_settings/navbar_settings/"
+local PARTS = "modules/settings/sections/navbar_settings/"
 
 local M = {}
 

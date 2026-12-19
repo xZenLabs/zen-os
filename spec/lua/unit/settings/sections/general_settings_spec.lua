@@ -49,6 +49,8 @@ describe("General settings", function()
         ZenSpec.replace("modules/settings/sections/updates_settings", {
             build = function() return {{ text = "Update option" }} end,
         })
+        ZenSpec.replace("modules/settings/sections/general_settings/schedules", function() return { text = "Schedules" } end)
+        ZenSpec.replace("modules/settings/sections/general_settings/sleep", function() return { text = "Sleep" } end)
         ZenSpec.replace("modules/settings/battery_stats_menu", {
             open = function(...) open_battery = { ... } end,
         })
@@ -65,16 +67,11 @@ describe("General settings", function()
         ZenSpec.unload("modules/settings/sections/general_settings")
     end)
 
-    it("builds General in menu order and takes schedules and sleep from Extras", function()
-        local extras = {
-            { text = "Zen Search" }, { text = "Schedules" }, { text = "Sleep" },
-        }
-        local items = require("modules/settings/sections/general_settings").build({ plugin = {} }, extras)
+    it("builds General in menu order, schedules and sleep included", function()
+        local items = require("modules/settings/sections/general_settings").build({ plugin = {} })
         local labels = {}
         for _i, item in ipairs(items) do labels[#labels + 1] = item.text end
         assert.are.same({ "Wi-Fi", "Schedules", "Sleep", "Battery", "Advanced", "Updates" }, labels)
-        assert.are.same({ "Zen Search" }, { extras[1].text })
-        assert.are.equal(1, #extras)
         assert.are.equal("wifi_on", items[1].icon_glyph)
         assert.are.equal("Advanced option", items[5].sub_item_table[1].text)
         assert.are.equal("Update option", items[6].sub_item_table[1].text)
@@ -83,11 +80,11 @@ describe("General settings", function()
     it("offers Vivid colors under Color only where the screen supports it", function()
         local plugin = { saveConfig = function() saves = saves + 1 end }
         local build = require("modules/settings/sections/general_settings").build
-        for _i, item in ipairs(build({ plugin = plugin, config = {} }, {})) do
+        for _i, item in ipairs(build({ plugin = plugin, config = {} })) do
             assert.are_not.equal("Color", item.text)
         end
         color_supported = true
-        local color = build({ plugin = plugin, config = {} }, {})[2]
+        local color = build({ plugin = plugin, config = {} })[4]
         assert.are.equal("Color", color.text)
         local toggle = color.sub_item_table[1]
         assert.are.equal("Vivid colors", toggle.text)
@@ -104,8 +101,8 @@ describe("General settings", function()
 
     it("opens the battery page from the Battery row", function()
         local plugin = {}
-        local items = require("modules/settings/sections/general_settings").build({ plugin = plugin }, {})
-        local battery = items[2]
+        local items = require("modules/settings/sections/general_settings").build({ plugin = plugin })
+        local battery = items[4]
         assert.are.equal("Battery", battery.text)
         assert.is_true(battery._zen_settings_submenu)
         assert.is_true(battery.keep_menu_open)
@@ -116,7 +113,7 @@ describe("General settings", function()
 
     it("opens Wi-Fi management and refreshes after a power change", function()
         local plugin = {}
-        local items = require("modules/settings/sections/general_settings").build({ plugin = plugin }, {})
+        local items = require("modules/settings/sections/general_settings").build({ plugin = plugin })
         local wifi = items[1]
         local menu = { updateItems = function() end }
         local updates, status_refreshes = 0, 0
@@ -168,7 +165,7 @@ describe("General settings", function()
             return true
         end
         local plugin = {}
-        local wifi = require("modules/settings/sections/general_settings").build({ plugin = plugin }, {})[1]
+        local wifi = require("modules/settings/sections/general_settings").build({ plugin = plugin })[1]
         wifi.checkmark_callback({ updateItems = function() end })
         assert.is_function(opened[1])
         assert.is_true(opened[2])
@@ -179,7 +176,7 @@ describe("General settings", function()
     it("shows Bluetooth only when available and keeps its power control", function()
         bluetooth_available = true
         local plugin = {}
-        local items = require("modules/settings/sections/general_settings").build({ plugin = plugin }, {})
+        local items = require("modules/settings/sections/general_settings").build({ plugin = plugin })
         local bluetooth = items[2]
         assert.are.equal("Bluetooth", bluetooth.text)
         assert.are.equal("bluetooth_on", bluetooth.icon_glyph)
@@ -211,7 +208,7 @@ describe("General settings", function()
         ZenSpec.replace("common/device/hid_keys", { supported = function() return true end })
         ZenSpec.replace("modules/interface/bluetooth/keys", { show = function(...) mapped = { ... } end })
         local plugin = {}
-        local row = require("modules/settings/sections/general_settings").build({ plugin = plugin }, {})[2]
+        local row = require("modules/settings/sections/general_settings").build({ plugin = plugin })[2]
         assert.are.equal("Map buttons", row.text)
         row.callback()
         assert.are.same({ address = "android", name = "Map buttons", prompt = "Press a button…" }, mapped[1])

@@ -75,7 +75,7 @@ describe("settings menu organization", function()
         })
         replace("modules/settings/utils", false)
         for _i, section in ipairs({
-            "library_settings/home_settings", "library_settings/navbar_settings",
+            "library_settings/home_settings", "navbar_settings",
             "app_launcher_settings",
         }) do
             replace("modules/settings/sections/" .. section, { build = function() return {} end })
@@ -95,7 +95,7 @@ describe("settings menu organization", function()
             end,
         })
         replace("modules/settings/sections/interface_settings", {
-            build = function(_ctx, extras)
+            build = function()
                 font_item = {
                     text = "Font", text_func = function() return "Font: Hyperreadable, 24" end,
                     sub_item_table = items({ "Font size", "Font", "Reset font" }),
@@ -105,13 +105,8 @@ describe("settings menu organization", function()
                 local interface = items({ "Controls", "Launcher", "Navbar" })
                 interface[2]._zen_settings_root = "launcher"
                 interface[4], interface[5] = status_bar_item, font_item
-                local function move(text)
-                    for i, item in ipairs(extras) do
-                        if item.text == text then table.insert(interface, table.remove(extras, i)) break end
-                    end
-                end
                 table.insert(interface, wallpaper_item)
-                move("Custom icons")
+                table.insert(interface, { text = "Custom icons" })
                 table.insert(interface, { text = "Blur menu background" })
                 return { text = "Interface", sub_item_table = interface,
                     _zen_settings_root = "interface", icon_glyph = interface_icon }
@@ -124,9 +119,14 @@ describe("settings menu organization", function()
         end
         replace("modules/settings/sections/extras_settings", {
             build = function()
-                return items({ "Stats", zenpm_label, "Zen OPDS", "Rakuyomi", "Schedules", "Sleep", "Zen Search", "Lockdown mode", "Zen Keyboard", "Custom icons" })
+                return items({ zenpm_label, "Zen OPDS", "Zen Search", "Zen Keyboard", "Stats", "Rakuyomi", "Lockdown mode" })
             end,
         })
+        for _i, part in ipairs({ "schedules", "sleep" }) do
+            replace("modules/settings/sections/general_settings/" .. part, function()
+                return { text = part:sub(1, 1):upper() .. part:sub(2) }
+            end)
+        end
         replace("modules/settings/sections/advanced_settings", {
             build = function()
                 return items({ "Original control" })

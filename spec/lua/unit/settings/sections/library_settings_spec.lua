@@ -13,7 +13,7 @@ describe("library settings", function()
         "common/core/shared_state",
         "common/ui/icons/inline_icon_map",
         "common/ui/icon_menu_item",
-        "modules/settings/sections/library_settings/status_bar_settings",
+        "modules/settings/sections/status_bar_settings",
         "modules/settings/apply",
         "modules/settings/utils",
         "apps/filemanager/filemanager",
@@ -63,7 +63,7 @@ describe("library settings", function()
         ZenSpec.replace("common/ui/icon_menu_item", {
             decorate = function(item) return item end,
         })
-        ZenSpec.replace("modules/settings/sections/library_settings/status_bar_settings", {
+        ZenSpec.replace("modules/settings/sections/status_bar_settings", {
             build = function() return {} end,
         })
         ZenSpec.replace("modules/settings/apply", {})

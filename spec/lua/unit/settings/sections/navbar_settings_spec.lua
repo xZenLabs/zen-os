@@ -182,7 +182,7 @@ describe("navbar settings", function()
             picker_options = opts
         end)
         ZenSpec.replace("common/core/plugin_root", "/plugin")
-        ZenSpec.unload("modules/settings/sections/library_settings/navbar_settings")
+        ZenSpec.unload("modules/settings/sections/navbar_settings")
     end)
 
     after_each(function()
@@ -190,7 +190,7 @@ describe("navbar settings", function()
     end)
 
     local function build_navbar()
-        return require("modules/settings/sections/library_settings/navbar_settings").build({
+        return require("modules/settings/sections/navbar_settings").build({
             config = config,
             plugin = plugin,
             save_and_apply = function() end,
