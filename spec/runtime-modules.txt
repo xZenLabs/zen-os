@@ -162,8 +162,14 @@ modules/interface/network/adapters/kindle.lua|unit
 modules/interface/network/adapters/kobo.lua|unit
 modules/interface/network/switcher.lua|unit
 modules/interface/quick_settings.lua|integration
+modules/interface/quick_settings/actions.lua|integration
 modules/interface/quick_settings/brightness_slider.lua|integration
+modules/interface/quick_settings/buttons.lua|integration
+modules/interface/quick_settings/config.lua|integration
 modules/interface/quick_settings/countdown_screenshot.lua|integration
+modules/interface/quick_settings/custom_buttons.lua|integration
+modules/interface/quick_settings/panel.lua|integration
+modules/interface/quick_settings/plugins.lua|integration
 modules/interface/quick_settings/warmth_slider.lua|integration
 modules/interface/reader_controls.lua|unit
 modules/interface/reader_controls/book_info.lua|unit
