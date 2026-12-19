@@ -326,6 +326,7 @@ function M.build(ctx)
     require(PARTS .. "featured")(pctx, ctx)
     require(PARTS .. "strip_tabs")(pctx, ctx)
     require(PARTS .. "strip")(pctx, ctx)
+    require(PARTS .. "box")(pctx, ctx)
 
     local widget_ids_with_settings = {
         datetime = true,
@@ -392,6 +393,15 @@ function M.build(ctx)
 
     pctx.build_widget_settings_items = build_widget_settings_items
 
+    -- A Home widget's own settings, then its box.
+    local function build_home_widget_items(id)
+        local items = build_widget_settings_items(id) or {}
+        if #items > 0 then items[#items].separator = true end
+        items[#items + 1] = pctx.build_box_item(id)
+        return items
+    end
+    pctx.build_home_widget_items = build_home_widget_items
+
     if ctx.widget_id then return build_widget_settings_items(ctx.widget_id) end
 
     open_widget_settings = function(id, owning_plugin)
@@ -400,7 +410,7 @@ function M.build(ctx)
         local standalone_route, settings_resume = settings_page.rememberStandaloneArrangeRoute({
             { text = _("Home"), occurrence = 1 },
         }, _("Widgets"), { id })
-        local items = build_widget_settings_items(id)
+        local items = build_home_widget_items(id)
         if type(items) ~= "table" or #items == 0 then
             pctx.arrange_widgets()
             return true

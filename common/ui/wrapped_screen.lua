@@ -205,10 +205,7 @@ function WrappedScreen:_computeLayout()
     L.text_w = L.sw - (L.pad + Screen:scaleBySize(CARD_PAD)) * 2
 end
 
--- Pixels a corner of radius r cuts off each end of row j (0 at the rect's edge).
-local function cornerCut(r, j)
-    return math.ceil(r - math.sqrt(r * r - (r - j) * (r - j)))
-end
+local cornerCut = require("common/ui/zen_card").cornerCut
 
 -- Frosted rounded panel: blends white over the backdrop so a hint of it stays visible.
 local function paintCard(bb, x, y, w, h)

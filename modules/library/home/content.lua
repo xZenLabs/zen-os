@@ -5,6 +5,7 @@ return function(ctx)
     local BookSources = require("common/books/book_sources")
     local Registry = require("modules/library/home/components/registry")
     local Layout = require("modules/library/home/layout")
+    local ZenCard = require("common/ui/zen_card")
     local SharedState = require("common/core/shared_state")
     local WidgetResources = require("common/ui/widget_resources")
     local State = require("common/core/state")
@@ -164,6 +165,7 @@ return function(ctx)
             and math.max(0, math.floor((layout_h - capacity) / (capacity - 1))) or 0
         local row_gap = math.min(standard_gap, max_grid_gap)
         local packed, overflow = Layout.pack(rows, capacity, row_gap)
+        local card_pad = math.max(2, Screen:scaleBySize(8))
         local face_label = Font:getFace("smallinfofont", Scale.font(16))
         local overflow_notice
         if #overflow > 0 then
@@ -514,17 +516,29 @@ return function(ctx)
             local right = 0
             for _k, comp in ipairs(packed_row.items) do
                 local x, w = Layout.columns(content_w, row_gap, comp._home_col, comp._home_w)
-                local state = { comp = comp, row = r, row_y = used_h, w = w, h = h, full = full }
+                local mcfg = type(dcfg.modules) == "table" and dcfg.modules[comp.id]
+                local card = ZenCard.active(type(mcfg) == "table" and mcfg.card)
+                local inset = card and card_pad or 0
+                -- Boxed items build inside the box and keep their content where it is.
+                local state = {
+                    comp = comp, row = r, row_y = used_h + inset,
+                    w = math.max(1, w - inset * 2), h = math.max(1, h - inset * 2), full = full and not card,
+                }
                 item_states[#item_states + 1] = state
                 local widget, bounds = build_item(state)
+                local child = widget or VerticalSpan:new{ width = state.h }
+                if card then
+                    child = ZenCard:new{ width = w, height = h, padding = inset, style = card, child }
+                end
                 state.frame = FrameContainer:new{
                     width = w,
                     height = h,
                     padding = 0,
                     bordersize = 0,
                     background = home_frame_bg(),
-                    widget or VerticalSpan:new{ width = h },
+                    child,
                 }
+                state.holder = card and child or state.frame
                 state.bounds = bounds
                 if x > right then row[#row + 1] = HorizontalSpan:new{ width = x - right } end
                 row[#row + 1] = state.frame
@@ -618,8 +632,8 @@ return function(ctx)
                         if widget then WidgetResources.free(widget) end
                         return false
                     end
-                    WidgetResources.free(state.frame[1])
-                    state.frame[1] = widget
+                    WidgetResources.free(state.holder[1])
+                    state.holder[1] = widget
                     state.bounds = bounds
                 end
             end

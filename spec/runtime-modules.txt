@@ -124,6 +124,7 @@ common/ui/zen_arrange_list/items.lua|unit
 common/ui/zen_arrange_list/rows.lua|unit
 common/ui/zen_arrange_list/submenu.lua|unit
 common/ui/zen_button.lua|unit
+common/ui/zen_card.lua|unit
 common/ui/zen_dialog.lua|unit
 common/ui/zen_icon_button.lua|unit
 common/ui/zen_menu_picker.lua|unit
@@ -465,6 +466,7 @@ modules/settings/sections/general_settings.lua|unit
 modules/settings/sections/general_settings/schedules.lua|integration
 modules/settings/sections/general_settings/sleep.lua|integration
 modules/settings/sections/home_settings.lua|integration
+modules/settings/sections/home_settings/box.lua|integration
 modules/settings/sections/home_settings/config.lua|integration
 modules/settings/sections/home_settings/datetime.lua|integration
 modules/settings/sections/home_settings/featured.lua|integration

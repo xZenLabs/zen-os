@@ -551,6 +551,7 @@ return {
         "Add Notes widget with tick-box to-dos (Home > Widgets)",
         "Add Reading heatmap widget (Home > Widgets)",
         "Add Reading activity widget with today by hour and this week by day (Home > Widgets)",
+        "Add a box with an optional background color around any Home widget (Home > Widgets > a widget > Box)",
         "Fix: 100% progress text overlapping the cover badge border",
         "Fix: night mode schedule overriding a manual toggle after sleep",
         "Fix: books deleted outside KOReader, e.g. over USB, staying on Home",

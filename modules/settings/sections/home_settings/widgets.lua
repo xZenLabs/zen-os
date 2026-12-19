@@ -11,7 +11,6 @@ return function(pctx, ctx)
     local component_units = pctx.component_units
     local show_capacity_message = pctx.show_capacity_message
     local capacity_units = pctx.capacity_units
-    local widget_ids_with_settings = pctx.widget_ids_with_settings
 
     local function toggle_widget_enabled(cid)
         if pctx.dcfg.rows.enabled[cid] == true then
@@ -64,11 +63,9 @@ return function(pctx, ctx)
                     end
                 end,
             }
-            if widget_ids_with_settings[id] then
-                item.sub_title = component_label(id)
-                item.sub_item_table_func = function()
-                    return pctx.build_widget_settings_items(id)
-                end
+            item.sub_title = component_label(id)
+            item.sub_item_table_func = function()
+                return pctx.build_home_widget_items(id)
             end
             sort_items[#sort_items + 1] = item
         end
