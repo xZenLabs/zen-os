@@ -41,4 +41,23 @@ describe("home shelf widget", function()
         assert.is_false(cfg.show_title)
         assert.equals(2, saves)
     end)
+
+    -- Covers 2:3 inside a box.
+    local function fit(w, h) return math.min(w, math.floor(h * 2 / 3)) end
+
+    it("lays covers out in the columns that show every book largest", function()
+        local g = Shelf.grid(4, 580, 470, 10, 30, 40, fit)
+        assert.same({ n = 4, cols = 4, w = 137 }, { n = g.n, cols = g.cols, w = g.w })
+        g = Shelf.grid(4, 300, 600, 10, 30, 40, fit)
+        assert.same({ n = 4, cols = 2, w = 145 }, { n = g.n, cols = g.cols, w = g.w })
+        g = Shelf.grid(2, 580, 420, 10, 30, 40, fit)
+        assert.same({ n = 2, cols = 2, w = 260 }, { n = g.n, cols = g.cols, w = g.w })
+    end)
+
+    it("shows fewer books rather than covers below the minimum width", function()
+        local g = Shelf.grid(6, 120, 100, 10, 30, 40, fit)
+        assert.same({ 2, 46 }, { g.n, g.w }) -- 3 would be 33 wide
+        g = Shelf.grid(3, 50, 40, 10, 30, 40, fit)
+        assert.same({ 1, 6 }, { g.n, g.w }) -- none fit: still one
+    end)
 end)

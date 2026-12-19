@@ -17,6 +17,39 @@ function M.header(title, width)
     }
 end
 
+---@class ZenHomeShelfGrid
+---@field n integer books shown
+---@field cols integer
+---@field cell_w integer
+---@field cell_h integer cover height bound, without the title under it
+---@field w integer cover width
+
+-- The columns that show the most books, all `count` when their covers stay at least `min_w` wide,
+-- at the largest size. `fit(max_w, max_h)` gives a cover's width inside a box.
+---@param count integer
+---@param box_w integer
+---@param box_h integer
+---@param gap integer
+---@param title_h integer below each cover
+---@param min_w integer
+---@param fit fun(max_w: integer, max_h: integer): integer
+---@return ZenHomeShelfGrid
+function M.grid(count, box_w, box_h, gap, title_h, min_w, fit)
+    local best
+    for n = math.max(1, count), 1, -1 do
+        best = nil
+        for cols = 1, n do
+            local rows = math.ceil(n / cols)
+            local cell_w = math.floor((box_w - (cols - 1) * gap) / cols)
+            local cell_h = math.floor((box_h - (rows - 1) * gap) / rows) - title_h
+            local w = cell_w > 0 and cell_h > 0 and fit(cell_w, cell_h) or 0
+            if not best or w > best.w then best = { n = n, cols = cols, cell_w = cell_w, cell_h = cell_h, w = w } end
+        end
+        if best.w >= min_w then break end
+    end
+    return best
+end
+
 ---@class ZenHomeShelfWidget
 ---@field id string
 ---@field size table

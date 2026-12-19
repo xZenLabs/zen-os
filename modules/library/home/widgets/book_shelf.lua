@@ -130,7 +130,7 @@ end
 ---@field title string
 ---@field empty string shown without books
 
--- A row of covers with their titles below, as many as fit.
+-- Covers with their titles below, in as many rows and columns as show them largest.
 ---@param ctx table
 ---@param spec ZenHomeShelfSpec
 ---@return table
@@ -138,26 +138,31 @@ function M.covers(ctx, spec)
     local l = layout(ctx, spec.title)
     local paths = ctx.data:getWidgetPaths(spec.kind, MAX_COVERS)
     if #paths == 0 then return empty(ctx, l, spec.empty) end
-    local gap = l.gap
+    local Screen, gap = Device.screen, l.gap
     local probe = text("A", 7)
-    local title_h = probe:getSize().h
+    local title_h = probe:getSize().h + Screen:scaleBySize(2)
     WidgetResources.free(probe)
-    local cover_h = math.max(1, l.body_h - title_h - Device.screen:scaleBySize(2))
-    local cover_w = cover_common.target_dims(nil, l.inner_w, cover_h)
-    local n = math.max(1, math.min(#paths, math.floor((l.inner_w + gap) / (cover_w + gap))))
-    local target_w, target_h = cover_common.target_dims(nil, cover_w, cover_h)
-    local row, spots = HorizontalGroup:new{ align = "top" }, {}
-    for i = 1, n do
+    local g = require("modules/library/home/widgets/shelf_widget").grid(#paths, l.inner_w, l.body_h, gap, title_h,
+        Screen:scaleBySize(40), function(w, h) return (cover_common.target_dims(nil, w, h)) end)
+    local target_w, target_h = cover_common.target_dims(nil, g.cell_w, g.cell_h)
+    local grid, row, spots = VerticalGroup:new{ align = "left" }, nil, {}
+    for i = 1, g.n do
         local book = ctx.data:getBook(paths[i], false, { w = target_w, h = target_h })
         if book then
-            local cover = cover_common.make_cover_widget(book, cover_w, cover_h,
+            local cover = cover_common.make_cover_widget(book, g.cell_w, g.cell_h,
                 { border = cover_common.BORDER_SIZE, background = Blitbuffer.COLOR_LIGHT_GRAY })
-            if #row > 0 then row[#row + 1] = HorizontalSpan:new{ width = gap } end
-            row[#row + 1] = VerticalGroup:new{ align = "left", cover, text(book.title, 7, cover_w) }
+            if not row or #spots % g.cols == 0 then
+                if row then grid[#grid + 1] = VerticalSpan:new{ width = gap } end
+                row = HorizontalGroup:new{ align = "top" }
+                grid[#grid + 1] = row
+            else
+                row[#row + 1] = HorizontalSpan:new{ width = gap }
+            end
+            row[#row + 1] = VerticalGroup:new{ align = "left", cover, text(book.title, 7, target_w) }
             spots[#spots + 1] = { widget = cover, path = book.path }
         end
     end
-    return touchable(ctx, compose(ctx, l, row), spots, spec.kind)
+    return touchable(ctx, compose(ctx, l, grid), spots, spec.kind)
 end
 
 -- Books one per row: a small cover, the title and a progress bar with the percentage.
