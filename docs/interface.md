@@ -47,3 +47,9 @@ Swap ZenOS and KOReader icons with your own or an icon pack. See [Custom Icon Pa
 ### Blur menu background
 
 Adds a hatched backdrop behind the top menu so it stands out from the page.
+
+## Zen Search and Zen Keyboard
+
+**Zen Search** improves search in the Library and reader. Turn on **Match whole words** to match whole words only; off, "fish" also finds "fishing". Turn Zen Search off to use KOReader's own search. **Zen Keyboard** adds keyboard improvements. Turning either on or off needs a restart.
+
+**Where:** Zen Settings > Interface > Zen Search / Zen Keyboard

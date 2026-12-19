@@ -6,7 +6,7 @@ settingsPath: Zen Settings > Extras
 order: 60
 ---
 
-<!-- Documentation current through ZenOS v4.3.0. -->
+<!-- Documentation current through ZenOS v5.0.0. -->
 
 Optional tools and plugin integrations.
 
@@ -17,12 +17,6 @@ Open the **Stats** tab from the Navbar for your reading dashboard. Widgets cover
 With **Edit mode** on, tap a widget to change its settings. You can also set the default text size, separators, and whether the week starts Sunday or Monday.
 
 **Where:** Zen Settings > Extras > Stats
-
-## Zen Keyboard and Zen Search
-
-**Zen Keyboard** adds keyboard improvements. **Zen Search** improves search in the Library and reader, with optional whole-word matching (needs a restart).
-
-**Where:** Zen Settings > Extras > Zen Keyboard / Zen Search
 
 ## ZenPM
 

@@ -101,8 +101,6 @@ function M.build(ctx)
         table.insert(items, IconItem.decorate(opds_item, icons.settings_opds))
     end
 
-    table.insert(items, require(PARTS .. "zen_search")(ctx))
-    table.insert(items, require(PARTS .. "zen_keyboard")(ctx))
     table.insert(items, stats_settings.build(ctx))
 
     if Rakuyomi.is_available() then

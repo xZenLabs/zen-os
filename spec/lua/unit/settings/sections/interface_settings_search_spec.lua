@@ -36,18 +36,18 @@ describe("Zen Search and Zen Keyboard settings", function()
         ZenSpec.replace("libs/libkoreader-lfs", {
             attributes = function() return nil end,
         })
-        ZenSpec.unload("modules/settings/sections/extras_settings/zen_search")
+        ZenSpec.unload("modules/settings/sections/interface_settings/zen_search")
     end)
 
     after_each(function()
-        ZenSpec.unload("modules/settings/sections/extras_settings/zen_search")
+        ZenSpec.unload("modules/settings/sections/interface_settings/zen_search")
         for _i, name in ipairs(module_names) do package.loaded[name] = originals[name] end
     end)
 
     it("defaults Zen Search on and prompts for restart when toggled", function()
         local saved, restart_prompts, updates = 0, 0, 0
         local config = { features = {} }
-        local search_toggle = require("modules/settings/sections/extras_settings/zen_search")({
+        local search_toggle = require("modules/settings/sections/interface_settings/zen_search")({
             config = config,
             plugin = { saveConfig = function() saved = saved + 1 end },
             settings_apply = {
@@ -80,7 +80,7 @@ describe("Zen Search and Zen Keyboard settings", function()
     it("defaults Zen Keyboard on and prompts for restart when toggled", function()
         local saved, restart_prompts = 0, 0
         local config = { features = {} }
-        local keyboard_toggle = require("modules/settings/sections/extras_settings/zen_keyboard")({
+        local keyboard_toggle = require("modules/settings/sections/interface_settings/zen_keyboard")({
             config = config,
             plugin = { saveConfig = function() saved = saved + 1 end },
             settings_apply = {

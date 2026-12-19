@@ -1,4 +1,4 @@
--- Extras settings part: the Zen Search row.
+-- Interface settings part: the Zen Search row.
 return function(ctx)
     local _ = require("gettext")
     local icons = require("common/ui/icons/inline_icon_map")

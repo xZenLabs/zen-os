@@ -539,6 +539,8 @@ function M.build(ctx)
     }, icons.settings_menu_blur))
     table.insert(items, IconItem.decorate({ text = _("Appearance"), sub_item_table = appearance_items },
         icons.navbar_styling))
+    table.insert(items, require("modules/settings/sections/interface_settings/zen_search")(ctx))
+    table.insert(items, require("modules/settings/sections/interface_settings/zen_keyboard")(ctx))
     table.insert(items, {
         text = _("Zen mode"),
         icon_name = "quick_zen",
