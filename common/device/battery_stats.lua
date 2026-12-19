@@ -564,40 +564,17 @@ function M.curve()
     return out
 end
 
----@param include_current? boolean
----@param include_history? boolean
----@return table?
-function M.snapshot(include_current, include_history)
-    if not settings then return nil end
-    local events = settings:readSetting("events")
-    local current = include_current ~= false and capture() or nil
-    local previous = events[#events]
-    local session = settings:readSetting("charge_session")
-    if current then
-        current.gap = pending_gap or (previous and previous.charging ~= current.charging)
-        session = charging_session(previous, current, session)
-    end
-    local last_full = settings:readSetting("last_full_charge")
-    if session and session.full and session.time > session.start_time then last_full = session end
-    local charge_time = session and session.time - session.start_time or 0
-    local charge_gain = session and session.level - session.start_level or 0
-    local charge_rate = charge_time >= 60 and charge_gain > 0 and charge_gain * 3600 / charge_time or nil
-    local last_charge = settings:readSetting("last_charge")
-    if session and session.full and charge_gain > 0 then last_charge = session end
-    local previous_rate, previous_gain = history.charge_rate, history.charge_gain
-    if last_charge then
-        local elapsed = last_charge.time - last_charge.start_time
-        previous_gain = last_charge.level - last_charge.start_level
-        previous_rate = elapsed >= 60 and previous_gain > 0 and previous_gain * 3600 / elapsed or nil
-    elseif not previous_gain then
-        previous_rate, previous_gain = charge_rate, session and charge_gain
-    end
+local function rate(bucket, minimum_seconds)
+    return bucket.time >= (minimum_seconds or 1) and bucket.loss * 3600 / bucket.time or nil
+end
+
+-- Discharge by state over the logged events (and the current sample), plus the archived history.
+local function discharge_buckets(events, current, full_mah, include_history)
     local awake, asleep, total = { loss = 0, time = 0, elapsed = 0 },
         { loss = 0, time = 0, elapsed = 0 }, { loss = 0, time = 0 }
     local bt = { loss = 0, time = 0, elapsed = 0 }
     local wifi = { loss = 0, time = 0, elapsed = 0 }
     local both = { loss = 0, time = 0, elapsed = 0 }
-    local full_mah, design_mah, health, current_mah = device_capacity()
     local function accumulate(first, second)
         if type(first) ~= "table" or type(second) ~= "table" or second.gap then return end
         local elapsed = second.time - first.time
@@ -637,9 +614,58 @@ function M.snapshot(include_current, include_history)
         wifi.loss, wifi.time = wifi.loss + (history.wifi_loss or 0), wifi.time + (history.wifi_discharge_time or 0)
         both.loss, both.time = both.loss + (history.both_loss or 0), both.time + (history.both_discharge_time or 0)
     end
-    local function rate(bucket, minimum_seconds)
-        return bucket.time >= (minimum_seconds or 1) and bucket.loss * 3600 / bucket.time or nil
+    return awake, asleep, total, bt, wifi, both
+end
+
+-- Usage since the saved baseline, zeroed when a charge just ended.
+local function usage_since_baseline(stats, previous, current, include_history)
+    local baseline = settings:readSetting("usage_baseline")
+    local reset_usage = current and charge_ended(previous, current)
+    local usage = {}
+    for key in pairs(HISTORY_TOTALS) do
+        local offset = include_history ~= false and type(baseline) == "table"
+            and nonnegative(baseline[key]) and baseline[key] or 0
+        usage[key] = reset_usage and 0 or math.max(0, stats[key] - offset)
     end
+    usage.overall = rate({ loss = usage.discharge_loss, time = usage.discharge_time }, 3600)
+    usage.awake = rate({ loss = usage.awake_loss, time = usage.awake_discharge_time }, 3600)
+    usage.asleep = rate({ loss = usage.asleep_loss, time = usage.asleep_discharge_time })
+    usage.bluetooth = rate({ loss = usage.bt_loss, time = usage.bt_discharge_time }, 1800)
+    usage.wifi = rate({ loss = usage.wifi_loss, time = usage.wifi_discharge_time }, 1800)
+    usage.both = rate({ loss = usage.both_loss, time = usage.both_discharge_time }, 1800)
+    return usage
+end
+
+---@param include_current? boolean
+---@param include_history? boolean
+---@return table?
+function M.snapshot(include_current, include_history)
+    if not settings then return nil end
+    local events = settings:readSetting("events")
+    local current = include_current ~= false and capture() or nil
+    local previous = events[#events]
+    local session = settings:readSetting("charge_session")
+    if current then
+        current.gap = pending_gap or (previous and previous.charging ~= current.charging)
+        session = charging_session(previous, current, session)
+    end
+    local last_full = settings:readSetting("last_full_charge")
+    if session and session.full and session.time > session.start_time then last_full = session end
+    local charge_time = session and session.time - session.start_time or 0
+    local charge_gain = session and session.level - session.start_level or 0
+    local charge_rate = charge_time >= 60 and charge_gain > 0 and charge_gain * 3600 / charge_time or nil
+    local last_charge = settings:readSetting("last_charge")
+    if session and session.full and charge_gain > 0 then last_charge = session end
+    local previous_rate, previous_gain = history.charge_rate, history.charge_gain
+    if last_charge then
+        local elapsed = last_charge.time - last_charge.start_time
+        previous_gain = last_charge.level - last_charge.start_level
+        previous_rate = elapsed >= 60 and previous_gain > 0 and previous_gain * 3600 / elapsed or nil
+    elseif not previous_gain then
+        previous_rate, previous_gain = charge_rate, session and charge_gain
+    end
+    local full_mah, design_mah, health, current_mah = device_capacity()
+    local awake, asleep, total, bt, wifi, both = discharge_buckets(events, current, full_mah, include_history)
     local overall = rate(total, 3600)
     local unplug = settings:readSetting("last_unplug")
     if current and #events > 0 then
@@ -689,21 +715,7 @@ function M.snapshot(include_current, include_history)
             and current.time - unplug or nil,
         samples = #events,
     }
-    local baseline = settings:readSetting("usage_baseline")
-    local reset_usage = current and charge_ended(previous, current)
-    local usage = {}
-    for key in pairs(HISTORY_TOTALS) do
-        local offset = include_history ~= false and type(baseline) == "table"
-            and nonnegative(baseline[key]) and baseline[key] or 0
-        usage[key] = reset_usage and 0 or math.max(0, stats[key] - offset)
-    end
-    usage.overall = rate({ loss = usage.discharge_loss, time = usage.discharge_time }, 3600)
-    usage.awake = rate({ loss = usage.awake_loss, time = usage.awake_discharge_time }, 3600)
-    usage.asleep = rate({ loss = usage.asleep_loss, time = usage.asleep_discharge_time })
-    usage.bluetooth = rate({ loss = usage.bt_loss, time = usage.bt_discharge_time }, 1800)
-    usage.wifi = rate({ loss = usage.wifi_loss, time = usage.wifi_discharge_time }, 1800)
-    usage.both = rate({ loss = usage.both_loss, time = usage.both_discharge_time }, 1800)
-    stats.usage = usage
+    stats.usage = usage_since_baseline(stats, previous, current, include_history)
     return stats
 end
 
