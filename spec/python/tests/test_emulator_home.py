@@ -672,6 +672,79 @@ def test_compact_home_with_three_goals_never_overlaps() -> None:
             stop(process)
 
 
+def _intersects(a: dict[str, int], b: dict[str, int]) -> bool:
+    return a["x"] < b["x"] + b["w"] and b["x"] < a["x"] + a["w"] \
+        and a["y"] < b["y"] + b["h"] and b["y"] < a["y"] + a["h"]
+
+
+def _painted_home_texts(driver: ZenDriver, required: set[str]) -> dict[str, dict[str, int]]:
+    """Text boxes of one fresh paint of the screen, once `required` texts are among them."""
+    assert driver.command("repaint_texts")["ok"] is True
+    deadline = time.monotonic() + 10
+    rects: dict[str, dict[str, int]] = {}
+    while time.monotonic() < deadline:
+        rects = driver.command("home_state")["home"]["text_rects"]
+        if required <= rects.keys():
+            return rects
+        time.sleep(0.25)
+    raise AssertionError(f"texts not painted: {required - rects.keys()} in {rects}")
+
+
+def _text_collisions(
+    rects: dict[str, dict[str, int]], own_texts: set[str]
+) -> list[tuple[str, str]]:
+    """Pairs of (own, other) painted texts whose boxes intersect."""
+    own = {text: rect for text, rect in rects.items() if text in own_texts}
+    others = {text: rect for text, rect in rects.items() if text not in own_texts}
+    return [
+        (mine, other) for mine, own_rect in own.items()
+        for other, other_rect in others.items() if _intersects(own_rect, other_rect)
+    ]
+
+
+def test_fixed_stats_font_too_big_for_its_row_never_overlaps_neighbours() -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-ui-home-fixed-stats-") as temporary:
+        root = Path(temporary)
+        ko_home = root / "home"
+        ko_home.mkdir()
+        library = root / "library"
+        fixture = build_library(library)
+        _seed_home_settings(ko_home)
+        settings_path = ko_home / "settings" / "ZenOS" / "home.lua"
+        settings_path.write_text(settings_path.read_text(encoding="utf-8").replace(
+            'order = { "featured", "strip", "quotes", "reading_goals", "stats_triplet" },',
+            'order = { "datetime", "stats_triplet", "featured", "strip" },',
+        ).replace(
+            "featured = true, strip = true, quotes = true,\n"
+            "        reading_goals = true, stats_triplet = true,",
+            "featured = true, strip = true, quotes = false, datetime = true,\n"
+            "        reading_goals = false, stats_triplet = true,",
+        ).replace(
+            "stats_triplet = {},",
+            "stats_triplet = { automatic_font_size = false, font_size = 30, font_size_override = true },",
+        ), encoding="utf-8")
+        _seed_bookinfo(ko_home, fixture["epub"])
+        _seed_history(ko_home, fixture["epub"])
+        socket_path = root / "driver.sock"
+        process = launch(
+            runtime, ko_home, socket_path, library.resolve(),
+            env_overrides={
+                "EMULATE_READER_W": "1264", "EMULATE_READER_H": "1680", "EMULATE_READER_DPI": "300",
+            },
+        )
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+            assert driver.command("activate_navbar_tab", id="home")["ok"] is True
+            _wait_for_home(driver, required_texts={"Alpha Home"}, minimum_widget_count=4)
+            stats = {"0", "0m", "Pages today", "Read today", "Day streak"}
+            rects = _painted_home_texts(driver, stats)
+            assert _text_collisions(rects, stats) == [], rects
+        finally:
+            stop(process)
+
+
 @pytest.mark.parametrize("two_row_strip,width,height", [
     (False, 800, 600), (False, 562, 725), (True, 562, 725),
 ])

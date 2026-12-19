@@ -3,6 +3,20 @@ local Event = require("ui/event")
 local UIManager = require("ui/uimanager")
 local zen_state = require("zen_state")
 
+-- Where each text was last painted, so tests can check that widgets keep apart.
+local painted_text_rects = {}
+do
+    local TextWidget = require("ui/widget/textwidget")
+    local orig_paint = TextWidget.paintTo
+    TextWidget.paintTo = function(self, bb, x, y)
+        orig_paint(self, bb, x, y)
+        if type(self.text) == "string" and self.text ~= "" then
+            local size = self:getSize()
+            painted_text_rects[self.text] = { x = x, y = y, w = size.w, h = size.h }
+        end
+    end
+end
+
 
 local showcase_originals
 local showcase_timestamp
@@ -1052,6 +1066,7 @@ local function home_state()
     if menu then collect_texts(menu, visible_texts, {}, 0) end
     local widget_ids = {}
     local widget_heights = {}
+    local widget_rects = {}
     local quote_content_bounds
     local book_paths = {}
     local strip_covers = {}
@@ -1067,6 +1082,7 @@ local function home_state()
         if widget_id then
             widget_ids[#widget_ids + 1] = widget_id
             widget_heights[widget_id] = target.height
+            widget_rects[widget_id] = dimen_bounds(target.widget and target.widget.dimen)
             if widget_id == "quotes" then
                 quote_content_bounds = find_quote_content_bounds(target.widget, {}, 0)
                 local row_dimen = target.widget and target.widget.dimen
@@ -1104,6 +1120,8 @@ local function home_state()
         menu_name = menu and menu.name or nil,
         widget_ids = widget_ids,
         widget_heights = widget_heights,
+        widget_rects = widget_rects,
+        text_rects = painted_text_rects,
         quote_content_bounds = quote_content_bounds,
         book_paths = book_paths,
         strip_covers = strip_covers,
@@ -2079,6 +2097,9 @@ return {
     goto_reader_page = goto_reader_page,
     has_focus_feedback = has_focus_feedback,
     home_state = home_state,
+    reset_text_rects = function()
+        for text in pairs(painted_text_rects) do painted_text_rects[text] = nil end
+    end,
     is_arrange_widget = is_arrange_widget,
     is_focus_target = is_focus_target,
     is_keyboard_focused = is_keyboard_focused,

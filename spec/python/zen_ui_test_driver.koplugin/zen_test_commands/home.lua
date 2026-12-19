@@ -8,6 +8,12 @@ return {
     home_state = function(params)
         return { ok = true, home = home_state() }
     end,
+    -- Forget recorded text boxes and repaint, so the next home_state holds only what is on screen.
+    repaint_texts = function(params)
+        H.reset_text_rects()
+        UIManager:setDirty("all", "full")
+        return { ok = true }
+    end,
     activate_home_target = function(params)
         if type(params.key) ~= "string" then return unknown() end
         local activated, err = activate_home_target(params.key, params.action)

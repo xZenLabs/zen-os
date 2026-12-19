@@ -196,10 +196,10 @@ return {
         local inner_h = math.max(1, card_h - border_size * 2)
         local Screen = Device.screen
         local shift_state = { value = 0 }
-        local font_size = module_cfg.automatic_font_size ~= false
-            and fitting_font_size(fields, stats, inner_w, inner_h,
-                configured_max_font_size(ctx), show_icons, module_cfg)
-            or configured_font_size(ctx)
+        -- A manual size is kept when it fits and stepped down when it would spill out of the row.
+        local font_size = fitting_font_size(fields, stats, inner_w, inner_h,
+            module_cfg.automatic_font_size ~= false and configured_max_font_size(ctx)
+                or configured_font_size(ctx), show_icons, module_cfg)
         local value_face = Font:getFace("smallinfofont", Scale.font(font_size))
         local label_face = Font:getFace("smallinfofont", Scale.font(label_font_size(module_cfg, font_size)))
         local row = HorizontalGroup:new{ align = "center" }

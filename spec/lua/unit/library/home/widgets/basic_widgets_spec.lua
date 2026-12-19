@@ -444,7 +444,15 @@ describe("home basic widgets", function()
         component.build(ctx)
         assert.are.equal(10, rendered_label_size())
 
+        -- A manual size too big for the row steps down instead of spilling over its neighbours.
         created = {}
+        ctx.module_cfg.font_size = 40
+        component.build(ctx)
+        -- 20 is the largest value size whose value and label fit 30 px; its label is 12.
+        assert.are.equal(12, rendered_label_size())
+
+        created = {}
+        ctx.module_cfg.font_size = 18
         -- Requested sizes are pre-scale units: the screen scale must not leak into them.
         require("device").screen.scaleBySize = function(_self, value) return value * 4 end
         ctx.module_cfg.automatic_font_size = true
