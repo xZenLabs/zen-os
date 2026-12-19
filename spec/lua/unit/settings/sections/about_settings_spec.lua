@@ -87,7 +87,7 @@ describe("About settings", function()
             plugin = plugin,
         })
 
-        items[4].callback()
+        items[5].callback()
         assert.is_table(quickstart_spec)
         quickstart_spec.on_close()
 
@@ -109,17 +109,20 @@ describe("About settings", function()
         assert.are.equal(7, #device_items)
         assert.are.equal("CPU", device_items[7].text)
         assert.are.same({
-            "ZenOS: 1.0.0", "Created by Anthony @ ZenLabs", "Device", "Setup Guide", "Report a Bug", "Support ZenOS",
+            "ZenOS: 1.0.0", "Created by Anthony @ ZenLabs", "Device", "Credits", "Setup Guide", "Report a Bug",
+            "Support ZenOS",
         }, {
             items[1].text_func(), items[2].text, items[3].text, items[4].text, items[5].text, items[6].text,
+            items[7].text,
         })
+        assert.truthy(items[4].sub_item_table[1].text:find("zenos-heatmap", 1, true))
     end)
 
     it("credits ZenLabs and offers a donation QR code without leaving the menu", function()
         local items = require("modules/settings/sections/about_settings").build({
             config = {}, plugin = {},
         })
-        local credit, support = items[2], items[6]
+        local credit, support = items[2], items[7]
         assert.are.equal("settings_zenlabs", credit.icon_glyph)
         assert.are.equal("settings_donate", support.icon_glyph)
         assert.is_true(credit.keep_menu_open)

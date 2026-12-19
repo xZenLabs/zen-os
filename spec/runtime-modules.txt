@@ -293,6 +293,7 @@ modules/library/home/view.lua|integration
 modules/library/home/widgets/datetime.lua|integration
 modules/library/home/widgets/featured.lua|integration
 modules/library/home/widgets/featured_common.lua|integration
+modules/library/home/widgets/heatmap.lua|unit
 modules/library/home/widgets/notes.lua|unit
 modules/library/home/widgets/quotes.lua|integration
 modules/library/home/widgets/reading_goals.lua|integration

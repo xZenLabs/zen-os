@@ -725,17 +725,21 @@ function StatsDB.queryStats(parts)
     return stats
 end
 
+StatsDB.SERIES_MAX_DAYS = 371 -- 53 weeks: a year graph's columns
+
+-- A whole number of days, 1..SERIES_MAX_DAYS, else 14.
 local function valid_series_days(days)
-    days = tonumber(days) or 14
-    if days == 7 or days == 14 or days == 30 or days == 90 then
+    days = tonumber(days)
+    if days and days >= 1 and days <= StatsDB.SERIES_MAX_DAYS and days == math.floor(days) then
         return days
     end
     return 14
 end
 
 ---@param days? number
+---@param exclude_cbz_cbr? boolean
 ---@return { date: string, pages: number, duration: number, books: integer }[]
-function StatsDB.queryDailySeries(days)
+function StatsDB.queryDailySeries(days, exclude_cbz_cbr)
     days = valid_series_days(days)
     local shift = StatsDB.dayShift()
     local today_t = os.date("*t", os.time() - shift)
@@ -766,7 +770,7 @@ function StatsDB.queryDailySeries(days)
 
     local ok, query_err = pcall(function()
         local read, add_day = day_tracker(shift)
-        scan_pages(conn, start_time, nil, add_day)
+        scan_pages(conn, start_time, exclude_cbz_cbr == true and comic_filter_sql() or nil, add_day)
         for _i, day in ipairs(read) do
             local row = by_date[day.date]
             if row then
@@ -781,6 +785,52 @@ function StatsDB.queryDailySeries(days)
 
     conn:close()
     return series
+end
+
+-- The current reading day per clock hour: 24 buckets in time order, the first at the hour the
+-- day starts (0 without a day shift). A page counts once per hour it was read in.
+---@param exclude_cbz_cbr? boolean
+---@return { hour: integer, pages: integer, duration: number }[]
+function StatsDB.queryHourlyToday(exclude_cbz_cbr)
+    local starts = period_starts()
+    local first_hour = os.date("*t", starts.start_today).hour
+    local now_t = os.date("*t", os.time() - starts.shift)
+    local day_end = os.time({ year = now_t.year, month = now_t.month, day = now_t.day + 1, hour = 0 }) + starts.shift
+    local buckets = {}
+    for i = 1, 24 do buckets[i] = { hour = (first_hour + i - 1) % 24, pages = 0, duration = 0 } end
+
+    flush_pending_stats()
+
+    local conn, err = DBConn.open(DBConn.getStatsDbPath())
+    if not conn then
+        logger.warn("cannot open DB:", err)
+        return buckets
+    end
+
+    local ok, query_err = pcall(function()
+        -- Rows come in time order: an hour is followed by its end instead of a date per row.
+        local bucket, seen, hour_end = buckets[1], {}, -math.huge
+        scan_pages(conn, starts.start_today, exclude_cbz_cbr == true and comic_filter_sql() or nil,
+            function(book, first, spread, seconds, ts)
+                if ts >= day_end then return end
+                if ts >= hour_end then
+                    local t = os.date("*t", ts)
+                    bucket, seen = buckets[(t.hour - first_hour) % 24 + 1], {}
+                    hour_end = ts - t.min * 60 - t.sec + 3600
+                end
+                local base = book.id * BOOK_KEY
+                for p = base + first, base + first + spread - 1 do
+                    if not seen[p] then seen[p], bucket.pages = true, bucket.pages + 1 end
+                end
+                bucket.duration = bucket.duration + seconds
+            end)
+    end)
+    if not ok then
+        logger.warn("hourly query failed:", query_err)
+    end
+
+    conn:close()
+    return buckets
 end
 
 ---@param period_begin number
@@ -872,30 +922,47 @@ local function wrapped_groups(books)
     return authors, series, genres
 end
 
+-- The longest run of consecutive dates in rows of ascending dates, with its first and last
+-- date; a row with neither pages nor time breaks the run. Ties go to the earliest.
+---@param days { date: string, pages?: number, duration?: number }[]
+---@return integer
+---@return string?
+---@return string?
+function StatsDB.longestStreak(days)
+    local best, first, last, run, run_start, prev_ts = 0, nil, nil, 0, nil, nil
+    for _i, row in ipairs(days) do
+        local date = row.date
+        local year, mon, day = date:match("^(%d+)%-(%d+)%-(%d+)$")
+        local ts = year and os.time({ year = tonumber(year), month = tonumber(mon), day = tonumber(day), hour = 12 })
+        if (row.pages or 0) > 0 or (row.duration or 0) > 0 then
+            run = (ts and prev_ts and math.floor((ts - prev_ts) / 86400 + 0.5) == 1) and run + 1 or 1
+            if run == 1 then run_start = date end
+            if run > best then best, first, last = run, run_start, date end
+            prev_ts = ts
+        else
+            prev_ts = nil
+        end
+    end
+    return best, first, last
+end
+
 -- Fills best day/month, the longest streak and its first and last dates from data.days
 -- (ascending dates).
 local function wrapped_days(data)
-    local months, run, run_start, prev_ts = {}, 0, nil, nil
+    local months = {}
     for _i, row in ipairs(data.days) do
-        local date = row.date
         if not data.best_day or row.duration > data.best_day.duration then data.best_day = row end
         if not data.best_pages_day or row.pages > data.best_pages_day.pages then data.best_pages_day = row end
-        local key = date:sub(1, 7)
+        local key = row.date:sub(1, 7)
         local month = months[key]
         if not month then
             month = { month = key, pages = 0, duration = 0 }
             months[key] = month
         end
         month.pages, month.duration = month.pages + row.pages, month.duration + row.duration
-        local year, mon, day = date:match("^(%d+)%-(%d+)%-(%d+)$")
-        local ts = year and os.time({ year = tonumber(year), month = tonumber(mon), day = tonumber(day), hour = 12 })
-        run = (ts and prev_ts and math.floor((ts - prev_ts) / 86400 + 0.5) == 1) and run + 1 or 1
-        if run == 1 then run_start = date end
-        if run > data.longest_streak then
-            data.longest_streak, data.streak_start, data.streak_end = run, run_start, date
-        end
-        prev_ts = ts
     end
+    -- Every tracked day has pages, so each counts toward the run.
+    data.longest_streak, data.streak_start, data.streak_end = StatsDB.longestStreak(data.days)
     data.reading_days = #data.days
     for _k, month in pairs(months) do
         local best = data.best_month

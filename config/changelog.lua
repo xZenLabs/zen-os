@@ -549,6 +549,7 @@ return {
         "Move the highlight menu's Wikipedia toggle into its buttons list (Reader > Highlight > Menu items)",
         "Add Weather widget (Home > Widgets)",
         "Add Notes widget with tick-box to-dos (Home > Widgets)",
+        "Add Reading heatmap widget (Home > Widgets)",
         "Fix: 100% progress text overlapping the cover badge border",
         "Fix: night mode schedule overriding a manual toggle after sleep",
         "Fix: books deleted outside KOReader, e.g. over USB, staying on Home",

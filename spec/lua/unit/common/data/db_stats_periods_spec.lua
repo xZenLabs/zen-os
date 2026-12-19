@@ -199,6 +199,92 @@ expose("statistics period and streak equivalence", function()
         end)
     end
 
+    it("takes any whole number of series days up to 371, else 14", function()
+        for days, expected in pairs({ [1] = 1, [7] = 7, [90] = 90, [371] = 371, [0] = 14, [372] = 14, [2.5] = 14 }) do
+            assert.are.equal(expected, #StatsDB.queryDailySeries(days), tostring(days))
+        end
+        assert.are.equal(14, #StatsDB.queryDailySeries("x"))
+        assert.are.equal(14, #StatsDB.queryDailySeries())
+        local one = StatsDB.queryDailySeries(1)
+        assert.are.equal(original_date("%Y-%m-%d", now), one[1].date)
+    end)
+
+    it("leaves comic books out of the daily series on request", function()
+        insert(1, 1, day_ts(2), 100)
+        insert(2, 1, day_ts(2), 40)
+        insert(1, 2, day_ts(0), 30)
+        ZenSpec.replace("readhistory", { hist = { { file = "/books/up.cbz", time = 1 } }, reload = function() end })
+        ZenSpec.replace("docsettings", {
+            findSidecarFile = function(_self, file) return file .. ".sdr" end,
+            openSettingsFile = function() return { data = { partial_md5_checksum = MD5[1] } } end,
+        })
+        local all, without = StatsDB.queryDailySeries(3), StatsDB.queryDailySeries(3, true)
+        assert.are.same({ 140, 0, 30 }, { all[1].duration, all[2].duration, all[3].duration })
+        assert.are.same({ 40, 0, 0 }, { without[1].duration, without[2].duration, without[3].duration })
+    end)
+
+    local OLD_HOURS_SQL = [[
+        SELECT h, count(*), sum(d) FROM (
+            SELECT CAST(strftime('%%H', start_time, 'unixepoch', 'localtime') AS INTEGER) AS h, sum(duration) AS d
+            FROM page_stat WHERE start_time >= %d AND start_time < %d GROUP BY id_book, page, h
+        ) GROUP BY h;
+    ]]
+
+    for _i, shift_on in ipairs({ false, true }) do
+        it("matches the rescaled hourly view of the reading day (shift " .. tostring(shift_on) .. ")", function()
+            stats_settings.calendar_use_day_time_shift = shift_on
+            stats_settings.calendar_day_start_hour = 4
+            local shift = StatsDB.dayShift()
+            local t = original_date("*t", now - shift)
+            local start = original_time({ year = t.year, month = t.month, day = t.day, hour = 0 }) + shift
+            local stop = original_time({ year = t.year, month = t.month, day = t.day + 1, hour = 0 }) + shift
+            insert(2, 1, day_ts(0, 1), 60)
+            insert(2, 1, day_ts(0, 1) + 600, 60) -- the same page in the same hour counts once
+            insert(3, 5, day_ts(0, 2) + 60, 90)
+            insert(3, 6, day_ts(1, 23), 30) -- yesterday evening: today's only with the shift
+            insert(3, 7, start - 60, 45) -- just before the reading day starts
+            insert(3, 8, stop - 60, 15)
+            insert(3, 9, stop + 60, 20) -- the next reading day
+            local old = db:exec(string.format(OLD_HOURS_SQL, start, stop)) or { {}, {}, {} }
+            local expected = {}
+            for index = 1, #old[1] do
+                expected[tonumber(old[1][index])] = { pages = tonumber(old[2][index]), duration = tonumber(old[3][index]) }
+            end
+            local buckets = StatsDB.queryHourlyToday()
+            assert.are.equal(24, #buckets)
+            -- 2026-03-08 is a DST change in some zones: the day starts at the shifted wall-clock hour.
+            assert.are.equal(original_date("*t", start).hour, buckets[1].hour)
+            local total = 0
+            for index, bucket in ipairs(buckets) do
+                assert.are.equal((buckets[1].hour + index - 1) % 24, bucket.hour)
+                local hour = expected[bucket.hour] or { pages = 0, duration = 0 }
+                assert.are.same({ hour = bucket.hour, pages = hour.pages, duration = hour.duration }, bucket)
+                total = total + bucket.duration
+                if bucket.hour == 1 then assert.are.same({ hour = 1, pages = 1, duration = 120 }, bucket) end
+            end
+            assert.are.equal(shift_on and 120 + 90 + 30 + 15 or 120 + 90 + 15, total)
+        end)
+    end
+
+    it("finds the longest run of reading days, broken by an empty day", function()
+        local function rows(spec)
+            local out = {}
+            for index = 1, #spec do
+                out[index] = { date = string.format("2026-02-%02d", index), pages = 0,
+                    duration = spec:sub(index, index) == "x" and 60 or 0 }
+            end
+            return out
+        end
+        assert.are.same({ 0 }, { StatsDB.longestStreak({}) })
+        assert.are.same({ 3, "2026-02-05", "2026-02-07" }, { StatsDB.longestStreak(rows("xx..xxx.xx")) })
+        assert.are.same({ 2, "2026-02-01", "2026-02-02" }, { StatsDB.longestStreak(rows("xx.xx")) })
+        -- Gaps between the dates themselves break it too.
+        assert.are.same({ 1, "2026-02-01", "2026-02-01" }, { StatsDB.longestStreak({
+            { date = "2026-02-01", pages = 1 }, { date = "2026-02-03", pages = 1 } }) })
+        assert.are.same({ 2, "2026-02-28", "2026-03-01" }, { StatsDB.longestStreak({
+            { date = "2026-02-28", pages = 1 }, { date = "2026-03-01", pages = 1 } }) })
+    end)
+
     it("matches streak edge cases", function()
         local function check(label)
             assert.are.equal(old_streak(0), StatsDB.queryHomeStats({ "streak" }).streak, label)

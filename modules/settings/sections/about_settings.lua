@@ -135,6 +135,15 @@ function M.build(ctx)
     })
 
     table.insert(items, {
+        icon_glyph = icons.widgets,
+        text = _("Credits"),
+        sub_item_table = {
+            -- Translators: %1 is a project name and %2 its author; keep both unchanged.
+            { text = T(_("Reading heatmap: %1 by %2 (MIT)"), "zenos-heatmap", "Pixxel123"), keep_menu_open = true },
+        },
+    })
+
+    table.insert(items, {
         icon_glyph = icons.settings_setup,
         text = _("Setup Guide"),
         callback = function()

@@ -2,7 +2,7 @@ describe("home layout packing", function()
     local Layout, Registry
 
     before_each(function()
-        for _i, id in ipairs({ "datetime", "featured", "stats_triplet", "reading_goals", "strip", "quotes", "weather", "notes" }) do
+        for _i, id in ipairs({ "datetime", "featured", "stats_triplet", "reading_goals", "strip", "quotes", "weather", "notes", "heatmap" }) do
             ZenSpec.replace("modules/library/home/widgets/" .. id, { id = id, build = function() end })
         end
         ZenSpec.unload("modules/library/home/components/registry")
