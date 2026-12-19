@@ -307,6 +307,38 @@ return function(pctx, ctx)
         return paths
     end
 
+    -- Per series in the history, most recent first: the first unread book after the last one
+    -- finished or in progress.
+    local function get_up_next_paths()
+        if dataset.up_next then return dataset.up_next end
+        local group_of = {}
+        for _i, group in ipairs(require("common/data/db_bookinfo").getGroupedBySeries()) do
+            for _j, item in ipairs(group.items) do group_of[item.file] = group end
+        end
+        local out, seen = {}, {}
+        for _i, path in ipairs(get_history()) do
+            local group = group_of[path]
+            if group and not seen[group] then
+                seen[group] = true
+                local items, last = group.items, nil
+                for index, item in ipairs(items) do
+                    local status = get_effective_status(item.file)
+                    if status == "complete" or status == "reading" then last = index end
+                end
+                for index = (last or #items) + 1, #items do
+                    local status = get_effective_status(items[index].file)
+                    if status ~= "complete" and status ~= "reading" and status ~= "abandoned" then
+                        out[#out + 1] = items[index].file
+                        break
+                    end
+                end
+                if #out >= HOME_STRIP_MAX_BOOKS then break end
+            end
+        end
+        dataset.up_next = out
+        return out
+    end
+
     function provider:getFeaturedBook(source_key, order_key, metadata_only, cover_dims)
         local paths
         local used_index = false
@@ -462,6 +494,28 @@ return function(pctx, ctx)
 
     function provider:getBooksForStrip(source_key, count, order_key, component_id)
         return self:getBooksForStripPage(source_key, count, order_key, component_id, 0)
+    end
+
+    -- Paths for the currently_reading, to_be_read and up_next widgets; the reading list leaves out
+    -- the book a Featured book widget on the page already shows.
+    function provider:getWidgetPaths(kind, limit)
+        local paths = kind == "up_next" and get_up_next_paths()
+            or get_ordered_paths(kind, HOME_STRIP_MAX_BOOKS)
+        local skip
+        if kind == "currently_reading" and is_widget_visible("featured") then
+            local mcfg = dcfg and dcfg.modules and dcfg.modules.featured or {}
+            local featured = self:getFeaturedBook(require("modules/library/home/presets")
+                .featuredSourceKey(mcfg.default_source), "default", true)
+            skip = featured and featured.path
+        end
+        local out = {}
+        for _i, path in ipairs(paths) do
+            if path ~= skip then
+                out[#out + 1] = path
+                if #out >= limit then break end
+            end
+        end
+        return out
     end
 
 

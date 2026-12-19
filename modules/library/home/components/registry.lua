@@ -10,6 +10,9 @@ local builtin_components = {
     require("modules/library/home/widgets/heatmap"),
     require("modules/library/home/widgets/activity"),
     require("modules/library/home/widgets/stat"),
+    require("modules/library/home/widgets/reading"),
+    require("modules/library/home/widgets/tbr"),
+    require("modules/library/home/widgets/up_next"),
 }
 
 local builtin_by_id = {}

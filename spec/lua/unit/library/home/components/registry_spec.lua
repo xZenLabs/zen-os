@@ -11,6 +11,9 @@ describe("home component registry", function()
         "heatmap",
         "activity",
         "stat",
+        "reading",
+        "tbr",
+        "up_next",
     }
     local module_sizes = {
         datetime = "xs",
@@ -24,6 +27,9 @@ describe("home component registry", function()
         heatmap = { units = 2 },
         activity = { units = 2 },
         stat = "xs",
+        reading = { units = 2.5 },
+        tbr = { units = 3 },
+        up_next = { units = 3 },
     }
 
     before_each(function()
@@ -102,7 +108,8 @@ describe("home component registry", function()
         assert.are.same({
             "quotes", "external_missing", "datetime", "featured",
             "stats_triplet", "reading_goals",
-            "strip", "weather", "notes", "heatmap", "activity", "stat", "dormant",
+            "strip", "weather", "notes", "heatmap", "activity", "stat",
+            "reading", "tbr", "up_next", "dormant",
         }, rows.order)
         assert.is_true(rows.enabled.quotes)
         assert.is_true(rows.enabled.dormant)

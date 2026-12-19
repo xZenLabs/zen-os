@@ -295,12 +295,14 @@ modules/library/home/quote_list.lua|integration
 modules/library/home/quotes.lua|integration
 modules/library/home/view.lua|integration
 modules/library/home/widgets/activity.lua|unit
+modules/library/home/widgets/book_shelf.lua|integration
 modules/library/home/widgets/datetime.lua|integration
 modules/library/home/widgets/featured.lua|integration
 modules/library/home/widgets/featured_common.lua|integration
 modules/library/home/widgets/heatmap.lua|unit
 modules/library/home/widgets/notes.lua|unit
 modules/library/home/widgets/quotes.lua|integration
+modules/library/home/widgets/reading.lua|integration
 modules/library/home/widgets/reading_goals.lua|integration
 modules/library/home/widgets/stat.lua|unit
 modules/library/home/widgets/stats_triplet.lua|integration
@@ -310,6 +312,8 @@ modules/library/home/widgets/strip_common/frame.lua|integration
 modules/library/home/widgets/strip_common/layout.lua|integration
 modules/library/home/widgets/strip_common/paint.lua|integration
 modules/library/home/widgets/strip_controls.lua|integration
+modules/library/home/widgets/tbr.lua|integration
+modules/library/home/widgets/up_next.lua|integration
 modules/library/home/widgets/weather.lua|unit
 modules/library/integrations/coverbrowser_check.lua|integration
 modules/library/integrations/coverbrowser_subprocess_compat.lua|integration
