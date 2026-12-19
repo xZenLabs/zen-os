@@ -945,6 +945,97 @@ def test_home_pages_add_move_a_widget_and_remove() -> None:
             stop(process)
 
 
+def _tap_text(driver: ZenDriver, text: str) -> None:
+    rect = _painted_home_texts(driver, {text})[text]
+    assert driver.command("send_gesture", ges="tap", x=rect["x"] + rect["w"] // 2, y=rect["y"] + rect["h"] // 2)["ok"]
+
+
+def _home_until(driver: ZenDriver, check, what: str) -> dict[str, object]:
+    deadline = time.monotonic() + 10
+    home: dict[str, object] = {}
+    while time.monotonic() < deadline:
+        home = driver.command("home_state")["home"]
+        if check(home):
+            return home
+        time.sleep(0.2)
+    raise AssertionError(f"{what}: {home}")
+
+
+def test_home_edit_layout_selects_moves_resizes_and_removes_widgets() -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-ui-home-edit-layout-") as temporary:
+        root = Path(temporary)
+        ko_home = root / "home"
+        ko_home.mkdir()
+        library = root / "library"
+        fixture = build_library(library)
+        _seed_home_settings(ko_home)
+        settings_path = ko_home / "settings" / "ZenOS" / "home.lua"
+        settings_path.write_text(settings_path.read_text(encoding="utf-8").replace(
+            'order = { "featured", "strip", "quotes", "reading_goals", "stats_triplet" },',
+            'order = { "datetime", "stats_triplet", "featured", "quotes" },',
+        ).replace(
+            "featured = true, strip = true, quotes = true,\n"
+            "        reading_goals = true, stats_triplet = true,",
+            "featured = true, strip = false, quotes = true, datetime = true,\n"
+            "        reading_goals = false, stats_triplet = true,",
+        ), encoding="utf-8")
+        _seed_bookinfo(ko_home, fixture["epub"])
+        _seed_history(ko_home, fixture["epub"])
+        socket_path = root / "driver.sock"
+        process = launch(runtime, ko_home, socket_path, library.resolve())
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+            assert driver.command("activate_navbar_tab", id="home")["ok"] is True
+            _wait_for_home(driver, required_texts={"Alpha Home"}, minimum_widget_count=4)
+
+            assert driver.command("open_settings_page", direct=True)["ok"] is True
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline:
+                state = driver.command("settings_page_state")
+                if state.get("ok") and "Home" in state["settings"].get("labels", []):
+                    break
+                time.sleep(0.1)
+            assert driver.command("settings_page_select", label="Home")["ok"] is True
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline:
+                state = driver.command("settings_page_state")
+                if state.get("ok") and "Edit layout" in state["settings"].get("labels", []):
+                    break
+                time.sleep(0.1)
+            assert driver.command("settings_page_select", label="Edit layout")["ok"] is True
+            home = _home_until(driver, lambda h: h.get("editing") == "datetime" and h.get("on_top"), "edit mode")
+
+            rects = home["widget_rects"]
+            stats = rects["stats_triplet"]
+            assert driver.command("send_gesture", ges="tap",
+                                  x=stats["x"] + stats["w"] // 2, y=stats["y"] + stats["h"] // 2)["ok"]
+            _home_until(driver, lambda h: h.get("editing") == "stats_triplet", "tap selects")
+            assert driver.command("home_state")["home"]["menu_name"] == "home"
+
+            _tap_text(driver, "\u25c1 Earlier")
+            home = _home_until(driver, lambda h: h["widget_ids"][:2] == ["stats_triplet", "datetime"], "moved earlier")
+
+            _tap_text(driver, "Width")
+            home = _home_until(
+                driver, lambda h: h["widget_rects"]["stats_triplet"]["w"] < stats["w"] * 0.8, "narrower")
+            assert home["editing"] == "stats_triplet"
+
+            _tap_text(driver, "Remove")
+            home = _home_until(driver, lambda h: "stats_triplet" not in h["widget_ids"], "removed")
+            assert home["editing"] == "datetime"
+
+            _tap_text(driver, "Done")
+            home = _home_until(driver, lambda h: h.get("editing") is None, "done")
+            assert "Earlier" not in " ".join(home["visible_texts"])
+        finally:
+            stop(process)
+
+        saved = settings_path.read_text(encoding="utf-8")
+        assert "stats_triplet = false" in saved.replace("\n", " ") or '["stats_triplet"] = false' in saved
+
+
 def test_home_edit_mode_reopens_widget_settings_after_close() -> None:
     runtime = Path(os.environ["KOREADER_DIR"])
     with tempfile.TemporaryDirectory(prefix="zen-ui-home-edit-") as temporary:

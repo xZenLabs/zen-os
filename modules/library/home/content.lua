@@ -179,6 +179,39 @@ return function(ctx)
             end
             body_h = math.max(1, body_h - tabs_dimen.h)
         end
+        -- Edit mode: its bar under the widgets; taps on them select instead of acting.
+        local editing, edit_bar = menu._zen_home_editing, nil
+        if editing then
+            local _ = require("gettext")
+            local ButtonTable = require("ui/widget/buttontable")
+            local function act(action) return function() menu:_zen_home_edit(action) end end
+            edit_bar = VerticalGroup:new{
+                VerticalSpan:new{ width = Screen:scaleBySize(6) },
+                CenterContainer:new{
+                    dimen = Geom:new{ w = body_w, h = 0 },
+                    ButtonTable:new{
+                        width = content_w,
+                        show_parent = menu,
+                        buttons = {
+                            {
+                                { text = "\u{25C1} " .. _("Earlier"), callback = act("earlier") },
+                                { text = _("Later") .. " \u{25B7}", callback = act("later") },
+                                { text = _("Width"), callback = act("width") },
+                                { text = _("Page"), enabled = menu._zen_home_tabs ~= nil, callback = act("page") },
+                            },
+                            {
+                                { text = _("Settings"), callback = act("settings") },
+                                { text = _("Remove"), callback = act("remove") },
+                                { text = _("Add"), callback = act("add") },
+                                { text = _("Done"), callback = act("done") },
+                            },
+                        },
+                    },
+                },
+            }
+            edit_bar[2].dimen.h = edit_bar[2][1]:getSize().h
+            body_h = math.max(1, body_h - edit_bar:getSize().h)
+        end
         local standard_gap = math.max(4, Screen:scaleBySize(8))
         local capacity = type(Registry.capacityUnits) == "function"
             and Registry.capacityUnits(Screen:getWidth(), Screen:getHeight())
@@ -382,6 +415,7 @@ return function(ctx)
         local top_pad = page_pad
         -- One state per item lets _zen_home_rebuild_rows swap single items in place.
         local item_states = {}
+        local item_frames = {}
         local row_count = #packed
         menu._zen_home_clock_refreshers = {}
         if top_pad > 0 then
@@ -563,6 +597,7 @@ return function(ctx)
                     background = home_frame_bg(),
                     child,
                 }
+                item_frames[comp.id] = state.frame
                 state.holder = card and child or state.frame
                 state.bounds = bounds
                 if x > right then row[#row + 1] = HorizontalSpan:new{ width = x - right } end
@@ -707,6 +742,37 @@ return function(ctx)
             },
             HorizontalSpan:new{ width = right_pad },
         }
+        if editing then
+            if not item_frames[editing.id] then
+                editing.id = packed[1] and packed[1].items[1] and packed[1].items[1].id or nil
+            end
+            local Blitbuffer = require("ffi/blitbuffer")
+            local layer = InputContainer:new{ dimen = Geom:new{ w = body_w, h = body_h }, body }
+            function layer:handleEvent(event)
+                local ges = event.handler == "onGesture" and event.args and event.args[1]
+                if not (ges and (ges.ges == "tap" or ges.ges == "hold") and ges.pos and self.dimen
+                        and ges.pos:intersectWith(self.dimen)) then
+                    return InputContainer.handleEvent(self, event)
+                end
+                for id, frame in pairs(item_frames) do
+                    if frame.dimen and ges.pos:intersectWith(frame.dimen) then
+                        menu:_zen_home_edit_select(id)
+                        break
+                    end
+                end
+                return true
+            end
+            function layer:paintTo(bb, x, y)
+                InputContainer.paintTo(self, bb, x, y)
+                local frame = item_frames[editing.id]
+                local d = frame and frame.dimen
+                if d then
+                    bb:paintBorder(d.x, d.y, d.w, d.h, Screen:scaleBySize(3), Blitbuffer.COLOR_BLACK,
+                        Screen:scaleBySize(8))
+                end
+            end
+            body = VerticalGroup:new{ layer, edit_bar }
+        end
         return page_tabs and VerticalGroup:new{ page_tabs, body } or body
     end
 

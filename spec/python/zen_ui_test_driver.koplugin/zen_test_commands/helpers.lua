@@ -1118,6 +1118,7 @@ local function home_state()
         page = Home and Home.getActivePage() or nil,
         active_tab_label = zen_state("active_tab_label"),
         menu_name = menu and menu.name or nil,
+        editing = menu and menu._zen_home_editing and menu._zen_home_editing.id or nil,
         widget_ids = widget_ids,
         widget_heights = widget_heights,
         widget_rects = widget_rects,

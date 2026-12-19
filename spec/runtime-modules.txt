@@ -286,6 +286,7 @@ modules/library/home/data_provider/books.lua|integration
 modules/library/home/data_provider/groups.lua|integration
 modules/library/home/data_provider/sources.lua|integration
 modules/library/home/focus.lua|integration
+modules/library/home/editor.lua|unit
 modules/library/home/layout.lua|unit
 modules/library/home/notes_store.lua|unit
 modules/library/home/pages.lua|unit

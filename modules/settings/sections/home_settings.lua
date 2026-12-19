@@ -18,7 +18,7 @@ require(PARTS .. "config")(H)
 local ensure_cfg, ensure_featured_text_style = H.ensure_cfg, H.ensure_featured_text_style
 local font_label, chooser_default_font = H.font_label, H.chooser_default_font
 local DEFAULT_ORDER, DEFAULT_ENABLED = H.DEFAULT_ORDER, H.DEFAULT_ENABLED
-local open_widget_settings, show_pages
+local open_widget_settings, show_pages, save_edited
 
 local function ensure_built(plugin)
     if type(open_widget_settings) ~= "function" and plugin and type(plugin.config) == "table" then
@@ -36,6 +36,14 @@ function M.openWidgetSettings(id, plugin)
         return open_widget_settings(id, plugin)
     end
     return false
+end
+
+-- Saves Home's settings as Home edit mode changed them, a built-in preset as a custom copy.
+function M.saveEdited(plugin, dcfg)
+    ensure_built(plugin)
+    if type(save_edited) ~= "function" then return false end
+    save_edited(dcfg)
+    return true
 end
 
 -- Home > Pages on its own.
@@ -438,6 +446,12 @@ function M.build(ctx)
         pctx.show_pages()
     end
 
+    save_edited = function(dcfg)
+        pctx.dcfg = dcfg
+        make_builtin_editable()
+        PresetStore.saveSettings("home", dcfg)
+    end
+
     open_widget_settings = function(id, owning_plugin)
         pctx.dcfg = ensure_cfg(config) -- Reload settings instead of saving an older Home snapshot.
         local settings_page = require("modules/settings/page")
@@ -477,6 +491,18 @@ function M.build(ctx)
             text = _("Widgets") .. " \u{25B8}",
             keep_menu_open = true,
             callback = function() pctx.arrange_widgets() end,
+        },
+        {
+            icon_glyph = icons.move,
+            text = _("Edit layout"),
+            help_text = _("Move, resize and remove widgets on Home. Tap a widget to select it."),
+            callback = function()
+                local apply = ctx.settings_apply
+                local home = apply and apply.get_shared and apply.get_shared(ctx.plugin, "home")
+                if not (home and home.edit) then return end
+                require("modules/settings/page").closeActive()
+                UIManager:nextTick(home.edit)
+            end,
         },
         {
             icon_glyph = icons.copy,

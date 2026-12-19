@@ -1,0 +1,55 @@
+describe("home edit mode", function()
+    local Editor, Pages
+    local ORDER = { "datetime", "featured", "strip", "quotes" }
+
+    before_each(function()
+        for _i, id in ipairs({ "datetime", "featured", "stats_triplet", "reading_goals", "strip", "quotes",
+                "weather", "notes", "heatmap", "activity" }) do
+            ZenSpec.replace("modules/library/home/widgets/" .. id, { id = id, label = id, size = "s", build = function() end })
+        end
+        ZenSpec.unload("modules/library/home/components/registry")
+        ZenSpec.unload("modules/library/home/pages")
+        ZenSpec.unload("modules/library/home/editor")
+        Pages = require("modules/library/home/pages")
+        Editor = require("modules/library/home/editor")
+    end)
+
+    local function home()
+        local dcfg = { modules = {}, rows = { order = { "datetime", "featured", "strip", "quotes" },
+            enabled = { datetime = true, featured = true, quotes = true } } }
+        Pages.normalize(dcfg, ORDER, {})
+        return dcfg
+    end
+
+    it("moves a widget past the ones that are off", function()
+        local dcfg = home()
+        assert.is_true(Editor.move(dcfg, 1, "quotes", -1))
+        assert.are.same({ "datetime", "quotes", "featured" }, Editor.ids(dcfg, 1))
+        assert.is_false(Editor.move(dcfg, 1, "datetime", -1))
+    end)
+
+    it("steps a widget's width down through the widths it lays out at, then back to full", function()
+        local dcfg = home()
+        local seen = {}
+        for _i = 1, 4 do
+            assert.is_true(Editor.nextWidth(dcfg, "featured"))
+            seen[#seen + 1] = dcfg.modules.featured.width
+        end
+        assert.are.same({ 4, 3, 6, 4 }, seen)
+        assert.is_false(Editor.nextWidth(dcfg, "strip"))
+    end)
+
+    it("moves a widget between pages and selects a neighbour after removing one", function()
+        local dcfg = home()
+        Pages.add(dcfg, "Two", ORDER)
+        Editor.place(dcfg, 2, "featured")
+        assert.are.same({ "datetime", "quotes" }, Editor.ids(dcfg, 1))
+        assert.are.same({ "featured" }, Editor.ids(dcfg, 2))
+        assert.equals("quotes", Editor.remove(dcfg, 1, "datetime"))
+        assert.is_nil(Editor.remove(dcfg, 1, "quotes"))
+        local addable = {}
+        for _i, entry in ipairs(Editor.addable(dcfg, 1)) do addable[entry.id] = entry.page or 0 end
+        assert.equals(2, addable.featured)
+        assert.equals(0, addable.quotes)
+    end)
+end)

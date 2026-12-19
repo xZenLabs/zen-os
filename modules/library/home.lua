@@ -5,6 +5,7 @@ local BookSources = require("common/books/book_sources")
 local PresetStore = require("config/preset_store")
 local Registry = require("modules/library/home/components/registry")
 local SharedState = require("common/core/shared_state")
+local State = require("common/core/state")
 local utils = require("common/core/utils")
 local UIManager = require("ui/uimanager")
 local now = require("common/core/zen_logger").now
@@ -276,6 +277,18 @@ local home_shell_is_compatible = ctx.home_shell_is_compatible
 
 function M.getActivePage()
     return ctx.home_menu and (ctx.home_menu.page or 1)
+end
+
+-- Opens Home in edit mode, switching to it first.
+function M.edit()
+    local menu = ctx.home_menu
+    if not (menu and home_is_on_top(menu)) and type(State.navbar_open_tab) == "function" then
+        State.navbar_open_tab("home")
+    end
+    UIManager:nextTick(function()
+        local home = ctx.home_menu
+        if home and home._zen_home_start_edit then home:_zen_home_start_edit() end
+    end)
 end
 
 -- The Home page shown, from 1; the first after a restart.

@@ -4,6 +4,8 @@ return function(ctx)
     local constants = require("common/core/constants")
     local MemoryPolicy = require("common/data/memory_policy")
     local Pages = require("modules/library/home/pages")
+    local Editor = require("modules/library/home/editor")
+    local _ = require("gettext")
     local StandalonePage = require("modules/library/pages/standalone_page")
     local WidgetResources = require("common/ui/widget_resources")
     local UIManager = require("ui/uimanager")
@@ -148,6 +150,79 @@ return function(ctx)
             if i == Pages.clamp(dcfg, ctx.home_page) then return false end
             ctx.home_page = i
             return self:_home_rebuild(false, false, "ui")
+        end
+        -- Edit mode: the bar's actions change dcfg in place, save it and rebuild.
+        local function edit_page() return Pages.clamp(dcfg, ctx.home_page) end
+        local function tell(text)
+            UIManager:show(require("ui/widget/infomessage"):new{ text = text, timeout = 3 })
+        end
+        local function save_edit()
+            require("modules/settings/sections/home_settings").saveEdited(ctx.zen_plugin, dcfg)
+            return menu:_home_rebuild(false, false, "ui")
+        end
+        local function show_add(page)
+            local ButtonDialog = require("ui/widget/buttondialog")
+            local T = require("ffi/util").template
+            local buttons, dialog = {}, nil
+            for _i, entry in ipairs(Editor.addable(dcfg, page)) do
+                buttons[#buttons + 1] = { {
+                    text = entry.page and T(_("%1 (on %2)"), entry.label, Pages.title(dcfg, entry.page)) or entry.label,
+                    callback = function()
+                        UIManager:close(dialog)
+                        if not Editor.fits(dcfg, page, entry.id) then return tell(_("No room on this page.")) end
+                        Editor.place(dcfg, page, entry.id)
+                        menu._zen_home_editing.id = entry.id
+                        save_edit()
+                    end,
+                } }
+            end
+            if #buttons == 0 then return tell(_("Every widget is on this page.")) end
+            dialog = ButtonDialog:new{ title = _("Add widget"), buttons = buttons }
+            UIManager:show(dialog)
+        end
+        function menu:_zen_home_start_edit(id)
+            self._zen_home_editing = { id = id or Editor.ids(dcfg, edit_page())[1] }
+            return self:_home_rebuild(false, false, "ui")
+        end
+        function menu:_zen_home_edit_select(id)
+            local editing = self._zen_home_editing
+            if not editing or editing.id == id then return end
+            editing.id = id
+            request_home_repaint(self, "ui")
+        end
+        function menu:_zen_home_edit(action)
+            local editing = self._zen_home_editing
+            if not editing then return end
+            local page, id = edit_page(), editing.id
+            if action == "done" then
+                self._zen_home_editing = nil
+                return self:_home_rebuild(false, false, "ui")
+            elseif action == "add" then
+                return show_add(page)
+            elseif not id then
+                return
+            elseif action == "settings" then
+                return require("modules/settings/sections/home_settings").openWidgetSettings(id, ctx.zen_plugin)
+            end
+            local changed
+            if action == "earlier" or action == "later" then
+                changed = Editor.move(dcfg, page, id, action == "earlier" and -1 or 1)
+            elseif action == "width" then
+                changed = Editor.nextWidth(dcfg, id)
+                if not changed then tell(_("This widget only fits the full width.")) end
+            elseif action == "page" then
+                local to = page % Pages.count(dcfg) + 1
+                if to == page then return end
+                if not Editor.fits(dcfg, to, id) then return tell(_("No room on that page.")) end
+                Editor.place(dcfg, to, id)
+                ctx.home_page, changed = to, true
+            elseif action == "remove" then
+                if Pages.count(dcfg) == 1 and #Editor.ids(dcfg, page) <= 1 then
+                    return tell(_("Home keeps at least one widget."))
+                end
+                editing.id, changed = Editor.remove(dcfg, page, id), true
+            end
+            if changed then save_edit() end
         end
         local block_swipe = menu.onSwipe
         function menu:onSwipe(arg, ges)
