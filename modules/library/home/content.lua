@@ -4,6 +4,7 @@ return function(ctx)
     local OptionalProvider = require("common/core/optional_provider")
     local BookSources = require("common/books/book_sources")
     local Registry = require("modules/library/home/components/registry")
+    local Layout = require("modules/library/home/layout")
     local SharedState = require("common/core/shared_state")
     local WidgetResources = require("common/ui/widget_resources")
     local State = require("common/core/state")
@@ -23,7 +24,7 @@ return function(ctx)
         if type(goal_periods) == "table" and #goal_periods >= 3 then
             local layout_rows = {}
             for i, comp in ipairs(rows) do
-                layout_rows[i] = comp.id == "reading_goals"
+                layout_rows[i] = (comp.type or comp.id) == "reading_goals"
                     and setmetatable({ size = { units = 1 + 0.1 * (#goal_periods - 1) } },
                         { __index = comp }) or comp
             end
@@ -66,7 +67,7 @@ return function(ctx)
         end
         if not has_flexible_row then
             for i, comp in ipairs(rows) do
-                if comp.id == "stats_triplet" then
+                if (comp.type or comp.id) == "stats_triplet" then
                     max_heights[i] = nil
                     break
                 end
@@ -91,6 +92,7 @@ return function(ctx)
         local VerticalGroup = require("ui/widget/verticalgroup")
         local VerticalSpan = require("ui/widget/verticalspan")
         local FrameContainer = require("ui/widget/container/framecontainer")
+        local CenterContainer = require("ui/widget/container/centercontainer")
         local InputContainer = require("ui/widget/container/inputcontainer")
         local Font = require("ui/font")
         local GestureRange = require("ui/gesturerange")
@@ -161,15 +163,32 @@ return function(ctx)
         local max_grid_gap = capacity > 1
             and math.max(0, math.floor((layout_h - capacity) / (capacity - 1))) or 0
         local row_gap = math.min(standard_gap, max_grid_gap)
+        local packed, overflow = Layout.pack(rows, capacity, row_gap)
+        local face_label = Font:getFace("smallinfofont", Scale.font(16))
+        local overflow_notice
+        if #overflow > 0 then
+            local TextWidget = require("ui/widget/textwidget")
+            local T = require("ffi/util").template
+            local _ = require("gettext")
+            local labels = {}
+            for _i, comp in ipairs(overflow) do labels[#labels + 1] = comp.label or comp.id end
+            overflow_notice = TextWidget:new{
+                text = T(_("No room on Home for: %1"), table.concat(labels, ", ")),
+                face = face_label,
+                max_width = content_w,
+            }
+            layout_h = math.max(1, layout_h - overflow_notice:getSize().h - row_gap)
+        end
+        local row_components = {}
+        for r, packed_row in ipairs(packed) do row_components[r] = packed_row.component end
         local row_heights = compute_row_heights(
-            rows, layout_h, row_gap, capacity, content_w, dcfg.modules, dcfg, data_provider)
+            row_components, layout_h, row_gap, capacity, content_w, dcfg.modules, dcfg, data_provider)
         menu._zen_home_page_padding = page_pad
         menu._zen_home_row_gap = row_gap
         menu._zen_home_capacity_units = capacity
 
         local face_title = Font:getFace("smallinfofont", Scale.font(24))
         local face_value = Font:getFace("smallinfofont", Scale.font(20))
-        local face_label = Font:getFace("smallinfofont", Scale.font(16))
         local FileManager = require("apps/filemanager/filemanager")
         local filemanagerutil = require("apps/filemanager/filemanagerutil")
 
@@ -334,26 +353,25 @@ return function(ctx)
         local children = { align = "left" }
         local used_h = 0
         local top_pad = page_pad
-        -- Per-row state lets _zen_home_rebuild_rows swap single rows in place.
-        local row_states = {}
+        -- One state per item lets _zen_home_rebuild_rows swap single items in place.
+        local item_states = {}
+        local row_count = #packed
         menu._zen_home_clock_refreshers = {}
         if top_pad > 0 then
             table.insert(children, VerticalSpan:new{ width = top_pad })
             used_h = used_h + top_pad
         end
 
-        local function build_row(i)
-            local comp, state = rows[i], row_states[i]
-            local row_y, h = state.row_y, state.h
+        local function build_item(state)
+            local comp, r = state.comp, state.row
+            local row_y, w, h = state.row_y, state.w, state.h
             local content_bounds
             local module_cfg = type(dcfg.modules) == "table" and dcfg.modules[comp.id] or nil
-            local row_focus_base = i * 10
+            local row_focus_base = r * 10
             local row_focus_actions = {}
-            local content_h = h
-            if content_h < 1 then content_h = 1 end
             local row_ctx = {
-                width = content_w,
-                height = content_h,
+                width = w,
+                height = math.max(1, h),
                 menu = menu,
                 config = dcfg,
                 zen_config = zen_config,
@@ -428,16 +446,25 @@ return function(ctx)
                 refreshRow = function(dimen)
                     refresh_strip(dimen or (state.frame and state.frame.dimen))
                 end,
+                -- Rebuilds and repaints only this item, for widgets whose data arrives later.
+                rebuildItem = function()
+                    if menu._zen_home_closing then return end
+                    if menu._zen_home_rebuild_rows({ [comp.id] = true }) then
+                        refresh_strip(state.frame and state.frame.dimen)
+                    elseif menu._home_rebuild then
+                        menu:_home_rebuild()
+                    end
+                end,
                 registerStripCoverListener = register_strip_cover_listener,
                 face_title = face_title,
                 face_value = face_value,
                 face_label = face_label,
                 component_id = comp.id,
                 module_cfg = module_cfg,
-                row_gap_above = i > 1 and row_gap or 0,
+                row_gap_above = r > 1 and row_gap or 0,
                 row_space_below = math.max(0, body_h - row_y - h),
-                is_first_row = i == 1,
-                is_last_row = i == #rows,
+                is_first_row = r == 1,
+                is_last_row = r == row_count,
             }
             local component_started_at = os.clock()
             local ok_widget, widget = pcall(comp.build, row_ctx)
@@ -448,24 +475,25 @@ return function(ctx)
                 logger.warn("failed to build component:", comp.id, widget)
                 return nil
             end
+            -- Spacing shifts only apply to full-width rows; side-by-side items stay put.
+            if not state.full then content_bounds = nil end
             local final_widget = widget
-            if comp.id ~= "featured" and comp.id ~= "strip"
-                    and comp.id ~= "quotes" and comp.id ~= "reading_goals" then
-                final_widget = add_widget_settings_hold(final_widget, comp.id, content_w, h)
+            if not comp.own_hold then
+                final_widget = add_widget_settings_hold(final_widget, comp.id, w, h)
             end
             final_widget = wrap_home_focus_target(menu, {
                 key = "widget:" .. tostring(comp.id),
                 component_id = comp.id,
                 row_order = row_focus_base,
-                col = 0,
-                width = content_w,
+                col = comp._home_col or 0,
+                width = w,
                 height = h,
                 content_bounds = content_bounds,
                 activate = row_focus_actions.activate,
                 context = row_focus_actions.context,
             }, final_widget)
             if content_bounds then
-                content_bounds.row_index = i
+                content_bounds.row_index = r
                 content_bounds.row_y = row_y
                 if content_bounds.lock_shift ~= true then
                     content_bounds.min_shift = (content_bounds.min_shift or 0) - row_y
@@ -479,25 +507,32 @@ return function(ctx)
             return final_widget, content_bounds
         end
 
-        for i, comp in ipairs(rows) do
-            local h = row_heights[i] and row_heights[i].h or 120
-            local state = { comp = comp, row_y = used_h, h = h }
-            row_states[i] = state
-            local widget, bounds = build_row(i)
-            if widget then
+        for r, packed_row in ipairs(packed) do
+            local h = row_heights[r] and row_heights[r].h or 120
+            local full = #packed_row.items == 1 and packed_row.items[1]._home_w == Layout.COLUMNS
+            local row = { align = "top" }
+            local right = 0
+            for _k, comp in ipairs(packed_row.items) do
+                local x, w = Layout.columns(content_w, row_gap, comp._home_col, comp._home_w)
+                local state = { comp = comp, row = r, row_y = used_h, w = w, h = h, full = full }
+                item_states[#item_states + 1] = state
+                local widget, bounds = build_item(state)
                 state.frame = FrameContainer:new{
-                    width = content_w,
+                    width = w,
                     height = h,
                     padding = 0,
                     bordersize = 0,
                     background = home_frame_bg(),
-                    widget,
+                    widget or VerticalSpan:new{ width = h },
                 }
                 state.bounds = bounds
-                table.insert(children, state.frame)
-                used_h = used_h + h
+                if x > right then row[#row + 1] = HorizontalSpan:new{ width = x - right } end
+                row[#row + 1] = state.frame
+                right = x + w
             end
-            if row_gap > 0 and i < #rows then
+            table.insert(children, full and row[1] or HorizontalGroup:new(row))
+            used_h = used_h + h
+            if row_gap > 0 and r < row_count then
                 table.insert(children, VerticalSpan:new{ width = row_gap })
                 used_h = used_h + row_gap
             end
@@ -507,7 +542,7 @@ return function(ctx)
             menu._zen_home_visual_gaps = {}
             menu._zen_home_bottom_visual_inset = nil
             local top_visual_inset = page_pad
-            local first = row_states[1] and row_states[1].bounds
+            local first = item_states[1] and item_states[1].bounds
             if first then
                 top_visual_inset = math.max(0, (first.row_y or 0) + (first.top or 0))
             end
@@ -517,7 +552,7 @@ return function(ctx)
                 if #run > 1 then
                     local full_page = anchor_bottom
                         and run[1].row_index == 1
-                        and run[#run].row_index == #rows
+                        and run[#run].row_index == row_count
                     local spacing_options
                     if full_page then
                         local edge_pad = math.max(page_pad, row_gap * 2)
@@ -556,8 +591,8 @@ return function(ctx)
                 end
                 run = {}
             end
-            for i = 1, #rows do
-                local bounds = row_states[i] and row_states[i].bounds
+            for _i, state in ipairs(item_states) do
+                local bounds = state.bounds
                 if bounds then
                     run[#run + 1] = bounds
                 else
@@ -568,17 +603,17 @@ return function(ctx)
         end
         layout_visual_runs()
 
-        -- Rebuild only rows whose component id is in `ids`; shell, navbar and other rows stay.
+        -- Rebuild only items whose id or widget type is in `ids`; shell, navbar and the rest stay.
         function menu._zen_home_rebuild_rows(ids)
-            for i, state in ipairs(row_states) do
+            for _i, state in ipairs(item_states) do
                 local id = state.comp.id
-                if ids[id] and state.frame then
+                if ids[id] or ids[state.comp.type] then
                     for _j, list in ipairs({ menu._zen_home_focus_targets, menu._zen_home_clock_refreshers }) do
                         for k = #list, 1, -1 do
                             if list[k].component_id == id then table.remove(list, k) end
                         end
                     end
-                    local widget, bounds = build_row(i)
+                    local widget, bounds = build_item(state)
                     if not widget or (bounds == nil) ~= (state.bounds == nil) then
                         if widget then WidgetResources.free(widget) end
                         return false
@@ -600,7 +635,16 @@ return function(ctx)
             return true
         end
 
-        if used_h < body_h then
+        if overflow_notice then
+            local notice_h = overflow_notice:getSize().h
+            if used_h + notice_h < body_h then
+                table.insert(children, VerticalSpan:new{ width = body_h - used_h - notice_h })
+            end
+            table.insert(children, CenterContainer:new{
+                dimen = Geom:new{ w = content_w, h = notice_h },
+                overflow_notice,
+            })
+        elseif used_h < body_h then
             table.insert(children, VerticalSpan:new{ width = body_h - used_h })
         end
 

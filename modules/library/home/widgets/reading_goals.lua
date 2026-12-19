@@ -23,6 +23,8 @@ local Device = require("device")
 local WidgetResources = require("common/ui/widget_resources")
 local ZenModalClose = require("common/ui/zen_modal_close")
 local _ = require("gettext")
+
+local GOAL_FIELD_PREFIX = { weekly = "week", monthly = "month", yearly = "year" }
 local Screen = Device.screen
 local MIN_FONT_SIZE = 10
 local DEFAULT_FONT_SIZE = 11
@@ -577,6 +579,24 @@ return {
     id = "reading_goals",
     label = _("Reading goals"),
     size = "xs",
+    own_hold = true,
+    date_dependent = true,
+    stats_fields = function(_mcfg, dcfg)
+        local goals = dcfg and dcfg.goals or {}
+        local metrics = type(goals.metrics) == "table" and goals.metrics or {}
+        local periods = type(goals.periods) == "table" and goals.periods
+            or { goals.period == "weekly" and "weekly" or "daily" }
+        local fields = {}
+        for _i, period in ipairs(periods) do
+            local prefix = GOAL_FIELD_PREFIX[period] or "today"
+            fields[#fields + 1] = prefix .. "_pages"
+            fields[#fields + 1] = prefix .. "_duration"
+            if metrics[period] == "books" and (period == "monthly" or period == "yearly") then
+                fields[#fields + 1] = period == "monthly" and "finished_this_month" or "finished_this_year"
+            end
+        end
+        return fields
+    end,
     build = function(ctx)
         local width = ctx.width
         local height = ctx.height

@@ -250,6 +250,12 @@ return function(ctx)
         return dcfg
     end
 
+    -- A Home item: its widget definition under the item's id, with `type` naming the widget.
+    local function resolve_item(id, comp, module_cfg)
+        local units = Registry.sizeUnits and Registry.sizeUnits(comp, module_cfg) or 2
+        return setmetatable({ id = id, type = comp.id, _home_units = units }, { __index = comp })
+    end
+
     local function resolve_rows(dcfg)
         local rows_cfg = dcfg.rows or {}
         local order = rows_cfg.order or DEFAULT_ROW_ORDER
@@ -267,8 +273,7 @@ return function(ctx)
             selected_count = selected_count + 1
             local comp = Registry.get(id)
             if not comp then return end
-            local units = Registry.sizeUnits and Registry.sizeUnits(comp, modules[id]) or 2
-            table.insert(out, setmetatable({ _home_units = units }, { __index = comp }))
+            out[#out + 1] = resolve_item(id, comp, modules[id])
         end
 
         for _i, id in ipairs(order) do
@@ -283,13 +288,7 @@ return function(ctx)
             for _i, id in ipairs(DEFAULT_ROW_ORDER) do
                 if DEFAULT_ROW_ENABLED[id] then
                     local comp = Registry.get(id)
-                    local units = comp and (Registry.sizeUnits
-                        and Registry.sizeUnits(comp, modules[id]) or 2) or 0
-                    if comp then
-                        table.insert(out, setmetatable(
-                            { _home_units = units }, { __index = comp }
-                        ))
-                    end
+                    if comp then out[#out + 1] = resolve_item(id, comp, modules[id]) end
                 end
             end
         end
@@ -297,56 +296,22 @@ return function(ctx)
         return out
     end
 
-    local function collect_stats_fields(rows, dcfg, only_id)
+    -- Stats fields the items read, from each widget's stats_fields; only_type/skip_type filter by widget.
+    local function collect_stats_fields(rows, dcfg, only_type, skip_type)
         local fields = {}
         local needs_stats = false
-
-        local function add(name)
-            fields[name] = true
-            needs_stats = true
-        end
-
+        local modules = type(dcfg) == "table" and type(dcfg.modules) == "table" and dcfg.modules or {}
         for _i, comp in ipairs(rows or {}) do
-            local id = comp and comp.id
-            if only_id and id ~= only_id then id = nil end
-            if id == "stats_triplet" then
-                local triplet = dcfg.middle_stats_triplet or { "today_pages", "today_duration", "streak" }
-                local added = false
-                for _j, field in ipairs(triplet) do
-                    if field == "today_pages" or field == "today_duration"
-                            or field == "week_pages" or field == "week_duration"
-                            or field == "streak" then
-                        add(field)
-                        added = true
-                    else
-                        add("today_pages")
-                        added = true
-                    end
-                end
-                if not added then add("today_pages") end
-            elseif id == "reading_goals" then
-                local goals = dcfg.goals or {}
-                local metrics = type(goals.metrics) == "table" and goals.metrics or {}
-                local periods = type(goals.periods) == "table" and goals.periods
-                    or { goals.period == "weekly" and "weekly" or "daily" }
-                for _j, period in ipairs(periods) do
-                    add(period == "weekly" and "week_pages"
-                        or period == "monthly" and "month_pages"
-                        or period == "yearly" and "year_pages" or "today_pages")
-                    add(period == "weekly" and "week_duration"
-                        or period == "monthly" and "month_duration"
-                        or period == "yearly" and "year_duration" or "today_duration")
-                    if metrics[period] == "books" then
-                        if period == "monthly" then
-                            add("finished_this_month")
-                        elseif period == "yearly" then
-                            add("finished_this_year")
-                        end
-                    end
+            local kind = comp.type or comp.id
+            if type(comp.stats_fields) == "function" and kind ~= skip_type
+                    and (not only_type or kind == only_type) then
+                local ok, names = pcall(comp.stats_fields, modules[comp.id], dcfg)
+                for _j, name in ipairs(ok and type(names) == "table" and names or {}) do
+                    fields[name] = true
+                    needs_stats = true
                 end
             end
         end
-
         if not needs_stats then return nil end
         return fields
     end

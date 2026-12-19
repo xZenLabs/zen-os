@@ -28,6 +28,7 @@ local stat_icon_paths = {
 }
 local ICON_GAP = Device.screen:scaleBySize(5)
 local MIN_FONT_SIZE = 8
+local STAT_FIELDS = { today_pages = true, today_duration = true, week_pages = true, week_duration = true, streak = true }
 local MAX_FONT_SIZE = 64
 local DEFAULT_FONT_SIZE = 16
 local DEFAULT_MAX_FONT_SIZE = 18
@@ -161,6 +162,15 @@ return {
     id = "stats_triplet",
     label = _("Reading stats"),
     size = "xs",
+    date_dependent = true,
+    stats_fields = function(_mcfg, dcfg)
+        local fields = {}
+        for _i, field in ipairs(dcfg and dcfg.middle_stats_triplet or { "today_pages", "today_duration", "streak" }) do
+            fields[#fields + 1] = STAT_FIELDS[field] and field or "today_pages"
+        end
+        if #fields == 0 then fields[1] = "today_pages" end
+        return fields
+    end,
     preferredHeight = preferred_height,
     build = function(ctx)
         local outer_width = ctx.width

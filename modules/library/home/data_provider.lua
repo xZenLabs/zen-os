@@ -457,7 +457,7 @@ return function(ctx)
             local goal_fields = goals.exclude_cbz_cbr == true
                 and collect_stats_fields(rows, dcfg, "reading_goals") or nil
             -- Comic-free goals: triplet queries unfiltered, goals filtered, no field twice.
-            local fields = collect_stats_fields(rows, dcfg, goal_fields and "stats_triplet" or nil)
+            local fields = collect_stats_fields(rows, dcfg, nil, goal_fields and "reading_goals" or nil)
             local key = stats_fields_key(fields)
             if force or key ~= stats_cached_key then
                 pctx.stats_cached = nil

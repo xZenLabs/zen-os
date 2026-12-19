@@ -66,6 +66,8 @@ return function()
         ZenSpec.replace("modules/library/home/components/registry", {
             get = function(id) return { id = id } end,
             list = function() return {} end,
+            baseSizeUnits = function() return 2 end,
+            minUnits = function() return 1 end,
             setRefreshCallback = function() end,
         })
         ZenSpec.replace("modules/library/pages/standalone_page", {})

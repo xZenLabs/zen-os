@@ -608,7 +608,7 @@ describe("home data and book caches", function()
             middle_stats_triplet = { "today_pages", "today_duration", "streak" },
             modules = {},
         }
-        local rows = { { id = "stats_triplet" } }
+        local rows = { { id = "stats_triplet", stats_fields = function() return { "today_pages" } end } }
         local first = build_data_provider({ browser_cover_badges = {} }, dcfg)
         local second = build_data_provider({ browser_cover_badges = {} }, dcfg)
 
@@ -626,7 +626,8 @@ describe("home data and book caches", function()
             goals = { exclude_cbz_cbr = true, periods = { "daily" } },
             modules = {},
         })
-        local rows = { { id = "stats_triplet" }, { id = "reading_goals" } }
+        local function today() return { "today_pages" } end
+        local rows = { { id = "stats_triplet", stats_fields = today }, { id = "reading_goals", stats_fields = today } }
 
         assert.are.equal(12, provider:prepareStats(rows).today_pages)
         assert.are.equal(7, provider.goal_stats.today_pages)

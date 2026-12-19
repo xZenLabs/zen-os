@@ -25,34 +25,25 @@ return function(ctx)
     local function rows_have_clock_refreshers(rows, dcfg)
         local modules = type(dcfg) == "table" and type(dcfg.modules) == "table" and dcfg.modules or {}
         for _i, comp in ipairs(rows or {}) do
-            if comp.id == "datetime" then
+            local clock = comp.clock
+            if clock == true or type(clock) == "function" and clock(modules[comp.id]) then
                 return true
-            end
-            if comp.id == "featured" then
-                local mcfg = modules[comp.id]
-                if type(mcfg) == "table" and mcfg.show_status_bar == true then
-                    return true
-                end
             end
         end
         return false
     end
 
-    -- Stats (today/streak/week) and the daily quote both depend on the current
-    -- date and go stale after a wakeup that crossed midnight.
+    -- Stats, goals and the daily quote go stale after a wakeup that crossed midnight.
     local function rows_have_date_dependent(rows)
         for _i, comp in ipairs(rows or {}) do
-            if comp.id == "stats_triplet" or comp.id == "reading_goals"
-                    or comp.id == "quotes" then
-                return true
-            end
+            if comp.date_dependent then return true end
         end
         return false
     end
 
-    local function rows_have_component(rows, component_id)
+    local function rows_have_component(rows, component_type)
         for _i, comp in ipairs(rows or {}) do
-            if comp.id == component_id then return true end
+            if (comp.type or comp.id) == component_type then return true end
         end
         return false
     end

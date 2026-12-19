@@ -572,5 +572,6 @@ return {
         "Fix: book and folder hold menu headers ignoring the Library font size",
         "Fix: Choose color when highlighting sometimes saving the default color on stable KOReader",
         "Fix: Home reading stats with a fixed font size overlapping the widgets around them",
+        "Fix: Home squeezing widgets that don't fit until they clip; it now names the ones left out",
     },
 }

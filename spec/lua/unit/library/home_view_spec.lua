@@ -10,7 +10,9 @@ describe("home data and book caches", function()
         end })
         local presets = require("modules/library/home/presets")
         presets.ensurePresetState, presets.normalizeFeaturedConfig, presets.normalizeStripConfig = no_op, no_op, no_op
-        require("modules/library/home/components/registry").normalizeRows = function(rows) return rows end
+        local Registry = require("modules/library/home/components/registry")
+        Registry.normalizeRows = function(rows) return rows end
+        Registry.get = function(id) return { id = id, date_dependent = true } end
         require("common/books/reading_goals").normalize = function(goals) return goals end
         local Home, internals = fx.load_home()
         local rebuilds = 0
@@ -106,6 +108,8 @@ describe("home data and book caches", function()
         ZenSpec.replace("modules/library/home/components/registry", {
             layoutUnits = function() return { 4, 6 } end,
             gridHeights = function() return { 400, 484 } end,
+            baseSizeUnits = function() return 2 end,
+            minUnits = function() return 1 end,
             equalSpacingShifts = function() return { 60, 0 } end,
             setRefreshCallback = function() end,
         })
@@ -140,6 +144,67 @@ describe("home data and book caches", function()
         end }, 0, 0)
 
         assert.are.equal("black", pixel)
+    end)
+
+    it("builds side-by-side items into their own columns of one row", function()
+        ZenSpec.replace("ui/widget/imagewidget", {})
+        ZenSpec.replace("libs/libkoreader-lfs", {})
+        ZenSpec.replace("apps/filemanager/filemanagerutil", {})
+        require("device").screen.scaleBySize = function(_self, value) return value end
+        local function widget_class(kind)
+            return { new = function(_self, widget)
+                function widget:getSize()
+                    if kind == "span" then
+                        return { w = self.width, h = self.width }
+                    end
+                    local w, h = 0, 0
+                    for _i, child in ipairs(self) do
+                        local size = child:getSize()
+                        w = kind == "horizontal" and w + size.w or math.max(w, size.w)
+                        h = kind == "vertical" and h + size.h or math.max(h, size.h)
+                    end
+                    return { w = self.width or w, h = self.height or h }
+                end
+                function widget:paintTo(bb, x, y)
+                    for _i, child in ipairs(self) do
+                        if child.paintTo then child:paintTo(bb, x, y) end
+                        if kind == "vertical" then y = y + child:getSize().h end
+                        if kind == "horizontal" then x = x + child:getSize().w end
+                    end
+                end
+                return widget
+            end }
+        end
+        ZenSpec.replace("ui/widget/container/framecontainer", widget_class("frame"))
+        ZenSpec.replace("ui/widget/horizontalgroup", widget_class("horizontal"))
+        ZenSpec.replace("ui/widget/verticalgroup", widget_class("vertical"))
+        ZenSpec.replace("ui/widget/horizontalspan", widget_class("span"))
+        ZenSpec.replace("ui/widget/verticalspan", widget_class("span"))
+        ZenSpec.replace("ui/font", { getFace = function() return {} end })
+        require("common/ui/background").clearWhiteBackgrounds = function() end
+        local Registry = require("modules/library/home/components/registry")
+        Registry.layoutUnits = function() return { 4 } end
+        Registry.gridHeights = function() return { 400 } end
+        local internals = select(2, fx.load_home())
+        local painted = {}
+        local rows = {}
+        for i, id in ipairs({ "left", "right" }) do
+            rows[i] = { id = id, _home_w = 3, build = function(ctx)
+                return { getSize = function() return { w = ctx.width, h = ctx.height } end,
+                    paintTo = function(_self, _bb, x, y)
+                        painted[id] = { x = x, y = y, w = ctx.width, h = ctx.height }
+                    end }
+            end }
+        end
+        internals.build_home_content({ height = 900, dimen = { h = 900 }, inner_dimen = { w = 600 } }, {},
+            { show_status_bar = false, modules = {} }, rows, {}):paintTo({}, 0, 0)
+
+        local left, right = painted.left, painted.right
+        assert.are.equal(left.y, right.y)
+        assert.are.equal(400, left.h)
+        assert.is_true(left.x + left.w < right.x)
+        assert.is_true(right.x + right.w <= 600)
+        assert.is_true(math.abs(left.w - right.w) <= 1)
     end)
 
     it("opens the file context menu when holding a recent Rakuyomi manga from Home", function()

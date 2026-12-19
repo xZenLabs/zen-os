@@ -123,6 +123,7 @@ return {
     id = "datetime",
     label = _("Date/time"),
     size = "sm",
+    clock = true,
     preferredHeight = preferred_height,
     build = function(ctx)
         local width = ctx.width

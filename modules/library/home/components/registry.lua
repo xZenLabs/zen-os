@@ -72,6 +72,11 @@ local MIN_LAYOUT_UNITS = {
     strip = 1.5,
 }
 
+local function layout_growth(component)
+    if component.growth ~= nil then return component.growth or nil end
+    return LAYOUT_GROWTH[component.type or component.id]
+end
+
 local function size_value(component)
     if type(component) == "table" and component.size ~= nil then
         return component.size
@@ -128,6 +133,17 @@ function M.totalUnits(enabled, modules)
     return total
 end
 
+-- Smallest height a widget draws in without clipping; scales with an expanded size.
+function M.minUnits(component)
+    if tonumber(component._home_min_units) then return component._home_min_units end
+    local base = M.baseSizeUnits(component)
+    local requested = math.max(base, tonumber(component._home_units) or base)
+    local multiplier = requested > base and requested / base or 1
+    local minimum = tonumber(component.min_units)
+        or MIN_LAYOUT_UNITS[component.type or component.id] or 1
+    return math.min(requested, minimum * multiplier)
+end
+
 function M.layoutUnits(components, capacity)
     components = components or {}
     capacity = math.max(1, tonumber(capacity) or M.CAPACITY_UNITS)
@@ -145,7 +161,7 @@ function M.layoutUnits(components, capacity)
         requested[i] = math.max(base, tonumber(component._home_units) or base)
         expanded[i] = requested[i] > base
         requested_total = requested_total + requested[i]
-        local growth = LAYOUT_GROWTH[component.id]
+        local growth = layout_growth(component)
         if growth and not seen_priorities[growth.priority] then
             seen_priorities[growth.priority] = true
             priorities[#priorities + 1] = growth.priority
@@ -157,10 +173,7 @@ function M.layoutUnits(components, capacity)
         local minimums = {}
         local minimum_total = 0
         for i, component in ipairs(components) do
-            local base = M.baseSizeUnits(component)
-            local multiplier = requested[i] > base and requested[i] / base or 1
-            local minimum = (MIN_LAYOUT_UNITS[component.id] or 1) * multiplier
-            minimums[i] = math.min(requested[i], minimum)
+            minimums[i] = M.minUnits(component)
             minimum_total = minimum_total + minimums[i]
         end
 
@@ -189,7 +202,7 @@ function M.layoutUnits(components, capacity)
         while remaining > 0 do
             local grew = false
             for i, component in ipairs(components) do
-                local growth = LAYOUT_GROWTH[component.id]
+                local growth = layout_growth(component)
                 local max_units = growth
                     and math.max(growth.max, tonumber(component._home_units) or 0) or 0
                 if growth and growth.expanded_max and expanded[i] then

@@ -201,6 +201,8 @@ return {
     id = "quotes",
     label = _("Quotes"),
     size = { units = 1.5 },
+    own_hold = true,
+    date_dependent = true,
     preferredHeight = preferred_height,
     build = function(ctx)
         local width = ctx.width
