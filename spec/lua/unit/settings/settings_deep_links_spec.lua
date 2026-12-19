@@ -16,7 +16,7 @@ local OPEN = {
         path = { text("Reader"), text("Highlight / Lookup"), text("Highlight") } },
     { file = "modules/interface/app_launcher.lua",
         path = { root("interface"), root("launcher"), { key = "_zen_launcher_buttons", value = true } } },
-    { file = "modules/library/metadata_editor.lua",
+    { file = "modules/library/metadata_editor/providers.lua",
         path = { root("library"), text("Books"), { key = "_zen_metadata_settings", value = true } } },
     { file = "modules/library/empty_library.lua", path = { root("library"), text("Folders"), text("Home folder") } },
     { file = "spec/python/zen_ui_test_driver.koplugin/zen_bench.lua", path = { root("library") } },
@@ -35,7 +35,7 @@ local RESUME = {
 -- Paths spelled out to the user, as "Zen Settings > A > B".
 local DESCRIBED = {
     { file = "modules/interface/bluetooth/adapters/kindle.lua", path = { "General", "Bluetooth" } },
-    { file = "modules/library/metadata_editor.lua", path = { "Library", "Books", "Metadata" } },
+    { file = "modules/library/metadata_editor/providers.lua", path = { "Library", "Books", "Metadata" } },
 }
 
 local SCANNED = { "main.lua", "common", "config", "modules", "spec/python/zen_ui_test_driver.koplugin" }
