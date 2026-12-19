@@ -218,6 +218,61 @@ function CoverUtils.loadExplicitCovers(path, mode, max_w, max_h)
     return #result > 0 and result or nil, true
 end
 
+-- A folder's book entries without a listing from the caller: the file chooser's own, else a plain scan.
+local function folder_entries(dir_path, chooser, max_covers)
+    if not chooser then return nil end
+    -- Reuse the browser pipeline so cover order matches the opened folder.
+    if type(chooser.genItemTableFromPath) == "function" then
+        local was_collecting = chooser._zen_folder_cover_collect
+        chooser._zen_folder_cover_collect = true
+        local ok, item_table = pcall(chooser.genItemTableFromPath, chooser, dir_path)
+        chooser._zen_folder_cover_collect = was_collecting
+        if ok and type(item_table) == "table" then
+            return item_table
+        end
+    end
+
+    local G = rawget(_G, "G_reader_settings")
+    local collate = G and G:readSetting("collate") or "strcoll"
+    local ok, iter, dir_obj = pcall(lfs.dir, dir_path)
+    if not ok then return nil end
+    local doc_exts = { epub=1, pdf=1, djvu=1, cbz=1, cbr=1, mobi=1, azw3=1, fb2=1, txt=1, rtf=1, html=1, chm=1, zip=1, kpub=1, epub3=1 }
+    local files = {}
+    for f in iter, dir_obj do
+        if f:sub(1,1) ~= "." then
+            local ext = (f:match("%.([^%.]+)$") or ""):lower()
+            if doc_exts[ext] then
+                table.insert(files, { name = f, path = dir_path .. "/" .. f })
+            end
+        end
+    end
+
+    if collate == "access" or collate == "modification" or collate == "creation" then
+        local time_field = collate
+        if time_field == "creation" then time_field = "modification" end -- lfs doesn't have creation, fallback to mod
+        for _i, item in ipairs(files) do
+            local fattr = lfs.attributes(item.path)
+            item.time = fattr and fattr[time_field] or 0
+        end
+        local rev = G:isTrue("reverse_collate")
+        table.sort(files, function(a, b)
+            if a.time == b.time then return a.name:lower() < b.name:lower() end
+            if rev then return a.time < b.time else return a.time > b.time end
+        end)
+    else
+        local rev = G:isTrue("reverse_collate")
+        table.sort(files, function(a, b)
+            if rev then return a.name:lower() > b.name:lower() else return a.name:lower() < b.name:lower() end
+        end)
+    end
+
+    local entries = {}
+    for i = 1, math.min(#files, max_covers * 2) do
+        table.insert(entries, { is_file = true, file = files[i].path })
+    end
+    return entries
+end
+
 ---@param dir_path? string
 ---@param chooser? table
 ---@param max_covers number
@@ -234,58 +289,7 @@ function CoverUtils.collect(dir_path, chooser, max_covers, _need_copy, entries, 
     local needs_hydration = false
 
     if not entries then
-        if not chooser then return covers end
-        -- Reuse the browser pipeline so cover order matches the opened folder.
-        if type(chooser.genItemTableFromPath) == "function" then
-            local was_collecting = chooser._zen_folder_cover_collect
-            chooser._zen_folder_cover_collect = true
-            local ok, item_table = pcall(chooser.genItemTableFromPath, chooser, dir_path)
-            chooser._zen_folder_cover_collect = was_collecting
-            if ok and type(item_table) == "table" then
-                entries = item_table
-            end
-        end
-
-        if not entries then
-            local G = rawget(_G, "G_reader_settings")
-            local collate = G and G:readSetting("collate") or "strcoll"
-            local ok, iter, dir_obj = pcall(lfs.dir, dir_path)
-            if not ok then return covers end
-            local doc_exts = { epub=1, pdf=1, djvu=1, cbz=1, cbr=1, mobi=1, azw3=1, fb2=1, txt=1, rtf=1, html=1, chm=1, zip=1, kpub=1, epub3=1 }
-            local files = {}
-            for f in iter, dir_obj do
-                if f:sub(1,1) ~= "." then
-                    local ext = (f:match("%.([^%.]+)$") or ""):lower()
-                    if doc_exts[ext] then
-                        table.insert(files, { name = f, path = dir_path .. "/" .. f })
-                    end
-                end
-            end
-
-            if collate == "access" or collate == "modification" or collate == "creation" then
-                local time_field = collate
-                if time_field == "creation" then time_field = "modification" end -- lfs doesn't have creation, fallback to mod
-                for _i, item in ipairs(files) do
-                    local fattr = lfs.attributes(item.path)
-                    item.time = fattr and fattr[time_field] or 0
-                end
-                local rev = G:isTrue("reverse_collate")
-                table.sort(files, function(a, b)
-                    if a.time == b.time then return a.name:lower() < b.name:lower() end
-                    if rev then return a.time < b.time else return a.time > b.time end
-                end)
-            else
-                local rev = G:isTrue("reverse_collate")
-                table.sort(files, function(a, b)
-                    if rev then return a.name:lower() > b.name:lower() else return a.name:lower() < b.name:lower() end
-                end)
-            end
-
-            entries = {}
-            for i = 1, math.min(#files, max_covers * 2) do
-                table.insert(entries, { is_file = true, file = files[i].path })
-            end
-        end
+        entries = folder_entries(dir_path, chooser, max_covers)
     end
 
     if not entries then return covers end

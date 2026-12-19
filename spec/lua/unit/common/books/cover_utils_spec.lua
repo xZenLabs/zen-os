@@ -278,6 +278,40 @@ describe("cover utility policy", function()
         assert.are.equal(0, lookups)
     end)
 
+    it("lists a folder's books from the file chooser, else scans the folder", function()
+        local looked_up = {}
+        ZenSpec.replace("bookinfomanager", {
+            getBookInfo = function(_self, path) looked_up[#looked_up + 1] = path end,
+        })
+        ZenSpec.replace("libs/libkoreader-lfs", {
+            dir = function()
+                return next, { ["b.epub"] = true, ["a.pdf"] = true, [".hidden.epub"] = true,
+                    ["notes.doc"] = true, ["c.fb2"] = true }
+            end,
+        })
+        ZenSpec.unload("common/books/cover_utils")
+        CoverUtils = require("common/books/cover_utils")
+
+        local covers, needs_hydration = CoverUtils.collect("/books", nil, 1)
+        assert.are.same({}, covers)
+        assert.is_nil(needs_hydration)
+        assert.are.same({}, looked_up)
+
+        local collecting
+        local chooser = { genItemTableFromPath = function(self, path)
+            collecting = self._zen_folder_cover_collect
+            return { { is_file = true, path = path .. "/listed.epub" } }
+        end }
+        CoverUtils.collect("/books", chooser, 1)
+        assert.is_true(collecting)
+        assert.is_nil(chooser._zen_folder_cover_collect)
+        assert.are.same({ "/books/listed.epub" }, looked_up)
+
+        looked_up = {}
+        CoverUtils.collect("/books", {}, 1)
+        assert.are.same({ "/books/a.pdf", "/books/b.epub" }, looked_up)
+    end)
+
     it("reuses preloaded no-cover metadata for folder candidates", function()
         local metadata = {
             cover_fetched = "Y",
