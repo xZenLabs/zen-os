@@ -681,6 +681,8 @@ def test_audit_matches_website_webp_names_to_catalog_pngs(tmp_path: Path) -> Non
         "![Old](/images/zen_os/page_browser_toc.webp)\n"
         "![Install](/images/zen_os/plugins_folder.webp)\n"
         "![OPDS](/images/zen_os/opds.webp)\n"
+        "![Navbar](/images/zen_os/navbar.webp)\n"
+        "![Menu](/images/zen_os/reader_menu.webp)\n"
         "![Missing](/images/zen_os/not_in_catalog.webp)\n",
         encoding="utf-8",
     )
@@ -694,7 +696,7 @@ def test_audit_matches_website_webp_names_to_catalog_pngs(tmp_path: Path) -> Non
     ]
     assert "page_browser_grid.png" in audit["documented_catalog_images"]
     assert audit["excluded_non_emulator_assets"] == ["plugins_folder.webp"]
-    assert audit["excluded_manual_screenshot_assets"] == ["opds.webp"]
+    assert audit["excluded_manual_screenshot_assets"] == ["navbar.webp", "opds.webp", "reader_menu.webp"]
     assert audit["warnings"] == [
         "website carousel still contains retired page_browser.webp; remove it when the website source is next updated"
     ]

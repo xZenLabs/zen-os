@@ -139,7 +139,10 @@ NON_EMULATOR_ASSETS = frozenset((
     "plugins_folder.png", "zen_update.svg", "banner.png", "social.png",
     "og-zen.png", "zenos-banner.png",
 ))
-MANUAL_SCREENSHOT_ASSETS = frozenset(("opds.png", "opds_context.png"))
+# Hand-made crops the docs keep; the catalog does not capture them.
+MANUAL_SCREENSHOT_ASSETS = frozenset((
+    "opds.png", "opds_context.png", "navbar.png", "zen_mode.png", "lockdown_mode.png", "reader_menu.png",
+))
 READER_BASELINE_SETTING_KEYS = (
     "alt_status_bar",
     "color_rendering",
