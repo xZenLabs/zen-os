@@ -206,7 +206,10 @@ local function sandbox(case)
         ["apps/filemanager/filemanager"] = {},
         [LOGGER] = { new = function() return logger end },
         -- nil is a failed scan, which the loader treats as "may be installed".
-        [PLUGIN_SCAN] = { installed = function() return case.rakuyomi ~= "scan failed" and installed or nil end },
+        [PLUGIN_SCAN] = {
+            installed = function() return case.rakuyomi ~= "scan failed" and installed or nil end,
+            quickRSS = function() end,
+        },
     }
     for _i, path in ipairs(INERT) do fakes[path] = permissive() end
 

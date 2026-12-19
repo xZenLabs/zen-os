@@ -94,7 +94,7 @@ function M.build(ctx)
         { key = "library_home", text = _("Home") },
         { key = "launcher", text = getLauncherLabel() },
         -- Optional: only shown when the plugin/feature is detected.
-        { key = "quickrss",       text = _("QuickRSS"),        detect = function() local ok = pcall(require, "modules/ui/feed_view"); return ok end },
+        { key = "quickrss",       text = _("QuickRSS"),        detect = function() return PluginScan.quickRSS() ~= nil end },
         { key = "cloud",          text = _("Cloud storage") },
         { key = "zlibrary",       text = _("Z-Library"),       detect = function() return hasPlugin("zlibrary") end },
         { key = "calibre",        text = _("Calibre"),         detect = function() return hasPlugin("calibre") end },

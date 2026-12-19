@@ -129,7 +129,7 @@ describe("quick settings Wi-Fi", function()
                 end
             end,
         })
-        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", no_op)
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", { quickRSS = function() end })
         ZenSpec.replace("common/core/plugin_root", "/tmp/zen-ui")
         ZenSpec.replace("common/core/utils", {
             deepcopy = deepcopy,

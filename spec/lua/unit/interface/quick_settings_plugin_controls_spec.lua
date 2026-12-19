@@ -269,7 +269,7 @@ describe("quick settings plugin controls", function()
                 return true
             end,
         })
-        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", no_op)
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", { quickRSS = function() end })
         ZenSpec.replace("modules/interface/app_launcher/menu_host", {
             show = function(options) hosted_menu = options end,
         })

@@ -142,6 +142,15 @@ function M.installed()
     return installed_plugins
 end
 
+-- QuickRSS's feed view, or nil. A failed require searches all of package.path, so skip it when the
+-- scan found no QuickRSS; installed but disabled still fails it.
+function M.quickRSS()
+    local installed = M.installed()
+    if installed and not installed.quickrss then return nil end
+    local ok, FeedView = pcall(require, "modules/ui/feed_view")
+    return ok and FeedView or nil
+end
+
 local function find_method(mod, key)
     for _i, method in ipairs(LAUNCH_METHODS) do
         if is_callable(mod[method]) then return method end

@@ -84,7 +84,9 @@ describe("Controls destination settings", function()
             decorate = function(item) return item end,
         })
         ZenSpec.replace("modules/interface/app_launcher/native_menu", { scan = function() return {} end })
-        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", { scan = function() return {} end })
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {
+            scan = function() return {} end, quickRSS = function() end,
+        })
         ZenSpec.replace("common/core/dispatcher_menu", {
             addSubMenu = function(dispatcher, ...)
                 return dispatcher:addSubMenu(...)

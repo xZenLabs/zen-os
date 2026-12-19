@@ -791,10 +791,10 @@ local function apply_quick_settings(zen_plugin)
         quickrss = {
             icon = "quick_quickrss",
             label = _("QuickRSS"),
-            visible_func = function() local ok = pcall(require, "modules/ui/feed_view"); return ok end,
+            visible_func = function() return PluginScan.quickRSS() ~= nil end,
             callback = function()
-                local ok, QuickRSSUI = pcall(require, "modules/ui/feed_view")
-                if ok and QuickRSSUI then
+                local QuickRSSUI = PluginScan.quickRSS()
+                if QuickRSSUI then
                     local view = QuickRSSUI:new{}
                     UIManager:show(view)
                     view:_fetch()

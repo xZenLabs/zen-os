@@ -274,7 +274,7 @@ describe("file browser navbar navigation", function()
         ZenSpec.replace("common/ui/background", {
             library_active = function() return false end,
         })
-        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {})
+        ZenSpec.replace("modules/interface/app_launcher/plugin_scan", { quickRSS = function() end })
         ZenSpec.replace("modules/interface/app_launcher/native_menu", {
             exists = function(id, scope)
                 return native_available and id == "network" and scope == "filemanager"

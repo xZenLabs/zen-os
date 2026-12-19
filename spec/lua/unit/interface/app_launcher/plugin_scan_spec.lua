@@ -183,4 +183,37 @@ describe("app launcher plugin scan", function()
         assert.are.equal(installed, PluginScan.installed())
         assert.are.equal(first_scan_count, scans)
     end)
+
+    it("looks for QuickRSS's feed view only when the scan found QuickRSS", function()
+        local entries = {}
+        ZenSpec.replace("common/core/plugin_root", "/plugins/zenos.koplugin")
+        ZenSpec.replace("libs/libkoreader-lfs", {
+            dir = function()
+                local index = 0
+                return function()
+                    index = index + 1
+                    return entries[index]
+                end
+            end,
+            attributes = function() return "directory" end,
+        })
+        local name, loads = "modules/ui/feed_view", 0
+        local FeedView = {}
+        package.preload[name] = function()
+            loads = loads + 1
+            return FeedView
+        end
+        finally(function()
+            package.preload[name], package.loaded[name] = nil, nil
+        end)
+
+        ZenSpec.unload("modules/interface/app_launcher/plugin_scan")
+        assert.is_nil(require("modules/interface/app_launcher/plugin_scan").quickRSS())
+        assert.are.equal(0, loads)
+
+        entries = { "quickrss.koplugin" }
+        ZenSpec.unload("modules/interface/app_launcher/plugin_scan")
+        assert.are.equal(FeedView, require("modules/interface/app_launcher/plugin_scan").quickRSS())
+        assert.are.equal(1, loads)
+    end)
 end)

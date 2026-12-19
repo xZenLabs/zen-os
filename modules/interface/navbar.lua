@@ -1364,8 +1364,8 @@ local function apply_navbar(zen_plugin)
 
         -- Default: open QuickRSS
         hookQuickRSSInit()
-        local ok, QuickRSSUI = pcall(require, "modules/ui/feed_view")
-        if ok and QuickRSSUI then
+        local QuickRSSUI = PluginScan.quickRSS()
+        if QuickRSSUI then
             UIManager:show(QuickRSSUI:new{})
         else
             local InfoMessage = require("ui/widget/infomessage")
@@ -4107,8 +4107,8 @@ local function apply_navbar(zen_plugin)
 
     hookQuickRSSInit = function()
         if _qrss_hooked then return end
-        local ok, QuickRSSUI_class = pcall(require, "modules/ui/feed_view")
-        if not ok or not QuickRSSUI_class then return end
+        local QuickRSSUI_class = PluginScan.quickRSS()
+        if not QuickRSSUI_class then return end
         _qrss_hooked = true
 
         local ok_ai, ArticleItemModule = pcall(require, "modules/ui/article_item")
