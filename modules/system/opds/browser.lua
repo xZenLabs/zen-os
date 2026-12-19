@@ -1,11 +1,5 @@
--- ZenOS OPDS browser enhancements:
---   - Back chevron on left title button (closes at root, navigates back in catalog)
---   - Hamburger menu on right title button
---   - Footer return arrow hidden (navigation via title buttons)
---   - Cover art in browse list (downloaded async, no coverbrowser dependency)
---   - Left-aligned single-column download dialog (context_menu style)
---   - Background download queue with cover badge progress
---   - Default download folder falls back to Device.home_dir
+-- OPDS browser: title-bar navigation, covers in the list, a context-style download dialog and a background
+-- download queue with cover badge progress.
 
 local State = require("common/core/state")
 local function apply_opds(plugin)
@@ -573,7 +567,7 @@ local function apply_opds(plugin)
         run_next_download()
     end
 
-    -- Mosaic title strip: read at apply time; mirrors mosaic_title_strip.lua logic.
+    -- Mosaic title strip: read at apply time; mirrors the library's strip (library/zen_renderer.lua).
     local STRIP_TITLE_FONT  = library_font.scaleValue(16)
     local STRIP_AUTHOR_FONT = library_font.scaleValue(13)
     local _strip_show_title, _strip_show_author, _strip_h
@@ -647,7 +641,7 @@ local function apply_opds(plugin)
         end
     end
 
-    -- Proportional font size matching browser_list_item_layout's _fontSize formula.
+    -- Proportional font size matching library/browser/list_item_layout.lua's _fontSize formula.
     local function opds_fontSize(nominal, max_size, dimen_h)
         local sf = Screen:scaleBySize(1000000) * (1/1000000)
         local scale = library_font.getScale(18)
@@ -1023,10 +1017,6 @@ local function apply_opds(plugin)
         return orig_getPageNumber(self, item_number)
     end
 
-    -- Cover-aware updateItems; supports mosaic grid and list layouts matched to library mode.
-    -- The root catalog list (paths empty) always uses a fixed list with placeholder covers.
-    -- ── Status bar ───────────────────────────────────────────────────────────
-
     local function status_row_builder()
         local plug = _plugin
         local config = plug and plug.config
@@ -1102,6 +1092,7 @@ local function apply_opds(plugin)
         return orig_recalculateDimen(self, ...)
     end
 
+    -- Mosaic or list matched to the library mode; the root catalog is always a list with placeholder covers.
     function OPDSBrowser:updateItems(select_number, no_recalculate_dimen)
         local _cover_ratio = CoverUtils.getRatio()
         local display_mode = get_opds_display_mode()
@@ -1409,8 +1400,6 @@ local function apply_opds(plugin)
             end
         end)
     end
-
-    -- ── Navigation buttons ───────────────────────────────────────────────────
 
     local function activate_right_button(browser)
         local in_catalog = #browser.paths > 0
@@ -1934,7 +1923,6 @@ local function apply_opds(plugin)
         UIManager:show(dialog)
     end
 
-    -- Hold on a root-list catalog entry: vertical single-column menu.
     -- Keep the default URL in sync when a server's URL is changed via Edit.
     local orig_editCatalogFromInput = OPDSBrowser.editCatalogFromInput
     function OPDSBrowser:editCatalogFromInput(fields, item, no_refresh)
@@ -1949,6 +1937,7 @@ local function apply_opds(plugin)
         end
     end
 
+    -- Hold on a root-list catalog entry: vertical single-column menu.
     function OPDSBrowser:onMenuHold(item)
         if #self.paths > 0 or item.idx == 1 then return true end
         local ButtonDialog   = require("ui/widget/buttondialog")

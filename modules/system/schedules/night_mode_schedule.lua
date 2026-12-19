@@ -1,11 +1,8 @@
 local Features = require("common/core/features")
 local State = require("common/core/state")
 local function apply_night_mode_schedule(zen_plugin)
-    --[[
-        Toggles night mode at two user-defined times per day.
-        State survives module reloads via State.night_schedule.
-        reschedule() is exposed so settings callbacks can trigger a re-apply.
-    --]]
+    -- Toggles night mode at two set times a day. State survives reloads in State.night_schedule, whose
+    -- reschedule() lets settings callbacks re-apply.
 
     local UIManager = require("ui/uimanager")
     local getFullRefreshMode = require("common/ui/refresh")
@@ -27,8 +24,6 @@ local function apply_night_mode_schedule(zen_plugin)
     if state.initialized then
         return
     end
-
-    -- Helpers
 
     local function is_enabled()
         local plugin   = zen_plugin
@@ -135,10 +130,7 @@ local function apply_night_mode_schedule(zen_plugin)
         UIManager:setDirty("all", getFullRefreshMode())
     end
 
-    -- -------------------------------------------------------------------------
-    -- Stable function references (required by UIManager:unschedule).
-    -- Declared before assignment so the closures can capture the local vars.
-    -- -------------------------------------------------------------------------
+    -- Stable references for UIManager:unschedule, declared before assignment so the closures capture them.
 
     local night_on_fn
     local night_off_fn
@@ -162,10 +154,8 @@ local function apply_night_mode_schedule(zen_plugin)
         end
     end
 
-    -- -------------------------------------------------------------------------
     -- Cancel timers, apply the state for now, re-arm both transitions.
     -- force (resume): keep a manual toggle unless a boundary passed since the last decision.
-    -- -------------------------------------------------------------------------
 
     local function reschedule(force)
         UIManager:unschedule(night_on_fn)
@@ -190,9 +180,7 @@ local function apply_night_mode_schedule(zen_plugin)
     end
     state.initialized = true
 
-    -- -------------------------------------------------------------------------
-    -- Boot-time: apply the correct state now and arm the initial timers.
-    -- -------------------------------------------------------------------------
+    -- Boot: apply the state now and arm the initial timers.
 
     if is_enabled() then
         reschedule()

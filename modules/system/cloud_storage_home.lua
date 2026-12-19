@@ -1,8 +1,5 @@
--- Physical Home button support for KOReader's stock Cloud storage browser.
--- CloudStorage doesn't register a Home key handler by default, so pressing
--- Home there normally does nothing. Close the browser (regardless of folder
--- depth) and return to the default navbar tab underneath, matching the
--- behavior in the File Manager and other ZenOS library views.
+-- Physical Home in KOReader's Cloud storage browser, which registers no Home key handler: close it at any
+-- depth and return to the default navbar tab, as the library views do.
 
 local State = require("common/core/state")
 local function patch_cloud_storage()

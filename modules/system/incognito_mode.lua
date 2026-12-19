@@ -162,11 +162,8 @@ local function patch_statistics(is_private)
 end
 
 local function apply_incognito_mode(plugin)
-    -- Incognito mode: while active, opened books leave no trace.
-    -- Suppresses ReadHistory entries (recent books list) and DocSettings.flush
-    -- (per-book .sdr metadata: page position, progress, bookmarks, highlights).
-    -- Also blocks Statistics book registration, tracking, and database writes.
-    -- Gated live on config.features.incognito_mode so toggling needs no restart.
+    -- While active, opened books leave no ReadHistory entry, no .sdr flush and no Statistics writes.
+    -- Gated live on config.features.incognito_mode, so toggling needs no restart.
 
     plugin_ref = plugin
     if not plugin_ref or type(plugin_ref.config) ~= "table" then return end

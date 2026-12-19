@@ -1,11 +1,5 @@
--- menu_font.lua
--- Applies the user's custom library font family to ALL KOReader UI text by
--- rewriting Font.fontmap — the global mapping from named faces ("cfont",
--- "smallinfofont", "infofont", "ffont", etc.) to TTF files.  Every call to
--- Font:getFace() anywhere in KOReader then automatically resolves to our font.
--- For widgets that may already be loaded before this patch runs (e.g. Button),
--- we also override their class-level defaults.
---
+-- Applies the library font to all KOReader UI text by rewriting Font.fontmap (named faces to TTF files),
+-- and overrides the class faces of widgets loaded before it.
 -- Approach adapted from sebdelsol/KOReader.patches (2--ui-font.lua).
 
 local function apply_menu_font()
@@ -21,7 +15,6 @@ local function apply_menu_font()
         return
     end
 
-    -- ---- Derive bold variant ----
     local bold_name = font_name:gsub("%-Regular%.", "-Bold.", 1)
     if bold_name == font_name then
         bold_name = font_name:gsub("%.ttf", "-Bold.ttf", 1)
@@ -41,12 +34,10 @@ local function apply_menu_font()
     end
     logger.dbg("bold_name =", bold_name, "has_bold =", has_bold)
 
-    -- ---- Determine default KOReader regular / bold TTFs ----
     local def_regular = Font.fontmap and Font.fontmap["cfont"] or "NotoSans-Regular.ttf"
     local def_bold    = Font.fontmap and Font.fontmap["tfont"] or "NotoSans-Bold.ttf"
     logger.dbg("def_regular =", def_regular, "def_bold =", def_bold)
 
-    -- ---- Rewrite Font.fontmap ----
     if Font.fontmap and font_name ~= def_regular then
         local count = 0
         for name, file in pairs(Font.fontmap) do
@@ -65,10 +56,8 @@ local function apply_menu_font()
         logger.dbg("fontmap skip — fontmap=", Font.fontmap ~= nil, "same_regular=", font_name == def_regular)
     end
 
-    -- ---- Re-patch already-loaded local classes ----
-    -- TouchMenuItem / MenuItem are module locals loaded before this patch, so
-    -- their class faces are stale. Patch them once via updateItems' upvalues
-    -- (followed through earlier wrappers).
+    -- TouchMenuItem / MenuItem are module locals loaded earlier, so their class faces are stale: patch them once
+    -- through updateItems' upvalues (followed through earlier wrappers).
     local find_class = require("common/core/utils").findUpvalueTable
 
     local function patch_touch_item(cls)
@@ -123,10 +112,7 @@ local function apply_menu_font()
         end
     end
 
-    -- ---- Per-widget overrides for modules already loaded ----
-    -- These widgets may have been require()d before our fontmap rewrite;
-    -- their class-level face properties hold stale Font:getFace() results.
-    -- Override them so new instances built after this point use our font.
+    -- Widgets required before the fontmap rewrite hold stale class faces: override them for new instances.
 
     local ok_btn, Button = pcall(require, "ui/widget/button")
     if ok_btn and Button then

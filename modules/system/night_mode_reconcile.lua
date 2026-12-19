@@ -1,10 +1,5 @@
--- Reconcile night mode after a crash. On HW-invert devices (e.g. Kindle) the
--- framebuffer EPDC inversion flag persists at the OS level across restarts,
--- but G_reader_settings.night_mode is only flushed on a clean exit. A crash
--- leaves the real HW flag and the saved setting out of sync, so the screen
--- can be dark while the toggle reads unchecked (or vice versa) with no way to
--- recover. Treat the saved setting as the source of truth and re-write the HW
--- flag to match.
+-- On HW-invert devices (e.g. Kindle) the EPDC inversion flag survives restarts, but night_mode is saved only on a
+-- clean exit. After a crash the saved setting wins and the HW flag is rewritten to match.
 local function apply_night_mode_reconcile()
     local Device = require("device")
     if Device.canHWInvert and Device:canHWInvert() then

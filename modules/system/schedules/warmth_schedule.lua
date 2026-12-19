@@ -1,11 +1,8 @@
 local Features = require("common/core/features")
 local State = require("common/core/state")
 local function apply_warmth_schedule(zen_plugin)
-    --[[
-        Sets screen warmth by time or light/dark mode.
-        Only active on devices with natural-light frontlight.
-        State survives module reloads via State.warmth_schedule.
-    --]]
+    -- Sets screen warmth by time or light/dark mode, where powerd supports warmth.
+    -- State survives reloads in State.warmth_schedule.
 
     local Device = require("device")
     local UIManager = require("ui/uimanager")
@@ -20,8 +17,6 @@ local function apply_warmth_schedule(zen_plugin)
     end
 
     if state.initialized then return end
-
-    -- Helpers
 
     local function is_enabled()
         local plugin   = zen_plugin
@@ -90,9 +85,7 @@ local function apply_warmth_schedule(zen_plugin)
         set_warmth(Screen.night_mode and cfg.night_value or cfg.day_value, force)
     end
 
-    -- -------------------------------------------------------------------------
-    -- Stable function references required by UIManager:unschedule
-    -- -------------------------------------------------------------------------
+    -- Stable function references required by UIManager:unschedule.
 
     local day_fn
     local night_fn
@@ -110,10 +103,6 @@ local function apply_warmth_schedule(zen_plugin)
             UIManager:scheduleIn(86400, night_fn)
         end
     end
-
-    -- -------------------------------------------------------------------------
-    -- Public reschedule
-    -- -------------------------------------------------------------------------
 
     local function reschedule(force)
         UIManager:unschedule(day_fn)
@@ -146,9 +135,7 @@ local function apply_warmth_schedule(zen_plugin)
         end
     end
 
-    -- -------------------------------------------------------------------------
-    -- Boot-time: apply correct state and arm timers
-    -- -------------------------------------------------------------------------
+    -- Boot: apply the current state and arm timers.
 
     if is_enabled() or uses_mode_values() then
         reschedule()

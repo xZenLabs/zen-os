@@ -1,9 +1,8 @@
 local Features = require("common/core/features")
 local function apply_lockdown_mode(plugin)
     local _plugin_ref = plugin
-    -- Lockdown mode: restricts context menu, page browser, and reader hold gestures.
-    -- Wraps are layered on top of margin_hold_guard (which runs in reader module,
-    -- before global). Chain: lockdown -> margin_hold_guard -> original.
+    -- Restricts context menu, page browser and reader hold gestures. Started in a book this wraps
+    -- margin_hold_guard; started in the library, margin_hold_guard applies when ReaderUI loads and wraps this.
 
     if not _plugin_ref or type(_plugin_ref.config) ~= "table" then return end
 
@@ -15,10 +14,6 @@ local function apply_lockdown_mode(plugin)
         local c = _plugin_ref.config.lockdown
         return type(c) == "table" and c or {}
     end
-
-    -- -----------------------------------------------------------------------
-    -- Reader hold / selection guards
-    -- -----------------------------------------------------------------------
 
     local ok_rh, ReaderHighlight = pcall(require, "apps/reader/modules/readerhighlight")
     if not ok_rh or not ReaderHighlight then return end
@@ -44,10 +39,7 @@ local function apply_lockdown_mode(plugin)
     end
 end
 
--- ---------------------------------------------------------------------------
--- Mosaic / list layout save-restore for magnify_ui
--- Called by the lockdown QS button when toggling lockdown mode.
--- ---------------------------------------------------------------------------
+-- Mosaic / list layout save-restore for magnify_ui, run when lockdown mode is toggled.
 
 local function apply_magnify_layout(zen_plugin, enabling)
     local lc = zen_plugin.config and zen_plugin.config.lockdown
