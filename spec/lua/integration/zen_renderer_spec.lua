@@ -513,8 +513,8 @@ describe("Zen renderer", function()
     end)
 
     -- Loads browser_list_item_layout against the widget stubs used here.
-    local function load_list_layout()
-        local ListMenuItem = { update = function() end, paintTo = function() end }
+    local function load_list_layout(stock_update)
+        local ListMenuItem = { update = stock_update or function() end, paintTo = function() end }
         local function stock_builder() return ListMenuItem end
         ZenSpec.replace("listmenu", { _updateItemsBuildUI = stock_builder })
         ZenSpec.replace("covermenu", { updateItems = function() end })
@@ -683,6 +683,102 @@ describe("Zen renderer", function()
         assert.is_false(folder_requests[2].options.cached_only)
         assert.is_true(folder_requests[2].options.allow_expensive)
         assert.are.same({}, menu._zen_cover_hydration_items)
+    end)
+
+    local function row_texts(node, out)
+        out = out or {}
+        if type(node) ~= "table" then return out end
+        if node.text then out[#out + 1] = node.text end
+        for _i, child in ipairs(node) do row_texts(child, out) end
+        return out
+    end
+
+    it("caps list-mode folder names at two lines", function()
+        local wleft = { height_adjust = true, line_height = 0.25, getLineHeight = function() return 8 end,
+            free = function() end, init = function(widget) widget.measured = widget.height end }
+        local stock_text
+        local ListMenuItem = load_list_layout(function(item)
+            stock_text = item.text
+            item[1] = { { [2] = { { { [2] = wleft } } } } }
+        end)
+        require("modules/library/cover_art/folder_cover").title = function(_entry, text) return "T:" .. text end
+        local row = setmetatable({
+            entry = { path = "/folder" }, text = "Folder", do_cover_image = false, width = 320, height = 120,
+            menu = {}, _underline_container = {},
+        }, { __index = ListMenuItem })
+
+        row:update()
+
+        assert.are.equal("T:Folder", stock_text)
+        assert.are.equal("Folder", row.text)
+        assert.are.same({ false, 60, 60, 24 }, { wleft.height_adjust, wleft.height, wleft.measured, wleft.face.size })
+    end)
+
+    it("shows folder and book counts on cover-mode folder rows, none on the up-folder row", function()
+        local icons = require("common/ui/icons/inline_icon_map")
+        local ListMenuItem = load_list_layout()
+        require("modules/library/cover_art/folder_cover").title = function(_entry, text) return text end
+        local function render(entry, mandatory)
+            local row = setmetatable({
+                entry = entry, text = "Folder", mandatory = mandatory, do_cover_image = true, width = 320, height = 64,
+                menu = {}, _underline_container = {}, _zen_folder_hydrating = true,
+            }, { __index = ListMenuItem })
+            row:update()
+            return row_texts(row._underline_container), row
+        end
+
+        local texts, row = render({ path = "/folder" }, "3 " .. icons.folder_count .. " 1 " .. icons.file_count)
+        assert.are.same({ "Folder", "3 Folders", "1 Book" }, texts)
+        assert.is_true(row._foldercover_processed)
+        assert.are.equal(2, row._zen_folder_count)
+        assert.are.same({ "Folder", "2 Books" }, (render({ path = "/group", _zen_files = {} }, 9)))
+        texts = render({ path = "/up", is_go_up = true }, 4)
+        assert.are.equal(2, #texts)
+        assert.are.equal(icons.folder_up, texts[1])
+        assert.matches("%.%./$", texts[2])
+    end)
+
+    it("keeps only the list metadata that fits under the title, in its saved order", function()
+        fresh_metadata = {
+            title = "Meta", authors = "First\nSecond", series = "Saga", series_index = "2",
+            keywords = "x; y\nz", cover_fetched = "Y",
+        }
+        local ListMenuItem = load_list_layout()
+        local function render(height)
+            local row = setmetatable({
+                entry = { path = "/books/meta.epub", is_file = true }, filepath = "/books/meta.epub",
+                do_cover_image = false, width = 480, height = height,
+                menu = { getBookInfo = function() return {} end }, _underline_container = {},
+            }, { __index = ListMenuItem })
+            row:update()
+            return row_texts(row._underline_container)
+        end
+
+        assert.are.same({ "Meta", "First, Second", "#2 – Saga", "x, y, z", "New" }, render(64))
+        assert.are.same({ "Meta", "First, Second", "New" }, render(30))
+    end)
+
+    it("falls back to the stock row when the full cover is still too small", function()
+        fresh_metadata = { title = "Small", cover_fetched = "Y", has_cover = "Y" }
+        local freed, dropped, stock = 0, nil, 0
+        local bim = require("bookinfomanager")
+        bim.isCachedCoverInvalid = function() return true end
+        bim.getBookInfo = function(_self, _path, get_cover)
+            if get_cover then return { cover_bb = { free = function() freed = freed + 1 end } } end
+        end
+        require("common/data/cover_render_cache").drop = function(_self, path) dropped = path end
+        local ListMenuItem = load_list_layout(function() stock = stock + 1 end)
+        local menu = { getBookInfo = function() return {} end }
+        local row = setmetatable({
+            entry = { path = "/books/small.epub", is_file = true }, filepath = "/books/small.epub",
+            do_cover_image = true, width = 320, height = 64, menu = menu, _underline_container = {},
+        }, { __index = ListMenuItem })
+
+        row:update()
+
+        assert.are.same({ 1, "/books/small.epub", 1 }, { freed, dropped, stock })
+        assert.are.same({ max_cover_w = 33, max_cover_h = 50 }, menu.cover_specs)
+        assert.is_nil(row._underline_container[1])
     end)
 
     it("uses an exact shared real cover without requesting the decoded blob", function()
