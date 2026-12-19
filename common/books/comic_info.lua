@@ -1,4 +1,5 @@
 -- Embedded ComicInfo.xml metadata for cbz; MuPDF reports none for comic archives.
+---@class ZenComicInfo
 local M = {}
 
 local MAX_XML_BYTES = 1024 * 1024
@@ -25,6 +26,8 @@ local function lines(value, more)
     return out[1] and table.concat(out, "\n") or nil
 end
 
+---@param xml string
+---@return table
 function M.parse(xml)
     local series = field(xml, "Series")
     local number = (field(xml, "Number") or field(xml, "Volume") or ""):match("^%d+%.?%d*$")
@@ -39,6 +42,8 @@ function M.parse(xml)
     }
 end
 
+---@param file string
+---@return table?
 function M.read(file)
     local ok_archiver, Archiver = pcall(require, "ffi/archiver")
     if not ok_archiver then return nil end
@@ -57,6 +62,7 @@ function M.read(file)
 end
 
 -- Cached comics keep the metadata they were read with; drop them so they re-index.
+---@return boolean
 function M.resetCache()
     return pcall(function()
         local manager = require("bookinfomanager")
@@ -76,6 +82,7 @@ function M.resetCache()
     end)
 end
 
+---@param plugin ZenPlugin
 function M.install(plugin)
     require("common/core/on_require").whenLoaded("document/pdfdocument", function()
         local PdfDocument = require("document/pdfdocument")

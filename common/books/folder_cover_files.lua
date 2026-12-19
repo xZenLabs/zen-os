@@ -2,6 +2,7 @@ local ffiUtil = require("ffi/util")
 local lfs = require("libs/libkoreader-lfs")
 local paths = require("common/core/paths")
 
+---@class ZenFolderCoverFiles
 local M = {}
 
 local EXTENSIONS = { "jpg", "jpeg" }
@@ -168,26 +169,40 @@ local function managed_covers(folder, mode)
     return result
 end
 
+---@param filename? string
+---@return boolean
 function M.isManaged(filename)
     return split_managed_name(filename) ~= nil
 end
 
+---@param filename? string
+---@return boolean
 function M.isSupportedImage(filename)
     return source_extension(filename) ~= nil
 end
 
+---@param mode? string
+---@return integer
 function M.slotCount(mode)
     if mode == "gallery" or mode == "stack" then return 4 end
     if mode == "none" then return 0 end
     return 1
 end
 
+---@param folder string
+---@param mode? string
+---@return table<integer, string>
 function M.find(folder, mode)
     local configured, has_config = configured_covers(folder, mode)
+    -- Read only when has_config, which comes with a table.
+    ---@cast configured table<integer, string>
     if has_config then return configured end
     return managed_covers(folder, mode)
 end
 
+---@param folder string
+---@param mode? string
+---@return boolean
 function M.has(folder, mode)
     local covers = M.find(folder, mode)
     for slot = 1, M.slotCount(mode) do
@@ -196,6 +211,12 @@ function M.has(folder, mode)
     return false
 end
 
+---@param folder? string
+---@param mode? string
+---@param slot? number
+---@param source? string
+---@return string?
+---@return string? err
 function M.set(folder, mode, slot, source)
     local max_slot = M.slotCount(mode)
     slot = tonumber(slot)
@@ -251,6 +272,11 @@ function M.set(folder, mode, slot, source)
     return source
 end
 
+---@param folder? string
+---@param mode? string
+---@param slot? number
+---@return true?
+---@return string? err
 function M.clear(folder, mode, slot)
     local max_slot = M.slotCount(mode)
     slot = tonumber(slot)

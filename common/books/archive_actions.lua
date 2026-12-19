@@ -14,6 +14,7 @@ local util = require("util")
 local _ = require("gettext")
 local State = require("common/core/state")
 
+---@class ZenArchiveActions
 local M = {}
 
 local settings_path = DataStorage:getSettingsDir()
@@ -152,6 +153,10 @@ local function move_book(fm, file, destination_dir, original_dirs)
     return true
 end
 
+---@param fm table
+---@param file string
+---@param is_file boolean
+---@return table[]?
 function M.contextRow(fm, file, is_file)
     if not (fm and is_file and type(file) == "string"
             and lfs.attributes(file, "mode") == "file")
@@ -220,6 +225,8 @@ function M.contextRow(fm, file, is_file)
     }}
 end
 
+---@param file? string
+---@return boolean
 function M.canArchive(file)
     local archive = archive_dir()
     return type(file) == "string" and archive ~= nil
@@ -228,6 +235,9 @@ function M.canArchive(file)
         and not BookSources.owns(file)
 end
 
+---@param reader_status table
+---@param status_widget? table
+---@return boolean
 function M.markCompleteAndArchive(reader_status, status_widget)
     local file = reader_status and reader_status.document
         and reader_status.document.file

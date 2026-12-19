@@ -101,6 +101,7 @@ end
 
 local sort_key = require("common/books/sort_key")
 local key_cache = require("common/data/sort_key_cache")
+---@class ZenTitleSort
 local M = {}
 
 local ARTICLES = {
@@ -123,6 +124,8 @@ local function current_language()
     return tostring(language):lower():match("^([a-z]+)") or "en"
 end
 
+---@param title? string|number
+---@return string
 function M.key(title)
     local text = tostring(title or ""):gsub("^%s+", "")
     local language = current_language()
@@ -139,6 +142,8 @@ function M.key(title)
     return text
 end
 
+---@param title? string|number
+---@return string
 function M.sortKey(title)
     return sort_key(M.key(title))
 end
@@ -157,10 +162,16 @@ local function less(first, second, natural, key, full_key)
     return full_key(first) < full_key(second)
 end
 
+---@param first? string
+---@param second? string
+---@param natural? boolean
+---@return boolean
 function M.less(first, second, natural)
     return less(first, second, natural, M.sortKey, sort_key)
 end
 
+---@param natural? boolean
+---@return fun(first: string, second: string): boolean
 function M.comparator(natural)
     local key, full_key = key_cache(M.sortKey), key_cache(sort_key)
     return function(first, second)

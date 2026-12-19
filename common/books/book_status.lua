@@ -1,3 +1,4 @@
+---@class ZenBookStatus
 local M = {}
 
 local zen_logger = require("common/core/zen_logger")
@@ -216,6 +217,7 @@ local function record_cache_result(result, started_at, file_path)
     end
 end
 
+---@param file_path? string
 function M.invalidate(file_path)
     if type(file_path) == "string" and file_path ~= "" then
         remove_cached_status(file_path)
@@ -225,6 +227,7 @@ function M.invalidate(file_path)
 end
 
 -- Also changes when a book source reports a change (its statuses may have).
+---@return number
 function M.revision()
     return status_revision + sources_revision()
 end
@@ -248,12 +251,20 @@ local function is_explicit_status(status)
     return status == "reading" or status == "complete" or status == "abandoned"
 end
 
+---@param status? string
+---@param percent_finished? number
+---@return boolean
 function M.isNewStatus(status, percent_finished)
     return percent_finished == nil and not is_explicit_status(status)
 end
 
+---@param status? string
+---@param percent_finished? number
+---@return string
 function M.getEffectiveStatus(status, percent_finished)
     if is_explicit_status(status) then
+        -- The checker cannot see that is_explicit_status matched a string.
+        ---@cast status string
         return status
     end
     if M.isNewStatus(status, percent_finished) then
@@ -262,17 +273,22 @@ function M.getEffectiveStatus(status, percent_finished)
     return "reading"
 end
 
+---@return boolean?
 function M.includeNewInTBREnabled()
     local cfg = require("config/manager").get()
     return cfg and cfg.group_view
         and cfg.group_view.include_new_in_tbr == true
 end
 
+---@return boolean
 function M.fileUpdatesAsNewEnabled()
     local cfg = require("config/manager").get()
     return cfg and cfg.group_view and cfg.group_view.file_updates_as_new == true or false
 end
 
+---@param file_path? string
+---@param effective_status string
+---@return string
 function M.getDisplayStatus(file_path, effective_status)
     if effective_status == "new" and M.includeNewInTBREnabled() then
         return "tbr"
@@ -291,6 +307,8 @@ local IMAGE_EXTS = {
     heic = true, heif = true, avif = true,
 }
 
+---@param file_path? string
+---@return boolean
 function M.isImageFile(file_path)
     if not file_path then return false end
     local ext = file_path:match("^.+%.([^%.]+)$")
@@ -372,10 +390,17 @@ local function get_computed_status(file_path, status, percent_finished, doc_sett
     return effective_status
 end
 
+---@param file_path string
+---@param status? string
+---@param percent_finished? number
+---@param doc_settings? table
+---@return string
 function M.getComputedStatus(file_path, status, percent_finished, doc_settings)
     return get_computed_status(file_path, status, percent_finished, doc_settings)
 end
 
+---@param doc_settings? table
+---@return boolean
 function M.acknowledgeNewVersion(doc_settings)
     if not doc_settings then return false end
 
@@ -412,6 +437,11 @@ function M.acknowledgeNewVersion(doc_settings)
     return changed
 end
 
+---@param file_path string
+---@param status? string
+---@param doc_settings? table
+---@return string?
+---@return boolean
 function M.migrateLegacyMarker(file_path, status, doc_settings)
     if not doc_settings then return status, false end
     local legacy_mtime = tonumber(doc_settings:readSetting(LEGACY_NEW_MTIME_KEY))
@@ -461,6 +491,9 @@ local function sidecar_status_data(file_path, doc, context)
 end
 
 -- Caches a just-flushed in-memory sidecar (e.g. on reader close) so later lookups skip the parse.
+---@param file_path string
+---@param doc_settings? table
+---@return boolean
 function M.prime(file_path, doc_settings)
     if type(file_path) ~= "string" or file_path == "" or not doc_settings then return false end
     local ok_ds, DocSettings = pcall(require, "docsettings")
@@ -480,6 +513,8 @@ function M.prime(file_path, doc_settings)
 end
 
 -- True once if file_path was primed since the last call.
+---@param file_path string
+---@return boolean
 function M.takePrimed(file_path)
     if primed_path == nil or primed_path ~= file_path then return false end
     primed_path = nil
@@ -488,6 +523,9 @@ end
 
 -- Read status metadata from one authoritative source. A sidecar, when present
 -- and readable, wins; BookList is only consulted as the fallback path.
+---@param file_path string
+---@param fallback_info? table
+---@return table
 function M.getFileStatusData(file_path, fallback_info)
     local started_at = now()
     local checked_at = started_at
@@ -598,10 +636,14 @@ function M.getFileStatusData(file_path, fallback_info)
     return data
 end
 
+---@param file_path string
+---@return string
 function M.getEffectiveStatusFromFile(file_path)
     return M.getFileStatusData(file_path).effective_status
 end
 
+---@param file_path string
+---@return string
 function M.getDisplayStatusFromFile(file_path)
     return M.getFileStatusData(file_path).display_status
 end

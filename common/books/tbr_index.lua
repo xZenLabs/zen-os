@@ -17,6 +17,7 @@ local zen_logger = require("common/core/zen_logger")
 
 local logger = zen_logger.new("tbr_index")
 local now = zen_logger.now
+---@class ZenTbrIndex
 local M = {}
 
 local DEFAULT_COLLECTION_NAME = "To Be Read"
@@ -470,6 +471,7 @@ local function apply_collection_order(coll_name, paths_order)
     ReadCollection:updateCollectionOrder(coll_name, explicit)
 end
 
+---@param plugin? ZenPlugin
 function M.refreshViews(plugin)
     if type(plugin) ~= "table" then return end
     local SharedState = require("common/core/shared_state")
@@ -884,20 +886,27 @@ local function build_result(options)
     return files
 end
 
+---@return boolean
 function M.ensureCollection()
     return ensure_collection()
 end
 
+---@return string
 function M.collectionName()
     ensure_collection()
     return collection_name()
 end
 
+---@param path string
+---@return boolean
 function M.isExplicit(path)
     ensure_collection()
     return ReadCollection:isFileInCollection(path, collection_name()) == true
 end
 
+---@param path string
+---@param enabled? boolean
+---@return boolean
 function M.setExplicit(path, enabled)
     if type(path) ~= "string" or path == "" or not ensure_collection() then return false end
     local coll_name = collection_name()
@@ -924,6 +933,8 @@ function M.setExplicit(path, enabled)
     return true
 end
 
+---@param paths_order string[]
+---@return boolean
 function M.setOrder(paths_order)
     if type(paths_order) ~= "table" or not ensure_collection() then return false end
     local coll_name = collection_name()
@@ -960,6 +971,10 @@ function M.setOrder(paths_order)
     return true
 end
 
+---@param from_path string
+---@param to_path string
+---@param recursive? boolean
+---@return boolean
 function M.moveOrderPath(from_path, to_path, recursive)
     if type(from_path) ~= "string" or from_path == ""
             or type(to_path) ~= "string" or to_path == ""
@@ -990,6 +1005,7 @@ function M.moveOrderPath(from_path, to_path, recursive)
     return true
 end
 
+---@param options? table
 function M.showOrder(options)
     options = type(options) == "table" and options or {}
     local files = M.getAll({
@@ -1037,12 +1053,17 @@ function M.showOrder(options)
     }
 end
 
+---@param name? string
 function M.collectionChanged(name)
     if name and name ~= collection_name() then return end
     collection_signature = nil
     clear_results(true)
 end
 
+---@param path string
+---@param doc_settings? table
+---@param candidate? table
+---@return boolean
 function M.refreshPath(path, doc_settings, candidate)
     if type(path) ~= "string" or path == "" then return false end
     local attr = candidate and candidate.attr or lfs.attributes(path)
@@ -1069,6 +1090,8 @@ function M.refreshPath(path, doc_settings, candidate)
     return changed
 end
 
+---@param options? table
+---@return integer
 function M.getCount(options)
     local all = build_result(options)
     count_result_key = result_key(
@@ -1078,6 +1101,10 @@ function M.getCount(options)
     return #all
 end
 
+---@param offset number
+---@param limit number
+---@param options? table
+---@return string[]
 function M.getPage(offset, limit, options)
     offset = math.max(0, math.floor(tonumber(offset) or 0))
     limit = math.max(1, math.floor(tonumber(limit) or 1))
@@ -1096,6 +1123,8 @@ function M.getPage(offset, limit, options)
     return page
 end
 
+---@param options? table
+---@return string[]
 function M.getAll(options)
     local all = build_result(options)
     local copy = {}
@@ -1103,6 +1132,9 @@ function M.getAll(options)
     return copy
 end
 
+---@param statuses table<string, boolean>
+---@param options? table
+---@return string[]
 function M.getByStatuses(statuses, options)
     local all = build_status_result(statuses, options)
     local copy = {}
@@ -1110,6 +1142,7 @@ function M.getByStatuses(statuses, options)
     return copy
 end
 
+---@return string[]
 function M.getInventoryPaths()
     local books = ensure_inventory()
     local result = {}
@@ -1117,6 +1150,7 @@ function M.getInventoryPaths()
     return result
 end
 
+---@return integer
 function M.getRevision()
     explicit_paths()
     sync_source_statuses()
@@ -1124,15 +1158,18 @@ function M.getRevision()
 end
 
 -- Revision without the collection resync; cheap enough for per-item cache keys.
+---@return integer
 function M.peekRevision()
     sync_source_statuses()
     return revision
 end
 
+---@return boolean
 function M.isAuditRunning()
     return audit ~= nil
 end
 
+---@return boolean
 function M.isAuditComplete()
     return inventory ~= nil and inventory.complete == true
         and reconciled_scope == configured_scope().key
@@ -1160,6 +1197,10 @@ local function run_callbacks(callbacks)
     end
 end
 
+---@param first? table|fun()
+---@param second? fun()
+---@param third? fun()
+---@return boolean
 function M.scheduleAudit(first, second, third)
     local on_change, on_complete
     if type(first) == "table" then

@@ -146,6 +146,7 @@
 local logger = require("common/core/zen_logger").new("book_sources")
 local State = require("common/core/state")
 
+---@class ZenBookSources
 local M = {}
 
 local BUILTIN = {
@@ -184,6 +185,9 @@ local function call(id, source, method, ...)
     return nil
 end
 
+---@param id string
+---@param source table
+---@return boolean
 function M.register(id, source)
     if type(id) ~= "string" or id == "" or type(source) ~= "table"
             or type(source.books) ~= "function" then
@@ -197,6 +201,7 @@ function M.register(id, source)
     return true
 end
 
+---@param id string
 function M.unregister(id)
     if not sources[id] then return end
     sources[id] = nil
@@ -222,6 +227,7 @@ end
 
 --- listener(paths, kind): kind "books", "status" or "history"; paths nil when any may have changed.
 -- Listeners should refresh on the next tick (one refresh for any number of reports).
+---@param listener fun(paths: string[]?, kind: string)
 function M.onChanged(listener)
     if type(listener) == "function" then change_listeners[#change_listeners + 1] = listener end
 end
@@ -239,6 +245,7 @@ end
 -- With a list of paths, also drops ZenOS's cached covers and metadata for
 -- them (call it when a book's metadata or cover changes, or its file
 -- comes or goes). Open views are refreshed.
+---@param paths? string[]
 function M.changed(paths)
     revision = revision + 1
     if type(paths) == "table" then drop_cached_covers(paths) end
@@ -246,6 +253,7 @@ function M.changed(paths)
 end
 
 --- Changes whenever a source is registered, removed or reports a change.
+---@return integer
 function M.revision()
     load_builtins()
     return revision
@@ -262,12 +270,14 @@ end
 -- (e.g. a sync plugin added books read elsewhere to ReadHistory): Home
 -- reads it again and forgets what it cached for these books (paths may be
 -- nil), then refreshes.
+---@param paths? string[]
 function M.historyChanged(paths)
     notify(paths, "history")
 end
 
 --- True when ZenOS's Home is the page shown, or about to be (ZenOS can
 -- start on Home with the file browser hidden behind it).
+---@return boolean
 function M.isHomeOnTop()
     if type(home) == "table" and type(home.isActiveOnTop) == "function" then
         local ok, on_top = pcall(home.isActiveOnTop)
@@ -281,11 +291,13 @@ end
 
 --- ZenOS's Home page registers itself here (internal), for isHomeOnTop():
 -- isActiveOnTop().
+---@param api? table
 function M.setHome(api)
     home = type(api) == "table" and api or nil
 end
 
 --- Changes whenever revision() does or a source reports a status change.
+---@return integer
 function M.statusRevision()
     return M.revision() + status_revision
 end
@@ -352,6 +364,7 @@ local function with_edits(path, info, edited)
 end
 
 --- All sources' books, in registration order: { { file, info }, ... }.
+---@return table[]
 function M.books()
     load_builtins()
     local out = {}
@@ -385,12 +398,16 @@ end
 
 --- True when a source owns this path (its book counts as present even
 -- without a file).
+---@param path? string
+---@return boolean
 function M.owns(path)
     return owner(path) ~= nil
 end
 
 --- True when a source owns this path and there is no file at it (e.g. a
 -- catalog book not downloaded yet): nothing on the device to act on.
+---@param path? string
+---@return boolean
 function M.ownsWithoutFile(path)
     if owner(path) == nil then return false end
     local ok, util = pcall(require, "util")
@@ -449,6 +466,9 @@ end
 --- Library sources' books in folders ({ [path] = true } or function(folder)), for listings, flat view, folder
 -- covers and search; only books their source owns. Books in present (scanned files) are left out, listed once
 -- as the file. Returns { { file, name, folder, attr }, ... }, attr a new table each time.
+---@param folders table<string, boolean>|fun(folder: string): boolean
+---@param present? table<string, boolean>
+---@return table[]
 function M.booksWithoutFile(folders, present)
     local out = {}
     local wanted = type(folders) == "function" and folders or nil
@@ -520,6 +540,11 @@ end
 --- Library sources' books a file search of root finds, as getList's file entries { { name, fullpath, attr } }:
 -- KOReader's walk sees only files. Books in the folders the walk covers, not in found, through its filters and
 -- the searcher's isFileMatch. root has no trailing "/".
+---@param searcher table
+---@param root string
+---@param search_string? string
+---@param found? table<string, boolean>
+---@return table[]
 function M.searchResults(searcher, root, search_string, found)
     local out = {}
     if type(searcher) ~= "table" or type(root) ~= "string" or root == "" then return out end
@@ -560,6 +585,8 @@ end
 --- True when path may be selected in the file browser's select mode, whose
 -- actions are file operations (delete, move, copy, reading status): not a
 -- source's book without a file on the device.
+---@param path? string
+---@return boolean
 function M.selectable(path)
     return not M.ownsWithoutFile(path)
 end
@@ -576,6 +603,8 @@ local selection_guard = {
 }
 
 --- Guards a selection table (FileManager.selected_files) and returns it.
+---@param selection? table
+---@return table?
 function M.guardSelection(selection)
     if type(selection) == "table" and getmetatable(selection) == nil then
         for path in pairs(selection) do
@@ -588,6 +617,7 @@ end
 
 --- Guards the file browser's select mode: "Select all files in folder" leaves books without a file unselected.
 -- File search's select mode too, as it hands its selection to the browser; Collections' is left alone.
+---@return boolean
 function M.installSelectionGuard()
     local ok_fm, FileManager = pcall(require, "apps/filemanager/filemanager")
     if not ok_fm or type(FileManager) ~= "table" or type(FileManager.onToggleSelectMode) ~= "function" then
@@ -663,6 +693,8 @@ end
 -- file the library scan finds, so there's nothing to look up on disk. Asks
 -- no file system: a lookup of a missing name in a big FAT folder costs
 -- about 1 ms on a Kobo.
+---@param path? string
+---@return boolean
 function M.isLibraryBook(path)
     return library_owner(path) ~= nil
 end
@@ -682,6 +714,9 @@ end
 --- Opens a source's book. Returns true when a source handled it (ZenOS's
 -- opening banner is then cancelled). False while a source's open handler
 -- runs, so the files it opens open as usual.
+---@param path string
+---@param ui? table
+---@return boolean
 function M.open(path, ui)
     if handling.open then return false end
     local id, source = owner(path)
@@ -696,6 +731,10 @@ end
 --- Long-press on a source's book. Returns true when a source handled it.
 -- False while a source's handler runs, so a source can show ZenOS's own
 -- dialog (FileChooser:showFileDialog) from it.
+---@param menu? table
+---@param item? table
+---@param after_change? function
+---@return boolean
 function M.showContextMenu(menu, item, after_change)
     if handling.showContextMenu then return false end
     local id, source = owner(type(item) == "table" and item.path or nil)
@@ -759,6 +798,9 @@ end
 
 --- CoverBrowser metadata from the source that has it, with the edits made
 -- in ZenOS over it, or nil.
+---@param path string
+---@param get_cover? boolean
+---@return table?
 function M.bookInfo(path, get_cover)
     local info = source_book_info(path, get_cover)
     if not info then return nil end
@@ -767,6 +809,8 @@ end
 
 --- True when a source gives this book's metadata, so the editor keeps edits in the sidecar, not the book file.
 -- A failed lookup counts as true: the sidecar is the safe place either way.
+---@param path string
+---@return boolean
 function M.suppliesMetadata(path)
     local info, failed = source_book_info(path, false)
     return info ~= nil or failed == true
@@ -776,6 +820,8 @@ end
 -- by ZenOS's editor, KOReader's Book information or another plugin): it is
 -- shown over the source's metadata from now on, or no more once cleared.
 -- Returns true when a source gives the book's metadata.
+---@param path string
+---@return boolean
 function M.customMetadataChanged(path)
     if not M.suppliesMetadata(path) then return false end
     local settings = reader_settings()
@@ -793,6 +839,8 @@ end
 
 --- Tells the sources' views that a book's metadata was edited in ZenOS's
 -- metadata editor (see customMetadataChanged).
+---@param path string
+---@return boolean
 function M.metadataEdited(path)
     return M.customMetadataChanged(path)
 end
@@ -843,12 +891,16 @@ end
 -- { status, percent_finished, finished_at, rating } (any may be nil, but
 -- not both status and percent_finished), or nil. finished_at is
 -- "YYYY-MM-DD".
+---@param path? string
+---@return table?
 function M.status(path)
     local known = known_status(path)
     if known and (known.status or known.percent_finished) then return known end
 end
 
 --- Star rating (1..5) from the first source that knows the book, or nil.
+---@param path? string
+---@return integer?
 function M.rating(path)
     local known = known_status(path)
     return known and known.rating
@@ -866,6 +918,7 @@ end
 
 --- The sources' history: { { file, time }, ... }, newest first, one entry
 -- per book (from the first source that has it), without removed entries.
+---@return table[]
 function M.history()
     load_builtins()
     local dismissed = dismissed_history()
@@ -899,6 +952,8 @@ end
 --- ReadHistory.hist with the sources' history merged in by time (newest
 -- first). Books already in hist keep their entry there. Returns hist
 -- itself when the sources add nothing.
+---@param hist? table[]
+---@return table[]
 function M.mergeHistory(hist)
     hist = type(hist) == "table" and hist or {}
     local extra = M.history()
@@ -925,6 +980,8 @@ end
 
 --- Hides a book's source history entry (its "Remove from history") until
 -- a source gives it a later time. Returns true when there was one.
+---@param path string
+---@return boolean
 function M.dismissHistory(path)
     if type(path) ~= "string" or path == "" then return false end
     local time
@@ -965,6 +1022,8 @@ local DOC_PROPS = { "pages", "title", "authors", "series", "series_index",
 
 --- getDocProps() fields (with ZenOS's edits) and display_title for a source's book; nil for other books. Set on
 -- listed items, since CoverBrowser's database has no row for them (series grouping reads it).
+---@param path string
+---@return table?
 function M.docProps(path)
     local info = M.bookInfo(path, false)
     if type(info) ~= "table" then return nil end
@@ -978,6 +1037,7 @@ end
 --- Routes CoverBrowser's getBookInfo() and getDocProps() through the
 -- sources, once for all of them. Installed before ZenOS's own wrappers
 -- (cover caches), so those see sources' books like any other.
+---@return boolean
 function M.installMetadataIntegration()
     local ok, BookInfoManager = pcall(require, "bookinfomanager")
     if not ok or type(BookInfoManager) ~= "table"
@@ -1018,6 +1078,8 @@ end
 
 --- Key for a folder's cached listing: the listing keys of the sources whose
 -- books it shows ("" when none).
+---@param folder string
+---@return string
 function M.listingKey(folder)
     load_builtins()
     local parts = {}

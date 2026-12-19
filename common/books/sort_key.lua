@@ -31,6 +31,8 @@ for letter, chars in pairs(LATIN) do
     for char in chars:gmatch(UTF8_CHAR) do folds[char] = letter end
 end
 
+---@param value? string|number
+---@return string
 return function(value)
     local text = tostring(value or "")
     if not text:find("[\128-\255]") then return text:lower() end

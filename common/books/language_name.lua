@@ -1,5 +1,8 @@
+---@class ZenLanguageName
 local M = {}
 
+---@param language? string
+---@return string?
 function M.get(language)
     if language == nil then return nil end
     local original = tostring(language)

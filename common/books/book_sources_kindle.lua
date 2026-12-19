@@ -8,6 +8,7 @@ local bimOk, BookInfoManager = pcall(require, "bookinfomanager")
 
 local CACHE_TTL_S = 300
 
+---@class ZenBookSourcesKindle
 local M = {}
 local cache
 
@@ -33,6 +34,7 @@ local function generation(book_paths)
     }, "|")
 end
 
+---@return table[]
 function M.books()
     local Kindle = kindle()
     if not Kindle or type(Kindle.getBookPaths) ~= "function" then return {} end
@@ -70,18 +72,27 @@ function M.books()
     return books
 end
 
+---@param path string
+---@return boolean
 function M.owns(path)
     local Kindle = kindle()
     return Kindle ~= nil and type(Kindle.isBookPath) == "function"
         and Kindle.isBookPath(path) == true
 end
 
+---@param menu? table
+---@param item table
+---@param after_change? function
+---@return boolean
 function M.showContextMenu(menu, item, after_change)
     local Kindle = kindle()
     return Kindle ~= nil and type(Kindle.showBookContextMenu) == "function"
         and Kindle.showBookContextMenu(menu, item, after_change) == true
 end
 
+---@param path string
+---@param get_cover? boolean
+---@return table?
 function M.bookInfo(path, get_cover)
     local Kindle = kindle()
     if not Kindle or type(Kindle.getBookInfo) ~= "function" then return nil end

@@ -11,6 +11,7 @@ local lfs = require("libs/libkoreader-lfs")
 local plugin_root = require("common/core/plugin_root")
 local now = require("common/core/zen_logger").now
 
+---@class ZenCoverUtils
 local CoverUtils = {}
 do
     local ok, Device = pcall(require, "device")
@@ -29,6 +30,7 @@ CoverUtils.MAX_FILES_PER_PAGE = 12
 -- Read files_per_page, clamp to MAX, and self-heal the persisted setting
 -- if it was saved too high (e.g. by KOReader's own spinner). Returns the
 -- clamped value, or nil if unset (let ListMenu compute its default).
+---@return number?
 function CoverUtils.getFilesPerPage()
     local ok, BookInfoManager = pcall(require, "bookinfomanager")
     if not ok then return nil end
@@ -48,6 +50,9 @@ function CoverUtils.getFilesPerPage()
     return v
 end
 
+---@param fn function
+---@param name string
+---@return any
 function CoverUtils.getUpvalue(fn, name)
     if type(fn) ~= "function" then return nil end
     for i = 1, 64 do
@@ -58,6 +63,9 @@ function CoverUtils.getUpvalue(fn, name)
 end
 
 -- Cover mode (gallery / stack / normal).
+---@return string
+---@return integer
+---@return boolean
 function CoverUtils.getMode()
     local cfg = require("config/manager").get()
     local fbc = type(cfg) == "table" and cfg.browser_folder_cover or nil
@@ -73,6 +81,7 @@ function CoverUtils.getMode()
     end
 end
 
+---@return number
 function CoverUtils.getRatio()
     local cfg = require("config/manager").get()
     local ratio_str = type(cfg) == "table" and cfg.uniform_cover_ratio or "2:3"
@@ -80,6 +89,10 @@ function CoverUtils.getRatio()
     return (tonumber(num) or 2) / (tonumber(den) or 3)
 end
 
+---@param max_w number
+---@param max_h number
+---@return number
+---@return number
 function CoverUtils.calcDims(max_w, max_h)
     local ratio = CoverUtils.getRatio()
     if max_h * ratio <= max_w then
@@ -89,6 +102,13 @@ function CoverUtils.calcDims(max_w, max_h)
     end
 end
 
+---@param mode string
+---@param max_w? number
+---@param max_h? number
+---@param cover_count? number
+---@param slot? number
+---@return number?
+---@return number?
 function CoverUtils.getFolderPreviewBounds(mode, max_w, max_h, cover_count, slot)
     max_w, max_h = tonumber(max_w), tonumber(max_h)
     if not max_w or max_w < 1 or not max_h or max_h < 1 then return nil end
@@ -109,6 +129,12 @@ function CoverUtils.getFolderPreviewBounds(mode, max_w, max_h, cover_count, slot
     return portrait_w, portrait_h
 end
 
+---@param max_w number
+---@param max_h number
+---@param source_w? number
+---@param source_h? number
+---@return number
+---@return number
 function CoverUtils.fitDims(max_w, max_h, source_w, source_h)
     source_w, source_h = tonumber(source_w), tonumber(source_h)
     if not source_w or source_w <= 0 or not source_h or source_h <= 0 then
@@ -119,6 +145,8 @@ function CoverUtils.fitDims(max_w, max_h, source_w, source_h)
         math.max(1, math.floor(source_h * scale + 0.5))
 end
 
+---@param source? string
+---@return string
 function CoverUtils.getEmptyPlaceholderText(source)
     if source == "recently_read" then
         return _("Start reading a book to fill this space.")
@@ -373,14 +401,40 @@ local function gen_cover(filepath, target_w, target_h, no_fallback, metadata, sh
     return finish_generated(cache_key, final_bb, width, height, shared)
 end
 
+---@param filepath string
+---@param target_w? number
+---@param target_h? number
+---@param no_fallback? boolean
+---@param metadata? table
+---@return ZenBlitbuffer
+---@return number
+---@return number
+---@return boolean? shared
+---@return string? cache_key
 function CoverUtils.genCover(filepath, target_w, target_h, no_fallback, metadata)
     return gen_cover(filepath, target_w, target_h, no_fallback, metadata, false)
 end
 
+---@param filepath string
+---@param target_w? number
+---@param target_h? number
+---@param no_fallback? boolean
+---@param metadata? table
+---@return ZenBlitbuffer?
+---@return number
+---@return number
+---@return boolean? shared
+---@return string? cache_key
 function CoverUtils.getCachedGeneratedCover(filepath, target_w, target_h, no_fallback, metadata)
     return gen_cover(filepath, target_w, target_h, no_fallback, metadata, false, true)
 end
 
+---@param filepath string
+---@param target_w? number
+---@param target_h? number
+---@param no_fallback? boolean
+---@param metadata? table
+---@return boolean
 function CoverUtils.hasCachedGeneratedCover(filepath, target_w, target_h, no_fallback, metadata)
     local cache_key, width, height = generated_cover_spec(
         filepath, target_w, target_h, no_fallback, metadata)
@@ -391,16 +445,37 @@ function CoverUtils.hasCachedGeneratedCover(filepath, target_w, target_h, no_fal
 end
 
 -- Returns an immutable leased bitmap and its cache key when the budget allows.
+---@param filepath string
+---@param target_w? number
+---@param target_h? number
+---@param no_fallback? boolean
+---@param metadata? table
+---@return ZenBlitbuffer
+---@return number
+---@return number
+---@return boolean? shared
+---@return string? cache_key
 function CoverUtils.genCoverShared(filepath, target_w, target_h, no_fallback, metadata)
     return gen_cover(filepath, target_w, target_h, no_fallback, metadata, true)
 end
 
 -- A real cover, with the same scale-and-crop policy as library and Home.
+---@param cover_bb? ZenBlitbuffer
+---@param _src_w? number
+---@param _src_h? number
+---@param target_w number
+---@param target_h number
+---@param cache_key? string
+---@return ZenBlitbuffer?
 function CoverUtils.scaleCover(cover_bb, _src_w, _src_h, target_w, target_h, cache_key)
     if not cover_bb then return nil end
     return RenderCache:render(cache_key or tostring(cover_bb), cover_bb, target_w, target_h)
 end
 
+---@param path string
+---@param max_w? number
+---@param max_h? number
+---@return table?
 function CoverUtils.loadExplicitCover(path, max_w, max_h)
     max_w, max_h = tonumber(max_w), tonumber(max_h)
     if not max_w or max_w < 1 or not max_h or max_h < 1 then
@@ -444,6 +519,12 @@ function CoverUtils.loadExplicitCover(path, max_w, max_h)
     }
 end
 
+---@param path string
+---@param mode? string
+---@param max_w? number
+---@param max_h? number
+---@return table[]?
+---@return boolean found
 function CoverUtils.loadExplicitCovers(path, mode, max_w, max_h)
     local files = FolderCoverFiles.find(path, mode)
     if not next(files) then return nil, false end
@@ -458,6 +539,16 @@ function CoverUtils.loadExplicitCovers(path, mode, max_w, max_h)
     return #result > 0 and result or nil, true
 end
 
+---@param dir_path? string
+---@param chooser? table
+---@param max_covers number
+---@param _need_copy? boolean
+---@param entries? table[]
+---@param cover_specs? table
+---@param cover_offset? number
+---@param cached_only? boolean
+---@return table[]
+---@return boolean? needs_hydration
 function CoverUtils.collect(dir_path, chooser, max_covers, _need_copy, entries, cover_specs,
         cover_offset, cached_only)
     local covers = {}
@@ -684,6 +775,12 @@ local function previewCover(cover, max_w, max_h, uniform, ImageWidget)
     }, width, height
 end
 
+---@param identity? string
+---@param entries? table
+---@param portrait_w number
+---@param portrait_h number
+---@param uniform? boolean
+---@return string?
 function CoverUtils.galleryCacheKey(identity, entries, portrait_w, portrait_h, uniform)
     if not identity or type(entries) ~= "table" then return nil end
     local parts = {
@@ -763,6 +860,12 @@ local function galleryFrame(image_bb, portrait_w, portrait_h, border, bg, cover_
     }
 end
 
+---@param cache_key? string
+---@param portrait_w number
+---@param portrait_h number
+---@param border number
+---@param bg_fn? fun(): ZenBlitbuffer
+---@return table?
 function CoverUtils.getCachedGallery(cache_key, portrait_w, portrait_h, border, bg_fn)
     if not cache_key then return nil end
     local cached = RenderCache:get(cache_key, portrait_w, portrait_h)
@@ -772,6 +875,10 @@ function CoverUtils.getCachedGallery(cache_key, portrait_w, portrait_h, border, 
         gallery_rect_cache.values[cache_key])
 end
 
+---@param cache_key? string
+---@param portrait_w number
+---@param portrait_h number
+---@return boolean
 function CoverUtils.hasCachedGallery(cache_key, portrait_w, portrait_h)
     if not cache_key then return false end
     if type(RenderCache.touchExact) == "function" then
@@ -781,6 +888,16 @@ function CoverUtils.hasCachedGallery(cache_key, portrait_w, portrait_h)
         and RenderCache:hasExact(cache_key, portrait_w, portrait_h) or false
 end
 
+---@param covers table[]
+---@param portrait_w number
+---@param portrait_h number
+---@param border number
+---@param bg_fn? fun(): ZenBlitbuffer
+---@param uniform? boolean
+---@param cache_key? string
+---@return table
+---@return boolean cache_hit
+---@return boolean stored
 function CoverUtils.drawGallery(covers, portrait_w, portrait_h, border, bg_fn, uniform,
         cache_key)
     local bg = bg_fn and bg_fn() or coverBg()
@@ -911,6 +1028,13 @@ function CoverUtils.drawGallery(covers, portrait_w, portrait_h, border, bg_fn, u
         composite, portrait_w, portrait_h, border, bg, cover_rects), false, stored
 end
 
+---@param covers table[]
+---@param portrait_w number
+---@param portrait_h number
+---@param border number
+---@param bg_fn? fun(): ZenBlitbuffer
+---@param uniform? boolean
+---@return table
 function CoverUtils.drawStack(covers, portrait_w, portrait_h, border, bg_fn, uniform)
     local CenterContainer = require("ui/widget/container/centercontainer")
     local FrameContainer = require("ui/widget/container/framecontainer")
@@ -1024,6 +1148,11 @@ function CoverUtils.drawStack(covers, portrait_w, portrait_h, border, bg_fn, uni
     }
 end
 
+---@param folder_name string
+---@param portrait_w number
+---@param portrait_h number
+---@param border number
+---@return table
 function CoverUtils.drawNoImage(folder_name, portrait_w, portrait_h, border)
     local CenterContainer = require("ui/widget/container/centercontainer")
     local FrameContainer = require("ui/widget/container/framecontainer")
@@ -1060,6 +1189,12 @@ function CoverUtils.drawNoImage(folder_name, portrait_w, portrait_h, border)
     }
 end
 
+---@param cover table|ZenBlitbuffer
+---@param portrait_w number
+---@param portrait_h number
+---@param border number
+---@param uniform? boolean
+---@return table
 function CoverUtils.drawSingle(cover, portrait_w, portrait_h, border, uniform)
     local CenterContainer = require("ui/widget/container/centercontainer")
     local FrameContainer = require("ui/widget/container/framecontainer")
@@ -1084,6 +1219,14 @@ function CoverUtils.drawSingle(cover, portrait_w, portrait_h, border, uniform)
     }
 end
 
+---@param path string
+---@param chooser? table
+---@param options? table
+---@return ZenBlitbuffer|table
+---@return number|string
+---@return number|string
+---@return string|table|nil
+---@return string?
 function CoverUtils.makeCover(path, chooser, options)
     options = options or {}
 

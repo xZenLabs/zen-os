@@ -1,6 +1,7 @@
 local lfs = require("libs/libkoreader-lfs")
 local logger = require("common/core/zen_logger").new("book_walker")
 
+---@class ZenBookWalker
 local M = {}
 
 M.DEFAULT_MAX_DEPTH = 3
@@ -32,11 +33,17 @@ M.SKIP_ROOT_DIRS = {
     ["var"] = true,
 }
 
+---@param parent string
+---@param name string
+---@return boolean
 function M.shouldSkipDir(parent, name)
     return M.SKIP_DIRS[name] or (parent == "/" and M.SKIP_ROOT_DIRS[name])
         or name:match("%.sdr$") ~= nil
 end
 
+---@param roots string|string[]
+---@param opts? table
+---@return boolean
 function M.walk(roots, opts)
     local started_at = os.clock()
     local scanned_dirs = 0

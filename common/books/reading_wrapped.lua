@@ -5,6 +5,7 @@ local _ = require("gettext")
 local T = require("ffi/util").template
 local datetime = require("datetime")
 
+---@class ZenReadingWrapped
 local M = {}
 M.MIN_DURATION = 600 -- seconds read this year below which auto-show is skipped
 M.MAX_FLOW = 3       -- covers in a coverflow
@@ -181,6 +182,8 @@ local ALL_DAY = { label = _("All-day reader"), icon = "timer", range = _("spread
 local ALL_DAY_SHARE = 0.30
 
 -- hours = { [0..23] = seconds }; nil without data.
+---@param hours table<integer, number>
+---@return table?
 function M.rhythm(hours)
     local total, best, best_sum = 0, nil, 0
     for _h, secs in pairs(hours or {}) do total = total + secs end
@@ -307,6 +310,10 @@ end
 
 -- Returns pages and the cover blitbuffers they borrow (owned by the caller); the list
 -- fills as each page's load() runs. finished: this year's finished books, newest first.
+---@param data table
+---@param finished? table[]
+---@return table[]
+---@return ZenBlitbuffer[]
 function M.buildPages(data, finished)
     local loader = cover_loader()
     local pages = {}
@@ -448,6 +455,8 @@ function M.buildPages(data, finished)
     return pages, loader.owned
 end
 
+---@param year number|string
+---@return table[]
 function M.emptyPages(year)
     local page = title_page(year)
     page.description = T(_("No reading data for %1 yet. Come back after a few good books."), year)
@@ -461,6 +470,8 @@ local function rounded_covers()
 end
 
 -- The whole deck and the covers it borrows: the year's statistics and finished books.
+---@return table[]
+---@return ZenBlitbuffer[]?
 function M.loadPages()
     local data = require("common/data/db_stats").queryWrapped()
     if data.duration <= 0 then return M.emptyPages(data.year) end
@@ -470,6 +481,7 @@ end
 
 -- Opens on the title slide, which needs no statistics; the screen swaps in the rest of
 -- the deck while that slide is up.
+---@param on_close? function
 function M.show(on_close)
     require("ui/uimanager"):show(require("common/ui/wrapped_screen"):new{
         pages = { title_page(require("common/data/db_stats").readingYear()) }, fill = M.loadPages,
@@ -478,6 +490,8 @@ function M.show(on_close)
 end
 
 -- Once after the release that added Wrapped (shown_for still false), then once per December.
+---@param plugin ZenPlugin
+---@return boolean
 function M.maybeAutoShow(plugin)
     local meta = plugin.config._meta
     local year = os.date("%Y")

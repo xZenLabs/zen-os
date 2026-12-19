@@ -1,6 +1,7 @@
 local UIManager = require("ui/uimanager")
 local _ = require("gettext")
 
+---@class ZenReadingGoals
 local M = {}
 
 local PERIODS = {
@@ -39,6 +40,8 @@ local function has_period(goals, wanted)
     return false
 end
 
+---@param goals? table
+---@return table
 function M.normalize(goals)
     if type(goals) ~= "table" then goals = {} end
     goals.exclude_cbz_cbr = goals.exclude_cbz_cbr == true
@@ -68,6 +71,9 @@ function M.normalize(goals)
     return goals
 end
 
+---@param goals? table
+---@param save fun()
+---@return ZenSettingsItem[]
 function M.settingsItems(goals, save)
     goals = M.normalize(goals)
     local items = {}
