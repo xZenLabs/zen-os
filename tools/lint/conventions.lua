@@ -341,19 +341,21 @@ local function module_table(ast)
     return line, line and value[1]
 end
 
--- The functions a tail call can name in this file, by dotted name: `local function f`, `function T.f`, `function T:f`.
+-- The functions a tail call can name, by dotted name: top-level `local function f`, `function T.f`,
+-- `function T:f`. Nested ones are left out, so a same-named inner function cannot pass for one.
 local function file_functions(file)
     local found = {}
-    file.each("Localrec", function(node)
-        local fn = node[2][1]
-        if fn and fn.tag == "Function" then found[node[1][1][1]] = { fn = fn } end
-    end)
-    file.each("Set", function(node)
-        local target, fn = node[1][1], node[2][1]
-        if fn and fn.tag == "Function" and target.tag == "Index" and node.offset == fn.offset then
-            found[function_name(target)] = { fn = fn, owner = function_name(target[1]) }
+    for _i, node in ipairs(file.ast) do
+        local fn = node[2] and node[2][1]
+        if fn and fn.tag == "Function" then
+            local target = node[1][1]
+            if node.tag == "Localrec" then
+                found[target[1]] = { fn = fn }
+            elseif node.tag == "Set" and target.tag == "Index" and node.offset == fn.offset then
+                found[function_name(target)] = { fn = fn, owner = function_name(target[1]) }
+            end
         end
-    end)
+    end
     return found
 end
 
