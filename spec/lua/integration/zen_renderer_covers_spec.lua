@@ -245,6 +245,44 @@ describe("Zen renderer", function()
         assert.are.equal(146, ctx.folder_requests[1].options.cover_specs.max_cover_h)
     end)
 
+    it("reuses a fitted non-uniform book render and measures the tile build", function()
+        _G.ZEN_SPEC_PLUGIN.config.features.browser_cover_mosaic_uniform = false
+        _G.ZEN_SPEC_PLUGIN.config.browser_page_count = { show_page_count = true }
+        local fitted
+        package.loaded["common/books/cover_utils"].fitDims = function(max_w, max_h, source_w, source_h)
+            fitted = { max_w, max_h, source_w, source_h }
+            return 60, 90
+        end
+        ctx.render_reusable = true
+        ctx.fresh_metadata = {
+            title = "Fitted", pages = 80, cover_fetched = "Y", has_cover = "Y", cover_w = 400, cover_h = 600,
+        }
+        ZenSpec.applyFeature("modules/library/zen_renderer")
+        local measure = {}
+        local menu = {
+            name = "filemanager",
+            item_table = { { title = "Fitted", is_file = true, path = "/fitted.epub" } },
+            item_group = {}, layout = {}, items_to_update = {}, page = 1,
+            perpage = 1, nb_cols = 2, item_margin = 1, item_width = 100,
+            item_height = 150, item_dimen = { copy = function() return {} end },
+            inner_dimen = { w = 110 }, _do_cover_images = true, _zen_cover_build_measure = measure,
+        }
+
+        ctx.MosaicMenu._updateItemsBuildUI(menu)
+
+        assert.are.same({ 400, 600 }, { fitted[3], fitted[4] })
+        assert.are.same({}, ctx.book_info_requests)
+        assert.is_true(ctx.cover_books[1].has_real_cover)
+        assert.is_true(menu.layout[1][1]._has_cover_image)
+        assert.are.equal("80 p.", menu.layout[1][1]._zen_page_label)
+        for _i, key in ipairs({ "metadata_ms", "status_ms", "cover_widget_ms" }) do
+            assert.is_number(measure[key])
+        end
+        assert.are.equal(0, measure.stable_page_sidecar_opens)
+        assert.are.equal(0, measure.stable_page_booklist_reads)
+        assert.is_nil(measure.pending_fallback_ms)
+    end)
+
     it("supplies the rendered book cover before opening a Zen mosaic tile", function()
         ZenSpec.applyFeature("modules/library/zen_renderer")
         local captured_cover
