@@ -484,7 +484,7 @@ def test_highlight_menu_icons_and_settings_shortcut(use_pack: bool, show_labels:
             assert state["count"] == 1 and state["note"] == "Preserved note"
             settings = _wait_command(driver, "settings_page_state", lambda result:
                                      result.get("settings", {}).get("title") == "Highlight")["settings"]
-            assert settings["labels"][:3] == ["Zen highlight menu", "Menu items", "Show labels"]
+            assert settings["labels"][:3] == ["Zen highlight menu", "Menu items", "Colors"]
             assert settings["items"][1]["submenu"]
             assert driver.command("settings_page_select", label="Menu items")["ok"]
             assert driver.command("arrange_page_state")["arrange"]["labels"][:3] == ["Style", "Color", "Note"]

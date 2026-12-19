@@ -680,7 +680,7 @@ def test_clean_emulator_renders_fixture_library_and_reader_goldens() -> None:
             assert driver.command("settings_page_back")["ok"] is True
             assert driver.command("settings_page_select", label="About")["ok"] is True
             about_labels = driver.command("settings_page_state")["settings"]["labels"]
-            assert about_labels[1] == "Created by ZenLabs"
+            assert about_labels[1] == "Created by Anthony @ ZenLabs"
             assert about_labels[-1] == "Support ZenOS"
             windows_before = len(driver.visible_ui()["ui"]["windows"])
             assert driver.command("settings_page_select", label="Support ZenOS")["ok"] is True
@@ -1025,7 +1025,7 @@ def test_about_qr_rows_open_close_and_are_searchable(in_reader: bool) -> None:
                           lambda result: "About" in result.get("settings", {}).get("labels", []))
             assert driver.command("settings_page_select", label="About")["ok"] is True
             windows_before = len(driver.visible_ui()["ui"]["windows"])
-            for label, url in (("Created by ZenLabs", "https://zen-labs.org"),
+            for label, url in (("Created by Anthony @ ZenLabs", "https://zen-labs.org"),
                                ("Support ZenOS", "https://ko-fi.com/xzenlabs")):
                 assert driver.command("settings_page_select", label=label)["ok"] is True
                 card = driver.visible_ui()["ui"]["windows"][0]
@@ -1033,8 +1033,8 @@ def test_about_qr_rows_open_close_and_are_searchable(in_reader: bool) -> None:
                 assert driver.command("screen_tap", x=int(card["x"]) + int(card["width"]) // 2,
                                       y=int(card["y"]) + int(card["height"]) // 2)["ok"] is True
                 assert len(driver.visible_ui()["ui"]["windows"]) == windows_before
-                assert driver.command("settings_page_state")["settings"]["labels"][1] == "Created by ZenLabs"
-            for query, label in (("created by", "Created by ZenLabs"), ("support zenos", "Support ZenOS"),
+                assert driver.command("settings_page_state")["settings"]["labels"][1] == "Created by Anthony @ ZenLabs"
+            for query, label in (("created by", "Created by Anthony @ ZenLabs"), ("support zenos", "Support ZenOS"),
                                  ("donate", "Support ZenOS")):
                 assert driver.command("settings_page_search", query=query)["ok"] is True
                 assert label in driver.command("settings_page_state")["settings"]["labels"]
