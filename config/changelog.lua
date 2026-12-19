@@ -554,5 +554,6 @@ return {
         'Fix: "Styles have changed" prompt when opening a book after choosing ZenOS reader defaults',
         "Fix: Stats showing a garbled Total books count when the Cover browser plugin is disabled",
         "Fix: page number format and Hold to skip in safe mode differing from the defaults",
+        "Fix: Zen Settings left in English in a Bluetooth message in Spanish, French, Romanian and Russian",
     },
 }

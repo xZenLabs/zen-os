@@ -4445,7 +4445,7 @@ msgstr "В ZenOS установлена функция Kindle HID Passthrough, �
 #. Context: UIManager:show(require("ui/widget/confirmbox"):new{ text = _("Kindle HID Passthrough was uninstalled. After the restart, set up your Bluetooth devices in Zen Settings > General > Bluetooth."), dismissable = false,
 #: kindle.lua:122
 msgid "Kindle HID Passthrough was uninstalled. After the restart, set up your Bluetooth devices in Zen Settings > General > Bluetooth."
-msgstr "Программа Kindle HID Passthrough была удалена. После перезагрузки настройте свои устройства Bluetooth в Zen Settings > General > Bluetooth."
+msgstr "Программа Kindle HID Passthrough была удалена. После перезагрузки настройте свои устройства Bluetooth в «Настройки Zen > General > Bluetooth»."
 
 #. Type: title
 #. Context: Название настройки в настройках панели навигации. Подпись во вкладках навигации и на кнопках быстрых настроек. Подпись в контекстном меню книг и папок. Также используется в других частях ZenOS.

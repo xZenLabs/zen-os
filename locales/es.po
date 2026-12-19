@@ -4450,7 +4450,7 @@ msgstr "La función Kindle HID Passthrough está instalada y entra en conflicto 
 #. Context: UIManager:show(require("ui/widget/confirmbox"):new{ text = _("Kindle HID Passthrough was uninstalled. After the restart, set up your Bluetooth devices in Zen Settings > General > Bluetooth."), dismissable = false,
 #: kindle.lua:122
 msgid "Kindle HID Passthrough was uninstalled. After the restart, set up your Bluetooth devices in Zen Settings > General > Bluetooth."
-msgstr "Se desinstaló Kindle HID Passthrough. Después de reiniciar, configure sus dispositivos Bluetooth en Zen Settings > General > Bluetooth."
+msgstr "Se desinstaló Kindle HID Passthrough. Después de reiniciar, configure sus dispositivos Bluetooth en Configuración de Zen > General > Bluetooth."
 
 #. Type: title
 #. Context: Nombre de un ajuste en los ajustes de la barra de navegación. Etiqueta en las pestañas de navegación y los botones de ajustes rápidos. Etiqueta en el menú contextual de libros y carpetas. También se usa en otras partes de ZenOS.

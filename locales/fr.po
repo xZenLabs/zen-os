@@ -4444,7 +4444,7 @@ msgstr "Le module Kindle HID Passthrough est installé et entre en conflit avec 
 #. Context: UIManager:show(require("ui/widget/confirmbox"):new{ text = _("Kindle HID Passthrough was uninstalled. After the restart, set up your Bluetooth devices in Zen Settings > General > Bluetooth."), dismissable = false,
 #: kindle.lua:122
 msgid "Kindle HID Passthrough was uninstalled. After the restart, set up your Bluetooth devices in Zen Settings > General > Bluetooth."
-msgstr "Le module Kindle HID Passthrough a été désinstallé. Après le redémarrage, configurez vos appareils Bluetooth dans Zen Settings > Général > Bluetooth."
+msgstr "Le module Kindle HID Passthrough a été désinstallé. Après le redémarrage, configurez vos appareils Bluetooth dans Paramètres Zen > Général > Bluetooth."
 
 #. Type: title
 #. Context: Nom d’un réglage dans les réglages de la barre de navigation. Libellé dans les onglets de navigation et sur les boutons de réglages rapides. Libellé dans le menu contextuel des livres et dossiers. Également utilisé ailleurs dans ZenOS.
