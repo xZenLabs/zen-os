@@ -429,6 +429,17 @@ describe("book info grouping cache", function()
         end
     end)
 
+    it("counts no books, rather than returning a table, without KOReader's book info manager", function()
+        ZenSpec.unload("bookinfomanager")
+        package.preload.bookinfomanager = function() error("cover browser disabled") end
+        ZenSpec.unload("common/data/db_bookinfo")
+        local ok, Db = pcall(require, "common/data/db_bookinfo")
+        package.preload.bookinfomanager = nil
+        assert(ok, Db)
+
+        assert.are.equal(0, Db.getTotalBookCount())
+    end)
+
     it("bounds cached directories on constrained devices", function()
         limit_group_cache = true
         for index = 1, 5 do

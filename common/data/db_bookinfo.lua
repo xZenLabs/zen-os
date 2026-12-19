@@ -648,7 +648,7 @@ end
 function M.getTotalBookCount()
     if not bimOk then
         logger.warn("BookInfoManager not available")
-        return {}
+        return 0
     end
     BookInfoManager:openDbConnection()
     local conn = BookInfoManager.db_conn
