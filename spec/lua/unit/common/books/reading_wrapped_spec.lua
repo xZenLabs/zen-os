@@ -8,7 +8,7 @@ describe("Reading Wrapped", function()
         "July", "August", "September", "October", "November", "December" }
     local names = {
         "gettext", "ffi/util", "datetime", "common/core/plugin_root", "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges", "common/data/db_stats",
-        "common/data/db_library", "common/data/db_bookinfo", "common/ui/wrapped_screen", "ui/uimanager",
+        "common/data/db_library", "common/data/db_bookinfo", "common/ui/wrapped_screen", "common/ui/zen_screen", "ui/uimanager",
         "bookinfomanager", "config/manager", "common/books/reading_wrapped", "apps/reader/readerui",
         "apps/filemanager/filemanagerbookinfo", "ui/renderimage", "device",
     }
@@ -121,6 +121,10 @@ describe("Reading Wrapped", function()
         ZenSpec.fake("device")
         ZenSpec.replace("config/manager", { get = function() return { features = { browser_cover_rounded_corners = true } } end })
         ZenSpec.replace("common/ui/wrapped_screen", { new = function(_self, spec) return spec end })
+        ZenSpec.replace("common/ui/zen_screen", { new = function(_self, spec)
+            function spec:onClose() if self.on_close then self.on_close() end end
+            return spec
+        end })
         ZenSpec.unload("common/books/reading_wrapped")
         Wrapped = require("common/books/reading_wrapped")
     end)
@@ -131,6 +135,12 @@ describe("Reading Wrapped", function()
         ZenSpec.unload("common/books/reading_wrapped")
         for _i, name in ipairs(names) do package.loaded[name] = saved[name] or nil end
     end)
+
+    -- A new process: the notice is asked once per process.
+    local function restart()
+        ZenSpec.unload("common/books/reading_wrapped")
+        Wrapped = require("common/books/reading_wrapped")
+    end
 
     local function plugin(shown_for)
         local p = { config = { _meta = { wrapped_shown_for = shown_for } }, saves = 0 }
@@ -339,9 +349,11 @@ describe("Reading Wrapped", function()
         assert.is_false(shown.rounded_covers)
     end)
 
-    it("auto-shows once on the intro boot, saves before showing and reads the year behind the title slide", function()
+    it("auto-shows once on the intro boot behind a notice, saves before showing and reads the year behind the title slide", function()
         local p = plugin(false)
         assert.is_true(Wrapped.maybeAutoShow(p))
+        assert.are.same({ "View", "Later", 0 }, { shown.button, shown.later_button, p.saves })
+        shown._on_button_action()
         assert.are.equal("2026", p.config._meta.wrapped_shown_for)
         assert.are.equal(1, saves_at_show)
         assert.are.same({ 1, 1, 0 }, { #shown.pages, gate_queries, queries })
@@ -350,9 +362,22 @@ describe("Reading Wrapped", function()
         visit(pages)
         assert.are.equal(3, #owned)
         shown = nil
+        restart()
         assert.is_false(Wrapped.maybeAutoShow(p))
         assert.is_nil(shown)
         assert.are.same({ 1, 1 }, { gate_queries, queries })
+    end)
+
+    it("asks again next start after Later", function()
+        local p = plugin(false)
+        assert.is_true(Wrapped.maybeAutoShow(p))
+        local notice = shown
+        notice:onClose()
+        assert.are.same({ notice, false, 0 }, { shown, p.config._meta.wrapped_shown_for, p.saves })
+        assert.is_false(Wrapped.maybeAutoShow(p))
+        restart()
+        assert.is_true(Wrapped.maybeAutoShow(p))
+        assert.are_not.equal(notice, shown)
     end)
 
     it("consumes the intro without showing when the year is too short", function()
@@ -371,9 +396,11 @@ describe("Reading Wrapped", function()
         assert.are.equal(0, gate_queries)
         month = "12"
         assert.is_true(Wrapped.maybeAutoShow(p))
+        shown._on_button_action()
         assert.are.equal("2026", p.config._meta.wrapped_shown_for)
         assert.are.equal(1, #shown.pages)
         shown = nil
+        restart()
         assert.is_false(Wrapped.maybeAutoShow(p))
         assert.is_nil(shown)
     end)

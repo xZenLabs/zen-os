@@ -489,7 +489,9 @@ function M.show(on_close)
     })
 end
 
--- Once after the release that added Wrapped (shown_for still false), then once per December.
+-- Once after the release that added Wrapped (shown_for still false), then once per December,
+-- behind a notice: View marks it seen, Later asks again next start.
+local asked -- per process: each plugin instance runs the check
 ---@param plugin ZenPlugin
 ---@return boolean
 function M.maybeAutoShow(plugin)
@@ -497,14 +499,28 @@ function M.maybeAutoShow(plugin)
     local year = os.date("%Y")
     local shown = meta.wrapped_shown_for
     local intro = not shown
-    if not intro and not (os.date("%m") == "12" and shown ~= year) then return false end
-    local ready = require("common/data/db_stats").queryYearDuration() >= M.MIN_DURATION
-    -- Persist before showing so a force-quit does not replay it; "" consumes the intro
-    -- while leaving the December rule armed.
-    meta.wrapped_shown_for = (ready or not intro) and year or ""
-    plugin:saveConfig()
-    if not ready then return false end
-    M.show()
+    if asked or not intro and not (os.date("%m") == "12" and shown ~= year) then return false end
+    if require("common/data/db_stats").queryYearDuration() < M.MIN_DURATION then
+        meta.wrapped_shown_for = intro and "" or year -- "" consumes the intro, leaves December armed
+        plugin:saveConfig()
+        return false
+    end
+    asked = true
+    local view
+    local screen = require("common/ui/zen_screen"):new{
+        title = _("Reading Wrapped"), title_icon = true,
+        subtitle = T(_("Your %1 in reading is ready."), year),
+        button = _("View"), later_button = _("Later"),
+        on_close = function()
+            if not view then return end
+            -- Persist before showing so a force-quit does not replay it.
+            meta.wrapped_shown_for = year
+            plugin:saveConfig()
+            M.show()
+        end,
+    }
+    screen._on_button_action = function() view = true; screen:onClose() end
+    require("ui/uimanager"):show(screen)
     return true
 end
 

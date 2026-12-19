@@ -68,7 +68,8 @@ describe("ZenOS main lifecycle", function()
 
     local function screen(kind)
         return { new = function(_self, o)
-            o.kind = kind
+            o.kind = o.title == "Reading Wrapped" and "wrapped_notice" or kind
+            function o:onClose() if self.on_close then self.on_close() end end
             return o
         end }
     end
@@ -539,7 +540,7 @@ describe("ZenOS main lifecycle", function()
             assert.same({ { id = "new" } }, ui.shown[2].pages)
 
             ui.shown[2].on_close()
-            assert.same({ "update", "quickstart", "wrapped" }, shown_kinds())
+            assert.same({ "update", "quickstart", "wrapped_notice" }, shown_kinds())
         end)
 
         it("checks Wrapped as soon as a changelog without pages closes", function()
@@ -550,7 +551,7 @@ describe("ZenOS main lifecycle", function()
             run_timers()
             assert.same({ "update" }, shown_kinds())
             ui.shown[1].on_close()
-            assert.same({ "update", "wrapped" }, shown_kinds())
+            assert.same({ "update", "wrapped_notice" }, shown_kinds())
         end)
 
         it("shows Wrapped in December once the year has reading in it", function()
@@ -559,7 +560,9 @@ describe("ZenOS main lifecycle", function()
             year_duration = 36000
             boot()
             run_timers()
-            assert.same({ "wrapped" }, shown_kinds())
+            assert.same({ "wrapped_notice" }, shown_kinds())
+            ui.shown[1]._on_button_action()
+            assert.same({ "wrapped_notice", "wrapped" }, shown_kinds())
             assert.equals("2026", stored_config()._meta.wrapped_shown_for)
 
             boot()
@@ -589,7 +592,7 @@ describe("ZenOS main lifecycle", function()
             boot()
             open(reader())
             run_timers()
-            assert.same({ "wrapped" }, shown_kinds())
+            assert.same({ "wrapped_notice" }, shown_kinds())
         end)
 
         it("resumes a pending menu tour in place of the Wrapped check", function()
