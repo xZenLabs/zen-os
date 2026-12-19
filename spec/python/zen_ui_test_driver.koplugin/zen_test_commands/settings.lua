@@ -10,20 +10,19 @@ local is_arrange_widget, settings_row_alignment = H.is_arrange_widget, H.setting
 local settings_row_standard, widget_height, widget_y = H.settings_row_standard, H.widget_height, H.widget_y
 local unknown = H.unknown
 
-local function select_or_hold_row(params, driver, kind)
+local function select_row(params)
     local page = state_field("settings_page")
     if not page then return { ok = false, error = "settings page unavailable" } end
     for index, item in ipairs(page.item_table or {}) do
         local label = item._zen_display_text or item.text or ""
         if label == params.label or index == params.index then
-            local callback = kind == "settings_page_hold" and page.onMenuHold or page.onMenuSelect
             local pos
             if params.control then
                 local bounds = item._zen_settings_control_bounds
                 if not bounds then return { ok = false, error = "settings control unavailable" } end
                 pos = { x = (bounds.left + bounds.right) / 2 }
             end
-            local ok_select, err = pcall(callback, page, item, pos)
+            local ok_select, err = pcall(page.onMenuSelect, page, item, pos)
             return { ok = ok_select, error = ok_select and nil or tostring(err) }
         end
     end
@@ -307,8 +306,7 @@ return {
             submitted = submitted,
         }
     end,
-    settings_page_select = select_or_hold_row,
-    settings_page_hold = select_or_hold_row,
+    settings_page_select = select_row,
     native_settings_confirm = function(params)
         local ConfirmBox = require("ui/widget/confirmbox")
         local MultiConfirmBox = require("ui/widget/multiconfirmbox")

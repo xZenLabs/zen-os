@@ -56,9 +56,6 @@ return {
         require("common/core/clock_timer").refreshNow()
         return { ok = true }
     end,
-    cover_cache_stats = function(params)
-        return { ok = true, stats = require("common/data/cover_decode_cache"):stats() }
-    end,
     cover_cache_comparison = function(params)
         local result, err = cover_cache_comparison()
         return result and { ok = true, measurement = result }
