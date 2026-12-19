@@ -7,7 +7,7 @@ describe("Reading Wrapped", function()
     local MONTHS = { "January", "February", "March", "April", "May", "June",
         "July", "August", "September", "October", "November", "December" }
     local names = {
-        "gettext", "ffi/util", "datetime", "common/core/plugin_root", "common/core/utils", "common/data/db_stats",
+        "gettext", "ffi/util", "datetime", "common/core/plugin_root", "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges", "common/data/db_stats",
         "common/data/db_library", "common/data/db_bookinfo", "common/ui/wrapped_screen", "ui/uimanager",
         "bookinfomanager", "config/manager", "common/books/reading_wrapped", "apps/reader/readerui",
         "apps/filemanager/filemanagerbookinfo", "ui/renderimage", "device",
@@ -91,7 +91,8 @@ describe("Reading Wrapped", function()
             shortMonthTranslation = {}, longMonthTranslation = { March = "März" },
         })
         ZenSpec.replace("common/core/plugin_root", "/plugin")
-        ZenSpec.replace("common/core/utils", { resolveIcon = function(_dir, name) return "/icons/" .. name .. ".svg" end })
+        ZenSpec.replace("common/ui/icons/icon_utils", { resolveIcon = function(_dir, name) return "/icons/" .. name .. ".svg" end,
+        })
         ZenSpec.replace("common/data/db_stats", {
             queryWrapped = function() queries = queries + 1; return data end,
             queryYearDuration = function() gate_queries = gate_queries + 1; return data.duration end,

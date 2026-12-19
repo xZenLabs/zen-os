@@ -13,7 +13,8 @@ local NativeMenu = require("modules/interface/app_launcher/native_menu")
 local PluginScan = require("modules/interface/app_launcher/plugin_scan")
 local ActionFilter = require("modules/interface/app_launcher/action_filter")
 local DispatcherMenu = require("common/core/dispatcher_menu")
-local icon_utils = require("common/core/utils")
+local icon_utils = require("common/ui/icons/icon_utils")
+local zen_utils = require("common/core/utils")
 local plugin_root = require("common/core/plugin_root")
 local Destination = require("common/ui/library_destination")
 local Bluetooth = require("modules/interface/bluetooth/bluetooth")
@@ -196,7 +197,7 @@ function M.build(ctx)
                 elseif cb.type == "tag" then
                     lbl = cb.tag
                 elseif ok_disp and cb.action and next(cb.action) then
-                    lbl = icon_utils.stripZenPrefix(Dispatcher:menuTextFunc(cb.action))
+                    lbl = zen_utils.stripZenPrefix(Dispatcher:menuTextFunc(cb.action))
                 end
                 quick_button_label_by_id[cb.id] = lbl or _("Custom")
                 quick_button_key_set[cb.id] = true
@@ -790,7 +791,7 @@ function M.build(ctx)
         end
         if ok_disp and cb.action and next(cb.action) then
             local t = Dispatcher:menuTextFunc(cb.action)
-            if t ~= _("Nothing") then return icon_utils.stripZenPrefix(t) end
+            if t ~= _("Nothing") then return zen_utils.stripZenPrefix(t) end
         end
         return _("Custom")
     end
@@ -1139,7 +1140,7 @@ function M.build(ctx)
     local function resetQuickSettings()
         local def = defaults.quick_settings
         local new_show = {}
-        local new_order = icon_utils.deepcopy(def.button_order)
+        local new_order = zen_utils.deepcopy(def.button_order)
         for key, val in pairs(def.show_buttons) do
             new_show[key] = val
         end
@@ -1157,7 +1158,7 @@ function M.build(ctx)
         config.quick_settings.show_buttons = new_show
         config.quick_settings.button_order = new_order
         config.quick_settings.show_labels = def.show_labels
-        config.quick_settings.reader_actions = icon_utils.deepcopy(def.reader_actions)
+        config.quick_settings.reader_actions = zen_utils.deepcopy(def.reader_actions)
         config.quick_settings.show_frontlight = def.show_frontlight
         config.quick_settings.show_warmth = def.show_warmth
         config.quick_settings.unified_light_slider = def.unified_light_slider

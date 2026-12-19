@@ -1,6 +1,6 @@
 local Device = require("device")
 local ZenIconButton = require("common/ui/zen_icon_button")
-local utils = require("common/core/utils")
+local icon_utils = require("common/ui/icons/icon_utils")
 
 local M = {}
 
@@ -45,7 +45,7 @@ local function replace_right_button(title_bar, parent, close_icon_path)
 end
 
 function M.installTitleBar(title_bar, parent, callback)
-    local close_icon_path = root and utils.resolveIcon(root .. "/icons/", "close")
+    local close_icon_path = root and icon_utils.resolveIcon(root .. "/icons/", "close")
     if not (title_bar and close_icon_path) then return nil end
     title_bar.not_focusable = true
     title_bar.right_icon = close_icon_path

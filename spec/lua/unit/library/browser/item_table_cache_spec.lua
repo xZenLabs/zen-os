@@ -39,7 +39,7 @@ describe("file browser item-table cache", function()
         "ui/widget/textboxwidget", "ui/widget/textwidget", "ui/widget/container/topcontainer",
         "ui/widget/verticalgroup", "ui/widget/verticalspan", "ffi/util",
         "libs/libkoreader-lfs", "modules/library/sorting/history_index", "common/core/zen_logger",
-        "common/core/paths", "common/ui/fonts/library_font", "common/core/utils",
+        "common/core/paths", "common/ui/fonts/library_font", "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges",
         "gettext", "apps/filemanager/filemanager", "luasettings",
         "config/preset_store", "ui/uimanager", "version",
         "common/core/shared_state", "common/books/book_sources", "common/books/book_status",
@@ -144,7 +144,7 @@ describe("file browser item-table cache", function()
             "ui/widget/horizontalspan", "ui/widget/imagewidget", "ui/widget/container/leftcontainer",
             "ui/widget/linewidget", "ui/widget/overlapgroup", "ui/widget/container/rightcontainer",
             "ui/widget/textboxwidget", "ui/widget/textwidget", "ui/widget/container/topcontainer",
-            "ui/widget/verticalgroup", "ui/widget/verticalspan", "common/core/utils",
+            "ui/widget/verticalgroup", "ui/widget/verticalspan", "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges",
         }) do
             ZenSpec.replace(name, {})
         end

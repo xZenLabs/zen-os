@@ -67,7 +67,7 @@ local function apply_opening_banner(plugin)
     local Blitbuffer = require("ffi/blitbuffer")
     local Font    = require("ui/font")
     local Scale   = require("common/ui/scale")
-    local utils   = require("common/core/utils")
+    local Badges = require("common/ui/badges")
     local Geom    = require("ui/geometry")
     local TextWidget = require("ui/widget/textwidget")
     local Widget  = require("ui/widget/widget")
@@ -483,7 +483,7 @@ local function apply_opening_banner(plugin)
 
     local function build_banner(cover)
         local plug = _plugin
-        local badge_scale = utils.getBadgeScale(plug and plug.config)
+        local badge_scale = Badges.getBadgeScale(plug and plug.config)
         local banner_h = math.floor(Screen:scaleBySize(28) * badge_scale)
         local bx, by, bw
         if cover then

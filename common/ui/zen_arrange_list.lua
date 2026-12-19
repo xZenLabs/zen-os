@@ -31,7 +31,7 @@ local TruncatedTextMessage = require("common/ui/truncated_text_message")
 local TopMenu = require("modules/system/menu_top_swipe")
 local ZenToggle = require("common/ui/zen_toggle")
 local pager = require("common/ui/zen_pager")
-local utils = require("common/core/utils")
+local icon_utils = require("common/ui/icons/icon_utils")
 local ArrangeState = require("common/ui/arrange_state")
 local DispatcherMenu = require("common/core/dispatcher_menu")
 local icons = require("common/ui/icons/inline_icon_map")
@@ -61,7 +61,7 @@ end
 local function get_plus_icon_path()
     local ok_root, root = pcall(require, "common/core/plugin_root")
     if ok_root and root then
-        return utils.resolveIcon(root .. "/icons/", "plus")
+        return icon_utils.resolveIcon(root .. "/icons/", "plus")
     end
 end
 

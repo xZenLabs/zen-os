@@ -22,7 +22,7 @@ local metrics = {
 
 local function show_featured_buttons(plugin, config, save)
     local Data = require("modules/reader/end_book/data")
-    local utils = require("common/core/utils")
+    local icon_utils = require("common/ui/icons/icon_utils")
     local picker_icons
     config.navigation_icons = config.navigation_icons or {}
     local entries, selected = Data.featuredActions(config), {}
@@ -53,11 +53,11 @@ local function show_featured_buttons(plugin, config, save)
             sub_item_table = {{
                 text_func = function()
                     return require("ffi/util").template(_("Icon: %1"),
-                        utils.getIconDisplayName(config.navigation_icons[entry.id] or entry.icon))
+                        icon_utils.getIconDisplayName(config.navigation_icons[entry.id] or entry.icon))
                 end,
                 keep_menu_open = true,
                 callback = function(touchmenu)
-                    picker_icons = picker_icons or utils.getIconPickerList(require("common/core/plugin_root"),
+                    picker_icons = picker_icons or icon_utils.getIconPickerList(require("common/core/plugin_root"),
                         { zen_ui_light = true, zen_ui_update = true })
                     require("modules/settings/zen_icon_picker")(picker_icons,
                         config.navigation_icons[entry.id] or entry.icon, function(name)

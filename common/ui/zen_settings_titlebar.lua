@@ -26,7 +26,7 @@ local ZenIconButton = require("common/ui/zen_icon_button")
 local SolidCircle = require("common/ui/zen_solid_circle")
 local TitleStyle = require("common/ui/zen_title_style")
 local WidgetResources = require("common/ui/widget_resources")
-local utils = require("common/core/utils")
+local icon_utils = require("common/ui/icons/icon_utils")
 local _ = require("gettext")
 local State = require("common/core/state")
 
@@ -42,13 +42,13 @@ local ZenSettingsTitleBar = InputContainer:extend{
 
 local function zen_icon_path()
     local root = require("common/core/plugin_root")
-    return root and utils.resolveLocalIcon(root .. "/icons/", "zen_ui")
+    return root and icon_utils.resolveLocalIcon(root .. "/icons/", "zen_ui")
 end
 
 local function plugin_icon_path(icon_name)
     local root = require("common/core/plugin_root")
     local icons_dir = root and root .. "/icons/"
-    return icons_dir and utils.resolveIcon(icons_dir, icon_name)
+    return icons_dir and icon_utils.resolveIcon(icons_dir, icon_name)
 end
 
 local function title_back_range(title_bar)

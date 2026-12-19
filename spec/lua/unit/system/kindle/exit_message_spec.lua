@@ -2,7 +2,7 @@ describe("Kindle exit message", function()
     local originals, getenv_stub, execute_stub, buffer, Device, UIManager, events, framework, message
     local module_names = {
         "device", "ui/uimanager", "ui/font", "ui/widget/textboxwidget", "gettext",
-        "ui/widget/imagewidget", "common/core/plugin_root", "common/core/utils",
+        "ui/widget/imagewidget", "common/core/plugin_root", "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges",
         "util",
         "common/core/zen_logger", "modules/system/kindle/exit_message",
         "modules/interface/bluetooth/adapters/kindle",
@@ -48,11 +48,12 @@ describe("Kindle exit message", function()
         ZenSpec.replace("gettext", function(text) return "translated: " .. text end)
         ZenSpec.replace("ui/font", { getFace = function() return {} end })
         ZenSpec.replace("common/core/plugin_root", ZenSpec.root)
-        ZenSpec.replace("common/core/utils", { resolveLocalIcon = function(directory, name)
+        ZenSpec.replace("common/ui/icons/icon_utils", { resolveLocalIcon = function(directory, name)
             assert.are.equal(ZenSpec.root .. "/icons/", directory)
             assert.are.equal("zen_ui", name)
             return directory .. name .. ".svg"
-        end })
+        end,
+        })
         ZenSpec.replace("ui/widget/imagewidget", { new = function(_self, values)
             assert.are.equal(ZenSpec.root .. "/icons/zen_ui.svg", values.file)
             assert.are.same({ 240, 240 }, { values.width, values.height })

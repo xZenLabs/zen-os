@@ -26,6 +26,7 @@ local function apply_navbar(zen_plugin)
     local VerticalSpan = require("ui/widget/verticalspan")
     local library_font = require("common/ui/fonts/library_font")
     local utils = require("common/core/utils")
+    local icon_utils = require("common/ui/icons/icon_utils")
     local paths = require("common/core/paths")
     local MemoryPolicy = require("common/data/memory_policy")
     local SharedState = require("common/core/shared_state")
@@ -246,7 +247,7 @@ local function apply_navbar(zen_plugin)
         {
             id = "archive",
             label = _("Archive"),
-            icon = utils.resolveLocalIcon(_icons_dir, "archive"),
+            icon = icon_utils.resolveLocalIcon(_icons_dir, "archive"),
         },
         {
             id = "folder",
@@ -256,7 +257,7 @@ local function apply_navbar(zen_plugin)
         {
             id = "kindle",
             label = _("Kindle Library"),
-            icon = utils.resolveLocalIcon(_icons_dir, "library"),
+            icon = icon_utils.resolveLocalIcon(_icons_dir, "library"),
         },
         {
             id = "manga",
@@ -271,7 +272,7 @@ local function apply_navbar(zen_plugin)
         {
             id = "continue",
             label = _("Continue"),
-            icon = utils.resolveIcon(_icons_dir, "tab_continue") or utils.resolveLocalIcon(_icons_dir, "tab_continue"),
+            icon = icon_utils.resolveIcon(_icons_dir, "tab_continue") or icon_utils.resolveLocalIcon(_icons_dir, "tab_continue"),
         },
         {
             id = "history",
@@ -281,7 +282,7 @@ local function apply_navbar(zen_plugin)
         {
             id = "favorites",
             label = _("Favorites"),
-            icon = utils.resolveIcon(_icons_dir, "tab_favorites") or utils.resolveLocalIcon(_icons_dir, "tab_favorites"),
+            icon = icon_utils.resolveIcon(_icons_dir, "tab_favorites") or icon_utils.resolveLocalIcon(_icons_dir, "tab_favorites"),
         },
         {
             id = "collections",
@@ -1909,7 +1910,7 @@ local function apply_navbar(zen_plugin)
         local icon
         if show_icon then
             local icon_path = tab.icon:sub(1, 1) == "/" and tab.icon
-                or utils.resolveIcon(_icons_dir, tab.icon)
+                or icon_utils.resolveIcon(_icons_dir, tab.icon)
             if filled then
                 icon = ColorIconWidget:new{
                     icon   = icon_path and nil or tab.icon,

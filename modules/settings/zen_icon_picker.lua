@@ -9,7 +9,7 @@
 --   file=nil means render via KOReader icon name; otherwise use the absolute path.
 
 local function showIconPickerDialog(icons_list, current_icon, on_select)
-    local icon_utils = require("common/core/utils")
+    local icon_utils = require("common/ui/icons/icon_utils")
     local function displayName(item)
         return (icon_utils.getIconDisplayName(item.name)
             :gsub("^quick_", ""):gsub("^tab_", ""):gsub("^lookup_", ""))

@@ -1163,10 +1163,10 @@ describe("shared folder cover provider", function()
             values.free = function(self) self.freed = true end
             return values
         end })
-        ZenSpec.replace("common/core/utils", setmetatable({
+        ZenSpec.replace("common/ui/badges", setmetatable({
             getBadgeColor = function() return "accent" end,
             getBadgeTextColor = function() return "black" end,
-        }, { __index = require("common/core/utils") }))
+        }, { __index = require("common/ui/badges") }))
         local FolderCover = require("modules/library/cover_art/folder_cover")
         local item = {
             _zen_cover_frame = { dimen = { x = 0, y = 0, w = 100, h = 150 } },
@@ -1200,10 +1200,10 @@ describe("shared folder cover provider", function()
             values.free = function(self) self.freed = true end
             return values
         end })
-        ZenSpec.replace("common/core/utils", setmetatable({
+        ZenSpec.replace("common/ui/badges", setmetatable({
             getBadgeColor = function() return "accent" end,
             getBadgeTextColor = function() return "black" end,
-        }, { __index = require("common/core/utils") }))
+        }, { __index = require("common/ui/badges") }))
         local FolderCover = require("modules/library/cover_art/folder_cover")
         local item = {
             _zen_cover_frame = { dimen = { x = 0, y = 0, w = 100, h = 150 } },
@@ -1235,10 +1235,10 @@ describe("shared folder cover provider", function()
             values.free = function(self) self.freed = true end
             return values
         end })
-        ZenSpec.replace("common/core/utils", setmetatable({
+        ZenSpec.replace("common/ui/badges", setmetatable({
             getBadgeColor = function() return "accent" end,
             getBadgeTextColor = function() return "black" end,
-        }, { __index = require("common/core/utils") }))
+        }, { __index = require("common/ui/badges") }))
         local FolderCover = require("modules/library/cover_art/folder_cover")
         local item = {
             _zen_cover_frame = { dimen = { x = 0, y = 0, w = 200, h = 300 } },
@@ -1274,10 +1274,10 @@ describe("shared folder cover provider", function()
             values.free = function(self) self.freed = true end
             return values
         end })
-        ZenSpec.replace("common/core/utils", setmetatable({
+        ZenSpec.replace("common/ui/badges", setmetatable({
             getBadgeColor = function() return "accent" end,
             getBadgeTextColor = function() return "black" end,
-        }, { __index = require("common/core/utils") }))
+        }, { __index = require("common/ui/badges") }))
         local FolderCover = require("modules/library/cover_art/folder_cover")
         local item = {
             _zen_cover_frame = { dimen = { x = 0, y = 0, w = 100, h = 150 } },

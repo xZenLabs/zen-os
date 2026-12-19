@@ -37,7 +37,7 @@ local SCANS = {
     ["common/ui/fonts/library_font_path.lua"] = { kind = "not_books", why = "font files" },
     ["modules/system/opds/cover_cache.lua"] = { kind = "not_books", why = "its cache folder" },
     ["modules/onboarding/pages.lua"] = { kind = "not_books", why = "quickstart images" },
-    ["common/core/utils.lua"] = { kind = "not_books", why = "SVG icon folders" },
+    ["common/ui/icons/icon_utils.lua"] = { kind = "not_books", why = "SVG icon folders" },
     ["modules/library/metadata/epub.lua"] = { kind = "not_books", why = "an EPUB's unpacked contents" },
     ["modules/library/browser/item_table_cache.lua"] = {
         kind = "not_books", why = "folder dates for sorting folders, and the listing cache's signature" },

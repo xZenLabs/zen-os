@@ -58,7 +58,7 @@ describe("network switcher", function()
         "common/core/plugin_root",
         "common/ui/icon_menu_item",
         "common/ui/zen_settings_titlebar",
-        "common/core/utils",
+        "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges",
         "common/core/zen_logger",
         "modules/interface/network/adapters/kindle",
         "modules/interface/network/adapters/kobo",
@@ -444,7 +444,7 @@ describe("network switcher", function()
             wifi_on = "wifi-on",
         })
         ZenSpec.replace("common/core/plugin_root", "/tmp/zen-ui")
-        ZenSpec.replace("common/core/utils", {
+        ZenSpec.replace("common/ui/icons/icon_utils", {
             resolveIcon = function(_path, name)
                 return "/icons/zen/selected/" .. name .. ".svg"
             end,

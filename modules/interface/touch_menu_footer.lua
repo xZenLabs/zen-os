@@ -8,7 +8,7 @@
 -- Applies to every TouchMenu instance (reader, file manager, all tabs).
 
 local function apply_touch_menu_footer(zen_plugin)
-    local utils          = require("common/core/utils")
+    local icon_utils = require("common/ui/icons/icon_utils")
     local Device         = require("device")
     local Geom           = require("ui/geometry")
     local GestureRange   = require("ui/gesturerange")
@@ -29,7 +29,7 @@ local function apply_touch_menu_footer(zen_plugin)
     do
         local root = require("common/core/plugin_root")
         if root then
-            _icon_file = utils.resolveIcon(root .. "/icons/", "large_chevron_up")
+            _icon_file = icon_utils.resolveIcon(root .. "/icons/", "large_chevron_up")
         end
     end
 

@@ -5,7 +5,7 @@ local function patch_widget(zen_plugin)
     local archive_actions = require("common/books/archive_actions")
     local book_status = require("common/books/book_status")
     local library_navigation = require("common/reader/library_navigation")
-    local utils = require("common/core/utils")
+    local icon_utils = require("common/ui/icons/icon_utils")
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
 
@@ -17,9 +17,9 @@ local function patch_widget(zen_plugin)
 
     local function resolve_icon(name)
         if type(name) == "string" and name:sub(1, 1) == "/" then return name end
-        return utils.resolveIcon(_icons_dir, name)
-            or utils.resolveLocalIcon(utils.getUserIconsDir(), name)
-            or utils.resolveLocalIcon(_stock_icons_dir, name)
+        return icon_utils.resolveIcon(_icons_dir, name)
+            or icon_utils.resolveLocalIcon(icon_utils.getUserIconsDir(), name)
+            or icon_utils.resolveLocalIcon(_stock_icons_dir, name)
     end
 
     local function library_home_icon()

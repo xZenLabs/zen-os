@@ -40,7 +40,7 @@ describe("Zen arrange list settings resume", function()
         "modules/system/menu_top_swipe",
         "common/ui/zen_toggle",
         "common/ui/zen_pager",
-        "common/core/utils",
+        "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges",
         "common/ui/arrange_state",
         "common/core/dispatcher_menu",
         "modules/settings/page",

@@ -20,7 +20,7 @@ describe("frontlight slider", function()
         "common/ui/zen_slider",
         "common/ui/slider_step_button",
         "common/ui/accent",
-        "common/core/utils",
+        "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges",
         "common/ui/widget_resources",
         "common/ui/fonts/library_font",
         "gettext",
@@ -97,7 +97,6 @@ describe("frontlight slider", function()
         end
         ZenSpec.replace("common/ui/zen_slider", slider_class)
         ZenSpec.replace("common/core/utils", {
-            resolveIcon = function(_dir, name) return "/icons/zen/selected/" .. name .. ".svg" end,
             setFrontlightIntensity = setFrontlightIntensity,
             withoutFrontlightBroadcast = function(powerd, fn)
                 local state_changed = rawget(powerd, "stateChanged")
@@ -105,6 +104,9 @@ describe("frontlight slider", function()
                 fn()
                 powerd.stateChanged = state_changed
             end,
+        })
+        ZenSpec.replace("common/ui/icons/icon_utils", {
+            resolveIcon = function(_dir, name) return "/icons/zen/selected/" .. name .. ".svg" end,
         })
         ZenSpec.replace("common/ui/widget_resources", { paintFrameBorderOnTop = function() end })
         ZenSpec.replace("common/ui/fonts/library_font", {

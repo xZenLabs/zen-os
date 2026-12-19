@@ -17,12 +17,13 @@ local TextWidget = require("ui/widget/textwidget")
 local WidgetResources = require("common/ui/widget_resources")
 local icons = require("common/ui/icons/inline_icon_map")
 local library_font = require("common/ui/fonts/library_font")
-local utils = require("common/core/utils")
+local Badges = require("common/ui/badges")
+local icon_utils = require("common/ui/icons/icon_utils")
 
 local plugin_root = require("common/core/plugin_root")
 local _icons_dir = plugin_root and plugin_root .. "/icons/"
 
-local search_icon_path = utils.resolveIcon(_icons_dir, "quick_search")
+local search_icon_path = icon_utils.resolveIcon(_icons_dir, "quick_search")
 
 local M = {}
 
@@ -211,7 +212,7 @@ function M.build(opts)
             }
             if glyph.text then -- line-box centring leaves glyph icons high
                 content.paintTo = function(_self, bb, x, y)
-                    utils.paintBadgeText(bb, glyph, x + cell_width / 2, y + inner_height / 2)
+                    Badges.paintBadgeText(bb, glyph, x + cell_width / 2, y + inner_height / 2)
                 end
             end
         else

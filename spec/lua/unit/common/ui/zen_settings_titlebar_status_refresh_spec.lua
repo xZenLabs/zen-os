@@ -37,7 +37,7 @@ describe("settings title bar", function()
         "common/ui/zen_settings_titlebar",
         "common/ui/zen_title_style",
         "common/ui/widget_resources",
-        "common/core/utils",
+        "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges",
         "common/core/plugin_root",
         "gettext",
         "apps/filemanager/filemanager",
@@ -131,8 +131,8 @@ describe("settings title bar", function()
         local icon_item = package.loaded["common/ui/icon_menu_item"]
         icon_item.SETTINGS_TOGGLE_WIDTH, icon_item.SETTINGS_TOGGLE_HEIGHT = 50, 25
         package.loaded["common/ui/widget_resources"].free = function() end
-        package.loaded["common/core/utils"].resolveLocalIcon = function() return "/zen/icon.svg" end
-        package.loaded["common/core/utils"].resolveIcon = function() return "/zen/icon.svg" end
+        package.loaded["common/ui/icons/icon_utils"].resolveLocalIcon = function() return "/zen/icon.svg" end
+        package.loaded["common/ui/icons/icon_utils"].resolveIcon = function() return "/zen/icon.svg" end
         package.loaded["common/core/plugin_root"] = "/zen"
         options.ges_events = {}
         local title_bar = setmetatable(options, SettingsTitleBar)

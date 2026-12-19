@@ -43,7 +43,7 @@ describe("book details", function()
         "common/ui/truncated_text_message",
         "common/ui/zen_button",
         "common/ui/zen_title_style",
-        "common/core/utils",
+        "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges",
         "modules/system/menu_top_swipe",
     }
 
@@ -279,7 +279,7 @@ describe("book details", function()
                 return (origin or 0) + width - 20 - 8 - 28
             end,
         })
-        ZenSpec.replace("common/core/utils", {
+        ZenSpec.replace("common/ui/icons/icon_utils", {
             resolveLocalIcon = function(_, name) return "/icons/" .. name .. ".svg" end,
         })
         ZenSpec.replace("modules/system/menu_top_swipe", {

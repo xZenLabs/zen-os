@@ -18,7 +18,7 @@ M.MAX_FLOW = 3       -- covers in a coverflow
 local _plugin_root = require("common/core/plugin_root") or ""
 
 local function icon(name)
-    return require("common/core/utils").resolveIcon(_plugin_root .. "/icons/", name)
+    return require("common/ui/icons/icon_utils").resolveIcon(_plugin_root .. "/icons/", name)
 end
 
 local function fmt_time(secs)

@@ -2,12 +2,12 @@
 -- ZenOS: Register all plugin icons into KOReader's icon cache at startup.
 -- Copies SVGs to the user icons dir so they resolve on cold starts too.
 
-local utils = require("common/core/utils")
+local icon_utils = require("common/ui/icons/icon_utils")
 
 local _plugin_root = require("common/core/plugin_root")
 
 if _plugin_root then
-    utils.registerPluginIcons(_plugin_root .. "/icons/", {
+    icon_utils.registerPluginIcons(_plugin_root .. "/icons/", {
         -- App / settings UI
         ["zen_settings"]        = "zen_ui.svg",
         ["quicksettings"]       = "quicksettings.svg",

@@ -58,13 +58,15 @@ describe("app launcher settings", function()
             end,
         })
         ZenSpec.replace("common/core/utils", {
+            stripZenPrefix = function(text)
+                return text:gsub("^ZenOS%s*[:%-]%s*", "")
+            end,
+        })
+        ZenSpec.replace("common/ui/icons/icon_utils", {
             getIconDisplayName = function(name)
                 return name == "zen_ui" and "ZenOS" or name
             end,
             getIconPickerList = function() return {} end,
-            stripZenPrefix = function(text)
-                return text:gsub("^ZenOS%s*[:%-]%s*", "")
-            end,
             suggestIcon = function(_root, label, _fallback, _strip_zen_prefix, preferred)
                 suggested_label = label
                 suggested_preferred = preferred

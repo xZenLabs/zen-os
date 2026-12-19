@@ -61,17 +61,17 @@ describe("common utils html font root", function()
 end)
 
 describe("common utils icon sizing", function()
-    local utils = require("common/core/utils")
+    local icon_utils = require("common/ui/icons/icon_utils")
 
     it("optically enlarges ZenFM, ZenPM, and Zen UI icons", function()
-        assert.are.equal(1.25, utils.iconOpticalScale("zenfm"))
-        assert.are.equal(1.25, utils.iconOpticalScale("/plugins/zenpm/icons/zenpm.svg"))
-        assert.are.equal(1.25, utils.iconOpticalScale("/plugins/zenos/icons/zen_ui.svg"))
+        assert.are.equal(1.25, icon_utils.iconOpticalScale("zenfm"))
+        assert.are.equal(1.25, icon_utils.iconOpticalScale("/plugins/zenpm/icons/zenpm.svg"))
+        assert.are.equal(1.25, icon_utils.iconOpticalScale("/plugins/zenos/icons/zen_ui.svg"))
     end)
 
     it("keeps other icons at their requested size", function()
-        assert.are.equal(1, utils.iconOpticalScale("quick_wifi"))
-        assert.are.equal(1, utils.iconOpticalScale(nil))
+        assert.are.equal(1, icon_utils.iconOpticalScale("quick_wifi"))
+        assert.are.equal(1, icon_utils.iconOpticalScale(nil))
     end)
 
     it("keeps icon-pack replacements of logo icons at their requested size", function()
@@ -79,14 +79,14 @@ describe("common utils icon sizing", function()
         package.loaded["common/ui/icons/icon_packs"] = {
             isPackIcon = function(path) return path == "/icons/zen/pack/zenfm.svg" end,
         }
-        assert.are.equal(1, utils.iconOpticalScale("zenfm", "/icons/zen/pack/zenfm.svg"))
-        assert.are.equal(1.25, utils.iconOpticalScale("zenfm", "/plugins/zenos/icons/zenfm.svg"))
+        assert.are.equal(1, icon_utils.iconOpticalScale("zenfm", "/icons/zen/pack/zenfm.svg"))
+        assert.are.equal(1.25, icon_utils.iconOpticalScale("zenfm", "/plugins/zenos/icons/zenfm.svg"))
         package.loaded["common/ui/icons/icon_packs"] = saved
     end)
 end)
 
 describe("common utils badge font sizing", function()
-    local utils = require("common/core/utils")
+    local Badges = require("common/ui/badges")
     local saved_device
 
     local function stub_device(scale)
@@ -106,54 +106,54 @@ describe("common utils badge font sizing", function()
             { "compact", 7 }, { "normal", 8 }, { "large", 9 }, { "extra_large", 11 },
         }) do
             local config = { browser_cover_badges = { badge_size = preset[1] } }
-            local size = math.floor(20 * utils.getBadgeScale(config))
-            assert.are.equal(preset[2], utils.getBadgeFontSize(config, size, 0.24, 7))
+            local size = math.floor(20 * Badges.getBadgeScale(config))
+            assert.are.equal(preset[2], Badges.getBadgeFontSize(config, size, 0.24, 7))
         end
     end)
 
     it("defaults to normal fonts and preserves fonts above the minimum", function()
-        assert.are.equal(1.10, utils.getBadgeScale({}))
-        assert.are.equal(1.10, utils.getBadgeScale({ browser_cover_badges = {} }))
-        assert.are.equal(8, utils.getBadgeFontSize(nil, 20, 0.24, 7))
-        assert.are.equal(19, utils.getBadgeFontSize(nil, 80, 0.24, 7))
-        assert.are.equal(8, utils.getBadgeFontSize(nil, 18, 0.45, 6))
+        assert.are.equal(1.10, Badges.getBadgeScale({}))
+        assert.are.equal(1.10, Badges.getBadgeScale({ browser_cover_badges = {} }))
+        assert.are.equal(8, Badges.getBadgeFontSize(nil, 20, 0.24, 7))
+        assert.are.equal(19, Badges.getBadgeFontSize(nil, 80, 0.24, 7))
+        assert.are.equal(8, Badges.getBadgeFontSize(nil, 18, 0.45, 6))
     end)
 
     it("derives the same pixel size on a scaled screen", function()
         stub_device(2)
         -- Twice the pixels per unit: half the pre-scale size for the same badge box.
-        assert.are.equal(10, utils.getBadgeFontSize(nil, 80, 0.24, 7))
+        assert.are.equal(10, Badges.getBadgeFontSize(nil, 80, 0.24, 7))
     end)
 
     describe("with an explicit badge font size", function()
         it("honours an explicit badge font size", function()
             stub_device(1)
             local config = { browser_cover_badges = { badge_font_size = 14 } }
-            assert.are.equal(14, utils.getBadgeFontSize(config, 40, 0.24, 7))
+            assert.are.equal(14, Badges.getBadgeFontSize(config, 40, 0.24, 7))
         end)
 
         it("caps an explicit badge font size at the badge box", function()
             stub_device(1)
             local config = { browser_cover_badges = { badge_font_size = 30 } }
-            assert.are.equal(12, utils.getBadgeFontSize(config, 20, 0.24, 7))
+            assert.are.equal(12, Badges.getBadgeFontSize(config, 20, 0.24, 7))
         end)
 
         it("caps with the same pixel budget on a scaled screen", function()
             stub_device(2)
             local config = { browser_cover_badges = { badge_font_size = 30 } }
-            assert.are.equal(12, utils.getBadgeFontSize(config, 40, 0.24, 7))
+            assert.are.equal(12, Badges.getBadgeFontSize(config, 40, 0.24, 7))
         end)
 
         it("lets an explicit badge font size go below the derived minimum", function()
             stub_device(1)
             local config = { browser_cover_badges = { badge_font_size = 5 } }
-            assert.are.equal(5, utils.getBadgeFontSize(config, 40, 0.24, 7))
+            assert.are.equal(5, Badges.getBadgeFontSize(config, 40, 0.24, 7))
         end)
     end)
 end)
 
 describe("common utils badge text centring", function()
-    local utils = require("common/core/utils")
+    local Badges = require("common/ui/badges")
     local saved_render
 
     before_each(function() saved_render = package.loaded["ui/rendertext"] end)
@@ -169,7 +169,7 @@ describe("common utils badge text centring", function()
         local shaping = {}
         for index = 1, #glyphs do shaping[index] = { glyph = index, font_num = 0, y_offset = 0 } end
         local painted_y
-        utils.paintBadgeText({}, {
+        Badges.paintBadgeText({}, {
             face = { getFallbackFont = function() return {} end },
             _xtext = glyphs[1] and { shapeLine = function() return shaping end } or nil,
             getSize = function() return { w = 10, h = 30 } end,

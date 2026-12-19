@@ -69,7 +69,7 @@ return { apply = function()
                 Screen:clear()
                 local logo_size = math.floor(math.min(width * 0.4, height * 0.3))
                 local logo = require("ui/widget/imagewidget"):new{
-                    file = require("common/core/utils").resolveLocalIcon(root .. "/icons/", "zen_ui"),
+                    file = require("common/ui/icons/icon_utils").resolveLocalIcon(root .. "/icons/", "zen_ui"),
                     width = logo_size,
                     height = logo_size,
                     is_icon = true,

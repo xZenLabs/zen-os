@@ -18,6 +18,7 @@ local VerticalGroup   = require("ui/widget/verticalgroup")
 local VerticalSpan    = require("ui/widget/verticalspan")
 local ZenSlider       = require("common/ui/zen_slider")
 local utils           = require("common/core/utils")
+local icon_utils = require("common/ui/icons/icon_utils")
 local WidgetResources = require("common/ui/widget_resources")
 local _               = require("gettext")
 local Screen          = Device.screen
@@ -228,7 +229,7 @@ local function build_brightness_slider(touch_menu, opts)
                 background = Blitbuffer.COLOR_WHITE,
                 invert = active,
                 IconWidget:new{
-                    file = utils.resolveIcon(_icons_dir, icon_name),
+                    file = icon_utils.resolveIcon(_icons_dir, icon_name),
                     width = icon_size,
                     height = icon_size,
                     alpha = true,

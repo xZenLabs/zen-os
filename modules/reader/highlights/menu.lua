@@ -24,19 +24,19 @@ local function apply(plugin)
     local Labels = require("common/ui/button_labels")
     local MenuItems = require("modules/reader/selection/highlight_menu_items")
     local _ = require("gettext")
-    local utils = require("common/core/utils")
+    local icon_utils = require("common/ui/icons/icon_utils")
     local plugin_root = require("common/core/plugin_root")
     local _icons_dir = plugin_root and plugin_root .. "/icons/"
     local _stock_icons_dir = require("libs/libkoreader-lfs").currentdir() .. "/resources/icons/mdlight/"
     local menu_icons = {
-        style = utils.resolveLocalIcon(_icons_dir, "font"),
-        color = utils.resolveLocalIcon(_icons_dir, "paint_palette"),
-        note = utils.resolveLocalIcon(_icons_dir, "edit"),
-        delete = utils.resolveLocalIcon(_icons_dir, "trash"),
-        more = utils.resolveLocalIcon(_icons_dir, "more_vertical"),
+        style = icon_utils.resolveLocalIcon(_icons_dir, "font"),
+        color = icon_utils.resolveLocalIcon(_icons_dir, "paint_palette"),
+        note = icon_utils.resolveLocalIcon(_icons_dir, "edit"),
+        delete = icon_utils.resolveLocalIcon(_icons_dir, "trash"),
+        more = icon_utils.resolveLocalIcon(_icons_dir, "more_vertical"),
     }
-    local settings_icon = utils.resolveLocalIcon(_stock_icons_dir, "appbar.settings")
-    local ai_icon = utils.resolveIcon(_icons_dir, "lookup_ai")
+    local settings_icon = icon_utils.resolveLocalIcon(_stock_icons_dir, "appbar.settings")
+    local ai_icon = icon_utils.resolveIcon(_icons_dir, "lookup_ai")
 
 
     logger.dbg("apply() called, _plugin_ref=", tostring(_plugin_ref))

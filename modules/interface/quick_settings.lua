@@ -26,6 +26,7 @@ local function apply_quick_settings(zen_plugin)
     local VerticalGroup = require("ui/widget/verticalgroup")
     local VerticalSpan = require("ui/widget/verticalspan")
     local utils = require("common/core/utils")
+    local icon_utils = require("common/ui/icons/icon_utils")
     local shutdown = require("common/core/shutdown")
     local restart = require("common/core/restart")
     local SharedState = require("common/core/shared_state")
@@ -592,16 +593,16 @@ local function apply_quick_settings(zen_plugin)
     local picker_icon_cache = {}
     local function resolveConfiguredIcon(name, fallback)
         if type(name) == "string" and name:sub(1, 1) == "/" then return name end
-        local path = utils.resolveIcon(_icons_dir, name)
+        local path = icon_utils.resolveIcon(_icons_dir, name)
         if path then return path end
         if type(name) == "string" and picker_icon_cache[name] == nil then
             picker_icon_cache[name] = false
-            for _i, item in ipairs(utils.getIconPickerList(_plugin_root)) do
+            for _i, item in ipairs(icon_utils.getIconPickerList(_plugin_root)) do
                 if item.name == name then picker_icon_cache[name] = item.file; break end
             end
         end
         return type(name) == "string" and picker_icon_cache[name]
-            or utils.resolveLocalIcon(_icons_dir, fallback)
+            or icon_utils.resolveLocalIcon(_icons_dir, fallback)
     end
 
     local button_defs = {
@@ -890,7 +891,7 @@ local function apply_quick_settings(zen_plugin)
             end,
         },
         airplanemode = {
-            icon = utils.resolveIcon(_icons_dir, "airplane"),
+            icon = icon_utils.resolveIcon(_icons_dir, "airplane"),
             label = _("Airplane mode"),
             visible_func = function() return hasPlugin("airplanemode") end,
             active_func = function()
@@ -965,7 +966,7 @@ local function apply_quick_settings(zen_plugin)
             end,
         },
         tailscale = {
-            icon = utils.resolveIcon(_icons_dir, "quick_tailscale"),
+            icon = icon_utils.resolveIcon(_icons_dir, "quick_tailscale"),
             label = _("Tailscale"),
             visible_func = function() return getTailscalePlugin() ~= nil end,
             active_func = function()
@@ -1035,7 +1036,7 @@ local function apply_quick_settings(zen_plugin)
             end,
         },
         zen = {
-            icon = utils.resolveIcon(_icons_dir, "quick_zen"),
+            icon = icon_utils.resolveIcon(_icons_dir, "quick_zen"),
             label = _("Zen"),
             active_func = function()
                 return Features.enabled(zen_plugin, "zen_mode")
@@ -1142,7 +1143,7 @@ local function apply_quick_settings(zen_plugin)
             end,
         },
         battery_stats = {
-            icon = utils.resolveIcon(_icons_dir, "quick_battery"),
+            icon = icon_utils.resolveIcon(_icons_dir, "quick_battery"),
             label = _("Battery"),
             callback = function(touch_menu)
                 touch_menu:closeMenu()
@@ -1580,9 +1581,9 @@ local function apply_quick_settings(zen_plugin)
 
         local function makeActionButton(icon_name, label_text, active, disabled, dimmed)
             local icon_path = type(icon_name) == "string" and icon_name:sub(1, 1) == "/"
-                and icon_name or (_icons_dir and utils.resolveIcon(_icons_dir, icon_name))
+                and icon_name or (_icons_dir and icon_utils.resolveIcon(_icons_dir, icon_name))
             local rendered_icon_size = math.floor(
-                icon_size * utils.iconOpticalScale(icon_name, icon_path) + 0.5)
+                icon_size * icon_utils.iconOpticalScale(icon_name, icon_path) + 0.5)
             local icon = IconWidget:new{
                 file   = icon_path or nil,
                 icon   = icon_path and nil or icon_name,

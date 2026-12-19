@@ -14,7 +14,7 @@ describe("bug reporter labels", function()
     local module_names = {
         "android",
         "common/core/restart",
-        "common/core/utils",
+        "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges",
         "common/core/zen_logger",
         "datastorage",
         "dbg",

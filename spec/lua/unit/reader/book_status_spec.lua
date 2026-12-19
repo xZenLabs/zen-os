@@ -9,7 +9,7 @@ describe("reader book status", function()
         "common/reader/library_navigation",
         "common/core/plugin_root",
         "common/ui/zen_icon_button",
-        "common/core/utils",
+        "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges",
         "gettext",
         "libs/libkoreader-lfs",
         "ui/size",
@@ -212,7 +212,7 @@ describe("reader book status", function()
             end,
         })
         ZenSpec.replace("common/core/plugin_root", "/plugin")
-        ZenSpec.replace("common/core/utils", {
+        ZenSpec.replace("common/ui/icons/icon_utils", {
             getUserIconsDir = function() return "/user-icons/" end,
             resolveIcon = function(icons_dir, name)
                 if icons_dir == "/plugin/icons/" and (name == "home" or name == "library") then

@@ -44,7 +44,7 @@ describe("quick settings plugin controls", function()
         "common/ui/fonts/library_font",
         "ui/widget/verticalgroup",
         "ui/widget/verticalspan",
-        "common/core/utils",
+        "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges",
         "common/core/shutdown",
         "common/core/restart",
         "common/core/shared_state",
@@ -219,6 +219,8 @@ describe("quick settings plugin controls", function()
                 for key, item in pairs(value) do copy[key] = item end
                 return copy
             end,
+        })
+        ZenSpec.replace("common/ui/icons/icon_utils", {
             resolveLocalIcon = function(icons_dir, name)
                 return icons_dir .. name .. ".svg"
             end,
@@ -567,10 +569,10 @@ describe("quick settings plugin controls", function()
     end)
 
     it("renders the selected pack's Zen toggle icon in Controls", function()
-        local utils = require("common/core/utils")
-        local resolve = utils.resolveIcon
+        local icon_utils = require("common/ui/icons/icon_utils")
+        local resolve = icon_utils.resolveIcon
         local zen_icon = "/koreader/icons/zen/zen-solar-colour/quick_zen.svg"
-        utils.resolveIcon = function(icons_dir, name)
+        icon_utils.resolveIcon = function(icons_dir, name)
             if name == "quick_zen" then return zen_icon end
             return resolve(icons_dir, name)
         end
@@ -589,10 +591,10 @@ describe("quick settings plugin controls", function()
     end)
 
     it("resolves airplane, Tailscale, and battery controls from the selected pack", function()
-        local utils = require("common/core/utils")
-        local resolve = utils.resolveIcon
+        local icon_utils = require("common/ui/icons/icon_utils")
+        local resolve = icon_utils.resolveIcon
         local names = { airplane = true, quick_tailscale = true, quick_battery = true }
-        utils.resolveIcon = function(icons_dir, name)
+        icon_utils.resolveIcon = function(icons_dir, name)
             if names[name] then return "/icons/zen/selected/" .. name .. ".svg" end
             return resolve(icons_dir, name)
         end
@@ -1048,10 +1050,10 @@ describe("quick settings plugin controls", function()
     end)
 
     it("renders the default Home tab's selected-pack icon in Controls", function()
-        local utils = require("common/core/utils")
-        local resolve = utils.resolveIcon
+        local icon_utils = require("common/ui/icons/icon_utils")
+        local resolve = icon_utils.resolveIcon
         local home_icon = "/koreader/icons/zen/solar/home.svg"
-        utils.resolveIcon = function(icons_dir, name)
+        icon_utils.resolveIcon = function(icons_dir, name)
             if name == "home" then return home_icon end
             if name == "quick_home" then error("Home must use the default navbar icon") end
             return resolve(icons_dir, name)

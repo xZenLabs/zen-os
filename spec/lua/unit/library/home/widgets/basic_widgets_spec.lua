@@ -78,7 +78,7 @@ describe("home basic widgets", function()
         }) do
             ZenSpec.replace(name, widget_class(name))
         end
-        ZenSpec.replace("common/core/utils", {
+        ZenSpec.replace("common/ui/icons/icon_utils", {
             resolveLocalIcon = function() return nil end,
             resolveIcon = function() return nil end,
         })
@@ -323,7 +323,9 @@ describe("home basic widgets", function()
 
     it("puts existing icons before end-book stats and includes them in auto-sizing", function()
         ZenSpec.unload("common/core/utils")
-        local utils = require("common/core/utils")
+        ZenSpec.unload("common/ui/icons/icon_utils")
+        ZenSpec.unload("common/ui/badges")
+        local icon_utils = require("common/ui/icons/icon_utils")
         local text_class = widget_class("ui/widget/textwidget")
         ZenSpec.replace("ui/widget/textwidget", {
             new = function(_self, values)
@@ -353,9 +355,9 @@ describe("home basic widgets", function()
         end
         assert.are.same({ "3", "12345h 45m", "1.5" }, values)
         assert.are.same({
-            utils.resolveIcon(ZenSpec.root .. "/icons/", "calendar"),
-            utils.resolveIcon(ZenSpec.root .. "/icons/", "tab_to_be_read"),
-            utils.resolveIcon(ZenSpec.root .. "/icons/", "book.opened"),
+            icon_utils.resolveIcon(ZenSpec.root .. "/icons/", "calendar"),
+            icon_utils.resolveIcon(ZenSpec.root .. "/icons/", "tab_to_be_read"),
+            icon_utils.resolveIcon(ZenSpec.root .. "/icons/", "book.opened"),
         }, icons)
 
         created = {}
@@ -370,7 +372,7 @@ describe("home basic widgets", function()
     end)
 
     it("uses pack icons for all metrics", function()
-        require("common/core/utils").resolveIcon = function(_dir, name)
+        require("common/ui/icons/icon_utils").resolveIcon = function(_dir, name)
             return "/icons/zen/selected/" .. name .. ".svg"
         end
         ZenSpec.unload("modules/library/home/widgets/stats_triplet")

@@ -13,13 +13,13 @@ local VerticalGroup = require("ui/widget/verticalgroup")
 local VerticalSpan = require("ui/widget/verticalspan")
 local ButtonLabelWidth = require("modules/interface/touch_menu/button_label_width")
 local ButtonFeedback = require("common/ui/button_feedback")
-local utils = require("common/core/utils")
+local icon_utils = require("common/ui/icons/icon_utils")
 local Screen = Device.screen
 local root = require("common/core/plugin_root")
 local function icon_spec(name)
     name = type(name) == "string" and name ~= "" and name or "app_launcher"
     if type(name) == "string" and name:sub(1, 1) == "/" then return name end
-    local path = root and utils.resolveIcon(root .. "/icons/", name)
+    local path = root and icon_utils.resolveIcon(root .. "/icons/", name)
     return path, name
 end
 
@@ -63,7 +63,7 @@ local function make_cell(opts)
     local icon_path, icon_name = icon_spec(opts.icon)
     local icon_size = opts.icon_size
     local rendered_icon_size = math.floor(
-        icon_size * utils.iconOpticalScale(opts.icon, icon_path) + 0.5)
+        icon_size * icon_utils.iconOpticalScale(opts.icon, icon_path) + 0.5)
     local circle_size = opts.circle_size
     local circle_border = opts.circle_border
     local active = opts.active == true and not opts.dimmed

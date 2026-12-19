@@ -16,7 +16,7 @@ describe("Rakuyomi reader return", function()
         "common/core/zen_logger",
         "common/reader/library_navigation",
         "common/core/paths",
-        "common/core/utils",
+        "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges",
         "ui/event",
         "gettext",
     }

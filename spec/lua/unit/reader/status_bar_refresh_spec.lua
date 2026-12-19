@@ -42,7 +42,7 @@ describe("reader top status bar refresh", function()
         "common/core/plugin_root",
         "common/reader/status_bar",
         "common/reader/themes",
-        "common/core/utils",
+        "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges",
         "common/core/zen_logger",
         "datetime",
         "device",
@@ -223,7 +223,8 @@ describe("reader top status bar refresh", function()
             getBackgroundColor = function() end,
             getTextColor = function() end,
         })
-        replace("common/core/utils", { resolveLocalIcon = function(dir, name) return dir .. name .. ".svg" end })
+        replace("common/ui/icons/icon_utils", { resolveLocalIcon = function(dir, name) return dir .. name .. ".svg" end,
+        })
         replace("common/core/zen_logger", {
             new = function() return { dbg = function() end } end,
         })

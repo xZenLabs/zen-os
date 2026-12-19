@@ -4,7 +4,7 @@ describe("temporary reader return button", function()
     local names = { "modules/reader/references/return_button", "modules/reader/references/api", "ffi/blitbuffer",
         "common/ui/color_text_widget", "ui/font", "ui/widget/container/framecontainer", "ui/geometry",
         "common/reader/themes", "device", "ui/size", "ui/uimanager", "ui/widget/widget", "gettext", "ffi/util",
-        "common/ui/button_feedback", "modules/reader/widgets/color_icon_widget", "common/core/utils", "common/core/plugin_root",
+        "common/ui/button_feedback", "modules/reader/widgets/color_icon_widget", "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges", "common/core/plugin_root",
         "ui/widget/horizontalgroup", "ui/widget/horizontalspan", "common/reader/status_bar", "common/ui/button_labels",
         "apps/reader/modules/readerview" }
 
@@ -26,7 +26,8 @@ describe("temporary reader return button", function()
             getHeight = function() return 800 end,
             scaleBySize = function(_self, size) return size end } })
         ZenSpec.replace("common/core/plugin_root", ZenSpec.root)
-        ZenSpec.replace("common/core/utils", { resolveLocalIcon = function(dir, name) return dir .. name .. ".svg" end })
+        ZenSpec.replace("common/ui/icons/icon_utils", { resolveLocalIcon = function(dir, name) return dir .. name .. ".svg" end,
+        })
         for _i, name in ipairs({ "modules/reader/widgets/color_icon_widget", "common/ui/color_text_widget",
             "ui/widget/horizontalgroup", "ui/widget/horizontalspan" }) do
             ZenSpec.replace(name, { new = function(_self, spec) return spec end })

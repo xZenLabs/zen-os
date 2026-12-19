@@ -1041,18 +1041,18 @@ function M.paintDecorations(item, bb, config, x, y)
     if folder.show_item_count == false or not count then return end
     local Font = require("ui/font")
     local TextWidget = require("ui/widget/textwidget")
-    local utils = require("common/core/utils")
+    local Badges = require("common/ui/badges")
     local ScreenUI = require("device").screen
     local size = math.floor(math.max(ScreenUI:scaleBySize(20),
-        math.floor(frame.dimen.w * 0.14)) * utils.getBadgeScale(config))
+        math.floor(frame.dimen.w * 0.14)) * Badges.getBadgeScale(config))
     local radius = math.floor(size / 2)
-    local color = utils.getBadgeColor(config)
-    local foreground = utils.getBadgeTextColor(config)
+    local color = Badges.getBadgeColor(config)
+    local foreground = Badges.getBadgeTextColor(config)
     local text = tostring(count)
     -- The cache key is the size the setting asks for, not the size the widget
     -- ended up with: comparing against the shrunk size would miss on every
     -- paint and rebuild the text widget each time.
-    local requested_size = utils.getBadgeFontSize(config, size, 0.26, 7)
+    local requested_size = Badges.getBadgeFontSize(config, size, 0.26, 7)
     local fit_limit = math.floor(radius * 1.3)
     local font_size = requested_size
     local function build_widget(fs)
@@ -1096,12 +1096,12 @@ function M.paintDecorations(item, bb, config, x, y)
         }
         item._zen_folder_count_badge = cached
     end
-    local inset = utils.getBadgeInset(radius)
+    local inset = Badges.getBadgeInset(radius)
     local badge_x = frame.dimen.x + frame.dimen.w - radius - inset
     local badge_y = frame.dimen.y + radius + inset
     paint_circle(bb, badge_x, badge_y, radius + 2, foreground)
     paint_circle(bb, badge_x, badge_y, radius, color)
-    utils.paintBadgeText(bb, cached.widget, badge_x, badge_y + 0.5)
+    Badges.paintBadgeText(bb, cached.widget, badge_x, badge_y + 0.5)
 end
 
 function M.decorateWidget(widget, frame, count, config)

@@ -19,6 +19,7 @@ local SharedState = require("common/core/shared_state")
 local ClockTimer = require("common/core/clock_timer")
 local WidgetResources = require("common/ui/widget_resources")
 local utils = require("common/core/utils")
+local icon_utils = require("common/ui/icons/icon_utils")
 local Data = require("modules/reader/end_book/data")
 local Registry = require("modules/library/home/components/registry")
 local _ = require("gettext")
@@ -34,7 +35,7 @@ local _icons_dir = require("common/core/plugin_root") .. "/icons/"
 
 local function resolve_icon(name)
     if type(name) == "string" and name:sub(1, 1) == "/" then return name end
-    return utils.resolveIcon(_icons_dir, name)
+    return icon_utils.resolveIcon(_icons_dir, name)
 end
 
 function EndBook:init()

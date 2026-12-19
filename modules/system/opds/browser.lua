@@ -52,7 +52,8 @@ local function apply_opds(plugin)
     local apply_button_font = require("common/ui/library_button_font")
     local library_font    = require("common/ui/fonts/library_font")
     local lfs             = require("libs/libkoreader-lfs")
-    local utils           = require("common/core/utils")
+    local Badges = require("common/ui/badges")
+    local icon_utils = require("common/ui/icons/icon_utils")
     local Screen          = Device.screen
 
     local _icons_dir
@@ -61,11 +62,11 @@ local function apply_opds(plugin)
         if root then _icons_dir = root .. "/icons/" end
     end
     local header_icon_paths = {
-        back = utils.resolveLocalIcon(_icons_dir, "tab_left"),
-        search = utils.resolveLocalIcon(_icons_dir, "quick_search"),
-        menu = utils.resolveLocalIcon(_icons_dir, "more_vertical"),
-        close = utils.resolveLocalIcon(_icons_dir, "close"),
-        refresh = utils.resolveLocalIcon(_icons_dir, "quick_sync"),
+        back = icon_utils.resolveLocalIcon(_icons_dir, "tab_left"),
+        search = icon_utils.resolveLocalIcon(_icons_dir, "quick_search"),
+        menu = icon_utils.resolveLocalIcon(_icons_dir, "more_vertical"),
+        close = icon_utils.resolveLocalIcon(_icons_dir, "close"),
+        refresh = icon_utils.resolveLocalIcon(_icons_dir, "quick_sync"),
     }
 
     -- Decoded covers stay limited to the visible and next pages; source bytes persist on disk.
@@ -689,15 +690,15 @@ local function apply_opds(plugin)
         local plug = _plugin
         local config = plug and plug.config
         local size = math.floor(math.max(Screen:scaleBySize(20), math.floor(width * 0.14))
-            * utils.getBadgeScale(config))
+            * Badges.getBadgeScale(config))
         local radius = math.floor(size / 2)
-        local inset = utils.getBadgeInset(radius)
+        local inset = Badges.getBadgeInset(radius)
         local cx, cy = x + width - radius - inset, y + radius + inset
-        local foreground = utils.getBadgeTextColor(config)
-        utils.paintBadgeCircle(bb, cx, cy, radius + 2, foreground)
-        utils.paintBadgeCircle(bb, cx, cy, radius, utils.getBadgeColor(config))
+        local foreground = Badges.getBadgeTextColor(config)
+        Badges.paintBadgeCircle(bb, cx, cy, radius + 2, foreground)
+        Badges.paintBadgeCircle(bb, cx, cy, radius, Badges.getBadgeColor(config))
         local square = math.floor(radius * 1.2)
-        local paint_glyph = downloading and utils.paintBadgeDownload or utils.paintBadgeCheck
+        local paint_glyph = downloading and Badges.paintBadgeDownload or Badges.paintBadgeCheck
         paint_glyph(bb, cx - math.floor(square / 2), cy - math.floor(square / 2),
             square, square, foreground)
     end

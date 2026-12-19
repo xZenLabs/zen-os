@@ -17,7 +17,7 @@ describe("OPDS header", function()
         "ui/widget/container/topcontainer", "ui/uimanager", "ui/widget/verticalgroup",
         "ui/widget/verticalspan", "common/ui/zen_icon_button",
         "common/ui/zen_modal_close", "common/core/zen_logger", "device", "opdsparser",
-        "common/books/cover_utils", "common/core/utils", "common/core/plugin_root", "common/books/tbr_index",
+        "common/books/cover_utils", "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges", "common/core/plugin_root", "common/books/tbr_index",
         "libs/libkoreader-lfs", "ui/renderimage", "ui/trapper", "ffi", "ffi/util",
         "ui/network/manager", "ui/widget/infomessage", "gettext",
         "modules/system/opds/cover_cache", "json",
@@ -301,9 +301,9 @@ describe("OPDS header", function()
                 return { key = key, w = w, h = h, no_fallback = no_fallback, metadata = metadata }
             end,
         })
-        ZenSpec.replace("common/core/utils", setmetatable({
+        ZenSpec.replace("common/ui/icons/icon_utils", setmetatable({
             resolveLocalIcon = function(dir, name) return dir .. name .. ".svg" end,
-        }, { __index = dofile(ZenSpec.root .. "/common/core/utils.lua") }))
+        }, { __index = dofile(ZenSpec.root .. "/common/ui/icons/icon_utils.lua") }))
         ZenSpec.replace("common/core/plugin_root", "/zen-ui")
         ZenSpec.replace("common/ui/fonts/library_font", {
             scaleValue = function(value) return value * 2 end,

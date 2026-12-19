@@ -16,7 +16,7 @@ local UIManager = require("ui/uimanager")
 local Widget = require("ui/widget/widget")
 local _ = require("gettext")
 local T = require("ffi/util").template
-local utils = require("common/core/utils")
+local icon_utils = require("common/ui/icons/icon_utils")
 local icons_dir = require("common/core/plugin_root") .. "/icons/"
 
 local ReturnButton = Widget:extend{ duration = 10 }
@@ -74,7 +74,7 @@ function ReturnButton:paintTo(bb, x, y)
         bold = footer.settings.text_font_bold, fgcolor = foreground, invert_night_mode = false,
         max_width = math.floor(Screen:getWidth() * 0.48) - 2 * (padding + border) - icon_size - gap,
     }
-    local icon = ColorIconWidget:new{ icon = utils.resolveLocalIcon(icons_dir, "return"),
+    local icon = ColorIconWidget:new{ icon = icon_utils.resolveLocalIcon(icons_dir, "return"),
         width = icon_size, height = icon_size, alpha = true, fgcolor = foreground }
     ButtonLabels.alignIcon(icon, label)
     local frame = FrameContainer:new{

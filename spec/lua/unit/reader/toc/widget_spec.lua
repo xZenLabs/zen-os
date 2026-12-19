@@ -92,7 +92,7 @@ describe("Zen TOC hardware focus", function()
         ZenSpec.unload("ui/geometry")
         ZenSpec.replace("ui/widget/container/inputcontainer", input_container())
         ZenSpec.replace("datastorage", { getDataDir = function() return "/koreader" end })
-        ZenSpec.replace("common/core/utils", {
+        ZenSpec.replace("common/ui/icons/icon_utils", {
             resolveLocalIcon = function(_, name) return "/icons/" .. name .. ".svg" end,
             resolveIcon = function(_, name) return "/active-icons/" .. name .. ".svg" end,
         })
@@ -187,6 +187,8 @@ describe("Zen TOC hardware focus", function()
         ZenSpec.unload("common/reader/font")
         ZenSpec.unload("datastorage")
         ZenSpec.unload("common/core/utils")
+        ZenSpec.unload("common/ui/icons/icon_utils")
+        ZenSpec.unload("common/ui/badges")
     end)
 
     local function new_widget(on_goto, close_all_callback, show_back)

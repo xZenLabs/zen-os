@@ -3,7 +3,7 @@ describe("Quickstart font page", function()
     local modules = {
         "modules/onboarding/pages/font_page", "common/ui/accent", "common/ui/slider_step_button",
         "common/ui/zen_action_button", "common/ui/zen_anchored_menu", "common/ui/zen_icon_button",
-        "common/ui/zen_slider", "common/core/utils", "common/core/plugin_root", "ui/widget/spinwidget",
+        "common/ui/zen_slider", "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges", "common/core/plugin_root", "ui/widget/spinwidget",
         "device", "gettext", "ui/font", "ui/geometry",
         "ui/gesturerange", "ui/uimanager", "ui/widget/container/framecontainer",
         "ui/widget/container/inputcontainer", "ui/widget/container/leftcontainer",
@@ -47,7 +47,8 @@ describe("Quickstart font page", function()
             close = function(_self, widget) closed[#closed + 1] = widget end,
         })
         ZenSpec.replace("common/core/plugin_root", "/plugins/zenos.koplugin")
-        ZenSpec.replace("common/core/utils", { resolveIcon = function(dir, name) return dir .. name .. ".svg" end })
+        ZenSpec.replace("common/ui/icons/icon_utils", { resolveIcon = function(dir, name) return dir .. name .. ".svg" end,
+        })
         ZenSpec.replace("common/ui/zen_icon_button", Widget:extend{
             init = function(self) self.dimen = { x = 500, y = 400, w = 40, h = 40 } end,
         })

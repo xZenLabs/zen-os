@@ -13,7 +13,7 @@ local ZENPM_AUTO_ADD_EXCLUDED = {
 
 local function suggest_icon(label)
     local ok_root, root = pcall(require, "common/core/plugin_root")
-    return require("common/core/utils").suggestIcon(
+    return require("common/ui/icons/icon_utils").suggestIcon(
         ok_root and root or nil, label, "lightning")
 end
 

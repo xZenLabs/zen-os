@@ -11,7 +11,7 @@ describe("Bluetooth switcher", function()
             "ui/uimanager", "ui/event", "ui/widget/menu", "ui/widget/buttondialog",
             "ui/widget/confirmbox", "ui/widget/infomessage", "common/ui/icon_menu_item",
             "ui/size",
-            "common/ui/zen_settings_titlebar", "common/ui/icons/inline_icon_map", "common/core/utils",
+            "common/ui/zen_settings_titlebar", "common/ui/icons/inline_icon_map", "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges",
             "common/core/plugin_root", "ffi/util", "gettext", "modules/interface/bluetooth/switcher",
             "common/device/hid_keys", "modules/interface/bluetooth/keys", "modules/settings/page",
             "common/core/zen_logger",
@@ -92,11 +92,12 @@ describe("Bluetooth switcher", function()
         ZenSpec.replace("common/ui/icons/inline_icon_map", {
             details = "i", wifi_off = "x", connect = "+", delete = "d", bluetooth_on = "b",
         })
-        ZenSpec.replace("common/core/utils", { resolveIcon = function(_path, name)
+        ZenSpec.replace("common/ui/icons/icon_utils", { resolveIcon = function(_path, name)
             return "/icons/zen/selected/" .. name .. ".svg"
         end, resolveLocalIcon = function(_path, name)
             return name .. ".svg"
-        end })
+        end,
+        })
         ZenSpec.replace("common/core/plugin_root", "/tmp/zen-ui")
         ZenSpec.replace("ffi/util", { template = function(text, value)
             return text:gsub("%%1", tostring(value))

@@ -27,7 +27,7 @@ local Accent         = require("common/ui/accent")
 local Stroke         = require("common/ui/zen_stroke")
 local TitleStyle     = require("common/ui/zen_title_style")
 local ZenTabBar      = require("common/ui/zen_tab_bar")
-local utils          = require("common/core/utils")
+local icon_utils = require("common/ui/icons/icon_utils")
 local lfs            = require("libs/libkoreader-lfs")
 local PresetStore    = require("config/preset_store")
 local _              = require("gettext")
@@ -45,7 +45,7 @@ local BAND = Blitbuffer.Color8(0xCC)
 local icons_dir = require("common/core/plugin_root") .. "/icons/"
 
 local function stock_icon(name)
-    return utils.resolveLocalIcon(lfs.currentdir() .. "/resources/icons/mdlight/", name)
+    return icon_utils.resolveLocalIcon(lfs.currentdir() .. "/resources/icons/mdlight/", name)
 end
 
 local function face(size) return Font:getFace("cfont", size) end
@@ -250,7 +250,7 @@ function BatteryPage:_paintTitle(bb)
     close:paintTo(bb, cx, iy)
     close:free()
     local mx = cx - isz - s(24)
-    local more = IconWidget:new{ file = utils.resolveLocalIcon(icons_dir, "more_vertical"), width = isz, height = isz }
+    local more = IconWidget:new{ file = icon_utils.resolveLocalIcon(icons_dir, "more_vertical"), width = isz, height = isz }
     more:paintTo(bb, mx, iy)
     more:free()
     self._hit_more = Geom:new{ x = mx - s(12), y = 0, w = isz + s(24), h = TitleStyle.HEADER_HEIGHT }

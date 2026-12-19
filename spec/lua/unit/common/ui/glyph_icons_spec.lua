@@ -10,7 +10,7 @@ describe("glyph icons", function()
         "ui/widget/textwidget",
         "common/core/plugin_root",
         "ui/widget/buttondialog",
-        "common/core/utils",
+        "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges",
         "common/ui/glyph_icons",
     }
 
@@ -35,7 +35,7 @@ describe("glyph icons", function()
             screen = { scaleBySize = function(_self, value) return value end },
         })
         ZenSpec.replace("common/core/plugin_root", "/zen")
-        ZenSpec.replace("common/core/utils", {})
+        ZenSpec.replace("common/ui/icons/icon_utils", {})
         ZenSpec.unload("common/ui/glyph_icons")
     end)
 
@@ -62,7 +62,7 @@ describe("glyph icons", function()
 
     it("aligns button dialog glyphs and renders mapped ones as pack-resolved icons", function()
         local resolved = {}
-        package.loaded["common/core/utils"].resolveIcon = function(dir, name)
+        package.loaded["common/ui/icons/icon_utils"].resolveIcon = function(dir, name)
             resolved[#resolved + 1] = name
             return dir .. name .. ".svg"
         end
@@ -112,7 +112,7 @@ describe("glyph icons", function()
     end)
 
     it("aligns ButtonDialogs with glyph buttons once installed", function()
-        package.loaded["common/core/utils"].resolveIcon = function(dir, name) return dir .. name .. ".svg" end
+        package.loaded["common/ui/icons/icon_utils"].resolveIcon = function(dir, name) return dir .. name .. ".svg" end
         local glyphs = require("common/ui/icons/inline_icon_map")
         local function dialog(text)
             return { buttontable = { buttons_layout = { { {

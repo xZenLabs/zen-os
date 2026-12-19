@@ -554,7 +554,7 @@ describe("ZenOS icon packs", function()
             write_file(selected .. "/" .. name .. ".png", "custom PNG")
             write_file(icons_root .. "/" .. name .. ".svg", "loose SVG")
         end
-        local utils = require("common/core/utils")
+        local icon_utils = require("common/ui/icons/icon_utils")
         for _i, entry in ipairs({
             { enabled = true, pack = "selected", dir = selected .. "/", ext = ".png" },
             { enabled = true, pack = "", dir = icons_root .. "/", ext = ".svg" },
@@ -565,7 +565,7 @@ describe("ZenOS icon packs", function()
                 custom_icons = { active_pack = entry.pack },
             })
             for _j, name in ipairs(names) do
-                assert.are.equal(entry.dir .. name .. entry.ext, utils.resolveIcon(plugin_icons, name))
+                assert.are.equal(entry.dir .. name .. entry.ext, icon_utils.resolveIcon(plugin_icons, name))
             end
         end
     end)
@@ -573,21 +573,21 @@ describe("ZenOS icon packs", function()
     it("falls back to KOReader icons when neither the pack nor Zen supplies them", function()
         local plugin_icons = ZenSpec.root .. "/icons/"
         local stock_icons = lfs.currentdir() .. "/resources/icons/"
-        local utils = require("common/core/utils")
+        local icon_utils = require("common/ui/icons/icon_utils")
         IconPacks.initialize({ features = { custom_icons_enabled = false } })
 
-        assert.are.equal(stock_icons .. "mdlight/star.empty.svg", utils.resolveIcon(plugin_icons, "star.empty"))
-        assert.are.equal(stock_icons .. "mdlight/star.full.svg", utils.resolveIcon(plugin_icons, "star.full"))
-        assert.are.equal(stock_icons .. "icon-not-found.svg", utils.resolveIcon(plugin_icons, "icon-not-found"))
-        assert.is_nil(utils.resolveIcon(plugin_icons, "zen_missing_test_icon"))
+        assert.are.equal(stock_icons .. "mdlight/star.empty.svg", icon_utils.resolveIcon(plugin_icons, "star.empty"))
+        assert.are.equal(stock_icons .. "mdlight/star.full.svg", icon_utils.resolveIcon(plugin_icons, "star.full"))
+        assert.are.equal(stock_icons .. "icon-not-found.svg", icon_utils.resolveIcon(plugin_icons, "icon-not-found"))
+        assert.is_nil(icon_utils.resolveIcon(plugin_icons, "zen_missing_test_icon"))
 
         local selected = make_pack("selected", "star.full", "custom star")
         IconPacks.initialize({
             features = { custom_icons_enabled = true },
             custom_icons = { active_pack = "selected" },
         })
-        assert.are.equal(selected .. "/star.full.svg", utils.resolveIcon(plugin_icons, "star.full"))
-        assert.are.equal(stock_icons .. "mdlight/star.empty.svg", utils.resolveIcon(plugin_icons, "star.empty"))
+        assert.are.equal(selected .. "/star.full.svg", icon_utils.resolveIcon(plugin_icons, "star.full"))
+        assert.are.equal(stock_icons .. "mdlight/star.empty.svg", icon_utils.resolveIcon(plugin_icons, "star.empty"))
     end)
 
     it("preserves custom icon colors and transparency at night when inversion is disabled", function()
@@ -751,7 +751,7 @@ describe("ZenOS icon packs", function()
         end
         IconPacks.initialize({ features = { custom_icons_enabled = false } })
         local home
-        for _i, item in ipairs(require("common/core/utils").getIconPickerList(plugin_root)) do
+        for _i, item in ipairs(require("common/ui/icons/icon_utils").getIconPickerList(plugin_root)) do
             assert.are_not.equal(".", item.name:sub(1, 1))
             assert.are_not.equal("home.bak", item.name)
             if item.name == "home" then home = item end
@@ -764,12 +764,12 @@ describe("ZenOS icon packs", function()
             features = { custom_icons_enabled = false },
             custom_icons = { active_pack = "" },
         })
-        local utils = require("common/core/utils")
+        local icon_utils = require("common/ui/icons/icon_utils")
 
-        assert.are.equal("zenfm", utils.suggestIcon(
+        assert.are.equal("zenfm", icon_utils.suggestIcon(
             ZenSpec.root, "ZenFM", "lightning", false,
             "/plugins/zenfm.koplugin/icons/zenfm.svg"))
-        assert.are.equal("lightning", utils.suggestIcon(
+        assert.are.equal("lightning", icon_utils.suggestIcon(
             ZenSpec.root, "Qzxvplm", "lightning", false,
             "/plugins/zenfm.koplugin/icons/plugin_only_qzxvplm.svg"))
     end)

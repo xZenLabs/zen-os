@@ -1406,7 +1406,8 @@ describe("folder cover context-menu integration", function()
                 write = function() end,
             },
         })
-        replace("common/core/utils", { resolveLocalIcon = function(_dir, name) return name end })
+        replace("common/ui/icons/icon_utils", { resolveLocalIcon = function(_dir, name) return name end,
+        })
         replace("modules/library/cover_art/cover_common", {
             decorate_cover_frame = function(frame)
                 decorated_cover = frame

@@ -18,7 +18,7 @@ local function apply_page_browser(plugin)
     local PresetStore   = require("config/preset_store")
     local BottomSwipe  = require("common/reader/bottom_swipe")
     local PageBrowserTabs = require("modules/reader/page_browser/tabs")
-    local utils        = require("common/core/utils")
+    local icon_utils = require("common/ui/icons/icon_utils")
     local lfs          = require("libs/libkoreader-lfs")
     local _stock_icons_dir = lfs.currentdir() .. "/resources/icons/mdlight/"
     local panel_height = 124 -- Two navigation rows with equal top and bottom padding.
@@ -298,16 +298,16 @@ local function apply_page_browser(plugin)
         local slot_btn_w = btn_sz + btn_pad * 2
         local title_y = header_pad + math.floor((title_h - header_pad - btn_sz) / 2)
         local stock_icons_dir = _stock_icons_dir
-        local close_icon_path = utils.resolveIcon(_stock_icons_dir, "close")
+        local close_icon_path = icon_utils.resolveIcon(_stock_icons_dir, "close")
         local close_size = require("common/ui/zen_title_style").ICON_SIZE
         local close_inset = math.floor((btn_sz - close_size) / 2)
         paint_icon(nil, close_icon_path, slot_w - slot_btn_w + btn_pad + close_inset, title_y + close_inset, close_size)
-        paint_icon(nil, utils.resolveIcon(_icons_dir, "more_vertical"), btn_pad, title_y, btn_sz)
+        paint_icon(nil, icon_utils.resolveIcon(_icons_dir, "more_vertical"), btn_pad, title_y, btn_sz)
         local tab_items = {}
         local config = _plugin_ref and _plugin_ref.config or {}
         local ReaderUI = package.loaded["apps/reader/readerui"]
         for i, entry in ipairs(PageBrowserTabs.list(config, ReaderUI and ReaderUI.instance)) do
-            tab_items[i] = { icon = utils.resolveIcon(_icons_dir, entry.icon) or utils.resolveIcon(_stock_icons_dir, entry.icon) }
+            tab_items[i] = { icon = icon_utils.resolveIcon(_icons_dir, entry.icon) or icon_utils.resolveIcon(_stock_icons_dir, entry.icon) }
         end
         local tabs = ZenTabBar:new{
             items = tab_items,
@@ -439,10 +439,10 @@ local function apply_page_browser(plugin)
             }
         end
         local buttons = {
-            make_button(utils.resolveIcon(_icons_dir, "grid")),
-            make_button(utils.resolveIcon(stock_icons_dir, "chevron.left")),
-            make_button(utils.resolveIcon(stock_icons_dir, "chevron.right")),
-            make_button(utils.resolveIcon(_icons_dir, "quick_search")),
+            make_button(icon_utils.resolveIcon(_icons_dir, "grid")),
+            make_button(icon_utils.resolveIcon(stock_icons_dir, "chevron.left")),
+            make_button(icon_utils.resolveIcon(stock_icons_dir, "chevron.right")),
+            make_button(icon_utils.resolveIcon(_icons_dir, "quick_search")),
         }
         local button_size = buttons[1]:getSize()
         local row_h = button_size.h

@@ -26,9 +26,9 @@ local function apply(plugin)
             References.addPinButton(buttons, widget.ui, widget._zen_pin_page, function() widget:onClose() end, "dict_quick_lookup")
         end
     end
-    local utils = require("common/core/utils")
+    local icon_utils = require("common/ui/icons/icon_utils")
     local plugin_root = require("common/core/plugin_root")
-    local ai_icon = utils.resolveIcon(plugin_root and plugin_root .. "/icons/", "lookup_ai")
+    local ai_icon = icon_utils.resolveIcon(plugin_root and plugin_root .. "/icons/", "lookup_ai")
     local _ = require("gettext")
 
 
@@ -120,7 +120,7 @@ local function apply(plugin)
             end
             -- Down chevron instead of X, like a dismissable sheet.
             local close = self.dict_title and self.dict_title.right_button
-            local chevron = close and utils.resolveLocalIcon(
+            local chevron = close and icon_utils.resolveLocalIcon(
                 require("libs/libkoreader-lfs").currentdir() .. "/resources/icons/mdlight/", "chevron.up")
             if chevron then
                 close.icon_rotation_angle = 180

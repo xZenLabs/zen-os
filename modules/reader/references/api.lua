@@ -1,6 +1,6 @@
 local _ = require("gettext")
 local T = require("ffi/util").template
-local utils = require("common/core/utils")
+local icon_utils = require("common/ui/icons/icon_utils")
 local icons_dir = require("common/core/plugin_root") .. "/icons/"
 
 local M = {}
@@ -227,7 +227,7 @@ function M.addPinButton(buttons, ui, page, close, settings_key)
     local pinned = M.isPinned(ui, page)
     local button = M.pinButtons(ui, page, close)[pinned and 2 or 1]
     button.id = "zen_pin"
-    button.icon = utils.resolveLocalIcon(icons_dir, pinned and "pin_remove" or "pin")
+    button.icon = icon_utils.resolveLocalIcon(icons_dir, pinned and "pin_remove" or "pin")
     local settings = plugin.config[settings_key or "highlight_lookup"] or {}
     button.text = settings.show_labels and (pinned and _("Remove pin") or _("Pin")) or nil
     buttons[1] = buttons[1] or {}
@@ -241,7 +241,7 @@ function M.paintPin(ui, page, bb, x, y, width, height)
     local scale = math.max(width / Screen:getWidth(), height / Screen:getHeight())
     local size = math.max(1, math.floor(ui.view.dogear.icon:getSize().w * scale + 0.5))
     local icon = require("ui/widget/iconwidget"):new{
-        file = utils.resolveLocalIcon(icons_dir, "pin"), width = size, height = size, alpha = true,
+        file = icon_utils.resolveLocalIcon(icons_dir, "pin"), width = size, height = size, alpha = true,
     }
     x = x + width - size * 2 - Screen:scaleBySize(2)
     icon:paintTo(bb, x, y)
@@ -289,7 +289,7 @@ function M.imageMenu(highlight, page, position, spec, open)
     local labels = plugin.config.highlight_lookup and plugin.config.highlight_lookup.show_labels == true
     local image = spec.image
     local buttons = {{ { text = labels and _("View image") or nil,
-        icon = utils.resolveLocalIcon(icons_dir, "fullscreen"), callback = function()
+        icon = icon_utils.resolveLocalIcon(icons_dir, "fullscreen"), callback = function()
         local viewer = open()
         image = nil -- The viewer takes ownership of the image.
         highlight:onClose()
@@ -366,7 +366,7 @@ function M.actions(ui, close)
     local page = previous and M.locationPage(ui, previous)
     if page then
         actions[#actions + 1] = { id = "back", text = T(_("Return to page %1"), M.pageLabel(ui, page)),
-            icon = utils.resolveLocalIcon(icons_dir, "return"),
+            icon = icon_utils.resolveLocalIcon(icons_dir, "return"),
             callback = function() close(); M.goBack(ui) end }
     end
     return actions

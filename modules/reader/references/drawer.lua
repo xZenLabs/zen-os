@@ -33,6 +33,7 @@ local time = require("ui/time")
 local T = require("ffi/util").template
 local Screen = Device.screen
 local utils = require("common/core/utils")
+local icon_utils = require("common/ui/icons/icon_utils")
 local icons_dir = require("common/core/plugin_root") .. "/icons/"
 local stock_icons_dir = require("libs/libkoreader-lfs").currentdir() .. "/resources/icons/mdlight/"
 
@@ -373,13 +374,13 @@ function Drawer:buildLayout()
     local contents = VerticalGroup:new{ align = "center", body }
     if not self.footnote then
         self.menu_button = self:button(nil, function() self:showMenu() end, self.bar_height,
-            utils.resolveLocalIcon(icons_dir, "more_vertical"), nil, nil, 2)
+            icon_utils.resolveLocalIcon(icons_dir, "more_vertical"), nil, nil, 2)
         if not self.htmlwidget then
             self.zoom_button = self:button(nil, function() self:zoom(nil, not self.full_image) end, self.bar_height,
-                utils.resolveLocalIcon(icons_dir, self.full_image and "fullscreen_exit" or "fullscreen"))
+                icon_utils.resolveLocalIcon(icons_dir, self.full_image and "fullscreen_exit" or "fullscreen"))
         end
         self.close_button = self:button(nil, function() self:onClose() end, self.bar_height,
-            utils.resolveLocalIcon(stock_icons_dir, "chevron.up"), 180)
+            icon_utils.resolveLocalIcon(stock_icons_dir, "chevron.up"), 180)
         local right = { self.zoom_button, self.close_button }
         if not self.zoom_button then table.remove(right, 1) end
         local menu_gap = self.full_image and self.padding or 0 -- Bordered pills need a gap.
@@ -391,7 +392,7 @@ function Drawer:buildLayout()
         local icon_size, gap = Screen:scaleBySize(16), Screen:scaleBySize(6)
         local label = self.page_button.label_widget
         label:setMaxWidth(left_span - icon_size - gap - 2 * self.page_button.padding_h)
-        local icon = ColorIconWidget:new{ icon = utils.resolveLocalIcon(icons_dir, "pin"),
+        local icon = ColorIconWidget:new{ icon = icon_utils.resolveLocalIcon(icons_dir, "pin"),
             width = icon_size, height = icon_size, alpha = true, fgcolor = self.foreground }
         self.page_button.label_container[1] = HorizontalGroup:new{ allow_mirroring = false,
             icon, HorizontalSpan:new{ width = gap }, label,
@@ -415,10 +416,10 @@ function Drawer:buildLayout()
         if self.pager_height > 0 then
             self.pager = PinPager:new{ drawer = self,
                 dimen = Geom:new{ w = self.body_width, h = self.pager_height },
-                ColorIconWidget:new{ icon = utils.resolveLocalIcon(stock_icons_dir, "chevron.left"),
+                ColorIconWidget:new{ icon = icon_utils.resolveLocalIcon(stock_icons_dir, "chevron.left"),
                     width = self.pager_height, height = self.pager_height, alpha = true, fgcolor = self.foreground },
                 HorizontalSpan:new{ width = self.body_width - 2 * self.pager_height },
-                ColorIconWidget:new{ icon = utils.resolveLocalIcon(stock_icons_dir, "chevron.right"),
+                ColorIconWidget:new{ icon = icon_utils.resolveLocalIcon(stock_icons_dir, "chevron.right"),
                     width = self.pager_height, height = self.pager_height, alpha = true, fgcolor = self.foreground },
             }
             contents[#contents + 1] = self.pager
@@ -426,9 +427,9 @@ function Drawer:buildLayout()
     end
     if self.full_image then
         self.zoom_out_button = self:button(nil, function() self:zoom(0.8) end, self.bar_height,
-            utils.resolveLocalIcon(icons_dir, "zoom_out"))
+            icon_utils.resolveLocalIcon(icons_dir, "zoom_out"))
         self.zoom_in_button = self:button(nil, function() self:zoom(1.25) end, self.bar_height,
-            utils.resolveLocalIcon(icons_dir, "zoom_in"))
+            icon_utils.resolveLocalIcon(icons_dir, "zoom_in"))
         local zoom_controls = VerticalGroup:new{ align = "center",
             self.zoom_in_button, VerticalSpan:new{ width = self.padding }, self.zoom_out_button }
         local overlay_height = self.height - self.top_padding - self.bottom_padding - 2 * self.border_size
@@ -836,7 +837,7 @@ function Drawer:showMenu()
                 item.callback()
             end }}
     end
-    add{ text = _("Remove pin"), icon = utils.resolveIcon(icons_dir, "pin_remove"), callback = function()
+    add{ text = _("Remove pin"), icon = icon_utils.resolveIcon(icons_dir, "pin_remove"), callback = function()
         References.setPin(self.ui, self.page, true)
         local index = self.pin_index
         self:onClose()

@@ -98,6 +98,8 @@ describe("Controls destination settings", function()
             stripZenPrefix = function(text)
                 return text:gsub("^ZenOS%s*[:%-]%s*", "")
             end,
+        })
+        ZenSpec.replace("common/ui/icons/icon_utils", {
             suggestIcon = function(_root, label, _fallback, _strip, preferred)
                 suggested_label = label
                 return preferred or "lightning"

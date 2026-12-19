@@ -68,6 +68,7 @@ common/restart.lua|unit
 common/ui/accent.lua|unit
 common/ui/arrange_state.lua|unit
 common/ui/background.lua|unit
+common/ui/badges.lua|unit
 common/ui/battery_icon.lua|unit
 common/ui/book_open_tap.lua|unit
 common/ui/book_progress.lua|unit
@@ -83,6 +84,7 @@ common/ui/hatching.lua|unit
 common/ui/icon_menu_item.lua|unit
 common/ui/icons/badge_icon.lua|unit
 common/ui/icons/icon_packs.lua|unit
+common/ui/icons/icon_utils.lua|unit
 common/ui/icons/inject_icons.lua|unit
 common/ui/icons/inline_icon_map.lua|unit
 common/ui/library_button_font.lua|unit

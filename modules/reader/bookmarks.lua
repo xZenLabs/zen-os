@@ -8,7 +8,7 @@ local function apply_bookmarks(plugin)
     local Device = require("device")
     local LibraryFont = require("common/ui/fonts/library_font")
     local ReaderFont = require("common/reader/font")
-    local utils = require("common/core/utils")
+    local icon_utils = require("common/ui/icons/icon_utils")
     local lfs = require("libs/libkoreader-lfs")
     local unpack = table.unpack or unpack
     local _plugin_root = require("common/core/plugin_root")
@@ -16,7 +16,7 @@ local function apply_bookmarks(plugin)
     local _stock_icons_dir = lfs.currentdir() .. "/resources/icons/mdlight/"
 
     local function resolve_stock_icon(name)
-        return utils.resolveLocalIcon(_stock_icons_dir, name)
+        return icon_utils.resolveLocalIcon(_stock_icons_dir, name)
     end
 
     local function get_bookmarks_font_size(ui, fallback_size)
@@ -247,7 +247,7 @@ local function apply_bookmarks(plugin)
                 math.max(0, title_width - 2 * slot_width), 0,
             }
             tb.right_button = make_title_button(
-                _icons_dir and utils.resolveLocalIcon(_icons_dir, "close_light")
+                _icons_dir and icon_utils.resolveLocalIcon(_icons_dir, "close_light")
                     or resolve_stock_icon("close"),
                 function()
                     local page_browser = bm_menu._zen_page_browser_parent

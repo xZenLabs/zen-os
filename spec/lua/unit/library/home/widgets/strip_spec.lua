@@ -107,12 +107,14 @@ describe("home strip widget", function()
                 for key, item in pairs(value) do out[key] = item end
                 return out
             end,
+            formatPageCount = function(pages) return tostring(pages) end,
+        }, { __index = dofile(ZenSpec.root .. "/common/core/utils.lua") }))
+        ZenSpec.replace("common/ui/badges", setmetatable({
             getBadgeColor = function() return "badge" end,
             getBadgeTextColor = function() return "text" end,
             isBadgeDark = function() return false end,
             getBadgeInset = function() return 1 end,
-            formatPageCount = function(pages) return tostring(pages) end,
-        }, { __index = dofile(ZenSpec.root .. "/common/core/utils.lua") }))
+        }, { __index = dofile(ZenSpec.root .. "/common/ui/badges.lua") }))
         local function library_face(size)
             library_font_sizes[#library_font_sizes + 1] = size
             return { name = "LibraryFont", size = size }
@@ -1144,7 +1146,7 @@ describe("home strip widget", function()
 
     it("centres the page chevrons on their ink and leaves the search icon to its cell", function()
         local painted = {}
-        package.loaded["common/core/utils"].paintBadgeText = function(bb, widget, cx, cy)
+        package.loaded["common/ui/badges"].paintBadgeText = function(bb, widget, cx, cy)
             painted[#painted + 1] = { bb, widget.text, cx, cy }
         end
         require("modules/library/home/widgets/strip_controls").build{

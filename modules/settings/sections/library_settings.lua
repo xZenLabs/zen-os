@@ -12,7 +12,7 @@ local IconItem = require("common/ui/icon_menu_item")
 local defaults = require("config/defaults")
 local LibraryFontPath = require("common/ui/fonts/library_font_path")
 local Accent = require("common/ui/accent")
-local utils = require("common/core/utils")
+local Badges = require("common/ui/badges")
 
 local metadata_section    = require("modules/settings/sections/library_settings/metadata_settings")
 local settings_apply      = require("modules/settings/apply")
@@ -559,7 +559,7 @@ function M.build(ctx)
                         keep_menu_open = true,
                         callback = function()
                             local Screen = require("device").screen
-                            local badge_scale = utils.getBadgeScale(config)
+                            local badge_scale = Badges.getBadgeScale(config)
                             -- Seed from a tile at the shipped mosaic column count:
                             -- no real tile is as narrow as the scaleBySize(20)
                             -- floor, and confirming must not shrink badges that
@@ -570,7 +570,7 @@ function M.build(ctx)
                                 math.floor(tile_w * 0.14))
                             UIManager:show(require("ui/widget/spinwidget"):new{
                                 title_text = _("Text size"),
-                                value = utils.getBadgeFontSize(config,
+                                value = Badges.getBadgeFontSize(config,
                                     math.floor(box * badge_scale), 0.24, 7),
                                 value_min = 6, value_max = 24, value_step = 1,
                                 callback = function(spin)
@@ -592,7 +592,7 @@ function M.build(ctx)
                             -- confirming without moving the dial changes nothing.
                             local Screen = require("device").screen
                             local seed = math.ceil(Screen:scaleBySize(7)
-                                * utils.getBadgeScale(config))
+                                * Badges.getBadgeScale(config))
                             local configured = type(config.opening_banner) == "table"
                                 and tonumber(config.opening_banner.font_size)
                             UIManager:show(require("ui/widget/spinwidget"):new{

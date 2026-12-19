@@ -16,6 +16,8 @@ describe("stable page count", function()
             end,
         })
         ZenSpec.unload("common/core/utils")
+        ZenSpec.unload("common/ui/icons/icon_utils")
+        ZenSpec.unload("common/ui/badges")
         Utils = require("common/core/utils")
     end)
 

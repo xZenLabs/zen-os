@@ -2,7 +2,7 @@ describe("HID button mappings", function()
     local names = { "device", "ui/uimanager", "config/manager", "dispatcher", "common/core/zen_logger",
         "common/device/hid_keys", "common/device/hid_pads", "apps/reader/readerui", "ffi/util", "libs/libkoreader-lfs",
         "modules/interface/app_launcher/entry_action", "modules/interface/bluetooth/adapters/kindle_hid",
-        "modules/interface/bluetooth/bluetooth", "common/core/utils", "ui/event" }
+        "modules/interface/bluetooth/bluetooth", "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges", "ui/event" }
     local originals, Keys, hook, config, ticks, executed, saved, activity, bluetooth
 
     local function press(code, value)

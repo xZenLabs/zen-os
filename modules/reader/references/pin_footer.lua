@@ -13,7 +13,7 @@ local ReaderThemes = require("common/reader/themes")
 local Screen = Device.screen
 local Size = require("ui/size")
 local UIManager = require("ui/uimanager")
-local utils = require("common/core/utils")
+local icon_utils = require("common/ui/icons/icon_utils")
 local _ = require("gettext")
 local icons_dir = require("common/core/plugin_root") .. "/icons/"
 
@@ -40,7 +40,7 @@ function M.width(footer)
         if footer._zen_pin_label then footer._zen_pin_label:free() end
         local size = controlSize(16)
         footer._zen_pin_label = HorizontalGroup:new{ allow_mirroring = false,
-            ColorIconWidget:new{ icon = utils.resolveLocalIcon(icons_dir, "pin"),
+            ColorIconWidget:new{ icon = icon_utils.resolveLocalIcon(icons_dir, "pin"),
                 width = size, height = size, alpha = true },
             HorizontalSpan:new{ width = controlSize(3) },
             ColorTextWidget:new{ text = tostring(count), face = face,

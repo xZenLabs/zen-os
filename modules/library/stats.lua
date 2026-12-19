@@ -38,7 +38,7 @@ local PresetStore = require("config/preset_store")
 local HomeGoals = require("modules/library/home/widgets/reading_goals")
 local ZenModalClose = require("common/ui/zen_modal_close")
 local icons = require("common/ui/icons/inline_icon_map")
-local utils = require("common/core/utils")
+local icon_utils = require("common/ui/icons/icon_utils")
 local datetime = require("datetime")
 local State = require("common/core/state")
 local Screen = Device.screen
@@ -50,7 +50,7 @@ local active_stats_menus = {}
 local plugin_root = require("common/core/plugin_root")
 local _icons_dir = plugin_root and plugin_root .. "/icons/"
 
-local flame_icon_path = utils.resolveIcon(_icons_dir, "flame")
+local flame_icon_path = icon_utils.resolveIcon(_icons_dir, "flame")
 
 local function blockTitle(block)
     local titles = {

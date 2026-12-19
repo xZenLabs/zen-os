@@ -47,6 +47,7 @@ local function apply_zen_renderer(plugin_ref)
     local book_status = require("common/books/book_status")
     local library_font = require("common/ui/fonts/library_font")
     local utils = require("common/core/utils")
+    local Badges = require("common/ui/badges")
     local BadgeIcon = require("common/ui/icons/badge_icon")
     local now = require("common/core/zen_logger").now
     local METADATA_TTL_S = 30
@@ -580,7 +581,7 @@ local function apply_zen_renderer(plugin_ref)
         return true
     end
 
-    local paint_circle = utils.paintBadgeCircle
+    local paint_circle = Badges.paintBadgeCircle
 
     local function paint_pill(bb, x, y, width, height, color)
         local radius = height / 2
@@ -603,15 +604,15 @@ local function apply_zen_renderer(plugin_ref)
         end
     end
 
-    local paint_check = utils.paintBadgeCheck
+    local paint_check = Badges.paintBadgeCheck
 
     local function badge_colors(config)
-        return utils.getBadgeColor(config), utils.getBadgeTextColor(config)
+        return Badges.getBadgeColor(config), Badges.getBadgeTextColor(config)
     end
 
     local function badge_size(frame, config)
         local base = math.max(Screen:scaleBySize(20), math.floor(frame.dimen.w * 0.14))
-        return math.floor(base * utils.getBadgeScale(config))
+        return math.floor(base * Badges.getBadgeScale(config))
     end
 
     local function banner_size(item, frame, config)
@@ -619,7 +620,7 @@ local function apply_zen_renderer(plugin_ref)
         local height = tonumber(item.height) or frame.dimen.h
         local base = math.max(math.floor(math.min(width, height) / 8),
             math.floor(frame.dimen.w * 0.14))
-        return math.floor(base * utils.getBadgeScale(config))
+        return math.floor(base * Badges.getBadgeScale(config))
     end
 
     -- max_w is part of the key: an explicit badge font size stays put while the badge resizes.
@@ -636,7 +637,7 @@ local function apply_zen_renderer(plugin_ref)
                 size = size,
                 color = color,
                 max_w = max_w,
-                widget = utils.newBadgeText(text, size, color, max_w),
+                widget = Badges.newBadgeText(text, size, color, max_w),
             }
             item[key] = cached
         end
@@ -648,16 +649,16 @@ local function apply_zen_renderer(plugin_ref)
         if not frame or not frame.dimen then return end
         local size = badge_size(frame, config)
         local color, foreground = badge_colors(config)
-        local widget = badge_text(item, "_zen_pages_badge", text, utils.getBadgeFontSize(config, size, 0.24, 7), foreground)
+        local widget = badge_text(item, "_zen_pages_badge", text, Badges.getBadgeFontSize(config, size, 0.24, 7), foreground)
         local widget_size = widget:getSize()
         local height = math.floor(size * 0.85)
         local width = widget_size.w + 2 * math.floor(size * 0.12)
-        local inset = utils.getBadgeInset(math.floor(height / 2))
+        local inset = Badges.getBadgeInset(math.floor(height / 2))
         local x = frame.dimen.x + inset
         local y = frame.dimen.y + frame.dimen.h - height - inset
         paint_pill(bb, x - 2, y - 2, width + 4, height + 4, foreground)
         paint_pill(bb, x, y, width, height, color)
-        utils.paintBadgeText(bb, widget, x + width / 2, y + height / 2)
+        Badges.paintBadgeText(bb, widget, x + width / 2, y + height / 2)
     end
 
     local function paint_series_badge(item, bb, text, config)
@@ -667,13 +668,13 @@ local function apply_zen_renderer(plugin_ref)
         local radius = math.floor(size / 2)
         local color, foreground = badge_colors(config)
         local widget = badge_text(item, "_zen_series_badge", text,
-            utils.getBadgeFontSize(config, size, 0.26, 7), foreground, math.floor(radius * 1.3))
-        local inset = utils.getBadgeInset(radius)
+            Badges.getBadgeFontSize(config, size, 0.26, 7), foreground, math.floor(radius * 1.3))
+        local inset = Badges.getBadgeInset(radius)
         local x = frame.dimen.x + frame.dimen.w - radius - inset
         local y = frame.dimen.y + frame.dimen.h - radius - inset
         paint_circle(bb, x, y, radius + 2, foreground)
         paint_circle(bb, x, y, radius, color)
-        utils.paintBadgeText(bb, widget, x, y + 0.5)
+        Badges.paintBadgeText(bb, widget, x, y + 0.5)
     end
 
     local function paint_progress_badge(item, bb, config)
@@ -723,9 +724,9 @@ local function apply_zen_renderer(plugin_ref)
         local text = do_tbr and icons.tbr
             or (do_pause and icons.on_hold
                 or (math.floor(100 * item.percent_finished + 0.5) .. "%"))
-        local font_size = utils.getBadgeFontSize(config, size, (do_tbr or do_pause) and 0.40 or 0.24, 7)
-        utils.paintBadgeText(bb, badge_text(item, "_zen_progress_badge", text, font_size, foreground,
-            utils.getBadgeLabelWidth(width)), x + width / 2, y + rect_h / 2)
+        local font_size = Badges.getBadgeFontSize(config, size, (do_tbr or do_pause) and 0.40 or 0.24, 7)
+        Badges.paintBadgeText(bb, badge_text(item, "_zen_progress_badge", text, font_size, foreground,
+            Badges.getBadgeLabelWidth(width)), x + width / 2, y + rect_h / 2)
     end
 
     local function paint_favorite_badge(item, bb, config)
@@ -736,7 +737,7 @@ local function apply_zen_renderer(plugin_ref)
         local size = badge_size(frame, config)
         local radius = math.floor(size * 0.45)
         local color, foreground = badge_colors(config)
-        local inset = utils.getBadgeInset(radius)
+        local inset = Badges.getBadgeInset(radius)
         local x = BD.mirroredUILayout() and (frame.dimen.x + frame.dimen.w - radius - inset)
             or (frame.dimen.x + radius + inset)
         local y = frame.dimen.y + radius + inset
@@ -746,8 +747,8 @@ local function apply_zen_renderer(plugin_ref)
         if BadgeIcon.paintPack(bb, "favorite_badge", x, y, math.floor(radius * 1.45), foreground) then
             return
         end
-        utils.paintBadgeText(bb, badge_text(item, "_zen_favorite_badge", icons.favorite,
-            utils.getBadgeFontSize(config, radius * 2, 0.45, 6), foreground), x, y + 0.5)
+        Badges.paintBadgeText(bb, badge_text(item, "_zen_favorite_badge", icons.favorite,
+            Badges.getBadgeFontSize(config, radius * 2, 0.45, 6), foreground), x, y + 0.5)
     end
 
     local function paint_native_progress(item, bb, config)
@@ -814,7 +815,7 @@ local function apply_zen_renderer(plugin_ref)
         local span = math.floor(size * 2.5)
         CornerBanner.paint(bb, frame.dimen.x, frame.dimen.x + frame.dimen.w,
             frame.dimen.y, frame.dimen.h, span, math.floor(span * 0.35),
-            _("New"), utils.getBadgeFontSize(config, size, 0.25, 6), color, foreground)
+            _("New"), Badges.getBadgeFontSize(config, size, 0.25, 6), color, foreground)
     end
 
     local function dim_finished_cover(item, bb, config)

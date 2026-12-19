@@ -25,7 +25,7 @@ local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
 local VerticalSpan = require("ui/widget/verticalspan")
 local util = require("util")
-local utils = require("common/core/utils")
+local icon_utils = require("common/ui/icons/icon_utils")
 local _ = require("gettext")
 
 local M = {}
@@ -171,7 +171,7 @@ local function record_actions(pbw, record, anchor, done)
     if not is_pin then
         local has_note = record.note ~= ""
         actions[#actions + 1] = { text = has_note and _("Edit note") or _("Add note"), callback = run("note"),
-            icon = has_note and utils.resolveIcon(icons_dir, "annotations") or GlyphIcons.iconPath("settings_note_plus_outline") }
+            icon = has_note and icon_utils.resolveIcon(icons_dir, "annotations") or GlyphIcons.iconPath("settings_note_plus_outline") }
     end
     if record.kind == "highlight" then
         actions[#actions + 1] = { text = _("Edit"), icon = icon("edit"), callback = function()
@@ -184,7 +184,7 @@ local function record_actions(pbw, record, anchor, done)
         end }
     end
     actions[#actions + 1] = { text = is_pin and _("Remove pin") or _("Delete"),
-        icon = is_pin and utils.resolveIcon(icons_dir, "pin_remove") or icon("delete"), callback = function()
+        icon = is_pin and icon_utils.resolveIcon(icons_dir, "pin_remove") or icon("delete"), callback = function()
         UIManager:show(require("ui/widget/confirmbox"):new{
             text = is_pin and _("Remove pinned page?") or _("Delete this annotation?"),
             ok_text = is_pin and _("Remove") or _("Delete"), ok_callback = function()
@@ -220,7 +220,7 @@ local function add_more_button(viewer, callback)
     close:free(); close:init()
     local slot = close:getSize().w
     local more = require("common/ui/zen_icon_button"):new{
-        file = utils.resolveLocalIcon(icons_dir, "more_vertical"), width = close.width, height = close.height,
+        file = icon_utils.resolveLocalIcon(icons_dir, "more_vertical"), width = close.width, height = close.height,
         padding = close.padding, padding_top = close.padding_top, padding_bottom = close.padding_bottom,
         show_parent = viewer, overlap_offset = { title_bar.width - 2 * slot, 0 }, callback = callback,
     }
@@ -359,7 +359,7 @@ local function make_row(pbw, record, dimen, font_size, quote_lines, note_lines, 
         local content = box
         if lead then
             content = HorizontalGroup:new{
-                options.icon and IconWidget:new{ file = utils.resolveLocalIcon(icons_dir, options.icon), width = icon_size, height = icon_size }
+                options.icon and IconWidget:new{ file = icon_utils.resolveLocalIcon(icons_dir, options.icon), width = icon_size, height = icon_size }
                     -- Rounded swatch; border keeps light colors visible on grayscale screens.
                     or SolidCircle:new{ width = icon_size, background = options.swatch,
                         radius = math.floor(icon_size / 4), bordersize = Size.border.thin },
@@ -459,7 +459,7 @@ function M.build(pbw, kind, width, height)
         title_face = TitleStyle.getTitleFace(),
         -- Extra right-side buttons; keep centered text clear of them.
         title_h_padding = Size.padding.large + TitleStyle.BUTTON_SIZE * (standalone and 2 or 1),
-        right_icon = utils.resolveLocalIcon(icons_dir, standalone and "close_light" or "more_vertical"),
+        right_icon = icon_utils.resolveLocalIcon(icons_dir, standalone and "close_light" or "more_vertical"),
         right_icon_tap_callback = standalone and function() pbw:onClose() end or show_menu,
     }
     TitleStyle.centerStockTitle(title_bar)
@@ -469,7 +469,7 @@ function M.build(pbw, kind, width, height)
     -- Slots count leftwards from the edge button.
     local function add_button(icon, callback, slot)
         local button = require("common/ui/zen_icon_button"):new{
-            file = utils.resolveLocalIcon(icons_dir, icon), width = edge.width, height = edge.height,
+            file = icon_utils.resolveLocalIcon(icons_dir, icon), width = edge.width, height = edge.height,
             padding = edge.padding, padding_top = edge.padding_top, padding_bottom = edge.padding_bottom,
             show_parent = pbw, overlap_offset = { width - slot * edge:getSize().w, 0 }, callback = callback,
         }
@@ -847,11 +847,11 @@ function M.showMenu(pbw)
         return
     end
     local rows = {
-        {{ text = _("New note"), icon = utils.resolveIcon(icons_dir, "plus"), enabled = pbw.ui ~= nil,
+        {{ text = _("New note"), icon = icon_utils.resolveIcon(icons_dir, "plus"), enabled = pbw.ui ~= nil,
             callback = launch(function() edit_note(pbw) end) }},
-        {{ text = _("Filter"), icon = utils.resolveIcon(icons_dir, "filter"),
+        {{ text = _("Filter"), icon = icon_utils.resolveIcon(icons_dir, "filter"),
             callback = launch(function() M.showFilters(pbw) end) }},
-        {{ text = _("Sort"), icon = utils.resolveIcon(icons_dir, "sort"),
+        {{ text = _("Sort"), icon = icon_utils.resolveIcon(icons_dir, "sort"),
             callback = launch(function() show_sort(pbw) end) }},
         {{ text = _("Delete"), icon = delete_icon, enabled = not session.loading,
             callback = launch(function() show_delete(pbw) end) }},

@@ -15,7 +15,7 @@ local ButtonFeedback = require("common/ui/button_feedback")
 local TruncatedTextMessage = require("common/ui/truncated_text_message")
 local ZenButton = require("common/ui/zen_button")
 local TitleStyle = require("common/ui/zen_title_style")
-local utils = require("common/core/utils")
+local icon_utils = require("common/ui/icons/icon_utils")
 local TopMenu = require("modules/system/menu_top_swipe")
 local icons = require("common/ui/icons/inline_icon_map")
 local _ = require("gettext")
@@ -52,7 +52,7 @@ local BookInfoWidget = InputContainer:extend{
 
 local function resolve_stock_icon(name)
     local lfs = require("libs/libkoreader-lfs")
-    return utils.resolveLocalIcon(lfs.currentdir() .. "/resources/icons/mdlight/", name)
+    return icon_utils.resolveLocalIcon(lfs.currentdir() .. "/resources/icons/mdlight/", name)
 end
 
 function BookInfoWidget:init()

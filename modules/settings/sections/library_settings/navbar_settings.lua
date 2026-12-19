@@ -8,7 +8,8 @@ local T = require("ffi/util").template
 local UIManager = require("ui/uimanager")
 local getFullRefreshMode = require("common/ui/refresh")
 local utils = require("modules/settings/utils")
-local icon_utils = require("common/core/utils")
+local icon_utils = require("common/ui/icons/icon_utils")
+local zen_utils = require("common/core/utils")
 local plugin_root = require("common/core/plugin_root")
 local paths = require("common/core/paths")
 local icons = require("common/ui/icons/inline_icon_map")
@@ -335,7 +336,7 @@ function M.build(ctx)
         end
         if ok_disp and ct.action and next(ct.action) then
             local t = Dispatcher:menuTextFunc(ct.action)
-            if t ~= _("Nothing") then return icon_utils.stripZenPrefix(t) end
+            if t ~= _("Nothing") then return zen_utils.stripZenPrefix(t) end
         end
         return _("Custom")
     end

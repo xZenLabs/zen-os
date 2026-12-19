@@ -3,7 +3,8 @@ local T = require("ffi/util").template
 local UIManager = require("ui/uimanager")
 local icons = require("common/ui/icons/inline_icon_map")
 local IconItem = require("common/ui/icon_menu_item")
-local icon_utils = require("common/core/utils")
+local icon_utils = require("common/ui/icons/icon_utils")
+local zen_utils = require("common/core/utils")
 local plugin_root = require("common/core/plugin_root")
 
 local Model = require("modules/interface/app_launcher/model")
@@ -172,7 +173,7 @@ function M.build(ctx)
         if ok_disp and entry.action and next(entry.action) then
             local text = Dispatcher:menuTextFunc(entry.action)
             if text and text ~= "" and text ~= _("Nothing") then
-                return icon_utils.stripZenPrefix(text)
+                return zen_utils.stripZenPrefix(text)
             end
         end
         return nil

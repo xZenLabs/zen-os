@@ -34,13 +34,13 @@ local Pill           = require("common/ui/pill")
 local RawPaint       = require("common/ui/raw_paint")
 local TitleStyle     = require("common/ui/zen_title_style")
 local TocTree        = require("modules/reader/toc/tree")
-local utils          = require("common/core/utils")
+local icon_utils = require("common/ui/icons/icon_utils")
 local T              = require("ffi/util").template
 local _              = require("gettext")
 
 local function resolve_stock_icon(name)
     local directory = lfs.currentdir() .. "/resources/icons/mdlight/"
-    return utils.resolveIcon(directory, name) or utils.resolveLocalIcon(directory, name)
+    return icon_utils.resolveIcon(directory, name) or icon_utils.resolveLocalIcon(directory, name)
 end
 
 local BACK_ICON_PATH = resolve_stock_icon("chevron.left")

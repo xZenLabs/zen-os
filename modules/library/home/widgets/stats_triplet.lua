@@ -11,20 +11,20 @@ local CenterContainer = require("ui/widget/container/centercontainer")
 local FrameContainer = require("ui/widget/container/framecontainer")
 local Device = require("device")
 local Font = require("ui/font")
-local utils = require("common/core/utils")
+local icon_utils = require("common/ui/icons/icon_utils")
 local WidgetResources = require("common/ui/widget_resources")
 local _ = require("gettext")
 
 local plugin_root = require("common/core/plugin_root")
 local _icons_dir = plugin_root and plugin_root .. "/icons/"
 
-local calendar_icon_path = utils.resolveIcon(_icons_dir, "calendar")
+local calendar_icon_path = icon_utils.resolveIcon(_icons_dir, "calendar")
 local stat_icon_paths = {
     book_days = calendar_icon_path,
-    book_duration = utils.resolveIcon(_icons_dir, "tab_to_be_read"),
-    book_page_minutes = utils.resolveIcon(_icons_dir, "book.opened"),
+    book_duration = icon_utils.resolveIcon(_icons_dir, "tab_to_be_read"),
+    book_page_minutes = icon_utils.resolveIcon(_icons_dir, "book.opened"),
     book_daily_minutes = calendar_icon_path,
-    streak = utils.resolveIcon(_icons_dir, "flame"),
+    streak = icon_utils.resolveIcon(_icons_dir, "flame"),
 }
 local ICON_GAP = Device.screen:scaleBySize(5)
 local MIN_FONT_SIZE = 8

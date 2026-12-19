@@ -106,13 +106,15 @@ describe("navbar settings", function()
             get_last_dir = function() return "/last" end,
         })
         ZenSpec.replace("common/core/utils", {
+            stripZenPrefix = function(text)
+                return text:gsub("^ZenOS%s*[:%-]%s*", "")
+            end,
+        })
+        ZenSpec.replace("common/ui/icons/icon_utils", {
             copyDefaultCustomTabIcon = function() end,
             getIconPickerList = function() return {} end,
             getIconDisplayName = function(name)
                 return name == "zen_ui" and "ZenOS" or name
-            end,
-            stripZenPrefix = function(text)
-                return text:gsub("^ZenOS%s*[:%-]%s*", "")
             end,
             suggestIcon = function(_root, label, _fallback, _strip_zen_prefix, preferred)
                 suggested_label = label

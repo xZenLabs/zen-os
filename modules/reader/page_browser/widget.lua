@@ -8,7 +8,7 @@ return function(ctx)
     local GlyphIcons = require("common/ui/glyph_icons")
     local PageBrowserTabs = require("modules/reader/page_browser/tabs")
     local References = require("modules/reader/references/api")
-    local utils = require("common/core/utils")
+    local icon_utils = require("common/ui/icons/icon_utils")
     local settings_panel_height = 226
     local RESUME_TTL_SECONDS = 6
     local _plugin_ref, _icons_dir, _stock_icons_dir = ctx.plugin, ctx.icons_dir, ctx.stock_icons_dir
@@ -266,7 +266,7 @@ return function(ctx)
     PageBrowserWidget.onPhysicalKeyboardConnected = PageBrowserWidget.registerKeyEvents
 
     local function resolve_stock_icon(name)
-        return utils.resolveIcon(_stock_icons_dir, name)
+        return icon_utils.resolveIcon(_stock_icons_dir, name)
     end
 
     -- Publisher page labels, only while the reader displays them.
@@ -852,14 +852,14 @@ return function(ctx)
                 end
             end
             self.title_bar.right_button = make_header_btn(
-                utils.resolveIcon(_stock_icons_dir, "close"), nil,
+                icon_utils.resolveIcon(_stock_icons_dir, "close"), nil,
                 old_right_button.callback, old_right_button.hold_callback,
                 "right", require("common/ui/zen_title_style").ICON_SIZE)
             table.insert(self.title_bar, self.title_bar.right_button)
         end
 
         local more_button
-        more_button = make_header_btn(utils.resolveIcon(_icons_dir, "more_vertical"),
+        more_button = make_header_btn(icon_utils.resolveIcon(_icons_dir, "more_vertical"),
             0, function()
                 local state = self._zen_row_panel and self._zen_row_panel._reader_controls_state
                 local font_section = self._zen_active_tab == "aa" and state
@@ -871,8 +871,8 @@ return function(ctx)
                     UIManager:nextTick(callback)
                 end
                 local buttons = {
-                    {{ text = _("Reader controls"), icon = utils.resolveIcon(_icons_dir, "quicksettings")
-                            or utils.resolveLocalIcon(_icons_dir, "quicksettings"),
+                    {{ text = _("Reader controls"), icon = icon_utils.resolveIcon(_icons_dir, "quicksettings")
+                            or icon_utils.resolveLocalIcon(_icons_dir, "quicksettings"),
                         callback = function() launch(function()
                             if not self.ui.menu.onShowReaderControls then
                                 require("modules/interface/reader_controls").apply(_plugin_ref)
@@ -920,7 +920,7 @@ return function(ctx)
             local entries = PageBrowserTabs.list(pbw._zen_plugin.config, pbw.ui, false, pbw._zen_initial_tab)
             for i, entry in ipairs(entries) do
                 local tab = entry.id
-                items[i] = { icon = utils.resolveIcon(_icons_dir, entry.icon) or resolve_stock_icon(entry.icon), text = entry.text,
+                items[i] = { icon = icon_utils.resolveIcon(_icons_dir, entry.icon) or resolve_stock_icon(entry.icon), text = entry.text,
                     callback = function() pbw:_zenSelectTab(tab) end }
                 if pbw._zen_active_tab == tab then selected = i end
             end
@@ -1585,7 +1585,7 @@ return function(ctx)
             end
         end
         local layout_button
-        layout_button = make_button(utils.resolveIcon(_icons_dir, "grid"), function()
+        layout_button = make_button(icon_utils.resolveIcon(_icons_dir, "grid"), function()
             local dialog, buttons = nil, {}
             local icon_size, gap = Screen:scaleBySize(24), Screen:scaleBySize(12)
             local padding = Size.padding.large + Screen:scaleBySize(6)
@@ -1598,7 +1598,7 @@ return function(ctx)
                 width = math.max(width, label:getSize().w)
                 label:free()
                 buttons[i] = { { text = text, align = "left", height = Screen:scaleBySize(32), padding_h = padding,
-                    icon = utils.resolveIcon(_icons_dir, entry[3]),
+                    icon = icon_utils.resolveIcon(_icons_dir, entry[3]),
                     callback = function()
                         UIManager:close(dialog)
                         pbw["_zen_switch_" .. mode]()
@@ -1611,7 +1611,7 @@ return function(ctx)
             }
             UIManager:show(dialog)
         end)
-        local search_button = make_button(utils.resolveIcon(_icons_dir, "quick_search"), function()
+        local search_button = make_button(icon_utils.resolveIcon(_icons_dir, "quick_search"), function()
             if pbw.ui.search then pbw.ui.search._zen_page_browser = pbw end -- cleared in onClose
             pbw.ui:handleEvent(Event:new("ShowFulltextSearchInput"))
         end)
@@ -2262,7 +2262,7 @@ return function(ctx)
         local settings = self._zen_plugin.config.highlight_lookup or {}
         local labels = settings.show_labels == true
         local function icon(name)
-            return utils.resolveIcon(_icons_dir, name) or utils.resolveLocalIcon(_icons_dir, name)
+            return icon_utils.resolveIcon(_icons_dir, name) or icon_utils.resolveLocalIcon(_icons_dir, name)
         end
         local pinned = References.isPinned(self.ui, page)
         local bookmarked = self.ui.bookmark:isPageBookmarked(

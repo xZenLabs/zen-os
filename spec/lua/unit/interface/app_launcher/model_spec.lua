@@ -21,6 +21,8 @@ describe("app launcher model", function()
         ZenSpec.unload("modules/interface/app_launcher/zenpm_pending")
         ZenSpec.unload("common/core/plugin_root")
         ZenSpec.unload("common/core/utils")
+        ZenSpec.unload("common/ui/icons/icon_utils")
+        ZenSpec.unload("common/ui/badges")
         ZenSpec.unload("libs/libkoreader-lfs")
     end)
 
@@ -311,7 +313,7 @@ describe("app launcher model", function()
             { id = "package-zenos", install_path = "/plugins/zenos.koplugin" },
         }
         ZenSpec.replace("common/core/plugin_root", "/plugin")
-        ZenSpec.replace("common/core/utils", {
+        ZenSpec.replace("common/ui/icons/icon_utils", {
             suggestIcon = function(root, label, fallback, strip_zen_prefix, preferred)
                 suggested = {
                     root, label, fallback, strip_zen_prefix, preferred,
@@ -455,7 +457,7 @@ describe("app launcher model", function()
             { id = "package-wallabag", install_path = "/plugins/wallabag.koplugin" },
         }
         local cleared
-        ZenSpec.replace("common/core/utils", {
+        ZenSpec.replace("common/ui/icons/icon_utils", {
             suggestIcon = function()
                 error("manual entries must not trigger icon suggestions")
             end,

@@ -77,7 +77,7 @@ describe("reader settings", function()
             search = "search",
         })
         ZenSpec.replace("common/core/plugin_root", ZenSpec.root)
-        ZenSpec.replace("common/core/utils", {
+        ZenSpec.replace("common/ui/icons/icon_utils", {
             resolveLocalIcon = function(dir, name) return dir .. name .. ".svg" end,
         })
         ZenSpec.replace("common/ui/icon_menu_item", {

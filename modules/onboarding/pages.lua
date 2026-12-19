@@ -159,7 +159,7 @@ local function paintCoverBadge(canvas, Blitbuffer, Font, TextWidget, Screen,
             fgcolor = Blitbuffer.COLOR_BLACK,
             padding = 0,
         }
-        require("common/core/utils").paintBadgeText(canvas, tw, bdg_x + bw / 2, bdg_y + rect_h / 2)
+        require("common/ui/badges").paintBadgeText(canvas, tw, bdg_x + bw / 2, bdg_y + rect_h / 2)
         tw:free()
     end
 end
@@ -171,7 +171,7 @@ local function buildHomeIconBB(avail_w)
     local ok_iw,  IconWidget = pcall(require, "ui/widget/iconwidget")
     local ok_dev, Device     = pcall(require, "device")
     if not (ok_bb and ok_iw and ok_dev) then return nil end
-    local ok_u, utils = pcall(require, "common/core/utils")
+    local ok_u, utils = pcall(require, "common/ui/icons/icon_utils")
     local Screen   = Device.screen
     local BTN_SZ   = Screen:scaleBySize(160)
     local BORDER   = Screen:scaleBySize(3)
@@ -364,7 +364,7 @@ local function buildZenButtonBB(avail_w)
     local ok_iw,  IconWidget = pcall(require, "ui/widget/iconwidget")
     local ok_dev, Device     = pcall(require, "device")
     if not (ok_bb and ok_iw and ok_dev) then return nil end
-    local ok_u, utils = pcall(require, "common/core/utils")
+    local ok_u, utils = pcall(require, "common/ui/icons/icon_utils")
     local Screen   = Device.screen
     local BTN_SZ   = Screen:scaleBySize(160)
     local BORDER   = Screen:scaleBySize(3)
@@ -945,7 +945,7 @@ function M.build_install_pages(ctx)
         -- 10. Settings & Updates (static)
         {
             title       = _("Settings & Updates"),
-            icon        = require("common/core/utils").resolveIcon(_plugin_root .. "/icons/", "zen_ui_update"),
+            icon        = require("common/ui/icons/icon_utils").resolveIcon(_plugin_root .. "/icons/", "zen_ui_update"),
             icon_size   = 120,
             description = _("All settings are in one unified tab. This icon with the dot indicates an update is available.\n\nInstall ZenOS updates directly from your device."),
         },

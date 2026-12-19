@@ -23,7 +23,7 @@ local VerticalSpan = require("ui/widget/verticalspan")
 local ZenActionButton = require("common/ui/zen_action_button")
 local ZenIconButton = require("common/ui/zen_icon_button")
 local ZenSlider = require("common/ui/zen_slider")
-local utils = require("common/core/utils")
+local icon_utils = require("common/ui/icons/icon_utils")
 local Screen = require("device").screen
 local _ = require("gettext")
 
@@ -71,7 +71,7 @@ function FontPage:init()
     for _i, label in ipairs(labels) do label_w = math.max(label_w, label:getSize().w) end
     label_w = math.min(label_w, math.floor(self._width / 3))
     self._control_w = self._width - label_w - pad - row_h
-    local more_icon = utils.resolveIcon(icons_dir, "more_vertical") or utils.resolveLocalIcon(icons_dir, "more_vertical")
+    local more_icon = icon_utils.resolveIcon(icons_dir, "more_vertical") or icon_utils.resolveLocalIcon(icons_dir, "more_vertical")
     local icon_size = labels[1]:getSize().h
     local function row(label, controls, actions)
         local title, more = label.text, nil

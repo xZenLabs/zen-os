@@ -4,7 +4,7 @@ describe("interface accent", function()
     local Blitbuffer = require("ffi/blitbuffer")
     local originals, plugin, screen, Accent
     local modules = {
-        "device", "ui/uimanager", "config/manager", "common/core/utils", "common/ui/accent",
+        "device", "ui/uimanager", "config/manager", "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges", "common/ui/accent",
         "common/ui/zen_slider", "common/ui/zen_toggle", "common/ui/zen_button",
         "ui/font", "ui/widget/textwidget",
     }
@@ -23,6 +23,8 @@ describe("interface accent", function()
         ZenSpec.pluginConfig()
         ZenSpec.unload("common/ui/accent")
         ZenSpec.unload("common/core/utils")
+        ZenSpec.unload("common/ui/icons/icon_utils")
+        ZenSpec.unload("common/ui/badges")
         ZenSpec.unload("common/ui/zen_slider")
         ZenSpec.unload("common/ui/zen_toggle")
         ZenSpec.unload("common/ui/zen_button")
@@ -248,77 +250,77 @@ describe("interface accent", function()
     end)
 
     it("uses the accent and its opacity for badges without a custom color", function()
-        local utils = require("common/core/utils")
+        local Badges = require("common/ui/badges")
         local config = {
             accent_color = "#204080", accent_opacity = 100,
             browser_cover_badges = {},
         }
-        assert.are.equal(tostring(Blitbuffer.ColorRGB32(32, 64, 128, 255)), tostring(utils.getBadgeColor(config)))
-        assert.are.equal(Blitbuffer.COLOR_WHITE, utils.getBadgeTextColor(config))
-        assert.is_true(utils.isBadgeDark(config))
+        assert.are.equal(tostring(Blitbuffer.ColorRGB32(32, 64, 128, 255)), tostring(Badges.getBadgeColor(config)))
+        assert.are.equal(Blitbuffer.COLOR_WHITE, Badges.getBadgeTextColor(config))
+        assert.is_true(Badges.isBadgeDark(config))
         config.accent_opacity = 50
-        assert.are.equal(tostring(Blitbuffer.ColorRGB32(143, 159, 191, 255)), tostring(utils.getBadgeColor(config)))
-        assert.are.equal(Blitbuffer.COLOR_BLACK, utils.getBadgeTextColor(config))
-        assert.is_false(utils.isBadgeDark(config))
+        assert.are.equal(tostring(Blitbuffer.ColorRGB32(143, 159, 191, 255)), tostring(Badges.getBadgeColor(config)))
+        assert.are.equal(Blitbuffer.COLOR_BLACK, Badges.getBadgeTextColor(config))
+        assert.is_false(Badges.isBadgeDark(config))
         config.accent_color, config.accent_opacity = "#000000", 100
-        assert.are.equal(Blitbuffer.COLOR_BLACK, utils.getBadgeColor(config))
-        assert.are.equal(Blitbuffer.COLOR_WHITE, utils.getBadgeTextColor(config))
+        assert.are.equal(Blitbuffer.COLOR_BLACK, Badges.getBadgeColor(config))
+        assert.are.equal(Blitbuffer.COLOR_WHITE, Badges.getBadgeTextColor(config))
         config.accent_color = "#204080"
         screen.isColorScreen = function() return false end
-        assert.are.equal(Blitbuffer.COLOR_BLACK, utils.getBadgeColor(config))
-        assert.are.equal(Blitbuffer.COLOR_WHITE, utils.getBadgeTextColor(config))
+        assert.are.equal(Blitbuffer.COLOR_BLACK, Badges.getBadgeColor(config))
+        assert.are.equal(Blitbuffer.COLOR_WHITE, Badges.getBadgeTextColor(config))
     end)
 
     it("preserves custom badge colors and contrast when the accent changes", function()
-        local utils = require("common/core/utils")
+        local Badges = require("common/ui/badges")
         local config = {
             accent_color = "#204080", accent_opacity = 50,
             browser_cover_badges = { badge_color = { 255, 255, 0 } },
         }
         local yellow = tostring(Blitbuffer.ColorRGB32(255, 255, 0, 255))
-        assert.are.equal(yellow, tostring(utils.getBadgeColor(config)))
-        assert.are.equal(Blitbuffer.COLOR_BLACK, utils.getBadgeTextColor(config))
-        assert.is_false(utils.isBadgeDark(config))
+        assert.are.equal(yellow, tostring(Badges.getBadgeColor(config)))
+        assert.are.equal(Blitbuffer.COLOR_BLACK, Badges.getBadgeTextColor(config))
+        assert.is_false(Badges.isBadgeDark(config))
         config.accent_color, config.accent_opacity = "#FF0000", 100
-        assert.are.equal(yellow, tostring(utils.getBadgeColor(config)))
+        assert.are.equal(yellow, tostring(Badges.getBadgeColor(config)))
         assert.are.same({ 255, 255, 0 }, config.browser_cover_badges.badge_color)
 
         config.browser_cover_badges.badge_color = { 0, 0, 0 }
-        assert.are.equal(tostring(Blitbuffer.ColorRGB32(0, 0, 0, 255)), tostring(utils.getBadgeColor(config)))
-        assert.are.equal(Blitbuffer.COLOR_WHITE, utils.getBadgeTextColor(config))
-        assert.is_true(utils.isBadgeDark(config))
+        assert.are.equal(tostring(Blitbuffer.ColorRGB32(0, 0, 0, 255)), tostring(Badges.getBadgeColor(config)))
+        assert.are.equal(Blitbuffer.COLOR_WHITE, Badges.getBadgeTextColor(config))
+        assert.is_true(Badges.isBadgeDark(config))
         screen.isColorScreen = function() return false end
-        assert.are.equal(Blitbuffer.COLOR_WHITE, utils.getBadgeTextColor(config))
+        assert.are.equal(Blitbuffer.COLOR_WHITE, Badges.getBadgeTextColor(config))
 
         config.browser_cover_badges.badge_color = nil
         screen.isColorScreen = function() return true end
-        assert.are.equal(tostring(Accent.color(config)), tostring(utils.getBadgeColor(config)))
+        assert.are.equal(tostring(Accent.color(config)), tostring(Badges.getBadgeColor(config)))
     end)
 
     it("blends custom badge opacity and keeps it independent of the accent", function()
-        local utils = require("common/core/utils")
+        local Badges = require("common/ui/badges")
         local config = {
             accent_color = "#204080", accent_opacity = 60,
             browser_cover_badges = { badge_color = { 0, 0, 0 }, badge_opacity = 50 },
         }
         local gray = tostring(Blitbuffer.ColorRGB32(127, 127, 127, 255))
-        assert.are.equal(gray, tostring(utils.getBadgeColor(config)))
-        assert.are.equal(Blitbuffer.COLOR_BLACK, utils.getBadgeTextColor(config))
+        assert.are.equal(gray, tostring(Badges.getBadgeColor(config)))
+        assert.are.equal(Blitbuffer.COLOR_BLACK, Badges.getBadgeTextColor(config))
         config.accent_color, config.accent_opacity = "#FF0000", 100
-        assert.are.equal(gray, tostring(utils.getBadgeColor(config)))
+        assert.are.equal(gray, tostring(Badges.getBadgeColor(config)))
         for _i, entry in ipairs({
             { 0, 255 }, { -20, 255 }, { 100, 0 }, { 120, 0 }, { "invalid", 0 },
         }) do
             config.browser_cover_badges.badge_opacity = entry[1]
             local value = entry[2]
             assert.are.equal(tostring(Blitbuffer.ColorRGB32(value, value, value, 255)),
-                tostring(utils.getBadgeColor(config)))
-            assert.are.equal(value == 0, utils.isBadgeDark(config))
+                tostring(Badges.getBadgeColor(config)))
+            assert.are.equal(value == 0, Badges.isBadgeDark(config))
         end
         config.browser_cover_badges.badge_color = nil
-        assert.are.equal(tostring(Accent.color(config)), tostring(utils.getBadgeColor(config)))
+        assert.are.equal(tostring(Accent.color(config)), tostring(Badges.getBadgeColor(config)))
         config.accent_color, config.accent_opacity = "#00FF00", 35
-        assert.are.equal(tostring(Accent.color(config)), tostring(utils.getBadgeColor(config)))
+        assert.are.equal(tostring(Accent.color(config)), tostring(Badges.getBadgeColor(config)))
     end)
 
     it("uses live accent borders and black labels for outlined Zen buttons", function()

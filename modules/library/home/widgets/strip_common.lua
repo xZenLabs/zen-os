@@ -24,6 +24,7 @@ local Font = require("ui/font")
 local Device = require("device")
 local MemoryPolicy = require("common/data/memory_policy")
 local utils = require("common/core/utils")
+local Badges = require("common/ui/badges")
 local WidgetResources = require("common/ui/widget_resources")
 local BookOpenTap = require("common/ui/book_open_tap")
 local ButtonModel = require("common/ui/nav_button_model")
@@ -312,7 +313,7 @@ local function apply_strip_cover_decorations(frame, book, config, show_badges)
         WidgetResources.free(_cached_fav_mark)
         _cached_fav_mark = TextWidget:new{
             text    = icons.favorite,
-            face    = Font:getFace("cfont", utils.getBadgeFontSize(config, size, 0.45, 6)),
+            face    = Font:getFace("cfont", Badges.getBadgeFontSize(config, size, 0.45, 6)),
             fgcolor = is_dark and Blitbuffer.COLOR_WHITE or Blitbuffer.COLOR_BLACK,
             padding = 0,
         }
@@ -353,11 +354,11 @@ local function apply_strip_cover_decorations(frame, book, config, show_badges)
         end
         if not show_badges then return end
 
-        local badge_col   = utils.getBadgeColor(config)
-        local badge_fg    = utils.getBadgeTextColor(config)
+        local badge_col   = Badges.getBadgeColor(config)
+        local badge_fg    = Badges.getBadgeTextColor(config)
         local outline     = badge_fg
-        local is_dark     = utils.isBadgeDark(config)
-        local badge_scale = utils.getBadgeScale(config)
+        local is_dark     = Badges.isBadgeDark(config)
+        local badge_scale = Badges.getBadgeScale(config)
         local show_favorite = cover_badges.show_favorite_badge == true
         local show_new = cover_badges.show_new_banner == true
         local show_progress = cover_badges.show_mosaic_progress == true
@@ -375,14 +376,14 @@ local function apply_strip_cover_decorations(frame, book, config, show_badges)
         -- favorite: top-left circle with star
         if show_favorite and book.is_fav == true then
             local r      = math.floor(base_sz * 0.45)
-            local inset  = utils.getBadgeInset(r)
+            local inset  = Badges.getBadgeInset(r)
             local cx     = x + border + r + inset
             local cy     = y + border + r + inset
             paintCircle(bb, cx, cy, r + 2, outline)
             paintCircle(bb, cx, cy, r,     badge_col)
             -- An icon pack's favorite_badge icon, if it has one, or the star.
             if not BadgeIcon.paintPack(bb, "favorite_badge", cx, cy, math.floor(r * 1.45), badge_fg) then
-                utils.paintBadgeText(bb, get_fav_mark(r * 2, is_dark), cx, cy + 0.5)
+                Badges.paintBadgeText(bb, get_fav_mark(r * 2, is_dark), cx, cy + 0.5)
             end
         end
 
@@ -423,7 +424,7 @@ local function apply_strip_cover_decorations(frame, book, config, show_badges)
                 paintCheck(bb, icon_x + math.floor((icon_w-sq)/2),
                                icon_y + math.floor((icon_h-sq)/2), sq, sq, badge_fg)
             elseif (do_tbr or do_pause) and not pack_painted then
-                local fs = utils.getBadgeFontSize(config, base_sz, 0.40, 7)
+                local fs = Badges.getBadgeFontSize(config, base_sz, 0.40, 7)
                 local icon = do_tbr and icons.tbr or icons.on_hold
                 if not _cached_pause_tw or _cached_pause_icon ~= icon
                         or _cached_pause_fs ~= fs or _cached_pause_dark ~= is_dark then
@@ -438,21 +439,21 @@ local function apply_strip_cover_decorations(frame, book, config, show_badges)
                     _cached_pause_fs   = fs
                     _cached_pause_dark = is_dark
                 end
-                utils.paintBadgeText(bb, _cached_pause_tw, bdg_x + bw / 2, bdg_y + rect_h / 2)
+                Badges.paintBadgeText(bb, _cached_pause_tw, bdg_x + bw / 2, bdg_y + rect_h / 2)
             elseif do_pct then
                 local pct_str = math.floor(100 * pct) .. "%"
-                local fs = utils.getBadgeFontSize(config, base_sz, 0.24, 7)
-                local max_w = utils.getBadgeLabelWidth(bw)
+                local fs = Badges.getBadgeFontSize(config, base_sz, 0.24, 7)
+                local max_w = Badges.getBadgeLabelWidth(bw)
                 if not _cached_pct_tw or _cached_pct_str ~= pct_str or _cached_pct_fs ~= fs
                         or _cached_pct_max_w ~= max_w or _cached_pct_dark ~= is_dark then
                     WidgetResources.free(_cached_pct_tw)
-                    _cached_pct_tw   = utils.newBadgeText(pct_str, fs, badge_fg, max_w)
+                    _cached_pct_tw   = Badges.newBadgeText(pct_str, fs, badge_fg, max_w)
                     _cached_pct_str  = pct_str
                     _cached_pct_fs   = fs
                     _cached_pct_max_w = max_w
                     _cached_pct_dark = is_dark
                 end
-                utils.paintBadgeText(bb, _cached_pct_tw, bdg_x + bw / 2, bdg_y + rect_h / 2)
+                Badges.paintBadgeText(bb, _cached_pct_tw, bdg_x + bw / 2, bdg_y + rect_h / 2)
             end
         end
 
@@ -460,7 +461,7 @@ local function apply_strip_cover_decorations(frame, book, config, show_badges)
         local pages = tonumber(book.stable_pages) or tonumber(book.pages)
         if show_pages and pages and pages > 0 then
             local page_str = utils.formatPageCount(pages)
-            local fs = utils.getBadgeFontSize(config, base_sz, 0.24, 7)
+            local fs = Badges.getBadgeFontSize(config, base_sz, 0.24, 7)
             if not _cached_pages_tw or _cached_pages_str ~= page_str or _cached_pages_fs ~= fs or _cached_pages_dark ~= is_dark then
                 WidgetResources.free(_cached_pages_tw)
                 _cached_pages_tw   = TextWidget:new{ text=page_str, face=Font:getFace("cfont",fs), bold=true, fgcolor=badge_fg, padding=0 }
@@ -472,12 +473,12 @@ local function apply_strip_cover_decorations(frame, book, config, show_badges)
             local bh    = math.floor(base_sz * 0.85)
             local h_pad = math.floor(base_sz * 0.12)
             local bw    = tsz.w + 2 * h_pad
-            local inset = utils.getBadgeInset(math.floor(bh / 2))
+            local inset = Badges.getBadgeInset(math.floor(bh / 2))
             local bx    = x + inset
             local by    = y + d.h - bh - inset
             paintPill(bb, bx - 2, by - 2, bw + 4, bh + 4, outline)
             paintPill(bb, bx,     by,     bw,     bh,     badge_col)
-            utils.paintBadgeText(bb, _cached_pages_tw, bx + bw / 2, by + bh / 2)
+            Badges.paintBadgeText(bb, _cached_pages_tw, bx + bw / 2, by + bh / 2)
         end
 
         -- series: bottom-right circle
@@ -491,7 +492,7 @@ local function apply_strip_cover_decorations(frame, book, config, show_badges)
                     idx_str = "#" .. string.format("%.1f", series_idx)
                 end
                 local r    = math.floor(base_sz / 2)
-                local fs   = utils.getBadgeFontSize(config, base_sz, 0.26, 7)
+                local fs   = Badges.getBadgeFontSize(config, base_sz, 0.26, 7)
                 -- The label is fitted to the circle, and an explicit badge font size
                 -- keeps fs constant while the circle grows or shrinks with the badge
                 -- size: the fitted width has to be part of the key, or a resized
@@ -501,10 +502,10 @@ local function apply_strip_cover_decorations(frame, book, config, show_badges)
                         or _cached_series_inner_w ~= inner_w or _cached_series_dark ~= is_dark then
                     WidgetResources.free(_cached_series_tw)
                     -- Drop the "#" before shrinking the font.
-                    local tw = utils.newBadgeText(idx_str, fs, badge_fg)
+                    local tw = Badges.newBadgeText(idx_str, fs, badge_fg)
                     if tw:getSize().w > inner_w then
                         WidgetResources.free(tw)
-                        tw = utils.newBadgeText(idx_str:sub(2), fs, badge_fg, inner_w)
+                        tw = Badges.newBadgeText(idx_str:sub(2), fs, badge_fg, inner_w)
                     end
                     _cached_series_tw   = tw
                     _cached_series_idx  = series_idx
@@ -512,19 +513,19 @@ local function apply_strip_cover_decorations(frame, book, config, show_badges)
                     _cached_series_inner_w = inner_w
                     _cached_series_dark = is_dark
                 end
-                local inset = utils.getBadgeInset(r)
+                local inset = Badges.getBadgeInset(r)
                 local cx = x + d.w - r - inset
                 local cy = y + d.h - r - inset
                 paintCircle(bb, cx, cy, r + 2, outline)
                 paintCircle(bb, cx, cy, r,     badge_col)
-                utils.paintBadgeText(bb, _cached_series_tw, cx, cy + 0.5)
+                Badges.paintBadgeText(bb, _cached_series_tw, cx, cy + 0.5)
             end
         end
 
         if show_new and is_new then
             local span = math.floor(base_sz * 2.5)
             local band_thick = math.floor(span * 0.35)
-            local font_size = utils.getBadgeFontSize(config, base_sz, 0.25, 6)
+            local font_size = Badges.getBadgeFontSize(config, base_sz, 0.25, 6)
             CornerBanner.paint(
                 bb, x, x + d.w, y, d.h,
                 span, band_thick, _("New"), font_size, badge_col, badge_fg

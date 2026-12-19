@@ -248,9 +248,11 @@ describe("file browser navbar navigation", function()
                 for key, child in pairs(value) do result[key] = child end
                 return result
             end,
+            closeWidgetsAbove = function() end,
+        })
+        ZenSpec.replace("common/ui/icons/icon_utils", {
             resolveLocalIcon = function(_, icon) return icon end,
             resolveIcon = function(_dir, icon) return "/icons/" .. icon .. ".svg" end,
-            closeWidgetsAbove = function() end,
         })
         ZenSpec.replace("common/core/paths", {
             getHomeDir = function() return "/library" end,

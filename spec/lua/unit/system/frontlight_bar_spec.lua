@@ -7,7 +7,7 @@ describe("frontlight bar", function()
         "ui/widget/container/centercontainer", "ui/widget/container/framecontainer",
         "ui/widget/container/widgetcontainer", "ui/widget/horizontalgroup", "ui/widget/horizontalspan",
         "ui/widget/iconwidget", "ui/widget/textwidget", "common/ui/accent", "common/ui/zen_slider",
-        "common/core/utils", "modules/system/frontlight_bar",
+        "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges", "modules/system/frontlight_bar",
     }
     local originals, powerd, DeviceListener, shown, closed, timers, ticks, stock, has_warmth, broken_icon
 
@@ -116,9 +116,11 @@ describe("frontlight bar", function()
             isEnabled = function() return false end,
         })
         ZenSpec.replace("common/core/utils", {
-            resolveIcon = function(_dir, name) return name end,
             setFrontlightIntensity = real_utils.setFrontlightIntensity,
             withoutFrontlightBroadcast = real_utils.withoutFrontlightBroadcast,
+        })
+        ZenSpec.replace("common/ui/icons/icon_utils", {
+            resolveIcon = function(_dir, name) return name end,
         })
         DeviceListener = require("device/devicelistener")
         ZenSpec.applyFeature("modules/system/frontlight_bar")

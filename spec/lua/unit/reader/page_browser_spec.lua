@@ -81,7 +81,7 @@ describe("page browser entry", function()
         _G.ZEN_SPEC_PLUGIN = nil
         G_reader_settings = ZenSpec.memorySettings()
         ZenSpec.replace("common/core/plugin_root", "/tmp/zen-ui")
-        ZenSpec.replace("common/core/utils", {
+        ZenSpec.replace("common/ui/icons/icon_utils", {
             resolveIcon = function() return nil end,
             resolveLocalIcon = function() return nil end,
         })
@@ -1052,7 +1052,7 @@ describe("page browser entry", function()
         ZenSpec.replace("common/ui/zen_icon_button", button_class())
         ZenSpec.replace("ui/gesturerange", button_class())
         ZenSpec.replace("ui/geometry", button_class())
-        ZenSpec.replace("common/core/utils", {
+        ZenSpec.replace("common/ui/icons/icon_utils", {
             resolveIcon = function(_, name) return "/icons/" .. name .. ".svg" end,
             resolveLocalIcon = function(_, name) return "/local-icons/" .. name .. ".svg" end,
         })
@@ -1407,7 +1407,7 @@ describe("page browser entry", function()
             return spec
         end })
         ZenSpec.replace("common/core/plugin_root", ZenSpec.root)
-        ZenSpec.replace("common/core/utils", {
+        ZenSpec.replace("common/ui/icons/icon_utils", {
             resolveIcon = function(_dir, name) return "/custom-icons/" .. name .. ".svg" end,
             resolveLocalIcon = function(dir, name)
                 local path = dir .. name .. ".svg"
@@ -1577,7 +1577,7 @@ describe("page browser entry", function()
         expect(#details_first._zen_tab_bar.cells == 1 and details == nil)
         expect(details_first._zen_active_tab == "book_details" and details_first._zen_tab_bar.selected == 1)
 
-        require("common/core/utils").resolveIcon = function(dir, name) return dir .. name .. ".svg" end
+        require("common/ui/icons/icon_utils").resolveIcon = function(dir, name) return dir .. name .. ".svg" end
         cfg.tab_order = { "browser", "aa", "toc", "book_details" }
         cfg.tabs.browser, cfg.tabs.aa, cfg.tabs.toc = true, true, true
         local bundled = shell()
@@ -1596,7 +1596,7 @@ describe("page browser entry", function()
         install_widget_dependencies(PageBrowserWidget)
         ZenSpec.replace("apps/reader/modules/readermenu", {})
         ZenSpec.replace("apps/reader/modules/readerconfig", {})
-        ZenSpec.replace("common/core/utils", {
+        ZenSpec.replace("common/ui/icons/icon_utils", {
             resolveIcon = function(_dir, name) return "/custom-icons/" .. name .. ".svg" end,
         })
         local menu_size = { w = 120, h = 60 }
@@ -1869,7 +1869,7 @@ describe("page browser entry", function()
             setDirty = function() end,
             unschedule = function() end,
         })
-        ZenSpec.replace("common/core/utils", {
+        ZenSpec.replace("common/ui/icons/icon_utils", {
             resolveIcon = function(_, name) return "/icons/" .. name .. ".svg" end,
             resolveLocalIcon = function(_, name) return "/local-icons/" .. name .. ".svg" end,
         })

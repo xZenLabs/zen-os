@@ -88,7 +88,8 @@ describe("stats day popup page buttons", function()
             dayShift = function() return 0 end,
             queryBooksForPeriod = function() return books end,
         })
-        ZenSpec.replace("common/core/utils", { resolveLocalIcon = function() end, resolveIcon = function() end })
+        ZenSpec.replace("common/ui/icons/icon_utils", { resolveLocalIcon = function() end, resolveIcon = function() end,
+        })
         ZenSpec.replace("common/core/shared_state", { registerLoader = function() end })
         ZenSpec.replace("common/ui/zen_modal_close", {
             installTitleBar = function() end,

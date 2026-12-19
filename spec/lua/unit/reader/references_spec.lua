@@ -2,7 +2,7 @@ describe("reader references", function()
     local References, ui, config, saved, saved_settings
     local names = { "gettext", "ffi/util", "modules/reader/references/api", "modules/reader/references/drawer",
         "ui/uimanager", "ui/widget/buttondialog", "ui/widget/infomessage", "common/core/zen_logger", "common/ui/button_labels",
-        "modules/reader/references/pin_settings", "device", "common/core/utils", "ui/font", "document/credocument",
+        "modules/reader/references/pin_settings", "device", "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges", "ui/font", "document/credocument",
         "ui/widget/iconwidget", "ffi/blitbuffer" }
 
     before_each(function()
@@ -12,8 +12,11 @@ describe("reader references", function()
         for _i, name in ipairs(names) do saved[name] = package.loaded[name] end
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.replace("device", { screen = { scaleBySize = function(_self, size) return size end } })
-        ZenSpec.replace("common/core/utils", { resolveLocalIcon = function(dir, name) return dir .. name .. ".svg" end,
-            htmlFontRoot = function(path) return "root:" .. path, path end })
+        ZenSpec.replace("common/core/utils", {
+            htmlFontRoot = function(path) return "root:" .. path, path end,
+        })
+        ZenSpec.replace("common/ui/icons/icon_utils", { resolveLocalIcon = function(dir, name) return dir .. name .. ".svg" end,
+        })
         ZenSpec.replace("ffi/util", { template = function(text, value) return (text:gsub("%%1", tostring(value))) end })
         ZenSpec.unload("modules/reader/references/api")
         References = require("modules/reader/references/api")

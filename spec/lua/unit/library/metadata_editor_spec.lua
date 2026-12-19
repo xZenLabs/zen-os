@@ -491,7 +491,7 @@ describe("metadata editor Hardcover controller", function()
         ZenSpec.replace("common/books/language_name", {
             get = function(code) return code == "en" and "English" or code end,
         })
-        ZenSpec.replace("common/core/utils", {
+        ZenSpec.replace("common/ui/icons/icon_utils", {
             resolveLocalIcon = function(directory, name)
                 return directory .. name .. ".svg"
             end,

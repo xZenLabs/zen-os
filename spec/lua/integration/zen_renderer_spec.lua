@@ -322,12 +322,14 @@ describe("Zen renderer", function()
         ZenSpec.replace("common/core/utils", setmetatable({
             formatPageCount = function(pages) return pages .. " p." end,
             getStablePageCount = function(_path, pages) return pages end,
+        }, { __index = dofile(ZenSpec.root .. "/common/core/utils.lua") }))
+        ZenSpec.replace("common/ui/badges", setmetatable({
             getBadgeColor = function() return 2 end,
             getBadgeInset = function(radius) return math.floor(radius * 0.4) end,
             getBadgeScale = function(config)
                 return config.browser_cover_badges.badge_size == "extra_large" and 1.5 or 1
             end,
-        }, { __index = dofile(ZenSpec.root .. "/common/core/utils.lua") }))
+        }, { __index = dofile(ZenSpec.root .. "/common/ui/badges.lua") }))
         ZenSpec.replace("common/ui/fonts/library_font", {
             getFontName = function() return "cfont" end,
             getBaseSize = function() return 18 end,
@@ -1293,9 +1295,9 @@ describe("Zen renderer", function()
         assert.are.equal(11, item._zen_series_badge.size)
         assert.is_true(item._zen_favorite_badge.size > 8)
 
-        local utils = require("common/core/utils")
-        utils.getBadgeColor = function() return "accent" end
-        utils.getBadgeTextColor = function() return 0 end
+        local Badges = require("common/ui/badges")
+        Badges.getBadgeColor = function() return "accent" end
+        Badges.getBadgeTextColor = function() return 0 end
         local accent_fill = false
         bb.paintRectRGB32 = function(_self, _x, _y, _width, _height, color)
             if color == "accent" then accent_fill = true end
@@ -1368,10 +1370,10 @@ describe("Zen renderer", function()
     it("draws the read status badge from the icon pack's status icons when it has them", function()
         _G.ZEN_SPEC_PLUGIN.config.browser_cover_badges = { show_mosaic_progress = true }
         local pack_icons, icon_paints, checks = {}, {}, 0
-        local utils = require("common/core/utils")
-        local real_check = utils.paintBadgeCheck
-        finally(function() utils.paintBadgeCheck = real_check end)
-        utils.paintBadgeCheck = function() checks = checks + 1 end
+        local Badges = require("common/ui/badges")
+        local real_check = Badges.paintBadgeCheck
+        finally(function() Badges.paintBadgeCheck = real_check end)
+        Badges.paintBadgeCheck = function() checks = checks + 1 end
         fake_badge_icon(pack_icons, icon_paints)
         ZenSpec.applyFeature("modules/library/zen_renderer")
         local item = setmetatable({
@@ -1434,9 +1436,9 @@ describe("Zen renderer", function()
             end
             return values
         end
-        local utils = require("common/core/utils")
-        local saved_color = utils.getBadgeColor
-        utils.getBadgeColor = function() return "fill" end
+        local Badges = require("common/ui/badges")
+        local saved_color = Badges.getBadgeColor
+        Badges.getBadgeColor = function() return "fill" end
         local item_class = MosaicMenu._zen_mosaic_item_class
         for _i, badges in ipairs({
             { badge_size = "compact" },
@@ -1470,7 +1472,7 @@ describe("Zen renderer", function()
                 end
             end
         end
-        utils.getBadgeColor = saved_color
+        Badges.getBadgeColor = saved_color
     end)
 
     it("resolves metadata during update and performs no metadata reads during paint", function()
@@ -1552,6 +1554,8 @@ describe("Zen renderer", function()
         _G.ZEN_SPEC_PLUGIN.config.browser_series_badge = { show_series_badge = true }
         ZenSpec.unload("common/books/book_status")
         ZenSpec.unload("common/core/utils")
+        ZenSpec.unload("common/ui/icons/icon_utils")
+        ZenSpec.unload("common/ui/badges")
         ZenSpec.unload("modules/library/zen_renderer")
         ZenSpec.applyFeature("modules/library/zen_renderer")
         local menu = {

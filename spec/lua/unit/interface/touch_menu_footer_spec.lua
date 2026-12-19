@@ -11,7 +11,7 @@ describe("TouchMenu footer", function()
         "common/core/plugin_root",
         "common/reader/themes",
         "common/ui/hatching",
-        "common/core/utils",
+        "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges",
         "device",
         "ffi/blitbuffer",
         "ui/geometry",
@@ -85,7 +85,7 @@ describe("TouchMenu footer", function()
             config = { quick_settings = { background_hatching = true } },
         }
         ZenSpec.replace("common/core/plugin_root", "/plugin")
-        ZenSpec.replace("common/core/utils", {
+        ZenSpec.replace("common/ui/icons/icon_utils", {
             resolveIcon = function(directory, name)
                 resolved = { directory, name }
                 return "/pack/large_chevron_up.svg"

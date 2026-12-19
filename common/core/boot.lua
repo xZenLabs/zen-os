@@ -36,11 +36,11 @@ end
 function M.install(config, plugin_root)
     -- Preserve ZenOS's existing cache registration and navbar icon sync behavior.
     require("common/ui/icons/inject_icons")
-    local utils = require("common/core/utils")
+    local icon_utils = require("common/ui/icons/icon_utils")
     if plugin_root then
         -- Fixed Zen controls use private aliases that icon packs cannot name.
         local zen_icon = plugin_root .. "/icons/zen_ui.svg"
-        utils.overrideIcons({
+        icon_utils.overrideIcons({
             ["notice-info"]      = zen_icon,
             ["notice-question"]  = zen_icon,
             ["_zen_settings_tab"] = zen_icon,
@@ -51,7 +51,7 @@ function M.install(config, plugin_root)
     -- Custom packs are an additional first-priority layer over the existing loader.
     require("common/ui/icons/icon_packs").initialize(config)
     require("common/ui/glyph_icons").install()
-    return plugin_root and utils.resolveIcon(plugin_root .. "/icons/", "zen_ui_update")
+    return plugin_root and icon_utils.resolveIcon(plugin_root .. "/icons/", "zen_ui_update")
 end
 
 -- Defensive nil-action guard: prevent UIManager:scheduleIn/nextTick(nil) crashes.

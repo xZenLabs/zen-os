@@ -9,7 +9,7 @@ describe("Zen modal close button", function()
             hasKeyboard = function() return false end,
         })
         ZenSpec.replace("common/core/plugin_root", "/zen-ui")
-        ZenSpec.replace("common/core/utils", {
+        ZenSpec.replace("common/ui/icons/icon_utils", {
             resolveIcon = function(dir, name) return dir .. name .. ".svg" end,
         })
         ZenSpec.replace("common/ui/zen_icon_button", {
@@ -76,7 +76,7 @@ describe("Zen modal close button", function()
 
     it("resolves the active custom close icon when each title bar is installed", function()
         local ZenModalClose = require("common/ui/zen_modal_close")
-        require("common/core/utils").resolveIcon = function(_dir, name) return "/custom/" .. name .. ".svg" end
+        require("common/ui/icons/icon_utils").resolveIcon = function(_dir, name) return "/custom/" .. name .. ".svg" end
         local button = ZenModalClose.installTitleBar(new_title_bar(), {}, function() end)
         assert.are.equal("/custom/close.svg", button.file)
     end)

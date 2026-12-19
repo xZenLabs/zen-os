@@ -20,7 +20,7 @@ local function apply_screensaver_cover()
 
     -- Patch when KOReader first shows a screensaver.
     require("common/core/on_require").whenLoaded("ui/screensaver", function()
-        local utils = require("common/core/utils")
+        local icon_utils = require("common/ui/icons/icon_utils")
         local Screensaver = require("ui/screensaver")
         if Screensaver._zen_cover_patched then return end
         Screensaver._zen_cover_patched = true
@@ -33,10 +33,10 @@ local function apply_screensaver_cover()
                 -- black background → white logo; white/none → dark logo.
                 local bg = G_reader_settings:readSetting("screensaver_img_background")
                 if bg == "black" then
-                    self.image_file = utils.resolveLocalIcon(_icons_dir, "zen_cover_light")
+                    self.image_file = icon_utils.resolveLocalIcon(_icons_dir, "zen_cover_light")
                         or (_icons_dir .. "zen_cover_light.svg")
                 else
-                    self.image_file = utils.resolveLocalIcon(_icons_dir, "zen_cover")
+                    self.image_file = icon_utils.resolveLocalIcon(_icons_dir, "zen_cover")
                         or (_icons_dir .. "zen_cover.svg")
                 end
             end

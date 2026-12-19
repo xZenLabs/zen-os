@@ -19,7 +19,7 @@ describe("reader interaction patches", function()
     end
 
     local function install_bookmark_button_stub()
-        ZenSpec.replace("common/core/utils", {
+        ZenSpec.replace("common/ui/icons/icon_utils", {
             resolveLocalIcon = function(_dir, name) return "/icons/" .. name .. ".svg" end,
         })
         ZenSpec.replace("common/ui/zen_icon_button", {

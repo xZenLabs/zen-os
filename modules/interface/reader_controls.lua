@@ -44,7 +44,7 @@ return { apply = function(plugin)
     local ZenTabBar = require("common/ui/zen_tab_bar")
     local ThemePreview = require("common/ui/theme_preview")
     local StepButton = require("common/ui/slider_step_button")
-    local utils = require("common/core/utils")
+    local icon_utils = require("common/ui/icons/icon_utils")
     local root = require("common/core/plugin_root")
     local icons_dir = root and root .. "/icons/"
     local thin_icons = icons_dir and icons_dir .. "reader_controls/"
@@ -370,12 +370,12 @@ return { apply = function(plugin)
             return widget
         end
         local function control_icon(icon_name)
-            local path = utils.resolveIcon(icons_dir, icon_name)
-                or utils.resolveLocalIcon(icons_dir, icon_name)
-                or utils.resolveLocalIcon(icons_dir, "lightning")
+            local path = icon_utils.resolveIcon(icons_dir, icon_name)
+                or icon_utils.resolveLocalIcon(icons_dir, icon_name)
+                or icon_utils.resolveLocalIcon(icons_dir, "lightning")
             -- Thin-stroke variant unless an icon pack/custom icon overrides the bundled one.
-            if path and path == utils.resolveLocalIcon(icons_dir, icon_name) then
-                path = utils.resolveLocalIcon(thin_icons, icon_name) or path
+            if path and path == icon_utils.resolveLocalIcon(icons_dir, icon_name) then
+                path = icon_utils.resolveLocalIcon(thin_icons, icon_name) or path
             end
             return path
         end
@@ -387,7 +387,7 @@ return { apply = function(plugin)
             local widget
             local activate = function() callback(widget) end
             widget = ZenIconButton:new{
-                file = utils.resolveIcon(directory, icon_name) or utils.resolveLocalIcon(directory, icon_name),
+                file = icon_utils.resolveIcon(directory, icon_name) or icon_utils.resolveLocalIcon(directory, icon_name),
                 icon_rotation_angle = down and 180 or nil,
                 width = icon_size, height = icon_size,
                 padding = ((button_size or Screen:scaleBySize(40)) - icon_size) / 2, callback = activate,
@@ -488,13 +488,13 @@ return { apply = function(plugin)
                 tm:updateItems(1)
             end
             local icons, visible_entries, header_layout = {}, {}, {}
-            if arrows then icons[1] = utils.resolveLocalIcon(stock_icons, "chevron.left") end
+            if arrows then icons[1] = icon_utils.resolveLocalIcon(stock_icons, "chevron.left") end
             for i = (state.button_page - 1) * cols + 1, math.min(#entries, state.button_page * cols) do
                 local entry = entries[i]
                 icons[#icons + 1] = control_icon(Buttons.icon(entry) or "lightning")
                 visible_entries[#visible_entries + 1] = entry
             end
-            if arrows then icons[#icons + 1] = utils.resolveLocalIcon(stock_icons, "chevron.right") end
+            if arrows then icons[#icons + 1] = icon_utils.resolveLocalIcon(stock_icons, "chevron.right") end
             local tab_bar
             if #icons > 0 then
                 tab_bar = getmetatable(tm.bar):new{
@@ -868,7 +868,7 @@ return { apply = function(plugin)
                     local icon = row.presets.item_icons and row.presets.item_icons[i]
                     items[i] = { text = (row.presets.toggle or row.presets.labels or {})[i]
                             or Settings.valueText(ui, row.presets, value),
-                        icon = icon and (utils.resolveIcon(stock_icons, icon) or utils.resolveLocalIcon(stock_icons, icon)),
+                        icon = icon and (icon_utils.resolveIcon(stock_icons, icon) or icon_utils.resolveLocalIcon(stock_icons, icon)),
                         callback = function() row.apply(row.name, value) end }
                 end
                 widget = tab_row(row, items, row.selected or selected, layout, row.presets.item_icons ~= nil)
@@ -1137,7 +1137,7 @@ return { apply = function(plugin)
         local menu = TouchMenu:new{
             width = Screen:getWidth(), show_parent = container,
             tab_item_table = {{ id = "reader_controls", panel = build_panel, remember = false,
-                icon = utils.resolveLocalIcon(icons_dir, "font") }},
+                icon = icon_utils.resolveLocalIcon(icons_dir, "font") }},
         }
         -- Closing the bottom menu must preserve the top menu's remembered tab.
         menu.last_index = self.last_tab_index

@@ -36,7 +36,7 @@ describe("quick settings Wi-Fi", function()
         "common/ui/fonts/library_font",
         "ui/widget/verticalgroup",
         "ui/widget/verticalspan",
-        "common/core/utils",
+        "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges",
         "common/core/shutdown",
         "common/core/restart",
         "common/core/shared_state",
@@ -133,6 +133,8 @@ describe("quick settings Wi-Fi", function()
         ZenSpec.replace("common/core/plugin_root", "/tmp/zen-ui")
         ZenSpec.replace("common/core/utils", {
             deepcopy = deepcopy,
+        })
+        ZenSpec.replace("common/ui/icons/icon_utils", {
             resolveIcon = function() end,
             getIconPickerList = function() return {} end,
             resolveLocalIcon = function() end,
