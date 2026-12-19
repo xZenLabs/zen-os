@@ -1,9 +1,7 @@
--- Shared constant tables used across multiple modules.
 -- Labels are plain English; callers apply _() for translation.
 local M = {}
 
--- Separator presets for status bars (key = config value, label = display name).
--- Values are bar-specific and defined locally in each patch.
+-- Status bar separators (key = config value, label = display name); each bar maps keys to its own characters.
 M.SEPARATOR_PRESETS = {
     { key = "dot",         label = "Middle dot"         },
     { key = "bar",         label = "Vertical bar"       },

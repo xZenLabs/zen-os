@@ -312,8 +312,7 @@ zen_action_active = {
     end,
 }
 
--- Combines KOReader's built-in pull-then-push progress sync (previously the
--- "Sync" quick settings button) into a single bindable action.
+-- KOReader's pull-then-push progress sync as one bindable action.
 local function sync_reading_progress()
     local NetworkMgr = require("ui/network/manager")
     local UIManager = require("ui/uimanager")
@@ -363,10 +362,8 @@ end
 
 local _folder_picker_patched = false
 
--- Render a per-action folder picker for zen_ui_show_folder. The default Dispatcher
--- menu only builds fixed radio lists for category="string", so we wrap _addItem to
--- append a PathChooser-backed entry to the General section. The chosen path is stored
--- in location[settings].zen_ui_show_folder, i.e. per gesture/profile instance.
+-- Dispatcher's menu builds only fixed radio lists for category="string", so wrap _addItem to add a
+-- PathChooser entry for zen_ui_show_folder; the path is stored per gesture/profile.
 local function patch_folder_picker_menu(Dispatcher)
     if _folder_picker_patched then return end
     _folder_picker_patched = true
@@ -573,12 +570,8 @@ function M.onDispatcherRegisterActions()
         title = "ZenOS: " .. _("Battery Stats"),
         general = true,
     })
-    -- Folder action stores its target path per-gesture (category="string" passes the
-    -- stored value to the event). No section flag: the default menu loop skips it, so
-    -- our _addItem patch renders a PathChooser in the General section instead of a fixed
-    -- radio list. Per-gesture storage means each new action starts with no folder and
-    -- users can bind several actions to different folders. Execution isn't gated on the
-    -- section flag, so the action still fires in reader and file-browser contexts.
+    -- Path stored per gesture (category="string" passes it to the event). No section flag: the menu skips it
+    -- and the _addItem wrap draws a PathChooser instead; the action still fires in the reader and the library.
     Dispatcher:registerAction("zen_ui_show_folder", {
         category = "string",
         event = "ShowZenUIFolder",

@@ -1,4 +1,4 @@
--- Defers class patches until KOReader first requires the patched module, so
+-- Defers class patches until KOReader first requires the patched module, so boot does not load it early.
 local logger = require("common/core/zen_logger").new("on_require")
 
 local M = {}

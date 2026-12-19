@@ -1,13 +1,9 @@
--- common/core/paths.lua
--- Shared path utilities: Android symlink normalization and home-dir helpers.
--- All modules that compare or gate on home_dir should use these instead of
--- inline /sdcard → /storage/emulated/0 substitutions.
+-- Path helpers: compare and gate on home_dir through these, not inline /sdcard substitutions.
 
 local M = {}
 
--- Normalize the Android /sdcard symlink to its canonical /storage/emulated/0
--- form so prefix comparisons are consistent regardless of which path form
--- KOReader or the SQLite cache happens to store.
+-- Android's /sdcard symlink as /storage/emulated/0, so prefix comparisons match whichever form
+-- KOReader or the SQLite cache stored.
 function M.normPath(p)
     if not p then return p end
     return (p:gsub("^/sdcard/", "/storage/emulated/0/")
@@ -27,7 +23,6 @@ local function normalize_dir(d)
     return M.normPath(d:gsub("/*$", ""))
 end
 
--- Returns an explicitly configured home dir, if any.
 function M.getConfiguredHomeDir()
     local g = rawget(_G, "G_reader_settings")
     local d = g and g:readSetting("home_dir")
@@ -43,11 +38,8 @@ function M.getHomeDir()
     return normalize_dir(ok_device and Device and Device.home_dir)
 end
 
--- Returns the archive root configured by KOReader's Move to archive plugin.
--- Archive is intentionally separate from the library roots: it can share the
--- Zen browser presentation without feeding archived books back into Home
--- widgets, library statistics, or library database scans.
--- Cached by file mtime/size: navbar calls this on every folder change.
+-- KOReader's Move to archive root: browsed like the library, but kept out of Home, stats and scans.
+-- Cached by mtime/size: navbar calls this on every folder change.
 local archive_cache = {}
 function M.getArchiveDir()
     local ok_storage, DataStorage = pcall(require, "datastorage")
@@ -108,9 +100,7 @@ function M.isHomeRoot(path)
     return false
 end
 
--- Returns true only if path is exactly the primary home_dir (library root).
--- Unlike isHomeRoot, additional home dirs are NOT matched, so they get
--- per-folder sort/display like any other folder.
+-- Exactly the primary home_dir: additional home dirs get per-folder sort and display like any folder.
 function M.isPrimaryHomeRoot(path)
     if not path then return false end
     local norm = M.normPath(path:gsub("/$", ""))
@@ -124,9 +114,7 @@ function M.isArchiveRoot(path)
     return archive ~= nil and M.normPath(path:gsub("/*$", "")) == archive
 end
 
--- Returns true if path is at or directly under home_dir,
--- or under any additional home dirs configured in zen_ui_config.
--- Both path and home_dir are normalized before the comparison.
+-- At or under home_dir or an additional home dir; both sides normalized.
 function M.isInHomeDir(path)
     if not path then return false end
     local norm = M.normPath(path:gsub("/$", ""))
@@ -136,7 +124,6 @@ function M.isInHomeDir(path)
         return true
     end
 
-    -- Check additional home dirs from zen config.
     local zen_cfg = require("config/manager").get()
     local extra = type(zen_cfg) == "table" and zen_cfg.additional_home_dirs
     if type(extra) == "table" then

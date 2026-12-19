@@ -1,11 +1,5 @@
--- common/core/i18n.lua — ZenOS
--- Injects the plugin's .po translations into KOReader's GetText tables for
--- already-loaded code, then installs a composable outer wrapper for ZenOS
--- modules. This keeps another plugin's catalog from taking priority over
--- ZenOS while preserving that plugin's own previously captured wrapper.
---
--- USAGE: call i18n.install() early in main.lua (before menus are built).
--- The installation is process-wide; uninstall() is only for explicit teardown.
+-- Injects the plugin's .po translations into KOReader's GetText tables and keeps ZenOS's catalog outermost,
+-- so another plugin's catalog cannot take priority. install() runs early in main.lua, before menus are built.
 
 local logger = require("common/core/zen_logger").new("i18n")
 
@@ -13,9 +7,7 @@ local _dir = (debug.getinfo(1, "S").source:match("^@(.+/)") or "./")
 local _translations = {}
 local _contexts = {}
 
--- ---------------------------------------------------------------------------
--- Minimal .po parser — handles msgctxt, msgid, msgstr, multiline continuations
--- ---------------------------------------------------------------------------
+-- Minimal .po parser: msgctxt, msgid, msgstr, multiline continuations.
 local function parsePO(path)
     local f = io.open(path, "r")
     if not f then return nil end
@@ -80,9 +72,7 @@ local function parsePO(path)
     return translations, contexts, count
 end
 
--- ---------------------------------------------------------------------------
--- Parsed-catalog cache: a Lua table file keyed by the .po's path/size/mtime.
--- ---------------------------------------------------------------------------
+-- Parsed-catalog cache: a Lua table file keyed by the .po's path, size and mtime.
 local CACHE_VERSION = 1
 
 local function poStamp(path)
@@ -146,9 +136,7 @@ local function loadCatalog(path, name)
     return t, c, n
 end
 
--- ---------------------------------------------------------------------------
--- Language detection — mirrors KOReader's own priority order
--- ---------------------------------------------------------------------------
+-- Language detection, in KOReader's own priority order.
 local function detectLang()
     local lang = G_reader_settings and G_reader_settings:readSetting("language")
     if type(lang) == "string" and lang ~= "" then return lang end
@@ -157,9 +145,6 @@ local function detectLang()
     return lang or "en"
 end
 
--- ---------------------------------------------------------------------------
--- Load .po translations for a given language string
--- ---------------------------------------------------------------------------
 local function usesEnglishSource(lang)
     return lang == "C" or lang == "POSIX"
         or lang == "en" or lang:match("^en_") ~= nil
@@ -192,10 +177,7 @@ local function loadTranslationsForLang(lang)
     return nil, nil
 end
 
--- ---------------------------------------------------------------------------
--- Inject ZenOS translations into the live GetText tables.
--- Called at startup and again after every changeLang().
--- ---------------------------------------------------------------------------
+-- Injects ZenOS translations into the live GetText tables, at startup and after every changeLang().
 local _parsed_lang, _parsed_t, _parsed_c
 local _injected = {}
 local function applyZenTranslations(GetText, lang)
@@ -253,9 +235,6 @@ local function findGetTextState(GetText)
     end
 end
 
--- ---------------------------------------------------------------------------
--- install / uninstall
--- ---------------------------------------------------------------------------
 local _installed       = false
 local _gettext_state   = nil
 local _change_methods  = nil
@@ -309,7 +288,6 @@ local function install()
     end
     _gettext_state = gettext_state
 
-    -- Inject translations for the current language
     applyZenTranslations(gettext_state, detectLang())
 
     -- Keep ZenOS's catalog outermost for modules loaded after this point.
