@@ -358,6 +358,40 @@ def test_highlight_menu_arrange_settings_persist() -> None:
             stop(process)
 
 
+def test_highlight_colors_arrange_list_orders_reader_colors() -> None:
+    with tempfile.TemporaryDirectory(prefix="zen-highlight-colors-") as temporary:
+        root = Path(temporary)
+        home, library = root / "home", root / "library"
+        home.mkdir()
+        library.mkdir()
+        book = library / "colors.epub"
+        _write_reader_epub(book)
+        socket = root / "driver.sock"
+        process = launch(Path(os.environ["KOREADER_DIR"]), home, socket, library)
+        try:
+            wait_for_socket(socket)
+            driver = ZenDriver(socket)
+            assert driver.open_book(book)["ok"]
+            assert driver.command("open_settings_page")["ok"]
+            for label in ("Reader", "Highlight"):
+                assert driver.command("settings_page_select", label=label)["ok"]
+            labels = driver.command("settings_page_state")["settings"]["labels"]
+            assert labels[1:4] == ["Menu items", "Colors", "Choose color when highlighting"]
+            assert driver.command("settings_page_select", label="Colors")["ok"]
+            arrange = driver.command("arrange_page_state")["arrange"]
+            assert arrange["title"] == "Colors"
+            assert arrange["labels"] == ["Red", "Orange", "Yellow", "Green", "Olive", "Cyan", "Blue",
+                                         "Purple", "Gray", "Reset colors and names"]
+            assert not arrange["has_search"]
+            assert arrange["action_icon"].endswith("/icons/plus.svg")
+            assert driver.command("arrange_page_drag", **{"from": 3, "to": 1})["ok"]
+            assert driver.command("close_arrange_page")["ok"]
+            keys = driver.command("highlight_color_keys")["keys"]
+            assert keys[:3] == ["yellow", "red", "orange"] and len(keys) == 9
+        finally:
+            stop(process)
+
+
 def test_new_selection_keeps_other_items_behind_more() -> None:
     with tempfile.TemporaryDirectory(prefix="zen-highlight-other-") as temporary:
         root = Path(temporary)

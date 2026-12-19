@@ -42,27 +42,31 @@ return function(pctx)
         local vertical_group = frame_content and frame_content[1]
         if not (old_title_bar and vertical_group) then return end
 
-        local default_action
-        if type(opts.add_item_table) == "table" and #opts.add_item_table > 0 then
-            default_action = {
-                file = get_plus_icon_path(),
-                icon = "plus",
-                callback = function()
-                    commit_arrange_order(sort_widget)
-                    pctx.show_submenu(opts.add_title or "", opts.add_item_table, function()
-                        if sort_widget._zen_arrange_refresh then
-                            sort_widget:_zen_arrange_refresh()
-                        else
-                            repopulate(sort_widget)
-                        end
-                    end, {
-                        close_arrange = opts.close_arrange,
-                        plugin = opts.plugin,
-                    })
-                    return true
-                end,
-            }
+        -- add_callback(menu_proxy) runs directly; add_item_table opens a submenu.
+        local add_callback = opts.add_callback
+        if not add_callback and type(opts.add_item_table) == "table" and #opts.add_item_table > 0 then
+            add_callback = function(_menu_proxy)
+                pctx.show_submenu(opts.add_title or "", opts.add_item_table, function()
+                    if sort_widget._zen_arrange_refresh then
+                        sort_widget:_zen_arrange_refresh()
+                    else
+                        repopulate(sort_widget)
+                    end
+                end, {
+                    close_arrange = opts.close_arrange,
+                    plugin = opts.plugin,
+                })
+            end
         end
+        local default_action = add_callback and {
+            file = get_plus_icon_path(),
+            icon = "plus",
+            callback = function()
+                commit_arrange_order(sort_widget)
+                add_callback(sort_widget._zen_menu_proxy)
+                return true
+            end,
+        } or nil
 
         local function close_with(callback)
             if type(callback) == "function" then return callback() end

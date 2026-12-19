@@ -101,16 +101,6 @@ return function(pctx, ctx)
         end
     end
 
-    local build_color_items
-
-    -- Swap the open Colors list for a rebuilt one.
-    local function refresh_colors(touchmenu_instance)
-        local current = touchmenu_instance.item_table
-        local fresh = build_color_items()
-        fresh._zen_title, fresh._zen_page = current._zen_title, current._zen_page
-        touchmenu_instance.item_table = fresh
-    end
-
     local function color_slot_item(color_name)
         local default_name = HighlightColors.defaultName(color_name)
         local default_hex = HighlightColors.defaultHex(color_name)
@@ -122,6 +112,7 @@ return function(pctx, ctx)
         end
         return {
             text_func = display_name,
+            orig_item = color_name,
             sub_item_table = {
                 {
                     text_func = function() return _("Name") .. ": " .. display_name() end,
@@ -211,26 +202,15 @@ return function(pctx, ctx)
         }
     end
 
-    function build_color_items()
+    local function build_color_items()
         local settings = highlight_settings()
-        local color_items = { needs_refresh = true, refresh_func = build_color_items }
+        local color_items = {}
         for _i, color_name in ipairs(HighlightColors.keys(settings)) do
             color_items[#color_items + 1] = color_slot_item(color_name)
         end
         color_items[#color_items + 1] = {
-            text = _("Add color"),
-            keep_menu_open = true,
-            callback = function(touchmenu_instance)
-                show_color_dialog(_("New highlight color"), "#ffff33", function(hex)
-                    HighlightColors.add(highlight_settings(), hex)
-                    save_highlights()
-                    refresh_colors(touchmenu_instance)
-                end, touchmenu_instance)
-            end,
-        }
-        color_items[#color_items + 1] = {
             text = _("Reset colors and names"),
-            keep_menu_open = true,
+            arrange_pinned_last = true,
             enabled_func = function()
                 if settings.color_slots ~= nil then return true end
                 for _i, color in ipairs(HighlightColors.builtin()) do
@@ -240,7 +220,7 @@ return function(pctx, ctx)
                 end
                 return false
             end,
-            callback = function(touchmenu_instance)
+            callback = function()
                 settings.color_slots = nil
                 for _i, color in ipairs(HighlightColors.builtin()) do
                     settings.color_names[color.key] = nil
@@ -251,13 +231,32 @@ return function(pctx, ctx)
                     set_default_color(Screen:isColorEnabled() and "yellow" or "gray")
                 end
                 save_highlights()
-                if touchmenu_instance then
-                    refresh_colors(touchmenu_instance)
-                    touchmenu_instance:updateItems()
-                end
             end,
         }
         return color_items
+    end
+
+    local function show_colors()
+        require("common/ui/zen_arrange_list").show{
+            title = _("Colors"), plugin = plugin, item_table = build_color_items(),
+            refresh_func = build_color_items,
+            add_callback = function(menu_proxy)
+                show_color_dialog(_("New highlight color"), "#ffff33", function(hex)
+                    HighlightColors.add(highlight_settings(), hex)
+                    save_highlights()
+                end, menu_proxy)
+            end,
+            callback = function(sort_widget)
+                local settings, order = highlight_settings(), {}
+                for _i, item in ipairs(sort_widget.item_table) do
+                    if item.orig_item then order[#order + 1] = item.orig_item end
+                end
+                local current = HighlightColors.keys(settings)
+                if table.concat(order, ",") == table.concat(current, ",") then return end
+                settings.color_slots = order
+                save_highlights()
+            end,
+        }
     end
 
     local function make_highlight_items()
@@ -293,6 +292,16 @@ return function(pctx, ctx)
                     }
                 end,
             },
+            {
+                text = _("Colors"),
+                _zen_settings_submenu = true,
+                keep_menu_open = true,
+                callback = show_colors,
+            },
+            Items.toggle{
+                text = _("Choose color when highlighting"),
+                cfg = highlight_settings, key = "choose_color", on_change = save_config,
+            },
             Items.toggle{
                 text = _("Show labels"),
                 cfg = highlight_settings, key = "show_labels", on_change = save_config,
@@ -309,14 +318,6 @@ return function(pctx, ctx)
                     G_reader_settings:saveSetting(key, not G_reader_settings:isTrue(key))
                     save_highlights()
                 end,
-            },
-            Items.toggle{
-                text = _("Choose color when highlighting"),
-                cfg = highlight_settings, key = "choose_color", on_change = save_config,
-            },
-            {
-                text = _("Colors"),
-                sub_item_table_func = build_color_items,
             },
         }
         return items

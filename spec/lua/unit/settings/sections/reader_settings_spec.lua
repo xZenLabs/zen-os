@@ -4,6 +4,7 @@ describe("reader settings", function()
     local dialog_input
     local reader_store
     local highlight_names_plugin
+    local arrange_opts
 
     local function find_item(items, text)
         for _i, item in ipairs(items) do
@@ -13,11 +14,18 @@ describe("reader settings", function()
         end
     end
 
+    local function open_colors(highlights)
+        find_item(highlights, "Colors").callback()
+        return arrange_opts
+    end
+
     before_each(function()
         shown_dialog = nil
         dialog_input = nil
         reader_store = { settings = { footer = { existing = true } } }
         highlight_names_plugin = nil
+        arrange_opts = nil
+        ZenSpec.replace("common/ui/zen_arrange_list", { show = function(opts) arrange_opts = opts end })
         ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings() })
         _G.G_reader_settings.has = function(self, key) return self.data[key] ~= nil end
         _G.G_reader_settings.nilOrTrue = function(self, key)
@@ -390,12 +398,12 @@ describe("reader settings", function()
         assert.are.equal("Zen highlight menu", table.remove(highlights, 1).text)
         assert.is_true(highlights[1]._zen_settings_submenu)
         assert.are.equal("Menu items", highlights[1].text)
-        assert.are.equal("Show labels", highlights[2].text)
-        assert.is_false(highlights[2].checked_func())
+        assert.are.equal("Show labels", highlights[4].text)
+        assert.is_false(highlights[4].checked_func())
         local lookups = by_text["Lookup"].sub_item_table
         assert.are.same({ "Zen quick lookup", "Show labels", "Dock to bottom", "Swipe gesture to close",
             "Show other items" }, { lookups[1].text, lookups[2].text, lookups[3].text, lookups[4].text, lookups[5].text })
-        local other, lookup_other = highlights[3], lookups[5]
+        local other, lookup_other = highlights[5], lookups[5]
         assert.are.equal("Show other items", other.text)
         assert.are.equal("Show other items", lookup_other.text)
         assert.is_false(other.checked_func())
@@ -407,7 +415,7 @@ describe("reader settings", function()
         other.callback()
         assert.is_false(other.checked_func())
         assert.is_true(lookup_other.checked_func())
-        local invert = highlights[4]
+        local invert = highlights[6]
         assert.are.equal("Invert colors in night mode", invert.text)
         local invert_key = "highlight_selection_invert_highlight_color"
         local prev_invert = G_reader_settings:readSetting(invert_key)
@@ -420,7 +428,7 @@ describe("reader settings", function()
         assert.is_false(G_reader_settings:isTrue(invert_key))
         G_reader_settings:saveSetting(invert_key, prev_invert)
         saved = 0
-        local choose = highlights[5]
+        local choose = highlights[3]
         assert.are.equal("Choose color when highlighting", choose.text)
         assert.is_false(choose.checked_func())
         choose.callback()
@@ -429,12 +437,13 @@ describe("reader settings", function()
         choose.callback()
         assert.is_false(config.highlight_lookup.choose_color)
         saved = 0
-        assert.are.equal("Colors", highlights[6].text)
-        local colors = highlights[6].sub_item_table_func()
-        assert.are.equal(11, #colors)
-        assert.are.equal("Add color", colors[10].text)
+        assert.are.equal("Colors", highlights[2].text)
+        assert.is_true(highlights[2]._zen_settings_submenu)
+        local colors = open_colors(highlights).item_table
+        assert.are.equal(10, #colors)
         local reset, red = colors[#colors], colors[1]
         assert.are.equal("Reset colors and names", reset.text)
+        assert.is_true(reset.arrange_pinned_last)
         local name, color = red.sub_item_table[1], red.sub_item_table[2]
         local touchmenu = { item_table = colors, updateItems = function() updates = updates + 1 end }
 
@@ -473,26 +482,25 @@ describe("reader settings", function()
         assert.are.equal(3, saved)
         assert.are.equal(3, updates)
 
-        reset.callback(touchmenu)
+        reset.callback()
         assert.are.same({}, config.highlight_lookup.color_names)
         assert.are.same({}, config.highlight_lookup.color_codes)
         assert.are.equal("Red", red.text_func())
         assert.are.equal("Color: #ff3300", color.text_func())
         assert.are.equal(4, saved)
-        assert.are.equal(4, updates)
 
         local lookup_labels = lookups[2]
         assert.is_false(lookup_labels.checked_func())
-        highlights[2].callback()
+        highlights[4].callback()
         assert.is_true(config.highlight_lookup.show_labels)
         assert.is_false(lookup_labels.checked_func())
         lookup_labels.callback()
         assert.is_true(config.dict_quick_lookup.show_labels)
-        highlights[2].callback()
+        highlights[4].callback()
         assert.is_false(config.highlight_lookup.show_labels)
     end)
 
-    it("adds, deletes and resets highlight color slots", function()
+    it("adds, reorders, deletes and resets highlight color slots", function()
         local original_settings, ReaderUI = G_reader_settings, { instance = nil }
         ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings() })
         ZenSpec.replace("apps/reader/readerui", ReaderUI)
@@ -503,24 +511,32 @@ describe("reader settings", function()
         local items = ReaderSettings.build({
             config = config, plugin = { saveConfig = function() end }, save_and_apply = function() end,
         })
-        local colors_item = find_item(find_item(items, "Highlight").sub_item_table_func(), "Colors")
-        local colors = colors_item.sub_item_table_func()
-        local touchmenu = { item_table = colors, updateItems = function() end }
-        touchmenu.item_table._zen_title = "Colors"
+        local opts = open_colors(find_item(items, "Highlight").sub_item_table_func())
+        local touchmenu = { updateItems = function() end }
         touchmenu.backToUpperMenu = function() touchmenu.back = true end
 
-        find_item(colors, "Add color").callback(touchmenu)
+        -- the title bar + adds a slot
+        assert.is_nil(find_item(opts.item_table, "Add color"))
+        opts.add_callback(touchmenu)
         assert.are.equal("#ffff33", shown_dialog.hex)
         shown_dialog.callback("#112233")
         assert.are.equal("#112233", config.highlight_lookup.color_codes.custom1)
         assert.are.equal(1, config.highlight_lookup.color_counter)
-        assert.are_not.equal(colors, touchmenu.item_table)
-        assert.are.equal("Colors", touchmenu.item_table._zen_title)
-        colors = touchmenu.item_table
-        assert.are.equal(12, #colors)
+        local colors = opts.refresh_func()
+        assert.are.equal(11, #colors)
         local custom = colors[10]
         assert.are.equal("Custom 1", custom.text_func())
         assert.are.equal("Color: #112233", custom.sub_item_table[2].text_func())
+
+        -- arranging saves the slot order; the pinned reset row is skipped
+        colors[1], colors[10] = colors[10], colors[1]
+        opts.callback({ item_table = colors })
+        local slots = config.highlight_lookup.color_slots
+        assert.are.equal(10, #slots)
+        assert.are.equal("custom1", slots[1])
+        assert.are.equal("red", slots[10])
+        opts.callback({ item_table = colors })
+        assert.are.equal(slots, config.highlight_lookup.color_slots)
 
         local delete = find_item(custom.sub_item_table, "Delete")
         assert.is_true(delete.enabled_func())
@@ -530,33 +546,33 @@ describe("reader settings", function()
         assert.are.equal("Delete highlight color Custom 1?", shown_dialog.text)
         shown_dialog.ok_callback()
         assert.is_true(touchmenu.back)
-        assert.are.equal("red", G_reader_settings:readSetting("highlight_color"))
+        assert.are.equal("orange", G_reader_settings:readSetting("highlight_color"))
         assert.are.equal(9, #config.highlight_lookup.color_slots)
         assert.are.equal("#112233", config.highlight_lookup.color_codes.custom1)
-        assert.are.equal(11, #colors.refresh_func())
+        assert.are.equal(10, #opts.refresh_func())
 
         -- a new slot never reuses the deleted key
-        find_item(touchmenu.item_table, "Add color").callback(touchmenu)
+        opts.add_callback(touchmenu)
         shown_dialog.callback("#445566")
         assert.are.equal("#445566", config.highlight_lookup.color_codes.custom2)
 
         -- deleting a built-in default moves the default
-        local yellow = touchmenu.item_table[3]
+        local yellow = opts.refresh_func()[2]
         G_reader_settings:saveSetting("highlight_color", "yellow")
         find_item(yellow.sub_item_table, "Delete").callback(touchmenu)
         shown_dialog.ok_callback()
-        assert.are.equal("red", G_reader_settings:readSetting("highlight_color"))
+        assert.are.equal("orange", G_reader_settings:readSetting("highlight_color"))
 
         -- reset hides custom slots, so a custom default moves back to the stock one
         G_reader_settings:saveSetting("highlight_color", "custom2")
 
-        local reset = find_item(touchmenu.item_table, "Reset colors and names")
+        local reset = find_item(opts.refresh_func(), "Reset colors and names")
         assert.is_true(reset.enabled_func())
-        reset.callback(touchmenu)
+        reset.callback()
         assert.is_nil(config.highlight_lookup.color_slots)
         assert.are.equal("#445566", config.highlight_lookup.color_codes.custom2)
         assert.are.equal(2, config.highlight_lookup.color_counter)
-        assert.are.equal(11, #touchmenu.item_table)
+        assert.are.equal(10, #opts.refresh_func())
         assert.are.equal("yellow", G_reader_settings:readSetting("highlight_color"))
 
         _G.G_reader_settings = original_settings
@@ -574,7 +590,7 @@ describe("reader settings", function()
             })
             local choices = {}
             local highlights = find_item(items, "Highlight").sub_item_table_func()
-            for _i, color in ipairs(find_item(highlights, "Colors").sub_item_table_func()) do
+            for _i, color in ipairs(open_colors(highlights).item_table) do
                 if color.sub_item_table then
                     choices[color.text_func()] = find_item(color.sub_item_table, "Set as default")
                 end

@@ -33,6 +33,13 @@ return {
     highlight_tools = function(params)
         return require("highlight_tools").command(params)
     end,
+    highlight_color_keys = function()
+        local keys = {}
+        for _i, color in ipairs(require("apps/reader/modules/readerhighlight").highlight_colors) do
+            keys[#keys + 1] = color[2]
+        end
+        return { ok = true, keys = keys }
+    end,
     page_browser_state = function(params)
         local state = require("reader_tools").page_browser_state()
         return state and { ok = true, page_browser = state }

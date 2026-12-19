@@ -194,6 +194,7 @@ function M.show(opts)
     local title_opts = {
         add_title = opts.add_title,
         add_item_table = opts.add_item_table,
+        add_callback = opts.add_callback,
         close_arrange = sort_widget._zen_arrange_close_all,
         plugin = opts.plugin,
         back_visible = opts.back_visible,

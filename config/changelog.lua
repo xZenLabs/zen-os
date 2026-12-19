@@ -517,7 +517,7 @@ return {
         "Choose the format of time left in book (Reader > Appearance > Bottom status bar > Status bar items > Time left to finish book > Time until book end)",
         "Show Launcher row breaks as titled dividers (Launcher > Row break dividers)",
         "Swipe to close the dictionary popup (Reader > Lookup > Swipe gesture to close)",
-        "Add and delete highlight colors (Reader > Highlight > Colors)",
+        "Add, delete and arrange highlight colors (Reader > Highlight > Colors)",
         "Pick a color right after tapping Highlight (Reader > Highlight > Choose color when highlighting)",
         "Optionally split the top swipe down so each half opens Controls or Launcher, and turn off swipe right to go back (Interface > Gestures)",
         "Add ZenLabs creator credit (Zen Settings > About)",

@@ -96,6 +96,18 @@ describe("reader highlight names", function()
         assert.is_nil(Blitbuffer.HIGHLIGHT_COLORS[key])
     end)
 
+    it("lists colors in the arranged slot order", function()
+        local ReaderHighlight = {
+            highlight_colors = { { "Red", "red" }, { "Blue", "blue" }, { "Gray", "gray" } },
+        }
+        ZenSpec.replace("apps/reader/modules/readerhighlight", ReaderHighlight)
+        local list = ReaderHighlight.highlight_colors
+        apply({ config = { highlight_lookup = { color_slots = { "gray", "red", "blue" } } } })
+
+        assert.are.equal(list, ReaderHighlight.highlight_colors)
+        assert.are.same({ { "Gray", "gray" }, { "Red", "red" }, { "Blue", "blue" } }, list)
+    end)
+
     it("supports older palettes that do not expose color helper methods", function()
         local ReaderHighlight = {
             highlight_colors = { { "Yellow", "yellow" } },
