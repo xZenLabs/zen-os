@@ -258,6 +258,75 @@
     ]
   },
   {
+    "id": "navbar_crop_labels",
+    "group": "library",
+    "session": "general",
+    "action": "navbar",
+    "navbar": "regular",
+    "crop_bottom": 0.5,
+    "docs": [
+      "docs/navbar.md"
+    ]
+  },
+  {
+    "id": "navbar_crop_icons",
+    "group": "library",
+    "session": "general",
+    "action": "navbar",
+    "navbar": "icons_only",
+    "crop_bottom": 0.5,
+    "docs": [
+      "docs/navbar.md"
+    ]
+  },
+  {
+    "id": "navbar_crop_text",
+    "group": "library",
+    "session": "general",
+    "action": "navbar",
+    "navbar": "text_only",
+    "crop_bottom": 0.5,
+    "docs": [
+      "docs/navbar.md"
+    ]
+  },
+  {
+    "id": "navbar_crop_filled",
+    "group": "library",
+    "session": "accent",
+    "action": "navbar",
+    "navbar": "accent_filled",
+    "crop_bottom": 0.5,
+    "docs": [
+      "docs/navbar.md"
+    ],
+    "accent_color": "#007F73"
+  },
+  {
+    "id": "navbar_crop_underline",
+    "group": "library",
+    "session": "accent",
+    "action": "navbar",
+    "navbar": "accent_underline",
+    "crop_bottom": 0.5,
+    "docs": [
+      "docs/navbar.md"
+    ],
+    "accent_color": "#007F73"
+  },
+  {
+    "id": "navbar_crop_text_filled",
+    "group": "library",
+    "session": "accent",
+    "action": "navbar",
+    "navbar": "accent_text",
+    "crop_bottom": 0.5,
+    "docs": [
+      "docs/navbar.md"
+    ],
+    "accent_color": "#007F73"
+  },
+  {
     "id": "quicksettings_minimal",
     "group": "menus",
     "session": "general",
@@ -280,6 +349,28 @@
     "zen_mode_off": true,
     "navbar": "library_home_icons",
     "docs": []
+  },
+  {
+    "id": "koreader_stock_menu",
+    "group": "menus",
+    "session": "stock",
+    "action": "stock_menu",
+    "docs": [
+      "docs/zen-mode.md"
+    ]
+  },
+  {
+    "id": "quicksettings_sliders",
+    "group": "menus",
+    "session": "general",
+    "action": "menu_tab",
+    "tab": "quicksettings",
+    "background": "home",
+    "split_sliders": true,
+    "navbar": "library_home_icons",
+    "docs": [
+      "docs/controls.md"
+    ]
   },
   {
     "id": "network_switcher",
@@ -440,20 +531,53 @@
     "group": "reader",
     "session": "reader",
     "action": "reader_control",
-    "control": "highlight_dictionary",
+    "control": "dictionary_lookup",
     "footer_preset": "pages_bar_percent",
     "docs": [
       "docs/reader.md"
-    ]
+    ],
+    "word": "obligations"
   },
   {
     "id": "reader_highlight",
     "group": "reader",
     "session": "reader",
     "action": "reader_control",
-    "control": "show_highlight_menu",
+    "control": "highlight_selection",
     "docs": [
       "docs/reader.md"
+    ],
+    "span": [
+      "stuff",
+      "obligations"
+    ]
+  },
+  {
+    "id": "reader_highlight_colors",
+    "group": "reader",
+    "session": "reader",
+    "action": "reader_control",
+    "control": "highlight_colors",
+    "docs": [
+      "docs/reader.md"
+    ],
+    "span": [
+      "stuff",
+      "obligations"
+    ]
+  },
+  {
+    "id": "reader_highlight_saved",
+    "group": "reader",
+    "session": "reader",
+    "action": "reader_control",
+    "control": "highlight_saved",
+    "docs": [
+      "docs/reader.md"
+    ],
+    "span": [
+      "shelter",
+      "food"
     ]
   },
   {
@@ -462,6 +586,31 @@
     "session": "reader",
     "action": "end_book",
     "book_title": "Project Hail Mary: A Novel",
+    "docs": [
+      "docs/reader.md"
+    ]
+  },
+  {
+    "id": "reader_pin_map",
+    "group": "reader",
+    "session": "reader",
+    "action": "reader_reference",
+    "book_role": "map",
+    "mode": "pin",
+    "fragment_pattern": "<img[^>]+src=\"[^\"]*map[^\"]*\\.(?:jpe?g|png)\"",
+    "reading_offset": 12,
+    "docs": [
+      "docs/reader.md"
+    ]
+  },
+  {
+    "id": "reader_footnote",
+    "group": "reader",
+    "session": "reader",
+    "action": "reader_reference",
+    "book_role": "footnotes",
+    "mode": "footnote",
+    "fragment_pattern": "epub:type=\"chapter\"[\\s\\S]*?epub:type=\"noteref\"",
     "docs": [
       "docs/reader.md"
     ]

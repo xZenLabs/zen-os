@@ -31,6 +31,7 @@ from website_screenshots import (
     _seed_sidecars,
     _zen_config,
     audit_inventory,
+    epub_spine_fragment,
     crop_from_bounds,
     export_screenshots,
     load_catalog,
@@ -108,9 +109,9 @@ def _color_cover_epub(
         archive.writestr("OPS/cover.png", cover.getvalue())
 
 
-def test_catalog_is_the_canonical_42_image_inventory() -> None:
+def test_catalog_is_the_canonical_54_image_inventory() -> None:
     catalog = load_catalog()
-    assert len(catalog) == 42
+    assert len(catalog) == 54
     assert {scenario.id for scenario in catalog} == EXPECTED_IDS
     assert [scenario.id for scenario in catalog if scenario.id.startswith("page_browser")] == [
         "page_browser_grid", "page_browser_carousel"
@@ -355,6 +356,39 @@ def test_example_profile_fills_the_four_by_three_library_grid() -> None:
     assert authors["The Creative Habit"] == "Twyla Tharp"
     assert authors["Clean Coder"] == "Robert C Martin"
     assert authors["The Martian: A Novel"] == "Andy Weir"
+
+
+def test_profile_extras_sit_outside_the_twelve_books(tmp_path: Path) -> None:
+    example = json.loads(
+        (Path(__file__).resolve().parents[1] / "website_screenshot_books.example.json").read_text()
+    )
+    example["books"] += [
+        {"calibre_id": None, "expected_title": "Map", "direct_path": "map.epub", "role": "map"},
+        {"calibre_id": None, "expected_title": "Notes", "direct_path": "notes.epub", "role": "footnotes"},
+    ]
+    profile = tmp_path / "profile.json"
+    profile.write_text(json.dumps(example))
+    _root, books, _quote = load_profile(profile)
+    assert [book.role for book in books[-2:]] == ["map", "footnotes"]
+    example["books"].append(dict(example["books"][-1]))
+    profile.write_text(json.dumps(example))
+    with pytest.raises(ValueError, match="one footnotes book"):
+        load_profile(profile)
+
+
+def test_spine_fragment_counts_documents_in_reading_order(tmp_path: Path) -> None:
+    book = tmp_path / "book.epub"
+    with ZipFile(book, "w") as archive:
+        archive.writestr("META-INF/container.xml", '<container><rootfiles>'
+                         '<rootfile full-path="OPS/content.opf"/></rootfiles></container>')
+        archive.writestr("OPS/content.opf", '<package xmlns="http://www.idpf.org/2007/opf"><manifest>'
+                         '<item id="a" href="a.xhtml"/><item id="b" href="text/b.xhtml"/></manifest>'
+                         '<spine><itemref idref="a"/><itemref idref="b"/></spine></package>')
+        archive.writestr("OPS/a.xhtml", "<p>title</p>")
+        archive.writestr("OPS/text/b.xhtml", '<img src="../images/map.jpg"/>')
+    assert epub_spine_fragment(book, r"map\.jpg") == 2
+    with pytest.raises(RuntimeError):
+        epub_spine_fragment(book, "noteref")
 
 
 def test_capture_overrides_use_custom_library_bar_and_zen_reader_preset() -> None:

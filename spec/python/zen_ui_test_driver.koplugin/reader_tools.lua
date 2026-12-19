@@ -1562,6 +1562,16 @@ function M.reference_action(params)
     elseif action == "footnote" then
         local links = ui.document:getPageLinks() or {}
         local link = links[params.index or 1]
+        if params.max_y_ratio then -- first link within this band of the screen
+            link = nil
+            local top, bottom = ui.dimen.h * (params.min_y_ratio or 0), ui.dimen.h * params.max_y_ratio
+            for _i, candidate in ipairs(links) do
+                if candidate.start_y and candidate.start_y >= top and candidate.start_y <= bottom then
+                    link = candidate
+                    break
+                end
+            end
+        end
         if not link then return { ok = false, error = "no footnote link" } end
         ui.link:onGotoLink({ xpointer = link.section, a_xpointer = link.a_xpointer,
             from_xpointer = link.a_xpointer, link_y = link.start_y }, false,

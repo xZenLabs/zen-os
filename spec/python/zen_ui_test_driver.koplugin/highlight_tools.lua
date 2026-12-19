@@ -31,6 +31,30 @@ local function words(ui)
     return list
 end
 
+-- Optional { first, last } word texts pick the selection; default words 3 to 6.
+local function span(positions, texts)
+    if type(texts) ~= "table" then return 3, 6 end
+    local first, last
+    for i, word in ipairs(positions) do
+        if not first and word.text == texts[1] then first = i end
+        if first and not last and word.text == texts[2] then last = i end
+    end
+    if first and last then return first, last end
+end
+
+-- Hold a word, as a reader does, for the plain dictionary lookup.
+local function lookup(ui, text)
+    for _i, word in ipairs(words(ui)) do
+        if word.text == text then
+            local pos = Geom:new{ x = word.x, y = word.y }
+            ui:handleEvent(Event:new("Gesture", { ges = "hold", pos = pos }))
+            ui:handleEvent(Event:new("Gesture", { ges = "hold_release", pos = pos }))
+            return { ok = true }
+        end
+    end
+    return { ok = false, error = "word not on page: " .. tostring(text) }
+end
+
 function M.command(params)
     local ui = require("apps/reader/readerui").instance
     if not ui then return { ok = false, error = "reader unavailable" } end
@@ -51,11 +75,13 @@ function M.command(params)
         if ui.document.is_pdf then h.highlight_write_into_pdf = true end
         local positions = words(ui)
         if #positions < 10 then return { ok = false, error = "not enough selectable words", words = positions } end
-        local pos0 = ui.view:screenToPageTransform(Geom:new(positions[3]))
-        local pos1 = ui.view:screenToPageTransform(Geom:new(positions[6]))
+        local first, last = span(positions, params.span)
+        if not first then return { ok = false, error = "span not on page" } end
+        local pos0 = ui.view:screenToPageTransform(Geom:new(positions[first]))
+        local pos1 = ui.view:screenToPageTransform(Geom:new(positions[last]))
         h.hold_pos = pos0
         h.selected_text = ui.document:getTextFromPositions(pos0, pos1)
-        if ui.paging then h.view.highlight.temp[pos0.page] = h.selected_text.sboxes end
+        if ui.paging or params.paint then h.view.highlight.temp[pos0.page] = h.selected_text.sboxes end
         if params.saved then
             h.selected_text.note = params.note_text or "Preserved note"
             h.selected_text.datetime = params.datetime
@@ -91,6 +117,8 @@ function M.command(params)
         local controller = h._zen_highlight_handles
         if not controller or not controller.dragging then return { ok = false, error = "no active drag" } end
         controller.dialog:handleEvent(Event:new("Gesture", { ges = "pan_release", pos = Geom:new(controller.last_pos) }))
+    elseif params.action == "lookup" then
+        return lookup(ui, params.word)
     elseif params.action == "close" then
         h:onClose()
     elseif params.action == "save" then

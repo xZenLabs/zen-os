@@ -38,6 +38,13 @@ return {
         return state and { ok = true, page_browser = state }
             or { ok = false, error = "page browser unavailable" }
     end,
+    reader_fragment_page = function(params)
+        local ui = require("apps/reader/readerui").instance
+        if not (ui and ui.rolling and ui.document) then return { ok = false, error = "no reflowable book" } end
+        local ok, page = pcall(ui.document.getPageFromXPointer, ui.document,
+            ("/body/DocFragment[%d]/body"):format(tonumber(params.index) or 1))
+        return { ok = ok and type(page) == "number", page = ok and page or nil }
+    end,
     reference_action = function(params)
         return require("reader_tools").reference_action(params)
     end,

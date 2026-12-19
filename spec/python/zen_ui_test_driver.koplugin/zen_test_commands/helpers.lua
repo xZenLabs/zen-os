@@ -91,6 +91,24 @@ for _i, style in ipairs({
     }
 end
 
+-- Accent styles on the default icons: { icons, labels, style }.
+for name, spec in pairs({
+    accent_filled = { true, true, "filled" }, accent_underline = { true, false, "underline" },
+    accent_text = { false, true, "filled" },
+}) do
+    SHOWCASE_NAVBARS[name] = {
+        tab_order = SHOWCASE_NAVBARS.regular.tab_order,
+        show_icons = spec[1],
+        show_labels = spec[2],
+        active_tab_use_accent = true,
+        active_tab_underline = spec[3] == "underline",
+        underline_above = false,
+        active_tab_filled = spec[3] == "filled",
+        active_tab_outlined = false,
+        filled_background_opacity = 100,
+    }
+end
+
 local function showcase_navbar_state(mode)
     local zen_plugin = get_zen_plugin()
     local navbar = zen_plugin and zen_plugin.config and zen_plugin.config.navbar or {}
@@ -229,6 +247,12 @@ local function configure_showcase(params)
         NetworkMgr.isWifiOn = function() return params.wifi ~= false end
         NetworkMgr.isConnected = function() return params.wifi ~= false end
     end
+    -- Reader controls keep the default tabs: no KOReader menu tab from the inherited baseline.
+    local zen_plugin = get_zen_plugin()
+    local reader_controls = zen_plugin and zen_plugin.config and zen_plugin.config.reader_controls
+    for _i, entry in ipairs(type(reader_controls) == "table" and reader_controls.entries or {}) do
+        if entry.control == "koreader_menu" then entry.enabled = false end
+    end
     return true
 end
 
@@ -289,6 +313,30 @@ local function show_minimal_controls()
     return true
 end
 
+-- Separate brightness and warmth sliders; the next reset restores the setting.
+local function show_split_light_sliders()
+    local plugin = get_zen_plugin()
+    local config = plugin and plugin.config and plugin.config.quick_settings
+    if type(config) ~= "table" then return false, "quick settings unavailable" end
+    local original = config.unified_light_slider
+    local restore
+    restore = function()
+        config.unified_light_slider = original
+        if controls_showcase_restore == restore then controls_showcase_restore = nil end
+    end
+    controls_showcase_restore = restore
+    config.unified_light_slider = false
+    return true
+end
+
+-- KOReader's own top menu, for a session with ZenOS disabled.
+local function show_stock_menu()
+    local fm = require("apps/filemanager/filemanager").instance
+    if not (fm and fm.menu) then return false, "file manager unavailable" end
+    fm.menu:onShowMenu(1)
+    return true
+end
+
 -- Zen mode off shows KOReader's full top menu; the next reset turns it back on.
 local function show_full_koreader_menu()
     local plugin = get_zen_plugin()
@@ -323,7 +371,8 @@ if os.getenv("ZEN_UI_SHOWCASE_TIMESTAMP") then
     -- Home warms the hidden Library's covers 0.9 s after startup, which later covers are then
     -- rescaled from: held back until the first reset, so the two cannot race.
     UIManager:nextTick(function()
-        local MemoryPolicy = require("common/data/memory_policy")
+        local ok_policy, MemoryPolicy = pcall(require, "common/data/memory_policy")
+        if not ok_policy then return end -- ZenOS disabled
         local can_prewarm = MemoryPolicy.canPrewarmGroups
         MemoryPolicy.canPrewarmGroups = function(...)
             return showcase_reset_seen == true and can_prewarm(...)
@@ -2050,6 +2099,8 @@ return {
     show_metadata_editor_fixture = show_metadata_editor_fixture,
     show_metadata_picker_fixture = show_metadata_picker_fixture,
     show_minimal_controls = show_minimal_controls,
+    show_split_light_sliders = show_split_light_sliders,
+    show_stock_menu = show_stock_menu,
     show_full_koreader_menu = show_full_koreader_menu,
     show_network_switcher_fixture = show_network_switcher_fixture,
     showcase_bounds = showcase_bounds,

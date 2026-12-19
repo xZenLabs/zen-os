@@ -51,7 +51,10 @@ ICON_PACK_SESSIONS = {
     "gradient_icons": "zen-streamline-flex-gradient",
     "fluent_icons": "zen-fluent-color",
 }
-SESSIONS = ("general", "reader", *ICON_PACK_SESSIONS)
+# "stock" runs KOReader with ZenOS disabled; "accent" adds an accent color to the default icons.
+SESSIONS = ("general", "reader", "accent", "stock", *ICON_PACK_SESSIONS)
+# Optional profile books outside the twelve, staged apart from the Library.
+EXTRA_ROLES = ("map", "footnotes")
 EXPECTED_IDS = frozenset((
     "zen_home", "home_bookshelf", "home_simple",
     "library_covers_full", "library_list_full", "context_menu", "metadata_editor", "stats",
@@ -65,6 +68,10 @@ EXPECTED_IDS = frozenset((
     "reader", "reader_book_switcher", "reader_book_details", "page_browser_grid",
     "page_browser_carousel", "reader_dict", "reader_highlight", "end_book",
     "koreader_full_menu", "reader_controls", "reader_font_settings",
+    "koreader_stock_menu", "quicksettings_sliders",
+    "reader_highlight_colors", "reader_highlight_saved", "reader_pin_map", "reader_footnote",
+    "navbar_crop_labels", "navbar_crop_icons", "navbar_crop_text",
+    "navbar_crop_filled", "navbar_crop_underline", "navbar_crop_text_filled",
 ))
 SHOWCASE_BOOK_COUNT = 12
 SHOWCASE_PLACEHOLDER_COUNT = SHOWCASE_BOOK_COUNT
@@ -135,6 +142,28 @@ for style, show_labels in (
         "active_tab_outlined": style == "outlined",
         "filled_background_opacity": 100,
     }
+for name, show_icons, show_labels, style in (
+    ("accent_filled", True, True, "filled"), ("accent_underline", True, False, "underline"),
+    ("accent_text", False, True, "filled"),
+):
+    SHOWCASE_NAVBAR_STATES[name] = {
+        **SHOWCASE_NAVBAR_STATES["regular"],
+        "show_icons": show_icons,
+        "show_labels": show_labels,
+        "active_tab_use_accent": True,
+        "active_tab_underline": style == "underline",
+        "underline_above": False,
+        "active_tab_filled": style == "filled",
+        "active_tab_outlined": False,
+        "filled_background_opacity": 100,
+    }
+# Reader controls driven through the driver's highlight tools: a real selection, not a stub.
+HIGHLIGHT_CONTROLS = {
+    "highlight_selection": ({"action": "seed", "paint": True},),
+    "highlight_colors": ({"action": "seed", "paint": True}, {"action": "save"}),  # choose_color opens the picker
+    "highlight_saved": ({"action": "seed", "saved": True},),
+    "dictionary_lookup": ({"action": "lookup"},),
+}
 NON_EMULATOR_ASSETS = frozenset((
     "plugins_folder.png", "zen_update.svg", "banner.png", "social.png",
     "og-zen.png", "zenos-banner.png",
@@ -284,6 +313,11 @@ def validate_catalog(scenarios: Sequence[Scenario]) -> None:
             or crop.get("target") not in ("navbar", "panel_button")
         ):
             raise ValueError(f"invalid crop declaration for {scenario.id}")
+        crop_bottom = scenario.options.get("crop_bottom")
+        if crop_bottom is not None and not (
+            isinstance(crop_bottom, (int, float)) and 0 < crop_bottom < 1
+        ):
+            raise ValueError(f"invalid crop_bottom for {scenario.id}")
     page_browser_ids = [value for value in ids if value.startswith("page_browser")]
     if page_browser_ids != ["page_browser_grid", "page_browser_carousel"]:
         raise ValueError("Page Browser scenarios must be grid then carousel")
@@ -329,11 +363,15 @@ def load_profile(path: Path) -> tuple[Path, list[BookRequest], str | None]:
             keywords=keywords,
             authors=authors,
         ))
-    if len(books) != SHOWCASE_BOOK_COUNT:
+    main_count = sum(book.role not in EXTRA_ROLES for book in books)
+    if main_count != SHOWCASE_BOOK_COUNT:
         raise ValueError(
             f"the showcase profile must resolve exactly {SHOWCASE_BOOK_COUNT} books, "
-            f"found {len(books)}"
+            f"found {main_count}"
         )
+    for role in EXTRA_ROLES:
+        if sum(book.role == role for book in books) > 1:
+            raise ValueError(f"the showcase profile allows one {role} book")
     if sum(book.role == "featured" for book in books) != 1:
         raise ValueError("the showcase profile needs exactly one featured book")
     if sum(book.role == "reader" for book in books) != 1:
@@ -714,6 +752,14 @@ def _zen_config(background_path: Path = SHOWCASE_BACKGROUND) -> dict[str, object
         "mosaic_title_strip": {"show_title": False, "show_author": False},
         "group_view": {"include_new_in_tbr": False},
         "rakuyomi": {"exclude_from_home": True},
+        "dict_quick_lookup": {"bottom_sheet": True},
+        "highlight_lookup": {
+            "choose_color": True,
+            "color_names": {
+                "yellow": "Key idea", "green": "Quote", "blue": "Revisit",
+                "red": "Disagree", "purple": "Vocabulary",
+            },
+        },
         "end_book": {
             "modules": {
                 "stats_triplet": {"show_label": False},
@@ -787,6 +833,25 @@ def _embedded_cover(source: Path) -> tuple[Image.Image, str] | None:
     except (BadZipFile, KeyError, ElementTree.ParseError):
         return None
     return None
+
+
+def epub_spine_fragment(source: Path, pattern: str) -> int:
+    """1-based spine position (CRE DocFragment) of the first document matching pattern."""
+    with ZipFile(source) as archive:
+        container = ElementTree.fromstring(archive.read("META-INF/container.xml"))
+        rootfile = container.find(".//{*}rootfile")
+        opf_name = rootfile.attrib["full-path"] if rootfile is not None else ""
+        package = ElementTree.fromstring(archive.read(opf_name))
+        base = posixpath.dirname(opf_name)
+        hrefs = {
+            item.attrib.get("id"): item.attrib.get("href", "")
+            for item in package.findall(".//{*}manifest/{*}item")
+        }
+        for index, itemref in enumerate(package.findall(".//{*}spine/{*}itemref"), start=1):
+            name = posixpath.normpath(posixpath.join(base, hrefs.get(itemref.attrib.get("idref"), "")))
+            if re.search(pattern, archive.read(name).decode("utf-8", "replace")):
+                return index
+    raise CaptureError(f"no spine document in {source.name} matches {pattern!r}")
 
 
 def _embedded_description(source: Path) -> str | None:
@@ -1046,6 +1111,22 @@ def stage_showcase_background(ko_home: Path) -> Path:
     return destination.resolve()
 
 
+def third_party_plugins(runtime: Path) -> list[str]:
+    """Plugin names in the runtime that KOReader's own checkout does not track; ZenOS at least."""
+    plugins = runtime / "plugins"
+    names = {path.name.removesuffix(".koplugin") for path in plugins.glob("*.koplugin")}
+    try:
+        tracked = subprocess.run(
+            # The staged runtime links each plugin; CoverBrowser leads back to KOReader's checkout.
+            ["git", "-C", str((plugins / "coverbrowser.koplugin").resolve().parent), "ls-files", "."],
+            check=True, capture_output=True, text=True,
+        ).stdout.split()
+    except (OSError, subprocess.CalledProcessError):
+        return ["zenos"]
+    stock = {Path(path).parts[0].removesuffix(".koplugin") for path in tracked}
+    return sorted((names - stock - {"zen_ui_test_driver"}) | {"zenos"}) if stock else ["zenos"]
+
+
 def seed_showcase(
     ko_home: Path,
     books: Sequence[StagedBook],
@@ -1053,6 +1134,7 @@ def seed_showcase(
     icon_pack: str | None = None,
     accent_color: str | None = None,
     inherit_settings: bool = True,
+    stock: bool = False,
 ) -> None:
     # Without inheritance the baseline files do not exist, so only the overrides are written.
     baseline = runtime if inherit_settings else ko_home / "no-baseline"
@@ -1101,6 +1183,7 @@ def seed_showcase(
             "collate_mixed": False,
             "file_ask_to_open": False,
             "statistics": {"is_enabled": True, "max_sec": 120},
+            **({"plugins_disabled": dict.fromkeys(third_party_plugins(runtime), True)} if stock else {}),
         },
         baseline_keys=READER_BASELINE_SETTING_KEYS,
         baseline_prefixes=("copt_",),
@@ -1428,14 +1511,17 @@ class CaptureWorkflow:
         self.inherit_settings = inherit_settings  # False: ignore the runtime's own settings files
         self.frame_interval = frame_interval  # how long a frame must hold still to be captured
         self.results: list[dict[str, object]] = []
+        self.extras: list[StagedBook] = []
 
     def _role(self, books: Sequence[StagedBook], role: str) -> StagedBook:
-        matches = [book for book in books if book.role == role]
+        matches = [book for book in [*books, *self.extras] if book.role == role]
         if len(matches) != 1:
             raise CaptureError(f"expected one {role} book, found {len(matches)}")
         return matches[0]
 
     def _reset(self, driver: ZenDriver, session: str) -> None:
+        if session == "stock":
+            return
         _require_ok(driver.command("reset_showcase_ui", session=session), "reset showcase UI")
 
     def _reader_at_showcase_page(self, driver: ZenDriver, book: StagedBook) -> None:
@@ -1485,7 +1571,7 @@ class CaptureWorkflow:
         action = scenario.action
         options = scenario.options
         expected_navbar = None
-        if scenario.session != "reader":
+        if scenario.session not in ("reader", "stock"):
             navbar_mode = str(options.get("navbar", "default"))
             expected_navbar = SHOWCASE_NAVBAR_STATES[navbar_mode]
             navbar_response = _require_ok(
@@ -1664,6 +1750,8 @@ class CaptureWorkflow:
                 _require_ok(driver.command("showcase_minimal_controls"), action)
             if options.get("zen_mode_off") is True:
                 _require_ok(driver.command("showcase_full_koreader_menu"), action)
+            if options.get("split_sliders") is True:
+                _require_ok(driver.command("showcase_split_light_sliders"), action)
             layout = _require_ok(driver.command("menu_tab_layout", tab_id=options["tab"]), action)
             if options["tab"] == "app_launcher" and (
                 layout.get("active_tab") != "app_launcher"
@@ -1699,6 +1787,8 @@ class CaptureWorkflow:
                 }.issubset(layout.get("visible_texts", []))
             ):
                 raise CaptureError(f"minimal Controls layout mismatch: {layout}")
+            if options.get("split_sliders") is True and layout.get("unified_slider") is not False:
+                raise CaptureError(f"split slider Controls layout mismatch: {layout}")
             if options.get("zen_mode_off") is True and (
                 layout.get("active_tab") != options["tab"]
                 or not {"setting", "tools", "search", "main"}.issubset(layout.get("tabs", []))
@@ -1856,12 +1946,7 @@ class CaptureWorkflow:
             book = next((book for book in books if book.title == title), None)
             if book is None:
                 raise CaptureError(f"end-of-book showcase book was not staged: {title}")
-            _require_ok(driver.open_book(book.path), "open finished book")
-            _wait_for(
-                driver.reader_state,
-                lambda value: value.get("reader", {}).get("open") is True,
-                "finished book reader",
-            )
+            self._open_book(driver, book)
             _require_ok(
                 driver.command(
                     "end_book", show=True, finish=True, auto_mark=True,
@@ -1921,6 +2006,20 @@ class CaptureWorkflow:
                     == expected_preset,
                     expected_preset,
                 )
+            if control in HIGHLIGHT_CONTROLS:
+                for params in HIGHLIGHT_CONTROLS[control]:
+                    if params["action"] == "lookup":
+                        params = {**params, "word": options.get("word")}
+                    elif params["action"] == "seed" and "span" in options:
+                        params = {**params, "span": options["span"]}
+                    _require_ok(driver.command("highlight_tools", **params), control)
+                if control == "dictionary_lookup":
+                    _wait_for(
+                        lambda: driver.command("reader_overlay_state"),
+                        lambda value: bool(value.get("overlays", {}).get("lookup_buttons")),
+                        control,
+                    )
+                return
             if control in ("page_browser_grid", "page_browser_carousel", "page_browser_controls"):
                 _require_ok(driver.command("activate_reader_control", name="page_browser"), control)
                 _wait_for(
@@ -1968,7 +2067,69 @@ class CaptureWorkflow:
                     control,
                 )
             return
+        if action == "stock_menu":
+            _require_ok(driver.command("showcase_stock_menu"), action)
+            return
+        if action == "reader_reference":
+            self._reader_reference(driver, scenario)
+            return
         raise CaptureError(f"unsupported scenario action: {action}")
+
+    def _open_book(self, driver: ZenDriver, book: StagedBook) -> None:
+        """Opens book, closing another open one first: books open from the Library."""
+        def opened(value: dict[str, object]) -> bool:
+            return Path(str(value.get("reader", {}).get("file", ""))).name == book.path.name
+
+        if opened(driver.reader_state()):
+            return
+        if driver.reader_state().get("reader", {}).get("open"):
+            _require_ok(driver.command("reference_action", action="close_book"), "close book")
+            _wait_for(
+                lambda: driver.command("file_chooser_items"),
+                lambda value: value.get("ok") is True,
+                "Library after closing the book",
+            )
+        _require_ok(driver.open_book(book.path), f"open {book.title}")
+        _wait_for(driver.reader_state, opened, f"open {book.title}")
+
+    def _reader_reference(self, driver: ZenDriver, scenario: Scenario) -> None:
+        options = scenario.options
+        book = self._role([], str(options["book_role"]))
+        fragment = epub_spine_fragment(book.path, str(options["fragment_pattern"]))
+        self._open_book(driver, book)
+        _wait_for(
+            lambda: driver.command("reader_fragment_page", index=fragment),
+            lambda value: value.get("ok") is True,
+            f"{scenario.id} fragment page",
+        )
+        page = int(driver.command("reader_fragment_page", index=fragment)["page"])
+        mode = options["mode"]
+        if mode == "pin":
+            _require_ok(driver.command("reference_action", action="pin", page=page), "pin page")
+            reading_page = page + int(options.get("reading_offset", 0))
+            _require_ok(driver.command("goto_reader_page", page=reading_page), "reading page")
+            _wait_for(
+                driver.reader_state,
+                lambda value: value.get("reader", {}).get("page") == reading_page,
+                f"{scenario.id} reading page",
+            )
+            _require_ok(driver.command("reference_action", action="open_pin", index=1), "open pin")
+            return
+        # Footnote: the first page of the fragment holding a note link.
+        for offset in range(int(options.get("max_pages", 12))):
+            _require_ok(driver.command("goto_reader_page", page=page + offset), "footnote page")
+            _wait_for(
+                driver.reader_state,
+                lambda value, wanted=page + offset: value.get("reader", {}).get("page") == wanted,
+                f"{scenario.id} page",
+            )
+            # Mid-page link: the drawer then covers KOReader's in-page copy of the note.
+            result = driver.command(
+                "reference_action", action="footnote", index=1, min_y_ratio=0.35, max_y_ratio=0.6,
+            )
+            if result.get("ok") and (result.get("references") or {}).get("drawer"):
+                return
+        raise CaptureError(f"{scenario.id}: no footnote drawer opened")
 
     def _semantic_bounds(self, driver: ZenDriver, scenario: Scenario) -> dict[str, object] | None:
         crop = scenario.options.get("crop")
@@ -2020,13 +2181,17 @@ class CaptureWorkflow:
                 result["strip_labels"] = [label["label"] for label in state["strip_labels"]]
                 result["strip_cover_count"] = len(state["strip_covers"])
             bounds = self._semantic_bounds(driver, scenario)
+            crop_bottom = scenario.options.get("crop_bottom")
+            if bounds is None and crop_bottom is not None:
+                height = round(SCREEN_SIZE[1] * float(crop_bottom))
+                bounds = {"x": 0, "y": SCREEN_SIZE[1] - height, "w": SCREEN_SIZE[0], "h": height}
             output = self.output_dir / scenario.filename
             if bounds is None:
                 output.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(raw, output)
                 dimensions = SCREEN_SIZE
             else:
-                crop = scenario.options["crop"]
+                crop = scenario.options.get("crop", {})
                 dimensions = crop_from_bounds(raw, output, bounds, int(crop.get("padding", 0)))
                 result["crop_bounds"] = bounds
             with Image.open(output) as image:
@@ -2057,6 +2222,7 @@ class CaptureWorkflow:
             icon_pack=ICON_PACK_SESSIONS.get(session),
             accent_color=scenarios[0].options.get("accent_color"),
             inherit_settings=self.inherit_settings,
+            stock=session == "stock",
         )
         socket_path = root / f"{session}.sock"
         scale = window_scale()  # 1 for hidden (offscreen) windows, 2 on a Retina desktop
@@ -2087,12 +2253,16 @@ class CaptureWorkflow:
                 "battery": 82,
                 "wifi": True,
             }
-            if self.quote is not None:
+            if self.quote is not None and session != "stock":
                 showcase_options["quote"] = self.quote
             _require_ok(
                 driver.command("configure_showcase", **showcase_options),
                 "configure showcase",
             )
+            if session == "stock":
+                for scenario in scenarios:
+                    self._capture_one(driver, scenario, books)
+                return
             # The first Home scales its strip covers from the stored thumbnails a moment after it
             # opens. Resetting before that makes every later strip rescale the Library's copies.
             _wait_for(
@@ -2119,8 +2289,11 @@ class CaptureWorkflow:
         with tempfile.TemporaryDirectory(prefix="zenos-website-screenshots-") as temporary:
             root = Path(temporary)
             self.raw_dir = root / "raw"
-            staged = stage_books(self.books, root / "library")
+            staged = stage_books(
+                [book for book in self.books if book.role not in EXTRA_ROLES], root / "library")
             stage_placeholder_texts(root / "library")
+            extras = [book for book in self.books if book.role in EXTRA_ROLES]
+            self.extras = stage_books(extras, root / "extras") if extras else []
             for session in SESSIONS:
                 selected = [scenario for scenario in self.scenarios if scenario.session == session]
                 if selected:

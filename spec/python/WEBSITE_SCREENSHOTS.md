@@ -19,16 +19,18 @@ Each book record has four required fields and optional metadata overrides:
 - `direct_path`: an optional absolute path or path relative to `calibre_root`. When supplied,
   it overrides a stale Calibre directory while ID/title verification still runs.
 - `role`: `featured`, `reader`, or `library`. Exactly one featured and one reader book are
-  required.
+  required. Two optional extra roles sit outside the twelve and are staged apart from the
+  Library: `map`, a book with a map image for `reader_pin_map`, and `footnotes`, a book with
+  `epub:type="noteref"` links in a chapter for `reader_footnote`.
 - `keywords`: a string or list of the book's actual tags. These override embedded metadata and
   are shown in Library list screenshots.
 - `authors`: the author text to show when a direct filename does not contain display-ready
   metadata.
 
-The profile contains exactly twelve books in newest-to-oldest recent order. That order drives
+The profile contains exactly twelve Library books in newest-to-oldest recent order. That order drives
 the Home recent widgets; a scenario may pin a specific Library list showcase order.
 
-Use `--list` to inspect the tracked 42-screen catalog, `--audit` to check documentation and
+Use `--list` to inspect the tracked 54-screen catalog, `--audit` to check documentation and
 carousel references, or capture with `--screen ID`, `--group GROUP`, or `--all`. OPDS and
 `update_available.png` are intentionally outside the automated catalog.
 
@@ -55,6 +57,15 @@ session with teal (`#007F73`) to keep underline labels readable. Underline-above
 use icons only; underline-below and filled include labels.
 Each fixture explicitly sets the style flags so a saved or previously captured style cannot
 add another highlight.
+
+`koreader_stock_menu` runs in its own session with ZenOS and every other plugin KOReader's
+checkout does not track disabled, for a plain KOReader "before" image. The `navbar_crop_*`
+screens keep the bottom half of the Library (`crop_bottom`); the filled and underline ones use
+a separate session with a teal (`#007F73`) accent on the default icons.
+
+Reader highlight screens select real words on the page (`span`), and `reader_dict` holds a
+word for the docked dictionary. Captures dock the dictionary and turn on color choice with a
+few custom color names, whatever the baseline settings say.
 
 Every capture clears and replaces `spec/.artifacts/screenshots/`. Website-ready PNGs are written
 directly into that folder; raw frames are temporary. To also copy the screenshots to another

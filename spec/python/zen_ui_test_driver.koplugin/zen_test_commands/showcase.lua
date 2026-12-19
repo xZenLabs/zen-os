@@ -41,6 +41,14 @@ return {
         local ok, err = show_minimal_controls()
         return { ok = ok == true, error = err }
     end,
+    showcase_split_light_sliders = function(params)
+        local ok, err = H.show_split_light_sliders()
+        return { ok = ok == true, error = err }
+    end,
+    showcase_stock_menu = function(params)
+        local ok, err = H.show_stock_menu()
+        return { ok = ok == true, error = err }
+    end,
     showcase_full_koreader_menu = function(params)
         local ok, err = H.show_full_koreader_menu()
         return { ok = ok == true, error = err }
