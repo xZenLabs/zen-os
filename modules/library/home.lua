@@ -221,6 +221,8 @@ local function refresh_home_clock_widgets(menu, suppress_repaint, item_keys)
                                 bb:paintRect(dirty_region.x, dirty_region.y,
                                     dirty_region.w, dirty_region.h, Blitbuffer.COLOR_WHITE)
                             end
+                            local card = type(entry) == "table" and entry.item and entry.item.card
+                            if card then card:paintFillIn(bb, dirty_region) end
                         end
                     end
                     UIManager:widgetRepaint(widget, region.x, region.y)

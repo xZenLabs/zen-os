@@ -1,4 +1,4 @@
--- Home settings part: a widget's width, and a page's box: a border and a background colour.
+-- Home settings part: a widget's width, and a page's box: a border and a background colour and opacity.
 return function(pctx)
     local _ = require("gettext")
     local T = require("ffi/util").template
@@ -47,6 +47,14 @@ return function(pctx)
             local cfg = box()
             return cfg and cfg.color
         end
+        local function opacity()
+            local cfg = box()
+            return math.floor(math.max(0, math.min(100, cfg and tonumber(cfg.opacity) or 100)) + 0.5)
+        end
+        local function has_color()
+            local color = current_color()
+            return color ~= nil and color ~= "none"
+        end
         local function is_custom(color) return type(color) == "string" and color:sub(1, 1) == "#" end
         -- Colours only on colour screens, unless one is already chosen.
         local Accent = require("common/ui/accent")
@@ -75,18 +83,31 @@ return function(pctx)
                 require("ui/uimanager"):show(require("common/ui/color_wheel_widget"):new{
                     title_text = _("Box background"),
                     hex = is_custom(color) and color or "#CCD8F4",
-                    callback = function(hex)
-                        box(true).color = hex
+                    opacity = opacity(),
+                    callback = function(hex, value)
+                        local cfg = box(true)
+                        cfg.color, cfg.opacity = hex, value
                         reinit_refresh(touchmenu_instance)
                     end,
                 })
             end,
         }
+        local border_options = { { false, _("None") }, { true, _("Black") }, { "darker", _("Darker color") } }
+        local border_labels = {}
+        for _i, option in ipairs(border_options) do border_labels[option[1]] = option[2] end
         return {
             text = _("Box"),
-            help_text = _("A rounded box around each widget on this page. Mixed gives each box its own color."),
+            help_text = _("A rounded box around each widget on this page. Mixed gives each box its own color. Lower opacity lets the wallpaper show through."),
             sub_item_table = {
-                Items.toggle{ text = _("Border"), cfg = box, key = "border", on_change = reinit_refresh },
+                {
+                    text_func = function()
+                        local cfg = box()
+                        return T(_("Border: %1"), border_labels[cfg and cfg.border or false] or _("None"))
+                    end,
+                    sub_item_table = Items.radios{
+                        cfg = box, key = "border", options = border_options, default = false, on_change = reinit_refresh,
+                    },
+                },
                 {
                     text_func = function()
                         local color = current_color()
@@ -94,6 +115,18 @@ return function(pctx)
                             or labels[color] or _("None"))
                     end,
                     sub_item_table = color_items,
+                },
+                {
+                    text_func = function() return string.format("%s: %d%%", _("Opacity"), opacity()) end,
+                    enabled_func = has_color,
+                    keep_menu_open = true,
+                    callback = function(touchmenu_instance)
+                        require("modules/settings/utils").show_value_picker(_("Box") .. " - " .. _("Opacity"),
+                            opacity(), function(value)
+                                box(true).opacity = math.floor(math.max(0, math.min(100, value)) + 0.5)
+                                reinit_refresh(touchmenu_instance)
+                            end, 0, 100)
+                    end,
                 },
             },
         }

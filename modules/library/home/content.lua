@@ -474,6 +474,7 @@ return function(ctx)
                             widget = widget,
                             keys = keys,
                             component_id = comp.id,
+                            item = state, -- its card repaints the box under a partial refresh
                         })
                     end
                 end,
@@ -600,7 +601,8 @@ return function(ctx)
                     child,
                 }
                 item_frames[comp.id] = state.frame
-                state.holder = card and child or state.frame
+                state.card = card and child or nil
+                state.holder = state.card or state.frame
                 state.bounds = bounds
                 if x > right then row[#row + 1] = HorizontalSpan:new{ width = x - right } end
                 row[#row + 1] = state.frame

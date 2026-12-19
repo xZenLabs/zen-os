@@ -1,5 +1,5 @@
--- Rounded box around a widget: an optional border and a background colour multiplied over
--- the painted widget, so text and opaque white fills inside take the colour.
+-- Rounded box around a widget: a background painted under it, so text and covers stay on top,
+-- and an optional border. The widget's white fills are cleared so the background shows.
 local Blitbuffer = require("ffi/blitbuffer")
 local Geom = require("ui/geometry")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
@@ -7,8 +7,9 @@ local WidgetResources = require("common/ui/widget_resources")
 local _ = require("gettext")
 
 ---@class ZenCardStyle
----@field border? boolean
+---@field border? boolean|string true for black, "darker" for a darker shade of the background
 ---@field color? string a PALETTE key, "#RRGGBB", or "mixed" (a PALETTE colour per widget)
+---@field opacity? number 0-100, how much the background hides what's behind it (default 100)
 
 ---@class ZenCard
 ---@field width integer
@@ -58,7 +59,7 @@ function M.itemStyle(style, index)
     for _i, entry in ipairs(M.PALETTE) do
         if (entry.color == true) == colour then keys[#keys + 1] = entry.key end
     end
-    return { border = style.border, color = keys[(index - 1) % #keys + 1] }
+    return { border = style.border, opacity = style.opacity, color = keys[(index - 1) % #keys + 1] }
 end
 
 -- Pixels a corner of radius r cuts off each end of row j (0 at the rect's edge).
@@ -95,32 +96,55 @@ end
 function M.active(style)
     if type(style) ~= "table" then return nil end
     local color = style.color
-    if style.border == true or by_key[color] or color == "mixed" or hex_rgb(color) then return style end
+    if style.border == true or style.border == "darker" or by_key[color] or color == "mixed" or hex_rgb(color) then return style end
 end
 
+---@param style ZenCardStyle
+---@return integer[]? rgb
+local function style_rgb(style)
+    local entry = by_key[style.color]
+    return entry and entry.rgb or hex_rgb(style.color)
+end
+
+---@param style ZenCardStyle
+---@return table? color a ColorRGB32 whose alpha is the opacity
+local function fill_color(style)
+    local rgb = style_rgb(style)
+    local opacity = math.max(0, math.min(100, tonumber(style.opacity) or 100))
+    if not rgb or opacity == 0 then return nil end
+    return Blitbuffer.ColorRGB32(rgb[1], rgb[2], rgb[3], math.floor(opacity * 255 / 100 + 0.5))
+end
+
+-- The background, only inside `clip` when given (a partial repaint).
 ---@param bb ZenBlitbuffer
 ---@param x integer
 ---@param y integer
 ---@param w integer
 ---@param h integer
 ---@param style ZenCardStyle
-function M.paint(bb, x, y, w, h, style)
-    local Screen = require("device").screen
-    local r = Screen:scaleBySize(M.RADIUS)
-    local entry = by_key[style.color]
-    local rgb = entry and entry.rgb or hex_rgb(style.color)
-    if rgb then
-        if require("common/ui/accent").isSupported() and bb.multiplyRectRGB then
-            local color = Blitbuffer.ColorRGB32(rgb[1], rgb[2], rgb[3], 0xFF)
-            M.eachRoundedRow(x, y, w, h, r, function(fx, fy, fw, fh) bb:multiplyRectRGB(fx, fy, fw, fh, color) end)
-        else
-            local by = 1 - (0.299 * rgb[1] + 0.587 * rgb[2] + 0.114 * rgb[3]) / 255
-            M.eachRoundedRow(x, y, w, h, r, function(fx, fy, fw, fh) bb:darkenRect(fx, fy, fw, fh, by) end)
+---@param clip? table x, y, w, h
+function M.paintFill(bb, x, y, w, h, style, clip)
+    local color = fill_color(style)
+    if not color then return end
+    local fill
+    if not bb.blendRectRGB32 then -- KOReader before 2024.11: solid gray
+        local gray = Blitbuffer.Color8(math.floor(0.299 * color.r + 0.587 * color.g + 0.114 * color.b + 0.5))
+        fill = function(fx, fy, fw, fh) bb:paintRect(fx, fy, fw, fh, gray) end
+    elseif color.alpha == 0xFF then
+        fill = function(fx, fy, fw, fh) bb:paintRectRGB32(fx, fy, fw, fh, color) end
+    else
+        fill = function(fx, fy, fw, fh) bb:blendRectRGB32(fx, fy, fw, fh, color) end
+    end
+    local r = require("device").screen:scaleBySize(M.RADIUS)
+    M.eachRoundedRow(x, y, w, h, r, function(fx, fy, fw, fh)
+        if clip then
+            local cx, cy = math.max(fx, clip.x), math.max(fy, clip.y)
+            fw, fh = math.min(fx + fw, clip.x + clip.w) - cx, math.min(fy + fh, clip.y + clip.h) - cy
+            if fw <= 0 or fh <= 0 then return end
+            fx, fy = cx, cy
         end
-    end
-    if style.border == true then
-        bb:paintBorder(x, y, w, h, require("ui/size").border.thin, Blitbuffer.COLOR_BLACK, r)
-    end
+        fill(fx, fy, fw, fh)
+    end)
 end
 
 function M:init()
@@ -137,8 +161,45 @@ end
 ---@param y integer
 function M:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
-    if self[1] then self[1]:paintTo(bb, x + self.padding, y + self.padding) end
-    M.paint(bb, x, y, self.width, self.height, self.style)
+    M.paintFill(bb, x, y, self.width, self.height, self.style)
+    local child = self[1]
+    if child then
+        -- Rebuilt rows swap the child, so clear each new one once.
+        if self._cleared ~= child then
+            require("common/ui/background").clearWhiteBackgrounds(child)
+            self._cleared = child
+        end
+        child:paintTo(bb, x + self.padding, y + self.padding)
+    end
+    M.paintBorder(bb, x, y, self.width, self.height, self.style)
+end
+
+-- Black, or "darker": the background colour at 55%, dark gray without one.
+---@param bb ZenBlitbuffer
+---@param x integer
+---@param y integer
+---@param w integer
+---@param h integer
+---@param style ZenCardStyle
+function M.paintBorder(bb, x, y, w, h, style)
+    local border = style.border
+    if border ~= true and border ~= "darker" then return end
+    local bw, r = require("ui/size").border.thin, require("device").screen:scaleBySize(M.RADIUS)
+    local rgb = border == "darker" and style_rgb(style)
+    if not rgb then
+        bb:paintBorder(x, y, w, h, bw, border == true and Blitbuffer.COLOR_BLACK or Blitbuffer.COLOR_DARK_GRAY, r)
+        return
+    end
+    local c = Blitbuffer.ColorRGB32(math.floor(rgb[1] * 0.55), math.floor(rgb[2] * 0.55), math.floor(rgb[3] * 0.55), 0xFF)
+    if bb.paintBorderRGB32 then bb:paintBorderRGB32(x, y, w, h, bw, c, r) else bb:paintBorder(x, y, w, h, bw, c:getColor8(), r) end
+end
+
+-- Repaints the background under part of the box, before its widget repaints there.
+---@param bb ZenBlitbuffer
+---@param region table x, y, w, h on screen
+function M:paintFillIn(bb, region)
+    local d = self.dimen
+    if d.x then M.paintFill(bb, d.x, d.y, self.width, self.height, self.style, region) end
 end
 
 function M:free()

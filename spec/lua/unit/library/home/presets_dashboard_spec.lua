@@ -12,7 +12,7 @@ describe("Home dashboard preset", function()
                 if preset.name == Presets.DASHBOARD_PRESET_NAME then page = preset.home_page end
             end
             assert.is_table(page)
-            assert.same({ color = "mixed" }, page.rows.box)
+            assert.same({ color = "mixed", border = "darker" }, page.rows.box)
             local items = {}
             for _i, id in ipairs(page.rows.order) do
                 local comp = page.rows.enabled[id] and Registry.get(id)

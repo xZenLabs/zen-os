@@ -291,7 +291,7 @@ local function dashboard_home_page()
         enabled[id] = false
     end
     page.rows = { capacity_units = 10, layout_schema_version = 2, order = order, enabled = enabled,
-        box = { color = "mixed" } }
+        box = { color = "mixed", border = "darker" } }
     return page
 end
 
