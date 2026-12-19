@@ -204,6 +204,14 @@ modules/library/cover_art/cover_common.lua|integration
 modules/library/cover_art/folder_cover.lua|unit
 modules/library/covers/cover_decode_cache.lua|integration
 modules/library/covers/cover_preload.lua|integration
+modules/library/covers/cover_preload/extraction.lua|integration
+modules/library/covers/cover_preload/hidden_prewarm.lua|integration
+modules/library/covers/cover_preload/hydration.lua|integration
+modules/library/covers/cover_preload/jobs.lua|integration
+modules/library/covers/cover_preload/page_warm.lua|integration
+modules/library/covers/cover_preload/poll.lua|integration
+modules/library/covers/cover_preload/schedule.lua|integration
+modules/library/covers/cover_preload/status_preload.lua|integration
 modules/library/disable_modal_drag.lua|integration
 modules/library/empty_library.lua|unit
 modules/library/favorites.lua|integration
