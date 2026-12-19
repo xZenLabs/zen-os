@@ -16,6 +16,8 @@ Flags:
     --show-dead     Show msgids in .po files not found in any Lua source
     --rename OLD NEW    Copy each translation of OLD to NEW (run before rewording a label);
                         an existing translation of NEW is kept and reported as a conflict
+    --only MSGID    With --sync: add and translate only these msgids where a catalog has no
+                    msgstr, leaving every other entry as it is (repeatable)
 """
 
 import argparse
@@ -620,6 +622,56 @@ def sync_catalogs(po_files: list[str], lua_strings: dict[str, list[tuple[str, in
         raise RuntimeError("catalogs were synchronized, but " + ". Also, ".join(problems))
 
 
+def fill_msgids(po_path: str, translations: dict[str, str], lua_strings: dict[str, list[tuple[str, int, str, str]]]) -> list[str]:
+    """Add or fill the given msgids in one catalog, never overwriting a msgstr; other entries stay byte for byte.
+    Returns the msgids written."""
+    with open(po_path, encoding="utf-8") as f:
+        content = f.read()
+    blocks = re.split(r"\n\n+", content.rstrip("\n"))
+    ids = [next(iter(parse_po_text(block)), None) for block in blocks]
+    contexts = read_po_contexts(os.path.join(os.path.dirname(po_path), "en.po"))
+    contexts.update(read_po_contexts(po_path))
+    written = []
+    for msgid, msgstr in sorted(translations.items()):
+        if not msgstr:
+            continue
+        if msgid in ids:
+            index = ids.index(msgid)
+            if parse_po_text(blocks[index])[msgid]:
+                continue
+            blocks[index] = _set_msgstr(blocks[index], msgstr)
+        else:
+            index = next((i for i, other in enumerate(ids) if other and other.lower() > msgid.lower()), len(blocks))
+            blocks.insert(index, format_entry(msgid, msgstr, lua_strings.get(msgid), contexts.get(msgid)).rstrip("\n"))
+            ids.insert(index, msgid)
+        written.append(msgid)
+    if written:
+        with open(po_path, "w", encoding="utf-8") as f:
+            f.write("\n\n".join(blocks) + "\n")
+    return written
+
+
+def sync_only(po_files: list[str], lua_strings: dict[str, list[tuple[str, int, str, str]]], only: list[str]) -> None:
+    """--sync --only: translate just these msgids into the catalogs that lack them."""
+    damaged = []
+    for po_file in sorted(po_files, key=lambda name: (name != "en.po", name)):
+        locale = po_file[:-3]
+        po_path = os.path.join(LOCALES_DIR, po_file)
+        existing = parse_po(po_path)
+        wanted = sorted(msgid for msgid in only if not existing.get(msgid))
+        translated = translate_strings(locale, wanted) if wanted else {}
+        damaged.extend((locale, msgid) for msgid in wanted if not translated[msgid])
+        written = fill_msgids(po_path, translated, lua_strings)
+        print(f"[{locale}]  filled={len(written)}")
+        for msgid in written:
+            print(f"  {msgid!r}")
+    if damaged:
+        raise RuntimeError(
+            f"Google broke a format placeholder in {len(damaged)} entries, left untranslated: "
+            + "; ".join(f"[{locale}] {msgid!r}" for locale, msgid in damaged)
+        )
+
+
 def _set_msgstr(block: str, msgstr: str) -> str:
     lines = block.split("\n")
     start = next(i for i, line in enumerate(lines) if line.startswith("msgstr "))
@@ -674,6 +726,8 @@ def main() -> None:
     parser.add_argument("--show-dead", action="store_true", help="Show msgids in .po but not in Lua source")
     parser.add_argument("--rename", nargs=2, metavar=("OLD", "NEW"),
                         help="Copy each catalog's translation of OLD to NEW before a label changes; never overwrites NEW")
+    parser.add_argument("--only", action="append", metavar="MSGID",
+                        help="With --sync: translate only this msgid where a catalog has no msgstr (repeatable)")
     args = parser.parse_args()
 
     if args.rename:
@@ -708,6 +762,8 @@ def main() -> None:
         args.show_dead,
     )):
         parser.error("--sync cannot be combined with other action flags")
+    if args.only and not args.sync:
+        parser.error("--only needs --sync")
 
     if args.list_missing:
         for loc, msgids in get_missing_per_locale(args.locale).items():
@@ -737,8 +793,14 @@ def main() -> None:
         po_files = [target]
 
     if args.sync:
+        unknown_ids = [msgid for msgid in args.only or [] if msgid not in lua_strings]
+        if unknown_ids:
+            parser.error(f"--only msgids not in the Lua source: {unknown_ids}")
         try:
-            sync_catalogs(po_files, lua_strings)
+            if args.only:
+                sync_only(po_files, lua_strings, args.only)
+            else:
+                sync_catalogs(po_files, lua_strings)
         except RuntimeError as exc:
             print(f"Error: {exc}", file=sys.stderr)
             sys.exit(1)

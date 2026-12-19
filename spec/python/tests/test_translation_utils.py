@@ -367,6 +367,55 @@ class TranslationUtilsTest(unittest.TestCase):
             self.assertEqual({"Storage": "Tárhely", "Yearly": "Éves", "New": "Új"},
                 translation_utils.parse_po(str(root / "hu.po")))
 
+    def test_sync_only_fills_just_the_named_msgids_and_never_overwrites(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            header = 'msgid ""\nmsgstr ""\n"Language: {}\\n"\n\n'
+            entry = translation_utils.format_entry
+            # Stale refs and a dead entry stay as they are: only the named msgids change.
+            catalogs = {
+                "en": entry("Alpha", "Alpha") + "\n" + entry("Dead", "Dead", sources=[("old.lua", 1, "", "menu")]),
+                "de": entry("Alpha", "Alpha-de", sources=[("old.lua", 1, "", "menu")]) + "\n"
+                    + entry("Dead", "") + "\n" + entry("Mid", "") + "\n" + entry("Zulu", "Zulu-de"),
+                "fr": entry("Alpha", "Alpha-fr") + "\n" + entry("Mid", "Milieu-fr"),
+            }
+            for locale, body in catalogs.items():
+                (root / f"{locale}.po").write_text(header.format(locale) + body, encoding="utf-8")
+            before = {locale: (root / f"{locale}.po").read_text(encoding="utf-8") for locale in catalogs}
+            lua = {msgid: [("new.lua", 2, "", "menu")] for msgid in ("Alpha", "Beta", "Mid", "Untouched", "Zulu")}
+
+            def translate(locale, msgids):
+                return {msgid: msgid if locale == "en" else f"{msgid}-{locale}" for msgid in msgids}
+
+            out = io.StringIO()
+            with patch.object(translation_utils, "LOCALES_DIR", str(root)), \
+                    patch.object(translation_utils, "collect_lua_strings", return_value=lua), \
+                    patch.object(translation_utils, "translate_strings", side_effect=translate) as translate_mock, \
+                    patch.object(sys, "argv", ["translation_utils.py", "--sync", "--only", "Beta", "--only", "Mid"]), \
+                    patch("sys.stdout", new=out):
+                translation_utils.main()
+
+            self.assertEqual([("de", ["Beta", "Mid"]), ("en", ["Beta", "Mid"]), ("fr", ["Beta"])],
+                sorted(call.args for call in translate_mock.call_args_list))
+            self.assertEqual({"Alpha": "Alpha-de", "Beta": "Beta-de", "Dead": "", "Mid": "Mid-de", "Zulu": "Zulu-de"},
+                translation_utils.parse_po(str(root / "de.po")))
+            self.assertEqual({"Alpha": "Alpha-fr", "Beta": "Beta-fr", "Mid": "Milieu-fr"},
+                translation_utils.parse_po(str(root / "fr.po")))
+            de = (root / "de.po").read_text(encoding="utf-8")
+            self.assertLess(de.index('msgid "Alpha"'), de.index('msgid "Beta"'))
+            self.assertLess(de.index('msgid "Beta"'), de.index('msgid "Dead"'))
+            # Removing the new entry and restoring Mid's empty msgstr gives back the original file.
+            added = entry("Beta", "Beta-de", sources=lua["Beta"])
+            self.assertEqual(before["de"], de.replace(added + "\n", "", 1).replace('"Mid-de"', '""'))
+            self.assertIn("[fr]  filled=1", out.getvalue())
+
+            with patch.object(translation_utils, "LOCALES_DIR", str(root)), \
+                    patch.object(translation_utils, "collect_lua_strings", return_value=lua), \
+                    patch.object(sys, "argv", ["translation_utils.py", "--sync", "--only", "Nope"]), \
+                    patch("sys.stdout", new=io.StringIO()), patch("sys.stderr", new=io.StringIO()), \
+                    self.assertRaises(SystemExit):
+                translation_utils.main()
+
     def _rename_catalogs(self, root):
         header = 'msgid ""\nmsgstr ""\n"Language: {}\\n"\n\n'
         entry = translation_utils.format_entry
