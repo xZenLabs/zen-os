@@ -1,22 +1,4 @@
--- common/zen_dialog.lua
--- Factory for a Zen-styled InputDialog:
---   - Close (X) icon in the title bar top-right
---   - Single primary button whose text carries the action icon
---   - Outside-tap dismisses both keyboard and dialog
---
--- Usage:
---   local createZenDialog = require("common/ui/zen_dialog")
---   local dialog = createZenDialog{
---       title           = _("Go to page"),
---       input           = "",
---       input_type      = "number",
---       input_hint      = "1 - 42",
---       button_text     = icons.go .. " " .. _("Go"),
---       button_callback = function() ... end,
---       -- close_callback: optional, called when X is tapped
---   }
---   UIManager:show(dialog)
---   dialog:onShowKeyboard()
+-- Zen-styled InputDialog: close (X) in the title bar, one primary button carrying the action icon, outside tap closes.
 
 local InputDialog = require("ui/widget/inputdialog")
 local UIManager   = require("ui/uimanager")

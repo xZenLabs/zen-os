@@ -1,23 +1,6 @@
--- common/ui/wrapped_screen.lua
--- Paged ZenScreen for the yearly Reading Wrapped recap: no title bar; each slide stacks
--- a cover layout or icon and a white card with its text over a decorative backdrop, then
--- dot indicators between pager chevrons and a Next button. The card hugs its text, evenly
--- spaced, and the covers or icon take the rest of the slide.
---
--- Usage:
---   UIManager:show(WrappedScreen:new{
---       pages = { { title = "Best month", icon = "/abs/calendar.svg", stat = "June",
---                   stat_label = "1540 pages", description = "..." }, ... },
---       covers_owned = { bb, ... },  -- freed on close
---       rounded_covers = true,
---       on_close = function() ... end,
---   })
--- With `fill`, `pages` is only the opening slide: fill() returns the whole deck (pages,
--- covers_owned) and runs once that slide is on screen; until then the pager and button
--- lead on to a next slide.
--- A page shows `covers = { { bb, w, h }, ... }` instead of `icon`: one cover alone, two side
--- by side, three as a coverflow (`layout = "grid"` lays them side by side instead). A
--- page's `load()` fetches its covers; it runs once, while the slide before it is being read.
+-- Paged ZenScreen for Reading Wrapped: each slide stacks covers or an icon and a text card over a backdrop.
+-- With `fill`, `pages` is only the opening slide: fill() returns the whole deck once that slide is on screen.
+-- A page's `load()` fetches its covers once, while the slide before it is being read.
 
 local Blitbuffer    = require("ffi/blitbuffer")
 local Device        = require("device")

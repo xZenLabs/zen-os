@@ -1,16 +1,4 @@
--- common/zen_screen.lua
--- Fullscreen update / splash screen.
---
--- Shows the ZenOS logo centered with an optional title at the top and an
--- optional action button at the bottom. Tap or swipe anywhere to dismiss.
---
--- Usage:
---   local ZenScreen = require("common/ui/zen_screen")
---   UIManager:show(ZenScreen:new{
---       title    = "ZenOS updated to v1.2.3",  -- nil hides the title bar
---       button   = "Get Started",               -- nil -> default label; false -> no button
---       on_close = function() ... end,
---   })
+-- Fullscreen update / splash screen: ZenOS logo, optional title and action button; tap or swipe dismisses.
 
 local InputContainer = require("ui/widget/container/inputcontainer")
 local Blitbuffer     = require("ffi/blitbuffer")
@@ -361,14 +349,12 @@ function ZenScreen:_paintButtons(bb, x, y)
             local base_x = x + math.floor((L.sw - btn_w * 2 - gap) / 2)
             local bw     = Screen:scaleBySize(2)  -- outline border thickness
 
-            -- Outlined Later button
             local lbx       = base_x
             local later_lbl = (type(self.later_button) == "string" and self.later_button ~= "")
                 and self.later_button or _("Later")
             self._later_btn_rect = ZenButton.paintOutlined(
                 bb, lbx, btn_y, btn_w, btn_h, later_lbl, 22, corner_r, bw)
 
-            -- Filled primary button
             local pbx      = base_x + btn_w + gap
             local prim_lbl = (type(self.button) == "string" and self.button ~= "")
                 and self.button or _("Get Started")
@@ -637,7 +623,7 @@ function ZenScreen:onClose()
     self:_free_scroll_widget()
     UIManager:setDirty(nil, getFullRefreshMode())
     UIManager:close(self)
-    -- Block filebrowser taps briefly so the dismiss gesture doesn't open a file.
+    -- Block library taps briefly so the dismiss gesture doesn't open a file.
     State.quickstart_just_closed = true
     UIManager:scheduleIn(1.5, function() State.quickstart_just_closed = nil end)
     if self.on_close then

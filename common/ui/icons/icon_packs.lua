@@ -614,11 +614,8 @@ function M.scan()
     return result
 end
 
---- listener(activated) is called after any scan (scan(), getLastScan()'s
--- deferred one, the boot scan) that installed or replaced packs, with the
--- packs as in scan().activated: their icons may have changed at the same
--- paths, so caches of drawn icons should be dropped. One listener per key;
--- registering a key again replaces it, nil removes it.
+--- listener(activated) runs after any scan that installed or replaced packs (as scan().activated): icons may
+-- have changed at the same paths, so drop drawn-icon caches. One listener per key; nil removes it.
 function M.onPacksActivated(key, listener)
     activation_listeners[key] = type(listener) == "function" and listener or nil
 end

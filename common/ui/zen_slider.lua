@@ -1,28 +1,5 @@
--- ZenSlider: a generic horizontal slider widget with a pill-shaped track and
--- a circular knob.  Pure visual widget — gesture handling is done externally
--- by the parent container via applyPosition() and hitTest().
---
--- Usage:
---   local ZenSlider = require("common/ui/zen_slider")
---   local slider = ZenSlider:new{
---       width      = 300,
---       value      = 50,
---       value_min  = 0,
---       value_max  = 100,
---       on_change  = function(v) ... end,
---       on_drag_start = function() ... end,
---       on_drag_end   = function() ... end,
---       grab_anywhere = true,  -- taps and drags need not start near the knob
---       is_rtl     = true,     -- mirror the axis: low value at the right
---   }
---
--- API:
---   slider:paintTo(bb, x, y)    -- draw; keeps dimen.x/y for hit-testing
---   slider:getSize()             -- returns Geom (w, h)
---   slider:setValue(v)           -- update value; no callback
---   slider:getValue()            -- current integer value
---   slider:applyPosition(abs_x)  -- set value from screen X; fires on_change
---   slider:hitTest(pos)          -- true if pos intersects slider rect
+-- Horizontal slider with a pill track and round knob. Visual only: the parent handles gestures through
+-- applyPosition() and hitTest().
 
 local Blitbuffer = require("ffi/blitbuffer")
 local Accent     = require("common/ui/accent")
@@ -32,10 +9,7 @@ local Math       = require("optmath")
 local UIManager  = require("ui/uimanager")
 local Screen     = Device.screen
 
--- ---------------------------------------------------------------------------
--- Drawing helpers (scanline; uses bb:paintRect only)
--- ---------------------------------------------------------------------------
-
+-- Scanline drawing: bb:paintRect only.
 local function paintPill(bb, px, py, pw, ph, color)
     if pw <= 0 or ph <= 0 then return end
     local paint = Blitbuffer.isColor8(color) and bb.paintRect or bb.paintRectRGB32
@@ -63,10 +37,7 @@ local function paintCircle(bb, cx, cy, r, color)
     end
 end
 
--- ---------------------------------------------------------------------------
--- ZenSlider (plain table class — NOT an InputContainer)
--- ---------------------------------------------------------------------------
-
+-- Plain table class, not an InputContainer.
 local ZenSlider = {}
 ZenSlider.__index = ZenSlider
 
@@ -91,10 +62,6 @@ function ZenSlider:new(o)
                     obj.fractional_value and (obj.value or obj.value_min) or Math.round(obj.value or obj.value_min)))
     return obj
 end
-
--- ---------------------------------------------------------------------------
--- Internal geometry
--- ---------------------------------------------------------------------------
 
 function ZenSlider:_trackBounds()
     local r = self.knob_radius
@@ -121,10 +88,6 @@ function ZenSlider:_xToValue(local_x)
            math.min(self.value_max,
            Math.round(self.value_min + frac * (self.value_max - self.value_min))))
 end
-
--- ---------------------------------------------------------------------------
--- Public API
--- ---------------------------------------------------------------------------
 
 function ZenSlider:getValue()
     return self._value
@@ -180,10 +143,7 @@ function ZenSlider:getSize()
     return self.dimen
 end
 
--- ---------------------------------------------------------------------------
--- Paint (also keeps dimen.x/y in sync for hit-testing)
--- ---------------------------------------------------------------------------
-
+-- Also keeps dimen.x/y in sync for hit-testing.
 function ZenSlider:paintTo(bb, x, y)
     if self._night_mode ~= Screen.night_mode then
         local color = Accent.color()
@@ -238,10 +198,6 @@ function ZenSlider:paintTo(bb, x, y)
     end
 end
 
--- ---------------------------------------------------------------------------
--- Gesture helpers
--- ---------------------------------------------------------------------------
-
 --- Absolute screen X of the knob centre (valid after first paintTo call).
 function ZenSlider:_knobAbsX()
     return math.floor((self.dimen and self.dimen.x or 0) + self:_valueToX(self._value))
@@ -251,10 +207,6 @@ end
 function ZenSlider:_isNearKnob(abs_x)
     return math.abs(abs_x - self:_knobAbsX()) <= self.knob_radius * 4
 end
-
--- ---------------------------------------------------------------------------
--- Gesture handlers (called by parent container)
--- ---------------------------------------------------------------------------
 
 --- Tap on the track (away from the knob): jump knob to that position.
 -- Taps near the knob are intentionally ignored — they are likely the
@@ -266,11 +218,8 @@ function ZenSlider:handleTap(ges)
     return true
 end
 
---- Pan: begins dragging when the gesture starts near the knob with any
--- direction that has a horizontal component (i.e. not purely north/south).
--- A fast grab rarely produces a pure "east"/"west" first pan event; diagonals
--- like "northeast" or "southeast" are common and must be accepted.
--- Once dragging has started, all subsequent pan events are tracked freely.
+--- Pan: starts a drag near the knob for any direction with a horizontal part (a fast grab's first pan is
+-- rarely pure east/west). Once dragging, every pan is tracked.
 function ZenSlider:handlePan(ges)
     if self._dragging then
         self:applyPosition(ges.pos.x)
@@ -349,15 +298,8 @@ function ZenSlider:handleMultiSwipe(ges, show_parent, dirty_dimen)
     return true
 end
 
---- Patch a TouchMenu class with slider-aware gesture handlers for pan,
---- pan_release, swipe, and multiswipe.  Call once during plugin init.
----
---- opts fields:
----   in_panel_mode(tm)            -> bool  true when the panel tab is active
----   get_sliders(tm)              -> []ZenSlider  sliders to dispatch to
----   is_locked(tm)                -> bool  true while slider input is suppressed
----   swipe_fallback(tm, ges)      -> called for swipes not claimed by a slider
----   multiswipe_fallback(tm, ges) -> called for multiswipes not claimed by a slider
+--- Gives a TouchMenu class slider-aware pan, pan_release, swipe and multiswipe handlers; once at init.
+-- opts: in_panel_mode(tm), get_sliders(tm), is_locked(tm), swipe_fallback(tm, ges), multiswipe_fallback(tm, ges).
 function ZenSlider.installTouchMenuHooks(TouchMenu, opts)
     local in_panel  = opts.in_panel_mode
     local get_sl    = opts.get_sliders

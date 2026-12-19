@@ -1,13 +1,6 @@
--- common/ui/wrapped_backdrops.lua
--- Decorative backdrops for the Reading Wrapped slides: flat light-gray shapes built from
--- clipped horizontal runs, so they need no dithering and stay cheap on e-ink.
---
--- Usage:
---   Backdrops.paint(bb, page_index, page_count, x, y, w, h, clear)
--- `clear` is an optional { x, y, w, h } box (relative to x, y) that confetti stays out of.
--- Every shape ends inside the box or bleeds off its top and sides, so nothing is cut
--- along the bottom edge. The first and last slides get confetti; the ones between cycle
--- through the rest, mirrored on every second pass, so neighbours never match.
+-- Reading Wrapped slide backdrops: flat light-gray shapes from clipped runs (no dithering, cheap on e-ink).
+-- paint(bb, page_index, page_count, x, y, w, h, clear): confetti avoids `clear`; neighbouring slides never match.
+-- Shapes end inside the box or bleed off its top and sides, never its bottom edge.
 
 local Blitbuffer = require("ffi/blitbuffer")
 local Screen     = require("device").screen

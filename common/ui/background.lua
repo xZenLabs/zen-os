@@ -1,11 +1,5 @@
--- common/ui/background.lua
--- Cover-fit background image painter shared by the library file browser and the
--- standalone Zen pages (Home, Group view, Stats). "Cover" = scale the image to
--- fill the target rect, keeping aspect ratio and cropping the overflow, centered.
---
--- ImageWidget's built-in scale_factor == 0 means "contain" (best fit, letterbox),
--- so we compute the cover scale_factor ourselves and let ImageWidget's offset
--- logic center-crop the oversized blitbuffer down to width x height.
+-- Cover-fit background image (scaled to fill, overflow cropped, centered) for the library and the Zen pages.
+-- ImageWidget's scale_factor 0 is "contain", so the cover scale is computed here and ImageWidget center-crops.
 
 local getFullRefreshMode = require("common/ui/refresh")
 local Device = require("device")

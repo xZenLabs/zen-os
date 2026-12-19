@@ -1,5 +1,4 @@
--- common/zen_pager.lua
--- Shared page-indicator rendering used by zen_scroll_bar and zen_icon_picker.
+-- Shared page-indicator rendering: the library scroll bar, pickers, menus and reader panels.
 -- All visual constants and config accessors live here; callers only paint.
 
 local Blitbuffer = require("ffi/blitbuffer")
@@ -159,13 +158,7 @@ local function paint_chevrons(bb, x, y, w, h, mirrored)
     ir:paintTo(bb, x + w - M.CHEV_W + inset, icon_y)
 end
 
--- Paint the page indicator at absolute screen position (x, y).
---   x, y      : top-left of the reserved footer strip
---   w         : available width
---   h         : reserved strip height (used for vertical centering)
---   cur_page,
---   total_pages : pagination state
--- No-ops silently when total_pages <= 1.
+-- Paints the page indicator in the footer strip at (x, y, w, h); no-op when total_pages <= 1.
 function M.paint(bb, x, y, w, h, cur_page, total_pages, force_style, mirrored, dot_size)
     if total_pages <= 1 then return end
     local style = force_style or M.getStyle()

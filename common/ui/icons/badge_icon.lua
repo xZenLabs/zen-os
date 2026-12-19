@@ -1,10 +1,5 @@
--- common/ui/icons/badge_icon.lua
--- Icons drawn on cover badges in the badge's colours. An icon pack (or the
--- custom icons folder) can replace the marks on ZenOS's own cover badges:
--- "favorite_badge" for the favorite star, and "complete_badge",
--- "tbr_badge" and "on_hold_badge" for the read status badge. The icon is
--- an SVG or PNG; only its shape counts, as its dark, opaque pixels are
--- painted in the badge's text colour.
+-- Icons drawn on cover badges in the badge's colours. A pack or the custom icons folder can replace the marks
+-- (favorite_badge, complete_badge, tbr_badge, on_hold_badge); only an icon's dark, opaque pixels are painted.
 
 local Blitbuffer = require("ffi/blitbuffer")
 local logger = require("common/core/zen_logger").new("badge_icon")
@@ -43,12 +38,8 @@ local function png_size(icon)
     return u32(17), u32(21)
 end
 
--- The icon drawn to fit a size × size square: an SVG by its own rules, any
--- other image (a PNG) at its own proportions (KOReader stretches an image
--- to the size it's asked for). A PNG's size comes from its header, so it's
--- decoded once, straight to the size drawn; any other image is decoded
--- once and the decoded image scaled. Also returns true when the pixels are
--- straight alpha (NanoSVG) rather than premultiplied (MuPDF).
+-- The icon fitted to a size × size square: an SVG by its own rules, a PNG at its proportions, decoded once
+-- straight to size. Second result: true for straight alpha (NanoSVG), not premultiplied (MuPDF).
 local function render(icon, size)
     local RenderImage = require("ui/renderimage")
     if icon:lower():sub(-4) == ".svg" then

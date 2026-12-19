@@ -1,24 +1,4 @@
--- ZenToggle: a pill-shaped boolean toggle switch for e-ink displays.
--- Pure visual widget — gesture handling is done externally by the parent
--- container via hitTest() and the supplied callback.
---
--- Usage:
---   local ZenToggle = require("common/ui/zen_toggle")
---   local toggle = ZenToggle:new{
---       width      = 56,          -- optional; default Screen:scaleBySize(56)
---       height     = 28,          -- optional; default Screen:scaleBySize(28)
---       value      = false,       -- initial state (ignored when value_func set)
---       value_func = function() return some_bool end,  -- live-read state source
---   }
---
--- API:
---   toggle:paintTo(bb, x, y)     -- draw; keeps dimen.x/y for hit-testing
---   toggle:getSize()              -- returns Geom (w, h)
---   toggle:getValue()             -- current bool (via value_func when set)
---   toggle:setValue(bool)         -- update internal _value; no callback
---   toggle:toggle()               -- flip _value; fires on_change
---   toggle:hitTest(pos)           -- true if pos intersects toggle rect
---   toggle:handleEvent(e)         -- always false (WidgetContainer compat)
+-- Pill-shaped boolean toggle for e-ink. Visual only: the parent handles input through hitTest() and its callback.
 
 local Blitbuffer = require("ffi/blitbuffer")
 local Accent     = require("common/ui/accent")
@@ -26,10 +6,7 @@ local Device     = require("device")
 local Geom       = require("ui/geometry")
 local Screen     = Device.screen
 
--- ---------------------------------------------------------------------------
--- Drawing helpers (scanline; uses bb:paintRect only)
--- ---------------------------------------------------------------------------
-
+-- Scanline drawing: bb:paintRect only.
 local function paintPill(bb, px, py, pw, ph, color)
     if pw <= 0 or ph <= 0 then return end
     local paint = Blitbuffer.isColor8(color) and bb.paintRect or bb.paintRectRGB32
@@ -56,10 +33,7 @@ local function paintCircle(bb, cx, cy, r, color)
     end
 end
 
--- ---------------------------------------------------------------------------
--- ZenToggle (plain table class — NOT an InputContainer)
--- ---------------------------------------------------------------------------
-
+-- Plain table class, not an InputContainer.
 local ZenToggle = {}
 ZenToggle.__index = ZenToggle
 
@@ -101,10 +75,7 @@ function ZenToggle:getSize()
     return self.dimen
 end
 
--- ---------------------------------------------------------------------------
--- Paint (also keeps dimen.x/y in sync for hit-testing)
--- ---------------------------------------------------------------------------
-
+-- Also keeps dimen.x/y in sync for hit-testing.
 function ZenToggle:paintTo(bb, x, y)
     self.dimen.x = x
     self.dimen.y = y

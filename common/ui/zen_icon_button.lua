@@ -1,19 +1,4 @@
---[[--
-Zen IconButton wrapper that supports local icon files.
-
-Extends KOReader's IconButton to accept a `file` parameter for custom icon paths,
-allowing direct loading of icons without global registration.
-
-Usage:
-    local ZenIconButton = require("common/ui/zen_icon_button")
-    local btn = ZenIconButton:new{
-        file = "/path/to/icon.svg",  -- Custom icon file path (takes precedence)
-        icon = "fallback",            -- Fallback icon name if file is nil
-        width = 32,
-        height = 32,
-        callback = function() ... end,
-    }
-]]
+-- IconButton that also takes a `file` path (preferred over `icon`), so icons load without global registration.
 
 local IconButton = require("ui/widget/iconbutton")
 local IconWidget = require("ui/widget/iconwidget")

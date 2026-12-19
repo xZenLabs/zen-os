@@ -1,4 +1,3 @@
--- common/zen_button.lua
 -- Stateless helpers for painting filled and outlined rounded-rect buttons.
 -- Each function paints to an existing blitbuffer and returns a hit-rect table.
 

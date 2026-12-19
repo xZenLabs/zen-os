@@ -1,14 +1,6 @@
--- common/ui/zen_stroke.lua
 -- Anti-aliased chart strokes: lines of any thickness with round ends, and dots.
 -- Coverage collects in a buffer first, so the overlapping segments of a polyline do not
 -- darken each other's edges; paint() then blends it in one color.
---
--- Usage:
---   local stroke = Stroke.new(x, y, w, h)  -- strokes are clipped to this area
---   stroke:line(x0, y0, x1, y1, thickness)
---   offset = stroke:dashes(x0, y0, x1, y1, thickness, dash, gap, offset)
---   stroke:dot(cx, cy, diameter)
---   stroke:paint(bb, color)
 
 local ffi = require("ffi")
 

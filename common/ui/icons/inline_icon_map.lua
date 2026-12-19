@@ -1,10 +1,6 @@
 -- Inline glyphs from KOReader's bundled nerdfonts/symbols.ttf (Font.fallbacks).
 -- Settings rows and aligned button dialogs swap mapped glyphs for SVGs (glyph_icons.SVG);
 -- keep codepoints unique per SVG so that reverse lookup stays unambiguous.
---
--- Usage:
---   local icons = require("common/ui/icons/inline_icon_map")
---   text = icons.eye .. "  " .. _("View")
 
 return {
     -- file operations
