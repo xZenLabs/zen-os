@@ -1,3 +1,4 @@
+-- Which section a new setting belongs in: ARCHITECTURE.md, "Zen Settings sections".
 local _ = require("gettext")
 local UIManager = require("ui/uimanager")
 

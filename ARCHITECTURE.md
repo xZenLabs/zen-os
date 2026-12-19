@@ -143,6 +143,20 @@ What follows from that, and is pinned by tests:
 
 `spec/lua/unit/feature_order_spec.lua` records the resulting timeline for 29 situations (default and all-on configs, started in a book, switches turned on at runtime, Kobo, colour Kindle, Rakuyomi installed, and more). Moving a row changes behaviour: do it on purpose, and update the recorded timeline in the same commit.
 
+## Zen Settings sections
+
+Each file in `modules/settings/sections/` builds exactly the menu it shows, in the order shown: no section moves rows into another after building. A part file under a section's folder builds one of its rows. A new setting goes in the section that holds its kind:
+
+| Section | Holds |
+|---|---|
+| Home, Library, Reader | Settings for that screen only |
+| Interface | What every screen shares: Controls, Launcher, Navbar, status bar, appearance, search, keyboard, modes |
+| General | Device and system: connectivity, schedules, sleep, battery, language, time, updates, Advanced |
+| Extras | Optional add-ons and integrations |
+| About | Information, help, credit and support |
+
+A new row keeps to two rules: no label twice in one menu, and nothing deeper than four menus (the tree spec lists today's exceptions). Code outside Settings opens it at a row by label, so moving or renaming a row means updating every link to it; rewording a label carries its translations across with `tools/translation_utils.py --rename`.
+
 ## Settings migrations
 
 `config/manager.lua` loads `config.lua`; `config/migrations.lua` holds the steps it runs on the way, in order. `stored` steps see the table as saved, before the defaults merge; the others see the merged config. A feature that owns a step (Home's store and presets, the launcher's book-info fields, the installed-plugin list, the page-browser tabs) exports it as `config_steps`, and `main.lua` registers it before the first load, since `config/` never requires `modules/`. Registered steps run after config's own.
@@ -219,5 +233,7 @@ ZenOS has no other `__ZEN*` globals of its own (see State).
 | `spec/lua/unit/feature_order_spec.lua` | The order features are required and applied in, and the applied set |
 | `spec/lua/unit/common/core/loader_spec.lua` | What each manifest field means |
 | `spec/lua/unit/load_everything_spec.lua` | Every runtime file loads, and every module path written in the code names a file |
+| `spec/lua/unit/settings/settings_tree_spec.lua` | Every Zen Settings row builds, is labelled and is found by search; no label twice in a menu, nothing deeper than four menus, today's exceptions listed |
+| `spec/lua/unit/settings/settings_deep_links_spec.lua` | Every link into Zen Settings by label resolves against the built tree, and every file that links is listed |
 | `spec/lua/unit/common/core/recovery_spec.lua`, `spec/python/tests/test_emulator_recovery.py` | The crash marker, safe mode, the damaged-settings path and the failure notice, in the emulator too |
 | `./spec/run package-check` | The zip's contents, the five paths, and that every `require` resolves inside the package |
