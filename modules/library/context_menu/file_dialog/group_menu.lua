@@ -132,7 +132,7 @@ return function(ctx)
     })
 
     local header_widget = LeftContainer:new{
-        dimen = Geom:new{ w = avail_w, h = framed_h },
+        dimen = Geom:new{ w = avail_w, h = math.max(framed_h, vstack:getSize().h) },
         HorizontalGroup:new{
             align = "center",
             framed_gallery,

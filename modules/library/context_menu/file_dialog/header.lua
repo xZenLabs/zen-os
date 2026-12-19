@@ -207,7 +207,7 @@ return function(ctx)
             cover_component = cover_frame
         end
         return LeftContainer:new{
-            dimen = Geom:new{ w = avail_w, h = framed_h },
+            dimen = Geom:new{ w = avail_w, h = math.max(framed_h, vstack:getSize().h) },
             HorizontalGroup:new{
                 align = "center",
                 cover_component,
@@ -445,7 +445,7 @@ return function(ctx)
             end
 
             dialog_cover_widget = LeftContainer:new{
-                dimen = Geom:new{ w = avail_w, h = framed_h },
+                dimen = Geom:new{ w = avail_w, h = math.max(framed_h, vstack:getSize().h) },
                 HorizontalGroup:new{
                     align = "center",
                     cover_widget,
@@ -598,7 +598,7 @@ return function(ctx)
         end
 
         dialog_cover_widget = LeftContainer2:new{
-            dimen = Geom2:new{ w = avail_w, h = framed_h },
+            dimen = Geom2:new{ w = avail_w, h = math.max(framed_h, vstack:getSize().h) },
             HorizontalGroup2:new{
                 align = "center",
                 ph_frame,

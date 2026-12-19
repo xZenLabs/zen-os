@@ -27,6 +27,7 @@ return function()
             values.dimen = values.dimen or { w = 10, h = 10 }
             values.paintTo = values.paintTo or function() end
             values.free = values.free or function() end
+            values.getSize = values.getSize or function(widget) return widget.dimen end
             return values
         end
         function Widget:extend(values)
