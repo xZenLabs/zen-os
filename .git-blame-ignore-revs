@@ -9,3 +9,25 @@ e7cfc1ae459990e3066961146aa1096d81f591ae
 defd3f43781a6cf02d3352a8e8f41c2694bfb1a6
 # return an apply table from every feature (scripted)
 9d9e9ffa44e194396a161e25b32c396f55e02cfc
+
+# rewrite specs for common/core/state (scripted)
+26c6c4b68545b509c95817c99c095515b0e8ca70
+# rename the specs' plugin global (scripted)
+595d406d5cad467164dd9e8feb877101e79e16f2
+# split badges and icon files out of common/core/utils (scripted)
+0843ff76f44065a9e02ac31be690ad5a36358256
+# move reader config options and zenpm pending reads into common (scripted)
+77bc837117986f75b461a36798fb6e77f32c615b
+# comment passes (comments only, bytecode-checked)
+b6c9cd0206f03e8162277874dc5d1e06ddf12bc0
+0568772786132a9ab907335db1af30e4aad0e211
+6a70991bb2bab775ee85a7efec363c48b51530f3
+7105d51c5fa688ca5178cf958f8a17b607ff492e
+19c41f345e13ab8ce272a7ddc616b2ed92f60ee4
+92515641a23432b82f9544b48eb1b49325a1c338
+be029c3bd06025fb463a8eccf32744e7bf4be853
+d8e58717310a30bed129ca5af3495f14a1cd567e
+c2617ec1280bfa4c1e0fd91de97422aa37f14f77
+62f4f1a64a869008093097a7a7130911c2d269dd
+fa20c337ae353009152850b23b95461e09cfb1df
+bb745a3db4ccbe887d3ae3e369a7a49e4394846c
