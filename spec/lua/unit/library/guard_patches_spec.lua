@@ -1,7 +1,6 @@
 local State = require("common/core/state")
 describe("file browser guard patches", function()
     local original_plugin
-    local original_memory_policy
 
     local function apply_patch(name)
         ZenSpec.unload(name)
@@ -10,13 +9,11 @@ describe("file browser guard patches", function()
 
     before_each(function()
         original_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
-        original_memory_policy = package.loaded["common/data/memory_policy"]
         ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings() })
     end)
 
     after_each(function()
         _G.ZEN_SPEC_PLUGIN = original_plugin
-        package.loaded["common/data/memory_policy"] = original_memory_policy
     end)
 
     it("shows hidden and unsupported files only outside the library home", function()

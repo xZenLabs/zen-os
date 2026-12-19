@@ -574,7 +574,6 @@ describe("Home widget content settings", function()
 
     it("reuses title font controls for the statistics label and restores its own defaults", function()
         ZenSpec.replace("ui/widget/spinwidget", { new = function(_self, opts) return opts end })
-        local saved_fontchooser = package.loaded["ui/widget/fontchooser"]
         ZenSpec.replace("ui/widget/fontchooser", { new = function(_self, opts) return opts end,
             getFontNameText = function(file) return file end })
         local defaults = { font_face = "default", font_size = 14, bold = false }
@@ -605,7 +604,6 @@ describe("Home widget content settings", function()
         assert.is_false(bold.checked_func())
         assert.equals(5, saves)
         assert.equals(1, updates)
-        package.loaded["ui/widget/fontchooser"] = saved_fontchooser
     end)
 
     it("exposes strip control font face, size, and weight settings", function()

@@ -1,32 +1,14 @@
 local State = require("common/core/state")
 require("ffi/loadlib")
 describe("Rakuyomi availability", function()
-    local original_filemanager
-    local original_bookinfomanager
-    local original_documentregistry
-    local original_cbz_document
-    local original_bookinfo
-    local original_docsettings
 
     before_each(function()
-        original_filemanager = package.loaded["apps/filemanager/filemanager"]
-        original_bookinfomanager = package.loaded.bookinfomanager
-        original_documentregistry = package.loaded["document/documentregistry"]
-        original_cbz_document = package.loaded["extensions/CbzDocument"]
-        original_bookinfo = package.loaded["apps/filemanager/filemanagerbookinfo"]
-        original_docsettings = package.loaded.docsettings
         ZenSpec.replace("apps/filemanager/filemanagerbookinfo", { getCoverImage = function() end })
         ZenSpec.replace("docsettings", { findCustomCoverFile = function() end })
         ZenSpec.unload("modules/library/integrations/rakuyomi")
     end)
 
     after_each(function()
-        package.loaded["apps/filemanager/filemanager"] = original_filemanager
-        package.loaded.bookinfomanager = original_bookinfomanager
-        package.loaded["document/documentregistry"] = original_documentregistry
-        package.loaded["extensions/CbzDocument"] = original_cbz_document
-        package.loaded["apps/filemanager/filemanagerbookinfo"] = original_bookinfo
-        package.loaded.docsettings = original_docsettings
         ZenSpec.unload("modules/library/integrations/rakuyomi")
     end)
 
@@ -392,14 +374,12 @@ describe("Rakuyomi series covers", function()
     end)
 
     it("finds the saved series poster after a temporary chapter has disappeared", function()
-        local original_config = package.loaded["config/manager"]
         ZenSpec.replace("config/manager", { get = function()
             return { rakuyomi = { recent_series = {{ file = chapter,
                 manga = { manga_cover = "file://" .. poster }, cover_path = poster }} } }
         end })
         os.remove(chapter)
         assert.equals(poster, Rakuyomi.getSeriesCoverPath(chapter))
-        package.loaded["config/manager"] = original_config
     end)
 
     it("rejects ordinary comics and malformed origins", function()

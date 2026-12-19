@@ -31,12 +31,10 @@ describe("raw paint for C-blitted night mode", function()
 
     it("pre-paints rounded RGB32 frame backgrounds raw and leaves other frames alone", function()
         local Blitbuffer = require("ffi/blitbuffer")
-        local saved = package.loaded["ui/widget/container/framecontainer"]
         local stock = {}
         local Frame = { paintTo = function(self) stock[#stock + 1] = self.background and true or false end }
         ZenSpec.replace("ui/widget/container/framecontainer", Frame)
         ZenSpec.applyFeature("modules/system/style/raw_rounded_fill")
-        package.loaded["ui/widget/container/framecontainer"] = saved
 
         local fills = {}
         local bb = fake_bb(1, true)

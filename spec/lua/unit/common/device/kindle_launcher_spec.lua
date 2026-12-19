@@ -1,6 +1,6 @@
 describe("Kindle launcher installation", function()
     local lfs = require("libs/libkoreader-lfs")
-    local original_db, original_pending, original_launcher, original_storage, original_sqlite, original_config
+    local original_launcher
     local Launcher, root, destination, recorded, config, saved
 
     local function write(path, contents)
@@ -17,12 +17,7 @@ describe("Kindle launcher installation", function()
     end
 
     before_each(function()
-        original_db = package.loaded["common/data/db_connection"]
-        original_pending = package.loaded["common/data/zenpm_pending"]
         original_launcher = package.loaded["common/device/kindle_launcher"]
-        original_storage = package.loaded["datastorage"]
-        original_sqlite = package.loaded["lua-ljsqlite3/init"]
-        original_config = package.loaded["config/manager"]
         recorded = nil
         config, saved = { _meta = {} }, nil
         ZenSpec.replace("config/manager", {
@@ -67,12 +62,7 @@ describe("Kindle launcher installation", function()
     end)
 
     after_each(function()
-        package.loaded["common/data/db_connection"] = original_db
-        package.loaded["common/data/zenpm_pending"] = original_pending
         package.loaded["common/device/kindle_launcher"] = original_launcher
-        package.loaded["datastorage"] = original_storage
-        package.loaded["lua-ljsqlite3/init"] = original_sqlite
-        package.loaded["config/manager"] = original_config
         os.remove(destination)
         os.remove(destination .. ".zenos-tmp")
         os.remove(root .. "/ZenKOReader.sh")

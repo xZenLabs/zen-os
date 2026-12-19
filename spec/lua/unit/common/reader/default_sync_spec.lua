@@ -1,6 +1,6 @@
 describe("reader default sync", function()
     local DefaultSync, globals, previous_settings, previous_reader_ui, ReaderUI
-    local previous_migration, SettingsMigration, migrated
+    local SettingsMigration, migrated
 
     local function open_reader(doc)
         local events = {}
@@ -29,7 +29,6 @@ describe("reader default sync", function()
         previous_reader_ui, ReaderUI = package.loaded["apps/reader/readerui"], {}
         ZenSpec.replace("apps/reader/readerui", ReaderUI)
         migrated = {}
-        previous_migration = package.loaded["ui/data/settings_migration"]
         SettingsMigration = { migrateSettings = function(_self, config) migrated[#migrated + 1] = config end }
         ZenSpec.replace("ui/data/settings_migration", SettingsMigration)
         DefaultSync.install()
@@ -38,7 +37,6 @@ describe("reader default sync", function()
     after_each(function()
         _G.G_reader_settings = previous_settings
         package.loaded["apps/reader/readerui"] = previous_reader_ui
-        package.loaded["ui/data/settings_migration"] = previous_migration
     end)
 
     it("catches a book up when KOReader migrates its settings on open, but never the global settings", function()

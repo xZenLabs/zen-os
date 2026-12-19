@@ -1,6 +1,5 @@
 describe("Zen logger branding", function()
     local backend
-    local original_backend
     local captured
     -- Logs through the global logger as KOReader's own code would.
     local upstream_log = assert(loadstring([[return function(level, ...)
@@ -16,7 +15,6 @@ describe("Zen logger branding", function()
 
     before_each(function()
         package.loaded["common/core/zen_logger"] = nil
-        original_backend = package.loaded.logger
         captured = nil
         backend = { levels = { dbg = 1, info = 2, warn = 3, err = 4 } }
         local writers = {}
@@ -36,7 +34,6 @@ describe("Zen logger branding", function()
 
     after_each(function()
         package.loaded["common/core/zen_logger"] = nil
-        package.loaded.logger = original_backend
     end)
 
     it("uses ZenOS and strips current and legacy product prefixes", function()

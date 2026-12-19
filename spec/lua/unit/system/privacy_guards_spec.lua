@@ -1,10 +1,8 @@
 describe("incognito mode guards", function()
     local original_plugin
-    local original_reader_ui
 
     before_each(function()
         original_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
-        original_reader_ui = package.loaded["apps/reader/readerui"]
         ZenSpec.unload("modules/system/incognito_mode")
         -- Preloaded so apply patches it now, leaving no on_require hook behind.
         ZenSpec.replace("apps/reader/readerui", { showFileManager = function() end })
@@ -12,7 +10,6 @@ describe("incognito mode guards", function()
 
     after_each(function()
         _G.ZEN_SPEC_PLUGIN = original_plugin
-        package.loaded["apps/reader/readerui"] = original_reader_ui
     end)
 
     -- Fakes the scheduler and the dispatch action a timeout ends through.

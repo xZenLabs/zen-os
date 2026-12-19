@@ -5,7 +5,6 @@ describe("config manager folder-path migration", function()
     local written_settings
     local write_error
     local google_key_ensures
-    local saved_device
     local saved_footer_presets
     local launcher_store
 
@@ -24,7 +23,6 @@ describe("config manager folder-path migration", function()
     end
 
     before_each(function()
-        saved_device = package.loaded.device
         saved_footer_presets = package.loaded["common/reader/footer_presets"]
         ZenSpec.replace("device", { hasColorScreen = function() return false end }) -- no screen: migrations keep saved colours
         ZenSpec.unload("common/reader/footer_presets")
@@ -88,7 +86,6 @@ describe("config manager folder-path migration", function()
     end)
 
     after_each(function()
-        package.loaded.device = saved_device
         package.loaded["common/reader/footer_presets"] = saved_footer_presets
         ZenSpec.unload("modules/interface/app_launcher/store")
     end)

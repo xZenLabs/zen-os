@@ -35,7 +35,6 @@ describe("filebrowser cover preloading", function()
     local render_drops
     local db_closes
     local device
-    local original_memory_policy
 
     local function bitmap(path)
         return {
@@ -114,7 +113,6 @@ describe("filebrowser cover preloading", function()
         render_drops = {}
         db_closes = 0
         device = { screen_saver_mode = false }
-        original_memory_policy = package.loaded["common/data/memory_policy"]
         State.suppress_filemanager_covers = nil
         State.hidden_home_bootstrap = nil
 
@@ -487,7 +485,6 @@ describe("filebrowser cover preloading", function()
     end)
 
     after_each(function()
-        package.loaded["common/data/memory_policy"] = original_memory_policy
         State.suppress_filemanager_covers = nil
         State.hidden_home_bootstrap = nil
     end)
@@ -3722,11 +3719,9 @@ describe("filebrowser cover preloading", function()
 
     describe("books whose covers a source fetches", function()
         local BookInfoManager
-        local saved_sources
         local invalidated
 
         before_each(function()
-            saved_sources = package.loaded["common/books/book_sources"]
             ZenSpec.replace("common/books/book_sources", {
                 ownsWithoutFile = function(path) return path:match("^/cloud/") ~= nil end,
             })
@@ -3741,7 +3736,6 @@ describe("filebrowser cover preloading", function()
         end)
 
         after_each(function()
-            package.loaded["common/books/book_sources"] = saved_sources
             G_reader_settings:delSetting("collate")
         end)
 

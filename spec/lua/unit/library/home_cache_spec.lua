@@ -3,7 +3,6 @@ local State = require("common/core/state")
 
 describe("home data and book caches", function()
     local doc_open_count
-    local original_db_connection
     local history_reload_count
     local status_lookup_count
     local stable_contexts
@@ -58,7 +57,6 @@ describe("home data and book caches", function()
         })
         ZenSpec.replace("common/books/reading_goals", {})
         -- Keep the stats-change signature off the real datastorage.
-        original_db_connection = package.loaded["common/data/db_connection"]
         ZenSpec.replace("common/data/db_connection", {
             getStatsDbPath = function() return "/data/statistics.sqlite3" end,
         })
@@ -192,7 +190,6 @@ describe("home data and book caches", function()
     after_each(function()
         State.last_read_file = nil
         State.rakuyomi = nil
-        package.loaded["common/data/db_connection"] = original_db_connection
     end)
 
     -- Home's API as it registers with the memory policy on require, plus the internals its parts share.

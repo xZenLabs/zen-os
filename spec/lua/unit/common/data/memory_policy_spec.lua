@@ -1,21 +1,9 @@
 describe("adaptive memory policy", function()
-    local original_util
-    local original_render_cache
-    local original_decode_cache
-    local original_db_bookinfo
 
     before_each(function()
-        original_util = package.loaded.util
-        original_render_cache = package.loaded["common/data/cover_render_cache"]
-        original_decode_cache = package.loaded["common/data/cover_decode_cache"]
-        original_db_bookinfo = package.loaded["common/data/db_bookinfo"]
     end)
 
     after_each(function()
-        package.loaded.util = original_util
-        package.loaded["common/data/cover_render_cache"] = original_render_cache
-        package.loaded["common/data/cover_decode_cache"] = original_decode_cache
-        package.loaded["common/data/db_bookinfo"] = original_db_bookinfo
         ZenSpec.unload("common/data/memory_policy")
     end)
 

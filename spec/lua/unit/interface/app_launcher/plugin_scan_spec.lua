@@ -1,12 +1,8 @@
 describe("app launcher plugin scan", function()
     local plugin_dir
-    local original_lfs
-    local original_plugin_root
 
     before_each(function()
         plugin_dir = "/plugins/marked.koplugin"
-        original_lfs = package.loaded["libs/libkoreader-lfs"]
-        original_plugin_root = package.loaded["common/core/plugin_root"]
 
         ZenSpec.replace("pluginloader", {
             loaded_plugins = {
@@ -23,8 +19,6 @@ describe("app launcher plugin scan", function()
     after_each(function()
         ZenSpec.unload("modules/interface/app_launcher/plugin_scan")
         ZenSpec.unload("pluginloader")
-        package.loaded["libs/libkoreader-lfs"] = original_lfs
-        package.loaded["common/core/plugin_root"] = original_plugin_root
     end)
 
     it("matches only launchable plugins with pending ZenPM database rows", function()
@@ -100,9 +94,7 @@ describe("app launcher plugin scan", function()
     it("loads current plugin items on launch and supplies their refresh function", function()
         local items = {{ text = "Reading" }}
         local shown
-        local saved_host = package.loaded["modules/interface/app_launcher/menu_host"]
         finally(function()
-            package.loaded["modules/interface/app_launcher/menu_host"] = saved_host
         end)
         ZenSpec.replace("modules/interface/app_launcher/menu_host", {
             show = function(opts) shown = opts; return true end,

@@ -12,7 +12,6 @@ describe("home strip widget", function()
     local screen_width
     local screen_height
     local cover_frame_border
-    local saved_feedback
     local feedback_regions
 
     local function widget_class(kind)
@@ -46,7 +45,6 @@ describe("home strip widget", function()
 
     before_each(function()
         ZenSpec.pluginConfig()
-        saved_feedback = package.loaded["common/ui/button_feedback"]
         feedback_regions = {}
         ZenSpec.replace("common/ui/button_feedback", { flashButton = function(region)
             feedback_regions[#feedback_regions + 1] = region
@@ -235,9 +233,6 @@ describe("home strip widget", function()
         ZenSpec.unload("modules/library/home/widgets/strip")
     end)
 
-    after_each(function()
-        package.loaded["common/ui/button_feedback"] = saved_feedback
-    end)
 
     local function has_text(expected)
         for _i, widget in ipairs(created) do
@@ -525,8 +520,6 @@ describe("home strip widget", function()
         local pack_icons, icon_paints
         local bb = { paintRect = function() end, paintRectRGB32 = function() end }
         local function strip_cover(cover_badges, status)
-            local real = package.loaded["common/ui/icons/badge_icon"]
-            finally(function() package.loaded["common/ui/icons/badge_icon"] = real end)
             pack_icons, icon_paints = {}, {}
             ZenSpec.replace("common/ui/icons/badge_icon", {
                 paintPack = function(_bb, name, cx, cy, size)

@@ -211,7 +211,6 @@ describe("stats settings", function()
     end)
 
     it("enables Edit mode by default and preserves an explicit opt-out", function()
-        local original = package.loaded["modules/library/stats/settings"]
         ZenSpec.unload("modules/library/stats/settings")
         local settings = require("modules/library/stats/settings")
         assert.is_true(settings.defaultSettings().edit_mode)
@@ -219,7 +218,6 @@ describe("stats settings", function()
         assert.is_true(settings.load().edit_mode)
         assert.is_true(settings.normalize({ edit_mode = true }).edit_mode)
         assert.is_false(settings.normalize({ edit_mode = false }).edit_mode)
-        package.loaded["modules/library/stats/settings"] = original
     end)
 
     it("persists edit mode", function()

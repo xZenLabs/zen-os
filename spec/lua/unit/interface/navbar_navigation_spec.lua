@@ -7,7 +7,6 @@ describe("file browser navbar navigation", function()
     local UIManager
     local home_widget
     local allow_group_prewarm
-    local original_memory_policy
     local base_observation
     local measurements
     local dir_entries
@@ -28,10 +27,7 @@ describe("file browser navbar navigation", function()
     local screen_is_color
     local built_widgets
     local original_color_text_widget
-    local original_feedback
     local original_rakuyomi
-    local original_manga_reader
-    local original_kindle
 
     local function class(methods)
         methods = methods or {}
@@ -63,9 +59,6 @@ describe("file browser navbar navigation", function()
 
     before_each(function()
         original_rakuyomi = State.rakuyomi
-        original_manga_reader = package.loaded.MangaReader
-        original_kindle = package.loaded["modules/library/integrations/kindle_library"]
-        original_feedback = package.loaded["common/ui/button_feedback"]
         ZenSpec.replace("common/ui/button_feedback", {
             flashButton = function() error("navbar buttons must not flash") end,
         })
@@ -95,7 +88,6 @@ describe("file browser navbar navigation", function()
             disable_double_tap = true,
             tap_interval_override = nil,
         }
-        original_memory_policy = package.loaded["common/data/memory_policy"]
         original_color_text_widget = package.loaded["common/ui/color_text_widget"]
         ZenSpec.unload("common/ui/color_text_widget")
         shared = {
@@ -363,8 +355,6 @@ describe("file browser navbar navigation", function()
 
     after_each(function()
         State.rakuyomi = original_rakuyomi
-        package.loaded.MangaReader = original_manga_reader
-        package.loaded["modules/library/integrations/kindle_library"] = original_kindle
         for _i, name in ipairs({
             "navbar_open_default_tab", "navbar_open_tab",
             "navbar_open_folder", "navbar_open_tag",
@@ -383,9 +373,7 @@ describe("file browser navbar navigation", function()
             State[name] = nil
         end
         _G.ZEN_SPEC_PLUGIN = nil
-        package.loaded["common/data/memory_policy"] = original_memory_policy
         package.loaded["common/ui/color_text_widget"] = original_color_text_widget
-        package.loaded["common/ui/button_feedback"] = original_feedback
     end)
 
     local function make_instance()
@@ -2866,11 +2854,9 @@ describe("file browser navbar navigation", function()
     end)
 
     it("executes configured gestures on History, Favorites, and Collections", function()
-        local original_titlebar = package.loaded["ui/widget/titlebar"]
         local original_guard = State.broadcast_guard_patched
         ZenSpec.replace("ui/widget/titlebar", {})
         local StandalonePage = dofile(ZenSpec.root .. "/modules/library/pages/standalone_page.lua")
-        package.loaded["ui/widget/titlebar"] = original_titlebar
         State.broadcast_guard_patched = original_guard
         local dispatch = require("modules/library/pages/standalone_page")
         dispatch.enable_gesture_manager_dispatch = StandalonePage.enable_gesture_manager_dispatch

@@ -515,8 +515,6 @@ describe("ZenOS icon packs", function()
 
     it("clears cached badge icons when the icons change", function()
         local cleared = 0
-        local original = package.loaded["common/ui/icons/badge_icon"]
-        finally(function() package.loaded["common/ui/icons/badge_icon"] = original end)
         ZenSpec.replace("common/ui/icons/badge_icon", { clear = function() cleared = cleared + 1 end })
         make_pack("selected", "home", "selected")
         IconPacks.initialize({ features = { custom_icons_enabled = true }, custom_icons = { active_pack = "selected" } })
@@ -747,8 +745,6 @@ describe("ZenOS icon packs", function()
         local plugin_root = icons_root .. "/plugin"
         make_dir(plugin_root)
         make_dir(plugin_root .. "/icons")
-        local real_root = package.loaded["common/core/plugin_root"]
-        finally(function() package.loaded["common/core/plugin_root"] = real_root end)
         ZenSpec.replace("common/core/plugin_root", plugin_root)
         for _i, dir in ipairs({ icons_root, plugin_root .. "/icons" }) do
             write_file(dir .. "/home.svg", "icon")

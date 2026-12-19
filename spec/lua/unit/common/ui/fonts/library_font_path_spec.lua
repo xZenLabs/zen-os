@@ -1,21 +1,15 @@
 require("ffi/loadlib")
 
 describe("bundled UI font paths", function()
-    local saved_root
     local saved_module
-    local saved_defaults
 
     before_each(function()
-        saved_defaults = package.loaded["config/defaults"]
-        saved_root = package.loaded["common/core/plugin_root"]
         saved_module = package.loaded["common/ui/fonts/library_font_path"]
         ZenSpec.replace("common/core/plugin_root", ZenSpec.root)
         ZenSpec.unload("common/ui/fonts/library_font_path")
     end)
 
     after_each(function()
-        package.loaded["config/defaults"] = saved_defaults
-        package.loaded["common/core/plugin_root"] = saved_root
         package.loaded["common/ui/fonts/library_font_path"] = saved_module
     end)
 

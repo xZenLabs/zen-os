@@ -5,7 +5,6 @@ describe("top menu tap handling", function()
     local Menu
     local ReaderMenu
     local TopMenu
-    local original_uimanager
 
     local function point(x, y)
         return {
@@ -19,7 +18,6 @@ describe("top menu tap handling", function()
     end
 
     before_each(function()
-        original_uimanager = package.loaded["ui/uimanager"]
         Device = {
             screen = {
                 getHeight = function() return 1000 end,
@@ -74,7 +72,6 @@ describe("top menu tap handling", function()
         ZenSpec.unload("apps/filemanager/filemanager")
         ZenSpec.unload("apps/reader/readerui")
         ZenSpec.unload("ui/gesturerange")
-        package.loaded["ui/uimanager"] = original_uimanager
     end)
 
     it("still opens the KOReader menu from the unoccupied top area", function()

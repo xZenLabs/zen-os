@@ -6,7 +6,6 @@ describe("ZenOS brand migration", function()
     local plugins_dir
     local settings_dir
     local fake_lua_settings
-    local original_logger
     local migration_logs
 
     local function path(parent, child)
@@ -102,7 +101,6 @@ describe("ZenOS brand migration", function()
 
     before_each(function()
         lfs = require("libs/libkoreader-lfs")
-        original_logger = package.loaded.logger
         migration_logs = {}
         ZenSpec.replace("logger", {
             dbg = function(...) capture_log("dbg", ...) end,
@@ -160,7 +158,6 @@ describe("ZenOS brand migration", function()
     end)
 
     after_each(function()
-        package.loaded.logger = original_logger
         remove_tree(test_root)
         _G.__ZENOS_BRAND_MIGRATION_NOTICE = nil
         _G.__ZENOS_PLUGIN_ROOT_GUARD = nil

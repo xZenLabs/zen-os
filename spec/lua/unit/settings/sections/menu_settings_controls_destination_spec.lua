@@ -152,8 +152,6 @@ describe("Controls destination settings", function()
     end)
 
     it("offers ZenPM as a built-in control only when installed", function()
-        local original_picker = package.loaded["common/ui/zen_menu_picker"]
-        finally(function() package.loaded["common/ui/zen_menu_picker"] = original_picker end)
         local picker
         local saves = 0
         ZenSpec.replace("common/ui/zen_menu_picker", function(options) picker = options end)

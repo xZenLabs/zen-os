@@ -7,9 +7,6 @@ describe("system features at boot", function()
     local scheduled
     local responsive_keyboard_applies
     local original_reader_settings
-    local original_kobo_bluetooth
-    local original_kobo_network
-    local original_network_manager
     local kobo_network_installs
     local patched_modules = {
         "modules/system/schedules/night_mode_schedule",
@@ -37,9 +34,6 @@ describe("system features at boot", function()
 
     before_each(function()
         original_reader_settings = _G.G_reader_settings
-        original_kobo_bluetooth = package.loaded["modules/interface/bluetooth/kobo_bluetooth"]
-        original_kobo_network = package.loaded["modules/interface/network/adapters/kobo"]
-        original_network_manager = package.loaded["ui/network/manager"]
         ZenSpec.replace("ui/network/manager", {})
         kobo_network_installs = 0
         ZenSpec.replace("modules/interface/network/adapters/kobo", { install = function()
@@ -106,9 +100,6 @@ describe("system features at boot", function()
         _G.brightness_reschedules = nil
         _G.warmth_reschedules = nil
         _G.G_reader_settings = original_reader_settings
-        package.loaded["modules/interface/bluetooth/kobo_bluetooth"] = original_kobo_bluetooth
-        package.loaded["modules/interface/network/adapters/kobo"] = original_kobo_network
-        package.loaded["ui/network/manager"] = original_network_manager
     end)
 
     it("leaves Kobo device shutdown unchanged", function()
@@ -296,7 +287,6 @@ describe("system features at boot", function()
     end)
 
     it("invalidates cached Wi-Fi state on network events and resume only", function()
-        local original_wifi_state = package.loaded["common/device/wifi_state"]
         local invalidations = 0
         ZenSpec.replace("common/device/wifi_state", { invalidate = function() invalidations = invalidations + 1 end })
         boot({ config = { features = {} } })
@@ -304,7 +294,6 @@ describe("system features at boot", function()
         for _i, handler in ipairs({ "onNetworkConnected", "onNetworkDisconnecting", "onResume", "onCharging" }) do
             ui_manager:broadcastEvent({ handler = handler })
         end
-        package.loaded["common/device/wifi_state"] = original_wifi_state
         assert.are.equal(3, invalidations)
     end)
 

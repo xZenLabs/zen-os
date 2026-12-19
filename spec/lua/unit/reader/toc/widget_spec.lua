@@ -9,7 +9,6 @@ describe("Zen TOC hardware focus", function()
     local title_spec
     local font_calls
     local text_specs
-    local saved_feedback
     local feedback_region
 
     local function input_container()
@@ -36,7 +35,6 @@ describe("Zen TOC hardware focus", function()
     end
 
     before_each(function()
-        saved_feedback = package.loaded["common/ui/button_feedback"]
         feedback_region = nil
         ZenSpec.replace("common/ui/button_feedback", {
             flashButton = function(region) feedback_region = region end,
@@ -178,7 +176,6 @@ describe("Zen TOC hardware focus", function()
     end)
 
     after_each(function()
-        package.loaded["common/ui/button_feedback"] = saved_feedback
         ZenSpec.unload("modules/reader/toc/widget")
         ZenSpec.unload("common/ui/fonts/library_font")
         ZenSpec.unload("common/reader/font")

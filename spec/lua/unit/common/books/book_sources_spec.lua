@@ -1099,8 +1099,6 @@ describe("book sources", function()
         it("counts a start on Home behind a hidden file browser as on top", function()
             BookSources.setHome({ isActiveOnTop = function() return false end })
             local fm = { invisible = true, _zen_hidden_home_startup = true }
-            local real = package.loaded["apps/filemanager/filemanager"]
-            finally(function() package.loaded["apps/filemanager/filemanager"] = real end)
             ZenSpec.replace("apps/filemanager/filemanager", { instance = fm })
             assert.is_true(BookSources.isHomeOnTop())
             fm._zen_hidden_home_startup = nil -- hidden for another reason

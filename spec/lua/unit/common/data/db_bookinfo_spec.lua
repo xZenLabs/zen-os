@@ -3,7 +3,6 @@ describe("book info grouping cache", function()
     local DbBookInfo
     local now_value
     local limit_group_cache
-    local original_memory_policy
     local prepared_queries
     local kindle_paths
     local kindle_metadata
@@ -15,7 +14,6 @@ describe("book info grouping cache", function()
         prepared_queries = {}
         kindle_paths = {}
         kindle_metadata = {}
-        original_memory_policy = package.loaded["common/data/memory_policy"]
         ZenSpec.replace("common/data/memory_policy", {
             limitGroupCache = function() return limit_group_cache end,
         })
@@ -113,9 +111,6 @@ describe("book info grouping cache", function()
         DbBookInfo = require("common/data/db_bookinfo")
     end)
 
-    after_each(function()
-        package.loaded["common/data/memory_policy"] = original_memory_policy
-    end)
 
     it("only groups a sole series when requested and it contains multiple books", function()
         local files = { "/books/b.epub", "/books/a.epub" }

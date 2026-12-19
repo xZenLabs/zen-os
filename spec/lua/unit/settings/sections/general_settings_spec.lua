@@ -1,11 +1,9 @@
 describe("General settings", function()
     local wifi_on, bluetooth_available, bluetooth_on, bluetooth_cached
     local toggle_wifi, open_wifi, open_bluetooth, bluetooth_toggles, events, shown
-    local open_battery, original_device, original_color_style, color_supported, vivid, saves
+    local open_battery, color_supported, vivid, saves
 
     before_each(function()
-        original_device = package.loaded["device"] or false
-        original_color_style = package.loaded["common/device/color_style"] or false
         ZenSpec.replace("device", {})
         color_supported, vivid, saves = false, true, 0
         ZenSpec.replace("common/device/color_style", {
@@ -64,8 +62,6 @@ describe("General settings", function()
     end)
 
     after_each(function()
-        package.loaded["device"] = original_device or nil
-        package.loaded["common/device/color_style"] = original_color_style or nil
         ZenSpec.unload("modules/settings/sections/general_settings")
     end)
 
@@ -142,8 +138,6 @@ describe("General settings", function()
     end)
 
     it("keeps the Settings context when Kindle reconnect needs network selection", function()
-        local original_adapter = package.loaded["modules/interface/network/adapters/kindle"]
-        local original_network_setting = package.loaded["ui/widget/networksetting"]
         local switcher_stub = package.loaded["modules/interface/network/switcher"]
         ZenSpec.replace("device", {})
         ZenSpec.replace("modules/interface/network/adapters/kindle", {
@@ -180,8 +174,6 @@ describe("General settings", function()
         assert.is_true(opened[2])
         assert.are.equal(plugin, opened[3])
         ZenSpec.replace("modules/interface/network/switcher", switcher_stub)
-        package.loaded["modules/interface/network/adapters/kindle"] = original_adapter
-        package.loaded["ui/widget/networksetting"] = original_network_setting
     end)
 
     it("shows Bluetooth only when available and keeps its power control", function()

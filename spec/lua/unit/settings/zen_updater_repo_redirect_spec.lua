@@ -1,18 +1,4 @@
 describe("updater repository redirects", function()
-    local original_https
-    local original_ltn12
-    local original_archiver
-    local original_icon_item
-    local original_logger
-    local original_plugin_root
-    local original_restart
-    local original_changelog
-    local original_zen_screen
-    local original_network_manager
-    local original_trapper
-    local original_uimanager
-    local original_device
-    local original_ota_manager
     local original_updates_settings
     local config
     local logs
@@ -27,20 +13,6 @@ describe("updater repository redirects", function()
     local release_https
 
     before_each(function()
-        original_https = package.loaded["ssl.https"]
-        original_ltn12 = package.loaded["ltn12"]
-        original_archiver = package.loaded["ffi/archiver"]
-        original_icon_item = package.loaded["common/ui/icon_menu_item"]
-        original_logger = package.loaded["common/core/zen_logger"]
-        original_plugin_root = package.loaded["common/core/plugin_root"]
-        original_restart = package.loaded["common/core/restart"]
-        original_changelog = package.loaded["config/changelog"]
-        original_zen_screen = package.loaded["common/ui/zen_screen"]
-        original_network_manager = package.loaded["ui/network/manager"]
-        original_trapper = package.loaded["ui/trapper"]
-        original_uimanager = package.loaded["ui/uimanager"]
-        original_device = package.loaded["device"]
-        original_ota_manager = package.loaded["ui/otamanager"]
         original_updates_settings = package.loaded["modules/settings/sections/updates_settings"]
         logs = {}
         network_up = true
@@ -161,20 +133,6 @@ describe("updater repository redirects", function()
 
     after_each(function()
         require("ffi/util").sleep = original_sleep
-        package.loaded["ssl.https"] = original_https
-        package.loaded["ltn12"] = original_ltn12
-        package.loaded["ffi/archiver"] = original_archiver
-        package.loaded["common/ui/icon_menu_item"] = original_icon_item
-        package.loaded["common/core/zen_logger"] = original_logger
-        package.loaded["common/core/plugin_root"] = original_plugin_root
-        package.loaded["common/core/restart"] = original_restart
-        package.loaded["config/changelog"] = original_changelog
-        package.loaded["common/ui/zen_screen"] = original_zen_screen
-        package.loaded["ui/network/manager"] = original_network_manager
-        package.loaded["ui/trapper"] = original_trapper
-        package.loaded["ui/uimanager"] = original_uimanager
-        package.loaded["device"] = original_device
-        package.loaded["ui/otamanager"] = original_ota_manager
         package.loaded["modules/settings/sections/updates_settings"] = original_updates_settings
         ZenSpec.unload("modules/settings/zen_updater")
         ZenSpec.unload("common/core/package_install")

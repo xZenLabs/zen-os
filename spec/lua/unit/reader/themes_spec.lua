@@ -4,10 +4,8 @@ describe("reader themes", function()
     local next_tick_callback
     local promote_partial
     local force_repaints
-    local saved_version
 
     before_each(function()
-        saved_version = package.loaded.version
         ZenSpec.replace("version", { getNormalizedCurrentVersion = function() return 202607000000 end })
         dirty_calls = {}
         next_tick_callback = nil
@@ -39,9 +37,6 @@ describe("reader themes", function()
         Themes = require("common/reader/themes")
     end)
 
-    after_each(function()
-        package.loaded.version = saved_version
-    end)
 
     it("appends the selected theme and removes it when disabled", function()
         local plugin = {
@@ -620,7 +615,6 @@ describe("reader themes", function()
 
     it("restores profile theme snapshots globally without book overrides", function()
         local old_reader = package.loaded["apps/reader/readerui"]
-        local old_store = package.loaded["config/preset_store"]
         local store, saved = {}, 0
         ZenSpec.replace("config/preset_store", {
             loadStore = function() return store end,
@@ -650,7 +644,6 @@ describe("reader themes", function()
         Themes.restore(plugin, { enabled = false })
         assert.is_false(Themes.isEnabled(plugin))
         package.loaded["apps/reader/readerui"] = old_reader
-        package.loaded["config/preset_store"] = old_store
     end)
 
     it("uses global themes even when a book has an old override", function()

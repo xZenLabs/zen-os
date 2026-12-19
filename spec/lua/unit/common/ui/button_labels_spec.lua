@@ -1,9 +1,8 @@
 describe("button icon alignment", function()
-    local saved_labels, saved_rendertext, Labels
+    local saved_labels, Labels
 
     before_each(function()
         saved_labels = package.loaded["common/ui/button_labels"]
-        saved_rendertext = package.loaded["ui/rendertext"]
         ZenSpec.unload("common/ui/button_labels")
         ZenSpec.replace("ui/rendertext", { sizeUtf8Text = function(_self, _x, _width, _face, text)
             assert.equals("Return to page 1", text)
@@ -14,7 +13,6 @@ describe("button icon alignment", function()
 
     after_each(function()
         package.loaded["common/ui/button_labels"] = saved_labels
-        package.loaded["ui/rendertext"] = saved_rendertext
     end)
 
     it("matches the text's visible center for different font baselines", function()

@@ -10,8 +10,6 @@ describe("reader book details", function()
     local fallback_path
     local home_tag
     local library_tag
-    local saved_shared_state
-    local saved_dispatch_action
     local home_tag_result
 
     before_each(function()
@@ -27,8 +25,6 @@ describe("reader book details", function()
         home_tag = nil
         library_tag = nil
         home_tag_result = true
-        saved_shared_state = package.loaded["common/core/shared_state"] or false
-        saved_dispatch_action = package.loaded["common/core/dispatch"] or false
         ZenSpec.fake("gettext")
         ZenSpec.fake("device")
         ZenSpec.replace("ui/font", {
@@ -111,8 +107,6 @@ describe("reader book details", function()
 
     after_each(function()
         ZenSpec.unload("modules/reader/book_details/book_details")
-        package.loaded["common/core/shared_state"] = saved_shared_state or nil
-        package.loaded["common/core/dispatch"] = saved_dispatch_action or nil
     end)
 
     local function reader_ui()
@@ -187,8 +181,6 @@ describe("reader book details", function()
 
     it("shows a book source's rating only when the book has none here", function()
         local asked = {}
-        local real_sources = package.loaded["common/books/book_sources"]
-        finally(function() package.loaded["common/books/book_sources"] = real_sources end)
         ZenSpec.replace("common/books/book_sources", {
             rating = function(path)
                 asked[#asked + 1] = path
@@ -398,7 +390,6 @@ describe("reader book details", function()
             assert.is_true(get_cover)
             return { cover_bb = cover, has_cover = "Y" }
         end })
-        local saved_viewer = package.loaded["ui/widget/imageviewer"]
         ZenSpec.replace("ui/widget/imageviewer", { new = function(_self, options)
             options.onClose = function(self) self.closed = true end
             return options
@@ -414,7 +405,6 @@ describe("reader book details", function()
         assert.is_false(shown.with_title_bar)
         assert.is_true(shown:onTap())
         assert.is_true(shown.closed)
-        package.loaded["ui/widget/imageviewer"] = saved_viewer
     end)
 
     it("prefers live page-map labels for the current page line", function()

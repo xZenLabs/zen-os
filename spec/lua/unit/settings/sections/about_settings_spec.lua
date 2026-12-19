@@ -4,7 +4,6 @@ describe("About settings", function()
     local finished
     local tour_starts
     local language_item, time_item
-    local original_util
     local disk_usage, ram_usage, cpu_info, stats_reads
     local shown_qr
 
@@ -16,7 +15,6 @@ describe("About settings", function()
         shown_qr = {}
         language_item = { text = "Language", sub_item_table = {} }
         time_item = { text = "Time and date", sub_item_table = {} }
-        original_util = package.loaded.util
         stats_reads = 0
         disk_usage = { total = 32000000000, used = 8000000000, available = 24000000000 }
         ram_usage = { total = 500000000, used = 300000000, available = 200000000 }
@@ -86,7 +84,6 @@ describe("About settings", function()
     end)
 
     after_each(function()
-        package.loaded.util = original_util
         ZenSpec.unload("modules/settings/sections/about_settings")
     end)
 

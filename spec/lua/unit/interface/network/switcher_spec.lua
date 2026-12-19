@@ -2681,11 +2681,9 @@ describe("network switcher", function()
         assert.are.equal(plugin, network_menu.custom_title_bar.plugin)
         -- Hold returns to the settings root, which closes this subpage; without a page it just closes.
         local SettingsPage = { backToRoot = function() return true end }
-        local original_page = package.loaded["modules/settings/page"]
         ZenSpec.replace("modules/settings/page", SettingsPage)
         assert.is_true(network_menu.custom_title_bar.back_hold_callback())
         assert.are.equal(network_menu.custom_title_bar.back_callback, network_menu.onCloseZenSettingsSubpages)
-        package.loaded["modules/settings/page"] = original_page
 
         network_menu.custom_title_bar.back_callback()
         scan_task()

@@ -1,31 +1,7 @@
 describe("ZenPM installer asset selection", function()
     local Installer
-    local original_logger
-    local original_root
-    local original_archiver
-    local original_network_manager
-    local original_confirmbox
-    local original_trapper
-    local original_uimanager
-    local original_zen_screen
-    local original_pluginloader
-    local original_device
-    local original_settings_transition
-    local original_event
 
     before_each(function()
-        original_logger = package.loaded["common/core/zen_logger"]
-        original_root = package.loaded["common/core/plugin_root"]
-        original_archiver = package.loaded["ffi/archiver"]
-        original_network_manager = package.loaded["ui/network/manager"]
-        original_confirmbox = package.loaded["ui/widget/confirmbox"]
-        original_trapper = package.loaded["ui/trapper"]
-        original_uimanager = package.loaded["ui/uimanager"]
-        original_zen_screen = package.loaded["common/ui/zen_screen"]
-        original_pluginloader = package.loaded["pluginloader"]
-        original_device = package.loaded["device"]
-        original_settings_transition = package.loaded["common/ui/settings_transition"]
-        original_event = package.loaded["ui/event"]
         ZenSpec.fake("common/core/zen_logger")
         ZenSpec.replace("common/core/plugin_root", "/plugins/zenos.koplugin")
         ZenSpec.replace("ffi/archiver", {})
@@ -37,18 +13,6 @@ describe("ZenPM installer asset selection", function()
     end)
 
     after_each(function()
-        package.loaded["common/core/zen_logger"] = original_logger
-        package.loaded["common/core/plugin_root"] = original_root
-        package.loaded["ffi/archiver"] = original_archiver
-        package.loaded["ui/network/manager"] = original_network_manager
-        package.loaded["ui/widget/confirmbox"] = original_confirmbox
-        package.loaded["ui/trapper"] = original_trapper
-        package.loaded["ui/uimanager"] = original_uimanager
-        package.loaded["common/ui/zen_screen"] = original_zen_screen
-        package.loaded["pluginloader"] = original_pluginloader
-        package.loaded["device"] = original_device
-        package.loaded["common/ui/settings_transition"] = original_settings_transition
-        package.loaded["ui/event"] = original_event
         ZenSpec.unload("modules/settings/zenpm_installer")
         ZenSpec.unload("common/core/package_install") -- binds the stub logger when it loads
     end)

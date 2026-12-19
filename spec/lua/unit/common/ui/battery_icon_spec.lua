@@ -1,10 +1,9 @@
 describe("battery icon", function()
     local Blitbuffer = require("ffi/blitbuffer")
-    local BatteryIcon, saved_device
+    local BatteryIcon
     local capacity, charging, charged
 
     before_each(function()
-        saved_device = package.loaded["device"]
         capacity, charging, charged = 73, false, false
         ZenSpec.fake("device", {
             screen = { night_mode = false },
@@ -22,7 +21,6 @@ describe("battery icon", function()
     end)
 
     after_each(function()
-        package.loaded["device"] = saved_device
         ZenSpec.unload("common/ui/battery_icon")
     end)
 

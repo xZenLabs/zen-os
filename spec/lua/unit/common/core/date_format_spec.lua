@@ -1,7 +1,5 @@
 describe("date format", function()
     local date_stub
-    local original_datetime
-    local original_gettext
     local original_settings
 
     local function install_date(day, month, year, month_name, weekday)
@@ -34,8 +32,6 @@ describe("date format", function()
     end
 
     before_each(function()
-        original_datetime = package.loaded["datetime"]
-        original_gettext = package.loaded["gettext"]
         original_settings = rawget(_G, "G_reader_settings")
     end)
 
@@ -43,8 +39,6 @@ describe("date format", function()
         if date_stub then date_stub:revert() end
         date_stub = nil
         ZenSpec.unload("common/core/date_format")
-        package.loaded["datetime"] = original_datetime
-        package.loaded["gettext"] = original_gettext
         _G.G_reader_settings = original_settings
     end)
 

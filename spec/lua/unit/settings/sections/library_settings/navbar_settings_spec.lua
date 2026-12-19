@@ -20,7 +20,6 @@ describe("navbar settings", function()
     local choose_folder
     local choose_tag
     local kindle_available
-    local original_device
     local screen_is_color
 
     local function find_arrange_item(id)
@@ -31,7 +30,6 @@ describe("navbar settings", function()
 
     before_each(function()
         original_quick_settings = State.quick_settings
-        original_device = package.loaded["device"]
         screen_is_color = false
         ZenSpec.fake("device", { screen = { isColorScreen = function() return screen_is_color end } })
         arrange_options = nil
@@ -189,7 +187,6 @@ describe("navbar settings", function()
 
     after_each(function()
         State.quick_settings = original_quick_settings
-        package.loaded["device"] = original_device
     end)
 
     local function build_navbar()

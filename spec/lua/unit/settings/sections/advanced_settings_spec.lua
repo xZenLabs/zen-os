@@ -1,8 +1,7 @@
 describe("Advanced settings", function()
-    local original_icons, original_icon_item
+    local original_icons
     before_each(function()
         original_icons = package.loaded["common/ui/icons/inline_icon_map"]
-        original_icon_item = package.loaded["common/ui/icon_menu_item"]
         ZenSpec.unload("common/ui/icons/inline_icon_map")
         ZenSpec.replace("common/ui/icon_menu_item", {
             decorate = function(item, glyph)
@@ -21,7 +20,6 @@ describe("Advanced settings", function()
     after_each(function()
         ZenSpec.unload("modules/settings/sections/advanced_settings")
         package.loaded["common/ui/icons/inline_icon_map"] = original_icons
-        package.loaded["common/ui/icon_menu_item"] = original_icon_item
     end)
 
     it("does not expose the old Reader margins action", function()
@@ -204,7 +202,6 @@ describe("Advanced settings", function()
     end)
 
     it("undoes the Kindle Bluetooth HID setup and restarts, on supported Kindles only", function()
-        local original = package.loaded["modules/interface/bluetooth/adapters/kindle_hid"]
         local supported, undone, reboots, shown = false, false, 0, {}
         ZenSpec.replace("modules/interface/bluetooth/adapters/kindle_hid", {
             isSupported = function() return supported end,
@@ -240,6 +237,5 @@ describe("Advanced settings", function()
         shown[1].ok_callback()
         assert.are.equal(1, reboots)
         assert.are.equal(2, #shown)
-        package.loaded["modules/interface/bluetooth/adapters/kindle_hid"] = original
     end)
 end)

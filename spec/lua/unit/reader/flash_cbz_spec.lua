@@ -1,17 +1,11 @@
 describe("CBZ page-turn refresh", function()
-    local saved_view, saved_paging, saved_manager, saved_plugin
+    local saved_plugin
 
     before_each(function()
-        saved_view = package.loaded["apps/reader/modules/readerview"]
-        saved_paging = package.loaded["apps/reader/modules/readerpaging"]
-        saved_manager = package.loaded["ui/uimanager"]
         saved_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
     end)
 
     after_each(function()
-        package.loaded["apps/reader/modules/readerview"] = saved_view
-        package.loaded["apps/reader/modules/readerpaging"] = saved_paging
-        package.loaded["ui/uimanager"] = saved_manager
         _G.ZEN_SPEC_PLUGIN = saved_plugin
         ZenSpec.unload("modules/reader/flash_cbz")
     end)

@@ -1,14 +1,10 @@
 describe("ZenOS translations", function()
-    local saved_gettext
-    local saved_logger
     local saved_settings
     local GetText
     local methods
     local warnings
 
     before_each(function()
-        saved_gettext = package.loaded["gettext"]
-        saved_logger = package.loaded["common/core/zen_logger"]
         saved_settings = _G.G_reader_settings
 
         methods = {}
@@ -50,8 +46,6 @@ describe("ZenOS translations", function()
         local I18n = package.loaded["common/core/i18n"]
         if I18n then I18n.uninstall() end
         ZenSpec.unload("common/core/i18n")
-        package.loaded["gettext"] = saved_gettext
-        package.loaded["common/core/zen_logger"] = saved_logger
         _G.G_reader_settings = saved_settings
     end)
 

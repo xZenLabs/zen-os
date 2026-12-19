@@ -147,9 +147,7 @@ describe("archive actions", function()
     end)
 
     it("hides archive actions for books a book source owns", function()
-        local real_sources = package.loaded["common/books/book_sources"]
         finally(function()
-            package.loaded["common/books/book_sources"] = real_sources
             package.loaded["common/books/archive_actions"] = nil -- holds the stub
         end)
         ZenSpec.replace("common/books/book_sources", {
