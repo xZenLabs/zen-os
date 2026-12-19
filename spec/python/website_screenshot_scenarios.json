@@ -271,6 +271,17 @@
     ]
   },
   {
+    "id": "koreader_full_menu",
+    "group": "menus",
+    "session": "general",
+    "action": "menu_tab",
+    "tab": "filemanager_settings",
+    "background": "home_simple",
+    "zen_mode_off": true,
+    "navbar": "library_home_icons",
+    "docs": []
+  },
+  {
     "id": "network_switcher",
     "group": "menus",
     "session": "general",
@@ -370,33 +381,20 @@
     ]
   },
   {
-    "id": "reader_launcher_book_switcher",
+    "id": "reader_book_switcher",
     "group": "reader",
     "session": "reader",
     "action": "reader_control",
-    "control": "launcher_book_switcher",
-    "docs": [
-      "docs/launcher.md"
-    ]
-  },
-  {
-    "id": "reader_launcher_book_details",
-    "group": "reader",
-    "session": "reader",
-    "action": "reader_control",
-    "control": "launcher_book_details",
-    "docs": [
-      "docs/launcher.md"
-    ]
+    "control": "book_switcher",
+    "docs": []
   },
   {
     "id": "reader_book_details",
     "group": "reader",
     "session": "reader",
     "action": "reader_control",
-    "control": "launcher_book_details_fullscreen",
+    "control": "book_details",
     "docs": [
-      "docs/launcher.md",
       "docs/reader.md"
     ]
   },
@@ -420,6 +418,22 @@
     "docs": [
       "docs/reader.md"
     ]
+  },
+  {
+    "id": "reader_controls",
+    "group": "reader",
+    "session": "reader",
+    "action": "reader_control",
+    "control": "reader_controls",
+    "docs": []
+  },
+  {
+    "id": "reader_font_settings",
+    "group": "reader",
+    "session": "reader",
+    "action": "reader_control",
+    "control": "page_browser_controls",
+    "docs": []
   },
   {
     "id": "reader_dict",

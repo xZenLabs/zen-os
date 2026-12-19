@@ -62,9 +62,9 @@ EXPECTED_IDS = frozenset((
     "bluetooth_switcher", "quickstart", "zen_settings",
     "launcher_add_plugin_menu", "launcher_add_koreader_menu",
     "controls_buttons_settings", "navbar_buttons_settings",
-    "reader", "reader_launcher_book_switcher",
-    "reader_launcher_book_details", "reader_book_details", "page_browser_grid",
+    "reader", "reader_book_switcher", "reader_book_details", "page_browser_grid",
     "page_browser_carousel", "reader_dict", "reader_highlight", "end_book",
+    "koreader_full_menu", "reader_controls", "reader_font_settings",
 ))
 SHOWCASE_BOOK_COUNT = 12
 SHOWCASE_PLACEHOLDER_COUNT = SHOWCASE_BOOK_COUNT
@@ -1448,15 +1448,23 @@ class CaptureWorkflow:
                 "reader",
             )
         _require_ok(driver.command("ensure_reader_status_fonts"), "reader status fonts")
-        _require_ok(
-            driver.command("goto_reader_page", page=READER_SHOWCASE_PAGE),
-            f"go to reader page {READER_SHOWCASE_PAGE}",
-        )
-        _wait_for(
-            driver.reader_state,
-            lambda value: value.get("reader", {}).get("page") == READER_SHOWCASE_PAGE,
-            f"reader page {READER_SHOWCASE_PAGE}",
-        )
+        # The first open loads the reader features, which can re-lay out the book after the jump.
+        for attempt in range(3):
+            _require_ok(
+                driver.command("goto_reader_page", page=READER_SHOWCASE_PAGE),
+                f"go to reader page {READER_SHOWCASE_PAGE}",
+            )
+            try:
+                _wait_for(
+                    driver.reader_state,
+                    lambda value: value.get("reader", {}).get("page") == READER_SHOWCASE_PAGE,
+                    f"reader page {READER_SHOWCASE_PAGE}",
+                    timeout=10,
+                )
+                break
+            except CaptureError:
+                if attempt == 2:
+                    raise
         _wait_for(
             driver.reader_state,
             lambda value: value.get("reader", {}).get("active_preset")
@@ -1654,6 +1662,8 @@ class CaptureWorkflow:
                 _require_ok(driver.command("showcase_lockdown_control"), action)
             if options.get("minimal_controls") is True:
                 _require_ok(driver.command("showcase_minimal_controls"), action)
+            if options.get("zen_mode_off") is True:
+                _require_ok(driver.command("showcase_full_koreader_menu"), action)
             layout = _require_ok(driver.command("menu_tab_layout", tab_id=options["tab"]), action)
             if options["tab"] == "app_launcher" and (
                 layout.get("active_tab") != "app_launcher"
@@ -1689,6 +1699,11 @@ class CaptureWorkflow:
                 }.issubset(layout.get("visible_texts", []))
             ):
                 raise CaptureError(f"minimal Controls layout mismatch: {layout}")
+            if options.get("zen_mode_off") is True and (
+                layout.get("active_tab") != options["tab"]
+                or not {"setting", "tools", "search", "main"}.issubset(layout.get("tabs", []))
+            ):
+                raise CaptureError(f"full KOReader menu layout mismatch: {layout}")
             return
         if action == "network_switcher":
             names = options.get("wifi_names")
@@ -1906,7 +1921,7 @@ class CaptureWorkflow:
                     == expected_preset,
                     expected_preset,
                 )
-            if control in ("page_browser_grid", "page_browser_carousel"):
+            if control in ("page_browser_grid", "page_browser_carousel", "page_browser_controls"):
                 _require_ok(driver.command("activate_reader_control", name="page_browser"), control)
                 _wait_for(
                     lambda: driver.command("page_browser_state"),
@@ -1918,21 +1933,26 @@ class CaptureWorkflow:
                     driver.command("activate_reader_control", name="show_highlight_menu"),
                     "highlight menu",
                 )
-            elif control == "launcher_book_details_fullscreen":
+            elif control == "book_details":
                 _require_ok(
                     driver.command("activate_reader_control", name="seed_annotations"),
                     "book annotations",
                 )
-            _require_ok(driver.command("activate_reader_control", name=control), control)
-            if control in ("launcher_book_switcher", "launcher_book_details"):
-                expected_page = 2 if control == "launcher_book_switcher" else 3
+            if control in ("reader_controls", "book_switcher"):
+                _require_ok(driver.command("reader_controls", action="open"), control)
+                if control == "book_switcher":
+                    driver.command("reader_controls", action="choose", id="book_switcher")
+                section = "book_switcher" if control == "book_switcher" else "book_info"
                 _wait_for(
-                    lambda: driver.command("reader_launcher_state"),
-                    lambda value: value.get("launcher", {}).get("open") is True
-                    and value.get("launcher", {}).get("page") == expected_page,
+                    lambda: driver.command("reader_controls", action="paint"),
+                    lambda value: value.get("section") == section,
                     control,
                 )
-            elif control == "launcher_book_details_fullscreen":
+            elif control == "book_details":
+                _require_ok(driver.command("reader_controls", action="book_info"), control)
+            else:
+                _require_ok(driver.command("activate_reader_control", name=control), control)
+            if control == "book_details":
                 _wait_for(
                     lambda: driver.command("hardware_overlay_state"),
                     lambda value: value.get("overlay", {}).get("kind") == "book_info"

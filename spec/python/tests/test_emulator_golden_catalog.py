@@ -22,8 +22,6 @@ pytestmark = pytest.mark.skipif(
 PROFILE = Path(__file__).parents[1] / "website_screenshot_books.example.json"
 SOURCES = ("figure-gallery-bindings", "trees")  # with covers: placeholder covers get their title late
 READER_SOURCE = "wasteland"  # long enough for the reader scenarios' page 10
-# The Launcher no longer has a book-details page, so these two cannot be produced.
-STALE = frozenset(("reader_launcher_book_details", "reader_book_details"))
 
 
 @pytest.fixture
@@ -77,8 +75,7 @@ def test_catalog_renders_net_frames(group: str, tmp_path: Path, showcase_timezon
     books, quote = _fixture_books(tmp_path / "books")
     scenarios = [
         scenario for scenario in load_catalog()
-        if scenario.id not in STALE
-        and (scenario.id if scenario.id == "end_book" else scenario.session) == group
+        if (scenario.id if scenario.id == "end_book" else scenario.session) == group
     ]
     run_dir = tmp_path / "frames"
     report = CaptureWorkflow(

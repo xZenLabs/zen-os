@@ -289,6 +289,24 @@ local function show_minimal_controls()
     return true
 end
 
+-- Zen mode off shows KOReader's full top menu; the next reset turns it back on.
+local function show_full_koreader_menu()
+    local plugin = get_zen_plugin()
+    local features = plugin and plugin.config and plugin.config.features
+    if type(features) ~= "table" then return false, "features unavailable" end
+    local Apply = require("modules/settings/apply")
+    local restore
+    restore = function()
+        features.zen_mode = true
+        Apply.apply_feature_toggle(plugin, "zen_mode", true)
+        if controls_showcase_restore == restore then controls_showcase_restore = nil end
+    end
+    controls_showcase_restore = restore
+    features.zen_mode = false
+    Apply.apply_feature_toggle(plugin, "zen_mode", false)
+    return true
+end
+
 -- Screenshot net (ZEN_UI_GOLDEN_DIR): fixed clock, battery and random picks (the Home quote),
 -- Reading Wrapped already seen.
 if os.getenv("ZEN_UI_TEST_CLOCK") then
@@ -2032,6 +2050,7 @@ return {
     show_metadata_editor_fixture = show_metadata_editor_fixture,
     show_metadata_picker_fixture = show_metadata_picker_fixture,
     show_minimal_controls = show_minimal_controls,
+    show_full_koreader_menu = show_full_koreader_menu,
     show_network_switcher_fixture = show_network_switcher_fixture,
     showcase_bounds = showcase_bounds,
     showcase_home = showcase_home,

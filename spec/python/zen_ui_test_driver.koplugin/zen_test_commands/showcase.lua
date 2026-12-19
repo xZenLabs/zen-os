@@ -41,6 +41,10 @@ return {
         local ok, err = show_minimal_controls()
         return { ok = ok == true, error = err }
     end,
+    showcase_full_koreader_menu = function(params)
+        local ok, err = H.show_full_koreader_menu()
+        return { ok = ok == true, error = err }
+    end,
     show_metadata_editor_fixture = function(params)
         local ok, err = show_metadata_editor_fixture(params)
         return { ok = ok == true, error = err, metadata = metadata_showcase_state() }
