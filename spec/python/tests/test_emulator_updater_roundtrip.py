@@ -1,4 +1,6 @@
-"""An installed release updates itself, with its own updater, to a package built from this tree."""
+"""An installed release updates itself, with its own updater, to a package built from this tree.
+
+The other way round too: this tree's updater installs a newer build of itself."""
 
 import hashlib
 import json
@@ -58,6 +60,9 @@ KNOWN_NOTICES = (
     # KOReader after v2026.07 (koreader#16254) reads a second result from the file list, which v3 releases drop.
     "Current folder not readable. Some content may not be shown.",
 )
+# What this tree's updater binds before the swap: taking any of them from the new tree is the old bug.
+BOUND_BEFORE_SWAP = {"common/restart.lua", "common/core/restart.lua", "common/core/package_install.lua",
+                     "common/core/files.lua"}
 LEFTOVERS = (f"{PLUGIN_DIR}.backup", ".zenos_update_stage", "zenos_update.zip")
 # A failed require or call, an updater rollback, an error, or a ZenOS warning other than a timing note.
 TROUBLE = re.compile(r"module '[^']+' not found|attempt to \w+|rollback| ERROR | WARN  ZenOS: (?!\[\w+\] SLOW:)")
@@ -104,12 +109,29 @@ def _stage_runtime(base: Path, runtime: Path, release: Path) -> Path:
     return plugins / PLUGIN_DIR
 
 
-def _serve_build(served: Path, version: str) -> None:
-    """What GitHub would answer once this tree is the latest release."""
+def _bumped_build(directory: Path, version: str) -> dict[str, Path]:
+    """This tree's packages with only the version in their `_meta.lua` raised."""
+    directory.mkdir()
+    packages = {}
+    for name in ASSETS:
+        packages[name] = directory / name
+        with zipfile.ZipFile(ROOT / "dist" / name) as built, zipfile.ZipFile(packages[name], "w",
+                                                                             zipfile.ZIP_DEFLATED) as bumped:
+            for item in built.infolist():
+                data = built.read(item)
+                if re.fullmatch(r"[^/]+/_meta\.lua", item.filename):
+                    data, count = re.subn(rb'version = "[^"]+"', f'version = "{version}"'.encode(), data, count=1)
+                    assert count == 1, f"no version in {name}:{item.filename}"
+                bumped.writestr(item, data)
+    return packages
+
+
+def _serve_build(served: Path, version: str, packages: dict[str, Path]) -> None:
+    """What GitHub would answer once these packages are the latest release."""
     served.mkdir()
     assets = []
     for name in ASSETS:
-        built = ROOT / "dist" / name
+        built = packages[name]
         served.joinpath(name).symlink_to(built)
         assets.append({
             "name": name,
@@ -194,13 +216,11 @@ def _reached_new_tree(
     return sorted(touched), sorted(missing)
 
 
-@pytest.mark.parametrize("start", ["home", "book"])
-@pytest.mark.parametrize("tag", RELEASES)
-def test_release_updates_itself_to_this_tree(tag: str, start: str) -> None:
+def _round_trip(label: str, release: Path, start: str, packages: dict[str, Path], new_version: str,
+                tag: str | None = None) -> None:
+    """Install `release`, update it from `start` to `packages`, then boot what the restart left."""
     base = Path(os.environ["KOREADER_DIR"]).resolve()
-    new_version = _version(ROOT)
-    release = _release_zip(tag)
-    artifacts = ARTIFACTS / f"{tag}-{start}"
+    artifacts = ARTIFACTS / f"{label}-{start}"
     shutil.rmtree(artifacts, ignore_errors=True)
     artifacts.mkdir(parents=True)
 
@@ -209,12 +229,13 @@ def test_release_updates_itself_to_this_tree(tag: str, start: str) -> None:
         ko_home, served, socket_path = root / "home", root / "served", root / "driver.sock"
         plugin = _stage_runtime(base, root / "koreader", release)
         old_version = _version(plugin)
-        assert _numbers(old_version) == _numbers(tag)
+        if tag:
+            assert _numbers(old_version) == _numbers(tag)
         updater = plugin.joinpath("modules/settings/zen_updater.lua").read_text(encoding="utf-8")
         asked = "/".join(re.findall(r'^local GITHUB_(?:OWNER|REPO) = "([^"]+)"', updater, re.M))
-        assert _numbers(new_version) > _numbers(old_version), "this tree is not an update for " + tag
+        assert _numbers(new_version) > _numbers(old_version), f"{new_version} is not an update for {label}"
         books = stage_epub_library(root / "library")
-        _serve_build(served, new_version)
+        _serve_build(served, new_version, packages)
         ko_home.joinpath("patches").mkdir(parents=True)
         shutil.copyfile(PATCH, ko_home / "patches" / PATCH.name)
 
@@ -239,7 +260,7 @@ def test_release_updates_itself_to_this_tree(tag: str, start: str) -> None:
                     shutil.copyfile(served / "events.log", artifacts / "events.log")
 
         with boot(1) as (process, driver):
-            assert driver.plugin_loaded("zenos"), f"{tag} does not load on this KOReader"
+            assert driver.plugin_loaded("zenos"), f"{label} does not load on this KOReader"
             if start == "book":
                 assert driver.open_book(books["trees123456789011"])["ok"] is True
             assert _command(process, served, "update", start) == old_version
@@ -255,12 +276,12 @@ def test_release_updates_itself_to_this_tree(tag: str, start: str) -> None:
             try:
                 code = process.wait(timeout=60)
             except subprocess.TimeoutExpired:
-                raise AssertionError(f"{tag} did not restart after Update now: "
+                raise AssertionError(f"{label} did not restart after Update now: "
                                      f"{_trouble(artifacts / 'boot-1.log', 'install begin')[:3]}") from None
 
         # The old updater validated, swapped and asked for the restart.
-        assert code == RESTART, f"{tag} exited with {code} after its update: {artifacts}"
-        with zipfile.ZipFile(ROOT / "dist" / ASSETS[0]) as built, zipfile.ZipFile(release) as old:
+        assert code == RESTART, f"{label} exited with {code} after its update: {artifacts}"
+        with zipfile.ZipFile(packages[ASSETS[0]]) as built, zipfile.ZipFile(release) as old:
             built_files = {name.removeprefix(PLUGIN_DIR + "/") for name in built.namelist() if not name.endswith("/")}
             moved = None
             if start == "home" and _numbers(old_version) >= EXIT_READER_PATCHES:
@@ -277,9 +298,12 @@ def test_release_updates_itself_to_this_tree(tag: str, start: str) -> None:
         assert installed == built_files and _version(plugin) == new_version
         assert not [path.name for path in plugin.parent.iterdir() if path.name in LEFTOVERS]
         artifacts.joinpath("reached-new-tree.txt").write_text("\n".join(touched) + "\n", encoding="utf-8")
-        assert not missing, f"{tag} code needed these after the swap and the new tree lacks them: {missing}"
+        assert not missing, f"{label} code needed these after the swap and the new tree lacks them: {missing}"
         if _numbers(old_version) < (5, 0, 0):  # later updaters load their restart helper before the swap
             assert "common/restart.lua" in touched, "the updater did not take its restart helper from the new tree"
+        else:
+            late = BOUND_BEFORE_SWAP & set(touched)
+            assert not late, f"the updater took {sorted(late)} from the new tree after the swap"
 
         # The new version boots, greets the update and shows the library.
         with boot(2, initialize_settings=False) as (process, driver):
@@ -295,3 +319,17 @@ def test_release_updates_itself_to_this_tree(tag: str, start: str) -> None:
         assert not _trouble(artifacts / "boot-2.log"), artifacts / "boot-2.log"
         # Neither the update's restart nor the new version's start counts as a crash (safe mode's marker).
         assert not ko_home.joinpath("settings", "ZenOS", "unfinished_boots").exists()
+
+
+@pytest.mark.parametrize("start", ["home", "book"])
+@pytest.mark.parametrize("tag", RELEASES)
+def test_release_updates_itself_to_this_tree(tag: str, start: str) -> None:
+    packages = {name: ROOT / "dist" / name for name in ASSETS}
+    _round_trip(tag, _release_zip(tag), start, packages, _version(ROOT), tag)
+
+
+@pytest.mark.parametrize("start", ["home", "book"])
+def test_this_tree_updates_itself_to_a_newer_build(start: str, tmp_path: Path) -> None:
+    major, minor, patch = _numbers(_version(ROOT))
+    newer = f"{major}.{minor}.{patch + 1}"
+    _round_trip("this-tree", ROOT / "dist" / ASSETS[0], start, _bumped_build(tmp_path / "newer", newer), newer)
