@@ -1,0 +1,44 @@
+describe("home shelf widget", function()
+    local Shelf
+    local drawn
+
+    before_each(function()
+        drawn = nil
+        ZenSpec.replace("modules/library/home/widgets/book_shelf", {
+            covers = function(_ctx, spec) drawn = { "covers", spec.kind } return "covers" end,
+            list = function(_ctx, spec) drawn = { "list", spec.kind } return "list" end,
+        })
+        ZenSpec.unload("modules/library/home/widgets/shelf_widget")
+        Shelf = require("modules/library/home/widgets/shelf_widget")
+    end)
+
+    local function widget(layout)
+        return Shelf.new{ id = "tbr", size = { units = 3 }, min_units = 2, layout = layout,
+            spec = { kind = "to_be_read", title = "To be read", empty = "None" } }
+    end
+
+    it("draws its default layout until covers or list is chosen", function()
+        local comp = widget("covers")
+        comp.build({ module_cfg = {} })
+        assert.same({ "covers", "to_be_read" }, drawn)
+        comp.build({ module_cfg = { layout = "list" } })
+        assert.same({ "list", "to_be_read" }, drawn)
+        comp.build({ module_cfg = { layout = "grid" } })
+        assert.same({ "covers", "to_be_read" }, drawn)
+        widget("list").build({})
+        assert.same({ "list", "to_be_read" }, drawn)
+    end)
+
+    it("offers covers or list and a title that starts on, saving each change", function()
+        local cfg, saves = {}, 0
+        local items = widget("covers").settings({ cfg = cfg, save = function() saves = saves + 1 end })
+        assert.equals(3, #items)
+        assert.is_true(items[1].checked_func())
+        items[2].callback()
+        assert.equals("list", cfg.layout)
+        assert.is_true(items[3].checked_func())
+        items[3].callback()
+        assert.is_false(cfg.show_title)
+        assert.equals(2, saves)
+    end)
+end)

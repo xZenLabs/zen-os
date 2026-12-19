@@ -91,14 +91,15 @@ local function framed(ctx, content)
     }
 end
 
--- The title row and the space left under it.
+-- The title row, unless turned off, and the space left under it.
 local function layout(ctx, title)
     local Screen = Device.screen
     local pad = Screen:scaleBySize(6)
     local inner_w = math.max(1, ctx.width - pad * 2)
-    local header = text(title, 9, inner_w, true)
+    local show = not (type(ctx.module_cfg) == "table" and ctx.module_cfg.show_title == false)
+    local header = show and require("modules/library/home/widgets/shelf_widget").header(title, inner_w) or nil
     local gap = Screen:scaleBySize(6)
-    local body_h = math.max(1, ctx.height - pad * 2 - header:getSize().h - gap)
+    local body_h = math.max(1, ctx.height - pad * 2 - (header and header:getSize().h + gap or 0))
     return { pad = pad, gap = gap, inner_w = inner_w, header = header, body_h = body_h }
 end
 
@@ -106,13 +107,13 @@ local function compose(ctx, l, body)
     return framed(ctx, HorizontalGroup:new{
         align = "top",
         HorizontalSpan:new{ width = l.pad },
-        VerticalGroup:new{
+        l.header and VerticalGroup:new{
             align = "left",
             VerticalSpan:new{ width = l.pad },
             l.header,
             VerticalSpan:new{ width = l.gap },
             body,
-        },
+        } or VerticalGroup:new{ align = "left", VerticalSpan:new{ width = l.pad }, body },
     })
 end
 
