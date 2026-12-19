@@ -255,7 +255,7 @@ local function check_globals(file, report)
 end
 
 -- Folders held to annotation-export, switched on one at a time as their backfill lands.
-M.annotated = { "common/core/", "common/data/", "common/books/", "common/device/", "common/reader/" }
+M.annotated = { "common/core/", "common/data/", "common/books/", "common/device/", "common/reader/", "common/ui/" }
 
 -- The comment-only lines right above `line`, nearest first. LuaCheck reads `---@x` as the comment `-@x`.
 local function doc_block(file, line)
