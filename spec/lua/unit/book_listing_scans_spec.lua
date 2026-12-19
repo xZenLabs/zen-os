@@ -41,8 +41,6 @@ local SCANS = {
     ["modules/library/metadata/epub.lua"] = { kind = "not_books", why = "an EPUB's unpacked contents" },
     ["modules/library/browser/item_table_cache.lua"] = {
         kind = "not_books", why = "folder dates for sorting folders, and the listing cache's signature" },
-    ["modules/library/browser/show_hidden.lua"] = {
-        kind = "not_books", why = "mentions lfs.dir in a comment only" },
     ["modules/library/context_menu.lua"] = {
         kind = "not_books", why = "subfolders for the move-to-folder picker" },
     ["modules/library/home/quotes.lua"] = { kind = "not_books", why = "quote files" },
