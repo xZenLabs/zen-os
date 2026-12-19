@@ -16,6 +16,7 @@
 - [ ] New strings wrapped in `_()` and added to `locales/en.po`
 - [ ] Lint passes: `./luacheck.sh`
 - [ ] Tests pass: `./spec/run smoke`
+- [ ] Type check passes: `./spec/run types`, with new exported functions annotated ([rules](https://github.com/xZenLabs/zen-os/blob/dev/CONTRIBUTING.md#type-annotations))
 - [ ] `./build.sh` works
 - [ ] Commit messages say what changed and why
 - [ ] No leftover debug logs or commented-out code

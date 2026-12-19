@@ -147,8 +147,10 @@ The convention lint reports each problem as `path:line: [rule] message`.
 | `pcall-require` | ZenOS's own modules are required plainly. `pcall(require, …)` stays only in the handlers [ARCHITECTURE.md](ARCHITECTURE.md) rule 7 names, and where an allow line gives the reason |
 | `patches-path` | No module path through a `patches/` folder: the code lives in `common/`, `config/` and `modules/` |
 | `old-brand` | Translated text (`_()`, `C_()`, `N_()`) never says "Zen UI": the app is ZenOS and its settings are Zen Settings. Ids such as `zen_ui_*` and `ZenUIReady` are public surface and stay |
+| `annotation-export` | In `common/` and `config/`, the table a module returns has `---@class Zen<Name>`, and every exported `function M.name` / `function M:name` has a `---@param` per parameter and a `---@return` when it returns a value ([Type annotations](#type-annotations)) |
+| `annotation-style` | Annotations are written `---@tag`: no `--- @`, `-- @`, or LDoc `@tparam` / `@treturn`; a `---@diagnostic disable` gives its reason after the codes |
 
-Runtime code (`_meta.lua`, `main.lua`, `common/`, `config/`, `modules/`) and the test driver plugin get every rule. `spec/lua` and `tools/` get only the loop-variable part of `gettext-shadow`. Vendored files are skipped.
+Runtime code (`_meta.lua`, `main.lua`, `common/`, `config/`, `modules/`) and the test driver plugin get every rule. `spec/lua` and `tools/` get only the loop-variable part of `gettext-shadow`, and `annotation-style`. Vendored files are skipped.
 
 When a line has a real reason to break a rule, say so on that line, or alone on the line above it:
 
@@ -159,6 +161,44 @@ os.execute("sleep 1 && reboot &") -- lint: allow shell-out reboot must outlive K
 The reason is required, and an allow line that silences nothing is reported.
 
 A rule that cannot reach zero yet keeps one number in `tools/lint/totals.txt` (`<rule> <count>` per line). The lint fails when the count rises above it, and asks you to lower the number when the count falls. No rule needs one today.
+
+### Type annotations
+
+Shared code carries [LuaLS](https://luals.github.io/) type annotations (`---@class`, `---@param`, `---@return`), and a type checker holds the code to them. They are comments: nothing changes at runtime, and neither `.luarc.json` nor `tools/` ships in the package.
+
+In your editor, install the Lua extension (LuaLS; in VS Code, "Lua" by sumneko). It reads `.luarc.json`, and with a KOReader checkout beside this repo (`../koreader`) it also knows KOReader's own modules. It may show a few warnings the check does not; the check is the authority.
+
+```sh
+./spec/run types                         # fails when a warning total rises above the stored one
+./spec/run types --update                # store lower totals once you fixed warnings
+./spec/run types --update --allow-rise   # also store higher ones (rule 10)
+./spec/run types --self-test             # the checker must catch each planted file in spec/fixtures/typecheck
+```
+
+The first run downloads the pinned checker and KOReader sources into `spec/.cache/luals/`. `./spec/run full`, the pre-push hook and CI run it too.
+
+`tools/lint/type_baseline.json` keeps one total per warning code, with no file paths. Nine codes may stay above zero while their totals come down: `need-check-nil`, `undefined-field`, `cast-local-type`, `param-type-mismatch`, `assign-type-mismatch`, `return-type-mismatch`, `redundant-parameter`, `unbalanced-assignments` and `inject-field`. Any other code, a broken annotation included, fails at one. A total that falls must be stored with `--update`, so the stored numbers follow the count down.
+
+1. Write `---@tag`: three dashes, no space.
+2. Types, not prose. Add a description only when it says why.
+3. In `common/` and `config/`: every module table has `---@class Zen<Name>`; every exported function has `---@param` for each parameter and `---@return` when it returns a value. The `annotation-export` lint checks this.
+4. In `modules/`: annotate an exported function when you add or change it. A feature's `apply` always takes `---@param plugin ZenPlugin`.
+5. File-local functions and variables: only where the checker infers the wrong type.
+6. Use the shared types (`ZenPlugin`, `ZenConfig`, `ZenFeature`, `ZenLogger`, `ZenSettingsItem`, ...) instead of `table`. A new config section gets its own `ZenConfig.<Section>` name in `config/defaults.lua`; a key with no default is an optional field there (`---@field name? type`).
+7. All class names start with `Zen`. Declare a type where its value is built, not in a separate file.
+8. KOReader types: add a stub under `tools/types/` only for what ZenOS uses and the checker gets wrong. A subclass of a KOReader widget names `ZenWidget` (`tools/types/zen_widget.lua`) as its parent: `---@class ZenActionButton: ZenWidget`.
+9. Never annotate to hide a warning. A `---@diagnostic disable-next-line: <code> -- <reason>` needs its reason.
+10. Totals go down with `./spec/run types --update`. If your annotations surface old warnings you cannot fix in the same change, say so in the pull request and use `--allow-rise`.
+
+```lua
+---@class ZenBookStatus
+local M = {}
+
+---@param path string
+---@param fallback? string
+---@return string
+function M.get(path, fallback)
+```
 
 ### Making a change
 

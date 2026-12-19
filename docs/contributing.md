@@ -31,4 +31,7 @@ ZenOS is a plain Lua KOReader plugin. No build step to run it.
 
 1. [Fork](https://github.com/xZenLabs/zen-os/fork) and branch: `git checkout -b fix/my-bug`.
 2. Copy `zenos.koplugin` into `plugins/` on your device or the [KOReader emulator](https://github.com/koreader/koreader/blob/master/doc/Building.md), and restart.
-3. Run `./luacheck.sh` and `./spec/run smoke`, then open the pull request and work through the checklist in its [template](https://github.com/xZenLabs/zen-os/blob/dev/.github/pull_request_template.md).
+3. Run `./luacheck.sh`, `./spec/run types` and `./spec/run smoke`, then open the pull request and work through the checklist in its [template](https://github.com/xZenLabs/zen-os/blob/dev/.github/pull_request_template.md).
+
+Shared code in `common/` and `config/` carries LuaLS type annotations, which `./spec/run types` checks.
+The rules, with an example, are in [CONTRIBUTING.md > Type annotations](https://github.com/xZenLabs/zen-os/blob/dev/CONTRIBUTING.md#type-annotations).
