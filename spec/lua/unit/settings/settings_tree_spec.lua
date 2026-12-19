@@ -6,10 +6,7 @@ local KNOWN = {
     -- Rows search does not find, though the menu shows them.
     unsearchable = {},
     -- Menus that show one label twice.
-    duplicate = {
-        -- Every theme shows three "Theme preview" rows.
-        ["Reader > Appearance > Reader themes > Custom themes"] = true,
-    },
+    duplicate = {},
     -- Menus four levels down whose rows open a fifth.
     deeper = {
         ["Interface > Navbar > Styling > Active tab"] = true, -- Underline, Filled and Outlined open their colours

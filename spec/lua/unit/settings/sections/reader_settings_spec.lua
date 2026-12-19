@@ -1229,8 +1229,9 @@ describe("reader settings", function()
         assert.are.equal("Text color: #000000", touchmenu.item_table[3].text_func())
         assert.are.equal("New custom theme", touchmenu.item_table_stack[1][1].text)
         assert.are.equal(9, #touchmenu.item_table)
+        assert.are.same({ "Theme preview", "The quick brown fox jumps over the lazy dog.", "0123456789" },
+            { touchmenu.item_table[7].text, touchmenu.item_table[8].text, touchmenu.item_table[9].text })
         for index = 7, 9 do
-            assert.are.equal("Theme preview", touchmenu.item_table[index].text)
             assert.is_function(touchmenu.item_table[index]._zen_settings_content_func)
         end
         assert.are.equal("Copy theme", touchmenu.item_table[5].text)

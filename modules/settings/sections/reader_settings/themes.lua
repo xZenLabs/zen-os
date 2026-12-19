@@ -368,7 +368,8 @@ return function(pctx, ctx)
         for index, line in ipairs(preview_lines) do
             local sample_line = line
             table.insert(edit_items, {
-                text = _("Theme preview"),
+                -- One preview over three rows; the others go by their sample line.
+                text = index == 1 and _("Theme preview") or sample_line,
                 _zen_settings_content_func = function(width, height, face)
                     local text_color, background_color =
                         ReaderThemes.getPreviewColors(plugin, editable_key, editable_theme)
