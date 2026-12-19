@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import zipfile
 from pathlib import Path
@@ -30,6 +31,44 @@ def stage_epub_library(root: Path) -> dict[str, Path]:
     if not books:
         raise RuntimeError("EPUB fixture corpus is empty")
     return books
+
+
+OFFLINE_UPDATER_PATCH = Path(__file__).parent / "userpatches" / "2-zen-updater-roundtrip.lua"
+
+
+def plugin_version() -> str:
+    meta = (Path(__file__).parents[2] / "_meta.lua").read_text(encoding="utf-8")
+    return re.search(r'version = "([^"]+)"', meta).group(1)
+
+
+def stage_offline_releases(ko_home: Path, served: Path, version: str) -> dict[str, str]:
+    """GitHub's releases API answered from disk with one stable release, and every other request refused.
+
+    Returns the environment that turns the interception on; requests land in served/events.log."""
+    (ko_home / "patches").mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(OFFLINE_UPDATER_PATCH, ko_home / "patches" / OFFLINE_UPDATER_PATCH.name)
+    served.mkdir(parents=True, exist_ok=True)
+    name = "zenos.koplugin.zip"
+    (served / "releases.json").write_text(json.dumps([{
+        "url": "https://api.github.com/repos/xZenLabs/zen-os/releases/1",
+        "tag_name": f"v{version}",
+        "prerelease": False,
+        "published_at": "2026-12-18T00:00:00Z",
+        "body": f"## What's changed\n- Offline release v{version}",
+        "assets": [{
+            "name": name,
+            "browser_download_url": f"https://github.com/xZenLabs/zen-os/releases/download/v{version}/{name}",
+            "digest": "sha256:" + "0" * 64,
+        }],
+    }]), encoding="utf-8")
+    return {"ZEN_UI_UPDATER_ROUNDTRIP_DIR": str(served)}
+
+
+def offline_requests(served: Path) -> list[list[str]]:
+    """Each request the interception saw: method, URL and the status it answered (nil when refused)."""
+    log = served / "events.log"
+    lines = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+    return [fields[1:] for fields in (line.split("\t") for line in lines) if fields[0] == "request"]
 
 
 def _write_zip(path: Path, members: dict[str, bytes]) -> None:

@@ -84,10 +84,13 @@ return {
         if touch_menu then collect_texts(touch_menu, visible_texts, {}, 0) end
         local button_ids = {}
         local button_icons = {}
+        local button_active = {}
+        local quick_settings = state_field("quick_settings")
         local refs = touch_menu and touch_menu._zen_panel_refs
         for _i, button in ipairs(refs and refs.buttons or {}) do
             if button.id then
                 button_ids[#button_ids + 1] = button.id
+                button_active[button.id] = quick_settings and quick_settings.isActive(button.id) == true
                 local icon = find_descendant(button.widget, function(widget)
                     return type(widget.file) == "string"
                 end)
@@ -123,6 +126,7 @@ return {
             visible_texts = visible_texts,
             button_ids = button_ids,
             button_icons = button_icons,
+            button_active = button_active,
             invert_custom_icons = custom_icons.invert_with_dark_mode ~= false,
             unified_slider = refs and refs.fl_progress ~= nil
                 and refs.fl_progress == refs.nl_progress or false,

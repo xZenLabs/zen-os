@@ -1,9 +1,11 @@
 import os
 import tempfile
+import time
 from pathlib import Path
 
 import pytest
 
+from fixtures import offline_requests, plugin_version, stage_offline_releases
 from zen_driver import ZenDriver, launch, stop, wait_for_socket
 from test_emulator_reader_tools import _write_reader_epub, _wait_command
 
@@ -171,3 +173,55 @@ def test_fresh_install_has_no_font_sizes_to_reset():
             assert result["changed"] is False and not result["changes"], result
         finally:
             stop(process)
+
+
+def test_fresh_install_opens_the_setup_guide_once():
+    runtime = Path(os.environ["KOREADER_DIR"])
+    version = plugin_version()
+    with tempfile.TemporaryDirectory(prefix="zqf-", dir="/tmp") as temporary:
+        root = Path(temporary)
+        home, library = root / "home", root / "library"
+        library.mkdir()
+        _write_reader_epub(library / "book.epub")
+        (home / "settings").mkdir(parents=True)
+        # KOReader already set up, ZenOS new: no ZenOS config, so its update check is on by default.
+        (home / "settings.reader.lua").write_text(f'return {{ ["home_dir"] = {str(library.resolve())!r} }}\n')
+        served = root / "served"
+        env = stage_offline_releases(home, served, version)
+        socket_path = root / "driver.sock"
+
+        def boot():
+            process = launch(runtime, home, socket_path, library, initialize_settings=False, env_overrides=env)
+            wait_for_socket(socket_path)
+            return process, ZenDriver(socket_path)
+
+        process, driver = boot()
+        try:
+            page = _wait_command(driver, "quickstart", lambda result: result.get("ok") is True, action="state")
+            meta = driver.command("zen_config", path=["_meta"])["value"]
+            assert meta["quickstart_shown_for_version"] == version  # saved before the guide shows
+            assert not meta.get("quickstart_completed")
+            titles = [page["title"]]
+            for _page in range(30):
+                page = driver.command("quickstart", action="next")
+                assert page["ok"] is True, page
+                if page.get("closed"):
+                    break
+                titles.append(page["title"])
+            assert page.get("closed") is True, titles
+            assert len(titles) > 1 and len(set(titles)) == len(titles), titles
+            meta = driver.command("zen_config", path=["_meta"])["value"]
+            assert meta["quickstart_completed"] is True
+            assert driver.command("quickstart", action="state") == {"ok": False, "error": "quickstart not open"}
+        finally:
+            stop(process)
+
+        process, driver = boot()
+        try:
+            _wait_command(driver, "home_state", lambda result: result.get("ok") is True)
+            time.sleep(1.5)  # the guide shows 0.5 s after start
+            assert driver.command("quickstart", action="state") == {"ok": False, "error": "quickstart not open"}
+            assert driver.command("zen_config", path=["_meta", "quickstart_shown_for_version"])["value"] == version
+        finally:
+            stop(process)
+        assert all(answer[-1] == "200" for answer in offline_requests(served)), offline_requests(served)

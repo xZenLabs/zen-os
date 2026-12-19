@@ -1686,9 +1686,17 @@ local function open_quickstart()
     return true
 end
 
+-- The guide a fresh install opens on its own.
+local function shown_quickstart()
+    for index = #UIManager._window_stack, 1, -1 do
+        local widget = UIManager._window_stack[index].widget
+        if type(widget) == "table" and widget.pages and widget._nextPage then return widget end
+    end
+end
+
 -- Drives the open setup guide and reports its current page and embedded font controls.
 local function quickstart_action(params)
-    local screen = quickstart_screen
+    local screen = quickstart_screen or shown_quickstart()
     if not screen then return { ok = false, error = "quickstart not open" } end
     local Geom = require("ui/geometry")
     local embedded = screen[1]
@@ -1752,7 +1760,7 @@ local function quickstart_action(params)
         return { ok = true }
     end
     UIManager:forceRePaint()
-    if not quickstart_screen then return { ok = true, closed = true } end
+    if not (quickstart_screen or shown_quickstart()) then return { ok = true, closed = true } end
     local page = screen.pages[screen._page_idx]
     local result = { ok = true, title = page.title, selection = screen._selections[screen._page_idx], menu = menu,
         spin = spin_range,

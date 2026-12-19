@@ -1,7 +1,10 @@
 import os
 import platform
 import tempfile
+import threading
 import time
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -11,7 +14,7 @@ from zen_driver import (
     ZenDriver, find_text, golden_dir, launch, settle_goldens, stop, update_or_compare_golden,
     wait_for_socket,
 )
-from fixtures import stage_epub_library
+from fixtures import offline_requests, plugin_version, stage_epub_library, stage_offline_releases
 
 
 pytestmark = pytest.mark.skipif(
@@ -1462,3 +1465,142 @@ def test_touch_dpad_arrange_handle_reorders_with_keys() -> None:
             assert arrange["title"] != initial_title
         finally:
             stop(process)
+
+
+@contextmanager
+def _emulator(name: str, zen_config_source: str, settings: dict[str, str] | None = None, env_overrides=None):
+    """A booted emulator on the fixture library; settings are extra files in KOReader's settings folder."""
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix=f"zen-ui-{name}-") as temporary:
+        root = Path(temporary)
+        ko_home, library = root / "home", root / "library"
+        library.mkdir()
+        stage_epub_library(library)
+        (ko_home / "settings").mkdir(parents=True)
+        for file_name, source in (settings or {}).items():
+            (ko_home / "settings" / file_name).write_text(source, encoding="utf-8")
+        socket_path = root / "driver.sock"
+        process = launch(runtime, ko_home, socket_path, library, zen_config_source=zen_config_source,
+                         env_overrides=env_overrides(ko_home, root) if env_overrides else None)
+        try:
+            wait_for_socket(socket_path)
+            yield ZenDriver(socket_path), root
+        finally:
+            stop(process)
+
+
+def test_quick_settings_buttons_change_state_and_open_the_opds_catalog() -> None:
+    with _emulator("panel", """return {
+  updater = { update_auto_check = false },
+  features = { quick_settings = true },
+  quick_settings = {
+    button_order = { 'night', 'opds', 'library_home' },
+    show_buttons = { night = true, opds = true, library_home = true },
+  },
+}
+""") as (driver, _root):
+        layout = driver.command("menu_tab_layout", tab_id="quicksettings")
+        assert layout["active_tab"] == "quicksettings"
+        assert {"night", "opds", "library_home"} <= set(layout["button_ids"])
+        assert layout["button_active"]["night"] is False
+        assert driver.command("menu_tab_layout", button_id="night")["button_active"]["night"] is True
+        assert driver.command("menu_tab_layout", button_id="night")["button_active"]["night"] is False
+
+        assert driver.command("opds_state") == {"ok": True, "open": False}
+        driver.command("menu_tab_layout", button_id="opds")  # closes the panel on its way
+        catalog = _wait_command(driver, "opds_state", lambda result: result.get("open") is True)
+        assert catalog["patched"] is True and catalog["depth"] == 0
+
+
+OPDS_FEED = """<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <id>urn:zen:fixture</id>
+  <title>Zen Fixture Catalog</title>
+  <updated>2024-01-01T00:00:00Z</updated>
+  <entry>
+    <id>urn:zen:fixture:1</id>
+    <title>Offline Fixture Book</title>
+    <updated>2024-01-01T00:00:00Z</updated>
+    <author><name>Ada Fixture</name></author>
+    <link rel="http://opds-spec.org/acquisition" href="/books/1.epub" type="application/epub+zip"/>
+  </entry>
+  <entry>
+    <id>urn:zen:fixture:2</id>
+    <title>Second Fixture Book</title>
+    <updated>2024-01-01T00:00:00Z</updated>
+    <author><name>Ben Fixture</name></author>
+    <link rel="http://opds-spec.org/acquisition" href="/books/2.epub" type="application/epub+zip"/>
+  </entry>
+</feed>
+"""
+
+
+@contextmanager
+def _opds_server():
+    """A one-feed OPDS catalog on localhost; yields its URL and the paths asked for."""
+    requested: list[str] = []
+
+    class Feed(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:  # noqa: N802
+            requested.append(self.path)
+            body = OPDS_FEED.encode() if self.path == "/opds" else b""
+            self.send_response(200 if body else 404)
+            self.send_header("Content-Type", "application/atom+xml;profile=opds-catalog;kind=acquisition")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args) -> None:
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Feed)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{server.server_address[1]}/opds", requested
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_opds_browser_lists_and_opens_a_local_catalog() -> None:
+    with _opds_server() as (url, requested):
+        servers = 'return { ["servers"] = { { ["title"] = "Zen Fixture Catalog", ["url"] = "%s" } } }\n' % url
+        with _emulator("opds", "return { updater = { update_auto_check = false } }\n",
+                       settings={"opds.lua": servers}) as (driver, _root):
+            assert driver.command("open_opds")["ok"] is True
+            root = driver.command("opds_state")
+            assert root["open"] is True and root["patched"] is True and root["depth"] == 0
+            assert "Zen Fixture Catalog" in root["items"]
+            assert not {"Project Gutenberg", "Standard Ebooks"} & set(root["items"])  # the local catalog only
+            assert root["header"], root
+            assert requested == []
+
+            driver.command("opds_state", select="Zen Fixture Catalog")
+            feed = _wait_command(driver, "opds_state", lambda result: result.get("depth") == 1, timeout=20)
+            assert [item.split(" - ")[0] for item in feed["items"][:2]] == [
+                "Offline Fixture Book", "Second Fixture Book"], feed
+            assert feed["cover_size"], feed  # Zen's cover-and-title rows
+            assert set(requested) == {"/opds"}
+
+
+@pytest.mark.parametrize("newer", [True, False])
+def test_update_check_reports_the_latest_release_without_the_network(newer: bool) -> None:
+    latest = "99.0.0" if newer else plugin_version()
+    with _emulator("updater", "return { updater = { update_auto_check = false } }\n",
+                   env_overrides=lambda ko_home, root: stage_offline_releases(ko_home, root / "served", latest)
+                   ) as (driver, root):
+        assert driver.command("zen_screen") == {"ok": True, "open": False}
+        assert driver.command("check_for_update")["ok"] is True
+        expected = f"Update available: v{latest}" if newer else "ZenOS is up to date."
+        screen = _wait_command(driver, "zen_screen", lambda result: result.get("subtitle") == expected, timeout=30)
+        if newer:
+            assert (screen["button"], screen["later_button"]) == ("Update now", "Later")
+            assert f"Offline release v{latest}" in screen["text"]
+            closed = driver.command("zen_screen", press="later")  # never "Update now": it would install
+        else:
+            assert screen["button"] == "OK"
+            closed = driver.command("zen_screen", press="primary")
+        assert closed == {"ok": True, "open": False}
+        requests = offline_requests(root / "served")
+        assert requests and all(answer[-1] == "200" and answer[1].startswith(
+            "https://api.github.com/repos/xZenLabs/zen-os/releases") for answer in requests), requests
