@@ -420,6 +420,12 @@ modules/settings/sections/interface_settings/lockdown.lua|integration
 modules/settings/sections/interface_settings/zen_keyboard.lua|integration
 modules/settings/sections/interface_settings/zen_search.lua|integration
 modules/settings/sections/library_settings.lua|integration
+modules/settings/sections/library_settings/book_details.lua|integration
+modules/settings/sections/library_settings/books.lua|integration
+modules/settings/sections/library_settings/covers.lua|integration
+modules/settings/sections/library_settings/folders.lua|integration
+modules/settings/sections/library_settings/home_folder.lua|integration
+modules/settings/sections/library_settings/layout.lua|integration
 modules/settings/sections/library_settings/metadata_settings.lua|unit
 modules/settings/sections/library_settings/mosaic_layout_dialog.lua|unit
 modules/settings/sections/menu_settings.lua|integration
