@@ -4,10 +4,7 @@
 -- so a fixed one fails until it is removed here and a new one fails until it is fixed.
 local KNOWN = {
     -- Rows search does not find, though the menu shows them.
-    unsearchable = {
-        -- Both Hold to skip menus share one table, which the search walk visits once.
-        ["Library > Appearance > Scroll bar > Page buttons"] = true,
-    },
+    unsearchable = {},
     -- Menus that show one label twice.
     duplicate = {
         -- Every theme shows three "Theme preview" rows.

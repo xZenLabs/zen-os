@@ -850,6 +850,7 @@ function ZenSettingsPage:_buildSearchIndex()
         end
     end
 
+    -- Guards only the current path: a table shared by two menus (both Hold to skip) is indexed under each.
     local function walk(items, levels, depth)
         if depth > 12 or seen[items] then return end
         seen[items] = true
@@ -891,6 +892,7 @@ function ZenSettingsPage:_buildSearchIndex()
                 end
             end
         end
+        seen[items] = nil
     end
 
     walk(self._root_items, {{ title = _("Settings"), items = self._root_items }}, 1)

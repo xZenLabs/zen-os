@@ -125,6 +125,22 @@ describe("Zen settings page", function()
         assert.are.equal("Font", settings._resume_path[2].text)
     end)
 
+    it("indexes a submenu two menus share under each, and stops at a cycle", function()
+        local shared = {{ text = "Off" }}
+        local loop = { text = "Loop" }
+        loop.sub_item_table = { loop }
+        local settings = ctx.make_page({
+            { text = "Page buttons", sub_item_table = {{ text = "Hold to skip", sub_item_table = shared }} },
+            { text = "Page number", sub_item_table = {{ text = "Hold to skip", sub_item_table = shared }, loop } },
+        })
+
+        local crumbs = {}
+        for _i, entry in ipairs(settings:_buildSearchIndex()) do
+            if entry.label == "Off" then crumbs[#crumbs + 1] = entry.breadcrumb end
+        end
+        assert.are.same({ "Page buttons › Hold to skip", "Page number › Hold to skip" }, crumbs)
+    end)
+
     it("hides gated settings from menus and search", function()
         local visible_plugin = { text = "Visible plugin", show_func = function() return true end }
         local hidden_plugin = { text = "Hidden plugin", show_func = function() return false end }

@@ -550,5 +550,6 @@ return {
         "Fix: Book info editor ignoring Library > Books > Metadata settings and not opening them",
         "Fix: reader themes not refreshing the screen after closing a book opened from OPDS",
         "Fix: a message calling Zen Settings by its old name",
+        "Fix: settings search missing Hold to skip under Page buttons (Library > Appearance > Scroll bar)",
     },
 }
