@@ -215,6 +215,9 @@ modules/library/browser/folder_sort.lua|integration
 modules/library/browser/hide_underline.lua|integration
 modules/library/browser/hide_up_folder.lua|integration
 modules/library/browser/item_table_cache.lua|integration
+modules/library/browser/item_table_cache/persist.lua|integration
+modules/library/browser/item_table_cache/signatures.lua|integration
+modules/library/browser/item_table_cache/sorting.lua|integration
 modules/library/browser/list_item_layout.lua|integration
 modules/library/browser/show_hidden.lua|integration
 modules/library/cache_bookinfo_get_doc_props.lua|integration

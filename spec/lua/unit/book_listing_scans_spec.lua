@@ -40,8 +40,10 @@ local SCANS = {
     ["common/ui/icons/icon_utils.lua"] = { kind = "not_books", why = "SVG icon folders" },
     ["modules/library/metadata/epub/files.lua"] = { kind = "not_books", why = "copies a hash sidecar folder" },
     ["modules/library/metadata/epub/sidecar.lua"] = { kind = "not_books", why = "fingerprints a hash sidecar folder" },
-    ["modules/library/browser/item_table_cache.lua"] = {
-        kind = "not_books", why = "folder dates for sorting folders, and the listing cache's signature" },
+    ["modules/library/browser/item_table_cache/sorting.lua"] = {
+        kind = "not_books", why = "folder dates for sorting folders" },
+    ["modules/library/browser/item_table_cache/signatures.lua"] = {
+        kind = "not_books", why = "the listing cache's signature" },
     ["modules/library/context_menu.lua"] = {
         kind = "not_books", why = "subfolders for the move-to-folder picker" },
     ["modules/library/context_menu/file_dialog/edit_menu.lua"] = {
