@@ -1,5 +1,6 @@
 import os
 import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -538,6 +539,9 @@ def test_annotations_and_floating_book_note(document_type: str) -> None:
             _action(driver, "button", text="Save")
             note_file = first.with_suffix(".sdr") / "zen-note.txt"
             assert note_file.read_text() == floating
+            # The note's date is its file time: pin it to the goldens' capture day.
+            pinned = datetime(2026, 12, 18, 12, tzinfo=timezone.utc).timestamp()
+            os.utime(note_file, (pinned, pinned))
             _action(driver, "tab", tab="annotations")
             assert len(_state(driver)["annotation_items"]) == 4
             _action(driver, "search")
