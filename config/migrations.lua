@@ -1178,18 +1178,36 @@ function M.register(steps)
     end
 end
 
--- The stamp as saved, before the defaults merge: missing or not a number counts as 0.
+-- Releases before 5.0 merge `localization` from their defaults into every config they save, and
+-- unread_keys drops it: beside a later stamp it means one of them rewrote config.lua after a
+-- downgrade. Never write this key again.
+local function rewritten_by_older(stored)
+    return rawget(stored, "localization") ~= nil
+end
+
+-- The stamp as saved, before the defaults merge: missing or not a number counts as 0, and a
+-- config an older release rewrote counts as theirs (1), so the one-time steps run again.
 ---@param stored table?
 ---@return number
 function M.stamp(stored)
     local meta = type(stored) == "table" and rawget(stored, "_meta")
-    local stamp = type(meta) == "table" and meta.schema_version
-    return type(stamp) == "number" and stamp or 0
+    local saved = type(meta) == "table" and meta.schema_version
+    local stamp = type(saved) == "number" and saved or 0
+    return stamp > 1 and rewritten_by_older(stored) and 1 or stamp
+end
+
+-- True when the last start left a one-time step failed on this same file, not on one restored
+-- or rewritten since.
+---@param stored table?
+---@return boolean
+function M.retrying(stored)
+    local meta = type(stored) == "table" and rawget(stored, "_meta")
+    return type(meta) == "table" and meta.migration_retry == true and not rewritten_by_older(stored)
 end
 
 -- Runs the steps around the defaults merge: stored(table) before it, loaded(cfg) after, then
 -- finish(cfg) stamps the config. A one-time step that throws is logged and skipped, and leaves
--- the stamp where it was, so the next start runs it again.
+-- the stamp where it was and a retry mark, so the next start runs it again.
 ---@param stamp number
 ---@return ZenConfigMigrationChain
 function M.start(stamp)
@@ -1236,7 +1254,14 @@ function M.start(stamp)
             return run(registered.loaded, cfg) or changed
         end,
         finish = function(cfg)
-            if stamp >= M.VERSION or failed then return false end
+            if stamp >= M.VERSION then return false end
+            if failed then
+                -- Lowered too when an older release's rewrite raised it, or no start would retry.
+                cfg._meta.schema_version = stamp > 0 and stamp or nil
+                cfg._meta.migration_retry = true -- keeps config.lua.pre-migration for the next try
+                return true
+            end
+            cfg._meta.migration_retry = nil
             cfg._meta.schema_version = M.VERSION
             logger.info("Settings migrated from schema", stamp, "to", M.VERSION)
             return true

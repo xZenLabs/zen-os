@@ -1040,6 +1040,35 @@ describe("config manager folder-path migration", function()
             assert.equals(VERSION + 1, config._meta.schema_version)
         end)
 
+        it("run again for a config an older release rewrote after a downgrade", function()
+            for _i, stamp in ipairs({ VERSION, VERSION + 1 }) do
+                reload_manager()
+                -- Releases before 5.0 put localization back from their defaults on every save.
+                settings_file.data = { _meta = { schema_version = stamp }, localization = { default_locale = "en" } }
+                legacy_globals()
+                local config = Manager.load()
+                assert.equals("access", config.group_view.tags_global.collate)
+                assert.equals("3:4", config.uniform_cover_ratio)
+                assert.is_nil(config.localization)
+                -- A newer release's stamp comes down too, so its own steps see the rewrite.
+                assert.equals(VERSION, settings_file.data._meta.schema_version)
+            end
+        end)
+
+        it("lower a rewritten config's stamp when one throws, so the next start retries", function()
+            settings_file.data = { _meta = { schema_version = VERSION }, localization = { default_locale = "en" } }
+            legacy_globals()
+            local read = G_reader_settings.readSetting
+            G_reader_settings.readSetting = function(self, key)
+                if key == "uniform_cover_ratio" then error("step broke") end
+                return read(self, key)
+            end
+            Manager.load()
+            assert.is_nil(settings_file.data.localization)
+            assert.equals(1, settings_file.data._meta.schema_version)
+            assert.is_true(settings_file.data._meta.migration_retry)
+        end)
+
         it("leave the stamp where it was when one throws, and the rest still run", function()
             settings_file.data = { _meta = { schema_version = 1 } }
             legacy_globals()
@@ -1216,6 +1245,40 @@ describe("config manager folder-path migration", function()
             end
             assert.are_not.equal(original, read(path))
             assert.equals(original, read(path .. ".pre-migration"))
+        end)
+
+        it("refreshes the copy for a restored or rewritten file at the copy's stamp", function()
+            local VERSION = require("config/migrations").VERSION
+            local original = 'return { _meta = { schema_version = 1 }, navbar = { default_tab = "books" } }'
+            write(path, original)
+            Manager.load()
+            assert.equals(original, read(path .. ".pre-migration"))
+            -- A backup from before the upgrade, restored over the migrated file.
+            local restored = 'return { _meta = { schema_version = 1 }, navbar = { default_tab = "history" } }'
+            write(path, restored)
+            reload_manager()
+            Manager.load()
+            assert.equals(restored, read(path .. ".pre-migration"))
+            -- An older release saving it again after a downgrade.
+            local rewritten = ('return { _meta = { schema_version = %d }, localization = {} }'):format(VERSION)
+            write(path, rewritten)
+            reload_manager()
+            Manager.load()
+            assert.equals(rewritten, read(path .. ".pre-migration"))
+        end)
+
+        it("change nothing when the one-time steps run again over a config they migrated", function()
+            local fixtures = ZenSpec.root .. "/spec/fixtures"
+            write(path, (read(fixtures .. "/config-v4.5.0-alpha7.lua"):gsub("@FIXTURES@", fixtures)))
+            Manager.load()
+            local first = written_settings:gsub("^%-%-[^\n]*\n", "")
+            local first_stores = require("common/core/utils").deepcopy(stores)
+            -- As an older release saves it after a downgrade: its defaults merge localization back.
+            write(path, (first:gsub("^return {", 'return { ["localization"] = { ["default_locale"] = "en" },', 1)))
+            reload_manager()
+            Manager.load()
+            assert.same(loadstring(first)(), loadstring((written_settings:gsub("^%-%-[^\n]*\n", "")))())
+            assert.same(first_stores, stores)
         end)
 
         it("starts on reset defaults when loading throws, keeping the file", function()

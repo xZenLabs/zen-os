@@ -163,10 +163,10 @@ A new row keeps to two rules: no label twice in one menu, and nothing deeper tha
 
 - **The stamp** is `_meta.schema_version` as saved, read before the merge: missing or not a number counts as 0. The defaults do not carry it; only a completed chain writes it. The chain starts at 2, because every release before it saved 1 from the defaults.
 - **One-time steps** carry a `version` and run while the stamp is below it. Gate a step only when its input can come from an older release alone (old key names, old file layouts). The defaults merge, fresh-install detection, creating missing stores, credential-file permissions, the device-dependent font fallback and anything current code can still produce run on every start, as do steps guarded by their own `_meta.*_migrated` flag. A new one-time step raises `VERSION` and takes that number.
-- **Before a migration** `config.lua` is copied to `config.lua.pre-migration`. There is one copy, replaced by the next migration; a start that retries a failed step keeps it.
-- **A newer stamp**, after a downgrade, skips every one-time step and is never lowered.
-- **A one-time step that throws** is logged with its traceback and skipped; the others still run, the config is saved, and the stamp stays put so the next start tries again. No notice: settings load as before, only the old format is not converted yet. A throw in an every-start step takes the damaged-settings path below.
-- **Known gap**: a trip back to a release older than the stamp and forward again keeps the stamp, so an old format that release writes meanwhile is not converted.
+- **Before a migration** `config.lua` is copied to `config.lua.pre-migration`. There is one copy, replaced by the next migration, so a restored backup gets its own; only a start that retries a failed step keeps it.
+- **A newer stamp**, after a downgrade, skips every one-time step and is not lowered.
+- **A release before 5.0 rewriting the file** after a downgrade is told by `localization`: their defaults merge it into every config they save and the `unread_keys` step drops it. Beside a stamp above 1 it makes the stamp count as 1, so the one-time steps run again, and the chain then stamps `VERSION`, lowering a newer stamp too. No 5.x release may write that key. The steps are safe to repeat: releases before 5.0 ran every one of them on every start.
+- **A one-time step that throws** is logged with its traceback and skipped; the others still run, the config is saved with `_meta.migration_retry`, and the stamp stays put (or comes down to 1 for a rewritten file) so the next start tries again. No notice: settings load as before, only the old format is not converted yet. A throw in an every-start step takes the damaged-settings path below.
 
 ## Recovery
 

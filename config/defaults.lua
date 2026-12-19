@@ -13,6 +13,7 @@ local defaults = {
     accent_night_opacity = 100,
     ---@class ZenConfig.Meta
     ---@field schema_version? integer set by config/migrations once all steps ran
+    ---@field migration_retry? true set by config/migrations while a one-time step keeps failing
     ---@field installed_plugins? table<string, true> nil until the first plugin scan
     _meta = {
         files_per_page_defaulted = false,
