@@ -111,7 +111,8 @@ return function(ctx)
         return false
     end
 
-    function FileManager:showFiles(path, focused_file, selected_files)
+    -- Reads the one-shot open requests and picks the listing path and hidden bootstrap mode.
+    local function plan_show(fm, path, focused_file)
         local started_at = os.clock()
         local chapter_handoff_pending = getRakuyomi()._chapter_handoff_pending == true
         local open_home_after_filemanager = State.open_home_after_filemanager == true
@@ -177,8 +178,8 @@ return function(ctx)
             local home_dir = require("common/core/paths").getHomeDir()
             if home_dir then
                 path = home_dir
-                if default_tab ~= "books" and self.file_chooser and self.file_chooser.path_items then
-                    self.file_chooser.path_items[home_dir] = nil
+                if default_tab ~= "books" and fm.file_chooser and fm.file_chooser.path_items then
+                    fm.file_chooser.path_items[home_dir] = nil
                 end
             end
         end
@@ -203,52 +204,60 @@ return function(ctx)
             or (restore_enabled
                 and state_before_show
                 and state_before_show.tab == "home")
-        local suppress_initial_covers = hidden_bootstrap
-        if defer_hidden_home_listing then
-            withHiddenHomeBootstrap(path, function()
-                orig_showFiles(self, path, effective_focused, selected_files)
-            end)
-        elseif suppress_initial_covers then
-            withCoversSuppressed(function()
-                orig_showFiles(self, path, effective_focused, selected_files)
-            end)
-        else
-            orig_showFiles(self, path, effective_focused, selected_files)
-        end
-        State.open_home_after_filemanager = nil
-        State.open_target_tab = nil
-        State.open_target_folder = nil
-        State.open_target_tag = nil
-        State.keep_book_location = nil
-        local filemanager = FileManager.instance
-        if chapter_handoff_pending then return end
+        return {
+            started_at = started_at,
+            path = path,
+            effective_focused = effective_focused,
+            chapter_handoff_pending = chapter_handoff_pending,
+            open_home_after_filemanager = open_home_after_filemanager,
+            open_target_tab = open_target_tab,
+            open_target_folder = open_target_folder,
+            open_target_tag = open_target_tag,
+            target_folder_path = target_folder_path,
+            keep_book_location_requested = keep_book_location_requested,
+            keep_book_location = keep_book_location,
+            restore_enabled = restore_enabled,
+            state_before_show = state_before_show,
+            hide_rakuyomi_filemanager = hide_rakuyomi_filemanager,
+            forced_default_tab = forced_default_tab,
+            default_tab = default_tab,
+            startup_default_home = startup_default_home,
+            defer_hidden_home_listing = defer_hidden_home_listing,
+            suppress_initial_covers = hidden_bootstrap,
+        }
+    end
+
+    -- Hides fm for hidden Home or a Rakuyomi return and flags the deferred listing.
+    local function mark_hidden_listing(p, focused_file, filemanager)
+        local state_before_show = p.state_before_show
         -- Android may restore a focused book after setupLayout already chose hidden Home.
-        if not startup_default_home
-                and default_tab == "home"
-                and restore_enabled
+        if not p.startup_default_home
+                and p.default_tab == "home"
+                and p.restore_enabled
                 and focused_file
-                and not forced_default_tab
-                and not open_home_after_filemanager
-                and not open_target_tab
-                and not open_target_folder
-                and not open_target_tag
-                and not keep_book_location_requested
+                and not p.forced_default_tab
+                and not p.open_home_after_filemanager
+                and not p.open_target_tab
+                and not p.open_target_folder
+                and not p.open_target_tag
+                and not p.keep_book_location_requested
                 and not (state_before_show and state_before_show.tab)
                 and filemanager
                 and filemanager._zen_hidden_home_startup == true then
-            startup_default_home = true
-            defer_hidden_home_listing = true
+            p.startup_default_home = true
+            p.defer_hidden_home_listing = true
         end
-        if hide_rakuyomi_filemanager and filemanager then
+        local defer_hidden_home_listing = p.defer_hidden_home_listing
+        if p.hide_rakuyomi_filemanager and filemanager then
             filemanager.invisible = true
             UIManager._dirty[filemanager] = nil
         end
-        logger.perf("File manager base restore completed", (os.clock() - started_at) * 1000,
+        logger.perf("File manager base restore completed", (os.clock() - p.started_at) * 1000,
             "restore_tab=", tostring(state_before_show and state_before_show.tab),
-            "path=", tostring(path),
+            "path=", tostring(p.path),
             "hidden_home_startup=", tostring(defer_hidden_home_listing),
             "listing_deferred=", tostring(defer_hidden_home_listing))
-        if suppress_initial_covers and not defer_hidden_home_listing
+        if p.suppress_initial_covers and not defer_hidden_home_listing
                 and filemanager and filemanager.file_chooser then
             filemanager.file_chooser._zen_needs_cover_refresh = true
         end
@@ -259,7 +268,12 @@ return function(ctx)
             filemanager.file_chooser._zen_needs_full_listing = true
             if UIManager._dirty then UIManager._dirty[filemanager] = nil end
         end
-        if startup_default_home and filemanager and filemanager.file_chooser then
+    end
+
+    -- Opens the startup default or a one-shot requested tab; true when one was handled.
+    local function open_requested_tab(p, filemanager)
+        local open_target_tab, open_target_folder, open_target_tag = p.open_target_tab, p.open_target_folder, p.open_target_tag
+        if p.startup_default_home and filemanager and filemanager.file_chooser then
             filemanager._zen_default_tab_bootstrapped = true
             State.library_state = nil
             local anchor_index = filemanager_stack_index(filemanager)
@@ -268,66 +282,58 @@ return function(ctx)
             else
                 open_tab("home")
             end
-            return
+            return true
         end
-        if open_home_after_filemanager then
+        if p.open_home_after_filemanager then
             State.force_default_library_tab = nil
             State.library_state = nil
             open_tab("home")
-            return
+            return true
         end
         if open_target_tab then
             State.force_default_library_tab = nil
             State.library_state = nil
             open_tab(open_target_tab)
-            return
+            return true
         end
         if open_target_folder then
             State.force_default_library_tab = nil
             State.library_state = nil
+            local target_folder_path = p.target_folder_path
             local tab_id = tabForFileManagerPath(target_folder_path) or "books"
             local opened = target_folder_path
                 and openFileManagerFolder(target_folder_path, tab_id)
             if opened then
                 refreshSuppressedCoversNow(FileManager.instance)
             end
-            return
+            return true
         end
         if open_target_tag then
             State.force_default_library_tab = nil
             State.library_state = nil
             openTag(open_target_tag, "tags")
-            return
+            return true
         end
         if State.force_default_library_tab then
             State.force_default_library_tab = nil
             State.library_state = nil
-            if forced_default_tab == "books" then
+            if p.forced_default_tab == "books" then
                 setActiveTab("books")
                 refreshSuppressedCoversNow(filemanager)
-                return
+                return true
             end
             open_default_tab()
-            return
+            return true
         end
-        if keep_book_location then
+        if p.keep_book_location then
             State.library_state = nil
-            return
+            return true
         end
-        local state = State.library_state
-        if not restore_enabled and not (state and state.force_restore) then
-            State.library_state = nil
-            if not keep_book_location then
-                maybe_open_startup_default_tab(self)
-            end
-            return
-        end
-        if not state or not state.tab or not tab_callbacks[state.tab] then
-            if not focused_file and not keep_book_location then
-                maybe_open_startup_default_tab(self)
-            end
-            return
-        end
+        return false
+    end
+
+    -- Reopens the saved tab, then its detail view, synchronously above fm.
+    local function restore_saved_tab(state, focused_file, filemanager)
         local gv = get_shared("group_view")
         -- onPathChanged inside orig_setupLayout may have reset active_tab to "books";
         -- restore it now so onShowingReader saves the right tab on the next book open.
@@ -389,6 +395,48 @@ return function(ctx)
                 and not getCustomStatusTab(state.tab) then
             gv.restoreDetail(state.detail_group, state.tab, ctx.injectStandaloneNavbar)
         end
+    end
+
+    function FileManager:showFiles(path, focused_file, selected_files)
+        local p = plan_show(self, path, focused_file)
+        path = p.path
+        local effective_focused = p.effective_focused
+        if p.defer_hidden_home_listing then
+            withHiddenHomeBootstrap(path, function()
+                orig_showFiles(self, path, effective_focused, selected_files)
+            end)
+        elseif p.suppress_initial_covers then
+            withCoversSuppressed(function()
+                orig_showFiles(self, path, effective_focused, selected_files)
+            end)
+        else
+            orig_showFiles(self, path, effective_focused, selected_files)
+        end
+        State.open_home_after_filemanager = nil
+        State.open_target_tab = nil
+        State.open_target_folder = nil
+        State.open_target_tag = nil
+        State.keep_book_location = nil
+        local filemanager = FileManager.instance
+        if p.chapter_handoff_pending then return end
+        mark_hidden_listing(p, focused_file, filemanager)
+        if open_requested_tab(p, filemanager) then return end
+        local keep_book_location = p.keep_book_location
+        local state = State.library_state
+        if not p.restore_enabled and not (state and state.force_restore) then
+            State.library_state = nil
+            if not keep_book_location then
+                maybe_open_startup_default_tab(self)
+            end
+            return
+        end
+        if not state or not state.tab or not tab_callbacks[state.tab] then
+            if not focused_file and not keep_book_location then
+                maybe_open_startup_default_tab(self)
+            end
+            return
+        end
+        restore_saved_tab(state, focused_file, filemanager)
     end
 
     ctx.maybe_open_startup_default_tab = maybe_open_startup_default_tab
