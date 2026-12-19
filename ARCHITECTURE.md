@@ -21,7 +21,7 @@ kindle-launcher/                                            added by release CI
 
 ```
 main.lua                 the plugin class and what must load first; modules/lifecycle.lua holds the rest
-config/                  defaults.lua (schema and defaults), manager.lua (load, save), migrations.lua
+config/                  defaults.lua (schema and defaults), manager.lua (load, save), migrations.lua and its migrations/ parts
 common/
   core/                  start-up and plumbing, no UI: boot, loader, features, on_require, zen_logger,
                          paths, plugin_root, i18n, dispatch, shared_state, restart, brand_migration
