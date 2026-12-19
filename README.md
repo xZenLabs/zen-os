@@ -10,8 +10,8 @@
   <p>
     <a href="https://github.com/xZenLabs/zen-os/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FxZenLabs%2Fzen-os%2Fbadges%2Fdownloads.json" alt="Downloads" /></a>
     <a href="#built-to-be-dependable"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FxZenLabs%2Fzen-os%2Fbadges%2Ftests-main.json" alt="Tests" /></a>
-    <a href="#translations"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FxZenLabs%2Fzen-os%2Fbadges%2Flanguages-main.json" alt="Languages" /></a>
     <a href="#compatibility"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FxZenLabs%2Fzen-os%2Fmain%2Fspec%2Fkoreader-lock.json&query=%24.stable.tag&label=tested%20on%20KOReader" alt="Tested KOReader version" /></a>
+    <a href="#translations"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FxZenLabs%2Fzen-os%2Fbadges%2Flanguages-main.json" alt="Languages" /></a>
     <a href="https://github.com/xZenLabs/zen-os/blob/main/LICENSE.md"><img src="https://img.shields.io/github/license/xZenLabs/zen-os" alt="License" /></a>
     <a href="https://discord.zen-labs.org"><img src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white" alt="Discord" /></a>
     <a href="https://ko-fi.com/xzenlabs"><img src="https://img.shields.io/badge/Ko--fi-donate-FF5E5B?logo=ko-fi&logoColor=white" alt="Ko-fi" /></a>
