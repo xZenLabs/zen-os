@@ -39,6 +39,20 @@ describe("home edit mode", function()
         assert.is_false(Editor.nextWidth(dcfg, "strip"))
     end)
 
+    it("counts side-by-side widgets once when checking a page for room", function()
+        local dcfg = home()
+        for _i, id in ipairs({ "stats_triplet", "reading_goals", "strip", "notes", "weather", "heatmap", "activity" }) do
+            if Editor.fits(dcfg, 1, id) then Editor.place(dcfg, 1, id) end
+        end
+        local spare
+        for _i, entry in ipairs(Editor.addable(dcfg, 1)) do spare = spare or entry.id end
+        assert.is_truthy(spare)
+        assert.is_false(Editor.fits(dcfg, 1, spare))
+        for _i, id in ipairs(Editor.ids(dcfg, 1)) do dcfg.modules[id] = { width = 3 } end
+        dcfg.modules[spare] = { width = 3 }
+        assert.is_true(Editor.fits(dcfg, 1, spare))
+    end)
+
     it("moves a widget between pages and selects a neighbour after removing one", function()
         local dcfg = home()
         Pages.add(dcfg, "Two", ORDER)

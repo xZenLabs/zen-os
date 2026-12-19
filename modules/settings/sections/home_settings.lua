@@ -485,24 +485,24 @@ function M.build(ctx)
     end
 
     local function home_cfg() return pctx.dcfg end
+    local edit_layout = {
+        icon_glyph = icons.move,
+        text = _("Edit layout"),
+        help_text = _("Move, resize and remove widgets on Home. Tap a widget to select it."),
+        callback = function()
+            local apply = ctx.settings_apply
+            local home = apply and apply.get_shared and apply.get_shared(ctx.plugin, "home")
+            if not (home and home.edit) then return end
+            require("modules/settings/page").closeActive()
+            UIManager:nextTick(home.edit)
+        end,
+    }
     local home_items = {
         {
             icon_glyph = icons.widgets,
             text = _("Widgets") .. " \u{25B8}",
             keep_menu_open = true,
             callback = function() pctx.arrange_widgets() end,
-        },
-        {
-            icon_glyph = icons.move,
-            text = _("Edit layout"),
-            help_text = _("Move, resize and remove widgets on Home. Tap a widget to select it."),
-            callback = function()
-                local apply = ctx.settings_apply
-                local home = apply and apply.get_shared and apply.get_shared(ctx.plugin, "home")
-                if not (home and home.edit) then return end
-                require("modules/settings/page").closeActive()
-                UIManager:nextTick(home.edit)
-            end,
         },
         {
             icon_glyph = icons.copy,
@@ -534,6 +534,9 @@ function M.build(ctx)
             end,
         },
     }
+
+    -- Edit mode's bar has no key navigation yet.
+    if require("device"):isTouchDevice() then table.insert(home_items, 2, edit_layout) end
 
     return {
         text = _("Home"),

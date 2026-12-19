@@ -1,4 +1,5 @@
 -- Home edit mode: the changes its bar makes to a page, made in place on the Home settings.
+local Layout = require("modules/library/home/layout")
 local Pages = require("modules/library/home/pages")
 local Registry = require("modules/library/home/components/registry")
 
@@ -63,16 +64,27 @@ function M.nextWidth(dcfg, id)
     return true
 end
 
--- Whether a page has room for one more widget.
+-- Whether a page has room for one more widget, packed as Home packs it (side by side included).
 ---@param dcfg table
 ---@param page integer
 ---@param id string
 ---@return boolean
 function M.fits(dcfg, page, id)
-    local enabled = {}
-    for key, value in pairs(Pages.rows(dcfg, page).enabled) do enabled[key] = value end
-    enabled[id] = true
-    return Registry.totalUnits(enabled, dcfg.modules) <= Registry.capacityUnits()
+    local modules = type(dcfg.modules) == "table" and dcfg.modules or {}
+    local items = {}
+    local function push(item_id)
+        local comp = Registry.get(item_id)
+        if not comp then return end
+        items[#items + 1] = setmetatable({ id = item_id, type = comp.id,
+            _home_units = Registry.sizeUnits(comp, modules[item_id]),
+            _home_w = Registry.itemWidth(comp, modules[item_id]) }, { __index = comp })
+    end
+    for _i, item_id in ipairs(M.ids(dcfg, page)) do
+        if item_id ~= id then push(item_id) end
+    end
+    push(id)
+    local _rows, overflow = Layout.pack(items, Registry.capacityUnits(), 0)
+    return #overflow == 0
 end
 
 -- Puts a widget on a page, taking it off the page it was on.

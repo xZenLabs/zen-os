@@ -158,7 +158,12 @@ return function(ctx)
         end
         local function save_edit()
             require("modules/settings/sections/home_settings").saveEdited(ctx.zen_plugin, dcfg)
-            return menu:_home_rebuild(false, false, "ui")
+            if home_shell_is_compatible(menu, dcfg) then return menu:_home_rebuild(false, false, "ui") end
+            -- A clock added or removed with the status bar off needs a new view; edit mode moves to it.
+            local editing = menu._zen_home_editing
+            M.rebuildActive()
+            local home = ctx.home_menu
+            if home and home ~= menu and home._zen_home_start_edit then home:_zen_home_start_edit(editing and editing.id) end
         end
         local function show_add(page)
             local ButtonDialog = require("ui/widget/buttondialog")

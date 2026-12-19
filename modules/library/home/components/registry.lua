@@ -99,7 +99,7 @@ end
 function M.itemWidth(component, module_cfg)
     local w = tonumber(type(module_cfg) == "table" and module_cfg.width)
     for _i, allowed in ipairs(M.widths(component)) do
-        if allowed == w then return w end
+        if allowed == w then return allowed end
     end
     return 6
 end

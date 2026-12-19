@@ -989,6 +989,9 @@ def test_home_edit_layout_selects_moves_resizes_and_removes_widgets() -> None:
             driver = ZenDriver(socket_path)
             assert driver.command("activate_navbar_tab", id="home")["ok"] is True
             _wait_for_home(driver, required_texts={"Alpha Home"}, minimum_widget_count=4)
+            # From another tab, Edit layout switches to Home first.
+            assert driver.command("activate_navbar_tab", id="books")["ok"] is True
+            _home_until(driver, lambda h: not h.get("on_top"), "library on top")
 
             assert driver.command("open_settings_page", direct=True)["ok"] is True
             deadline = time.monotonic() + 5

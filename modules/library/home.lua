@@ -285,10 +285,17 @@ function M.edit()
     if not (menu and home_is_on_top(menu)) and type(State.navbar_open_tab) == "function" then
         State.navbar_open_tab("home")
     end
-    UIManager:nextTick(function()
+    -- Home may take a few ticks to be built and on top.
+    local tries = 0
+    local function start()
         local home = ctx.home_menu
-        if home and home._zen_home_start_edit then home:_zen_home_start_edit() end
-    end)
+        if home and home._zen_home_start_edit and home_is_on_top(home) and home._zen_home_suspended ~= true then
+            return home:_zen_home_start_edit()
+        end
+        tries = tries + 1
+        if tries < 15 then UIManager:scheduleIn(0.2, start) end
+    end
+    UIManager:nextTick(start)
 end
 
 -- The Home page shown, from 1; the first after a restart.
@@ -307,6 +314,10 @@ function M.suspendActive()
     menu._zen_home_focus_id = nil
     menu._zen_home_focus_key = nil
     menu._zen_home_focus_suspended = nil
+    if menu._zen_home_editing then -- leaving Home ends edit mode
+        menu._zen_home_editing = nil
+        menu._zen_home_needs_rebuild = true
+    end
     if menu._zen_home_suspended ~= true then
         menu._zen_home_suspended = true
         menu._zen_home_suspended_at = now()
