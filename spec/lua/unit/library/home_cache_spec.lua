@@ -14,6 +14,9 @@ describe("home data and book caches", function()
     local resolved_status
 
     before_each(function()
+        -- Load the built-in book sources up front: their first registration fires changed(), and Home's
+        -- listener would clear the dataset a test is reading if that happened mid-build.
+        require("common/books/book_sources").revision()
         State.last_read_file = nil
         doc_open_count = 0
         history_reload_count = 0
