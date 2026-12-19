@@ -38,16 +38,11 @@ function M.build(ctx)
         text = _("Reader controls"),
         icon_glyph = icons.settings_reader,
         help_text = _("Bottom menu containing reader settings and tools."),
-        sub_item_table = {
-            {
-                text = _("Buttons") .. " \u{25B8}",
-                icon_glyph = icons.action,
-                keep_menu_open = true,
-                callback = function()
-                    require("modules/settings/sections/app_launcher_settings").build(editor_ctx).callback()
-                end,
-            },
-        },
+        _zen_settings_submenu = true,
+        keep_menu_open = true,
+        callback = function()
+            require("modules/settings/sections/app_launcher_settings").build(editor_ctx).callback()
+        end,
     }
 end
 

@@ -30,7 +30,7 @@ Swipe up while reading. You get page previews, a scrubber, search, table of cont
 - Turn on **Edit hidden flows** (Zen Settings > Reader > Navigation > Page Browser) to also start a hidden flow or restart the regular flow from that hold menu (off by default). It needs KOReader's **Custom hidden flows** and its **Edit mode** on for the book. Hidden pages stay visible, hatched, while editing.
 - Books with a page map show their real page numbers everywhere.
 - Chapters with subchapters fold like KOReader's table of contents: only top-level chapters show, except the one you are reading. Tap the arrow (or press Right/Left) to unfold or fold.
-- Turn on **Show chapter page counts** (Zen Settings > Reader > Navigation > Table of contents) to show each chapter's length in parentheses after its title (off by default).
+- Turn on **Show chapter page counts** (Zen Settings > Reader > Navigation) to show each chapter's length in parentheses after its title (off by default).
 - Turn on the **Book details** tab if you want it (off by default).
 - In **Aa**, open the three-dot menu and enable **Show full page** to see changes at actual size.
 
@@ -54,7 +54,7 @@ A bottom panel with tabs for Font, Contrast, Page, Document, Book info, Profiles
 - **Themes** switches reader themes for light/dark mode.
 - PDF/CBZ get a **Contrast** tab instead of Font.
 
-Reorder, hide, rename, or add buttons (actions, Controls, plugin menus, KOReader menus) under **Buttons**. Optional buttons include **Page Browser** and **KOReader reader menu**.
+The **Reader controls** row in settings opens the button list: reorder, hide, rename, or add buttons (actions, Controls, plugin menus, KOReader menus). Optional buttons include **Page Browser** and **KOReader reader menu**.
 
 **Where:** Zen Settings > Reader > Navigation > Reader controls
 

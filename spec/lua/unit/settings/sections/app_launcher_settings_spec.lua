@@ -545,10 +545,11 @@ describe("app launcher settings", function()
         local section = require("modules/settings/sections/reader_controls_settings").build{
             config = config, save_and_apply = function() reader_saves = reader_saves + 1 end,
         }
-        assert.are.equal("Buttons \u{25B8}", section.sub_item_table[1].text)
-        assert.are.equal(1, #section.sub_item_table)
+        assert.are.equal("Reader controls", section.text)
+        assert.is_nil(section.sub_item_table)
+        assert.is_true(section._zen_settings_submenu)
         assert.is_nil(config.reader_controls.open_first)
-        section.sub_item_table[1].callback()
+        section.callback()
         assert.are.equal("Buttons", shown_options.title)
         assert.are.equal(14, #shown_options.item_table)
         assert.are.equal(4, #shown_options.add_item_table)
@@ -573,7 +574,7 @@ describe("app launcher settings", function()
         shown_options.callback()
         assert.are.equal("page", config.reader_controls.entries[2].control)
         table.remove(config.reader_controls.entries, 4)
-        section.sub_item_table[1].callback()
+        section.callback()
         assert.are.equal(13, #shown_options.item_table)
         assert.are.equal("Font", shown_options.add_item_table[5].text)
         shown_options.add_item_table[5].callback()
@@ -592,7 +593,7 @@ describe("app launcher settings", function()
         local section = require("modules/settings/sections/reader_controls_settings").build{
             config = config, save_and_apply = function() reader_saves = reader_saves + 1 end,
         }
-        section.sub_item_table[1].callback()
+        section.callback()
         local row = shown_options.item_table[10]
         row.orig_entry.icon = "paint_palette"
         local item = row.sub_item_table_func()[2]
@@ -625,7 +626,7 @@ describe("app launcher settings", function()
         local config = { features = {} }
         require("modules/settings/sections/reader_controls_settings").build{
             config = config, save_and_apply = function() end,
-        }.sub_item_table[1].callback()
+        }.callback()
         local row = shown_options.item_table[2]
         local item = row.sub_item_table_func()[1]
         local function set(text)
@@ -674,7 +675,7 @@ describe("app launcher settings", function()
         local section = require("modules/settings/sections/reader_controls_settings").build{
             config = config, save_and_apply = function() end,
         }
-        section.sub_item_table[1].callback()
+        section.callback()
         assert.are.equal(4, #shown_options.item_table)
         for i, label in ipairs({ "Vocabulary builder", "Page Browser", "KOReader reader menu", "Book switcher" }) do
             local row = shown_options.item_table[i]
@@ -699,7 +700,7 @@ describe("app launcher settings", function()
             config = config, save_and_apply = function() reader_saves = reader_saves + 1 end,
         }
         local function open()
-            section.sub_item_table[1].callback()
+            section.callback()
             local rows = {}
             for _i, row in ipairs(shown_options.item_table) do rows[row.orig_entry.control or row.orig_entry.id] = row end
             return rows

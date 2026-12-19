@@ -46,7 +46,7 @@ def test_reader_and_launcher_add_buttons_share_the_active_plus_icon(custom_icons
             driver = ZenDriver(socket)
             assert driver.command("open_settings_page")["ok"]
             icons = []
-            for path in [("Reader", "Navigation", "Reader controls", "Buttons"), ("Interface", "Launcher", "Buttons")]:
+            for path in [("Reader", "Navigation", "Reader controls"), ("Interface", "Launcher", "Buttons")]:
                 while "Reader" not in driver.command("settings_page_state")["settings"]["labels"]:
                     assert driver.command("settings_page_back")["ok"]
                 for label in path:
@@ -123,13 +123,14 @@ def test_reader_settings_hierarchy_icons_and_bottom_swipe(configured):
             ]
             select("Navigation")
             assert state()["labels"] == ["Bottom swipe gesture", "Page Browser", "Reader controls",
-                                          "Table of contents", "Restore library location on exit"]
+                                          "Show chapter page counts", "Restore library location on exit"]
             assert [item.get("icon_glyph") for item in state()["items"]] == [
                 "\uee3e", "\uec6b", "\ue7bd", None, "\ue76e",
             ]
             select("Reader controls")
-            assert state()["labels"] == ["Buttons"]
-            assert driver.command("settings_page_back")["ok"]
+            assert driver.command("arrange_page_state")["arrange"]["title"] == "Buttons"
+            assert driver.command("arrange_page_back")["ok"]
+            assert state()["title"] == "Navigation"
             assert driver.command("settings_page_back")["ok"]
             select("Appearance")
             assert state()["labels"] == ["Top status bar", "Bottom status bar", "Align status bars with book margins",

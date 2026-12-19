@@ -139,19 +139,16 @@ function M.build(ctx)
     navigation_items[#navigation_items + 1] = require("modules/settings/sections/reader_controls_settings").build(ctx)
 
     table.insert(navigation_items, {
-        text = _("Table of contents"),
+        text = _("Show chapter page counts"),
         icon_name = "toc", -- Same icon as the page browser tab.
-        sub_item_table = {{
-            text = _("Show chapter page counts"),
-            checked_func = function()
-                return config.page_browser ~= nil and config.page_browser.toc_show_page_counts == true
-            end,
-            callback = function()
-                config.page_browser = config.page_browser or {}
-                config.page_browser.toc_show_page_counts = not config.page_browser.toc_show_page_counts
-                plugin:saveConfig()
-            end,
-        }},
+        checked_func = function()
+            return config.page_browser ~= nil and config.page_browser.toc_show_page_counts == true
+        end,
+        callback = function()
+            config.page_browser = config.page_browser or {}
+            config.page_browser.toc_show_page_counts = not config.page_browser.toc_show_page_counts
+            plugin:saveConfig()
+        end,
     })
 
     local function reference_settings_reader()

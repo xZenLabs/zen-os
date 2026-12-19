@@ -871,7 +871,7 @@ function M.reader_controls(params)
             config = plugin.config, plugin = plugin,
             save_and_apply = function() plugin:saveConfig() end,
         }
-        section.sub_item_table[1].callback()
+        section.callback()
     elseif params.action == "slider" and tm then
         local ref = tm._zen_panel_refs.sliders[params.index or 1]
         if ref then

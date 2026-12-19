@@ -110,20 +110,21 @@ describe("reader settings", function()
         assert.are.same({ "Appearance", "Highlight / Lookup", "Navigation", "Footnotes and pinned pages",
             "Annotation viewer", "End of book" }, labels(items))
         local navigation = items[3].sub_item_table
-        assert.are.same({ "Bottom swipe gesture", "Page Browser", "Reader controls", "Table of contents",
+        assert.are.same({ "Bottom swipe gesture", "Page Browser", "Reader controls", "Show chapter page counts",
             "Restore library location on exit" }, labels(navigation))
-        local toc = navigation[4]
-        assert.are.equal("toc", toc.icon_name)
-        assert.are.equal("Show chapter page counts", toc.sub_item_table[1].text)
-        assert.is_false(toc.sub_item_table[1].checked_func())
-        toc.sub_item_table[1].callback()
+        local page_counts = navigation[4]
+        assert.are.equal("toc", page_counts.icon_name)
+        assert.is_nil(page_counts.sub_item_table)
+        assert.is_false(page_counts.checked_func())
+        page_counts.callback()
         assert.is_true(config.page_browser.toc_show_page_counts)
-        assert.is_true(toc.sub_item_table[1].checked_func())
+        assert.is_true(page_counts.checked_func())
         assert.are.same({ "Top status bar", "Bottom status bar", "Align status bars with book margins",
             "Reader themes", "Flash on every CBZ page turn" }, labels(items[1].sub_item_table))
         assert.is_nil(find_item(items, "Font"))
         local controls = navigation[3]
-        assert.is_nil(find_item(controls.sub_item_table, "Enable"))
+        assert.is_nil(controls.sub_item_table) -- opens its button list straight away
+        assert.is_function(controls.callback)
         assert.is_nil(controls.checked_func)
     end)
 
