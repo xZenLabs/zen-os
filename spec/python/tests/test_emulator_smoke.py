@@ -447,8 +447,8 @@ def test_pt_br_settings_root_labels_are_localized() -> None:
             assert {"Library", "Navbar", "General", "Extras"}.isdisjoint(labels)
             assert driver.command("settings_page_select", label="Interface")["ok"] is True
             labels = driver.command("settings_page_state")["settings"]["labels"]
-            assert {"Controles", "Inicializador", "Barra de navegação", "Ícones personalizados"}.issubset(labels)
-            assert {"Controls", "Launcher", "Navbar", "Custom icons"}.isdisjoint(labels)
+            assert {"Controles", "Inicializador", "Barra de navegação", "Aparência"}.issubset(labels)
+            assert {"Controls", "Launcher", "Navbar", "Appearance"}.isdisjoint(labels)
         finally:
             stop(process)
 
@@ -642,18 +642,20 @@ def test_clean_emulator_renders_fixture_library_and_reader_goldens() -> None:
             ]
             assert driver.command("settings_page_select", label="Interface")["ok"] is True
             interface_labels = driver.command("settings_page_state")["settings"]["labels"]
-            assert interface_labels[:6] == [
-                "Controls", "Launcher", "Navbar", "Status bar", "Gestures", "Accent color",
+            assert interface_labels == [
+                "Controls", "Launcher", "Navbar", "Status bar", "Gestures", "Appearance", "Zen mode",
             ]
-            assert interface_labels[6].startswith("Font:")
-            assert interface_labels[7:] == [
-                "Wallpaper", "Custom icons", "Blur menu background", "Zen mode",
-            ]
-            assert driver.command("settings_page_select", label=interface_labels[6])["ok"] is True
+            assert driver.command("settings_page_select", label="Appearance")["ok"] is True
+            appearance_labels = driver.command("settings_page_state")["settings"]["labels"]
+            assert appearance_labels[0] == "Accent color"
+            assert appearance_labels[1].startswith("Font:")
+            assert appearance_labels[2:] == ["Wallpaper", "Custom icons", "Blur menu background"]
+            assert driver.command("settings_page_select", label=appearance_labels[1])["ok"] is True
             font_labels = driver.command("settings_page_state")["settings"]["labels"]
             assert font_labels[0].startswith("Font size:")
             assert font_labels[1].startswith("Font:")
             assert font_labels[2] == "Reset font"
+            assert driver.command("settings_page_back")["ok"] is True
             assert driver.command("settings_page_back")["ok"] is True
             assert driver.command("settings_page_back")["ok"] is True
             assert driver.command("settings_page_select", label="General")["ok"] is True

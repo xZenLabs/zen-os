@@ -163,6 +163,7 @@ function M.build(ctx)
         IconItem.decorate(status_bar_item, icons.settings_status),
         IconItem.decorate(build_gestures_item(config, plugin), icons.bottom_swipe),
     }
+    local appearance_items = {}
     local function refresh_accent(touchmenu_instance)
         plugin:saveConfig()
         schedule_background_surface_refresh(plugin)
@@ -198,7 +199,7 @@ function M.build(ctx)
             end,
         }
     end
-    table.insert(items, {
+    table.insert(appearance_items, {
         text = _("Accent color"),
         show_func = Accent.isSupported,
         enabled_func = Accent.isSupported,
@@ -224,8 +225,8 @@ function M.build(ctx)
             accent_picker(true),
         },
     })
-    IconItem.decorate(items[#items], icons.settings_accent)
-    table.insert(items, {
+    IconItem.decorate(appearance_items[#appearance_items], icons.settings_accent)
+    table.insert(appearance_items, {
         text = _("Font"),
         text_func = function()
             local cfg = ensure_library_font_cfg(config)
@@ -355,7 +356,7 @@ function M.build(ctx)
         },
     })
 
-    IconItem.decorate(items[#items], icons.title)
+    IconItem.decorate(appearance_items[#appearance_items], icons.title)
 
     local function ensure_lib_bg()
         if type(config.library_background) ~= "table" then config.library_background = {} end
@@ -409,7 +410,7 @@ function M.build(ctx)
         return LIBRARY_WALLPAPERS_DIR
     end
 
-    table.insert(items, {
+    table.insert(appearance_items, {
         text = _("Wallpaper"),
         checked_func = function()
             return ensure_lib_bg().enabled == true
@@ -513,9 +514,9 @@ function M.build(ctx)
         },
     })
 
-    IconItem.decorate(items[#items], icons.settings_background)
-    table.insert(items, require("modules/settings/sections/interface_settings/custom_icons")(ctx))
-    table.insert(items, IconItem.decorate({
+    IconItem.decorate(appearance_items[#appearance_items], icons.settings_background)
+    table.insert(appearance_items, require("modules/settings/sections/interface_settings/custom_icons")(ctx))
+    table.insert(appearance_items, IconItem.decorate({
         text = _("Blur menu background"),
         checked_func = function()
             return config.quick_settings.background_hatching == true
@@ -525,6 +526,8 @@ function M.build(ctx)
             ctx.save_and_apply("quick_settings")
         end,
     }, icons.settings_menu_blur))
+    table.insert(items, IconItem.decorate({ text = _("Appearance"), sub_item_table = appearance_items },
+        icons.navbar_styling))
     table.insert(items, {
         text = _("Zen mode"),
         icon_name = "quick_zen",

@@ -1,4 +1,6 @@
 local State = require("common/core/state")
+local function appearance(section) return section.sub_item_table[6].sub_item_table end
+
 describe("Interface settings", function()
     local saved_modules
     local saved_reinject_navbars
@@ -94,8 +96,10 @@ describe("Interface settings", function()
         })
         local labels = {}
         for _i, item in ipairs(section.sub_item_table) do labels[#labels + 1] = item.text end
-        assert.are.same({ "Controls", "Launcher", "Navbar", "Status bar", "Gestures", "Accent color", "Font",
-            "Wallpaper", "Custom icons", "Blur menu background", "Zen mode" }, labels)
+        assert.are.same({ "Controls", "Launcher", "Navbar", "Status bar", "Gestures", "Appearance", "Zen mode" }, labels)
+        labels = {}
+        for _i, item in ipairs(appearance(section)) do labels[#labels + 1] = item.text end
+        assert.are.same({ "Accent color", "Font", "Wallpaper", "Custom icons", "Blur menu background" }, labels)
         assert.are.equal(controls, section.sub_item_table[1].sub_item_table)
         assert.are.same({ { text = "Buttons" } }, controls)
     end)
@@ -111,7 +115,7 @@ describe("Interface settings", function()
                 saves = saves + 1
             end,
         })
-        local hatching = section.sub_item_table[10]
+        local hatching = appearance(section)[5]
         assert.are.equal("Blur menu background", hatching.text)
         assert.is_false(hatching.checked_func())
         hatching.callback()
@@ -192,7 +196,7 @@ describe("Interface settings", function()
             plugin = { saveConfig = function() saves = saves + 1 end },
             save_and_apply = function() end,
         })
-        local accent = section.sub_item_table[6]
+        local accent = appearance(section)[1]
         local menu = { updateItems = function() updates = updates + 1 end }
         assert.is_true(accent.show_func())
         assert.is_true(accent.enabled_func())
@@ -232,7 +236,7 @@ describe("Interface settings", function()
             plugin = { saveConfig = function() error("monochrome must not change the accent") end },
             save_and_apply = function() end,
         })
-        local accent = section.sub_item_table[6]
+        local accent = appearance(section)[1]
         assert.is_false(accent.show_func())
         assert.is_false(accent.enabled_func())
         accent.checkmark_callback()
@@ -255,7 +259,7 @@ describe("Interface settings", function()
             config = config, plugin = { saveConfig = function() saves = saves + 1 end },
             save_and_apply = function() end,
         })
-        local accent = section.sub_item_table[6]
+        local accent = appearance(section)[1]
         local menu = { updateItems = function() updates = updates + 1 end }
         assert.is_true(accent.checked_func())
         assert.are.equal(3, #accent.sub_item_table)
@@ -286,7 +290,7 @@ describe("Interface settings", function()
         local section = require("modules/settings/sections/interface_settings").build({
             config = config, plugin = { saveConfig = function() saves = saves + 1 end },
         })
-        local accent = section.sub_item_table[6]
+        local accent = appearance(section)[1]
         local night = accent.sub_item_table[3]
         local menu = { updateItems = function() updates = updates + 1 end }
         assert.are.equal("Night mode accent: #CC8844", night.text_func())
@@ -343,7 +347,7 @@ describe("Interface settings", function()
             config = config,
             plugin = { saveConfig = function() saves = saves + 1 end },
             save_and_apply = function() end,
-        }).sub_item_table
+        }).sub_item_table[6].sub_item_table -- Appearance
 
         local function find_item(item_table, text)
             for _i, item in ipairs(item_table) do
@@ -410,7 +414,7 @@ describe("Interface settings", function()
             config = config,
             plugin = { saveConfig = function() saves = saves + 1 end },
             save_and_apply = function() end,
-        }).sub_item_table
+        }).sub_item_table[6].sub_item_table -- Appearance
 
         local font_item
         for _i, item in ipairs(items) do
@@ -486,7 +490,7 @@ describe("Interface settings", function()
             config = config,
             plugin = { saveConfig = function() saves = saves + 1 end },
             save_and_apply = function() end,
-        }).sub_item_table
+        }).sub_item_table[6].sub_item_table -- Appearance
 
         local font_item
         for _i, item in ipairs(items) do
@@ -562,7 +566,7 @@ describe("Interface settings", function()
             config = config,
             plugin = { saveConfig = function() saves = saves + 1 end },
             save_and_apply = function() end,
-        }).sub_item_table
+        }).sub_item_table[6].sub_item_table -- Appearance
         local background
         for _i, item in ipairs(items) do
             if item.text == "Wallpaper" then
@@ -668,7 +672,7 @@ describe("Interface settings", function()
             config = config,
             plugin = { saveConfig = function() saves = saves + 1 end },
             save_and_apply = function() end,
-        }).sub_item_table
+        }).sub_item_table[6].sub_item_table -- Appearance
         local background
         for _i, item in ipairs(items) do
             if item.text == "Wallpaper" then
@@ -713,7 +717,7 @@ describe("Interface settings", function()
             },
             plugin = { saveConfig = function() end },
             save_and_apply = function() end,
-        }).sub_item_table
+        }).sub_item_table[6].sub_item_table -- Appearance
         local background
         for _i, item in ipairs(items) do
             if item.text == "Wallpaper" then background = item; break end

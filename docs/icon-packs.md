@@ -2,18 +2,18 @@
 title: Custom Icon Packs
 category: Interface
 summary: Install or create icon packs for ZenOS and its KOReader menu surfaces
-settingsPath: Zen Settings > Interface > Custom icons > Custom icon pack
+settingsPath: Zen Settings > Interface > Appearance > Custom icons > Custom icon pack
 order: 65
 ---
 
-<!-- Documentation current through ZenOS v4.3.0. -->
+<!-- Documentation current through ZenOS v5.0.0. -->
 
 Swap out ZenOS and KOReader icons with your own. Any icon a pack doesn't include falls back to the normal one, so partial packs are fine.
 
 ## Install a pack
 
 1. Copy the pack's folder or `.zip` into `/koreader/icons/zen/` (ZenOS creates it for you).
-2. Turn on **Zen Settings > Interface > Custom icons** and pick the pack under **Custom icon pack**.
+2. Turn on **Zen Settings > Interface > Appearance > Custom icons** and pick the pack under **Custom icon pack**.
 3. Restart KOReader.
 
 ```text

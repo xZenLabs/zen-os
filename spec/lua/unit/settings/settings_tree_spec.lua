@@ -36,7 +36,7 @@ local KNOWN = {
 
 -- Lists of the user's own things, where two can share a name.
 local CONTENT = {
-    ["Interface > Font > Font"] = true, -- installed font families
+    ["Interface > Appearance > Font > Font"] = true, -- installed font families
 }
 
 local MAX_DEPTH = 4
