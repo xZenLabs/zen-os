@@ -1,5 +1,9 @@
+---@class ZenButtonLabels
 local M = {}
 
+---@param buttons table[][]
+---@param width? number
+---@return table[][]
 function M.prepare(buttons, width)
     local Screen = require("device").screen
     local Size = require("ui/size")
@@ -32,6 +36,8 @@ function M.prepare(buttons, width)
     return rows
 end
 
+---@param icon table
+---@param label table
 function M.alignIcon(icon, label)
     local size = label:getSize()
     local text = label:getFittedText()
@@ -42,6 +48,10 @@ function M.alignIcon(icon, label)
     icon.paintTo = function(widget, bb, x, y) return paint(widget, bb, x, y + offset) end
 end
 
+---@param button table
+---@param spec table
+---@param icon_size? number
+---@param gap? number
 function M.applyButton(button, spec, icon_size, gap)
     local Screen = require("device").screen
     icon_size, gap = icon_size or Screen:scaleBySize(20), gap or Screen:scaleBySize(6)
@@ -60,6 +70,10 @@ function M.applyButton(button, spec, icon_size, gap)
     }
 end
 
+---@param button_table table
+---@param buttons table[][]
+---@param icon_size? number
+---@param gap? number
 function M.apply(button_table, buttons, icon_size, gap)
     -- Native buttons choose text or an icon; keep their input handling and show both.
     for i, row in ipairs(button_table.buttons_layout) do

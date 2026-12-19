@@ -38,9 +38,40 @@ local function paintCircle(bb, cx, cy, r, color)
 end
 
 -- Plain table class, not an InputContainer.
+---@class ZenSlider
+---@field width? number
+---@field height number
+---@field value? number
+---@field value_min number
+---@field value_max number
+---@field fractional_value? boolean
+---@field default_value? number
+---@field is_rtl? boolean
+---@field grab_anywhere? boolean
+---@field hide_knob? boolean
+---@field track_height number
+---@field fill_height number
+---@field knob_radius number
+---@field fill_color ZenBlitbuffer
+---@field track_color ZenBlitbuffer
+---@field knob_color ZenBlitbuffer
+---@field knob_bg_color ZenBlitbuffer
+---@field dimen table
+---@field on_change? fun(value: number)
+---@field on_drag_start? fun()
+---@field on_drag_end? fun()
+---@field _value number
+---@field _dragging? boolean
+---@field _night_mode? boolean
+---@field _prev_knob_abs_x? number
+---@field _accent_fill boolean
+---@field _accent_track boolean
+---@field _accent_knob boolean
 local ZenSlider = {}
 ZenSlider.__index = ZenSlider
 
+---@param o table
+---@return ZenSlider
 function ZenSlider:new(o)
     local obj = setmetatable(o or {}, self)
     obj.track_height  = obj.track_height  or Screen:scaleBySize(1)   -- very thin rail
@@ -63,11 +94,15 @@ function ZenSlider:new(o)
     return obj
 end
 
+---@return number
+---@return number
 function ZenSlider:_trackBounds()
     local r = self.knob_radius
     return r, (self.width or 0) - r
 end
 
+---@param v number
+---@return number
 function ZenSlider:_valueToX(v)
     local x0, x1 = self:_trackBounds()
     local range   = self.value_max - self.value_min
@@ -79,6 +114,8 @@ function ZenSlider:_valueToX(v)
     return x0 + frac * (x1 - x0)
 end
 
+---@param local_x number
+---@return number
 function ZenSlider:_xToValue(local_x)
     local x0, x1 = self:_trackBounds()
     if self.is_rtl then local_x = x0 + x1 - local_x end
@@ -89,16 +126,20 @@ function ZenSlider:_xToValue(local_x)
            Math.round(self.value_min + frac * (self.value_max - self.value_min))))
 end
 
+---@return number
 function ZenSlider:getValue()
     return self._value
 end
 
+---@param v number
 function ZenSlider:setValue(v)
     self._value = math.max(self.value_min,
                   math.min(self.value_max, Math.round(v)))
 end
 
 --- Update value from an absolute screen X; force_redraw repaints the whole slider.
+---@param abs_x number
+---@param force_redraw? boolean
 function ZenSlider:applyPosition(abs_x, force_redraw)
     self._prev_knob_abs_x = not force_redraw and self:_knobAbsX() or nil
     local local_x = abs_x - (self.dimen and self.dimen.x or 0)
@@ -112,6 +153,7 @@ end
 --- Returns a narrow Geom rect covering only the pixels that changed between
 --- the previous and current knob positions.  Use as the dirty region during
 --- drag to avoid refreshing the entire slider area.
+---@return table
 function ZenSlider:dirtyDimen()
     if not self.dimen or not self._prev_knob_abs_x then return self.dimen end
     local cur_x  = self:_knobAbsX()
@@ -130,20 +172,29 @@ end
 --- Refresh live drag repaints. DU can't render accent shades. Never dither: on Kaleido it
 --- promotes to GLRC16 with a FULL update, flashing the whole region black.
 --- Pass `widget` to have it repainted too (cheap for small standalone widgets).
+---@param region table
+---@param colored? boolean
+---@param widget? table
 function ZenSlider.refreshDrag(region, colored, widget)
     UIManager:setDirty(widget, colored and "ui" or "fast", region)
 end
 
 --- Returns true if pos (Geom point) is inside the slider widget area.
+---@param pos table
+---@return boolean
 function ZenSlider:hitTest(pos)
     return self.dimen ~= nil and pos:intersectWith(self.dimen)
 end
 
+---@return table
 function ZenSlider:getSize()
     return self.dimen
 end
 
 -- Also keeps dimen.x/y in sync for hit-testing.
+---@param bb ZenBlitbuffer
+---@param x number
+---@param y number
 function ZenSlider:paintTo(bb, x, y)
     if self._night_mode ~= Screen.night_mode then
         local color = Accent.color()
@@ -199,11 +250,14 @@ function ZenSlider:paintTo(bb, x, y)
 end
 
 --- Absolute screen X of the knob centre (valid after first paintTo call).
+---@return number
 function ZenSlider:_knobAbsX()
     return math.floor((self.dimen and self.dimen.x or 0) + self:_valueToX(self._value))
 end
 
 --- True when abs_x is within a 4× knob-radius touch zone around the knob.
+---@param abs_x number
+---@return boolean
 function ZenSlider:_isNearKnob(abs_x)
     return math.abs(abs_x - self:_knobAbsX()) <= self.knob_radius * 4
 end
@@ -211,6 +265,8 @@ end
 --- Tap on the track (away from the knob): jump knob to that position.
 -- Taps near the knob are intentionally ignored — they are likely the
 -- beginning of a drag and should not trigger a navigation jump.
+---@param ges table
+---@return boolean
 function ZenSlider:handleTap(ges)
     if not self.dimen or not ges.pos:intersectWith(self.dimen) then return false end
     if not self.grab_anywhere and self:_isNearKnob(ges.pos.x) then return false end
@@ -220,6 +276,8 @@ end
 
 --- Pan: starts a drag near the knob for any direction with a horizontal part (a fast grab's first pan is
 -- rarely pure east/west). Once dragging, every pan is tracked.
+---@param ges table
+---@return boolean
 function ZenSlider:handlePan(ges)
     if self._dragging then
         self:applyPosition(ges.pos.x)
@@ -239,6 +297,10 @@ function ZenSlider:handlePan(ges)
 end
 
 --- Pan release: commit final value and repaint the knob.
+---@param ges table
+---@param show_parent? table
+---@param dirty_dimen? table
+---@return boolean
 function ZenSlider:handlePanRelease(ges, show_parent, dirty_dimen)
     if not self._dragging then return false end
     self._dragging = false
@@ -266,6 +328,10 @@ end
 
 --- Swipe (fast drag): any direction with a horizontal component, starting near the knob.
 -- ges.pos is the swipe START, so end position is reconstructed from direction + distance.
+---@param ges table
+---@param show_parent? table
+---@param dirty_dimen? table
+---@return boolean
 function ZenSlider:handleSwipe(ges, show_parent, dirty_dimen)
     if not isHorizontalish(ges.direction) then return false end
     if not self._dragging then
@@ -289,6 +355,10 @@ function ZenSlider:handleSwipe(ges, show_parent, dirty_dimen)
 end
 
 --- Multiswipe (fast back-and-forth): only clean up an in-progress drag.
+---@param ges table
+---@param show_parent? table
+---@param dirty_dimen? table
+---@return boolean
 function ZenSlider:handleMultiSwipe(ges, show_parent, dirty_dimen)
     if not self._dragging then return false end
     self._dragging = false
@@ -300,6 +370,8 @@ end
 
 --- Gives a TouchMenu class slider-aware pan, pan_release, swipe and multiswipe handlers; once at init.
 -- opts: in_panel_mode(tm), get_sliders(tm), is_locked(tm), swipe_fallback(tm, ges), multiswipe_fallback(tm, ges).
+---@param TouchMenu table
+---@param opts table
 function ZenSlider.installTouchMenuHooks(TouchMenu, opts)
     local in_panel  = opts.in_panel_mode
     local get_sl    = opts.get_sliders
@@ -376,6 +448,8 @@ end
 -- Required by WidgetContainer.propagateEvent — called on every child during
 -- event dispatch.  We handle no events here; all interaction goes through the
 -- parent TouchMenu gesture hooks.
+---@param _event table
+---@return boolean
 function ZenSlider:handleEvent(_event)
     return false
 end

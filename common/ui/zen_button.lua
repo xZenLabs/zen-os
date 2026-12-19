@@ -67,10 +67,21 @@ local function paintRoundedRectBorder(bb, rx, ry, rw, rh, color, radius, bg_colo
     end
 end
 
+---@class ZenButton
 local M = {}
 
 --- Paint a filled rounded-rect button with a centered bold label.
 --- Returns { x, y, w, h } for hit-testing.
+---@param bb ZenBlitbuffer
+---@param bx number
+---@param by number
+---@param bw number
+---@param bh number
+---@param label string
+---@param font_size? number
+---@param corner_r? number
+---@param max_text_width? number
+---@return { x: number, y: number, w: number, h: number }
 function M.paintFilled(bb, bx, by, bw, bh, label, font_size, corner_r, max_text_width)
     corner_r  = corner_r  or Screen:scaleBySize(10)
     font_size = font_size or 22
@@ -93,6 +104,17 @@ end
 
 --- Paint an outlined rounded-rect button with an accent border and black bold label.
 --- Returns { x, y, w, h } for hit-testing.
+---@param bb ZenBlitbuffer
+---@param bx number
+---@param by number
+---@param bw number
+---@param bh number
+---@param label string
+---@param font_size? number
+---@param corner_r? number
+---@param border_w? number
+---@param max_text_width? number
+---@return { x: number, y: number, w: number, h: number }
 function M.paintOutlined(bb, bx, by, bw, bh, label, font_size, corner_r, border_w,
         max_text_width)
     corner_r  = corner_r  or Screen:scaleBySize(10)

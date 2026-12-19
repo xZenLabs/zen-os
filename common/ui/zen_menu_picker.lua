@@ -1,6 +1,8 @@
 -- Full-screen paginated single-select list picker.
 
 local State = require("common/core/state")
+---@param opts? table
+---@return table
 local function showMenuPicker(opts)
     local _          = require("gettext")
     local BD         = require("ui/bidi")

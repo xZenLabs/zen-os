@@ -1,14 +1,17 @@
 -- Icon files: the plugin's icons, KOReader's, the user's and the active pack's.
 local utils = require("common/core/utils")
+---@class ZenIconUtils
 local M = {}
 
 -- The plugin's own icons, "<root>/icons/"; read per call, so a spec can swap the root.
+---@return string?
 function M.pluginDir()
     local root = require("common/core/plugin_root")
     return type(root) == "string" and root .. "/icons/" or nil
 end
 
 -- KOReader's stock icons.
+---@return string
 function M.stockDir()
     return require("libs/libkoreader-lfs").currentdir() .. "/resources/icons/mdlight/"
 end
@@ -20,6 +23,9 @@ local OPTICAL_ICON_SCALES = {
 }
 
 -- Logo scaling only: pack replacements render at normal size.
+---@param name? string
+---@param path? string
+---@return number
 function M.iconOpticalScale(name, path)
     if type(name) ~= "string" then return 1 end
     if path and package.loaded["common/ui/icons/icon_packs"]
@@ -30,9 +36,9 @@ function M.iconOpticalScale(name, path)
 end
 
 --- Resolve an icon name to an absolute file path (checks .svg then .png).
---- @param icons_dir string  absolute path ending with "/"
---- @param name      string  icon name without extension
---- @return          string|nil
+---@param icons_dir? string ending with "/"
+---@param name string without extension
+---@return string?
 function M.resolveLocalIcon(icons_dir, name)
     if not icons_dir or not name then return nil end
     local lfs = require("libs/libkoreader-lfs")
@@ -44,6 +50,7 @@ function M.resolveLocalIcon(icons_dir, name)
 end
 
 --- Absolute path (with trailing slash) to KOReader's user icons directory.
+---@return string?
 function M.getUserIconsDir()
     local ok, DataStorage = pcall(require, "datastorage")
     if not ok or not DataStorage then return nil end
@@ -52,6 +59,9 @@ end
 
 --- Copy the selected default-tab icon into KOReader's user icons dir.
 --- Existing user icons are left untouched so a user's override always wins.
+---@param plugin_icons_dir? string ending with "/"
+---@param navbar? ZenConfig.Navbar
+---@return boolean
 function M.copyDefaultCustomTabIcon(plugin_icons_dir, navbar)
     if type(navbar) ~= "table" or type(navbar.default_tab) ~= "string" then
         return false
@@ -95,6 +105,7 @@ function M.copyDefaultCustomTabIcon(plugin_icons_dir, navbar)
 end
 
 local _custom_icons_enabled
+---@return boolean
 function M.isCustomIconsEnabled()
     if _custom_icons_enabled ~= nil then return _custom_icons_enabled end
     _custom_icons_enabled = false
@@ -109,9 +120,9 @@ function M.isCustomIconsEnabled()
 end
 
 --- Resolve an icon from the active pack or loose icons, then Zen and KOReader icons.
---- @param plugin_icons_dir string  absolute path ending with "/"
---- @param name             string  icon name without extension
---- @return                 string|nil
+---@param plugin_icons_dir? string ending with "/"
+---@param name string without extension
+---@return string?
 function M.resolveIcon(plugin_icons_dir, name)
     if not plugin_icons_dir or not name then return nil end
     return require("common/ui/icons/icon_packs").resolve(name, plugin_icons_dir)
@@ -131,9 +142,9 @@ end
 --- Register plugin icons so short names resolve via IconWidget at runtime.
 --- Optionally copies files to the user icons dir for cold-start resolution.
 ---
---- @param icons_dir        string   absolute path to the plugin icons dir, ending with "/"
---- @param icons            table    { [icon_name] = "filename.ext", ... }
---- @param copy_to_user_dir boolean  also copy files to DataStorage icons dir
+---@param icons_dir string ending with "/"
+---@param icons table<string, string> icon name -> file name in icons_dir
+---@param copy_to_user_dir? boolean also copy files to DataStorage icons dir
 function M.registerPluginIcons(icons_dir, icons, copy_to_user_dir)
     if not icons_dir or type(icons) ~= "table" then return end
     pcall(function()
@@ -219,8 +230,8 @@ function M.registerPluginIcons(icons_dir, icons, copy_to_user_dir)
 end
 
 --- Override built-in KOReader icons by name at runtime (does not modify disk).
---- @param overrides table  map of icon_name → absolute replacement path
---- @param prefer_user_icon boolean|nil  allow a loose user icon to take precedence
+---@param overrides table<string, string> icon name -> absolute replacement path
+---@param prefer_user_icon? boolean false keeps loose user icons from taking precedence
 function M.overrideIcons(overrides, prefer_user_icon)
     local lfs = require("libs/libkoreader-lfs")
     local user_icons_dir = prefer_user_icon ~= false and M.isCustomIconsEnabled()
@@ -249,14 +260,16 @@ end
 M.PICKER_EXCLUDED = { zen_ui_light = true, zen_ui_update = true }
 
 --- Return a canonical UI label without changing compatibility icon IDs.
+---@param name string
+---@return string
 function M.getIconDisplayName(name)
     return name == "zen_ui" and "ZenOS" or name
 end
 
 --- Build the combined {name, file} icon list for the icon picker.
 --- Sources are ordered by the active pack resolution precedence.
---- @param excluded    table|nil  set of icon name strings to skip in the plugin group
---- @return table  list of {name=string, file=string}
+---@param excluded? table<string, boolean> skipped in the plugin group
+---@return {name: string, file: string}[]
 function M.getIconPickerList(excluded)
     local ok, lfs = pcall(require, "libs/libkoreader-lfs")
     if not ok or not lfs then return {} end
@@ -298,6 +311,11 @@ end
 
 --- Suggest an icon from the picker directories. A preferred icon is accepted by
 --- filename only when that name exists in those directories.
+---@param label? string
+---@param strip_zen_prefix? boolean
+---@param preferred? string icon name or file path
+---@param fallback? string
+---@return string
 function M.suggestIcon(label, strip_zen_prefix, preferred, fallback)
     local text = type(label) == "string" and label or ""
     if strip_zen_prefix then text = utils.stripZenPrefix(text) end

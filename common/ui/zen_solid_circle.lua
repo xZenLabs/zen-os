@@ -2,6 +2,7 @@ local Blitbuffer = require("ffi/blitbuffer")
 local Geom = require("ui/geometry")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 
+---@class ZenSolidCircle: ZenWidget
 local SolidCircle = WidgetContainer:extend{}
 
 function SolidCircle:init()
@@ -12,10 +13,14 @@ function SolidCircle:init()
     self.dimen = Geom:new{ w = self.width, h = self.height }
 end
 
+---@return table
 function SolidCircle:getSize()
     return self.dimen
 end
 
+---@param bb ZenBlitbuffer
+---@param x number
+---@param y number
 function SolidCircle:paintTo(bb, x, y)
     self.dimen.x = x
     self.dimen.y = y

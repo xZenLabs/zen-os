@@ -2,6 +2,7 @@ local _ = require("gettext")
 local OptionalProvider = require("common/core/optional_provider")
 local State = require("common/core/state")
 
+---@class ZenNavButtonModel
 local M = {}
 
 local BUILTINS = {
@@ -46,25 +47,33 @@ for _i, item in ipairs(STATUSES) do
     if item.key ~= "tbr" then addable_statuses[#addable_statuses + 1] = item end
 end
 
+---@return table[]
 function M.builtins()
     return BUILTINS
 end
 
+---@return table[]
 function M.statuses()
     return addable_statuses
 end
 
+---@param status? string
+---@return string?
 function M.statusLabel(status)
     local item = status_by_key[status]
     return item and item.label or nil
 end
 
+---@param entry? string|table builtin id or button entry
+---@return boolean
 function M.isAvailable(entry)
     if type(entry) == "string" then entry = by_id[entry] end
     return type(entry) == "table" and (entry.id ~= "kindle"
         or OptionalProvider.call("kindle_library", "isAvailable") == true)
 end
 
+---@param entry? string|table builtin id or button entry
+---@return boolean
 function M.isSource(entry)
     if type(entry) == "string" then entry = by_id[entry] end
     if type(entry) ~= "table" then return false end
@@ -72,6 +81,8 @@ function M.isSource(entry)
         or entry.type == "folder" or entry.type == "custom_source"
 end
 
+---@param entry? string|table builtin id or button entry
+---@return table?
 function M.sourceDescriptor(entry)
     if type(entry) == "string" then
         local builtin = by_id[entry]
@@ -91,6 +102,9 @@ function M.sourceDescriptor(entry)
     end
 end
 
+---@param controls? table
+---@param id string
+---@return table?
 function M.find(controls, id)
     local builtin = by_id[id]
     if builtin then return builtin end
@@ -100,6 +114,8 @@ function M.find(controls, id)
     end
 end
 
+---@param actions? table
+---@return string?
 function M.getFolderActionPath(actions)
     if type(actions) ~= "table" then return end
     local folder = actions.zen_ui_show_folder
@@ -115,6 +131,9 @@ function M.getFolderActionPath(actions)
     return found and folder or nil
 end
 
+---@param controls? table
+---@return table?
+---@return string?
 function M.firstVisibleSource(controls)
     if type(controls) ~= "table" then return end
     local show_buttons = type(controls.show_buttons) == "table"
@@ -135,6 +154,9 @@ function M.firstVisibleSource(controls)
     end
 end
 
+---@param controls? table
+---@param entry? table
+---@return string
 function M.label(controls, entry)
     if type(entry) ~= "table" then return _("Custom") end
     local override = type(controls) == "table" and type(controls.labels) == "table"
@@ -156,6 +178,9 @@ function M.label(controls, entry)
     return _("Custom")
 end
 
+---@param entry? table
+---@param plugin? ZenPlugin
+---@return boolean
 function M.execute(entry, plugin)
     if type(entry) ~= "table" then return false end
     if by_id[entry.id] then

@@ -4,9 +4,25 @@
 
 local ffi = require("ffi")
 
+---@class ZenStroke
+---@field x number
+---@field y number
+---@field w number
+---@field h number
+---@field coverage ffi.cdata* uint8_t[w * h]
+---@field smooth boolean
+---@field left? number
+---@field right? number
+---@field top? number
+---@field bottom? number
 local Stroke = {}
 Stroke.__index = Stroke
 
+---@param x number
+---@param y number
+---@param w number
+---@param h number
+---@return ZenStroke
 function Stroke.new(x, y, w, h)
     w, h = math.max(1, w), math.max(1, h)
     local settings = rawget(_G, "G_reader_settings")
@@ -17,6 +33,11 @@ function Stroke.new(x, y, w, h)
     }, Stroke)
 end
 
+---@param x0 number
+---@param y0 number
+---@param x1 number
+---@param y1 number
+---@param thickness number
 function Stroke:line(x0, y0, x1, y1, thickness)
     -- An even thickness is centred between two pixels, which keeps straight lines crisp.
     local shift = thickness % 2 == 0 and 0.5 or 0
@@ -54,6 +75,15 @@ end
 
 -- Dashes `dash` long and `gap` apart along a line. `offset` is how far into that pattern
 -- the line starts; returns it for the line that follows, so dashes run on along a polyline.
+---@param x0 number
+---@param y0 number
+---@param x1 number
+---@param y1 number
+---@param thickness number
+---@param dash number
+---@param gap number
+---@param offset? number
+---@return number
 function Stroke:dashes(x0, y0, x1, y1, thickness, dash, gap, offset)
     local dx, dy = x1 - x0, y1 - y0
     local length = math.sqrt(dx * dx + dy * dy)
@@ -70,10 +100,16 @@ function Stroke:dashes(x0, y0, x1, y1, thickness, dash, gap, offset)
     return ((offset or 0) + length) % (dash + gap)
 end
 
+---@param cx number
+---@param cy number
+---@param diameter number
+---@return nil
 function Stroke:dot(cx, cy, diameter)
     return self:line(cx, cy, cx, cy, diameter)
 end
 
+---@param bb ZenBlitbuffer
+---@param color ZenBlitbuffer
 function Stroke:paint(bb, color)
     if not self.left then return end
     local ink = color:getColorRGB32()

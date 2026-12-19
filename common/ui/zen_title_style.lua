@@ -3,6 +3,7 @@ local Screen = require("device").screen
 local Size = require("ui/size")
 local IconItem = require("common/ui/icon_menu_item")
 
+---@class ZenTitleStyle
 local M = {}
 
 M.ICON_BASE_SIZE = 28
@@ -23,24 +24,33 @@ M.DIVIDER_COLOR = Blitbuffer.COLOR_LIGHT_GRAY
 M.HEADER_CONTENT_HEIGHT = M.VERTICAL_PADDING * 2 + M.ROW_HEIGHT
 M.HEADER_HEIGHT = M.HEADER_CONTENT_HEIGHT + M.DIVIDER_HEIGHT
 
+---@return table? nil only when the font cannot load
 function M.getTitleFace()
     return IconItem.getSettingsFace()
 end
 
+---@param origin_x? number
+---@return number
 function M.getLeadingIconX(origin_x)
     return (origin_x or 0) + M.LEFT_PADDING
         + math.floor((M.LEADING_WIDTH - M.BUTTON_SIZE) / 2) + M.BUTTON_PADDING
 end
 
+---@param origin_x? number
+---@return number
 function M.getTitleX(origin_x)
     return (origin_x or 0) + M.LEFT_PADDING + M.LEADING_WIDTH
         + M.TITLE_LEADING_PADDING
 end
 
+---@param width number
+---@param origin_x? number
+---@return number
 function M.getTrailingIconX(width, origin_x)
     return (origin_x or 0) + width - M.RIGHT_PADDING - M.BUTTON_PADDING - M.ICON_SIZE
 end
 
+---@return number
 function M.getStockIconSizeRatio()
     local defaults = rawget(_G, "G_defaults")
     local generic_size = defaults and type(defaults.readSetting) == "function"
@@ -49,6 +59,7 @@ function M.getStockIconSizeRatio()
 end
 
 -- Stock TitleBar aligns the title baseline with its icons; center the whole text block on them instead.
+---@param title_bar table
 function M.centerStockTitle(title_bar)
     local button = title_bar.left_button or title_bar.right_button
     if not button then return end
@@ -71,6 +82,7 @@ function M.centerStockTitle(title_bar)
     end
 end
 
+---@param title_bar table
 function M.applyToStockTitleBar(title_bar)
     title_bar.title_face = M.getTitleFace()
     title_bar.left_icon_size_ratio = M.getStockIconSizeRatio()

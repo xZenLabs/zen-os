@@ -1,6 +1,9 @@
 local State = require("common/core/state")
+---@class ZenStatusBarRegistry
 local M = {}
 
+---@param config? ZenConfig.StatusBar
+---@return boolean
 function M.hasItems(config)
     config = config or {}
     return #(config.left_order or {}) > 0 or #(config.center_order or {}) > 0
@@ -24,6 +27,8 @@ local function refresh()
     end
 end
 
+---@param key string
+---@return {fetch: function, label: string, side: "left"|"center"|"right"}?
 function M.get(key)
     return get_registry()[key]
 end

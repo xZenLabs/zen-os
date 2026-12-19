@@ -1,6 +1,9 @@
 local defaults = require("config/defaults").browser_list_item_layout
+---@class ZenLibraryListFields
 local M = {}
 
+---@param config? ZenConfig.BrowserListItemLayout
+---@return string[]
 function M.order(config)
     local order, seen = {}, {}
     local function append(items)
@@ -16,6 +19,9 @@ function M.order(config)
     return order
 end
 
+---@param config? ZenConfig.BrowserListItemLayout
+---@param id string
+---@return boolean
 function M.enabled(config, id)
     local value = config and config.show and config.show[id]
     if value == nil then return defaults.show[id] == true end

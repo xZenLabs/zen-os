@@ -34,9 +34,22 @@ local function paintCircle(bb, cx, cy, r, color)
 end
 
 -- Plain table class, not an InputContainer.
+---@class ZenToggle
+---@field width number
+---@field height number
+---@field value? boolean
+---@field value_func? fun(): boolean
+---@field on_change? fun(value: boolean)
+---@field dimen table
+---@field _value boolean
+---@field _border number
+---@field _pad number
+---@field _knob_r number
 local ZenToggle = {}
 ZenToggle.__index = ZenToggle
 
+---@param o? table
+---@return ZenToggle
 function ZenToggle:new(o)
     local obj   = setmetatable(o or {}, self)
     obj.height  = obj.height or Screen:scaleBySize(28)
@@ -50,12 +63,14 @@ function ZenToggle:new(o)
 end
 
 --- Returns the current boolean state.  value_func takes precedence for live reads.
+---@return boolean
 function ZenToggle:getValue()
     if self.value_func then return self.value_func() end
     return self._value
 end
 
 --- Update internal state without firing on_change.
+---@param is_on? boolean
 function ZenToggle:setValue(is_on)
     self._value = is_on and true or false
 end
@@ -67,15 +82,21 @@ function ZenToggle:toggle()
 end
 
 --- Returns true if pos (Geom point) is inside the toggle area.
+---@param pos table
+---@return boolean
 function ZenToggle:hitTest(pos)
     return self.dimen ~= nil and pos:intersectWith(self.dimen)
 end
 
+---@return table
 function ZenToggle:getSize()
     return self.dimen
 end
 
 -- Also keeps dimen.x/y in sync for hit-testing.
+---@param bb ZenBlitbuffer
+---@param x number
+---@param y number
 function ZenToggle:paintTo(bb, x, y)
     self.dimen.x = x
     self.dimen.y = y
@@ -103,6 +124,8 @@ function ZenToggle:paintTo(bb, x, y)
 end
 
 -- Required by WidgetContainer.propagateEvent — we handle no events directly.
+---@param _event table
+---@return boolean
 function ZenToggle:handleEvent(_event)
     return false
 end

@@ -3,6 +3,7 @@ local logger = require("common/core/zen_logger").new("library_font")
 local defaults = require("config/defaults")
 local LibraryFontPath = require("common/ui/fonts/library_font_path")
 
+---@class ZenLibraryFont
 local M = {}
 
 local DEFAULT_FACE = "cfont"
@@ -58,6 +59,7 @@ local function get_cfg()
     return nil
 end
 
+---@return integer
 function M.getBaseSize()
     local cfg = get_cfg()
     local sz = cfg and tonumber(cfg.font_size) or DEFAULT_BASE_SIZE
@@ -68,18 +70,24 @@ function M.getBaseSize()
     return sz
 end
 
+---@param base_nominal? number
+---@return number
 function M.getScale(base_nominal)
     base_nominal = tonumber(base_nominal) or DEFAULT_BASE_SIZE
     if base_nominal <= 0 then base_nominal = DEFAULT_BASE_SIZE end
     return M.getBaseSize() / base_nominal
 end
 
+---@param value number
+---@param base_nominal? number
+---@return number
 function M.scaleValue(value, base_nominal)
     if type(value) ~= "number" then return value end
     local scaled = value * M.getScale(base_nominal)
     return math.max(1, math.floor(scaled + 0.5))
 end
 
+---@return string
 function M.getFontName()
     local cfg = get_cfg()
     local face = cfg and cfg.font_face
@@ -99,11 +107,16 @@ function M.getFontName()
     return resolved_face
 end
 
+---@param size number
+---@return table?
 function M.getFace(size)
     return Font:getFace(M.getFontName(), math.max(1, math.floor(size)))
 end
 
 -- Widget style face: "default", portable "fonts/..." or legacy absolute plugin path.
+---@param font_face? string
+---@param default_name? string
+---@return string
 function M.resolveStyleFont(font_face, default_name)
     if type(font_face) ~= "string" or font_face == "" or font_face == "default" then
         return default_name or M.getFontName()
@@ -114,6 +127,10 @@ end
 local unloadable = {}
 
 -- Nil faces crash TextWidget; fall back so the widget still renders.
+---@param font_face? string
+---@param size number
+---@param default_name? string
+---@return table?
 function M.getStyleFace(font_face, size, default_name)
     local font_name = M.resolveStyleFont(font_face, default_name)
     if not unloadable[font_name] then
@@ -126,6 +143,9 @@ function M.getStyleFace(font_face, size, default_name)
         or Font:getFace(DEFAULT_FACE, size) or Font:getFace("NotoSans-Regular.ttf", size)
 end
 
+---@param callback function
+---@param menu_faces? table<string, boolean>
+---@return any
 function M.withMenuFaces(callback, menu_faces)
     menu_faces = menu_faces or { smallinfofont = true, infont = true }
     local get_face = Font.getFace

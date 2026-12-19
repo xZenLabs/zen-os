@@ -25,6 +25,7 @@ local Font = require("ui/font")
 local _ = require("gettext")
 local Screen = Device.screen
 
+---@class ZenColorWheelWidget: ZenWidget
 local ColorWheelWidget = FocusManager:extend {
     covers_fullscreen    = true,
     is_borderless        = true,
@@ -138,6 +139,8 @@ function ColorWheel:free()
     end
 end
 
+---@param x number
+---@param y number
 function ColorWheel:_renderToBuffer(x, y)
     local dr      = self.draw_radius
     local side    = dr * 2 + 1
@@ -178,6 +181,9 @@ function ColorWheel:_renderToBuffer(x, y)
     self._needs_redraw = false
 end
 
+---@param bb ZenBlitbuffer
+---@param x number
+---@param y number
 function ColorWheel:paintTo(bb, x, y)
     self.dimen.x = x
     self.dimen.y = y
@@ -216,6 +222,8 @@ function ColorWheel:paintTo(bb, x, y)
     end
 end
 
+---@param ges_pos table
+---@return boolean
 function ColorWheel:updateColor(ges_pos)
     if not self.dimen then return false end
 
@@ -373,6 +381,8 @@ function ColorWheelWidget:onCloseWidget()
     self:_freeChildren()
 end
 
+---@param hex string
+---@return boolean
 function ColorWheelWidget:setHex(hex)
     local hue, saturation, value = ReaderThemes.colorToHsv(hex)
     if not hue then return false end
@@ -631,11 +641,17 @@ function ColorWheelWidget:update()
     UIManager:setDirty(self.show_parent or self, "ui")
 end
 
+---@param bb ZenBlitbuffer
+---@param x number
+---@param y number
 function ColorWheelWidget:paintTo(bb, x, y)
     bb:paintRect(x, y, self.screen_width, self.screen_height, Blitbuffer.COLOR_WHITE)
     FocusManager.paintTo(self, bb, x, y)
 end
 
+---@param arg any
+---@param ges_ev table
+---@return boolean
 function ColorWheelWidget:onTapColorWheel(arg, ges_ev)
     if self._hex_frame and self._hex_frame.dimen
             and ges_ev.pos:intersectWith(self._hex_frame.dimen) then
@@ -662,6 +678,9 @@ function ColorWheelWidget:onTapColorWheel(arg, ges_ev)
     return not self.embedded
 end
 
+---@param arg any
+---@param ges_ev table
+---@return boolean
 function ColorWheelWidget:onPanColorWheel(arg, ges_ev)
     if self.brightness_slider and self.brightness_slider:handlePan(ges_ev) then
         return true
@@ -687,6 +706,9 @@ function ColorWheelWidget:onPanColorWheel(arg, ges_ev)
     return false
 end
 
+---@param arg any
+---@param ges_ev table
+---@return boolean
 function ColorWheelWidget:onPanReleaseColorWheel(arg, ges_ev)
     if self.brightness_slider
             and self.brightness_slider:handlePanRelease(ges_ev, self.show_parent or self, self.dimen) then
@@ -705,6 +727,9 @@ function ColorWheelWidget:onPanReleaseColorWheel(arg, ges_ev)
     return false
 end
 
+---@param arg any
+---@param ges_ev table
+---@return boolean
 function ColorWheelWidget:onSwipeColorWheel(arg, ges_ev)
     if self.brightness_slider and self.brightness_slider:handleSwipe(ges_ev, self.show_parent or self, self.dimen) then
         return true
@@ -715,6 +740,7 @@ function ColorWheelWidget:onSwipeColorWheel(arg, ges_ev)
     return self.embedded and ges_ev.pos:intersectWith(self.dimen) or false
 end
 
+---@return boolean
 function ColorWheelWidget:onApply()
     if self.embedded then
         if not self._color_changed then return true end
@@ -730,6 +756,7 @@ function ColorWheelWidget:onApply()
     return true
 end
 
+---@return boolean
 function ColorWheelWidget:onCancel()
     UIManager:close(self)
     if self.cancel_callback then self.cancel_callback() end
@@ -737,10 +764,12 @@ function ColorWheelWidget:onCancel()
     return true
 end
 
+---@return boolean
 function ColorWheelWidget:onCancelOrClose()
     return self:onCancel()
 end
 
+---@return boolean
 function ColorWheelWidget:onShow()
     UIManager:setDirty(self, "ui", nil, true)
     return true

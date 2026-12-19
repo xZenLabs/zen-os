@@ -9,6 +9,8 @@ local TextWidget = require("ui/widget/textwidget")
 
 local Screen = Device.screen
 
+---@class ZenGlyphIcons
+---@field SVG table<string, string>
 local M = {}
 
 -- inline_icon_map key -> bundled SVG (resolved via icon packs) for settings rows and button dialogs
@@ -76,6 +78,8 @@ M.SVG = {
     widgets = "settings_widgets", wifi_off = "settings_wifi_off", wifi_on = "settings_wifi",
 }
 
+---@param name string?
+---@return string?
 function M.iconPath(name)
     local icon_utils = require("common/ui/icons/icon_utils")
     return name and icon_utils.resolveIcon(icon_utils.pluginDir(), name)
@@ -95,6 +99,8 @@ end
 
 -- Icon packs load at startup, so resolved paths are cached per glyph.
 local glyph_paths = {}
+---@param glyph string?
+---@return string?
 function M.path(glyph)
     if not glyph then return end
     local path = glyph_paths[glyph]
@@ -127,6 +133,8 @@ local function svg(file, size, dim)
 end
 
 -- Moves a leading "<glyph>  " into an aligned icon column; mapped glyphs render as themable SVGs.
+---@param dialog table?
+---@return table?
 function M.alignButtonIcons(dialog)
     local button_rows = dialog and dialog.buttontable and dialog.buttontable.buttons_layout
     if type(button_rows) ~= "table" then return dialog end

@@ -8,9 +8,12 @@ local ReaderThemes = require("common/reader/themes")
 local Screen = require("device").screen
 local Size = require("ui/size")
 
+---@class ZenThemePreview
 local M = {}
 
 -- opts: { plugin, key, theme?, width, height, face, radius? }; nil when colors are invalid.
+---@param opts table
+---@return table?
 function M.new(opts)
     local text_color, background_color = ReaderThemes.getPreviewColors(opts.plugin, opts.key, opts.theme)
     if not (text_color and background_color) then return nil end

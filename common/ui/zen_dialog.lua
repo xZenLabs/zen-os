@@ -4,6 +4,8 @@ local InputDialog = require("ui/widget/inputdialog")
 local UIManager   = require("ui/uimanager")
 local ZenModalClose = require("common/ui/zen_modal_close")
 
+---@param opts table
+---@return table
 local function createZenDialog(opts)
     local orig_onTap = InputDialog.onTap
     local dialog

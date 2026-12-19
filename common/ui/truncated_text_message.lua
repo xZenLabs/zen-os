@@ -2,6 +2,7 @@ local InfoMessage = require("ui/widget/infomessage")
 local Size = require("ui/size")
 local UIManager = require("ui/uimanager")
 
+---@class ZenTruncatedTextMessage
 local M = {}
 
 local function show(text, anchor, align_to_row)
@@ -27,10 +28,16 @@ local function show(text, anchor, align_to_row)
     return message
 end
 
+---@param text string
+---@param anchor? table
+---@return table
 function M.show(text, anchor)
     return show(text, anchor, false)
 end
 
+---@param text string
+---@param anchor? table
+---@return table
 function M.showMetadata(text, anchor)
     return show(text, anchor, true)
 end

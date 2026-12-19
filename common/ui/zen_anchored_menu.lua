@@ -2,8 +2,11 @@ local ButtonDialog = require("ui/widget/buttondialog")
 local Geom = require("ui/geometry")
 local Screen = require("device").screen
 
+---@class ZenAnchoredMenu
 local M = {}
 
+---@param options table
+---@return table
 function M.new(options)
     local inset = Screen:scaleBySize(8)
     local max_width = Screen:getWidth() - inset * 2

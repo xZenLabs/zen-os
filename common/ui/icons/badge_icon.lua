@@ -4,6 +4,7 @@
 local Blitbuffer = require("ffi/blitbuffer")
 local logger = require("common/core/zen_logger").new("badge_icon")
 
+---@class ZenBadgeIcon
 local M = {}
 
 -- icon .. "|" .. size -> alpha mask (BB8), or false when it can't be drawn.
@@ -13,6 +14,8 @@ local MAX_MASKS = 64
 
 --- The active icon pack's (or custom icons folder's) icon by this name, or
 -- nil when custom icons are off or there's none (see IconPacks.custom()).
+---@param name string
+---@return string?
 function M.packIcon(name)
     local IconPacks = package.loaded["common/ui/icons/icon_packs"]
     if type(IconPacks) ~= "table" or type(IconPacks.custom) ~= "function" then return nil end
@@ -108,6 +111,13 @@ end
 --- Paints icon (an SVG or PNG file) centred on cx, cy, fitted to a
 -- size × size square, its dark shapes in foreground. Returns false when
 -- the icon can't be drawn, so the caller can draw its own mark instead.
+---@param bb ZenBlitbuffer
+---@param icon string
+---@param cx number
+---@param cy number
+---@param size number
+---@param foreground ZenBlitbuffer
+---@return boolean
 function M.paint(bb, icon, cx, cy, size, foreground)
     local m = mask(icon, math.max(1, math.floor(size)))
     if not m then return false end
@@ -123,6 +133,13 @@ end
 
 --- Paints the icon pack's icon by this name as paint() does. False when
 -- the pack has none or it can't be drawn: the caller draws its own mark.
+---@param bb ZenBlitbuffer
+---@param name string
+---@param cx number
+---@param cy number
+---@param size number
+---@param foreground ZenBlitbuffer
+---@return boolean
 function M.paintPack(bb, name, cx, cy, size, foreground)
     local icon = M.packIcon(name)
     return icon ~= nil and M.paint(bb, icon, cx, cy, size, foreground)

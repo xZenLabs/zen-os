@@ -6,19 +6,23 @@ local Blitbuffer = require("ffi/blitbuffer")
 local Accent = require("common/ui/accent")
 local logger = require("common/core/zen_logger").new("button_feedback")
 
+---@class ZenButtonFeedback
 local M = {}
 local submitted_marker, submitted_buffer
 local pending_regions = {} -- color feedback rects whose next "ui" refresh uses the full waveform
 
+---@return number
 function M.getRadius()
     return Screen:scaleBySize(8)
 end
 
+---@return "ui"|"fast"
 function M.getRefreshMode()
     return Screen:isColorScreen() and (Accent.isEnabled() or not Screen.night_mode) and "ui" or "fast"
 end
 
 -- Color screens: AUTO can flash the rectangle around color feedback, so only these refreshes get GC16.
+---@param region table?
 function M.markRegion(region)
     if not region or not Screen:isColorScreen() then return end
     if #pending_regions >= 8 then table.remove(pending_regions, 1) end
@@ -26,6 +30,11 @@ function M.markRegion(region)
 end
 
 -- True (and consumed) when a refresh rect overlaps a marked feedback region.
+---@param x number?
+---@param y number?
+---@param w number?
+---@param h number?
+---@return boolean
 function M.consumeRegion(x, y, w, h)
     if #pending_regions == 0 or not (x and y and w and h) then return false end
     local hit = false
@@ -39,11 +48,16 @@ function M.consumeRegion(x, y, w, h)
     return hit
 end
 
+---@param widget table|string|nil
+---@param mode string
+---@param region table?
 function M.setDirty(widget, mode, region)
     M.markRegion(region)
     UIManager:setDirty(widget, mode, region)
 end
 
+---@param dimen table
+---@return table
 function M.paddedRegion(dimen)
     local padding = Screen:scaleBySize(4)
     return Geom:new{
@@ -74,6 +88,9 @@ local function wait_for_submission()
     end
 end
 
+---@param region table
+---@param radius number?
+---@param paint fun(x: number, y: number, w: number, h: number)
 local function each_span(region, radius, paint)
     local x, y, w, h = region.x, region.y, region.w, region.h
     radius = math.min(radius or M.getRadius(), math.floor(math.min(w, h) / 2))
@@ -86,11 +103,16 @@ local function each_span(region, radius, paint)
     end
 end
 
+---@param region table
+---@param radius? number
 function M.invert(region, radius)
     wait_for_submission()
     each_span(region, radius, function(x, y, w, h) Screen.bb:invertRect(x, y, w, h) end)
 end
 
+---@param region table
+---@param radius? number
+---@return table?
 function M.highlight(region, radius)
     if not Accent.isEnabled() then
         M.invert(region, radius)
@@ -115,6 +137,9 @@ function M.highlight(region, radius)
     return { bb = saved, x = x, y = y }
 end
 
+---@param region table
+---@param saved table?
+---@param radius? number
 function M.restore(region, saved, radius)
     if saved then
         wait_for_submission()
@@ -125,6 +150,8 @@ function M.restore(region, saved, radius)
     end
 end
 
+---@param region table?
+---@param radius? number
 function M.flash(region, radius)
     if not region or not region.x or not region.y
             or G_reader_settings:isFalse("flash_ui") then return end
@@ -140,6 +167,7 @@ function M.flash(region, radius)
     M.setDirty(nil, "ui", region)
 end
 
+---@param dimen table?
 function M.flashButton(dimen)
     if dimen and dimen.x and dimen.y then M.flash(dimen) end
 end

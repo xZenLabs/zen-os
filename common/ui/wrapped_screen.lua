@@ -38,6 +38,7 @@ local CARD_RADIUS = 14
 local CARD_OPACITY = 0.75    -- white blended over the backdrop, leaving a hint of it
 local PREWARM_DELAY = 0.3    -- seconds: lets a slide reach the screen before work on the next
 
+---@class ZenWrappedScreen: ZenScreen
 local WrappedScreen = ZenScreen:extend{
     pages          = nil,
     fill           = nil,
@@ -66,6 +67,7 @@ function WrappedScreen:_syncPage()
 end
 
 -- A deck still to be filled has more slides coming.
+---@return boolean
 function WrappedScreen:_hasNext()
     return self.fill ~= nil or self._page_idx < #self.pages
 end
@@ -120,6 +122,7 @@ function WrappedScreen:_prepareNext()
     loaded(self.pages[self._page_idx + 1])
 end
 
+---@param n integer
 function WrappedScreen:setPage(n)
     self:_fill()
     if n < 1 or n > #self.pages then return end
@@ -134,6 +137,7 @@ function WrappedScreen:setPage(n)
 end
 
 -- Next advances, Done (last page) closes.
+---@return boolean
 function WrappedScreen:_activateButton()
     self:_fill()
     require("common/ui/button_feedback").flashButton(self._btn_rect)
@@ -255,6 +259,13 @@ local function fitCover(cover, max_w, max_h)
 end
 
 -- Paints one cover centred in the given box; `outline` separates overlapping covers.
+---@param bb ZenBlitbuffer
+---@param cover table
+---@param box_x number
+---@param box_y number
+---@param box_w number
+---@param box_h number
+---@param outline? boolean
 function WrappedScreen:_paintCover(bb, cover, box_x, box_y, box_w, box_h, outline)
     if not ok_iw then return end
     local w, h = fitCover(cover, box_w, box_h)
@@ -285,6 +296,12 @@ function WrappedScreen:_paintCover(bb, cover, box_x, box_y, box_w, box_h, outlin
 end
 
 -- Covers side by side (up to 3 per row, 2 rows); one or two covers fill the band.
+---@param bb ZenBlitbuffer
+---@param covers table[]
+---@param x number
+---@param y number
+---@param avail_w number
+---@param avail_h number
 function WrappedScreen:_paintGrid(bb, covers, x, y, avail_w, avail_h)
     local n = #covers
     local cols = math.min(3, n)
@@ -302,6 +319,13 @@ function WrappedScreen:_paintGrid(bb, covers, x, y, avail_w, avail_h)
 end
 
 -- Centre cover in front, side covers smaller and tucked behind it.
+---@param bb ZenBlitbuffer
+---@param covers table[]
+---@param x number
+---@param y number
+---@param avail_w number
+---@param avail_h number
+---@return nil
 function WrappedScreen:_paintFlow(bb, covers, x, y, avail_w, avail_h)
     if #covers < 3 then return self:_paintGrid(bb, covers, x, y, avail_w, avail_h) end
     local centre, left, right = covers[1], covers[2], covers[3]
@@ -336,6 +360,9 @@ local function paintChevron(bb, icon, x, y, size, side)
              icon = { x = x, y = y, w = size, h = size } }
 end
 
+---@param bb ZenBlitbuffer
+---@param x number
+---@param y number
 function WrappedScreen:paintTo(bb, x, y)
     local L = self._L
     local page = loaded(self.pages[self._page_idx]) or {}
@@ -411,6 +438,8 @@ function WrappedScreen:paintTo(bb, x, y)
     self:_paintButtons(bb, x, y)
 end
 
+---@param ges table
+---@return boolean
 function WrappedScreen:_onSwipe(ges)
     if ges.direction == "west" then
         self:setPage(self._page_idx + 1)
@@ -422,6 +451,8 @@ end
 
 -- The reader's page-turn tap zones as screen rects { forward, backward }, custom zones
 -- and inverted reading order included; empty when the reader does not provide them.
+---@return table?
+---@return table?
 function WrappedScreen:_tapZones()
     if not self._tap_zones then
         local L = self._L
@@ -439,6 +470,8 @@ function WrappedScreen:_tapZones()
 end
 
 -- Button, chevrons and dots first; any other tap turns the slide as it would a book page.
+---@param ges table
+---@return boolean
 function WrappedScreen:_onTap(ges)
     local p = ges.pos
     if self:_point_in_rect(p, self._btn_rect) then return self:_activateButton() end
@@ -461,6 +494,7 @@ function WrappedScreen:_onTap(ges)
 end
 
 -- Page-back key steps back instead of dismissing.
+---@return boolean
 function WrappedScreen:onZsDismiss()
     self:setPage(self._page_idx - 1)
     return true

@@ -2,6 +2,8 @@
 -- Settings rows and aligned button dialogs swap mapped glyphs for SVGs (glyph_icons.SVG);
 -- keep codepoints unique per SVG so that reverse lookup stays unambiguous.
 
+---@class ZenInlineIconMap
+---@field [string] string
 return {
     -- file operations
     delete       = "\u{E855}",

@@ -3,8 +3,12 @@ local RenderText = require("ui/rendertext")
 local TextWidget = require("ui/widget/textwidget")
 local Screen = require("device").screen
 
+---@class ZenColorTextWidget: ZenWidget
 local ColorTextWidget = TextWidget:extend{}
 
+---@param bb ZenBlitbuffer
+---@param x number
+---@param y number
 function ColorTextWidget:paintTo(bb, x, y)
     self:updateSize()
     if self._is_empty then return end

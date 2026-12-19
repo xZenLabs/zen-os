@@ -1,4 +1,5 @@
 -- Intersection of the advertised coverage for all bundled Hyperreadable faces.
+---@class ZenFontLanguage
 local M = {}
 
 local SUPPORTED_LANGUAGES = {
@@ -47,6 +48,8 @@ local function normalized_language(settings)
     return language:lower():gsub("%..*$", ""):gsub("@.*$", ""):gsub("-", "_")
 end
 
+---@param settings? table
+---@return boolean
 function M.supportsBundledFonts(settings)
     local language = normalized_language(settings)
     if not language then return true end
@@ -57,6 +60,8 @@ function M.supportsBundledFonts(settings)
     return code ~= nil and SUPPORTED_LANGUAGES[code] == true
 end
 
+---@param settings? table
+---@return boolean
 function M.supportsWholeWordSearch(settings)
     local language = normalized_language(settings)
     if not language or language == "c" or language == "posix" then return true end

@@ -6,6 +6,7 @@ local Pill = require("common/ui/pill")
 local TextWidget = require("ui/widget/textwidget")
 local utils = require("common/core/utils")
 
+---@class ZenBookProgress
 local M = {}
 
 local function clamp_ratio(value)
@@ -16,6 +17,10 @@ local function clamp_ratio(value)
     return value
 end
 
+---@param ratio number?
+---@param width number?
+---@param height number?
+---@return table
 function M.bar(ratio, width, height)
     ratio = clamp_ratio(ratio) or 0
     width = math.max(1, math.floor(tonumber(width) or 1))
@@ -36,6 +41,8 @@ function M.bar(ratio, width, height)
     }
 end
 
+---@param opts? table
+---@return table?
 function M.build(opts)
     opts = opts or {}
     local ratio = clamp_ratio(opts.ratio)

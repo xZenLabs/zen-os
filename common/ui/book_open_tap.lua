@@ -1,5 +1,6 @@
 local time = require("ui/time")
 
+---@class ZenBookOpenTap
 local M = {}
 
 local last_path
@@ -10,6 +11,9 @@ local armed_path
 local armed_at
 
 -- Single and double tap actions; single "open" moves the menu to double tap, else double tap opens.
+---@param dev? ZenConfig.Developer
+---@return string single
+---@return string double
 function M.tapActions(dev)
     local single = type(dev) == "table" and dev.single_tap_action
     if single ~= "open" and single ~= "menu" then single = "none" end
@@ -17,6 +21,8 @@ function M.tapActions(dev)
 end
 
 -- Same as tapActions, or nil when double tap is off.
+---@return string? single
+---@return string? double
 function M.actions()
     local config = require("config/manager").get()
     local dev = type(config) == "table" and config.developer
@@ -56,6 +62,9 @@ local function is_book(path)
 end
 
 -- True when this tap opens the book right away.
+---@param path string?
+---@param tap_at? number
+---@return boolean
 function M.willOpen(path, tap_at)
     local single, double = M.actions()
     if not single or not is_book(path) or is_armed(path, tap_at) then return true end
@@ -63,6 +72,11 @@ function M.willOpen(path, tap_at)
 end
 
 -- menu shows the context menu; open replays the tap to open after the double-tap window.
+---@param path string?
+---@param tap_at? number
+---@param menu? fun()
+---@param open? fun()
+---@return boolean
 function M.shouldOpen(path, tap_at, menu, open)
     if is_armed(path, tap_at) then return true end
     local single, double = M.actions()

@@ -1,13 +1,19 @@
 local _ = require("gettext")
 
+---@class ZenLibraryDestination
 local M = {}
 
+---@param path? string
+---@return string
 function M.folderLabel(path)
     if type(path) ~= "string" or path == "" then return _("Folder") end
     if path == "/" then return path end
     return path:match("([^/]+)/?$") or path
 end
 
+---@param on_select fun(path: string)
+---@param opts? {path?: string}
+---@return boolean
 function M.chooseFolder(on_select, opts)
     if type(on_select) ~= "function" then return false end
     opts = type(opts) == "table" and opts or {}
@@ -29,6 +35,9 @@ function M.chooseFolder(on_select, opts)
     return true
 end
 
+---@param on_select fun(tag: string)
+---@param opts? {back_hold_callback?: function}
+---@return boolean
 function M.chooseTag(on_select, opts)
     if type(on_select) ~= "function" then return false end
     opts = type(opts) == "table" and opts or {}

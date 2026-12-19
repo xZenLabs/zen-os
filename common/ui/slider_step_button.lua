@@ -2,8 +2,11 @@ local Button = require("ui/widget/button")
 local Scale = require("common/ui/scale")
 local Screen = require("device").screen
 
+---@class ZenSliderStepButton
 local SliderStepButton = { width = Screen:scaleBySize(56) }
 
+---@param opts table
+---@return table
 function SliderStepButton:new(opts)
     opts.width = opts.width or self.width
     opts.text_font_size = opts.text_font_size or Scale.font(14)

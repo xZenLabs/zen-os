@@ -1,16 +1,22 @@
 -- Cover and list badges: size, colours and painting.
 local Accent = require("common/ui/accent")
+---@class ZenBadges
 local M = {}
 
 --- Scale multiplier for mosaic cover badge sizes (compact=1.0, normal=1.10, large=1.20).
 --- Returns the corner inset for badge positioning (same value for all 4 corners).
 --- Changing the factor here moves all badges in/out uniformly.
---- @param r number  the badge radius (or half-height for pill badges)
---- @return number
+---@param r number badge radius, or half-height for pill badges
+---@return number
 function M.getBadgeInset(r)
     return math.floor(r * 0.40)
 end
 
+---@param bb ZenBlitbuffer
+---@param cx number
+---@param cy number
+---@param radius number
+---@param color ZenBlitbuffer
 function M.paintBadgeCircle(bb, cx, cy, radius, color)
     for row = -radius, radius do
         local half = math.floor(math.sqrt(math.max(0, radius * radius - row * row)))
@@ -47,6 +53,10 @@ end
 
 --- Paints a TextWidget with its glyphs centred on (cx, cy), in pixel-edge coordinates.
 --- Centring the line box leaves digits and icons high: they never use its descender space.
+---@param bb ZenBlitbuffer
+---@param widget table
+---@param cx number
+---@param cy number
 function M.paintBadgeText(bb, widget, cx, cy)
     local size = widget:getSize()
     if widget._zen_ink_row == nil then
@@ -59,11 +69,18 @@ end
 
 --- Widest label that clears the edges of a progress badge `badge_w` px wide.
 --- At the derived font, two digits fill up to ~0.935 of it and "100%" ~1.14.
+---@param badge_w number
+---@return number
 function M.getBadgeLabelWidth(badge_w)
     return math.floor(badge_w * 0.94)
 end
 
 --- Bold badge label at font `size`, shrunk (not below 7) until at most `max_w` wide.
+---@param text string
+---@param size number
+---@param color ZenBlitbuffer
+---@param max_w? number
+---@return table
 function M.newBadgeText(text, size, color, max_w)
     local Font = require("ui/font")
     local TextWidget = require("ui/widget/textwidget")
@@ -94,6 +111,12 @@ local function badge_line_painter(bb, width, height, color)
     end
 end
 
+---@param bb ZenBlitbuffer
+---@param x number
+---@param y number
+---@param width number
+---@param height number
+---@param color ZenBlitbuffer
 function M.paintBadgeCheck(bb, x, y, width, height, color)
     local line = badge_line_painter(bb, width, height, color)
     local lx0, ly0 = x + math.floor(width * 0.08), y + math.floor(height * 0.62)
@@ -103,6 +126,12 @@ function M.paintBadgeCheck(bb, x, y, width, height, color)
 end
 
 -- Down arrow over a tray line.
+---@param bb ZenBlitbuffer
+---@param x number
+---@param y number
+---@param width number
+---@param height number
+---@param color ZenBlitbuffer
 function M.paintBadgeDownload(bb, x, y, width, height, color)
     local line = badge_line_painter(bb, width, height, color)
     local cx = x + math.floor(width * 0.45)
@@ -114,8 +143,8 @@ function M.paintBadgeDownload(bb, x, y, width, height, color)
     line(x + math.floor(width * 0.08), base, x + math.floor(width * 0.82), base)
 end
 
---- @param config table|nil  the plugin config table (p.config)
---- @return number
+---@param config? ZenConfig
+---@return number
 function M.getBadgeScale(config)
     local sz = type(config) == "table"
         and type(config.browser_cover_badges) == "table"
@@ -126,6 +155,11 @@ function M.getBadgeScale(config)
     return 1.10
 end
 
+---@param config? ZenConfig
+---@param size number
+---@param ratio number
+---@param minimum number
+---@return number
 function M.getBadgeFontSize(config, size, ratio, minimum)
     local Scale = require("common/ui/scale")
     local requested = type(config) == "table"
@@ -161,8 +195,8 @@ local function get_badge_rgb(config)
 end
 
 --- Returns the custom badge fill or accent, defaulting to black.
---- @param config table|nil  the plugin config table (p.config)
---- @return userdata  Blitbuffer color
+---@param config? ZenConfig
+---@return ZenBlitbuffer
 function M.getBadgeColor(config)
     local Blitbuffer = require("ffi/blitbuffer")
     local r, g, b = get_badge_rgb(config)
@@ -174,6 +208,8 @@ function M.getBadgeColor(config)
 end
 
 --- True when badge fill should use white contrast text/outline.
+---@param config? ZenConfig
+---@return boolean
 function M.isBadgeDark(config)
     local r, g, b = get_badge_rgb(config)
     if r then return r == 0 and g == 0 and b == 0 end
@@ -184,6 +220,8 @@ function M.isBadgeDark(config)
 end
 
 --- Returns the foreground color for text/icons drawn inside a badge.
+---@param config? ZenConfig
+---@return ZenBlitbuffer
 function M.getBadgeTextColor(config)
     local Blitbuffer = require("ffi/blitbuffer")
     if M.isBadgeDark(config) then

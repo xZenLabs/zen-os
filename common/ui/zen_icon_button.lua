@@ -3,6 +3,7 @@
 local IconButton = require("ui/widget/iconbutton")
 local IconWidget = require("ui/widget/iconwidget")
 
+---@class ZenIconButton: ZenWidget
 local ZenIconButton = IconButton:extend{}
 
 function ZenIconButton:init()

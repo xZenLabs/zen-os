@@ -1,12 +1,19 @@
 -- Android's C blitter ignores the night invert flag (the frame is inverted at flip), while Lua
 -- setPixel paths such as RGB32 rounded corners honor it and end up double-inverted.
+---@class ZenRawPaint
 local M = {}
 
+---@param bb ZenBlitbuffer
+---@return boolean
 function M.needed(bb)
     return bb.canUseCbb and bb:getInverse() == 1 and bb:canUseCbb() or false
 end
 
 -- Runs fn with the flag cleared so both paths store raw pixels.
+---@param bb ZenBlitbuffer
+---@param fn function
+---@param ... any
+---@return any ... fn's results, only when the flag was already clear
 function M.run(bb, fn, ...)
     if not M.needed(bb) then return fn(...) end
     bb:setInverse(0)

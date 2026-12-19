@@ -26,6 +26,7 @@ local TITLE_FONT_SIZE = 28
 local SUBTITLE_SIZES = { 22, 20, 18, 16 }
 local SUBTITLE_MAX_LINES = 3 -- at the largest size; longer messages step down to fit
 
+---@class ZenScreen: ZenWidget
 local ZenScreen = InputContainer:extend{
     covers_fullscreen = true,
     title             = nil,   -- string shown in top bar; nil hides the title bar entirely
@@ -96,6 +97,7 @@ function ZenScreen:_normalizeButtonFocus()
         or (self.later_button and "later" or nil)
 end
 
+---@return boolean
 function ZenScreen:_moveButtonFocus()
     self:_normalizeButtonFocus()
     if not self._button_focus then return true end
@@ -112,6 +114,8 @@ function ZenScreen:_moveButtonFocus()
     return true
 end
 
+---@param button? string
+---@return boolean
 function ZenScreen:_activateButton(button)
     require("common/ui/button_feedback").flashButton(button == "later"
         and self._later_btn_rect or self._btn_rect)
@@ -204,6 +208,8 @@ function ZenScreen:_free_scroll_widget()
     self._scroll_h = nil
 end
 
+---@param width number
+---@param height number
 function ZenScreen:_ensure_scroll_widget(width, height)
     if not ok_stw then return end
     local text = type(self.scroll_text) == "string" and self.scroll_text or ""
@@ -238,6 +244,9 @@ function ZenScreen:_ensure_scroll_widget(width, height)
     self._scroll_top_line_num = nil
 end
 
+---@param point table
+---@param rect? table
+---@return boolean?
 function ZenScreen:_point_in_rect(point, rect)
     return rect
         and point.x >= rect.x and point.x < rect.x + rect.w
@@ -245,17 +254,20 @@ function ZenScreen:_point_in_rect(point, rect)
 end
 
 -- Enter: activate the focused button (or dismiss if there are no buttons).
+---@return boolean
 function ZenScreen:onZsConfirm()
     self:_normalizeButtonFocus()
     return self:_activateButton(self._button_focus)
 end
 
 -- PgFwd retains its existing primary-action shortcut.
+---@return boolean
 function ZenScreen:onZsPrimary()
     return self:_activateButton("primary")
 end
 
 -- PgBack: activate "Later" / dismiss
+---@return boolean
 function ZenScreen:onZsDismiss()
     if self.dismissable then
         self:onClose()
@@ -263,6 +275,7 @@ function ZenScreen:onZsDismiss()
     return true
 end
 
+---@return boolean
 function ZenScreen:onZsCancelOrClose()
     if self.dismissable then
         self:onClose()
@@ -272,16 +285,21 @@ function ZenScreen:onZsCancelOrClose()
     return true
 end
 
+---@return boolean
 function ZenScreen:onZsFocusNext()
     return self:_moveButtonFocus()
 end
 
+---@return boolean
 function ZenScreen:onZsFocusPrevious()
     return self:_moveButtonFocus()
 end
 
 -- Title bar. When the logo is hidden by a long changelog, render a small
 -- inline icon to the left of the title at text-height so it adds no height.
+---@param bb ZenBlitbuffer
+---@param x number
+---@param y number
 function ZenScreen:_paintTitleBar(bb, x, y)
     local L = self._L
     if self.title and L.title_h > 0 then
@@ -324,6 +342,9 @@ function ZenScreen:_paintTitleBar(bb, x, y)
 end
 
 -- Primary / later buttons plus the D-pad focus highlight; records the tap rects.
+---@param bb ZenBlitbuffer
+---@param x number
+---@param y number
 function ZenScreen:_paintButtons(bb, x, y)
     local L = self._L
     self._btn_rect       = nil
@@ -380,6 +401,9 @@ function ZenScreen:_paintButtons(bb, x, y)
     end
 end
 
+---@param bb ZenBlitbuffer
+---@param x number
+---@param y number
 function ZenScreen:paintTo(bb, x, y)
     local L = self._L
 
@@ -538,6 +562,8 @@ function ZenScreen:paintTo(bb, x, y)
     self:_paintButtons(bb, x, y)
 end
 
+---@param ges table
+---@return boolean
 function ZenScreen:_onSwipe(ges)
     if self._scroll_text_w and self:_point_in_rect(ges.pos, self._scroll_rect) then
         self._scroll_text_w:onScrollText(nil, ges)
@@ -547,6 +573,8 @@ function ZenScreen:_onSwipe(ges)
     return true
 end
 
+---@param ges table
+---@return boolean
 function ZenScreen:_onTap(ges)
     local p  = ges.pos
     local L  = self._L
@@ -580,6 +608,7 @@ function ZenScreen:_onTap(ges)
 end
 
 --- Mutate subtitle/button/later_button/dismissable and repaint without closing/reopening.
+---@param opts table
 function ZenScreen:update(opts)
     local text_changed = false
     if opts.subtitle ~= nil then self.subtitle = opts.subtitle end

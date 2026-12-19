@@ -11,6 +11,10 @@ local Canvas = {}
 Canvas.__index = Canvas
 
 -- Row segment [x0, x1) in canvas coordinates.
+---@param x0 number
+---@param x1 number
+---@param row number
+---@param color ZenBlitbuffer
 function Canvas:run(x0, x1, row, color)
     row = math.floor(row)
     if row < 0 or row >= self.h then return end
@@ -19,11 +23,21 @@ function Canvas:run(x0, x1, row, color)
     if x1 > x0 then self.bb:paintRect(self.x + x0, self.y + row, x1 - x0, 1, color) end
 end
 
+---@param x number
+---@param y number
+---@param w number
+---@param h number
+---@param color ZenBlitbuffer
 function Canvas:rect(x, y, w, h, color)
     for row = math.floor(y), math.floor(y + h) - 1 do self:run(x, x + w, row, color) end
 end
 
 -- Ring of outer radius r and thickness t; t >= r makes a disc.
+---@param cx number
+---@param cy number
+---@param r number
+---@param t number
+---@param color ZenBlitbuffer
 function Canvas:ring(cx, cy, r, t, color)
     cy = math.floor(cy)
     local inner = math.max(0, r - t)
@@ -35,12 +49,22 @@ function Canvas:ring(cx, cy, r, t, color)
     end
 end
 
+---@param cx number
+---@param cy number
+---@param r number
+---@param color ZenBlitbuffer
 function Canvas:disc(cx, cy, r, color)
     self:ring(cx, cy, r, r, color)
 end
 
 -- Rectangle of half-sizes a x b turned by `angle` about its centre; the angle must stay
 -- off the axes.
+---@param cx number
+---@param cy number
+---@param a number
+---@param b number
+---@param angle number radians
+---@param color ZenBlitbuffer
 function Canvas:slab(cx, cy, a, b, angle, color)
     local cos, sin = math.cos(angle), math.sin(angle)
     local reach = math.ceil(math.abs(a * sin) + math.abs(b * cos))
@@ -54,6 +78,13 @@ function Canvas:slab(cx, cy, a, b, angle, color)
 end
 
 -- Wavy ribbon centred on (cx, cy), leaning by `lean` px per row.
+---@param cx number
+---@param cy number
+---@param length number
+---@param sway number
+---@param thickness number
+---@param lean number
+---@param color ZenBlitbuffer
 function Canvas:streamer(cx, cy, length, sway, thickness, lean, color)
     for t = -length / 2, length / 2 do
         local left = cx + t * lean + sway * math.sin(t / length * math.pi * 3)
@@ -62,6 +93,10 @@ function Canvas:streamer(cx, cy, length, sway, thickness, lean, color)
 end
 
 -- True when a piece reaching `reach` px around (cx, cy) would touch the clear box.
+---@param cx number
+---@param cy number
+---@param reach number
+---@return boolean?
 function Canvas:blocked(cx, cy, reach)
     local box = self.clear
     return box and cx > box.x - reach and cx < box.x + box.w + reach
@@ -70,6 +105,7 @@ end
 
 local PAINTERS = {}
 
+---@param c table
 function PAINTERS.orbs(c)
     local m = math.min(c.w, c.h)
     c:disc(c.w * 0.88, c.h * 0.14, m * 0.40, LIGHT)
@@ -78,6 +114,7 @@ function PAINTERS.orbs(c)
 end
 
 -- Bands parallel to the top-left to bottom-right diagonal, filling the corner above it.
+---@param c table
 function PAINTERS.stripes(c)
     local period, band = c.w * 0.22, c.w * 0.09
     for row = 0, c.h - 1 do
@@ -85,6 +122,7 @@ function PAINTERS.stripes(c)
     end
 end
 
+---@param c table
 function PAINTERS.rings(c)
     local step = math.min(c.w, c.h) * 0.16
     for i = 1, 6 do
@@ -93,6 +131,7 @@ function PAINTERS.rings(c)
 end
 
 -- Staggered dots that shrink away from the top-left corner.
+---@param c table
 function PAINTERS.halftone(c)
     local step = Screen:scaleBySize(30)
     for j = 0, math.floor(c.h / step) do
@@ -105,6 +144,7 @@ function PAINTERS.halftone(c)
 end
 
 -- Rays fanning up from the middle of the bottom edge.
+---@param c table
 function PAINTERS.sunburst(c)
     local rays, spread, edges = 9, math.rad(156), {}
     local slice = spread / rays
@@ -120,6 +160,7 @@ function PAINTERS.sunburst(c)
     end
 end
 
+---@param c table
 function PAINTERS.bars(c)
     local heights = { 0.20, 0.34, 0.26, 0.48, 0.40, 0.62, 0.54, 0.80 }
     local slot = c.w / #heights
@@ -130,6 +171,7 @@ function PAINTERS.bars(c)
 end
 
 -- Two sine-edged drapes hanging from the top edge.
+---@param c table
 function PAINTERS.waves(c)
     local function drape(base, amp, length, phase, color)
         for row = 0, math.floor(base + amp) do
@@ -152,6 +194,7 @@ end
 
 -- Tilted paper bits, streamers and dots, thinning out towards the bottom. The seed is
 -- fixed so repaints match.
+---@param c table
 function PAINTERS.confetti(c)
     local seed = 20
     local function rnd()
@@ -178,15 +221,28 @@ end
 
 local CYCLE = { "orbs", "stripes", "rings", "halftone", "sunburst", "bars", "waves" }
 
+---@class ZenWrappedBackdrops
 local M = {}
 
 -- Painter name and whether it is mirrored, for a 1-based slide index.
+---@param index integer
+---@param count integer
+---@return string
+---@return boolean
 function M.pick(index, count)
     if index <= 1 or index >= count then return "confetti", false end
     local slot = index - 2
     return CYCLE[slot % #CYCLE + 1], math.floor(slot / #CYCLE) % 2 == 1
 end
 
+---@param bb ZenBlitbuffer
+---@param index integer
+---@param count integer
+---@param x number
+---@param y number
+---@param w number
+---@param h number
+---@param clear? {x: number, y: number, w: number, h: number}
 function M.paint(bb, index, count, x, y, w, h, clear)
     if w <= 0 or h <= 0 then return end
     local name, mirror = M.pick(index, count)

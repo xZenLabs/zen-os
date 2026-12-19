@@ -1,11 +1,14 @@
+---@class ZenWidgetResources
 local M = {}
 
+---@param widget? table
 function M.free(widget)
     if widget and widget.free then
         pcall(function() widget:free() end)
     end
 end
 
+---@param resources? table[]
 function M.freeAll(resources)
     if type(resources) ~= "table" then return end
     for _i, widget in ipairs(resources) do
@@ -14,6 +17,9 @@ function M.freeAll(resources)
     end
 end
 
+---@param container? table
+---@param index? integer
+---@param widget? table
 function M.replaceChild(container, index, widget)
     if not container or not index then return end
     local old_widget = container[index]
@@ -27,6 +33,8 @@ function M.replaceChild(container, index, widget)
     end
 end
 
+---@param opts? table
+---@return table
 function M.managedPaintWidget(opts)
     opts = opts or {}
     local resources = opts.resources or {}
@@ -46,6 +54,8 @@ function M.managedPaintWidget(opts)
     }
 end
 
+---@param widget? table
+---@param free_func function
 function M.wrapFree(widget, free_func)
     if not widget or type(free_func) ~= "function" then return end
     local orig_free = widget.free
@@ -57,6 +67,8 @@ function M.wrapFree(widget, free_func)
     end
 end
 
+---@param frame? table
+---@return table?
 function M.paintFrameBorderOnTop(frame)
     if not frame or frame._zen_border_on_top then return frame end
     local orig_paint = frame.paintTo

@@ -2,6 +2,7 @@ local Device = require("device")
 local ZenIconButton = require("common/ui/zen_icon_button")
 local icon_utils = require("common/ui/icons/icon_utils")
 
+---@class ZenModalClose
 local M = {}
 
 local function supports_focus()
@@ -42,6 +43,10 @@ local function replace_right_button(title_bar, parent, close_icon_path)
     return close_button
 end
 
+---@param title_bar? table
+---@param parent table
+---@param callback function
+---@return table?
 function M.installTitleBar(title_bar, parent, callback)
     local close_icon_path = icon_utils.resolveIcon(icon_utils.pluginDir(), "close")
     if not (title_bar and close_icon_path) then return nil end
@@ -54,6 +59,8 @@ function M.installTitleBar(title_bar, parent, callback)
     return replace_right_button(title_bar, parent, close_icon_path)
 end
 
+---@param dialog table
+---@param close_button? table
 function M.addToFocusLayout(dialog, close_button)
     if not (close_button and supports_focus() and dialog.layout) then return end
     for _i, row in ipairs(dialog.layout) do
@@ -73,6 +80,9 @@ local function apply_dialog(dialog)
     return close_button
 end
 
+---@param dialog? table
+---@param callback function
+---@return table?
 function M.installDialog(dialog, callback)
     if not dialog then return nil end
     dialog._zen_modal_close_callback = callback

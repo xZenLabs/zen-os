@@ -32,6 +32,7 @@ local State = require("common/core/state")
 
 local Screen = Device.screen
 
+---@class ZenSettingsTitleBar: ZenWidget
 local ZenSettingsTitleBar = InputContainer:extend{
     title = "",
     back_visible = false,
@@ -63,6 +64,7 @@ local function title_back_range(title_bar)
 end
 
 -- Tap target spans header top to divider so near-misses don't fall through to the top menu.
+---@return table?
 function ZenSettingsTitleBar:backHitbox()
     local range = title_back_range(self)
     if not range then return end
@@ -576,6 +578,9 @@ function ZenSettingsTitleBar:init()
     end
 end
 
+---@param arg any
+---@param ges table
+---@return boolean
 function ZenSettingsTitleBar:onTapSearch(arg, ges)
     if self.search_input and self.search_input.onTapTextBox then
         return self.search_input:onTapTextBox(arg, ges)
@@ -583,6 +588,7 @@ function ZenSettingsTitleBar:onTapSearch(arg, ges)
     return false
 end
 
+---@return boolean
 function ZenSettingsTitleBar:onTapBackTitle()
     if not (self.back_visible and self.back_callback) then return false end
     ButtonFeedback.flash(title_back_range(self))
@@ -591,6 +597,7 @@ function ZenSettingsTitleBar:onTapBackTitle()
     return true
 end
 
+---@return boolean
 function ZenSettingsTitleBar:onHoldBackTitle()
     if not (self.back_visible and self.back_hold_callback) then return false end
     ButtonFeedback.flash(title_back_range(self))
@@ -599,6 +606,8 @@ function ZenSettingsTitleBar:onHoldBackTitle()
     return true
 end
 
+---@param ges table
+---@return boolean
 function ZenSettingsTitleBar:onGesture(ges)
     if InputContainer.onGesture(self, ges) then return true end
     local dimen = self.dimen
@@ -610,6 +619,7 @@ function ZenSettingsTitleBar:onGesture(ges)
     return in_header or false
 end
 
+---@return boolean
 function ZenSettingsTitleBar:closeSearchKeyboard()
     if not self.search_input then return false end
     local keyboard_was_visible = self.search_input:isKeyboardVisible()
@@ -625,6 +635,7 @@ function ZenSettingsTitleBar:_cancelPendingSearch()
     end
 end
 
+---@return boolean
 function ZenSettingsTitleBar:openSearch()
     if self.search_expanded or self.search_visible == false then return true end
     self.search_expanded = true
@@ -646,6 +657,7 @@ function ZenSettingsTitleBar:openSearch()
     return true
 end
 
+---@return boolean
 function ZenSettingsTitleBar:collapseSearch()
     if not self.search_expanded then return false end
     self:_cancelPendingSearch()
@@ -658,6 +670,8 @@ function ZenSettingsTitleBar:collapseSearch()
     return true
 end
 
+---@param text string
+---@return boolean
 function ZenSettingsTitleBar:onTextInput(text)
     if self.search_input and self.search_input.focused then
         return self.search_input:onTextInput(text)
@@ -665,10 +679,14 @@ function ZenSettingsTitleBar:onTextInput(text)
     return false
 end
 
+---@return number
 function ZenSettingsTitleBar:getHeight()
     return self.dimen.h
 end
 
+---@param title string
+---@param back_visible? boolean
+---@param search_visible? boolean
 function ZenSettingsTitleBar:setState(title, back_visible, search_visible)
     search_visible = search_visible ~= false
     if self.title_expand_to_fit and not self.search_expanded and title ~= self.title then
@@ -724,11 +742,13 @@ function ZenSettingsTitleBar:setState(title, back_visible, search_visible)
     if self.search_button then self.search_button.skip_paint = not self.search_visible end
 end
 
+---@param title string
 function ZenSettingsTitleBar:setTitle(title)
     self.title = title
     if self.title_widget then self.title_widget:setText(title) end
 end
 
+---@param query? string
 function ZenSettingsTitleBar:setQuery(query)
     self:_cancelPendingSearch()
     self.query = query or ""
@@ -739,6 +759,7 @@ function ZenSettingsTitleBar:setQuery(query)
     end
 end
 
+---@param action? table
 function ZenSettingsTitleBar:setAction(action)
     local old_key = self.action and (self.action.text or self.action.file or self.action.icon)
     local new_key = action and (action.text or action.file or action.icon)
@@ -752,11 +773,15 @@ function ZenSettingsTitleBar:setAction(action)
     self:init()
 end
 
+---@param bb ZenBlitbuffer
+---@param x number
+---@param y number
 function ZenSettingsTitleBar:paintTo(bb, x, y)
     if self._zen_status_needs_refresh then self:refreshStatus() end
     InputContainer.paintTo(self, bb, x, y)
 end
 
+---@return boolean
 function ZenSettingsTitleBar:refreshStatus()
     self._zen_status_needs_refresh = nil
     if type(self.status_factory) ~= "function" then return false end
@@ -790,10 +815,12 @@ local function focus_controls(title_bar)
     return controls
 end
 
+---@return table[]
 function ZenSettingsTitleBar:generateHorizontalLayout()
     return { focus_controls(self) }
 end
 
+---@return table[]
 function ZenSettingsTitleBar:generateVerticalLayout()
     local layout = {}
     for control_i, control in ipairs(focus_controls(self)) do
@@ -802,6 +829,8 @@ function ZenSettingsTitleBar:generateVerticalLayout()
     return layout
 end
 
+---@param control? table
+---@return boolean
 function ZenSettingsTitleBar:containsFocus(control)
     if not control then return false end
     for _control_i, candidate in ipairs(focus_controls(self)) do
@@ -810,6 +839,8 @@ function ZenSettingsTitleBar:containsFocus(control)
     return false
 end
 
+---@param owner? table
+---@return table?
 function ZenSettingsTitleBar:installFocusLayout(owner)
     if not (owner and type(owner.layout) == "table") then return end
 

@@ -5,6 +5,7 @@ local lfs = require("libs/libkoreader-lfs")
 local logger = require("common/core/zen_logger").new("icon_packs")
 local remove_tree = require("common/core/files").remove_tree
 
+---@class ZenIconPacks
 local M = {}
 
 local SCHEMA_VERSION = 1
@@ -139,6 +140,14 @@ local function validate_pack_metadata(value, expected_id)
     if value.color ~= nil and type(value.color) ~= "boolean" then
         return nil, "pack color must be a boolean"
     end
+    ---@class ZenIconPack
+    ---@field id string
+    ---@field name string
+    ---@field version? string
+    ---@field author? string
+    ---@field color? boolean
+    ---@field path? string
+    ---@field icon_count? integer
     return {
         id = value.id,
         name = value.name,
@@ -552,10 +561,16 @@ local function scan_pack_folders(errors)
     return packs
 end
 
+---@return ZenIconPackScan
 function M.scan()
     scanned = true
     -- activated: packs whose folder was replaced, installed included (a
     -- failed cleanup afterwards leaves it out of installed, not activated).
+    ---@class ZenIconPackScan
+    ---@field packs ZenIconPack[]
+    ---@field errors {file: string, message: string}[]
+    ---@field installed ZenIconPack[]
+    ---@field activated ZenIconPack[]
     local result = { packs = {}, errors = {}, installed = {}, activated = {} }
     if not make_path(packs_root()) then
         result.errors[1] = { file = packs_root(), message = "could not create icon pack folder" }
@@ -616,6 +631,8 @@ end
 
 --- listener(activated) runs after any scan that installed or replaced packs (as scan().activated): icons may
 -- have changed at the same paths, so drop drawn-icon caches. One listener per key; nil removes it.
+---@param key string
+---@param listener? fun(activated: ZenIconPack[])
 function M.onPacksActivated(key, listener)
     activation_listeners[key] = type(listener) == "function" and listener or nil
 end
@@ -633,6 +650,8 @@ local function scan_needed()
     return false
 end
 
+---@param config? ZenConfig
+---@return ZenIconPackScan
 function M.initialize(config)
     -- Pack validation is deferred to getLastScan(); boot only lists the packs folder.
     local features = type(config) == "table" and config.features
@@ -652,6 +671,9 @@ local function resolve_uncached(name, plugin_icons_dir)
     end
 end
 
+---@param name string
+---@param plugin_icons_dir? string
+---@return string?
 function M.resolve(name, plugin_icons_dir)
     if type(name) ~= "string" then return nil end
     local path = resolved_icons[name]
@@ -662,6 +684,8 @@ function M.resolve(name, plugin_icons_dir)
     return path or nil
 end
 
+---@param plugin_root_path? string
+---@return string[]
 function M.getPickerDirectories(plugin_root_path)
     local dirs = {}
     if active_pack_dir then dirs[#dirs + 1] = active_pack_dir end
@@ -675,54 +699,73 @@ end
 -- folder when no pack is picked. Nil when custom icons are off or none has
 -- that name. Unlike resolve(), never falls back to ZenOS's or KOReader's
 -- own icons.
+---@param name string
+---@return string?
 function M.custom(name)
     if not is_safe_id(name) then return nil end
     return resolved_icons[name]
 end
 
+---@param path? string
+---@return boolean
 function M.isPackIcon(path)
     return custom_icon_paths[path] == true
 end
 
+---@return string?
 function M.getActivePackDirectory()
     return active_pack_dir
 end
 
+---@param name string
+---@return boolean
 function M.isPackPickerIconAllowed(name)
     return is_safe_id(name)
 end
 
+---@return ZenIconPackScan
 function M.getLastScan()
     if not scanned then M.scan() end
     return last_scan
 end
 
+---@return string
 function M.getPacksRoot()
     return packs_root()
 end
 
+---@param value any
+---@return boolean
 function M.isSafeId(value)
     return is_safe_id(value)
 end
 
+---@param path string
+---@return ZenIconPack?
+---@return string? error
 function M._inspectZip(path)
     return inspect_zip(path)
 end
 
+---@param path? string
 function M._setIconsRootForTests(path)
     test_icons_root = path
     active_pack_dir = nil
     last_scan = { packs = {}, errors = {}, installed = {}, activated = {} }
 end
 
+---@param rename? fun(old: string, new: string): boolean?, string?
 function M._setRenameForTests(rename)
     rename_path = rename or os.rename
 end
 
+---@param archiver? table
 function M._setArchiverForTests(archiver)
     Archiver = archiver
 end
 
+---@param name string
+---@return string?
 function M._getResolvedPathForTests(name)
     return resolved_icons[name]
 end

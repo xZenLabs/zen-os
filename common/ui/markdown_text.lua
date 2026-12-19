@@ -1,11 +1,14 @@
 -- Compact Markdown formatting for KOReader TextBoxWidget text.
 
+---@class ZenMarkdownText
 local M = {}
 
 M.PTF_HEADER = "\u{FFF1}"
 local PTF_BOLD_START = "\u{FFF2}"
 local PTF_BOLD_END = "\u{FFF3}"
 
+---@param text? string
+---@return string
 function M.bold(text)
     if type(text) ~= "string" or text == "" then return "" end
     return PTF_BOLD_START .. text .. PTF_BOLD_END
@@ -57,6 +60,8 @@ local function render_inline(value)
     return underscore_emphasis(value, "_")
 end
 
+---@param markdown? string
+---@return string
 function M.render_fragment(markdown)
     markdown = tostring(markdown or ""):gsub("\r\n", "\n"):gsub("\r", "\n")
     local lines = {}
@@ -89,10 +94,15 @@ function M.render_fragment(markdown)
     return table.concat(lines, "\n")
 end
 
+---@param markdown? string
+---@return string
 function M.render(markdown)
     return M.PTF_HEADER .. M.render_fragment(markdown)
 end
 
+---@param title? string
+---@param items? string[]
+---@return string?
 function M.format_list(title, items)
     if type(items) ~= "table" or #items == 0 then return nil end
     local lines = { "# " .. tostring(title or ""), "" }

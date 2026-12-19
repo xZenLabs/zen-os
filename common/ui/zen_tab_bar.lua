@@ -11,6 +11,7 @@ local Screen = require("device").screen
 local TextWidget = require("ui/widget/textwidget")
 
 -- Like ZenToggle, the parent handles input using the exposed cells and callbacks.
+---@class ZenTabBar: ZenWidget
 local ZenTabBar = FrameContainer:extend{}
 
 function ZenTabBar:init()
@@ -76,6 +77,9 @@ function ZenTabBar:init()
     self[1] = group
 end
 
+---@param bb ZenBlitbuffer
+---@param x number
+---@param y number
 function ZenTabBar:paintTo(bb, x, y)
     if self._night_mode ~= Screen.night_mode then
         self._night_mode = Screen.night_mode

@@ -1,3 +1,4 @@
+---@class ZenAccent
 local M = {}
 local cached_hex, cached_opacity, cached_night_mode, cached_color
 
@@ -6,6 +7,7 @@ local function get_config(config)
     return config or manager and manager.get and manager.get()
 end
 
+---@return boolean
 function M.isSupported()
     local Screen = require("device").screen
     -- Color panels with color rendering off render accents as gray.
@@ -20,6 +22,9 @@ local function accent_prefix(config, night_mode)
     return night_mode and "accent_night_" or "accent_"
 end
 
+---@param config? ZenConfig
+---@param night_mode? boolean
+---@return string
 function M.hex(config, night_mode)
     config = get_config(config)
     local hex = config and config[accent_prefix(config, night_mode) .. "color"]
@@ -27,12 +32,17 @@ function M.hex(config, night_mode)
         and hex:upper() or "#000000"
 end
 
+---@param config? ZenConfig
+---@param night_mode? boolean
+---@return number
 function M.opacity(config, night_mode)
     config = get_config(config)
     local opacity = tonumber(config and config[accent_prefix(config, night_mode) .. "opacity"]) or 100
     return math.max(0, math.min(100, math.floor(opacity + 0.5)))
 end
 
+---@param config? ZenConfig
+---@return boolean
 function M.isEnabled(config)
     if not M.isSupported() then return false end
     config = get_config(config)
@@ -40,6 +50,8 @@ function M.isEnabled(config)
         and (M.hex(config) ~= "#000000" or M.opacity(config) < 100)
 end
 
+---@param config? ZenConfig
+---@return ZenBlitbuffer
 function M.color(config)
     local Blitbuffer = require("ffi/blitbuffer")
     if not M.isEnabled(config) then return Blitbuffer.COLOR_BLACK end
@@ -61,6 +73,8 @@ function M.color(config)
     return cached_color
 end
 
+---@param config? ZenConfig
+---@return ZenBlitbuffer
 function M.foreground(config)
     local Blitbuffer = require("ffi/blitbuffer")
     if not M.isEnabled(config) then return Blitbuffer.COLOR_WHITE end
@@ -73,6 +87,11 @@ function M.foreground(config)
     return luminance > 0.179 and Blitbuffer.COLOR_BLACK or Blitbuffer.COLOR_WHITE
 end
 
+---@param config ZenConfig
+---@param key string
+---@param default number[]
+---@return number[]
+---@return boolean?
 function M.navbarColor(config, key, default)
     local navbar = config.navbar or {}
     local c = type(navbar[key]) == "table" and navbar[key] or default
@@ -113,6 +132,8 @@ end
 local INVERTED_MAX = 48
 local inverted, inverted_old, inverted_n = {}, {}, 0
 
+---@param icon table
+---@param active? boolean
 function M.styleIcon(icon, active)
     local Blitbuffer = require("ffi/blitbuffer")
     icon.alpha = true
@@ -137,6 +158,9 @@ function M.styleIcon(icon, active)
     icon._bb, icon._bb_disposable = styled, false
 end
 
+---@param button table
+---@param icon table
+---@param active? boolean
 function M.styleButton(button, icon, active)
     M.styleIcon(icon, active)
     if not active then return end

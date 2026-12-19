@@ -1,6 +1,7 @@
 local _ = require("gettext")
 local plugin_root = require("common/core/plugin_root") or ""
 
+---@class ZenLibraryFontPath
 local M = {}
 
 M.BUNDLED_DEFAULT = "fonts/hyperreadable/Hyperreadable-Regular.ttf"
@@ -17,6 +18,9 @@ local plugin_dirs = {
 local current_plugin_dir = plugin_root:match("([^/]+)$")
 if current_plugin_dir then plugin_dirs[current_plugin_dir] = true end
 
+---@generic T: string?
+---@param font_face T
+---@return T
 function M.resolve(font_face)
     if type(font_face) ~= "string" or font_face:sub(1, 6) ~= "fonts/" then return font_face end
     if installed[font_face:match("^fonts/([^/]+)/")] then
@@ -26,6 +30,9 @@ function M.resolve(font_face)
     return font_face
 end
 
+---@generic T: string?
+---@param font_face T
+---@return T
 function M.toConfig(font_face)
     if type(font_face) ~= "string" or font_face == "" then return font_face end
     if font_face:sub(1, 6) == "fonts/" then return font_face end
@@ -49,6 +56,9 @@ function M.toConfig(font_face)
 end
 
 -- Bundled font stored by another install or device -> this one's path.
+---@generic T: string?
+---@param font_face T
+---@return T
 function M.localize(font_face)
     return M.resolve(M.toConfig(font_face))
 end
@@ -91,6 +101,8 @@ end
 
 -- Copies bundled families into KOReader's fonts dir so later startups load them natively.
 -- Returns paths newly added to FontList (need fontnames/CRE registration).
+---@param FontList table
+---@return table<string, boolean>
 function M.installBundled(FontList)
     local added = {}
     if plugin_root == "" or type(FontList.fontdir) ~= "string" then return added end
@@ -129,6 +141,8 @@ function M.installBundled(FontList)
     return added
 end
 
+---@param Font table
+---@param FontList table
 function M.registerFontAliases(Font, FontList)
     if plugin_root == "" then return end
     local font_dir = require("ffi/util").realpath(FontList.fontdir)
@@ -154,16 +168,24 @@ local function default_font()
     return require("config/defaults").library_font.font_face
 end
 
+---@generic T: string?
+---@param font_face T
+---@return T
 function M.resolveConfigured(font_face)
     if font_face == "default" then font_face = default_font() end
     return M.resolve(font_face)
 end
 
+---@param cfg ZenConfig.LibraryFont
+---@param FontChooser table
+---@return string
 function M.nameText(cfg, FontChooser)
     if cfg.font_face == "default" then return _("default") end
     return FontChooser.getFontNameText(M.resolveConfigured(cfg.font_face)) or cfg.font_face
 end
 
+---@param font_face? string
+---@return string?
 function M.findRegistered(font_face)
     local ok_font, Font = pcall(require, "ui/font")
     local mapped_face = ok_font and Font.fontmap and Font.fontmap[font_face] or font_face
@@ -186,6 +208,9 @@ function M.findRegistered(font_face)
     return matched_file
 end
 
+---@param FontChooser table
+---@return string
+---@return string?
 function M.pickerDefault(FontChooser)
     local default_face = default_font()
     local default_file = M.resolveConfigured(default_face)
@@ -198,6 +223,8 @@ function M.pickerDefault(FontChooser)
     return "default", M.findRegistered("cfont")
 end
 
+---@param config ZenConfig
+---@return ZenConfig.LibraryFont
 function M.ensureConfig(config)
     if type(config.library_font) ~= "table" then
         config.library_font = {}

@@ -11,11 +11,13 @@ local RenderText = require("ui/rendertext")
 local Screen     = require("device").screen
 local library_font = require("common/ui/fonts/library_font")
 
+---@class ZenPager
 local M = {}
 
 -- Plugin reference captured via setPlugin() at apply time.
 local _plugin = nil
 
+---@param p ZenPlugin
 function M.setPlugin(p)
     _plugin = p
 end
@@ -70,29 +72,40 @@ local function get_config()
     return type(c) == "table" and c or {}
 end
 
+---@return string
 function M.getStyle()
     local s = get_config().style
     if s == "dots" or s == "bar" or s == "page_number" then return s end
     return "page_number"
 end
 
+---@return string
 function M.getPageFormat()
     return get_config().page_number_format or "current"
 end
 
+---@return string
 function M.getHoldSkip()
     return get_config().hold_skip or "10"
 end
 
 -- page_number always has chevrons; bar and dots only with the page_buttons option.
+---@param style? string
+---@return boolean
 function M.hasPageButtons(style)
     return (style or M.getStyle()) == "page_number" or get_config().page_buttons == true
 end
 
+---@return number
 function M.getFooterHeight()
     return M.hasPageButtons() and M.PN_FOOTER_H or M.FOOTER_H
 end
 
+---@param content_bottom? number
+---@param footer_y number
+---@param footer_h number
+---@param should_center? boolean
+---@return number
 function M.getCenteredFooterY(content_bottom, footer_y, footer_h, should_center)
     if not should_center
             or type(content_bottom) ~= "number"
@@ -107,15 +120,25 @@ function M.getCenteredFooterY(content_bottom, footer_y, footer_h, should_center)
     return footer_y
 end
 
+---@param container_x number
+---@param container_w number
+---@return number
+---@return number
 function M.getFooterGeometry(container_x, container_w)
     local width = math.floor(container_w * M.FOOTER_WIDTH_PCT)
     return container_x + math.floor((container_w - width) / 2), width
 end
 
+---@param footer_w number
+---@return number
 function M.getChevronHitWidth(footer_w)
     return math.min(footer_w / 2, M.CHEV_HIT_W or M.CHEV_W)
 end
 
+---@param footer_y number
+---@param footer_h number
+---@param available_bottom? number
+---@return number
 function M.getChevronHitBottom(footer_y, footer_h, available_bottom)
     local footer_bottom = footer_y + footer_h
     local hit_bottom = footer_bottom + M.CHEV_HIT_PAD_BOTTOM
@@ -123,6 +146,14 @@ function M.getChevronHitBottom(footer_y, footer_h, available_bottom)
 end
 
 -- Side hitboxes may extend below the painted footer; the center never does.
+---@param x number
+---@param y number
+---@param footer_x number
+---@param footer_y number
+---@param footer_w number
+---@param footer_h number
+---@param available_bottom? number
+---@return "left"|"right"|"center"|nil
 function M.getPageNumberZone(x, y, footer_x, footer_y, footer_w, footer_h, available_bottom)
     local footer_bottom = footer_y + footer_h
     local hit_bottom = M.getChevronHitBottom(footer_y, footer_h, available_bottom)
@@ -136,6 +167,11 @@ function M.getPageNumberZone(x, y, footer_x, footer_y, footer_w, footer_h, avail
     if y < footer_bottom then return "center" end
 end
 
+---@param side? string
+---@param x number
+---@param y number
+---@param w number
+---@param h number
 function M.flashChevron(side, x, y, w, h)
     if side ~= "left" and side ~= "right" or G_reader_settings:isFalse("flash_ui") then return end
     local region = Geom:new{
@@ -159,6 +195,16 @@ local function paint_chevrons(bb, x, y, w, h, mirrored)
 end
 
 -- Paints the page indicator in the footer strip at (x, y, w, h); no-op when total_pages <= 1.
+---@param bb ZenBlitbuffer
+---@param x number
+---@param y number
+---@param w number
+---@param h number
+---@param cur_page number
+---@param total_pages number
+---@param force_style? string
+---@param mirrored? boolean
+---@param dot_size? number
 function M.paint(bb, x, y, w, h, cur_page, total_pages, force_style, mirrored, dot_size)
     if total_pages <= 1 then return end
     local style = force_style or M.getStyle()

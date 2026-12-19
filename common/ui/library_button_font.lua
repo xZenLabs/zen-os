@@ -1,4 +1,7 @@
 -- Gives ButtonDialog rows the library font face and scaled size.
+---@param button_rows table[][]
+---@param nominal_size? number
+---@return table[][]
 return function(button_rows, nominal_size)
     if type(button_rows) ~= "table" then return button_rows end
     local library_font = require("common/ui/fonts/library_font")

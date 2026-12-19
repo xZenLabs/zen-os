@@ -4,6 +4,7 @@ local Geom = require("ui/geometry")
 local Widget = require("ui/widget/widget")
 local raw_paint = require("common/ui/raw_paint")
 
+---@class ZenBatteryIcon: ZenWidget
 local BatteryIcon = Widget:extend{
     face = nil,       -- text face the icon is sized against
     fgcolor = Blitbuffer.COLOR_BLACK, -- outline and charging bolt
@@ -21,6 +22,8 @@ local function bucket(level)
 end
 
 -- Returns (fill bucket, plugged in), or nil without a battery.
+---@return number?
+---@return boolean?
 function BatteryIcon.readState()
     local Device = require("device")
     if not Device:hasBattery() then return nil end
@@ -29,6 +32,7 @@ function BatteryIcon.readState()
 end
 
 -- Changes exactly when the drawn icon does; bars track it to decide repaints.
+---@return string?
 function BatteryIcon.stateKey()
     local level, charging = BatteryIcon.readState()
     if not level then return nil end
@@ -77,11 +81,13 @@ function BatteryIcon:init()
     self.dimen = Geom:new{ w = self.width, h = self.height }
 end
 
+---@return table
 function BatteryIcon:getSize()
     return self.dimen
 end
 
 -- Slot fitting: a drawing can't truncate like text, so it hides when capped below its width.
+---@param max_width number
 function BatteryIcon:setMaxWidth(max_width)
     if max_width < self.width then self.dimen.w, self._hidden = 0, true end
 end
@@ -137,6 +143,9 @@ local function strokeRounded(bb, x, y, w, h, r, b, color, cut)
     end
 end
 
+---@param bb ZenBlitbuffer
+---@param x number
+---@param y number
 function BatteryIcon:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
     if self._hidden then return end

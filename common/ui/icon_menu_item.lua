@@ -24,6 +24,7 @@ local ZenToggle = require("common/ui/zen_toggle")
 local Screen = Device.screen
 local find_upvalue = require("common/core/utils").findUpvalueTable
 
+---@class ZenIconMenuItem
 local M = {}
 
 local function settings_svg_path(item)
@@ -45,6 +46,7 @@ M.SETTINGS_TOGGLE_HEIGHT = settings_size(22)
 M.SETTINGS_CARET_SIZE = settings_size(22)
 M.SETTINGS_TITLE_FONT_SIZE = 18
 
+---@return number
 function M.getSettingsFontSize()
     local settings = rawget(_G, "G_reader_settings")
     local perpage = 14
@@ -59,23 +61,31 @@ function M.getSettingsFontSize()
         * M.SETTINGS_ROW_SCALE + 0.5)
 end
 
+---@return number
 function M.getSettingsRowHeight()
     return M.SETTINGS_ROW_HEIGHT
 end
 
+---@return number
 function M.getSettingsLeftPadding()
     return Size.padding.large + Size.padding.fullscreen
 end
 
+---@return number
 function M.getSettingsIconGap()
     return Size.padding.default
 end
 
+---@param fallback? table
+---@return table
 function M.getSettingsFace(fallback)
     return Font:getFace("smallinfofont", M.getSettingsFontSize())
         or fallback or Font:getFace("smallinfofont")
 end
 
+---@param item table?
+---@param fallback? table
+---@return table
 function M.getItemFace(item, fallback)
     local face = M.getSettingsFace(fallback)
     if type(item) == "table" and type(item.font_func) == "function" then
@@ -84,6 +94,8 @@ function M.getItemFace(item, fallback)
     return face
 end
 
+---@param face? table
+---@return table
 function M.getSettingsIconFace(face)
     face = face or M.getSettingsFace()
     return Font:getFace(
@@ -92,6 +104,10 @@ function M.getSettingsIconFace(face)
     ) or face
 end
 
+---@param item table?
+---@param glyph string?
+---@param width? number
+---@return table
 function M.decorate(item, glyph, width)
     item = item or {}
     item.icon_glyph = glyph
@@ -99,16 +115,27 @@ function M.decorate(item, glyph, width)
     return item
 end
 
+---@param glyph string?
+---@param text string
+---@param item? table
+---@return table
 function M.text(glyph, text, item)
     item = item or {}
     item.text = text
     return M.decorate(item, glyph)
 end
 
+---@param item table?
+---@return number
 function M.getWidth(item)
     return item and item.icon_width or DEFAULT_WIDTH
 end
 
+---@param glyph string
+---@param width? number
+---@param height? number
+---@param face? table
+---@return table
 function M.makeState(glyph, width, height, face)
     width = width or DEFAULT_WIDTH
     height = height or width
@@ -121,6 +148,9 @@ function M.makeState(glyph, width, height, face)
     }
 end
 
+---@param frame table
+---@param unfocused_invert? boolean
+---@return table
 function M.enableFullRowFocus(frame, unfocused_invert)
     local orig_on_focus = frame.onFocus
     local orig_on_unfocus = frame.onUnfocus
@@ -251,6 +281,10 @@ local function settings_control_widget(item, enabled)
 end
 
 -- Settings row icon: mapped glyphs render as their themable SVG.
+---@param item table
+---@param height number
+---@param face? table
+---@return table?
 function M.makeSettingsIcon(item, height, face)
     local file = settings_svg_path(item) or (not item.icon_glyph and item.icon_file)
     if file then

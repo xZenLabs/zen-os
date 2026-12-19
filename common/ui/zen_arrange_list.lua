@@ -37,6 +37,7 @@ local DispatcherMenu = require("common/core/dispatcher_menu")
 local icons = require("common/ui/icons/inline_icon_map")
 local State = require("common/core/state")
 
+---@class ZenArrangeList
 local M = {}
 
 local function top_menu() return OptionalProvider.get("menu_top_swipe") end
@@ -1743,6 +1744,8 @@ install_root_tap_handlers = function(sort_widget)
     end
 end
 
+---@param opts? table
+---@return table
 function M.show(opts)
     opts = opts or {}
     local callback_resume_path = pending_callback_resume_path

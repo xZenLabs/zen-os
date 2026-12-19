@@ -14,6 +14,7 @@ if not ok_iw then ImageWidget = nil end
 local ok_lfs, lfs = pcall(require, "libs/libkoreader-lfs")
 if not ok_lfs then lfs = nil end
 
+---@class ZenBackground
 local M = {}
 
 -- One composited full-screen buffer; a key change (night mode, opacity, path) frees the old one.
@@ -106,11 +107,14 @@ local function disable_missing_library_background(plugin, cfg, bg, path)
     schedule_missing_background_work()
 end
 
+---@param handler (fun(): boolean?)?
 function M.setMissingLibraryBackgroundHandler(handler)
     _missing_recovery_handler = type(handler) == "function" and handler or nil
     schedule_missing_background_work()
 end
 
+---@param path any
+---@return boolean
 local function is_supported_image_path(path)
     if type(path) ~= "string" then return false end
     local lower = path:lower()
@@ -136,6 +140,9 @@ end
 -- success, or (false, reason_code) on failure. "Can be used" means: it's a
 -- JPG/JPEG/PNG, the file exists, and the decoder can read its size. The caller
 -- maps reason_code to a translated message.
+---@param path string?
+---@return boolean
+---@return string?
 function M.validateImage(path)
     if type(path) ~= "string" or path == "" then
         return false, "none"
@@ -181,6 +188,13 @@ local function new_widget(path, w, h)
 end
 
 -- Paint the background image filling (x, y, w, h). No-op if path empty/missing.
+---@param bb ZenBlitbuffer?
+---@param x number
+---@param y number
+---@param w number
+---@param h number
+---@param path string?
+---@return boolean
 function M.paint(bb, x, y, w, h, path)
     if not bb or type(path) ~= "string" or path == "" then return false end
     local painted = false
@@ -246,6 +260,15 @@ local function get_screen_buffer(path, w, h, bb_type)
     return out
 end
 
+---@param bb ZenBlitbuffer?
+---@param dst_x number
+---@param dst_y number
+---@param src_x number
+---@param src_y number
+---@param w number
+---@param h number
+---@param path string?
+---@return boolean
 function M.paintScreenRegion(bb, dst_x, dst_y, src_x, src_y, w, h, path)
     if not bb or type(path) ~= "string" or path == "" then return false end
     local sw, sh = Screen:getWidth(), Screen:getHeight()
@@ -263,6 +286,8 @@ function M.paintScreenRegion(bb, dst_x, dst_y, src_x, src_y, w, h, path)
     return true
 end
 
+---@param value any
+---@return boolean
 local function is_white(value)
     if not value then return false end
     local ok, same = pcall(function()
@@ -273,6 +298,8 @@ end
 
 M.isWhite = is_white
 
+---@param widget table?
+---@param max_depth? number
 function M.clearWhiteBackgrounds(widget, max_depth)
     max_depth = max_depth or 12
 
@@ -304,6 +331,8 @@ local function library_config(plugin)
     return cfg, plugin
 end
 
+---@param plugin? ZenPlugin
+---@return number
 function M.library_opacity(plugin)
     local cfg = library_config(plugin)
     local bg = type(cfg) == "table" and cfg.library_background
@@ -311,6 +340,8 @@ function M.library_opacity(plugin)
     return math.max(0, math.min(100, math.floor(opacity + 0.5)))
 end
 
+---@param plugin? ZenPlugin
+---@return boolean
 function M.library_invert_with_dark_mode(plugin)
     local cfg = library_config(plugin)
     local bg = type(cfg) == "table" and cfg.library_background
@@ -319,6 +350,8 @@ end
 
 -- Called app-wide from paint hooks, so the extension check and file stat are
 -- memoized per config; the file is re-checked after M.invalidateLibraryPath().
+---@param plugin? ZenPlugin
+---@return string
 function M.library_path(plugin)
     schedule_missing_background_work()
     local cfg, resolved_plugin = library_config(plugin)
@@ -346,18 +379,23 @@ function M.invalidateLibraryPath()
     _path_memo = nil
 end
 
+---@return boolean
 function M.library_active()
     return M.library_path() ~= ""
 end
 
 -- Fill color for a home/standalone tile: nil (transparent) when a background
 -- image is active, otherwise the supplied opaque default (COLOR_WHITE).
+---@param default ZenBlitbuffer
+---@return ZenBlitbuffer?
 function M.tile_bg(default)
     local active = M.library_active()
     if active then return nil end
     return default
 end
 
+---@param menu table?
+---@param max_depth? number
 function M.applyToMenu(menu, max_depth)
     if not menu or menu._zen_bg_applied then return end
     menu._zen_bg_applied = true
