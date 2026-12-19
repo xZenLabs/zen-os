@@ -32,6 +32,11 @@ end
 
 return {
     open_settings_page = function(params)
+        -- direct: as the Zen Settings control does, when a Controls button replaces the tab
+        if params.direct then
+            require("modules/settings/page").show(get_zen_plugin())
+            return { ok = true }
+        end
         local FileManager = require("apps/filemanager/filemanager")
         local ReaderUI = require("apps/reader/readerui")
         local ui = ReaderUI.instance or FileManager.instance
@@ -139,6 +144,7 @@ return {
             labels[#labels + 1] = label
             items[#items + 1] = {
                 label = label,
+                sub_title = item.sub_title,
                 breadcrumb = item._zen_settings_breadcrumb,
                 submenu = item._zen_has_submenu == true,
                 radio = item.radio == true,
@@ -151,10 +157,16 @@ return {
                 row_bounds = row_bounds,
             }
         end
+        local path = {}
+        for _i, step in ipairs(page._resume_path or {}) do path[#path + 1] = step.text end
         return {
             ok = true,
             settings = {
                 title = page.title_bar and page.title_bar.title,
+                depth = #(page.item_table_stack or {}),
+                path = path,
+                selected = page.itemnumber or page.prev_itemnumber, -- Menu consumes itemnumber on draw
+                standalone = page._zen_standalone == true,
                 back_visible = page.title_bar and page.title_bar.back_visible == true,
                 status_visible = page.title_bar and page.title_bar.status_widget ~= nil,
                 status_height = widget_height(page.title_bar and page.title_bar.status_widget),
@@ -432,6 +444,58 @@ return {
         if not page then return { ok = false, error = "settings page unavailable" } end
         page:closeMenu()
         return { ok = true }
+    end,
+    -- What a row opened over the Zen Settings page (a stacked settings page counts); close = true closes it.
+    settings_page_overlays = function(params)
+        local base = state_field("settings_page")
+        while base and base._zen_parent_page do base = base._zen_parent_page end
+        if not base then return { ok = false, error = "settings page unavailable" } end
+        local stack, above = UIManager._window_stack, {}
+        for index = #stack, 1, -1 do
+            local widget = stack[index].widget
+            if widget == base then break end
+            if not widget.toast then
+                local title = widget.title_bar and widget.title_bar.title or widget.title
+                above[#above + 1] = { widget = widget, title = type(title) == "string" and title or nil,
+                    name = widget.name, arrange = is_arrange_widget(widget) }
+            end
+        end
+        local function shown(widget)
+            for _i, window in ipairs(stack) do
+                if window.widget == widget then return true end
+            end
+            return false
+        end
+        if params.close then
+            UIManager:broadcastEvent(Event:new("CloseZenSettingsSubpages"))
+            for _i, entry in ipairs(above) do
+                local widget = entry.widget
+                if shown(widget) then -- else it closed with the one above it
+                    if entry.arrange then widget:_zen_arrange_close_all()
+                    elseif widget.closeMenu and widget._zen_parent_page then widget:closeMenu()
+                    else UIManager:close(widget) end
+                end
+            end
+        end
+        local open = shown(base)
+        for _i, entry in ipairs(above) do entry.widget = nil end
+        return { ok = true, overlays = above, settings_open = open and not base._closed,
+            on_top = state_field("settings_page") == base }
+    end,
+    -- The emulator has no colour panel: a Kindle one writing to a scratch file, so Vivid colors shows.
+    fake_vivid_backend = function(params)
+        if type(params.param) ~= "string" then return unknown() end
+        local ColorStyle = require("common/device/color_style")
+        local get_backend = H.find_upvalue(ColorStyle.isSupported, "get_backend")
+        for index = 1, 16 do
+            local name = debug.getupvalue(get_backend, index)
+            if name == "backend" then
+                debug.setupvalue(get_backend, index, { param = params.param, vivid = "vivid" })
+            elseif name == "group" then
+                debug.setupvalue(get_backend, index, "kindle")
+            end
+        end
+        return { ok = ColorStyle.isSupported() }
     end,
     zen_settings_stack_state = function(params)
         local arrange_count = 0

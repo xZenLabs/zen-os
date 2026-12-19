@@ -14,7 +14,9 @@ return {
     zen_config = function(params)
         if type(params.path) ~= "table" then return unknown() end
         local value = get_zen_plugin().config
-        for _i, key in ipairs(params.path) do value = type(value) == "table" and value[key] or nil end
+        for _i, key in ipairs(params.path) do
+            if type(value) == "table" then value = value[key] else value = nil end -- keeps false
+        end
         return { ok = true, value = value, home = require("config/preset_store").getSettings("home"),
             reader = { cre_font = G_reader_settings:readSetting("cre_font"),
                 copt_font_size = G_reader_settings:readSetting("copt_font_size") } }
