@@ -420,6 +420,7 @@ modules/settings/items.lua|unit
 modules/settings/koreader_layout.lua|unit
 modules/settings/koreader_settings.lua|unit
 modules/settings/page.lua|integration
+modules/settings/page/search.lua|integration
 modules/settings/sections/about_settings.lua|integration
 modules/settings/sections/advanced_settings.lua|integration
 modules/settings/sections/annotation_settings.lua|unit
