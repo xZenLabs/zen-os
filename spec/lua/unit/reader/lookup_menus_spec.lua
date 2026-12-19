@@ -628,7 +628,11 @@ describe("reader lookup menus", function()
             view = { highlight = { saved_color = "red" } },
             setSelectionColor = function() end,
             getHighlightColorList = function() return { { "Red", "red" }, { "Custom 1", "custom1" } } end,
-            saveHighlight = function(self, extend) saved = { color = self.selected_text.color, extend = extend } end,
+            -- Stable KOReader swaps selected_text for the sentence-extended copy
+            saveHighlight = function(self, extend)
+                if extend then self.selected_text = { text = self.selected_text.text } end
+                saved = { color = self.selected_text.color or self.view.highlight.saved_color, extend = extend }
+            end,
             onClose = function() closed = true end,
         }
         ReaderHighlight.onShowHighlightMenu(highlight)

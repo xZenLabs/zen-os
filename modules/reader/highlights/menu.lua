@@ -204,8 +204,11 @@ local function apply(plugin)
                 callback = function()
                     local function save(color)
                         use_default_color()
-                        self.selected_text.color = color
+                        -- Not selected_text.color: stable saveHighlight swaps selected_text when extending
+                        local default = self.view.highlight.saved_color
+                        self.view.highlight.saved_color = color or default
                         self:saveHighlight(not self.selected_text._zen_resized)
+                        self.view.highlight.saved_color = default
                         self:onClose()
                     end
                     if choose_color() then return pick_color(self, save) end
