@@ -1,4 +1,3 @@
--- common/data/db_bookinfo.lua
 -- Queries KOReader's bookinfo_cache.sqlite3 to group books by metadata.
 -- Used by the Authors, Series, Tags, and Languages navbar tabs.
 
@@ -226,7 +225,6 @@ function M.getGroupedByAuthor()
         return {}
     end
 
-    -- Build sorted list
     local groups = sorted_groups(author_map, "author", "files")
     save_cached("authors", groups)
     logger.measure("Author groups loaded", (now() - started_at) * 1000,
@@ -362,7 +360,6 @@ function M.getGroupedBySeries()
 
     local groups = {}
     for series, items in pairs(series_map) do
-        -- Sort by series_index, then by filename as tiebreak
         table.sort(items, function(a, b)
             local ia = a.series_index or 0
             local ib = b.series_index or 0

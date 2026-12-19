@@ -1,24 +1,5 @@
--- common/data/db_library.lua
--- Determines book completion status from KOReader's actual library state.
---
--- KOReader stores book status ("reading", "complete", "abandoned") in per-book
--- sidecar directories (.sdr/), NOT in any SQL database.  The correct way to
--- query this is:
---   ReadHistory  →  gives all historically opened books (file paths)
---   DocSettings  →  reads the .sdr/ sidecar and exposes summary.status
---
--- This module iterates ReadHistory, checks each book's DocSettings sidecar,
--- and counts non-Rakuyomi entries whose summary.status == "complete".
--- Books from common/books/book_sources without a sidecar on this device (e.g. a
--- cloud book read elsewhere) are counted from the status their source gives.
---
--- Cost notes: DocSettings:open() stats up to ten candidate paths and parses
--- the WHOLE sidecar (bookmarks, highlights, ...) just to expose summary.  For
--- counting we only need `summary`, so we locate the sidecar once with
--- findSidecarFile() (at most a few stats) and cache the parsed summary per
--- sidecar path, validated by mtime and size.  Repeated scans therefore re-stat
--- each sidecar but never re-parse it, and unchanged sidecars stay on the cheap
--- path even after the result cache expires.
+-- Book completion counts from sidecar summary.status (KOReader keeps it in no database), walking ReadHistory.
+-- Summaries are cached per sidecar by mtime/size: DocSettings:open() would stat ten paths and parse it all.
 
 local logger = require("common/core/zen_logger").new("db_library")
 local paths = require("common/core/paths")
@@ -183,16 +164,8 @@ end
 
 local function newest_first(a, b) return a.modified > b.modified end
 
--- Returns { finished = N, reading = N, total = N, finished_this_month = N, finished_this_year = N }
---   finished  non-Rakuyomi books whose sidecar summary.status is "complete"
---   reading   books whose sidecar summary.status is "reading"
---   total     all books in ReadHistory that have a sidecar file
--- Book sources' books without a sidecar count by their source's status
--- (and finished_at), and towards total when the source knows them.
--- All three counts come from the same walk so reading + finished is always
--- <= total.
--- Results are cached for CACHE_TTL seconds to avoid rescanning on every
--- open, or until a book source reports a change.
+-- { finished, reading, total, finished_this_month, finished_this_year } from one walk (reading + finished <=
+-- total); finished skips Rakuyomi. Cached CACHE_TTL seconds, or until a book source reports a change.
 function LibraryDB.getBookCounts(exclude_cbz_cbr)
     local now = os.time()
     local cached = _cache[exclude_cbz_cbr == true and "without_comics" or "all"]

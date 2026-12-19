@@ -1,14 +1,9 @@
--- common/data/db_connection.lua
--- Shared SQLite connection utilities for ZenOS.
--- Centralises path resolution and connection management so that each
--- database module (db_stats, db_library, …) does not duplicate this logic.
+-- Shared SQLite path resolution and connections, so each database module does not duplicate them.
 
 local SQ3 = require("lua-ljsqlite3/init")
 local logger = require("common/core/zen_logger").new("db_connection")
 
 local M = {}
-
--- Path helpers
 
 -- Returns the filesystem path to statistics.sqlite3.
 -- Tries the primary location first; falls back to the settings subdir.
@@ -21,8 +16,6 @@ function M.getStatsDbPath()
     if lfs.attributes(fallback, "mode") == "file" then return fallback end
     return primary
 end
-
--- Connection helpers
 
 -- Returns true when a readable SQLite file exists at path.
 function M.isAvailable(path)

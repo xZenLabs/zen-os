@@ -1,4 +1,3 @@
--- common/books/book_sources_kindle.lua
 -- The Kindle virtual library as a book source (see common/books/book_sources.lua).
 
 local lfs = require("libs/libkoreader-lfs")

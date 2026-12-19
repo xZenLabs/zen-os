@@ -1,11 +1,5 @@
--- common/books/reading_wrapped.lua
--- Yearly Reading Wrapped recap: turns StatsDB.queryWrapped() into WrappedScreen slides,
--- one stat, covers where a book is involved, and a quip each. A count reads as one line
--- with what it counts ("9 pages turned") and has no heading; a book is named with its
--- author. Auto-shows once after the
--- release that added it and once per December; always available from Zen Settings > Extras.
--- The deck opens on its title slide and reads the year behind it; covers load a slide
--- ahead, so nothing waits on a book file.
+-- Yearly Reading Wrapped: StatsDB.queryWrapped() as WrappedScreen slides, one stat and quip each. Auto-shows
+-- once after its release and every December (also in Zen Settings > Extras); covers load a slide ahead.
 
 local _ = require("gettext")
 local T = require("ffi/util").template

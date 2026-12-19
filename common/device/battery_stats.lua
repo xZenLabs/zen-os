@@ -407,11 +407,8 @@ wake_timer = function()
     schedule()
 end
 
--- suspend, resume and charger events straight from the device. The
--- ZenOS plugin only receives these as widget events while its FileManager or
--- reader is in the window stack; with the ZenOS home screen on top they never
--- arrive, so sleep periods after a fresh start went unrecorded. The calls are
--- idempotent, so the plugin's own event handlers may call them as well.
+-- Takes suspend, resume and charger events straight from the device: the plugin gets them as widget events
+-- only while its FileManager or reader is in the window stack, never with Home on top. Idempotent.
 local function hook_device()
     if Device._zen_battery_hooked then return end
     Device._zen_battery_hooked = true

@@ -1,6 +1,3 @@
--- common/books/cover_utils.lua
--- Shared cover handling for filebrowser patches
-
 local Blitbuffer = require("ffi/blitbuffer")
 local library_font = require("common/ui/fonts/library_font")
 local TextBoxWidget = require("ui/widget/textboxwidget")
@@ -25,9 +22,8 @@ end
 local ORNATE_FRAME_PATH = plugin_root and plugin_root .. "/images/ornate-cover-frame.svg" or nil
 local ORNATE_FRAME_CACHE_KEY = (ORNATE_FRAME_PATH or "ornate-cover-frame") .. "\30background-v7"
 
--- Max list items per page that still render legible covers. Above this,
--- covers get too narrow for text. Enforced regardless of where the
--- setting was changed (zen UI, KOReader's coverbrowser, legacy saves).
+-- Max list items per page that still render legible covers, enforced wherever the setting was changed
+-- (ZenOS, KOReader's CoverBrowser, legacy saves).
 CoverUtils.MAX_FILES_PER_PAGE = 12
 
 -- Read files_per_page, clamp to MAX, and self-heal the persisted setting
@@ -52,10 +48,6 @@ function CoverUtils.getFilesPerPage()
     return v
 end
 
--- ============================================================
--- Helper: get_upvalue
--- ============================================================
-
 function CoverUtils.getUpvalue(fn, name)
     if type(fn) ~= "function" then return nil end
     for i = 1, 64 do
@@ -65,10 +57,7 @@ function CoverUtils.getUpvalue(fn, name)
     end
 end
 
--- ============================================================
--- Cover mode (gallery / stack / normal)
--- ============================================================
-
+-- Cover mode (gallery / stack / normal).
 function CoverUtils.getMode()
     local cfg = require("config/manager").get()
     local fbc = type(cfg) == "table" and cfg.browser_folder_cover or nil
@@ -84,20 +73,12 @@ function CoverUtils.getMode()
     end
 end
 
--- ============================================================
--- Cover ratio from settings (e.g., "2:3")
--- ============================================================
-
 function CoverUtils.getRatio()
     local cfg = require("config/manager").get()
     local ratio_str = type(cfg) == "table" and cfg.uniform_cover_ratio or "2:3"
     local num, den = ratio_str:match("(%d+):(%d+)")
     return (tonumber(num) or 2) / (tonumber(den) or 3)
 end
-
--- ============================================================
--- Calculate portrait dimensions from max_w and max_h
--- ============================================================
 
 function CoverUtils.calcDims(max_w, max_h)
     local ratio = CoverUtils.getRatio()
@@ -149,10 +130,7 @@ function CoverUtils.getEmptyPlaceholderText(source)
     return _("No books found")
 end
 
--- ============================================================
--- Generate placeholder cover from file path
--- ============================================================
-
+-- Placeholder cover from the file path.
 local function ornate_background(width, height, paper)
     local cache_key = ORNATE_FRAME_CACHE_KEY
     local cached = RenderCache:get(cache_key, width, height)
@@ -374,7 +352,6 @@ local function gen_cover(filepath, target_w, target_h, no_fallback, metadata, sh
         authors_widget.handleEvent = function() return false end
     end
 
-    -- Paint
     if title_widget then
         local title_y = title_top + math.floor((title_area_h - title_widget:getSize().h) / 2)
         paint_text_without_background(
@@ -418,17 +395,11 @@ function CoverUtils.genCoverShared(filepath, target_w, target_h, no_fallback, me
     return gen_cover(filepath, target_w, target_h, no_fallback, metadata, true)
 end
 
--- ============================================================
--- Render a real cover with the same scale-and-crop policy as library and Home.
--- ============================================================
-
+-- A real cover, with the same scale-and-crop policy as library and Home.
 function CoverUtils.scaleCover(cover_bb, _src_w, _src_h, target_w, target_h, cache_key)
     if not cover_bb then return nil end
     return RenderCache:render(cache_key or tostring(cover_bb), cover_bb, target_w, target_h)
 end
--- ============================================================
--- Explicit cover file detection and loading
--- ============================================================
 
 function CoverUtils.loadExplicitCover(path, max_w, max_h)
     max_w, max_h = tonumber(max_w), tonumber(max_h)
@@ -486,10 +457,6 @@ function CoverUtils.loadExplicitCovers(path, mode, max_w, max_h)
     end
     return #result > 0 and result or nil, true
 end
-
--- ============================================================
--- Collect covers from directory
--- ============================================================
 
 function CoverUtils.collect(dir_path, chooser, max_covers, _need_copy, entries, cover_specs,
         cover_offset, cached_only)
@@ -669,10 +636,6 @@ function CoverUtils.collect(dir_path, chooser, max_covers, _need_copy, entries, 
 
     return covers, needs_hydration
 end
-
--- ============================================================
--- DRAWING FUNCTIONS
--- ============================================================
 
 -- FrameContainer bg for covers: gray on eink (dark mode inverts once -> dark gray);
 -- white on LCD/non-eink where color inversion doesn't apply.
@@ -1121,21 +1084,15 @@ function CoverUtils.drawSingle(cover, portrait_w, portrait_h, border, uniform)
     }
 end
 
--- ============================================================
--- UNIFIED ENTRY POINT
--- ============================================================
-
 function CoverUtils.makeCover(path, chooser, options)
     options = options or {}
 
-    -- Handle single book file
     if not options.is_folder then
         local ok, BookInfoManager = pcall(require, "bookinfomanager")
 
         local target_w = options.width or 200
         local target_h = options.height or 300
 
-        -- Always use calcDims to get correct dimensions
         local final_w, final_h = CoverUtils.calcDims(target_w, target_h)
 
         if ok then
@@ -1156,7 +1113,6 @@ function CoverUtils.makeCover(path, chooser, options)
         return cover_bb, final_w, final_h, "single", "placeholder"
     end
 
-    -- Handle folder
     local mode, max_covers, need_copy = CoverUtils.getMode()
     if options.max_covers then max_covers = options.max_covers end
 

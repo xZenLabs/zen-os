@@ -1,4 +1,3 @@
--- common/books/book_sources.lua
 -- Books that are not rows in KOReader's bookinfo cache but should still appear
 -- in the Authors, Series, Languages and Tags views (and everything built on
 -- db_bookinfo: Home rows, end-of-book suggestions, detail sorting). A library
@@ -294,7 +293,6 @@ function M.statusRevision()
     return M.revision() + status_revision
 end
 
--- ---- metadata edits ---------------------------------------------------
 -- Sources' books that have custom metadata (path -> true), kept in
 -- G_reader_settings, from ZenOS's editor, the InvalidateMetadataCache
 -- events that announce custom metadata written elsewhere (see
@@ -494,8 +492,6 @@ function M.booksWithoutFile(folders, present)
     end
     return out
 end
-
--- File search ---------------------------------------------------------------
 
 -- Folders KOReader's file search never walks (FileSearcher:getList).
 local SEARCH_SKIPPED_FOLDERS = {
@@ -1002,9 +998,6 @@ end
 local DOC_PROPS = { "pages", "title", "authors", "series", "series_index",
     "language", "keywords", "description" }
 
---- Routes CoverBrowser's getBookInfo() and getDocProps() through the
--- sources, once for all of them. Installed before ZenOS's own wrappers
--- (cover caches), so those see sources' books like any other.
 --- getDocProps() fields for a source's book, from bookInfo() (with ZenOS's
 -- edits), and display_title as KOReader sets it; nil for other books. Set
 -- on the items ZenOS lists for books without a file: code that reads an
@@ -1020,6 +1013,9 @@ function M.docProps(path)
     return props
 end
 
+--- Routes CoverBrowser's getBookInfo() and getDocProps() through the
+-- sources, once for all of them. Installed before ZenOS's own wrappers
+-- (cover caches), so those see sources' books like any other.
 function M.installMetadataIntegration()
     local ok, BookInfoManager = pcall(require, "bookinfomanager")
     if not ok or type(BookInfoManager) ~= "table"

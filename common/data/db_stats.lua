@@ -1,4 +1,3 @@
--- common/data/db_stats.lua
 -- Queries KOReader's statistics.sqlite3 database.
 -- Returns aggregated reading stats without touching library status,
 -- which is handled by db_library.lua.
