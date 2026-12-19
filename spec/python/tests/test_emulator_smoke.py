@@ -1002,6 +1002,46 @@ def test_lone_controls_tab_hides_the_tab_row(settings_in_controls: bool, in_read
             stop(process)
 
 
+@pytest.mark.parametrize("in_reader", [False, True])
+def test_about_qr_rows_open_close_and_are_searchable(in_reader: bool) -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-ui-about-qr-") as temporary:
+        root = Path(temporary)
+        ko_home, library = root / "home", root / "library"
+        ko_home.mkdir()
+        library.mkdir()
+        book = next(iter(stage_epub_library(library).values())).resolve()
+        socket_path = root / "driver.sock"
+        process = launch(runtime, ko_home, socket_path, library,
+                         zen_config_source="return { updater = { update_auto_check = false } }\n")
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+            if in_reader:
+                assert driver.command("open_book", path=str(book))["ok"] is True
+                _wait_command(driver, "reader_state",
+                              lambda result: result.get("reader", {}).get("file") == str(book), timeout=30)
+            assert driver.command("open_settings_page")["ok"] is True
+            _wait_command(driver, "settings_page_state",
+                          lambda result: "About" in result.get("settings", {}).get("labels", []))
+            assert driver.command("settings_page_select", label="About")["ok"] is True
+            windows_before = len(driver.visible_ui()["ui"]["windows"])
+            for label, url in (("Created by ZenLabs", "https://zen-labs.org"),
+                               ("Support ZenOS", "https://ko-fi.com/xzenlabs")):
+                assert driver.command("settings_page_select", label=label)["ok"] is True
+                card = driver.visible_ui()["ui"]["windows"][0]
+                assert find_text(card, url) is not None
+                assert driver.command("screen_tap", x=int(card["x"]) + int(card["width"]) // 2,
+                                      y=int(card["y"]) + int(card["height"]) // 2)["ok"] is True
+                assert len(driver.visible_ui()["ui"]["windows"]) == windows_before
+                assert driver.command("settings_page_state")["settings"]["labels"][1] == "Created by ZenLabs"
+            for query, label in (("created by", "Created by ZenLabs"), ("support zenos", "Support ZenOS")):
+                assert driver.command("settings_page_search", query=query)["ok"] is True
+                assert label in driver.command("settings_page_state")["settings"]["labels"]
+        finally:
+            stop(process)
+
+
 @pytest.mark.parametrize("tab_id", ["quicksettings", "app_launcher"])
 def test_panel_minute_refresh_updates_only_the_clock(tab_id: str) -> None:
     runtime = Path(os.environ["KOREADER_DIR"])
