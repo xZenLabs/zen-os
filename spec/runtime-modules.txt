@@ -57,6 +57,7 @@ common/data/db_stats.lua|unit
 common/data/docprops_cache.lua|unit
 common/data/memory_policy.lua|unit
 common/data/sort_key_cache.lua|unit
+common/data/weather.lua|unit
 common/data/zenpm_pending.lua|integration
 common/device/battery_stats.lua|unit
 common/device/color_style.lua|unit
@@ -300,6 +301,7 @@ modules/library/home/widgets/strip_common/frame.lua|integration
 modules/library/home/widgets/strip_common/layout.lua|integration
 modules/library/home/widgets/strip_common/paint.lua|integration
 modules/library/home/widgets/strip_controls.lua|integration
+modules/library/home/widgets/weather.lua|unit
 modules/library/integrations/coverbrowser_check.lua|integration
 modules/library/integrations/coverbrowser_subprocess_compat.lua|integration
 modules/library/integrations/incompatible_plugins_check.lua|integration

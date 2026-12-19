@@ -243,7 +243,8 @@ return function(ctx)
 
         -- Per-widget home settings.
         for _i, comp in ipairs(Registry.list()) do
-            ensure_module_cfg(dcfg, comp.id)
+            local mcfg = ensure_module_cfg(dcfg, comp.id)
+            if type(comp.defaults) == "function" then pcall(comp.defaults, mcfg) end
         end
         ensure_home_widget_cfg(dcfg)
 

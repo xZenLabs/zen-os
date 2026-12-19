@@ -9,6 +9,7 @@ return {
     kindle_hid = "modules/interface/bluetooth/adapters/kindle_hid",
     kindle_library = "modules/library/integrations/kindle_library",
     lockdown_mode = "modules/system/lockdown_mode",
+    metadata_http = "modules/library/metadata/http",
     menu_top_swipe = "modules/system/menu_top_swipe",
     native_menu = "modules/interface/app_launcher/native_menu",
     plugin_scan = "modules/interface/app_launcher/plugin_scan",

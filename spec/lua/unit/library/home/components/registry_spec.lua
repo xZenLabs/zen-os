@@ -6,6 +6,7 @@ describe("home component registry", function()
         "reading_goals",
         "strip",
         "quotes",
+        "weather",
     }
     local module_sizes = {
         datetime = "xs",
@@ -14,6 +15,7 @@ describe("home component registry", function()
         reading_goals = "xs",
         strip = { units = 2.5 },
         quotes = { units = 1.5 },
+        weather = { units = 2 },
     }
 
     before_each(function()
@@ -92,7 +94,7 @@ describe("home component registry", function()
         assert.are.same({
             "quotes", "external_missing", "datetime", "featured",
             "stats_triplet", "reading_goals",
-            "strip", "dormant",
+            "strip", "weather", "dormant",
         }, rows.order)
         assert.is_true(rows.enabled.quotes)
         assert.is_true(rows.enabled.dormant)
@@ -110,17 +112,17 @@ describe("home component registry", function()
 
         assert.is_false(_G.__ZEN_UI_REGISTER_HOME_ITEM("quotes", function() end))
         assert.is_false(_G.__ZEN_UI_REGISTER_HOME_ITEM("invalid", "not a function"))
-        assert.is_true(_G.__ZENOS_REGISTER_HOME_ITEM("weather", function() return "sunny" end, {
-            label = "Weather",
+        assert.is_true(_G.__ZENOS_REGISTER_HOME_ITEM("sample", function() return "sunny" end, {
+            label = "Sample",
             size = "m",
         }))
-        assert.are.equal("Weather", Registry.get("weather").label)
-        assert.are.equal(3, Registry.sizeUnits(Registry.get("weather")))
-        assert.are.equal("sunny", Registry.get("weather").build())
+        assert.are.equal("Sample", Registry.get("sample").label)
+        assert.are.equal(3, Registry.sizeUnits(Registry.get("sample")))
+        assert.are.equal("sunny", Registry.get("sample").build())
         assert.are.equal(1, refreshes)
 
-        _G.__ZENOS_UNREGISTER_HOME_ITEM("weather")
-        assert.is_nil(Registry.get("weather"))
+        _G.__ZENOS_UNREGISTER_HOME_ITEM("sample")
+        assert.is_nil(Registry.get("sample"))
         assert.are.equal(2, refreshes)
     end)
 

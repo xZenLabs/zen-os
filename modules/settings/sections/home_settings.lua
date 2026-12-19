@@ -335,6 +335,9 @@ function M.build(ctx)
         strip = true,
         quotes = true,
     }
+    for _i, comp in ipairs(Registry.list()) do
+        if type(comp.settings) == "function" then widget_ids_with_settings[comp.id] = true end
+    end
 
     local function arrange_search_items()
         pctx.dcfg.rows = Registry.normalizeRows(pctx.dcfg.rows, DEFAULT_ORDER, DEFAULT_ENABLED)
@@ -374,6 +377,15 @@ function M.build(ctx)
             items = pctx.build_stats_triplet_items()
         elseif id == "quotes" then
             items = pctx.build_quotes_items()
+        else
+            local comp = Registry.get(id)
+            if comp and type(comp.settings) == "function" then
+                if type(pctx.dcfg.modules) ~= "table" then pctx.dcfg.modules = {} end
+                local modules = pctx.dcfg.modules
+                if type(modules[id]) ~= "table" then modules[id] = {} end
+                if type(comp.defaults) == "function" then comp.defaults(modules[id]) end
+                items = comp.settings({ id = id, cfg = modules[id], save = reinit, plugin = ctx.plugin })
+            end
         end
         return items
     end

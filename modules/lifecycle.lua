@@ -157,6 +157,8 @@ local HANDLERS = {
         wifi_changed()
         -- Wi-Fi came up after a skipped check; the updater ignores repeats while one is pending.
         zen_updater.on_network_connected()
+        local weather = package.loaded["common/data/weather"] -- only once a Home weather widget used it
+        if weather then weather.onNetworkConnected() end
     end,
     onNetworkDisconnecting = function()
         require("modules/interface/bluetooth/bluetooth").onNetworkDisconnecting()

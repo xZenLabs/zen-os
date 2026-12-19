@@ -5,6 +5,7 @@ local builtin_components = {
     require("modules/library/home/widgets/reading_goals"),
     require("modules/library/home/widgets/strip"),
     require("modules/library/home/widgets/quotes"),
+    require("modules/library/home/widgets/weather"),
 }
 
 local builtin_by_id = {}
