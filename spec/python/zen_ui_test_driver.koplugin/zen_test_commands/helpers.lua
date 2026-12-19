@@ -333,6 +333,9 @@ end
 local function show_stock_menu()
     local fm = require("apps/filemanager/filemanager").instance
     if not (fm and fm.menu) then return false, "file manager unavailable" end
+    -- Keyboard item shortcuts were painted before configure_showcase turned them off.
+    fm.file_chooser.is_enable_shortcut = false
+    fm.file_chooser:updateItems()
     fm.menu:onShowMenu(1)
     return true
 end
