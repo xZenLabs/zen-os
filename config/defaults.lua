@@ -35,6 +35,11 @@ local defaults = {
         tbr_collection_migrated = false,
         kindle_launcher_added = false,
         wrapped_shown_for = false,
+        end_book_action_migrated = false,
+        end_book_default_applied = false,
+        reader_vertical_margins_migrated = false,
+        reader_status_bar_space_migrated = false,
+        home_strip_titles_seeded = false,
     },
     ---@class ZenConfig.ReaderPins
     reader_pins = {
@@ -166,6 +171,7 @@ local defaults = {
         hide_connection_alerts = false,
         double_tap = false,
         single_tap_action = "none", -- "none" | "menu" | "open"; double tap takes the other role
+        show_hidden_outside_home = false,
     },
     ---@class ZenConfig.Navbar
     navbar = {
@@ -332,6 +338,7 @@ local defaults = {
         badge_size = "normal",
         badge_opacity = 100,
         dim_finished_books = false,
+        show_favorite_badge = false,
     },
     ---@class ZenConfig.BrowserPageCount
     browser_page_count = {
@@ -468,6 +475,7 @@ local defaults = {
     ---@class ZenConfig.HighlightLookup
     highlight_lookup = {
         show_labels         = false,
+        choose_color        = false,
         submenu_order       = { "style", "color", "note", "start_prev", "start_next", "end_prev", "end_next",
             "delete", "more" },
         submenu_enabled     = {},

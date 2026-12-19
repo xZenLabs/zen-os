@@ -145,6 +145,19 @@ describe("config manager folder-path migration", function()
         assert.is_false(config._meta.quickstart_shown_for_version)
     end)
 
+    it("defaults switches and one-time markers read as off when missing to false", function()
+        local config = Manager.load()
+
+        assert.is_false(config.developer.show_hidden_outside_home)
+        assert.is_false(config.browser_cover_badges.show_favorite_badge)
+        assert.is_false(config.highlight_lookup.choose_color)
+        local defaults = require("config/defaults")
+        for _i, key in ipairs({ "end_book_action_migrated", "end_book_default_applied",
+                "reader_vertical_margins_migrated", "reader_status_bar_space_migrated", "home_strip_titles_seeded" }) do
+            assert.is_false(defaults._meta[key], key)
+        end
+    end)
+
     it("moves book info fields from the launcher store into reader controls once", function()
         launcher_store = {
             entries = {},

@@ -1,11 +1,11 @@
 {
   "assign-type-mismatch": 11,
   "cast-local-type": 55,
-  "inject-field": 8,
+  "inject-field": 6,
   "need-check-nil": 187,
   "param-type-mismatch": 23,
   "redundant-parameter": 18,
   "return-type-mismatch": 5,
   "unbalanced-assignments": 5,
-  "undefined-field": 65
+  "undefined-field": 62
 }
