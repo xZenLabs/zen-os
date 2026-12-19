@@ -47,7 +47,7 @@ local SCANS = {
     ["modules/library/integrations/incompatible_plugins_check.lua"] = { kind = "not_books", why = "plugin folders" },
     ["modules/library/integrations/kindle_library.lua"] = {
         kind = "not_books", why = "Kindle thumbnails (Kindle books have files)" },
-    ["modules/interface/navbar.lua"] = { kind = "not_books", why = "folder modification times" },
+    ["modules/interface/navbar/hidden_library.lua"] = { kind = "not_books", why = "folder modification times" },
     ["modules/interface/app_launcher/plugin_scan.lua"] = { kind = "not_books", why = "plugin folders" },
 }
 

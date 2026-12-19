@@ -158,6 +158,15 @@ modules/interface/bluetooth/kobo_bluetooth.lua|unit
 modules/interface/bluetooth/switcher.lua|unit
 modules/interface/menu_tabs.lua|unit
 modules/interface/navbar.lua|integration
+modules/interface/navbar/bar.lua|integration
+modules/interface/navbar/config.lua|integration
+modules/interface/navbar/hidden_library.lua|integration
+modules/interface/navbar/inject.lua|integration
+modules/interface/navbar/show_files.lua|integration
+modules/interface/navbar/standalone.lua|integration
+modules/interface/navbar/tab_actions.lua|integration
+modules/interface/navbar/tab_widget.lua|integration
+modules/interface/navbar/tabs.lua|integration
 modules/interface/network/adapters/kindle.lua|unit
 modules/interface/network/adapters/kobo.lua|unit
 modules/interface/network/switcher.lua|unit
