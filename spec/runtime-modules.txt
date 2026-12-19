@@ -109,6 +109,11 @@ common/ui/wrapped_screen.lua|unit
 common/ui/zen_action_button.lua|unit
 common/ui/zen_anchored_menu.lua|unit
 common/ui/zen_arrange_list.lua|unit
+common/ui/zen_arrange_list/drag.lua|unit
+common/ui/zen_arrange_list/footer.lua|unit
+common/ui/zen_arrange_list/items.lua|unit
+common/ui/zen_arrange_list/rows.lua|unit
+common/ui/zen_arrange_list/submenu.lua|unit
 common/ui/zen_button.lua|unit
 common/ui/zen_dialog.lua|unit
 common/ui/zen_icon_button.lua|unit
