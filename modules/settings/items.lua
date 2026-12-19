@@ -3,6 +3,49 @@
 -- Labels come in already translated (`text = _("...")`), so extraction still sees each literal.
 local M = {}
 
+-- A KOReader TouchMenu row, as the sections build them.
+---@class ZenSettingsItem
+---@field text? string
+---@field text_func? fun(): string
+---@field checked_func? fun(): boolean
+---@field enabled_func? fun(): boolean
+---@field callback? fun(touchmenu_instance: table)
+---@field checkmark_callback? fun(touchmenu_instance: table)
+---@field hold_callback? fun(touchmenu_instance: table)
+---@field sub_item_table? ZenSettingsItem[]
+---@field sub_item_table_func? fun(): ZenSettingsItem[]
+---@field radio? boolean
+---@field keep_menu_open? boolean
+---@field separator? boolean
+---@field help_text? string
+
+---@alias ZenSettingsCfg table|fun(create?: boolean): table?
+
+---@class ZenSettingsToggle: ZenSettingsItem
+---@field cfg ZenSettingsCfg
+---@field key string|integer
+---@field default_on? boolean
+---@field checkmark? boolean
+---@field on_change? fun(touchmenu_instance: table)
+
+---@class ZenSettingsRadio: ZenSettingsItem
+---@field cfg ZenSettingsCfg
+---@field key string|integer
+---@field value any
+---@field default? any
+---@field on_change? fun(touchmenu_instance: table)
+
+---@class ZenSettingsRadios
+---@field cfg ZenSettingsCfg
+---@field key string|integer
+---@field options { [1]: any, [2]: string }[]
+---@field default? any
+---@field on_change? fun(touchmenu_instance: table)
+
+---@class ZenSettingsSpin: ZenSettingsItem
+---@field spin fun(): table, any?
+---@field on_set fun(value: number, touchmenu_instance: table, state: any)
+
 local OPTIONS = {
     cfg = true, key = true, value = true, default = true, default_on = true,
     checkmark = true, on_change = true, options = true, spin = true, on_set = true,
@@ -22,6 +65,9 @@ local function resolve(cfg, create)
 end
 
 -- parent[key] as a cfg: absent (reads as unset) until the first write creates it.
+---@param parent table
+---@param key string|integer
+---@return ZenSettingsCfg
 function M.field(parent, key)
     return function(create)
         local t = parent[key]
@@ -36,6 +82,8 @@ end
 
 -- A checkbox over cfg[key]: off unless true, or with default_on, on unless false.
 -- checkmark = true writes checkmark_callback (a row that also opens a submenu).
+---@param o ZenSettingsToggle
+---@return ZenSettingsItem
 function M.toggle(o)
     local cfg, key, default_on, on_change = o.cfg, o.key, o.default_on, o.on_change
     local item = item_from(o, {})
@@ -63,6 +111,8 @@ function M.toggle(o)
 end
 
 -- One choice of cfg[key]; an unset value counts as default.
+---@param o ZenSettingsRadio
+---@return ZenSettingsItem
 function M.radio(o)
     local cfg, key, value, default, on_change = o.cfg, o.key, o.value, o.default, o.on_change
     local item = item_from(o, { radio = true })
@@ -80,6 +130,8 @@ function M.radio(o)
 end
 
 -- A radio list over options = { { value, text }, ... }.
+---@param o ZenSettingsRadios
+---@return ZenSettingsItem[]
 function M.radios(o)
     local items = {}
     for _i, option in ipairs(o.options) do
@@ -93,6 +145,8 @@ end
 
 -- A row opening a SpinWidget. spin() runs on tap and returns the widget fields (no callback) and
 -- an optional state; on_set(value, touchmenu_instance, state) runs when the value is applied.
+---@param o ZenSettingsSpin
+---@return ZenSettingsItem
 function M.spin(o)
     local spin, on_set = o.spin, o.on_set
     local item = item_from(o, {})
