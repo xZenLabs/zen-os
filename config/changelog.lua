@@ -543,6 +543,7 @@ return {
         "Move the two Series options up into Folders (Library > Folders)",
         "Move Underline above icon up beside the active tab styles (Navbar > Styling > Active tab)",
         "Rotate icon follows the rotation direction; choose which way Cycle turns (Controls > Buttons > Rotate > Cycle direction)",
+        "Icons for the KOReader, Device, Firmware and IP address rows (Zen Settings > About > Device)",
         "Fix: 100% progress text overlapping the cover badge border",
         "Fix: night mode schedule overriding a manual toggle after sleep",
         "Fix: books deleted outside KOReader, e.g. over USB, staying on Home",

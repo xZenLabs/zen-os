@@ -58,30 +58,30 @@ function M.build(ctx)
         icon_glyph = icons.settings_device,
         text = _("Device"),
         sub_item_table = {
-            {
+            IconItem.decorate({
                 text_func = function()
                     return _("KOReader") .. ": " .. utils.get_koreader_version()
                 end,
                 keep_menu_open = true,
-            },
-            {
+            }, icons.reading),
+            IconItem.decorate({
                 text_func = function()
                     return _("Device") .. ": " .. utils.get_device_model_name()
                 end,
                 keep_menu_open = true,
-            },
-            {
+            }, icons.settings_device),
+            IconItem.decorate({
                 text_func = function()
                     return _("Firmware: ") .. utils.get_device_firmware_display()
                 end,
                 keep_menu_open = true,
-            },
-            {
+            }, icons.settings_firmware),
+            IconItem.decorate({
                 text_func = function()
                     return _("IP address") .. ": " .. (utils.get_device_ip_address() or "—")
                 end,
                 keep_menu_open = true,
-            },
+            }, icons.settings_ip),
             IconItem.decorate({
                 -- Translators: Settings menu showing total device storage, with remaining, used, and total storage details.
                 text = _("Storage"),

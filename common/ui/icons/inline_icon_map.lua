@@ -136,6 +136,8 @@ return {
     settings_storage  = "\u{E9C9}",
     settings_ram      = "\u{EA5A}",
     settings_cpu      = "\u{E266}",
+    settings_firmware = "\u{E26A}",
+    settings_ip       = "\u{E26B}",
     settings_setup    = "\u{E84C}",
     settings_bug      = "\u{E7E3}",
     settings_advanced = "\u{E20F}",
