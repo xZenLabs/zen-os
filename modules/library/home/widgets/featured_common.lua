@@ -171,89 +171,10 @@ local function build_progress_text(book, pct, progress_meta)
     return table.concat(left, "  \194\183  "), table.concat(right, "  \194\183  ")
 end
 
-function M.build(ctx, source_key)
-    local outer_width = ctx.width
-    local outer_height = ctx.height
-    local Screen = Device.screen
-    local padding = Screen:scaleBySize(8)
-    local width = math.max(1, outer_width - padding * 2)
-    local height = math.max(1, outer_height - padding * 2)
-    local module_cfg = type(ctx.module_cfg) == "table" and ctx.module_cfg or {}
-    local interactive = module_cfg.interactive ~= false
-    local source = source_key or HomePresets.featuredSourceKey(module_cfg.default_source)
-    local col_top_pad = math.max(1, Screen:scaleBySize(4))
-    local col_bottom_pad = math.max(3, math.floor(height * 0.02))
-    local gap = math.max(4, math.floor(width * 0.025))
-    -- The assigned height is an upper bound; normal details stop at cover height.
-    local col_h = math.max(1, height - col_top_pad - col_bottom_pad)
-    -- Reserve at least 60% of the usable row width for book details.
-    local cover_max_w = math.max(1, math.floor(math.max(1, width - gap) * COVER_WIDTH_SHARE))
-    -- Target size lets the provider skip decoding a cover RenderCache already holds.
-    local target_w, target_h = cover_common.target_dims(nil, cover_max_w, col_h)
-    local book = ctx.data:getFeaturedBook(source, "default", nil, { w = target_w, h = target_h })
-    local show_description = module_cfg.show_description ~= false
-    local format_description_html = module_cfg.format_description_html == true
-    local justify_description_text = module_cfg.justify_description_text == true
-    local show_status_bar = module_cfg.show_status_bar == true and type(ctx.buildStatusRow) == "function"
-    local cover_widget, cover_w, cover_actual_h
-
-    if not book then
-        local empty_cover = cover_common.make_empty_cover_widget(
-            source, width, height,
-            { border = cover_common.BORDER_SIZE, background = Blitbuffer.COLOR_LIGHT_GRAY }
-        )
-        local empty_size = empty_cover:getSize()
-        local empty_top = math.floor(math.max(0, outer_height - (empty_size.h or outer_height)) / 2)
-        local visual_shift = 0
-        local empty_container = CenterContainer:new{
-            dimen = Geom:new{ w = outer_width, h = outer_height },
-            empty_cover,
-        }
-        local original_empty_paint = empty_container.paintTo
-        empty_container.paintTo = function(self, bb, x, y)
-            return original_empty_paint(self, bb, x, y + visual_shift)
-        end
-        if type(ctx.setContentBounds) == "function" then
-            ctx.setContentBounds{
-                top = empty_top,
-                bottom = empty_top + (empty_size.h or outer_height),
-                min_shift = -empty_top,
-                max_shift = outer_height - empty_top - (empty_size.h or outer_height),
-                set_shift = function(shift) visual_shift = shift end,
-            }
-        end
-        return FrameContainer:new{
-            width = outer_width,
-            height = outer_height,
-            padding = 0,
-            bordersize = 0,
-            background = Background.tile_bg(Blitbuffer.COLOR_WHITE),
-            empty_container,
-        }
-    end
-
-    if type(ctx.setWidgetActions) == "function" then
-        ctx.setWidgetActions{
-            activate = function()
-                if ctx.openCover then return ctx.openCover() end
-                set_opening_banner_cover(cover_widget)
-                ctx.openBook(book.path)
-                return true
-            end,
-            context = function()
-                if ctx.showBookMenu then return ctx.showBookMenu(book.path, source) end
-                return false
-            end,
-        }
-    end
-
-    cover_widget, cover_w, cover_actual_h = cover_common.make_cover_widget(
-        book, cover_max_w, col_h,
-        { border = cover_common.BORDER_SIZE, background = Blitbuffer.COLOR_LIGHT_GRAY }
-    )
-    local cover_col_w = math.max(1, cover_w or cover_max_w)
-    gap = math.min(gap, math.max(0, width - cover_col_w - 1))
-    local text_w = math.max(1, width - cover_col_w - gap)
+-- Text styles and faces, scaled to the cover and fitted to the end screen.
+local function fit_text_faces(layout, ctx)
+    local Screen, book, col_h, cover_actual_h = layout.Screen, layout.book, layout.col_h, layout.cover_actual_h
+    local module_cfg, show_status_bar, text_w = layout.module_cfg, layout.show_status_bar, layout.text_w
 
     -- Fonts
     local scale = clamp(math.max(1, cover_actual_h or col_h) / Scale.px(300), 0.55, 1.28)
@@ -295,11 +216,11 @@ function M.build(ctx, source_key)
         end_text_h = math.min(natural_h, ctx.buildNavigationRow and avail_h * 0.65 or avail_h)
         navigation_budget = ctx.buildNavigationRow and math.max(0, avail_h - end_text_h)
     end
-    local navigation_row = ctx.buildNavigationRow and ctx.buildNavigationRow(text_w, cover_actual_h or col_h, navigation_budget)
-    local navigation_h = navigation_row and navigation_row:getSize().h or 0
+    layout.navigation_row = ctx.buildNavigationRow and ctx.buildNavigationRow(text_w, cover_actual_h or col_h, navigation_budget)
+    layout.navigation_h = layout.navigation_row and layout.navigation_row:getSize().h or 0
     -- End screen shrinks all lines by one factor so title > author > status holds.
     local end_fit = natural_h and math.min(1, math.max(0.01,
-        math.min(end_text_h, avail_h - navigation_h) / math.max(1, natural_h)))
+        math.min(end_text_h, avail_h - layout.navigation_h) / math.max(1, natural_h)))
     local function fitting_face(style, size, default_font)
         if ctx.fitToBounds and end_fit then
             return get_text_face(style, math.max(1, math.floor(size * end_fit)), default_font)
@@ -333,6 +254,21 @@ function M.build(ctx, source_key)
     local desc_line_h = math.max(1, math.ceil(desc_line_h_probe:getSize().h / 2))
     WidgetResources.free(desc_line_h_probe)
     local v_pad = math.max(2, math.floor(col_h * 0.02))
+
+    layout.title_style, layout.author_style, layout.series_style = title_style, author_style, series_style
+    layout.description_style, layout.progress_style = description_style, progress_style
+    layout.status_style, layout.total_pages, layout.title_face = status_style, total_pages, title_face
+    layout.meta_face, layout.series_face, layout.stats_face = meta_face, series_face, stats_face
+    layout.status_face, layout.desc_face, layout.raw_description = status_face, desc_face, raw_description
+    layout.desc_text, layout.desc_line_h, layout.v_pad = desc_text, desc_line_h, v_pad
+end
+
+-- The status bar and the progress row's metrics.
+local function measure_progress(layout, ctx)
+    local book, col_h, cover_actual_h = layout.book, layout.col_h, layout.cover_actual_h
+    local module_cfg, progress_style = layout.module_cfg, layout.progress_style
+    local show_status_bar, stats_face, text_w = layout.show_status_bar, layout.stats_face, layout.text_w
+    local total_pages = layout.total_pages
 
     -- Optional status bar (top of right column)
     local status_opts = {
@@ -378,7 +314,7 @@ function M.build(ctx, source_key)
         and book.status ~= "new" and not is_tbr
         -- Unknown progress isn't 0%; the end screen shows only the page count.
         and (ctx.showBookStatus or progress_percent ~= nil)
-    local bottom_h = navigation_h + (not ctx.showBookStatus and has_progress and bar_h or 0)
+    layout.bottom_h = layout.navigation_h + (not ctx.showBookStatus and has_progress and bar_h or 0)
 
     local function build_progress_row(progress_w)
         if not has_progress then return nil end
@@ -402,6 +338,21 @@ function M.build(ctx, source_key)
         end
         return BookProgress.bar(progress_percent, progress_w, progress_h)
     end
+
+    layout.build_status_widget, layout.status_widget, layout.status_h = build_status_widget, status_widget, status_h
+    layout.status_gap, layout.end_progress_text, layout.cover_h = status_gap, end_progress_text, cover_h
+    layout.build_progress_row = build_progress_row
+end
+
+-- Status, title, author, series and book status, clamped to the cover height.
+local function build_top_block(layout, ctx)
+    local Screen, author_style, book = layout.Screen, layout.author_style, layout.book
+    local build_progress_row, build_status_widget = layout.build_progress_row, layout.build_status_widget
+    local cover_h, end_progress_text, meta_face = layout.cover_h, layout.end_progress_text, layout.meta_face
+    local module_cfg, series_face, series_style = layout.module_cfg, layout.series_face, layout.series_style
+    local status_face, status_gap, status_h = layout.status_face, layout.status_gap, layout.status_h
+    local status_style, status_widget, text_w = layout.status_style, layout.status_widget, layout.text_w
+    local title_face, title_style = layout.title_face, layout.title_style
 
     -- Title: up to 2 lines (1 on end screen) before truncating
     local title_line_h = math.max(1, math.floor((tonumber(title_face.size) or 12) * 1.05 + 0.5))
@@ -435,7 +386,7 @@ function M.build(ctx, source_key)
     local status_progress = end_progress_text and build_progress_row(text_w)
     local book_status_gap = math.max(1, math.floor(cover_h * 0.02))
     local progress_divider_gap = status_progress and book_status_gap or 0
-    local top_budget = math.max(0, cover_h - bottom_h
+    local top_budget = math.max(0, cover_h - layout.bottom_h
         - (status_progress and status_progress:getSize().h + progress_divider_gap + 1 or 0))
     local book_status, status_top_gap, status_bottom_gap
     local status_label = ctx.showBookStatus and require("common/ui/nav_button_model").statusLabel(book.status)
@@ -576,30 +527,46 @@ function M.build(ctx, source_key)
     for _i, w in ipairs(top_items) do
         actual_top_h = actual_top_h + w:getSize().h
     end
-    if navigation_row then
-        while actual_top_h + bottom_h > cover_h and #top_items > 0 do
+    if layout.navigation_row then
+        while actual_top_h + layout.bottom_h > cover_h and #top_items > 0 do
             local item = table.remove(top_items)
             actual_top_h = actual_top_h - item:getSize().h
             WidgetResources.free(item)
         end
     end
-    if navigation_row and ctx.showBookStatus then
+    if layout.navigation_row and ctx.showBookStatus then
         local next_navigation = ctx.buildNavigationRow(text_w, cover_h, math.max(0, cover_h - actual_top_h))
-        WidgetResources.free(navigation_row)
-        navigation_row = next_navigation
-        bottom_h = bottom_h - navigation_h + navigation_row:getSize().h
-        navigation_h = navigation_row:getSize().h
+        WidgetResources.free(layout.navigation_row)
+        layout.navigation_row = next_navigation
+        layout.bottom_h = layout.bottom_h - layout.navigation_h + layout.navigation_row:getSize().h
+        layout.navigation_h = layout.navigation_row:getSize().h
     end
+
+    layout.top_items, layout.status_top_gap, layout.status_bottom_gap = top_items, status_top_gap, status_bottom_gap
+    layout.actual_top_h = actual_top_h
+end
+
+-- Whether the description overflows into the row below the cover, and the spacer above the bottom rows.
+local function plan_description_flow(layout, ctx)
+    local actual_top_h, build_progress_row, col_h = layout.actual_top_h, layout.build_progress_row, layout.col_h
+    local cover_h, desc_face, desc_line_h = layout.cover_h, layout.desc_face, layout.desc_line_h
+    local desc_text, description_style = layout.desc_text, layout.description_style
+    local format_description_html = layout.format_description_html
+    local justify_description_text, module_cfg = layout.justify_description_text, layout.module_cfg
+    local show_description, status_bottom_gap = layout.show_description, layout.status_bottom_gap
+    local status_top_gap, text_w, top_items = layout.status_top_gap, layout.text_w, layout.top_items
+    local v_pad, width = layout.v_pad, layout.width
+
     local flow_description = false
     local flow_upper_text, flow_lower_text = "", ""
     local side_desc_h = 0
-    local lower_room = col_h - cover_h - bottom_h
+    local lower_room = col_h - cover_h - layout.bottom_h
     -- Detect overflow in the compact layout, then reflow into the freed progress space.
     if module_cfg.wrap_description_text == true
             and show_description and desc_text ~= ""
             and lower_room >= desc_line_h then
         local compact_side_available = math.max(
-            0, cover_h - actual_top_h - bottom_h - v_pad * 2)
+            0, cover_h - actual_top_h - layout.bottom_h - v_pad * 2)
         local compact_side_desc_h =
             math.floor(compact_side_available / desc_line_h) * desc_line_h
         local overflow_text = desc_text
@@ -611,7 +578,7 @@ function M.build(ctx, source_key)
         flow_description = overflow_text:gsub("^%s+", "") ~= ""
         if flow_description then
             local side_available = math.max(
-                0, cover_h - actual_top_h - navigation_h - v_pad)
+                0, cover_h - actual_top_h - layout.navigation_h - v_pad)
             side_desc_h = math.floor(side_available / desc_line_h) * desc_line_h
             if side_desc_h > 0 then
                 flow_upper_text, flow_lower_text = split_text_for_box(
@@ -629,13 +596,30 @@ function M.build(ctx, source_key)
     local progress_w = flow_description and width or text_w
     local progress_row = not ctx.showBookStatus and build_progress_row(progress_w) or nil
     local actual_bottom_h = progress_row and progress_row:getSize().h or 0
-    local detail_bottom_h = navigation_h + (flow_description and 0 or actual_bottom_h)
+    local detail_bottom_h = layout.navigation_h + (flow_description and 0 or actual_bottom_h)
     local spacer_h = math.max(0, cover_h - actual_top_h - detail_bottom_h)
     if status_top_gap and status_bottom_gap and top_items[#top_items - 1] == status_bottom_gap then
         status_top_gap.width = status_top_gap.width + math.floor(spacer_h / 2)
         status_bottom_gap.width = status_bottom_gap.width + math.ceil(spacer_h / 2)
         spacer_h = 0
     end
+
+    layout.flow_description, layout.flow_upper_text = flow_description, flow_upper_text
+    layout.flow_lower_text, layout.side_desc_h, layout.progress_row = flow_lower_text, side_desc_h, progress_row
+    layout.actual_bottom_h, layout.spacer_h = actual_bottom_h, spacer_h
+end
+
+-- The cover beside its details, with the description wrapped below when it flows.
+local function build_details_body(layout)
+    local Screen, actual_bottom_h, col_h = layout.Screen, layout.actual_bottom_h, layout.col_h
+    local cover_h, cover_widget, desc_face = layout.cover_h, layout.cover_widget, layout.desc_face
+    local desc_line_h, desc_text, description_style = layout.desc_line_h, layout.desc_text, layout.description_style
+    local flow_description, flow_lower_text = layout.flow_description, layout.flow_lower_text
+    local flow_upper_text, format_description_html = layout.flow_upper_text, layout.format_description_html
+    local gap, justify_description_text = layout.gap, layout.justify_description_text
+    local progress_row, raw_description = layout.progress_row, layout.raw_description
+    local show_description, side_desc_h, spacer_h = layout.show_description, layout.side_desc_h, layout.spacer_h
+    local text_w, top_items, v_pad, width = layout.text_w, layout.top_items, layout.v_pad, layout.width
 
     local function description_widget(text, box_w, box_h, ellipsis)
         if format_description_html then
@@ -702,7 +686,7 @@ p { margin: 0; }
         elseif spacer_h > 0 then
             table.insert(side_children, VerticalSpan:new{ width = spacer_h })
         end
-        if navigation_row then table.insert(side_children, navigation_row) end
+        if layout.navigation_row then table.insert(side_children, layout.navigation_row) end
 
         local side_detail = FrameContainer:new{
             width = text_w,
@@ -757,7 +741,7 @@ p { margin: 0; }
         elseif spacer_h > 0 then
             table.insert(detail_children, VerticalSpan:new{ width = spacer_h })
         end
-        if navigation_row then table.insert(detail_children, navigation_row) end
+        if layout.navigation_row then table.insert(detail_children, layout.navigation_row) end
         if progress_row then table.insert(detail_children, progress_row) end
 
         local detail = FrameContainer:new{
@@ -775,6 +759,110 @@ p { margin: 0; }
             detail,
         }
     end
+
+    layout.body = body
+end
+
+function M.build(ctx, source_key)
+    local outer_width = ctx.width
+    local outer_height = ctx.height
+    local Screen = Device.screen
+    local padding = Screen:scaleBySize(8)
+    local width = math.max(1, outer_width - padding * 2)
+    local height = math.max(1, outer_height - padding * 2)
+    local module_cfg = type(ctx.module_cfg) == "table" and ctx.module_cfg or {}
+    local interactive = module_cfg.interactive ~= false
+    local source = source_key or HomePresets.featuredSourceKey(module_cfg.default_source)
+    local col_top_pad = math.max(1, Screen:scaleBySize(4))
+    local col_bottom_pad = math.max(3, math.floor(height * 0.02))
+    local gap = math.max(4, math.floor(width * 0.025))
+    -- The assigned height is an upper bound; normal details stop at cover height.
+    local col_h = math.max(1, height - col_top_pad - col_bottom_pad)
+    -- Reserve at least 60% of the usable row width for book details.
+    local cover_max_w = math.max(1, math.floor(math.max(1, width - gap) * COVER_WIDTH_SHARE))
+    -- Target size lets the provider skip decoding a cover RenderCache already holds.
+    local target_w, target_h = cover_common.target_dims(nil, cover_max_w, col_h)
+    local book = ctx.data:getFeaturedBook(source, "default", nil, { w = target_w, h = target_h })
+    local show_description = module_cfg.show_description ~= false
+    local format_description_html = module_cfg.format_description_html == true
+    local justify_description_text = module_cfg.justify_description_text == true
+    local show_status_bar = module_cfg.show_status_bar == true and type(ctx.buildStatusRow) == "function"
+    local cover_widget, cover_w, cover_actual_h
+
+    if not book then
+        local empty_cover = cover_common.make_empty_cover_widget(
+            source, width, height,
+            { border = cover_common.BORDER_SIZE, background = Blitbuffer.COLOR_LIGHT_GRAY }
+        )
+        local empty_size = empty_cover:getSize()
+        local empty_top = math.floor(math.max(0, outer_height - (empty_size.h or outer_height)) / 2)
+        local visual_shift = 0
+        local empty_container = CenterContainer:new{
+            dimen = Geom:new{ w = outer_width, h = outer_height },
+            empty_cover,
+        }
+        local original_empty_paint = empty_container.paintTo
+        empty_container.paintTo = function(self, bb, x, y)
+            return original_empty_paint(self, bb, x, y + visual_shift)
+        end
+        if type(ctx.setContentBounds) == "function" then
+            ctx.setContentBounds{
+                top = empty_top,
+                bottom = empty_top + (empty_size.h or outer_height),
+                min_shift = -empty_top,
+                max_shift = outer_height - empty_top - (empty_size.h or outer_height),
+                set_shift = function(shift) visual_shift = shift end,
+            }
+        end
+        return FrameContainer:new{
+            width = outer_width,
+            height = outer_height,
+            padding = 0,
+            bordersize = 0,
+            background = Background.tile_bg(Blitbuffer.COLOR_WHITE),
+            empty_container,
+        }
+    end
+
+    if type(ctx.setWidgetActions) == "function" then
+        ctx.setWidgetActions{
+            activate = function()
+                if ctx.openCover then return ctx.openCover() end
+                set_opening_banner_cover(cover_widget)
+                ctx.openBook(book.path)
+                return true
+            end,
+            context = function()
+                if ctx.showBookMenu then return ctx.showBookMenu(book.path, source) end
+                return false
+            end,
+        }
+    end
+
+    cover_widget, cover_w, cover_actual_h = cover_common.make_cover_widget(
+        book, cover_max_w, col_h,
+        { border = cover_common.BORDER_SIZE, background = Blitbuffer.COLOR_LIGHT_GRAY }
+    )
+    local cover_col_w = math.max(1, cover_w or cover_max_w)
+    gap = math.min(gap, math.max(0, width - cover_col_w - 1))
+    local text_w = math.max(1, width - cover_col_w - gap)
+
+    -- Measurements the layout steps share.
+    local layout = {}
+    layout.Screen, layout.book, layout.col_h, layout.cover_actual_h = Screen, book, col_h, cover_actual_h
+    layout.cover_widget, layout.format_description_html, layout.gap = cover_widget, format_description_html, gap
+    layout.justify_description_text, layout.module_cfg = justify_description_text, module_cfg
+    layout.show_description, layout.show_status_bar, layout.text_w = show_description, show_status_bar, text_w
+    layout.width = width
+    fit_text_faces(layout, ctx)
+
+    measure_progress(layout, ctx)
+
+    build_top_block(layout, ctx)
+    plan_description_flow(layout, ctx)
+
+    build_details_body(layout)
+    local body = layout.body
 
     local visual_group = VerticalGroup:new{
         align = "center",
