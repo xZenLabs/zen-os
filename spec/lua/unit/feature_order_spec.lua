@@ -503,7 +503,7 @@ local STATUS_BAR = { "reader_top_status_bar" }
 local THEMES = { "reader_controls_profiles.install", "reader_themes" }
 
 local MARKED = {
-    "browser_hide_up_folder", "partial_page_repaint", "quick_settings", "status_bar",
+    "automatic_series_grouping", "browser_hide_up_folder", "partial_page_repaint", "quick_settings", "status_bar",
     "top_menu_swipe_zones", "touch_menu_footer",
 }
 local MARKED_FLAGS = {
@@ -561,18 +561,16 @@ local CASES = {
                 "toggle navbar", "navbar", "toggle quick_settings", "toggle app_launcher", "app_launcher",
                 "toggle zen_mode", "zen_mode", "toggle status_bar", "toggle browser_hide_underline",
                 "restart prompt", "toggle browser_hide_up_folder", "toggle automatic_series_grouping",
-                "apply automatic_series_grouping", "toggle reader_controls", "reader_controls",
+                "toggle reader_controls", "reader_controls",
                 "toggle reader_themes", "reader_themes",
             } },
             marked = { MARKED, {
-                "app_launcher", "automatic_series_grouping", "navbar", "reader_controls", "reader_themes",
-                "zen_mode",
+                "app_launcher", "navbar", "reader_controls", "reader_themes", "zen_mode",
             } } },
         { "readerui",
-            expect = { { "load readerui", "apply reader_controls" }, READER_LAZY, { "reader_controls_profiles.install" } },
+            expect = { { "load readerui" }, READER_LAZY, { "reader_controls_profiles.install" } },
             marked = { MARKED, {
-                "app_launcher", "automatic_series_grouping", "navbar", "reader_controls", "reader_themes",
-                "zen_mode",
+                "app_launcher", "navbar", "reader_controls", "reader_themes", "zen_mode",
             } } },
     } },
     -- The toggle's own refresh requires ReaderUI, which runs both deferrals from the library.

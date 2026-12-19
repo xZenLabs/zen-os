@@ -98,8 +98,8 @@ return {
     { id = "browser_display_mode_by_path", file = "modules/library/browser/display_mode_by_path" },
     { id = "browser_show_hidden", file = "modules/library/browser/show_hidden" },
     { id = "cache_bookinfo_get_doc_props", file = "modules/library/cache_bookinfo_get_doc_props" },
-    -- Untracked, so its switch applies it a second time (it guards itself).
-    { id = "automatic_series_grouping", file = "modules/library/automatic_series_grouping", toggle = true },
+    { id = "automatic_series_grouping", file = "modules/library/automatic_series_grouping", track = true,
+        toggle = true },
     { id = "group_view", file = "modules/library/group_view" },
     { id = "home_page", file = "modules/library/home" },
     { id = "status_on_open", file = "modules/library/status_on_open" },
@@ -132,9 +132,9 @@ return {
     -- Always: swipe zones pick the opening tab; the footer moves pagination left.
     { id = "top_menu_swipe_zones", file = "modules/interface/top_menu_swipe_zones", track = true },
     { id = "touch_menu_footer", file = "modules/interface/touch_menu_footer", track = true },
-    -- ReaderMenu only. Applied again here after its switch already did (it guards itself).
+    -- ReaderMenu only. Skipped here when its switch already applied it.
     { id = "reader_controls", file = "modules/interface/reader_controls", after_require = READERUI,
-        track = true, toggle = true },
+        track = "once", toggle = true },
 
     -- Reader. These six also patch library-side UI (statistics, banner tap hooks, book status,
     -- end-of-book menu, screensaver, dictionary), so they apply at boot.
