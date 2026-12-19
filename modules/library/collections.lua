@@ -9,6 +9,7 @@ local _ = require("gettext")
 
 logger.dbg("module loaded")
 
+---@param zen_plugin ZenPlugin
 local function apply_collections(zen_plugin)
     logger.dbg("apply_collections() called")
 

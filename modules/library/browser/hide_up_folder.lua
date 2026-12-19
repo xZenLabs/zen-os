@@ -1,4 +1,5 @@
 local Features = require("common/core/features")
+---@param zen_plugin ZenPlugin
 local function apply_browser_hide_up_folder(zen_plugin)
     local BD = require("ui/bidi")
     local FileChooser = require("ui/widget/filechooser")

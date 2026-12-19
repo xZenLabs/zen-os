@@ -1,3 +1,4 @@
+---@param plugin ZenPlugin
 local function apply_disable_modal_drag(plugin)
     -- Prevents every MovableContainer from being dragged.
     local MovableContainer = require("ui/widget/container/movablecontainer")

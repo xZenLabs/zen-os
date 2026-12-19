@@ -1,6 +1,7 @@
 -- Uses the library font for bookmark/highlight rows and keeps page numbers
 -- black instead of dimming future-page entries to gray.
 
+---@param plugin ZenPlugin
 local function apply_bookmarks(plugin)
     local _plugin_ref = plugin
     local ReaderBookmark = require("apps/reader/modules/readerbookmark")

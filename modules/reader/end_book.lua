@@ -1,3 +1,4 @@
+---@param plugin ZenPlugin
 return { apply = function(plugin)
     local config = plugin.config
     if not config._meta.end_book_action_migrated then

@@ -1,3 +1,4 @@
+---@param plugin ZenPlugin
 local function apply_library_navigation(plugin)
     local ReaderUI = require("apps/reader/readerui")
     if ReaderUI._zen_library_navigation_patched then return end

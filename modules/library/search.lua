@@ -1,5 +1,6 @@
 local Features = require("common/core/features")
 local icons = require("common/ui/icons/inline_icon_map")
+---@param zen_plugin ZenPlugin
 local function apply_search(zen_plugin)
     local FileManagerFileSearcher = require("apps/filemanager/filemanagerfilesearcher")
     local InputDialog = require("ui/widget/inputdialog")

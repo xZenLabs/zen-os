@@ -1,3 +1,4 @@
+---@param zen_plugin ZenPlugin
 local function apply_browser_hide_underline(zen_plugin)
     local Blitbuffer = require("ffi/blitbuffer")
 

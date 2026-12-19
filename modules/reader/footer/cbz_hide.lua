@@ -1,3 +1,4 @@
+---@param zen_plugin ZenPlugin
 local function apply_reader_footer_cbz_hide(zen_plugin)
     -- Persists bottom status bar state across reader reloads and, optionally,
     -- keeps it hidden while reading CBZ/PDF files.

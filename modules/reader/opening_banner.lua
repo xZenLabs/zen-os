@@ -50,6 +50,7 @@ local function _sample_bottom_luminance(bb)
     return total / count
 end
 
+---@param plugin ZenPlugin
 local function apply_opening_banner(plugin)
     local _plugin = plugin
     -- Replaces the default "Opening" InfoMessage with a slim strip pinned to

@@ -1,3 +1,4 @@
+---@param zen_plugin ZenPlugin
 local function apply_browser_show_hidden(zen_plugin)
     -- With "show hidden outside home" on: hidden and unsupported files off at or below home, on outside it. Hooked
     -- at FileChooser:getList(), where dot-files are filtered; genItemTable only gets filtered lists, too late.

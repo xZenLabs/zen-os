@@ -1,3 +1,4 @@
+---@param plugin ZenPlugin
 local function apply_empty_library(plugin)
     local FileChooser = require("ui/widget/filechooser")
     if FileChooser._zen_empty_library_patched then return end

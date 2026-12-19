@@ -1,4 +1,5 @@
 local Features = require("common/core/features")
+---@param zen_plugin ZenPlugin
 local function apply_favorites(zen_plugin)
     local FileManagerCollection = require("apps/filemanager/filemanagercollection")
     local Menu = require("ui/widget/menu")

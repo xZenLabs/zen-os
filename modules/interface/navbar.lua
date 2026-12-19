@@ -2,6 +2,7 @@ local Features = require("common/core/features")
 local State = require("common/core/state")
 local KINDLE_PROVIDER = "modules/library/integrations/kindle_library"
 
+---@param zen_plugin ZenPlugin
 local function apply_navbar(zen_plugin)
     -- Bottom nav bar for the KOReader File Manager.
 

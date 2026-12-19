@@ -1,5 +1,6 @@
 local Features = require("common/core/features")
 local State = require("common/core/state")
+---@param zen_plugin ZenPlugin
 local function apply_warmth_schedule(zen_plugin)
     -- Sets screen warmth by time or light/dark mode, where powerd supports warmth.
     -- State survives reloads in State.warmth_schedule.

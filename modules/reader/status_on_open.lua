@@ -3,6 +3,7 @@ local function defaults_pending(plugin)
     return type(meta) == "table" and meta.reader_defaults_apply_on_next_open == true
 end
 
+---@param plugin ZenPlugin
 local function apply_status_on_open(plugin)
     local ReaderUI = require("apps/reader/readerui")
     if ReaderUI._zen_new_status_on_open_patched then return end

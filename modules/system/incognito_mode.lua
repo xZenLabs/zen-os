@@ -161,6 +161,7 @@ local function patch_statistics(is_private)
     guard("onBookMetadataChanged")
 end
 
+---@param plugin ZenPlugin
 local function apply_incognito_mode(plugin)
     -- While active, opened books leave no ReadHistory entry, no .sdr flush and no Statistics writes.
     -- Gated live on config.features.incognito_mode, so toggling needs no restart.

@@ -3,6 +3,7 @@ local State = require("common/core/state")
 -- Opens KOReader's native PageBrowserWidget from the bottom swipe zone
 -- or a physical Menu-key hold.
 
+---@param plugin ZenPlugin
 local function apply_page_browser(plugin)
     local _plugin_ref = plugin
 

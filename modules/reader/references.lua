@@ -1,3 +1,4 @@
+---@param plugin ZenPlugin
 return { apply = function(plugin)
     local References = require("modules/reader/references/api")
     References.configure(plugin)

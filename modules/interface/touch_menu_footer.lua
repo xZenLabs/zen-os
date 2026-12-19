@@ -1,6 +1,7 @@
 -- TouchMenu footer for every tab: left slot cleared, a wide up chevron in the center (up a level, or close
 -- at the top), pagination on the right.
 
+---@param zen_plugin ZenPlugin
 local function apply_touch_menu_footer(zen_plugin)
     local icon_utils = require("common/ui/icons/icon_utils")
     local Device         = require("device")

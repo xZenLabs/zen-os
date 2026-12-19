@@ -1,5 +1,6 @@
 local Features = require("common/core/features")
 local icons = require("common/ui/icons/inline_icon_map")
+---@param zen_plugin ZenPlugin
 local function apply_history(zen_plugin)
     local FileManagerHistory = require("apps/filemanager/filemanagerhistory")
     local Menu = require("ui/widget/menu")

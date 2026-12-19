@@ -15,6 +15,7 @@ local function upstream_alert(text)
         or text == _("Turning on Wi-Fi…") or text == _("Turning off Wi-Fi…") or text == _("Wi-Fi off.")
 end
 
+---@param zen_plugin ZenPlugin
 function M.apply(zen_plugin)
     plugin = zen_plugin
     local UIManager = require("ui/uimanager")

@@ -3,6 +3,7 @@
 -- rebuilt during navigation and menu refreshes.
 
 local State = require("common/core/state")
+---@param zen_plugin ZenPlugin
 local function apply_library_background(zen_plugin)
     local ok_fm, FileManager = pcall(require, "apps/filemanager/filemanager")
     if not ok_fm or type(FileManager) ~= "table" then return end

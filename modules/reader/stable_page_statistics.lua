@@ -39,6 +39,7 @@ local function pages_in_statistics_units(stats, pages)
     return pages * stats_count / raw_count
 end
 
+---@param plugin ZenPlugin
 return { apply = function(plugin)
     local ok_loader, PluginLoader = pcall(require, "pluginloader")
     if not ok_loader or type(PluginLoader.loadPlugins) ~= "function" then return end

@@ -1,5 +1,6 @@
 local Features = require("common/core/features")
 local State = require("common/core/state")
+---@param zen_plugin ZenPlugin
 local function apply_night_mode_schedule(zen_plugin)
     -- Toggles night mode at two set times a day. State survives reloads in State.night_schedule, whose
     -- reschedule() lets settings callbacks re-apply.

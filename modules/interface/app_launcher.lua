@@ -1,5 +1,6 @@
 local Features = require("common/core/features")
 local State = require("common/core/state")
+        ---@param plugin_ref ZenPlugin
         local function apply_app_launcher(plugin_ref)
     local CenterContainer = require("ui/widget/container/centercontainer")
     local Device = require("device")

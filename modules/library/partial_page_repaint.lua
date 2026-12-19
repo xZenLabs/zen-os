@@ -1,4 +1,5 @@
 local Features = require("common/core/features")
+---@param zen_plugin ZenPlugin
 local function apply_partial_page_repaint(zen_plugin)
     -- A page with fewer items than perpage leaves e-ink ghosts in the empty slots; a full refresh clears them.
     -- CoverBrowser swaps FileChooser.updateItems for CoverMenu's, so both are hooked; `pending` stops a double repaint.

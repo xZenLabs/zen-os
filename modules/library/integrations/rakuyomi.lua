@@ -1244,6 +1244,7 @@ function M.configureScrollBarFooter(widget)
     return true
 end
 
+---@param plugin ZenPlugin
 function M.apply(plugin)
     if State.rakuyomi == M then
         return

@@ -29,6 +29,7 @@ local function is_night_mode()
     return Device.screen and Device.screen.night_mode == true
 end
 
+---@param plugin ZenPlugin
 local function apply(plugin)
     local ReaderHighlight = require("apps/reader/modules/readerhighlight")
     ReaderHighlight._zen_ui_highlight_names_plugin = plugin

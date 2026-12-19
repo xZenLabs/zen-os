@@ -3,6 +3,7 @@ local Buttons = require("modules/interface/reader_controls/buttons")
 local Menus = require("modules/interface/reader_controls/menus")
 local _ = require("gettext")
 
+---@param plugin ZenPlugin
 return { apply = function(plugin)
     if not plugin then return end
     local ReaderMenu = require("apps/reader/modules/readermenu")

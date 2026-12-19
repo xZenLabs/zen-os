@@ -2,6 +2,7 @@ local Features = require("common/core/features")
 local icons = require("common/ui/icons/inline_icon_map")
 local State = require("common/core/state")
 -- Groups books in the file browser into virtual folders by metadata series name.
+---@param zen_plugin ZenPlugin
 local function apply_automatic_series_grouping(zen_plugin)
     local BD = require("ui/bidi")
     local Device = require("device")

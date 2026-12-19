@@ -391,6 +391,7 @@ local function patch_reader_status()
 end
 
 -- Both classes load with ReaderUI/Screensaver; don't pull them in at boot.
+---@param zen_plugin ZenPlugin
 local function apply_book_status(zen_plugin)
     local on_require = require("common/core/on_require")
     on_require.whenLoaded("ui/widget/bookstatuswidget", function() patch_widget(zen_plugin) end)

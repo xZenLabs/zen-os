@@ -512,6 +512,7 @@ local function apply_view_integration(plugin)
     end
 end
 
+---@param plugin ZenPlugin
 function M.apply(plugin)
     suppress_reader_menu(plugin)
     local FileChooser = require("ui/widget/filechooser")

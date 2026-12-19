@@ -1,4 +1,5 @@
 local Features = require("common/core/features")
+---@param zen_plugin ZenPlugin
 local function apply_reader_top_status_bar(zen_plugin)
     -- Three-zone reader header: left/center/right lists of item keys (config.reader_top_status_bar),
     -- painted by wrapping ReaderView.paintTo.

@@ -1,5 +1,6 @@
 local icons = require("common/ui/icons/inline_icon_map")
 local State = require("common/core/state")
+---@param plugin ZenPlugin
 local function apply_zen_scroll_bar(plugin)
     -- Replaces the pagination footer with a pill-bar, dot-style, or page-number
     -- scroll indicator. Style is read live from config; no restart needed to toggle.

@@ -1,3 +1,5 @@
+---@param plugin ZenPlugin
+---@return true
 local function apply_reader_themes(plugin)
     local CreDocument = require("document/credocument")
     local Device = require("device")

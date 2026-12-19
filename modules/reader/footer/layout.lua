@@ -1,3 +1,4 @@
+---@param zen_plugin ZenPlugin
 local function apply_reader_footer(zen_plugin)
     -- Adds "dynamic_filler2" on older KOReader so presets get left | center | right sections, drawn by
     -- genAllFooterText; with progress_bar_position "alongside", a left text widget keeps the bar centered.

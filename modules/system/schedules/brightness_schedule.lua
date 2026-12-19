@@ -1,5 +1,6 @@
 local Features = require("common/core/features")
 local State = require("common/core/state")
+---@param zen_plugin ZenPlugin
 local function apply_brightness_schedule(zen_plugin)
     -- Sets frontlight brightness by time or light/dark mode; state survives reloads in State.brightness_schedule.
 

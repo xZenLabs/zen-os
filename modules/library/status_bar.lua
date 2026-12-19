@@ -1,3 +1,4 @@
+---@param zen_plugin ZenPlugin
 local function apply_status_bar(zen_plugin)
     -- Custom status bar for the KOReader File Manager title row.
 

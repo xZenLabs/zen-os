@@ -1,3 +1,4 @@
+---@param plugin ZenPlugin
 local function apply_reader_flash_cbz(plugin)
     local ReaderView = require("apps/reader/modules/readerview")
     local ReaderPaging = require("apps/reader/modules/readerpaging")

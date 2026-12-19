@@ -2,6 +2,7 @@
 -- KOReader. With "show other items" on, unknown buttons stay as a text row.
 
 local Features = require("common/core/features")
+---@param plugin ZenPlugin
 local function apply(plugin)
     local _plugin_ref = plugin
     local ReaderHighlight = require("apps/reader/modules/readerhighlight")

@@ -2,6 +2,7 @@ local icons = require("common/ui/icons/inline_icon_map")
 local State = require("common/core/state")
 local FILE_COUNT = "(%d+)%s*" .. icons.file_count
 local FOLDER_COUNT = "(%d+)%s*" .. icons.folder_count
+---@param zen_plugin ZenPlugin
 local function apply_browser_list_item_layout(zen_plugin)
     local _plugin_ref = zen_plugin
     local Cover = require("common/books/cover_utils")

@@ -1221,6 +1221,7 @@ local function build_show_from_book_details(zen_plugin)
     return showFromBookDetails
 end
 
+---@param zen_plugin ZenPlugin
 local function apply_metadata_editor(zen_plugin)
     local BookInfo = require("apps/filemanager/filemanagerbookinfo")
     if BookInfo._zen_metadata_editor_patched then return end

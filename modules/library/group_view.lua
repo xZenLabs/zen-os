@@ -157,6 +157,7 @@ SharedState.registerLoader("group_view", register_group_view_api)
 
 require("common/books/book_sources").onChanged(sources_changed)
 
+---@param plugin ZenPlugin
 return { apply = function(plugin)
     register_group_view_api(plugin)
 end }

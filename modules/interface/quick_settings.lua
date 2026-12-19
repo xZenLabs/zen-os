@@ -1,5 +1,6 @@
 local Features = require("common/core/features")
 local State = require("common/core/state")
+---@param zen_plugin ZenPlugin
 local function apply_quick_settings(zen_plugin)
     -- Quick settings tab (Wi-Fi, action buttons, sliders) for FileManager and Reader, with optional buttons for
     -- NotionSync (CezaryPukownik/notionsync.koplugin), Reading Streak (advokatb/readingstreak.koplugin) and OPDS.

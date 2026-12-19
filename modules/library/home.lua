@@ -549,6 +549,7 @@ end
 
 SharedState.registerLoader("home", register_home_api)
 
+---@param plugin ZenPlugin
 return { apply = function(plugin)
     register_home_api(plugin)
 end }

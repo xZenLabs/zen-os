@@ -1,4 +1,5 @@
 local Features = require("common/core/features")
+---@param plugin ZenPlugin
 local function apply_lockdown_mode(plugin)
     local _plugin_ref = plugin
     -- Restricts context menu, page browser and reader hold gestures. Started in a book this wraps
