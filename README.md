@@ -5,121 +5,271 @@
   </picture>
 
   <h1>ZenOS</h1>
-  <p>A clean, minimal reading experience.</p>
+  <p>A clean, minimal reading experience for KOReader.</p>
+  <p>by <a href="https://zen-labs.org">ZenLabs</a></p>
+  <p>
+    <a href="https://github.com/xZenLabs/zen-os/releases/latest"><img src="https://img.shields.io/github/v/release/xZenLabs/zen-os?label=release" alt="Latest release" /></a>
+    <a href="https://github.com/xZenLabs/zen-os/releases"><img src="https://img.shields.io/github/downloads/xZenLabs/zen-os/total" alt="Downloads" /></a>
+    <a href="https://github.com/xZenLabs/zen-os/actions/workflows/release.yml?query=branch%3Amain"><img src="https://github.com/xZenLabs/zen-os/actions/workflows/release.yml/badge.svg?branch=main" alt="Release build" /></a>
+    <a href="https://github.com/xZenLabs/zen-os/actions/workflows/release-beta.yml?query=branch%3Adev"><img src="https://github.com/xZenLabs/zen-os/actions/workflows/release-beta.yml/badge.svg?branch=dev" alt="Alpha build" /></a>
+    <a href="#built-to-be-dependable"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FxZenLabs%2Fzen-os%2Fbadges%2Ftests-main.json" alt="Tests" /></a>
+    <a href="#translations"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FxZenLabs%2Fzen-os%2Fbadges%2Flanguages-main.json" alt="Languages" /></a>
+    <a href="#compatibility"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FxZenLabs%2Fzen-os%2Fmain%2Fspec%2Fkoreader-lock.json&query=%24.stable.tag&label=tested%20on%20KOReader" alt="Tested KOReader version" /></a>
+    <a href="https://github.com/xZenLabs/zen-os/blob/main/LICENSE.md"><img src="https://img.shields.io/github/license/xZenLabs/zen-os" alt="License" /></a>
+    <a href="https://discord.zen-labs.org"><img src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white" alt="Discord" /></a>
+    <a href="https://ko-fi.com/xzenlabs"><img src="https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=ko-fi&logoColor=white" alt="Ko-fi" /></a>
+  </p>
   <p>
     <a href="https://zen-labs.org/zen-os">Website</a> ·
     <a href="https://github.com/xZenLabs/zen-os/releases">Releases</a> ·
-    <a href="docs/installation.md">Installation guide</a> ·
-    <a href="https://discord.zen-labs.org">Discord</a>
+    <a href="https://zen-labs.org/zen-os/docs/installation">Installation guide</a> ·
+    <a href="https://discord.zen-labs.org">Discord</a> ·
+    <a href="https://ko-fi.com/xzenlabs">Donate</a>
   </p>
 </div>
 
-ZenOS is a clean, minimal interface for KOReader. You get a Home page, a redesigned Library, a Controls panel, a Launcher, better reader tools, and one place for all your settings. KOReader is still there underneath.
+<p align="center">
+  <img src="./images/readme/zen_home.webp" width="400" alt="ZenOS Home with a featured book, reading stats, a book strip, and a quote">
+</p>
 
-## Philosophy
+ZenOS is a clean, minimal interface for KOReader. It gives you a Home page, a redesigned Library, a Controls panel, a Launcher, a page browser and reader controls, and one searchable place for all your settings. Less is more: every feature either removes clutter or adds real value.
 
-**Less is more.** Every feature either removes clutter or adds real value. Performance, stability, and ease of use come first, and everything is tuned to be easy on your battery.
+KOReader is still there underneath. Your books, reading progress, and KOReader settings stay where they are, and KOReader's full menu is one switch away.
 
-## Features
+## Zen mode: a cleaner top menu
+
+KOReader's top menu has a tab for every corner of the app. **Zen mode** trims it to four: **Controls**, **Launcher**, **Zen Settings**, and **Home**. KOReader's settings and tools are still under **Zen Settings > KOReader**, and search there finds KOReader's own settings too. Zen mode is on when you first install ZenOS, and it keeps the Library inside your home folder so you don't wander into the device's system folders by accident.
+
+<p align="center">
+  <img src="./images/readme/koreader_full_menu.webp" width="300" alt="KOReader's full top menu with Zen mode off">
+  <img src="./images/readme/quicksettings.webp" width="300" alt="The top menu with Zen mode on: Controls, Launcher, Zen Settings, and Home">
+</p>
+
+You can take it further:
+
+- **Hide the tabs you don't use.** Turn off Controls or the Launcher with the **Enable** switch at the top of their settings, and their tab is gone.
+- **Move tabs into Controls.** Home, Launcher, and Zen Settings can each become a button in Controls instead of a tab: add them with **Add > Control**, then turn on **Show … in Controls**. With all three moved, Controls is the only tab left, so the tab row disappears and swiping down opens straight to your buttons, in the Library and in books.
+- **Get KOReader's menu back** any time by turning Zen mode off, from Zen Settings, a Controls button, or a gesture. No restart needed.
+
+**Zen Settings > Interface > Zen mode** · **Zen Settings > Interface > Controls > Buttons** · [Zen mode guide](https://zen-labs.org/zen-os/docs/zen-mode)
+
+<p align="center">
+  <img src="./images/readme/quicksettings_minimal.webp" width="300" alt="Controls as the only tab, with Zen Settings, Launcher, and Home as buttons">
+</p>
+
+## What you get
 
 ### Home
 
-Your own start page. Mix date and time, a featured book, reading stats, goals, a book strip, and quotes. Edit widgets right from Home, or save layouts as presets.
+Your own start page. Stack the widgets you want: date and time, a featured book, reading stats, reading goals, a strip of book covers, and quotes from built-in lists, your own files, or your highlights.
 
-**Zen Settings > Home** · [Home guide](docs/home.md)
+- The featured book shows a cover, description, and progress for your current book, your To Be Read list, or a book you pick.
+- The book strip can show recent books, favorites, To Be Read, authors, series, tags, collections, a folder, or hand-picked books, with up to seven tabs above it to switch between them.
+- Reading stats and goals track pages and time per day, week, month, or year, and your day streak.
+- Tap a widget to jump to its settings, and save the whole layout as a preset. Bookshelf and the other built-in presets are a tap away.
 
-### Controls
+**Zen Settings > Home** · [Home guide](https://zen-labs.org/zen-os/docs/home)
 
-Swipe down from anywhere for up to nine buttons plus brightness and warmth sliders. Toggle Wi-Fi, Bluetooth, rotation, and modes, or add buttons that run any action, plugin, or KOReader menu.
-
-**Zen Settings > Interface > Controls** · [Controls guide](docs/controls.md)
-
-<img src="./images/quickstart/onboarding/quicksettings.png" width="500" alt="Quick Settings">
+<p align="center">
+  <img src="./images/readme/home_bookshelf.webp" width="300" alt="Bookshelf Home preset">
+  <img src="./images/readme/home_simple.webp" width="300" alt="A simple Home with the date, a featured book, stats, and a book strip">
+</p>
 
 ### Library
 
-Mosaic, list, or detailed list, set per folder. Badges, progress, rounded covers, folder covers, and automatic series folders. Hold a book to change its status, edit metadata, or pull details and covers from Hardcover, Google Books, or Open Library.
+Mosaic, detailed list, or basic list, set per folder, each with its own sort order and status filter.
 
-**Zen Settings > Library** · [Library guide](docs/library.md)
+- Covers carry badges for progress, page count, series, favorites, and new books, and can be uniform, rounded, or dimmed when finished.
+- Series can group themselves into folders without moving anything on disk, and folders can have custom covers.
+- Hold a book to see its details, change its read status, add it to a collection, or edit its metadata. The metadata editor fills in details and covers from Hardcover, Google Books, or Open Library, and writes them back into EPUB files.
 
-<img src="./images/quickstart/onboarding/library_covers_full.png" width="350" height="auto" alt="Library Covers">
+**Zen Settings > Library** · [Library guide](https://zen-labs.org/zen-os/docs/library)
 
-<img src="./images/quickstart/onboarding/library_list_full.png" width="350" height="auto" alt="Library List">
-
-<img src="./images/quickstart/onboarding/context_menu.png" width="350" height="auto" alt="Context Menu">
+<p align="center">
+  <img src="./images/readme/library_covers_full.webp" width="300" alt="Library in mosaic view">
+  <img src="./images/readme/library_list_full.webp" width="300" alt="Library in detailed list view">
+</p>
+<p align="center">
+  <img src="./images/readme/context_menu.webp" width="300" alt="Hold menu for a book">
+  <img src="./images/readme/metadata_editor.webp" width="300" alt="Metadata editor">
+</p>
 
 ### Navbar
 
-Up to seven tabs at the bottom of the Library: folders, favorites, authors, series, tags, stats, book statuses, or your own actions.
+Tabs along the bottom of the Library: your folders, favorites, history, authors, series, tags, languages, To Be Read, reading stats, book statuses, or your own actions. Authors, series, languages, and tags group your books by their metadata instead of by folder. The default tab is where ZenOS opens and what the physical Home button does.
 
-**Zen Settings > Interface > Navbar** · [Navbar guide](docs/navbar.md)
+**Zen Settings > Interface > Navbar** · [Navbar guide](https://zen-labs.org/zen-os/docs/navbar)
 
-<img src="./images/quickstart/onboarding/navbar.png" width="500" alt="Navigation Bar">
-
-### Launcher
-
-A top-menu tab with your current book, a book switcher, and pages of shortcut buttons you can sort into folders.
-
-**Zen Settings > Interface > Launcher** · [Launcher guide](docs/launcher.md)
+<p align="center">
+  <img src="./images/readme/stats.webp" width="300" alt="Reading stats opened from the Navbar">
+</p>
 
 ### Reader
 
-Swipe up for the page browser: page previews, search, TOC, bookmarks, and font settings in one view. Pin pages, use themes for light and dark mode, and set up top and bottom status bars however you like. The lookup and highlight menus show Wikipedia, X-Ray, KOAssistant, and AI Assistant when installed.
+**Page browser.** Swipe up in a book for page previews in single page, carousel, or grid view, with a scrubber, search, table of contents, bookmarks, highlights, and font settings (**Aa**) in one place. Hold a page to bookmark or pin it, and turn on **Show full page** in the **Aa** menu to see font changes at actual size.
 
-**Zen Settings > Reader** · [Reader guide](docs/reader.md)
+<p align="center">
+  <img src="./images/readme/page_browser_grid.webp" width="300" alt="Page browser in grid view">
+  <img src="./images/readme/reader_font_settings.webp" width="300" alt="Font settings in the page browser">
+</p>
 
-<img src="./images/quickstart/onboarding/reader.png" width="500" alt="Reader">
+**Reader controls.** A bottom panel for the book you're reading: book info with progress and today's reading, font, layout, and contrast settings, reader themes, and a book switcher for hopping between recent books. Sliders snap to KOReader's steps, and any setting can become the default for every book. Open it from the page browser's menu, or set swipe up to open it directly.
 
-### Focus modes
+<p align="center">
+  <img src="./images/readme/reader_controls.webp" width="300" alt="Reader controls with the book info card">
+  <img src="./images/readme/reader_book_switcher.webp" width="300" alt="Book switcher in Reader controls">
+</p>
 
-- **Zen Mode** trims KOReader's top menu down to the essentials. [Guide](docs/zen-mode.md)
-- **Lockdown Mode** locks things down so you can just read. [Guide](docs/lockdown-mode.md)
-- **Incognito Mode** pauses history and stats, and can turn itself off after a timeout.
+**Status bars and themes.** Top and bottom status bars with left, center, and right slots for time, battery, chapter, progress, pages, time left, and more, aligned with the book's margins. Pick a reader theme for light mode and one for dark mode, or make your own.
 
-<img src="./images/quickstart/onboarding/zen_mode.png" width="175" alt="Zen Mode">
-<img src="./images/quickstart/onboarding/lockdown_mode.png" width="175" alt="Lockdown Mode">
+**Lookup and highlights.** Hold a word for a quick definition with action buttons, or drag to highlight and get highlight, note, lookup, and pin in one menu. Wikipedia, X-Ray, KOAssistant, and AI Assistant show up as buttons when they're installed.
 
-### Lighting schedules
+<p align="center">
+  <img src="./images/readme/reader_dict.webp" width="300" alt="Quick lookup in the reader">
+  <img src="./images/readme/reader_highlight.webp" width="300" alt="Highlight menu">
+</p>
 
-Brightness, warmth, and night mode can each run on a schedule, or brightness and warmth can switch with light/dark mode. All optional.
+**Footnotes, pins, and the end of a book.** Footnotes open in a popup in your book's font. Pin pages to come back to them from the bottom bar. Book details shows the cover, description, and progress on one screen, and finishing a book shows a summary and what to read next.
 
-**Zen Settings > General > Schedules**
+<p align="center">
+  <img src="./images/readme/reader.webp" width="300" alt="Reading a book with top and bottom status bars">
+  <img src="./images/readme/end_book.webp" width="300" alt="End of book summary">
+</p>
+
+**Zen Settings > Reader** · [Reader guide](https://zen-labs.org/zen-os/docs/reader)
+
+### Controls
+
+Swipe down from anywhere for up to nine buttons and brightness and warmth sliders. Built-in buttons cover Wi-Fi, Bluetooth, night mode, rotation, Zen mode, Lockdown, Incognito, USB, screenshots, sleep, restart, and more, and you can add buttons that run any action, plugin, or KOReader menu. Hold Wi-Fi or Bluetooth to pick a network or a device.
+
+**Zen Settings > Interface > Controls** · [Controls guide](https://zen-labs.org/zen-os/docs/controls)
+
+<p align="center">
+  <img src="./images/readme/network_switcher.webp" width="300" alt="Wi-Fi network picker">
+  <img src="./images/readme/bluetooth_switcher.webp" width="300" alt="Bluetooth device picker">
+</p>
+
+### Launcher
+
+Pages of shortcut buttons, plus an optional page of recent books. Buttons can open a folder, a tag, a plugin, a Controls button, or a KOReader menu, and you can sort them into folders and rows with titles. Plugins you install with ZenPM get a button on their own.
+
+**Zen Settings > Interface > Launcher** · [Launcher guide](https://zen-labs.org/zen-os/docs/launcher)
+
+<p align="center">
+  <img src="./images/readme/launcher.webp" width="300" alt="Launcher with shortcut buttons">
+</p>
+
+### Zen Settings
+
+ZenOS and the KOReader settings you actually use, in one searchable place: Home, Library, Reader, Interface, General, Extras, KOReader, and About. It remembers where you left off, and search finds KOReader's own settings too.
+
+New installs get a short setup guide and tours. Run it again any time from **Zen Settings > About > Setup Guide**.
+
+<p align="center">
+  <img src="./images/readme/zen_settings.webp" width="300" alt="Zen Settings">
+</p>
+
+### Schedules
+
+Brightness, warmth, and night mode can each run on a clock schedule, or brightness and warmth can follow light and dark mode. All of it is optional.
+
+**Zen Settings > General > Schedules** · [General guide](https://github.com/xZenLabs/zen-os/blob/main/docs/general.md)
 
 ### Integrations
 
-Themed OPDS, Rakuyomi, [kindle.koplugin](https://github.com/kaikozlov/kindle.koplugin), ZenFM, and one-tap ZenPM install. Custom icon packs can replace ZenOS and KOReader icons.
+Themed OPDS catalogs, [Rakuyomi](https://github.com/tachibana-shin/rakuyomi), [kindle.koplugin](https://github.com/kaikozlov/kindle.koplugin), [ZenFM](https://github.com/xZenLabs/zen-fm), and one-tap [ZenPM](https://github.com/xZenLabs/zen-pm) install. Custom icon packs can replace ZenOS and KOReader icons (**Zen Settings > Interface > Appearance > Custom icons**), and Reading Wrapped sums up your year in books.
 
-[Extras](docs/extras.md) · [Icon Packs](docs/icon-packs.md) · [Actions](docs/actions.md)
+**Zen Settings > Extras** · [Extras guide](https://zen-labs.org/zen-os/docs/extras) · [Icon packs](https://zen-labs.org/zen-os/docs/icon-packs) · [Actions](https://zen-labs.org/zen-os/docs/actions)
 
-## Zen Settings
+## Compatibility
 
-ZenOS and the KOReader settings you actually use, in one searchable place: Home, Library, Reader, Interface, Extras, General, KOReader, and About. It remembers where you left off and updates ZenOS without leaving KOReader.
+| Platform | Support |
+| --- | --- |
+| **KOReader** | 2026.03 or newer. Tested on 2026.07, and checked against KOReader's nightly builds. |
+| **Kobo** | Supported, including Bluetooth on supported models. |
+| **Kindle** | Supported on Kindles that run KOReader. Newer models pair remotes and keyboards over Bluetooth. |
+| **PocketBook** | Supported, including Bluetooth. |
+| **Android** | Supported. Map buttons on remotes, keyboards, and controllers paired in Android. |
+| **Linux and macOS** | Supported, for desktop KOReader and the KOReader emulator. |
 
-New installs get a short setup guide and tours. Rerun it anytime from **Zen Settings > About > Setup Guide**.
-
-<img src="./images/quickstart/onboarding/zen_ui_settings.png" width="500" alt="ZenOS Settings">
+Color screens get an accent color, and some a Vivid colors mode, under **Zen Settings > Interface > Appearance**.
 
 ## Installation
 
-Needs KOReader 2026.03 or newer (tested on 2026.07). Remove **Project: Title** first. ZenOS disables other conflicting plugins for you.
+Remove **Project: Title** first. ZenOS turns off other conflicting plugins for you.
 
 1. Download `zenos.koplugin.zip` from [Releases](https://github.com/xZenLabs/zen-os/releases).
 2. Unzip it and copy the `zenos.koplugin` **folder** (not the zip) into your plugins directory.
-3. Restart KOReader.
+3. Restart KOReader. The setup guide walks you through the rest.
 
 | Device | Plugins directory |
-|--------|-------------------|
+| --- | --- |
 | **Kobo** | `/mnt/onboard/.adds/koreader/plugins/` |
 | **Kindle** | `/mnt/base-us/koreader/plugins/` |
 | **PocketBook** | `/mnt/ext1/applications/koreader/plugins/` |
-| **Android** | `sdcard/koreader/plugins/` |
+| **Android** | `/sdcard/koreader/plugins/` |
 | **Desktop (Linux/macOS)** | `/koreader/plugins/` |
 
 > The final path should look like `.../plugins/zenos.koplugin/main.lua`
 
-Coming from Zen UI? Update from its settings page instead; it moves everything over for you. See the [Installation guide](docs/installation.md) for that and for Project: Title.
+The [Installation guide](https://zen-labs.org/zen-os/docs/installation) has more detail, and the [FAQ](https://zen-labs.org/zen-os/docs/faq) covers what to do when ZenOS doesn't show up.
 
-## Plugin integration
+### Updating
+
+ZenOS updates itself on the device. When a new version is out, a dot shows on the Zen icon and **Update ZenOS** offers to install it. Pick the Stable or Beta channel in the same menu.
+
+**Zen Settings > General > Updates** · [Updates guide](https://zen-labs.org/zen-os/docs/updates)
+
+### Coming from Zen UI?
+
+Don't install ZenOS next to it. Update from Zen UI's settings page instead: it keeps your settings and moves everything over, restarting KOReader on its own along the way. Your old settings stay in `koreader/settings/Zen UI` as a backup.
+
+## Built to be dependable
+
+Performance, stability, and ease of use come first, and everything is tuned to be easy on your battery. Background work is kept to a minimum, and automatic update checks can be turned off.
+
+Every push to `dev` and `main` runs the full test suite before a release is built, and the tests badge above shows the count from the latest run:
+
+- **Lua specs** run ZenOS's code against KOReader's own LuaJIT and frontend.
+- **Emulator tests** start a real KOReader emulator, drive it through Home, the Library, the reader, and Zen Settings, and check what ends up on screen. Pull requests also run them against KOReader's nightly build.
+- **Package checks** build the release zips and make sure only plugin files ship and every module the plugin loads is inside.
+- **LuaCheck** and a convention lint run in CI and in the repository's commit hooks.
+
+Separate upgrade checks move a Zen UI install over to ZenOS on both the tested and the oldest supported KOReader, and let past releases update themselves to a build of the current code.
+
+If a feature fails to start, ZenOS tells you which one, writes where it broke to the log, and keeps the rest running. If KOReader keeps crashing while it starts, ZenOS starts in safe mode with only the basics on.
+
+## For developers
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before your first change, and [ARCHITECTURE.md](ARCHITECTURE.md) before you add or move a file.
+
+### Build and test
+
+```sh
+./build.sh                  # build dist/zenos.koplugin.zip and the zen_ui.koplugin compatibility zip
+./build.sh --dev            # install into $KOREADER_DIR/plugins (set in .env) and restart it
+./luacheck.sh               # LuaCheck and the convention lint
+./spec/run lua              # Lua specs
+./spec/run smoke            # Lua specs and the emulator tests, in hidden parallel shards
+./spec/run full             # smoke plus the package check
+```
+
+The tests run on a KOReader emulator build: set `KOREADER_DIR`, or keep a built `koreader/` checkout next to this one. With neither, `./spec/run` builds the pinned KOReader version first. Enable the repository's hooks once with `git config core.hooksPath .githooks`. [spec/README.md](https://github.com/xZenLabs/zen-os/blob/main/spec/README.md) lists every test command.
+
+### Project layout
+
+| Path | What it holds |
+| --- | --- |
+| `main.lua`, `_meta.lua` | The plugin entry point and its version |
+| `modules/` | The features, by area: `library`, `reader`, `interface`, `system`, `settings`, `onboarding` |
+| `common/` | Code that several areas share |
+| `config/` | Defaults, saved settings, migrations, and the in-app changelog |
+| `icons/`, `fonts/`, `locales/` | Assets and translations |
+| `spec/` | Lua specs, emulator tests, and fixtures |
+| `tools/` | Lint, type check, and translation scripts |
+| `docs/` | The guides on the website |
+
+### Home widget API
 
 Plugins can add Home widgets:
 
@@ -141,10 +291,18 @@ end
 - If your plugin loads before ZenOS, register on `ZenOSReady`. Unregister with `_G.__ZENOS_UNREGISTER_HOME_ITEM(id)`.
 - Returns `false` for bad arguments or a built-in ID clash. Re-registering an ID replaces it.
 - Legacy `__ZEN_UI_*` aliases and `ZenUIReady` still work.
+- The builder context and options are typed as `ZenHomeItemContext` and `ZenHomeItemOptions` in `modules/library/home/components/registry.lua`, and status items (`__ZENOS_REGISTER_STATUS_ITEM`) as `ZenStatusItemOptions` in `common/ui/status_bar_registry.lua`.
+
+### Pull requests
+
+- One feature per PR.
+- PR to `dev`.
+- If you use AI, review and test everything before submitting.
+- Match the existing style and feel.
 
 ## Translations
 
-Available in 23 languages. Spot a mistake or want to add one? See [locales/README.md](locales/README.md) and [Translations](docs/translations.md).
+Spot a mistake or want to add a language? See [locales/README.md](locales/README.md) and the [Translations guide](https://zen-labs.org/zen-os/docs/translations).
 
 ## Credits
 
@@ -164,22 +322,13 @@ ZenOS is original work, but it wouldn't exist without the broader KOReader commu
 - **[Phrogz/SLAXML](https://github.com/Phrogz/SLAXML)** — ZenOS vendors SLAXML's parser and DOM serializer under the MIT License.
 - **[certifi](https://github.com/certifi/python-certifi)** — The bundled Mozilla CA certificate data is distributed under the Mozilla Public License 2.0.
 
-The complete copyright and license texts for these embedded metadata components are in [modules/library/metadata/LICENSES.md](modules/library/metadata/LICENSES.md).
+The complete copyright and license texts for these embedded metadata components are in [modules/library/metadata/LICENSES.md](https://github.com/xZenLabs/zen-os/blob/main/modules/library/metadata/LICENSES.md).
 
 Thank you to everyone who published their KOReader work openly.
 
-## Contributing
-
-Bugs, ideas, translations, and code are all welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-- One feature per PR.
-- PR to `dev`.
-- If you use AI, review and test everything before submitting.
-- Match the existing style and feel.
-
 ## Community
 
-Come hang out on the [Zen Discord](https://discord.zen-labs.org) for help or to chat.
+Come hang out on the [Zen Discord](https://discord.zen-labs.org) for help or to chat. Bugs and ideas go to [GitHub Issues](https://github.com/xZenLabs/zen-os/issues), or use **Zen Settings > About > Report a Bug** on your device.
 
 ## Security
 
@@ -187,4 +336,8 @@ See [SECURITY.md](SECURITY.md).
 
 ## License
 
-[GPL-3.0](LICENSE.md)
+[GPL-3.0](https://github.com/xZenLabs/zen-os/blob/main/LICENSE.md)
+
+## Support
+
+ZenOS is free. If it makes your reading better and you'd like to support its development, you can donate through [ZenLabs on Ko-fi](https://ko-fi.com/xzenlabs). Donations are appreciated but never expected. **Zen Settings > About > Support ZenOS** shows the same link as a QR code.
