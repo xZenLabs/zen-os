@@ -210,8 +210,9 @@ local function level_fills()
     return fills
 end
 
-local function cell_radius(w, h)
-    return math.floor(math.min(w, h) / 4)
+-- Rounded with Rounded corners (Library > Covers), else square.
+local function cell_radius(w, h, rounded)
+    return rounded and math.floor(math.min(w, h) / 4) or 0
 end
 
 -- Width and height of `str` in `f`, cached per face.
@@ -423,7 +424,7 @@ end
 -- Geometry of one layout at one type size. `height` nil is the natural size; `texts` holds the
 -- stat strings when two stats sit beside the graph (never beside the year).
 local function layout(width, height, cfg, span, value_size, texts, probe)
-    local m = { range = cfg.range or "year", typical = cfg.typical_week ~= false, span = span, probe = probe }
+    local m = { range = cfg.range or "year", typical = cfg.typical_week == true, span = span, probe = probe }
     m.stats = m.range ~= "year" and texts ~= nil and (texts.mid_value ~= nil or texts.right_value ~= nil)
     m.cell_gap = S(14)
     m.value_size, m.value_face = value_size, face(value_size)
@@ -491,7 +492,7 @@ end
 function M.fitCell(width, height, cfg, spans, texts_for, probe)
     probe = probe or text_prober()
     local last
-    local typical = cfg.typical_week ~= false
+    local typical = cfg.typical_week == true
     for _i, range in ipairs(RANGE_STEPS[cfg.range] or RANGE_STEPS.year) do
         local texts = range ~= "year" and texts_for and texts_for(spans[range]) or nil
         local tries = {}
@@ -570,6 +571,7 @@ function M.paint(ctx, cfg, activity, stats, now, start)
     local width, height = ctx.width, ctx.height
     local shading = cfg.shading == "absolute" and "absolute" or "relative"
     local fills = level_fills()
+    local rounded = ChartInk.roundedBars()
     local days = activity.days
     local today_col = M.weekdayCol(now.wday, start)
     local shares, weekday_minutes = M.weekdayShares(days, today_col)
@@ -675,7 +677,7 @@ function M.paint(ctx, cfg, activity, stats, now, start)
             local x, y, w = gx + col_x(week), gy + day * step, cell_w
             if weeks_down then x, y, w = gx + day * step, gy + week * step, m.cell end
             local level = levels[k]
-            local r = cell_radius(w, m.cell)
+            local r = cell_radius(w, m.cell, rounded)
             if level < 0 then
                 bb:paintBorder(x, y, w, m.cell, 1, FILL_EDGE, r)
             else
@@ -706,7 +708,7 @@ function M.paint(ctx, cfg, activity, stats, now, start)
             local lbl = row_labels[col]
             paint_text(bb, lbl, ox + m.letter_w - lbl.w, y + math.floor((m.cell - lbl.h) / 2), box)
             if m.typical then
-                local r = cell_radius(m.track_w, m.cell)
+                local r = cell_radius(m.track_w, m.cell, rounded)
                 bb:paintBorder(tx, y, m.track_w, m.cell, 1, FILL_EDGE, r)
                 ChartInk.fill(bb, tx, y, math.floor(m.track_w * shares[col] + 0.5), m.cell, track_fill[col], r)
             end
@@ -726,7 +728,7 @@ function M.paint(ctx, cfg, activity, stats, now, start)
             local lbl = day_labels[col]
             lbl.widget:paintTo(bb, x + math.floor((m.cell - lbl.w) / 2), y)
             if m.typical then
-                local r = cell_radius(m.cell, m.track_h)
+                local r = cell_radius(m.cell, m.track_h, rounded)
                 local fill = math.floor(m.track_h * shares[col] + 0.5)
                 bb:paintBorder(x, ty, m.cell, m.track_h, 1, FILL_EDGE, r)
                 ChartInk.fill(bb, x, ty + m.track_h - fill, m.cell, fill, track_fill[col], r)
@@ -820,7 +822,7 @@ local RANGES = { year = true, quarter = true, month = true }
 
 function M.defaults(mcfg)
     mcfg.range = RANGES[mcfg.range] and mcfg.range or "year"
-    mcfg.typical_week = mcfg.typical_week ~= false
+    mcfg.typical_week = mcfg.typical_week == true
     mcfg.month_labels = mcfg.month_labels ~= false
     mcfg.shading = mcfg.shading == "absolute" and "absolute" or "relative"
     mcfg.header = mcfg.header ~= false
@@ -885,7 +887,7 @@ function M.settings(item)
         },
         range_item,
         Items.toggle{
-            text = _("Typical week"), cfg = cfg, key = "typical_week", default_on = true,
+            text = _("Typical week"), cfg = cfg, key = "typical_week",
             keep_menu_open = true, on_change = save,
             help_text = _("Your average reading time on each weekday over the last 12 weeks, as a bar beside each row of the graph or under each column in Month range. The bar fills to your best weekday."),
         },

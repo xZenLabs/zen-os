@@ -381,7 +381,7 @@ describe("home heatmap widget", function()
 
         it("normalises its settings and asks Home for the stats it shows", function()
             local cfg = Heatmap.defaults({ range = "decade", stat_left = "bogus", stat_right = "none", shading = "x" })
-            assert.are.same({ range = "year", typical_week = true, month_labels = true, shading = "relative",
+            assert.are.same({ range = "year", typical_week = false, month_labels = true, shading = "relative",
                 stat_left = "today_duration", stat_right = "none", header = true }, cfg)
             assert.are.same({ "today_duration", "streak" },
                 Heatmap.stats_fields({ stat_left = "best_streak", stat_right = "streak" }))
