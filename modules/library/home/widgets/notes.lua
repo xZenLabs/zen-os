@@ -26,8 +26,9 @@ end
 
 local function defaults(mcfg)
     mcfg.automatic_font_size = mcfg.automatic_font_size ~= false
-    mcfg.font_size = clamp_size(mcfg.font_size, DEFAULT_FONT_SIZE)
-    mcfg.max_font_size = clamp_size(mcfg.max_font_size, DEFAULT_MAX_FONT_SIZE)
+    -- Sizes are stored only once set, so Reset font sizes finds nothing on a fresh install.
+    mcfg.font_size = mcfg.font_size ~= nil and clamp_size(mcfg.font_size, DEFAULT_FONT_SIZE) or nil
+    mcfg.max_font_size = mcfg.max_font_size ~= nil and clamp_size(mcfg.max_font_size, DEFAULT_MAX_FONT_SIZE) or nil
     mcfg.show_title = mcfg.show_title == true
     mcfg.title = type(mcfg.title) == "string" and mcfg.title or ""
 end
@@ -223,8 +224,8 @@ local function build(ctx)
 
     -- A fixed size steps down only until the title and one line fit.
     local font_size = mcfg.automatic_font_size
-        and largest_fitting(mcfg, blocks, inner_w, inner_h, mcfg.max_font_size)
-        or largest_fitting(mcfg, { { text = "A" } }, inner_w, inner_h, mcfg.font_size)
+        and largest_fitting(mcfg, blocks, inner_w, inner_h, mcfg.max_font_size or DEFAULT_MAX_FONT_SIZE)
+        or largest_fitting(mcfg, { { text = "A" } }, inner_w, inner_h, mcfg.font_size or DEFAULT_FONT_SIZE)
     local title, title_h = new_title(mcfg, font_size, inner_w)
     if title_h > inner_h then
         WidgetResources.free(title)
@@ -293,12 +294,12 @@ local function settings(item)
     end
     local function size_spin(key, title, default, on_set)
         return Items.spin{
-            text_func = function() return string.format("%s %d", title, cfg[key]) end,
+            text_func = function() return string.format("%s %d", title, cfg[key] or default) end,
             keep_menu_open = true,
             spin = function()
                 return {
                     title_text = _("Notes font size"),
-                    value = cfg[key],
+                    value = cfg[key] or default,
                     value_min = MIN_FONT_SIZE,
                     value_max = MAX_FONT_SIZE,
                     default_value = default,
