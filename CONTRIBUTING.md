@@ -142,6 +142,9 @@ The convention lint reports each problem as `path:line: [rule] message`.
 | `whitespace` | No tabs and no trailing whitespace (`.editorconfig` sets most editors up for this) |
 | `layout` | In `modules/`, every feature file has a row in `modules/manifest.lua`, and every folder is a feature's parts, or a group or library listed in [ARCHITECTURE.md](ARCHITECTURE.md) |
 | `globals` | No `__ZEN…` global besides the public ones and the cross-version guards: state shared across the process is a field of `common/core/state` ([ARCHITECTURE.md](ARCHITECTURE.md) > State) |
+| `layering` | `common/` and `config/` name no `modules/` path: move the shared code down, or call it through a name in `modules/providers.lua` ([ARCHITECTURE.md](ARCHITECTURE.md) > Layering) |
+| `pcall-require` | ZenOS's own modules are required plainly. `pcall(require, …)` stays only in the handlers [ARCHITECTURE.md](ARCHITECTURE.md) rule 7 names, and where an allow line gives the reason |
+| `patches-path` | No module path through a `patches/` folder: the code lives in `common/`, `config/` and `modules/` |
 
 Runtime code (`_meta.lua`, `main.lua`, `common/`, `config/`, `modules/`) and the test driver plugin get every rule. `spec/lua` and `tools/` get only the loop-variable part of `gettext-shadow`. Vendored files are skipped.
 

@@ -31,6 +31,7 @@ local logger = ZenLogger.new("main")
 local _incompatible_plugins_restart_required = false
 do
     logger.info("Checking incompatible plugins before startup")
+    -- lint: allow pcall-require a broken check must not keep ZenOS from starting
     local ok_compat, incompatible_check = pcall(require,
         "modules/library/integrations/incompatible_plugins_check")
     if not ok_compat then
@@ -240,13 +241,13 @@ local function item_table_cache_persist(action)
 end
 
 local function invalidate_annotation_quotes(plugin)
-    local ok_quotes, HomeQuotes = pcall(require, "modules/library/home/quotes")
+    local ok_quotes, HomeQuotes = pcall(require, "modules/library/home/quotes") -- lint: allow pcall-require rule 7
     if ok_quotes and HomeQuotes and HomeQuotes.invalidateAnnotations then
         -- Reader events concern the open document; FM has none, so invalidate all.
         local document = plugin.ui and plugin.ui.document
         HomeQuotes.invalidateAnnotations(document and document.file or nil)
     end
-    local ok_shared, SharedState = pcall(require, "common/core/shared_state")
+    local ok_shared, SharedState = pcall(require, "common/core/shared_state") -- lint: allow pcall-require rule 7
     local home = ok_shared and SharedState.get(plugin, "home") or nil
     if home and type(home.refreshDateDependentActive) == "function" then
         home.refreshDateDependentActive(true)
@@ -280,7 +281,7 @@ local HANDLERS = {
     onResume = function(self)
         BatteryStats.resume()
         zen_updater.schedule_wakeup_check()
-        local ok_incognito, Incognito = pcall(require, "modules/system/incognito_mode")
+        local ok_incognito, Incognito = pcall(require, "modules/system/incognito_mode") -- lint: allow pcall-require rule 7
         if ok_incognito and type(Incognito.onResume) == "function" then
             Incognito.onResume(self)
         end
@@ -299,7 +300,7 @@ local HANDLERS = {
         require("common/core/clock_timer").pause()
         require("modules/interface/bluetooth/bluetooth").onSuspend()
         require("common/device/hid_keys").stopRescan()
-        local ok_incognito, Incognito = pcall(require, "modules/system/incognito_mode")
+        local ok_incognito, Incognito = pcall(require, "modules/system/incognito_mode") -- lint: allow pcall-require rule 7
         if ok_incognito and type(Incognito.onSuspend) == "function" then
             Incognito.onSuspend()
         end

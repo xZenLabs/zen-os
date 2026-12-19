@@ -33,6 +33,7 @@ common/
   ui/                    shared widgets (zen_*), with icons/ and fonts/ for icon and font code
 modules/
   manifest.lua           every feature, in load order
+  providers.lua          the modules/ code common/ calls, by name
   library/               Home and the Library
   reader/                the reading screen
   interface/             Controls, Launcher, Navbar and what every screen shares
@@ -90,7 +91,7 @@ Every group, library and support file is named here. The lint reads this table a
 
 ## Layering
 
-- `common/` and `config/` sit below `modules/` and must not require anything from it. Some older files in `common/` still do (`common/ui/zen_arrange_list.lua`, for one). Do not add to them; when you touch one, move the shared piece down instead.
+- `common/` and `config/` sit below `modules/` and never name a `modules/` path. Shared code moves down into `common/`. Where `common/` has to call into a feature (dispatcher actions, the settings page, Bluetooth), it asks `common/core/optional_provider` by name: `OptionalProvider.get(name)` requires the module, `OptionalProvider.call(name, method, …)` calls it and logs a failure instead of raising. The names live in `modules/providers.lua`, which `main.lua` registers before anything else loads.
 - `common/core/` has no UI and knows nothing about books. The loader there is handed the manifest by `main.lua`; it does not require it.
 - A feature may require `common/`, `config/`, its own parts, and libraries. A library may be required from another area; one that three or more areas use is a candidate for `common/`, once it no longer requires anything from `modules/` itself.
 - What two features share belongs in a library. A few features still call another feature's `apply` directly (Controls applies the reader themes, the page browser applies Controls); use a library for new code.
@@ -201,13 +202,17 @@ ZenOS has no other `__ZEN*` globals of its own (see State).
 4. **A file that needs its own location asks `common/core/plugin_root`** or sits beside the asset it loads. The asset folders at the root (`icons/`, `fonts/`, `locales/`, `images/`) do not move.
 5. **The `require` namespace is shared with KOReader and every other plugin.** The Lua module roots of the shipped plugin are `common/`, `config/` and `modules/`, and no other top-level folder of Lua code is added. A new module name must not exist in another plugin.
 6. **Shared state belongs to a plugin instance.** `common/core/shared_state` stores on the instance it is given, because KOReader builds several.
-7. **Old code runs against a new tree between an update and the restart.** The updater swaps the plugin folder while the old code is still in memory. The ZenOS requires that `deletePluginSettings` and the suspend, resume and close handlers in `main.lua` wrap in `pcall` therefore stay wrapped, a new require in one of those handlers is wrapped too, and each handler carries on when a module is gone or has changed shape.
+7. **Old code runs against a new tree between an update and the restart.** The updater swaps the plugin folder while the old code is still in memory. The ZenOS requires that `deletePluginSettings` and the suspend, resume and close handlers in `main.lua` wrap in `pcall` therefore stay wrapped, a new require in one of those handlers is wrapped too, and each handler carries on when a module is gone or has changed shape. Everywhere else ZenOS requires its own modules plainly: a `pcall` would hide a broken file. The few kept ones carry an allow line with their reason.
 
 ## What checks this
 
 | Check | Guards |
 |---|---|
 | `globals` rule in `./luacheck.sh`, planted in `spec/lua/unit/static_policy_spec.lua` | No `__ZEN*` global outside the public list and the cross-version guards (State) |
+| `layering` rule in `./luacheck.sh`, planted in `spec/lua/unit/static_policy_spec.lua` | No `modules/` path in `common/` or `config/` (Layering) |
+| `spec/lua/unit/common/core/optional_provider_spec.lua` | Every provider name `common/` and `config/` use is registered, and names a file |
+| `pcall-require` rule in `./luacheck.sh`, planted | No `pcall(require, …)` of ZenOS's own modules outside rule 7 and allow-lined exceptions |
+| `patches-path` rule in `./luacheck.sh`, planted | No module path through a `patches/` folder, which the layout no longer has |
 | `layout` rule in `./luacheck.sh` | The three kinds: every feature has a manifest row, every folder is parts, a listed group or a listed library, support files have no row, and this page's table matches the lint's lists |
 | `spec/lua/unit/feature_order_spec.lua` | The order features are required and applied in, and the applied set |
 | `spec/lua/unit/common/core/loader_spec.lua` | What each manifest field means |

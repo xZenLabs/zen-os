@@ -112,6 +112,8 @@ local function exists(path)
     return handle ~= nil
 end
 
+local OWN_ROOTS = { common = true, config = true, modules = true } -- the plugin's Lua module roots
+
 -- Every `file = "…"` of a manifest's rows, with its line. Read through the parser: the manifest's
 -- own requires cannot run here.
 local function manifest_files(ast)
@@ -396,6 +398,47 @@ M.rules = {
                     or is_field(node, "io", "popen") and "io.popen"
                 if name then
                     report(node.line, name .. " spawns a process: allow it with the reason it needs a shell")
+                end
+            end)
+        end,
+    },
+    {
+        name = "layering",
+        scopes = { [SHIPPED] = true },
+        check = function(file, report)
+            if not (file.path:find("^common/") or file.path:find("^config/")) then return end
+            file.each("String", function(node)
+                if node[1]:find("^modules/") then
+                    report(node.line, "common/ and config/ never reach into modules/: move the shared code down,"
+                        .. " or call it by a name registered with common/core/optional_provider")
+                end
+            end)
+        end,
+    },
+    {
+        name = "patches-path",
+        scopes = RUNTIME,
+        check = function(file, report)
+            file.each("String", function(node)
+                local path = node[1]
+                if path:find("^patches/") or OWN_ROOTS[path:match("^([%w_]+)/") or ""]
+                        and path:find("/patches/", 1, true) then
+                    report(node.line, "no patches/ folder any more: name the module where it lives now")
+                end
+            end)
+        end,
+    },
+    {
+        name = "pcall-require",
+        scopes = { [SHIPPED] = true },
+        check = function(file, report)
+            file.each("Call", function(node)
+                local name = is_id(node[1], "pcall") and is_id(node[2], "require") and node[3]
+                name = name and name.tag == "String" and name[1]
+                -- Own modules only: one missing on purpose (another plugin's) has no file here.
+                if name and OWN_ROOTS[name:match("^([%w_]+)/") or ""] and exists(file.root .. "/" .. name .. ".lua") then
+                    report(node.line, "require ZenOS's own " .. name .. " plainly: pcall stays only where"
+                        .. " ARCHITECTURE.md rule 7 keeps it, with an allow line")
                 end
             end)
         end,

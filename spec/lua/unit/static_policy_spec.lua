@@ -44,6 +44,23 @@ local PLANTED = {
         'return rawget(_G, "__ZEN_UI_KEPT"), names -- lint: allow globals planted',
     },
     ["common/core/state.lua"] = { 'return { legacy = rawget(_G, "__ZEN_UI_LEGACY") }' },
+    ["common/layered.lua"] = {
+        'local Page = require("modules/settings/page")',
+        'local Reader = require("apps/reader/modules/readerui")',
+        'local Home = "modules/library/home" -- lint: allow layering planted',
+        "return Page, Reader, Home",
+    },
+    ["config/layered.lua"] = { 'return { file = "modules/settings/page" }' },
+    ["modules/paths.lua"] = {
+        'local Fix = require("modules/library/patches/fix")',
+        'local Old = require("patches/old")',
+        'local user_patches = require("datastorage"):getDataDir() .. "/patches/"',
+        'local ok, State = pcall(require, "common/core/state")',
+        'local ok_feed, Feed = pcall(require, "modules/ui/feed_view")',
+        'local ok_lfs, lfs = pcall(require, "libs/libkoreader-lfs")',
+        'local ok_kept, Kept = pcall(require, "common/core/state") -- lint: allow pcall-require planted',
+        "return Fix, Old, user_patches, ok, State, ok_feed, Feed, ok_lfs, lfs, ok_kept, Kept",
+    },
     ["modules/vendor/skipped.lua"] = { "\tprint(1) " },
     ["config/changelog.lua"] = {
         "return {",
@@ -65,10 +82,14 @@ local PLANTED = {
 }
 
 local EXPECTED = {
+    "common/layered.lua:1: [layering] common/ and config/ never reach into modules/: move the shared code down,"
+        .. " or call it by a name registered with common/core/optional_provider",
     "config/changelog.lua:4: [changelog] entry starts with a capital letter",
     "config/changelog.lua:5: [changelog] entry has no trailing full stop",
     "config/changelog.lua:6: [changelog] write a fix as `Fix: …`",
     "config/changelog.lua:8: [changelog] fixes go last: move this entry above the `Fix: …` lines",
+    "config/layered.lua:1: [layering] common/ and config/ never reach into modules/: move the shared code down,"
+        .. " or call it by a name registered with common/core/optional_provider",
     'modules/bad.lua:2: [gettext-import] bind gettext only as `local _ = require("gettext")`',
     'modules/bad.lua:3: [logger] log through require("common/core/zen_logger").new(…), not KOReader\'s logger',
     "modules/bad.lua:4: [gettext-shadow] `_` is gettext: never a parameter (use `_i`, `_k`, …)",
@@ -86,6 +107,10 @@ local EXPECTED = {
     "modules/globals.lua:3: [globals] `__ZEN_UI_OTHER` as a global: ZenOS state is a field of common/core/state",
     "modules/globals.lua:4: [globals] `__ZEN_UI_BARE` as a global: ZenOS state is a field of common/core/state",
     "modules/globals.lua:5: [globals] `__ZEN_UI_NAMED` as a global: ZenOS state is a field of common/core/state",
+    "modules/paths.lua:1: [patches-path] no patches/ folder any more: name the module where it lives now",
+    "modules/paths.lua:2: [patches-path] no patches/ folder any more: name the module where it lives now",
+    "modules/paths.lua:4: [pcall-require] require ZenOS's own common/core/state plainly: pcall stays only where"
+        .. " ARCHITECTURE.md rule 7 keeps it, with an allow line",
     "modules/shell.lua:1: [shell-out] os.execute spawns a process: allow it with the reason it needs a shell",
     "modules/shell.lua:2: [shell-out] io.popen spawns a process: allow it with the reason it needs a shell",
     "spec/lua/planted_spec.lua:2: [gettext-shadow] `_` is gettext: never a loop variable (use `_i`, `_k`, …)",
