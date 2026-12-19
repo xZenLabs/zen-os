@@ -3,6 +3,7 @@ local LibraryFontPath = require("common/ui/fonts/library_font_path")
 local library_font_default = FontLanguage.supportsBundledFonts()
     and LibraryFontPath.BUNDLED_DEFAULT or "default"
 
+---@class ZenConfig
 local defaults = {
     accent_enabled = true,
     accent_color = "#000000",
@@ -10,6 +11,7 @@ local defaults = {
     accent_night_enabled = false,
     accent_night_color = "#000000",
     accent_night_opacity = 100,
+    ---@class ZenConfig.Meta
     _meta = {
         files_per_page_defaulted = false,
         screensaver_backup_created = false,
@@ -32,6 +34,7 @@ local defaults = {
         kindle_launcher_added = false,
         wrapped_shown_for = false,
     },
+    ---@class ZenConfig.ReaderPins
     reader_pins = {
         side = "right",
         use_book_font = true,
@@ -39,6 +42,7 @@ local defaults = {
         justify = true,
         minimap = true,
     },
+    ---@class ZenConfig.Updater
     updater = {
         just_updated_version = "",
         last_update_check = 0,
@@ -46,6 +50,7 @@ local defaults = {
         update_channel = "stable",
         update_auto_check = true,
     },
+    ---@class ZenConfig.EndBook
     end_book = {
         edit_mode = true,
         rows = {
@@ -71,28 +76,34 @@ local defaults = {
             } },
         },
     },
+    ---@class ZenConfig.Rakuyomi
     rakuyomi = {
         exclude_from_home = false,
         open_on_manga_exit = false,
         return_to_chapter_list_on_exit = false,
     },
+    ---@class ZenConfig.Kindle
     kindle = {
         hide_library_folder = false,
         vivid_colors = true, -- Colorsoft: load the stock Vivid color table
     },
+    ---@class ZenConfig.Kobo
     kobo = {
         vivid_colors = false, -- color Kobos: make G2 the driver's default CFA mode
     },
+    ---@class ZenConfig.CustomIcons
     custom_icons = {
         active_pack = "",
         invert_with_dark_mode = true,
     },
+    ---@class ZenConfig.Gestures
     gestures = {
         top_swipe_split = false,
         top_swipe_left = "quicksettings",
         top_swipe_right = "app_launcher",
         back_swipe = true,
     },
+    ---@class ZenConfig.Features
     features = {
         navbar = true,
         quick_settings = true,
@@ -129,9 +140,11 @@ local defaults = {
         zen_opds             = true,
         zen_keyboard         = true,
     },
+    ---@class ZenConfig.Search
     search = {
         substring = not FontLanguage.supportsWholeWordSearch(),
     },
+    ---@class ZenConfig.Metadata
     metadata = {
         hardcover_enabled = true,
         google_books_enabled = true,
@@ -140,12 +153,14 @@ local defaults = {
         epub_backup = false,
         comic_info = true,
     },
+    ---@class ZenConfig.Developer
     developer = {
         allow_modal_drag = false,
         hide_connection_alerts = false,
         double_tap = false,
         single_tap_action = "none", -- "none" | "menu" | "open"; double tap takes the other role
     },
+    ---@class ZenConfig.Navbar
     navbar = {
         show_tabs = {
             books = true,
@@ -199,6 +214,7 @@ local defaults = {
         underline_above = false,
         show_top_border = false,
     },
+    ---@class ZenConfig.QuickSettings
     quick_settings = {
         button_order = { "wifi", "night", "rotate", "restart", "sleep" },
         custom_buttons = {},
@@ -250,6 +266,7 @@ local defaults = {
         screenshot_timer_seconds = 3,
         tailscale_toggle_wifi = false,
     },
+    ---@class ZenConfig.StatusBar
     status_bar = {
         custom_text = " ",
         separator_key = "small-space",
@@ -266,10 +283,12 @@ local defaults = {
         battery_hide_percent = false,
         hide_browser_bar = true,
     },
+    ---@class ZenConfig.BrowserHideUpFolder
     browser_hide_up_folder = {
         hide_up_folder = true,
         lock_home_folder = "zen", -- "off" | "zen" | "on"
     },
+    ---@class ZenConfig.BrowserFlatView
     browser_flat_view = {
         enabled = false,
     },
@@ -277,6 +296,7 @@ local defaults = {
     folder_sort = {},
     folder_display_mode = {},
     folder_cover_paths = {},
+    ---@class ZenConfig.LibraryBackground
     library_background = {
         enabled = false,
         path = "",  -- "" = none; absolute image path otherwise
@@ -284,6 +304,7 @@ local defaults = {
         invert_with_dark_mode = true,
     },
     additional_home_dirs = {},
+    ---@class ZenConfig.BrowserListItemLayout
     browser_list_item_layout = {
         hide_list_borders = false,
         show_progress_bar = true,
@@ -294,6 +315,7 @@ local defaults = {
             read_status = true, pages = true, filetype = false,
         },
     },
+    ---@class ZenConfig.BrowserCoverBadges
     browser_cover_badges = {
         show_mosaic_progress = true,
         show_native_progress_bar = false,
@@ -302,9 +324,11 @@ local defaults = {
         badge_opacity = 100,
         dim_finished_books = false,
     },
+    ---@class ZenConfig.BrowserPageCount
     browser_page_count = {
         show_page_count = false,
     },
+    ---@class ZenConfig.BrowserFolderCover
     browser_folder_cover = {
         cover_mode = "normal",   -- "gallery" | "stack" | "normal" | "none"
         show_folder_name = true,
@@ -313,24 +337,29 @@ local defaults = {
         show_spine_lines = false,
         show_item_count = true,
     },
+    ---@class ZenConfig.BrowserSeriesBadge
     browser_series_badge = {
         show_series_badge = false,
     },
     uniform_cover_ratio = "2:3",
+    ---@class ZenConfig.Opds
     opds = {
         display_mode = "mosaic", -- "mosaic" | "list" | "classic"
         default_url = "",
         downloaded = {},
         large_covers = false,
     },
+    ---@class ZenConfig.MosaicTitleStrip
     mosaic_title_strip = {
         show_title  = false,
         show_author = false,
     },
+    ---@class ZenConfig.LibraryFont
     library_font = {
         font_face = library_font_default,
         font_size = 18,
     },
+    ---@class ZenConfig.BookDetails
     book_details = {
         text_styles = {
             description = { font_face = "default" },
@@ -353,20 +382,25 @@ local defaults = {
         time_remaining = false,
         description = true,
     },
+    ---@class ZenConfig.ZenScrollBar
     zen_scroll_bar = {
         style              = "page_number",  -- "bar" | "dots" | "page_number"
         page_number_format = "total",  -- "current" | "total"
         hold_skip          = "ends",       -- "10" | "20" | "ends"
         page_buttons       = false,        -- chevrons beside bar / dots
     },
+    ---@class ZenConfig.ContextMenu
     context_menu = {
         allow_delete = true,
         show_archive = false,
         show_plugin_actions = false,
     },
+    ---@class ZenConfig.ReaderControls
     reader_controls = { entries = {}, next_id = 0 },
+    ---@class ZenConfig.ReaderBottomSwipe
     reader_bottom_swipe = { entries = {}, next_id = 0 },
 
+    ---@class ZenConfig.ReaderTopStatusBar
     reader_top_status_bar = {
         font_face = "default",
         font_size = 14,
@@ -387,11 +421,13 @@ local defaults = {
         battery_hide_percent = true,
         hide_in_cbz = true,
     },
+    ---@class ZenConfig.ReaderThemes
     reader_themes = {
         dark_mode = "dark_warm_gray",
         light_mode = "default",
         custom = {},
     },
+    ---@class ZenConfig.ReaderFooter
     reader_footer = {
         status_bar_enabled = true,
         chapter_time_format = "number",
@@ -399,6 +435,7 @@ local defaults = {
         hide_in_cbz = true,
         tap_hide = "both",
     },
+    ---@class ZenConfig.PageBrowser
     page_browser = {
         tab_order = { "browser", "aa", "bookmarks", "highlights", "toc", "annotations", "pins", "book_details",
             "book_switcher" },
@@ -412,10 +449,12 @@ local defaults = {
         contrast_full_page = true,
         edit_hidden_flows = false,
     },
+    ---@class ZenConfig.AnnotationViewer
     annotation_viewer = {
         preview_length = "standard",
         details = { book = "auto", author = "auto", chapter = true, page = true, date = true, label = true },
     },
+    ---@class ZenConfig.HighlightLookup
     highlight_lookup = {
         show_labels         = false,
         submenu_order       = { "style", "color", "note", "start_prev", "start_next", "end_prev", "end_next",
@@ -430,14 +469,17 @@ local defaults = {
         show_ai_assistant   = true,
         show_aidictionary   = true,
     },
+    ---@class ZenConfig.DictQuickLookup
     dict_quick_lookup = { show_labels = false, bottom_sheet = true, swipe_to_close = false, allow_unknown_items = false },
 
+    ---@class ZenConfig.NightModeSchedule
     night_mode_schedule = {
         night_on_h  = 20,
         night_on_m  = 0,
         night_off_h = 7,
         night_off_m = 0,
     },
+    ---@class ZenConfig.WarmthSchedule
     warmth_schedule = {
         day_h       = 7,
         day_m       = 0,
@@ -447,6 +489,7 @@ local defaults = {
         night_value = 8,
         use_mode_values = false,
     },
+    ---@class ZenConfig.BrightnessSchedule
     brightness_schedule = {
         day_h       = 7,
         day_m       = 0,
@@ -456,6 +499,7 @@ local defaults = {
         night_value = 8,
         use_mode_values = false,
     },
+    ---@class ZenConfig.GroupView
     group_view = {
         include_new_in_tbr = false,
         file_updates_as_new = false,
@@ -503,6 +547,7 @@ local defaults = {
             to_be_read = {},
         },
     },
+    ---@class ZenConfig.Lockdown
     lockdown = {
         disable_context_menu      = false,
         disable_bottom_menu_swipe = false,
@@ -512,6 +557,7 @@ local defaults = {
         disable_settings_panel    = false,
         magnify_ui                = false,
     },
+    ---@class ZenConfig.Incognito
     incognito = {
         timeout_minutes = 0,
     },
