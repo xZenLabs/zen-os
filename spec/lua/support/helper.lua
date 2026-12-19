@@ -67,10 +67,12 @@ _G.ZenSpec = {
         if name == "common/ui/icons/inline_icon_map" and type(module) == "table" and not getmetatable(module) then
             setmetatable(module, { __index = dofile(root .. "/common/ui/icons/inline_icon_map.lua") })
         end
-        -- Partial icon_utils stubs keep the real folder lookups.
-        if name == "common/ui/icons/icon_utils" and type(module) == "table" then
-            local real = dofile(root .. "/common/ui/icons/icon_utils.lua")
-            for _i, key in ipairs({ "pluginDir", "stockDir", "PICKER_EXCLUDED" }) do
+        -- Partial stubs keep the real pure helpers.
+        local keep = name == "common/ui/icons/icon_utils" and { "pluginDir", "stockDir", "PICKER_EXCLUDED" }
+            or name == "common/core/utils" and { "trim", "clamp" }
+        if keep and type(module) == "table" then
+            local real = dofile(root .. "/" .. name .. ".lua")
+            for _i, key in ipairs(keep) do
                 if rawget(module, key) == nil then rawset(module, key, real[key]) end
             end
         end

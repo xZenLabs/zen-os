@@ -62,9 +62,7 @@ local function build_show_from_book_details(zen_plugin)
         return doc_settings_or_file
     end
 
-    local function trim(value)
-        return tostring(value or ""):match("^%s*(.-)%s*$") or ""
-    end
+    local trim = require("common/core/utils").trim
 
     local function join_parts(values, separator)
         local parts = {}

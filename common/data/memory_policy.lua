@@ -19,9 +19,7 @@ local CRITICAL_AVAILABLE_FRACTION = 0.20
 local last_pressure = "normal"
 local home_cache_api
 
-local function clamp(value, minimum, maximum)
-    return math.max(minimum, math.min(maximum, value))
-end
+local clamp = require("common/core/utils").clamp
 
 -- /proc/meminfo is parsed at most once per second; background loops poll every 50 ms.
 local mem_read_at, mem_available, mem_total

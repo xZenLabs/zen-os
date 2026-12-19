@@ -121,10 +121,7 @@ local READING_FORMATS = {
 
 local failure = Http.failure
 
-local function trim(value)
-    if type(value) ~= "string" then return "" end
-    return value:match("^%s*(.-)%s*$") or ""
-end
+local trim = require("common/core/utils").trim
 
 local function token_value(token)
     token = trim(token)

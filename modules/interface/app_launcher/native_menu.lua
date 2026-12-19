@@ -19,10 +19,7 @@ local TOUCHMENU_STUB = {
     handleEvent = function() return false end,
 }
 
-local function trim(text)
-    if type(text) ~= "string" then return nil end
-    return (text:gsub("^%s+", ""):gsub("%s+$", ""))
-end
+local trim = require("common/core/utils").trim
 
 local function item_title(item)
     if type(item) ~= "table" then return nil end

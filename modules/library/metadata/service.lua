@@ -9,9 +9,7 @@ local SIDECAR_NAME = "custom_metadata.lua"
 local SIDECAR_NEW_SUFFIX = ".zen-metadata.new"
 local SIDECAR_OLD_SUFFIX = ".zen-metadata.old"
 
-local function trim(value)
-    return tostring(value or ""):match("^%s*(.-)%s*$") or ""
-end
+local trim = require("common/core/utils").trim
 
 local function list(value)
     local result = {}

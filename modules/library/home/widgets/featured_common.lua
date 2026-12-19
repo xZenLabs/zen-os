@@ -72,11 +72,7 @@ local DEFAULT_TEXT_STYLES = {
     status = { font_face = "default", font_size = 9, bold = true },
 }
 
-local function clamp(v, min_v, max_v)
-    if v < min_v then return min_v end
-    if v > max_v then return max_v end
-    return v
-end
+local clamp = require("common/core/utils").clamp
 
 local function text_style(module_cfg, key)
     local defaults = DEFAULT_TEXT_STYLES[key]

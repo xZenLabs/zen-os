@@ -808,9 +808,7 @@ function StatsDB.queryBooksForPeriod(period_begin, period_end)
     return books
 end
 
-local function trim(text)
-    return (tostring(text or ""):match("^%s*(.-)%s*$"))
-end
+local trim = require("common/core/utils").trim
 
 -- { name, duration, books } groups sorted by time. book.authors and book.keywords are
 -- newline-separated; book.series is stored as "Name #index"; "N/A" when unknown.

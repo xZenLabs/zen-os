@@ -3,9 +3,7 @@ local M = {}
 
 local MAX_XML_BYTES = 1024 * 1024
 
-local function trim(value)
-    return value:match("^%s*(.-)%s*$")
-end
+local trim = require("common/core/utils").trim
 
 local function field(xml, tag)
     local value = xml:match("<" .. tag .. "%s*>(.-)</" .. tag .. ">")

@@ -21,10 +21,7 @@ local quotes_memo -- { key, annotations, quotes, signature }
 local quote_state
 local hold_current_once = false
 
-local function trim(value)
-    if type(value) ~= "string" then return "" end
-    return value:match("^%s*(.-)%s*$") or ""
-end
+local trim = require("common/core/utils").trim
 
 local function ensure_dir(path)
     if lfs.attributes(path, "mode") == "directory" then return true end

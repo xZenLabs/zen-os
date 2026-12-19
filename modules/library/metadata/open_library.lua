@@ -21,9 +21,7 @@ local EDITION_SEARCH_FIELDS = table.concat({
     "editions.format",
 }, ",")
 
-local function trim(value)
-    return type(value) == "string" and (value:match("^%s*(.-)%s*$") or "") or ""
-end
+local trim = require("common/core/utils").trim
 
 local function first(values)
     if type(values) == "table" then return values[1] end

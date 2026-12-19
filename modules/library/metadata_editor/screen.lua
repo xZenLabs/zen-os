@@ -53,10 +53,7 @@ local FIELD_SPECS = {
     description = { label = _("Description"), long = true },
 }
 
-local function trim(value)
-    value = type(value) == "string" and value or tostring(value or "")
-    return value:match("^%s*(.-)%s*$")
-end
+local trim = require("common/core/utils").trim
 
 local function valid_number(value)
     local number = tonumber(trim(value))

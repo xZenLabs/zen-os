@@ -7,15 +7,16 @@ local Scale = require("common/ui/scale")
 local FrameContainer = require("ui/widget/container/framecontainer")
 local TextWidget = require("ui/widget/textwidget")
 local WidgetResources = require("common/ui/widget_resources")
+local utils = require("common/core/utils")
 local library_font = require("common/ui/fonts/library_font")
 local _ = require("gettext")
 
 local DEFAULT_MAX_TIME_SIZE = 36
 local MAX_TIME_SIZE = 52
 
+-- Rounded, and the minimum when the setting is not a number.
 local function clamp(value, minimum, maximum)
-    value = math.floor((tonumber(value) or minimum) + 0.5)
-    return math.max(minimum, math.min(maximum, value))
+    return utils.clamp(math.floor((tonumber(value) or minimum) + 0.5), minimum, maximum)
 end
 
 local function time_text()

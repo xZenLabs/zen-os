@@ -60,10 +60,7 @@ local function paths(path)
     }
 end
 
-local function trim(value)
-    if type(value) ~= "string" then return value end
-    return value:match("^%s*(.-)%s*$")
-end
+local trim = require("common/core/utils").trim
 
 local function exists(path)
     return lfs.symlinkattributes(path) ~= nil

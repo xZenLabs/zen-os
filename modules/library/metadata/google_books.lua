@@ -15,9 +15,7 @@ local SEARCH_FIELDS = "totalItems,items(id,volumeInfo("
     .. "language,publisher,industryIdentifiers(type,identifier),"
     .. "imageLinks(extraLarge,large,medium,small,thumbnail,smallThumbnail)))"
 
-local function trim(value)
-    return type(value) == "string" and (value:match("^%s*(.-)%s*$") or "") or ""
-end
+local trim = require("common/core/utils").trim
 
 local function string_list(values)
     local result, seen = {}, {}

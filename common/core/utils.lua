@@ -2,6 +2,17 @@ local _ = require("gettext")
 
 local M = {}
 
+function M.clamp(value, minimum, maximum)
+    return math.max(minimum, math.min(maximum, value))
+end
+
+-- Text without surrounding whitespace: a number as its text, anything else but a string as "".
+function M.trim(value)
+    if type(value) == "number" then value = tostring(value) end
+    if type(value) ~= "string" then return "" end
+    return (value:match("^%s*(.-)%s*$"))
+end
+
 local function utf8_char_count(text)
     local count = 0
     for _pos in tostring(text):gmatch("()[%z\1-\127\194-\244][\128-\191]*") do

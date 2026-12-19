@@ -22,9 +22,7 @@ local M = {}
 local DEFAULT_ENTRY_ICON = "lightning"
 local DEFAULT_FOLDER_ICON = "folder_open"
 
-local function trim(text)
-    return (text or ""):gsub("^%s+", ""):gsub("%s+$", "")
-end
+local trim = zen_utils.trim
 
 -- Shared with reader controls and page browser tabs; save defaults to launcher store
 local function default_save(cfg)
