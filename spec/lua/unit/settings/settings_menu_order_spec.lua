@@ -121,7 +121,7 @@ describe("settings menu organization", function()
         end
         replace("modules/settings/sections/extras_settings", {
             build = function()
-                return items({ zenpm_label, "Zen OPDS", "Stats", "Rakuyomi", "Lockdown mode" })
+                return items({ zenpm_label, "Zen OPDS", "Stats", "Rakuyomi" })
             end,
         })
         for _i, part in ipairs({ "schedules", "sleep" }) do
@@ -250,7 +250,7 @@ describe("settings menu organization", function()
             assert.are.same({ "Original control", "Books" }, labels(root[2].sub_item_table_func()))
             assert.are.equal(double_tap_item, root[2].sub_item_table_func()[2].sub_item_table[1])
             assert.are.same({ "Version", "Device", "Setup Guide", "Report a Bug" }, labels(root[8].sub_item_table_func()))
-            assert.are.same({ zenpm_label, "Zen OPDS", "Stats", "Rakuyomi", "Lockdown mode" }, labels(root[6].sub_item_table_func()))
+            assert.are.same({ zenpm_label, "Zen OPDS", "Stats", "Rakuyomi" }, labels(root[6].sub_item_table_func()))
         end
         package.loaded["modules/settings/settings"] = original_builder
         for name, original in pairs(originals) do package.loaded[name] = original.value end

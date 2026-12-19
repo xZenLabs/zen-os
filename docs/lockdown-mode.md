@@ -1,12 +1,12 @@
 ---
 title: Lockdown Mode
-category: Extras
+category: Interface
 summary: Restrict library, Controls, and reader interactions for a controlled reading setup.
-settingsPath: Zen Settings > Extras > Lockdown mode
-order: 65
+settingsPath: Zen Settings > Interface > Lockdown mode
+order: 49.5
 ---
 
-<!-- Documentation current through ZenOS v4.3.0. -->
+<!-- Documentation current through ZenOS v5.0.0. -->
 
 ![Lockdown Mode](/images/zen_os/lockdown_mode.webp)
 
@@ -30,4 +30,4 @@ Toggle it with the **Lockdown** button in Controls or the `ZenOS: Toggle Lockdow
 
 **Magnify UI** switches the Library to a 2×2 grid and 3-item list for bigger targets, then puts your old layout back when Lockdown turns off.
 
-**Where:** Zen Settings > Extras > Lockdown mode
+**Where:** Zen Settings > Interface > Lockdown mode

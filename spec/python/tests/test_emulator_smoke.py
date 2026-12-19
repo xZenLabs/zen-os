@@ -644,7 +644,7 @@ def test_clean_emulator_renders_fixture_library_and_reader_goldens() -> None:
             interface_labels = driver.command("settings_page_state")["settings"]["labels"]
             assert interface_labels == [
                 "Controls", "Launcher", "Navbar", "Status bar", "Gestures", "Appearance", "Zen Search",
-                "Zen Keyboard", "Zen mode",
+                "Zen Keyboard", "Zen mode", "Lockdown mode",
             ]
             assert driver.command("settings_page_select", label="Appearance")["ok"] is True
             appearance_labels = driver.command("settings_page_state")["settings"]["labels"]

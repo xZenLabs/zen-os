@@ -548,6 +548,7 @@ function M.build(ctx)
         enabled_func = function() return config.features.lockdown_mode ~= true end,
         callback = function() plugin:onToggleZenMode() end,
     })
+    table.insert(items, require("modules/settings/sections/interface_settings/lockdown")(ctx))
     return IconItem.decorate({
         text = _("Interface"),
         sub_item_table = items,

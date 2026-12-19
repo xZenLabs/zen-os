@@ -7,8 +7,6 @@ local zenpm_installer = require("modules/settings/zenpm_installer")
 local icons = require("common/ui/icons/inline_icon_map")
 local IconItem = require("common/ui/icon_menu_item")
 
-local PARTS = "modules/settings/sections/extras_settings/"
-
 local M = {}
 
 -- Zen OPDS turns itself off at startup while KOReader's OPDS plugin is disabled.
@@ -184,7 +182,6 @@ function M.build(ctx)
             require("common/books/reading_wrapped").show()
         end,
     })
-    table.insert(items, require(PARTS .. "lockdown")(ctx))
     return items
 end
 

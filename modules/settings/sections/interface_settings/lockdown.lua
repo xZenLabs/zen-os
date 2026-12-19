@@ -1,4 +1,4 @@
--- Extras settings part: the Lockdown mode row.
+-- Interface settings part: the Lockdown mode row.
 return function(ctx)
     local _ = require("gettext")
     local icons = require("common/ui/icons/inline_icon_map")

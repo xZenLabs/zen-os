@@ -530,6 +530,7 @@ return {
         "Move Accent color, Font, Wallpaper, Custom icons and Blur menu background into Appearance (Interface > Appearance)",
         "Move Vivid colors from General > Color to sit after Accent color (Interface > Appearance)",
         "Move Zen Search and Zen Keyboard from Extras to Interface (Zen Settings > Interface)",
+        "Move Lockdown mode from Extras to under Zen mode (Interface > Lockdown mode)",
         "Fix: 100% progress text overlapping the cover badge border",
         "Fix: night mode schedule overriding a manual toggle after sleep",
         "Fix: books deleted outside KOReader, e.g. over USB, staying on Home",

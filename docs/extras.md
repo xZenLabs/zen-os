@@ -40,7 +40,3 @@ Makes the OPDS catalog look like your Library: covers, mosaic or list view, roun
 - **Exclude from Home**: keeps manga chapters out of Home's recent books.
 
 **Where:** Zen Settings > Extras > Rakuyomi
-
-## Lockdown Mode
-
-Restricts the Library, Controls, and reader. See [Lockdown Mode](/zen-os/docs/lockdown-mode).

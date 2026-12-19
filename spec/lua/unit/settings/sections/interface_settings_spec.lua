@@ -71,7 +71,7 @@ describe("Interface settings", function()
             ZenSpec.replace("modules/settings/sections/" .. section, { build = function() return { sub_item_table = {} } end })
         end
         for _i, part in ipairs({ { "custom_icons", "Custom icons" }, { "zen_search", "Zen Search" },
-                { "zen_keyboard", "Zen Keyboard" } }) do
+                { "zen_keyboard", "Zen Keyboard" }, { "lockdown", "Lockdown mode" } }) do
             ZenSpec.replace("modules/settings/sections/interface_settings/" .. part[1], function() return { text = part[2] } end)
         end
         ZenSpec.unload("common/ui/fonts/library_font_path")
@@ -100,7 +100,7 @@ describe("Interface settings", function()
         local labels = {}
         for _i, item in ipairs(section.sub_item_table) do labels[#labels + 1] = item.text end
         assert.are.same({ "Controls", "Launcher", "Navbar", "Status bar", "Gestures", "Appearance", "Zen Search",
-            "Zen Keyboard", "Zen mode" }, labels)
+            "Zen Keyboard", "Zen mode", "Lockdown mode" }, labels)
         labels = {}
         for _i, item in ipairs(appearance(section)) do labels[#labels + 1] = item.text end
         assert.are.same({ "Accent color", "Font", "Wallpaper", "Custom icons", "Blur menu background" }, labels)
@@ -197,7 +197,7 @@ describe("Interface settings", function()
                 config.features.zen_mode = not config.features.zen_mode
             end },
         })
-        local toggle = section.sub_item_table[#section.sub_item_table]
+        local toggle = section.sub_item_table[#section.sub_item_table - 1]
         assert.are.equal("Zen mode", toggle.text)
         assert.are.equal("quick_zen", toggle.icon_name)
         assert.is_true(toggle.enabled_func())

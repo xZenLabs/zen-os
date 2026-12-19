@@ -20,7 +20,6 @@ describe("Extras settings", function()
             getLastScan = function() return scan end,
         })
         replace("modules/library/integrations/rakuyomi", { is_available = function() return true end })
-        replace("modules/settings/sections/extras_settings/lockdown", function() return { text = "Lockdown mode" } end)
         replace("modules/settings/sections/stats_settings", { build = function() return { text = "Stats" } end })
         replace("modules/settings/zenpm_installer", { build_item = function() return nil end })
         replace("common/ui/icons/inline_icon_map", { settings_opds = "opds-icon", custom_icons = "custom-icons" })
@@ -49,7 +48,7 @@ describe("Extras settings", function()
             local items = require("modules/settings/sections/extras_settings").build(ctx)
             local labels = {}
             for _i, item in ipairs(items) do labels[#labels + 1] = item.text end
-            assert.are.same({ "Zen OPDS", "Stats", "Rakuyomi", "Reading Wrapped", "Lockdown mode" }, labels)
+            assert.are.same({ "Zen OPDS", "Stats", "Rakuyomi", "Reading Wrapped" }, labels)
             local opds = items[1]
             local rakuyomi = items[3]
             assert.are.equal("Rakuyomi", rakuyomi.text)
