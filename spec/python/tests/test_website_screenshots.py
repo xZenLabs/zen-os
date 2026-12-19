@@ -673,6 +673,33 @@ def test_docs_and_gallery_audit_allows_current_page_browser_views(tmp_path: Path
     ]
 
 
+def test_audit_matches_website_webp_names_to_catalog_pngs(tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    docs.joinpath("reader.md").write_text(
+        "![Grid](/images/zen_os/page_browser_grid.webp)\n"
+        "![Old](/images/zen_os/page_browser_toc.webp)\n"
+        "![Install](/images/zen_os/plugins_folder.webp)\n"
+        "![OPDS](/images/zen_os/opds.webp)\n"
+        "![Missing](/images/zen_os/not_in_catalog.webp)\n",
+        encoding="utf-8",
+    )
+    website = tmp_path / "ZenOsPage.tsx"
+    website.write_text("'/images/zen_os/zen_home.webp' '/images/zen_os/page_browser.webp'", encoding="utf-8")
+    audit = audit_inventory(load_catalog(), docs, website)
+    assert audit["errors"] == [
+        "untracked emulator image not_in_catalog.webp: docs/reader.md",
+        "untracked emulator image page_browser_toc.webp: docs/reader.md",
+        "retired Page Browser image remains in docs: page_browser_toc.webp",
+    ]
+    assert "page_browser_grid.png" in audit["documented_catalog_images"]
+    assert audit["excluded_non_emulator_assets"] == ["plugins_folder.webp"]
+    assert audit["excluded_manual_screenshot_assets"] == ["opds.webp"]
+    assert audit["warnings"] == [
+        "website carousel still contains retired page_browser.webp; remove it when the website source is next updated"
+    ]
+
+
 def test_invalid_crop_declaration_is_rejected() -> None:
     catalog = load_catalog()
     first = catalog[0]

@@ -1242,6 +1242,12 @@ def extract_gallery_inventory(source: Path | None) -> list[str]:
     return sorted(set(pattern.findall(source.read_text(encoding="utf-8"))))
 
 
+def catalog_filename(filename: str) -> str:
+    # The website converts each catalog PNG to a lossless WebP of the same name (scripts/convert-images.mjs).
+    stem, _dot, suffix = filename.rpartition(".")
+    return f"{stem}.png" if suffix == "webp" else filename
+
+
 def audit_inventory(
     scenarios: Sequence[Scenario],
     docs_root: Path = REPO_ROOT / "docs",
@@ -1250,36 +1256,37 @@ def audit_inventory(
     catalog_files = {scenario.filename for scenario in scenarios}
     docs = extract_docs_inventory(docs_root)
     gallery = extract_gallery_inventory(website_source)
+    current_page_browser = ("page_browser_grid.png", "page_browser_carousel.png")
     errors: list[str] = []
     warnings: list[str] = []
+
+    def non_emulator(filename: str) -> bool:
+        return catalog_filename(filename) in NON_EMULATOR_ASSETS or filename.endswith(".svg")
+
+    def manual(filename: str) -> bool:
+        return catalog_filename(filename) in MANUAL_SCREENSHOT_ASSETS
+
     for filename, references in sorted(docs.items()):
-        if (filename in NON_EMULATOR_ASSETS
-                or filename in MANUAL_SCREENSHOT_ASSETS
-                or filename.endswith(".svg")):
+        if non_emulator(filename) or manual(filename):
             continue
-        if filename not in catalog_files:
+        name = catalog_filename(filename)
+        if name not in catalog_files:
             errors.append(f"untracked emulator image {filename}: {', '.join(references)}")
-        if filename.startswith("page_browser") and filename not in (
-                "page_browser_grid.png", "page_browser_carousel.png"):
+        if name.startswith("page_browser") and name not in current_page_browser:
             errors.append(f"retired Page Browser image remains in docs: {filename}")
-        if filename == "update_available.png":
-            errors.append("update_available.png remains in docs")
+        if name == "update_available.png":
+            errors.append(f"{filename} remains in docs")
     for filename in gallery:
-        if (filename in NON_EMULATOR_ASSETS
-                or filename in MANUAL_SCREENSHOT_ASSETS
-                or filename.endswith(".svg")):
+        if non_emulator(filename) or manual(filename):
             continue
-        if filename.startswith("page_browser") and filename not in (
-                "page_browser_grid.png", "page_browser_carousel.png"):
+        name = catalog_filename(filename)
+        if name.startswith("page_browser") and name not in current_page_browser:
             warnings.append(
                 f"website carousel still contains retired {filename}; remove it when the website source is next updated"
             )
-        elif filename not in catalog_files:
+        elif name not in catalog_files:
             warnings.append(f"website carousel contains non-catalog image {filename}")
-    documented = {
-        filename for filename in docs
-        if filename in catalog_files
-    }
+    documented = {catalog_filename(filename) for filename in docs} & catalog_files
     return {
         "ok": not errors,
         "catalog_count": len(catalog_files),
@@ -1287,12 +1294,8 @@ def audit_inventory(
         "gallery": gallery,
         "documented_catalog_images": sorted(documented),
         "undocumented_catalog_images": sorted(catalog_files - documented),
-        "excluded_non_emulator_assets": sorted(
-            filename for filename in docs if filename in NON_EMULATOR_ASSETS or filename.endswith(".svg")
-        ),
-        "excluded_manual_screenshot_assets": sorted(
-            filename for filename in docs if filename in MANUAL_SCREENSHOT_ASSETS
-        ),
+        "excluded_non_emulator_assets": sorted(filter(non_emulator, docs)),
+        "excluded_manual_screenshot_assets": sorted(filter(manual, docs)),
         "errors": errors,
         "warnings": warnings,
     }
