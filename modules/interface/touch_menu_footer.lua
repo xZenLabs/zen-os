@@ -1,11 +1,5 @@
--- touch_menu_footer.lua
--- Redesigns the TouchMenu footer for all menu tabs:
---   LEFT slot   ← cleared.
---   CENTER slot ← wide button using icons/large_chevron_up.svg
---                 (2× icon width, same height). Goes up a level when
---                 in a sub-menu, or closes when at the top level.
---   RIGHT slot  ← pagination (page_info: chevrons + page text).
--- Applies to every TouchMenu instance (reader, file manager, all tabs).
+-- TouchMenu footer for every tab: left slot cleared, a wide up chevron in the center (up a level, or close
+-- at the top), pagination on the right.
 
 local function apply_touch_menu_footer(zen_plugin)
     local icon_utils = require("common/ui/icons/icon_utils")
@@ -27,10 +21,8 @@ local function apply_touch_menu_footer(zen_plugin)
     -- Resolve the bundled icon through the active custom pack when available.
     local _icon_file = icon_utils.resolveIcon(icon_utils.pluginDir(), "large_chevron_up")
 
-    -- Minimal tappable icon widget.
-    -- Uses file= so we can point at the plugin's own icons/ dir.
-    -- GestureRange references self.dimen, which KOReader updates in-place
-    -- after painting, so hit-testing works correctly at runtime.
+    -- Tappable icon from a file in the plugin's icons/; GestureRange reads self.dimen, which KOReader updates
+    -- in place after painting.
     local TappableIcon = InputContainer:extend{}
 
     function TappableIcon:init()

@@ -1,9 +1,8 @@
 local Features = require("common/core/features")
 local State = require("common/core/state")
 local function apply_quick_settings(zen_plugin)
-    -- Quick settings tab (Wi-Fi, action buttons, sliders) for FileManager and Reader.
-    -- Optional external plugin buttons: NotionSync (CezaryPukownik/notionsync.koplugin),
-    -- Reading Streak (advokatb/readingstreak.koplugin), OPDS Catalog (built-in KOReader).
+    -- Quick settings tab (Wi-Fi, action buttons, sliders) for FileManager and Reader, with optional buttons for
+    -- NotionSync (CezaryPukownik/notionsync.koplugin), Reading Streak (advokatb/readingstreak.koplugin) and OPDS.
 
     local Blitbuffer = require("ffi/blitbuffer")
     local ffiUtil = require("ffi/util")
@@ -82,10 +81,6 @@ local function apply_quick_settings(zen_plugin)
         if type(features) ~= "table" or features.app_launcher ~= true then return false end
         return require("modules/interface/app_launcher/model").ensure().open_first == true
     end
-
-    -- ============================================================
-    -- Configuration
-    -- ============================================================
 
     local config_default = {
         button_order = { "wifi", "night", "rotate", "restart", "sleep" },
@@ -576,9 +571,7 @@ local function apply_quick_settings(zen_plugin)
             and (NetworkMgr:isWifiOn() or NetworkMgr.pending_connection or NetworkMgr.pending_connectivity_check)
     end
 
-    -- ============================================================
-    -- Button definitions (data-driven)
-    -- ============================================================
+    -- Button definitions (data-driven).
 
     local open_quick_setting_settings
 
@@ -1341,12 +1334,8 @@ local function apply_quick_settings(zen_plugin)
                     callback = function(tm)
                         tm:closeMenu()
                         SettingsTransition.close()
-                        -- In the reader the touch menu sits above the bottom
-                        -- ConfigDialog. UIManager:sendEvent (which Dispatcher:execute
-                        -- uses for "none"-category actions) only reaches the topmost
-                        -- window, so with the ConfigDialog still open the dispatched
-                        -- event would be swallowed and never reach ReaderUI. Close it
-                        -- before dispatching.
+                        -- The reader's touch menu sits above ConfigDialog, and Dispatcher's "none" events reach
+                        -- only the topmost window: close the dialog first, or ReaderUI never gets the event.
                         UIManager:broadcastEvent(Event:new("CloseConfigMenu"))
                         UIManager:nextTick(function()
                             if type(cb_action) == "table" and next(cb_action) then
@@ -1512,9 +1501,7 @@ local function apply_quick_settings(zen_plugin)
         end,
     }
 
-    -- ============================================================
-    -- Panel builder — returns panel widget + refs for tap handling
-    -- ============================================================
+    -- Panel builder: returns the panel widget and refs for tap handling.
 
     local function is_qs_hold_required()
         local features = zen_plugin.config and zen_plugin.config.features
@@ -1536,7 +1523,7 @@ local function apply_quick_settings(zen_plugin)
             require_hold = is_qs_hold_required,
         }
 
-        -- ----- Top row: action buttons -----
+        -- Top row: action buttons.
 
         install_custom_button_defs()
 
@@ -1671,7 +1658,7 @@ local function apply_quick_settings(zen_plugin)
             end
         end
 
-        -- ----- Frontlight / warmth controls -----
+        -- Frontlight / warmth controls.
 
         local medium_size     = Font.sizemap and Font.sizemap["ffont"] or 24
         local medium_font     = library_font.getFace(medium_size)
@@ -1717,7 +1704,7 @@ local function apply_quick_settings(zen_plugin)
             warmth_group = require("modules/interface/quick_settings/warmth_slider")(touch_menu, slider_opts)
         end
 
-        -- ----- Status bar row (reuses status_bar component when that feature is active) -----
+        -- Status bar row (reuses the status_bar component when that feature is on).
 
         local buildStatusRow = get_shared("buildStatusRow")
         local function build_status_row()
@@ -1727,8 +1714,6 @@ local function apply_quick_settings(zen_plugin)
             })
         end
         local status_row = build_status_row()
-
-        -- ----- Assemble panel -----
 
         local panel = VerticalGroup:new{
             align = "center",
@@ -1806,10 +1791,6 @@ local function apply_quick_settings(zen_plugin)
             or getQuickSettingsTabIndex(self)
     end
 
-    -- ============================================================
-    -- Quick Settings tab definition
-    -- ============================================================
-
     local function make_quick_settings_tab(library_context)
         return {
             id = "quicksettings",
@@ -1819,10 +1800,6 @@ local function apply_quick_settings(zen_plugin)
             _zen_quick_settings_library = library_context == true,
         }
     end
-
-    -- ============================================================
-    -- Inject tab into both FileManager and Reader menus
-    -- ============================================================
 
     local function find_tab(menu, id)
         for i, tab in ipairs(menu.tab_item_table) do

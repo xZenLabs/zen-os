@@ -175,14 +175,12 @@ local State = require("common/core/state")
         local show_labels = cfg.show_labels ~= false
         local panel_width = touch_menu.item_width
         local pad = Screen:scaleBySize(8)   -- vertical gutter between rows
-        -- Horizontal edge inset, kept equal to the Controls panel's button row
-        -- so both tabs start and end their buttons on the same vertical line.
+        -- Horizontal inset equal to the Controls panel's button row, so both tabs line up.
         local hpad = Screen:scaleBySize(10)
         local inner_w = panel_width - hpad * 2
         local min_cell_w = Screen:scaleBySize(96)
-        -- Round the column count up against the 96dp target instead of down.
-        -- Stopping at the floor is what dropped a fifth icon onto a row of its
-        -- own while the Controls tab fitted all five across the same panel.
+        -- Round the column count up against the 96dp target: the floor dropped a fifth icon onto its own row
+        -- while Controls fitted five across.
         local cols = math.max(2, math.ceil(inner_w / min_cell_w))
         -- Do not pack so hard that a cell ends up barely wider than the 64dp
         -- icon; on a narrow screen rounding up can otherwise overshoot.
@@ -254,18 +252,14 @@ local State = require("common/core/state")
             end
         end
 
-        -- Size every cell off the longest row (across all pages) so a short or
-        -- forced-break row doesn't stretch its icons wider than a full row, and
-        -- every row shares one pitch.
+        -- Size every cell off the longest row (all pages), so short or forced-break rows share one pitch.
         local max_row_len = 0
         for _i, row in ipairs(all_rows) do
             if #row > max_row_len then max_row_len = #row end
         end
         local uniform_cell_w = ButtonLabelWidth.equalCellWidth(inner_w, max_row_len)
 
-        -- Pagination: slice the grid so it never overflows the space a normal
-        -- menu would use (bar + items area + footer). The footer up arrow then
-        -- always stays on screen, matching KOReader's stock menu height.
+        -- Paginate so the grid never exceeds a normal menu's height and the footer up arrow stays on screen.
         local cell_total_h = cell_h + row_gap
         local screen_h = (touch_menu.screen_size and touch_menu.screen_size.h) or Screen:getHeight()
         local menu_height = touch_menu.height
@@ -480,9 +474,7 @@ local State = require("common/core/state")
                 panel[#panel + 1] = VerticalSpan:new{ width = title_gap }
             end
             local used = (row_counts[_i] or 0) * (row_widths[_i] or uniform_cell_w)
-            -- Centre within the inset box rather than the full panel, so a full
-            -- row begins and ends exactly hpad from the edges and shorter rows
-            -- stay on the same left margin.
+            -- Centre within the inset box, not the full panel: a full row begins and ends exactly hpad from the edges.
             local lead = hpad + math.max(0, math.floor((inner_w - used) / 2))
             local trail = math.max(0, panel_width - used - lead)
             table.insert(row, 1, HorizontalSpan:new{ width = lead })

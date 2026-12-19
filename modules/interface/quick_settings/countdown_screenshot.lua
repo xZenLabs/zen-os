@@ -1,10 +1,4 @@
--- Displays a slim 3-2-1 countdown bar at the bottom of the screen, then
--- takes a screenshot and shows the standard save dialog.
--- Uses toast = true so UIManager never stops event propagation at this widget;
--- taps/swipes pass through to the UI below.
---
--- Usage:
---   require("modules/interface/quick_settings/countdown_screenshot").run(seconds)
+-- Slim 3-2-1 countdown bar at the bottom of the screen, then a screenshot and the standard save dialog.
 
 local BD               = require("ui/bidi")
 local Scale = require("common/ui/scale")
@@ -37,14 +31,12 @@ local function getLocalsendPlugin()
     return ui and ui.localsend or nil
 end
 
--- Slim passthrough bar pinned to the bottom of the screen.
--- toast = true tells UIManager to forward events through this widget
--- without stopping propagation, so taps/swipes still reach the UI below.
+-- Pinned to the bottom; toast = true lets taps and swipes through to the UI below.
 local CountdownBar = WidgetContainer:extend{ toast = true }
 
 function CountdownBar:init()
     local screen_w = Screen:getWidth()
-    -- Match the zen status bar height (icon_size from status_bar.lua)
+    -- Status bar height (modules/library/status_bar.lua's magnified icon_size).
     local bar_h    = Screen:scaleBySize(35)
     self.dimen = Geom:new{ x = 0, y = 0, w = screen_w, h = bar_h }
     self[1] = FrameContainer:new{
@@ -124,20 +116,6 @@ local function show_save_dialog(screenshot_name)
             },
         },
     }
-    --[[ Set as wallpaper (disabled)
-    if Device:supportsScreensaver() then
-        table.insert(buttons, {
-            {
-                text = icons.wallpaper .. "  " .. _("Set as wallpaper"),
-                callback = function()
-                    G_reader_settings:saveSetting("screensaver_type", "document_cover")
-                    G_reader_settings:saveSetting("screensaver_document_cover", screenshot_name)
-                    UIManager:close(dialog)
-                end,
-            },
-        })
-    end
-    --]]
     local ls = getLocalsendPlugin()
     if ls then
         table.insert(buttons, {

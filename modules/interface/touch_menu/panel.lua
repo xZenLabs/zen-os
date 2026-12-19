@@ -254,7 +254,7 @@ function M.install(plugin)
     local orig_updateItems = TouchMenu.updateItems
     function TouchMenu:updateItems(target_page, target_item_id)
         cancel_sliders(self)
-        -- FileManager may create its TouchMenu before Zen UI patches the class.
+        -- FileManager may create its TouchMenu before ZenOS patches the class.
         ensure_panel_gestures(self)
         if self.footer and self.footer.resetLayout then
             for _i, slot in ipairs(self.footer) do

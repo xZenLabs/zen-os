@@ -283,13 +283,8 @@ local function inject_zen_tab(menu_class)
     end
 end
 
--- Refresh any open settings page and all known zen-tab icons when an update
--- is found. Keep icon updates in place because KOReader's MenuSorter
--- mutates self.menu_items during sorting (it nils out KOMenu:menu_buttons
--- and every consumed leaf), so a second pass crashes in menusorter.lua at
--- `ipairs(menu_table["KOMenu:menu_buttons"])`. The onShowMenu patch above
--- also refreshes the icon, so this is just for the case where a menu
--- instance already exists when the background check finishes.
+-- Refresh open settings pages and zen-tab icons in place when an update is found: KOReader's MenuSorter
+-- consumes self.menu_items while sorting, so a second sort crashes. onShowMenu covers menus opened later.
 local function on_update_found()
     local icon = zen_updater.has_update() and update_icon or "_zen_settings_tab"
     for m_instance in pairs(menu_instances) do

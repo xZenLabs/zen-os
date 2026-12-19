@@ -1,12 +1,4 @@
--- Warmth (natural light) slider section for the Quick Settings panel.
--- Returns a populated VerticalGroup and registers slider/toggle refs.
--- The caller is responsible for checking Device:hasNaturalLight() before calling.
---
--- Usage:
---   local build_warmth_slider = require("modules/interface/quick_settings/warmth_slider")
---   if config.show_warmth and Device:hasNaturalLight() then
---       warmth_group = build_warmth_slider(touch_menu, { ... })
---   end
+-- Warmth (natural light) slider section for Quick Settings; callers check Device:hasNaturalLight() first.
 
 local Blitbuffer      = require("ffi/blitbuffer")
 local Accent          = require("common/ui/accent")

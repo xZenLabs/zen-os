@@ -76,8 +76,6 @@ local function apply_navbar(zen_plugin)
         return true
     end
 
-    -- === Layout constants ===
-
     local navbar_icon_size = Screen:scaleBySize(34)
     local navbar_v_padding = Screen:scaleBySize(4)
     local navbar_icon_size_min, navbar_icon_size_max = 24, 48
@@ -90,8 +88,6 @@ local function apply_navbar(zen_plugin)
         value = math.floor((tonumber(value) or default_value) + 0.5)
         return math.max(min_value, math.min(max_value, value))
     end
-
-    -- === Persistent config ===
 
     local config_default = {
         show_tabs = {
@@ -214,8 +210,6 @@ local function apply_navbar(zen_plugin)
     end
 
     local config = loadConfig()
-
-    -- === Tab definitions ===
 
     local function getBooksLabel()
         return config.books_label ~= "" and config.books_label or _("Library")
@@ -356,8 +350,6 @@ local function apply_navbar(zen_plugin)
     for _i, tab in ipairs(tabs) do
         tabs_by_id[tab.id] = tab
     end
-
-    -- === Active tab tracking ===
 
     local active_tab
     local _navbar_focused_idx = nil  -- keyboard-focused tab index (nil = file list has focus)
@@ -724,9 +716,8 @@ local function apply_navbar(zen_plugin)
 
     local function refreshLibraryStatusBar(fm)
         if not (fm and type(fm._updateStatusBar) == "function") then return end
-        -- Update synchronously so the titlebar's setDirty coalesces with the
-        -- repaint already queued this tick. Deferring to its own nextTick fires
-        -- a separate partial refresh and causes a visible flash on color devices.
+        -- Update synchronously so the titlebar's setDirty joins this tick's repaint: its own nextTick would flash
+        -- a separate partial refresh on color devices.
         if FileManager.instance == fm then
             fm:_updateStatusBar()
         end
@@ -777,14 +768,8 @@ local function apply_navbar(zen_plugin)
         return true, fm_stack_widget
     end
 
-    -- === Tab callbacks ===
-
-    -- Build a {dir_path = mtime} snapshot of a directory tree, root + subdirs up
-    -- to `max_depth` levels deep. Adding/removing a book bumps its parent dir's
-    -- mtime, so comparing snapshots detects external changes (e.g. a network copy)
-    -- without re-walking every file. Depth-capped to stay cheap on large trees.
-    -- The item-table cache key only stats the root dir mtime, so a book added in
-    -- a subfolder would not invalidate it -- this snapshot covers that gap.
+    -- {dir_path = mtime} snapshot down to LIB_SNAPSHOT_DEPTH: adding or removing a book bumps its folder's
+    -- mtime, which the item-table cache key (root mtime only) misses in subfolders.
     local LIB_SNAPSHOT_DEPTH = 2
     local LIB_VALIDATION_INTERVAL_S = 30
 
@@ -991,11 +976,8 @@ local function apply_navbar(zen_plugin)
             local validation_mode = "cached"
             if validation_due then
                 local root_mtime = lfs.attributes(home_dir, "modification")
-                -- If the root's mtime is untouched since the last scan, no
-                -- directory could have been created, removed or renamed at
-                -- any depth (all of those bump the parent dir), so re-stat
-                -- the previously known subdirs instead of re-listing the
-                -- tree.  Changes INSIDE a subdir bump only that subdir.
+                -- Root mtime untouched since the last scan: no folder was created, removed or renamed at any depth,
+                -- so re-stat the known subdirs instead of re-listing the tree.
                 local incremental = fc._zen_lib_mtime_subdirs ~= nil
                     and fc._zen_lib_mtime_snapshot ~= nil
                     and fc._zen_lib_mtime_snapshot[home_dir] == root_mtime
@@ -1787,8 +1769,7 @@ local function apply_navbar(zen_plugin)
 
     local ok_disp_ct, Dispatcher_ct = pcall(require, "dispatcher")
 
-    -- === Colored icon widget ===
-    -- Build a mask from the icon, then color-blit through it.
+    -- Colored icon: build a mask from the icon, then color-blit through it.
 
     local ColorIconWidget = IconWidget:extend{
         _tint_color = nil,
@@ -1843,7 +1824,7 @@ local function apply_navbar(zen_plugin)
         return IconWidget.free(self)
     end
 
-    -- === Build a single tab (visual only) ===
+    -- Build a single tab (visual only).
 
     local navbar_font_size_steps = {20, 18, 16, 14}
 
@@ -2075,8 +2056,6 @@ local function apply_navbar(zen_plugin)
         return widget
     end
 
-    -- === Build the full navbar ===
-
     local navbar_h_padding = Screen:scaleBySize(10)
 
     local function getVisibleTabs()
@@ -2114,7 +2093,6 @@ local function apply_navbar(zen_plugin)
             navbar_font_size_steps = buildFontSizeSteps(config.label_size)
         end
 
-        -- Update books tab label from config
         tabs_by_id["books"].label = getBooksLabel()
         tabs_by_id["home"].label = getHomeLabel()
         tabs_by_id["folder"].label = getFolderLabel()
@@ -2399,7 +2377,7 @@ local function apply_navbar(zen_plugin)
         return navbar
     end
 
-    -- === Hook Menu:init() to reduce height for FM and standalone views ===
+    -- Hook Menu:init() to reduce height for FM and standalone views.
 
     local Menu = require("ui/widget/menu")
 
@@ -2554,9 +2532,8 @@ local function apply_navbar(zen_plugin)
         if standalone then
             preventStandaloneSwipeClose(self)
         end
-        -- Plugin views can need delayed injection when they can't be hooked via show functions.
-        -- so inject navbar via nextTick from here. Hide-pagination doesn't
-        -- apply to these views so there's no ordering conflict.
+        -- Plugin views no show function hooks get the navbar on the next tick; hide-pagination does not apply
+        -- to them, so the order is safe.
         local nexttick_tab_id = getStandaloneNextTickTabId(self)
         if nexttick_tab_id and not self._zen_standalone_navbar_pending
                 and not self._zen_standalone_navbar_injected then
@@ -2570,7 +2547,7 @@ local function apply_navbar(zen_plugin)
         end
     end
 
-    -- === Auto-switch active tab on folder change ===
+    -- Auto-switch the active tab on folder change.
 
     local function tabForFileManagerPath(path)
         if not path then return end
@@ -2631,7 +2608,7 @@ local function apply_navbar(zen_plugin)
         syncFileManagerTabForPath(self, path, true)
     end
 
-    -- === Physical Home button: return to the default navbar tab ===
+    -- Physical Home button: return to the default navbar tab.
 
     local orig_onHome = FileManager.onHome
 
@@ -2812,7 +2789,7 @@ local function apply_navbar(zen_plugin)
             local n = #vis_tabs
             if n > 0 then
                 if _navbar_focused_idx then
-                    -- === Navbar focused ===
+                    -- Navbar focused.
                     if key == "Left" then
                         _navbar_focused_idx = ((_navbar_focused_idx - 2) % n) + 1
                         repaintNavbar(); return true
@@ -2837,7 +2814,7 @@ local function apply_navbar(zen_plugin)
                         repaintNavbar(); return true
                     end
                 else
-                    -- === Back button focused ===
+                    -- Back button focused.
                     -- "Back" event is handled via file_chooser.onBack below.
                     -- Only handle keyboard Enter / D-pad OK here.
                     if _back_btn_focused then
@@ -2997,7 +2974,7 @@ local function apply_navbar(zen_plugin)
         if fm_ui.resetLayout then fm_ui:resetLayout() end
     end
 
-    -- === Inject navbar into standalone views (History, Favorites, Collections) ===
+    -- Inject the navbar into standalone views (History, Favorites, Collections).
 
     injectStandaloneNavbar = function(menu, view_tab_id)
         if not menu or not menu[1] then return end
@@ -3643,11 +3620,8 @@ local function apply_navbar(zen_plugin)
         end
     end
 
-    -- Restore the view state (group tab + optional detail) when returning from the reader.
-    -- Patching showFiles (rather than setupLayout) is critical: UIManager:show(fm) is called
-    -- inside showFiles *after* setupLayout returns.  Any overlay we show here therefore lands
-    -- *above* fm in the window stack, so _repaint starts from the overlay (topmost
-    -- covers_fullscreen) and never paints the FM books view at all -- no flash, no artifacts.
+    -- Restore in showFiles, not setupLayout: showFiles shows fm after setupLayout, so an overlay shown here
+    -- lands above fm and the books view is never painted (no flash).
     local orig_showFiles = FileManager.showFiles
 
     local function filemanager_stack_index(fm)
@@ -4019,9 +3993,7 @@ local function apply_navbar(zen_plugin)
         end
     end
 
-    -- === Hook standalone views to inject navbar after creation ===
-    -- Injection happens after UIManager:show() in the same execution frame,
-    -- so the first paint uses the modified widget tree. No setDirty needed.
+    -- Standalone views get the navbar right after UIManager:show(), so the first paint has it.
 
     local FileManagerHistory = require("apps/filemanager/filemanagerhistory")
     local orig_onShowHist = FileManagerHistory.onShowHist
@@ -4099,9 +4071,7 @@ local function apply_navbar(zen_plugin)
         return result
     end
 
-    -- === Hook QuickRSS feed view to inject navbar ===
-    -- QuickRSS extends InputContainer (not Menu), so Menu:init() hook doesn't apply.
-    -- We hook its init lazily on first use since the plugin path isn't available at patch load time.
+    -- QuickRSS feed view: it extends InputContainer, not Menu, so its init is hooked lazily.
 
     local _qrss_hooked = false
 
@@ -4213,8 +4183,7 @@ local function apply_navbar(zen_plugin)
     reinject_initial_filemanager()
     UIManager:nextTick(reinject_initial_filemanager)
 
-    -- Expose a reinject function for external callers (e.g. quickstart on_close).
-    -- Allows main.lua to rebuild the navbar after quickstart changes tab config.
+    -- For callers outside the navbar: end of book, OPDS, Cloud storage, library navigation, dispatch.
     State.navbar_open_default_tab = open_default_tab
     State.navbar_open_tab = open_tab
     State.navbar_open_folder = function(path)
