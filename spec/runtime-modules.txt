@@ -233,6 +233,9 @@ modules/library/context_menu/folder_cover_picker.lua|unit
 modules/library/cover_art/corner_banner.lua|unit
 modules/library/cover_art/cover_common.lua|integration
 modules/library/cover_art/folder_cover.lua|unit
+modules/library/cover_art/folder_cover/decorations.lua|unit
+modules/library/cover_art/folder_cover/descriptor.lua|unit
+modules/library/cover_art/folder_cover/label.lua|unit
 modules/library/covers/cover_decode_cache.lua|integration
 modules/library/covers/cover_preload.lua|integration
 modules/library/covers/cover_preload/extraction.lua|integration

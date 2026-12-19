@@ -12,7 +12,7 @@ local SCANS = {
     -- Scans that list, count or show books, and ask the book sources.
     ["modules/library/browser/flat_view_compat.lua"] = {
         kind = "asks", why = "folder listings and counts, ZenOS's flat view" },
-    ["modules/library/cover_art/folder_cover.lua"] = {
+    ["modules/library/cover_art/folder_cover/descriptor.lua"] = {
         kind = "asks", why = "folder covers: count, cover images, all finished" },
     ["modules/library/context_menu/file_dialog/header.lua"] = {
         kind = "asks", why = "a folder's book count in its long-press dialog; also a "
