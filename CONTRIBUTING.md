@@ -175,7 +175,7 @@ In your editor, install the Lua extension (LuaLS; in VS Code, "Lua" by sumneko).
 ./spec/run types --self-test             # the checker must catch each planted file in spec/fixtures/typecheck
 ```
 
-The first run downloads the pinned checker and KOReader sources into `spec/.cache/luals/`. `./spec/run full`, the pre-push hook and CI run it too.
+The first run downloads the pinned checker and KOReader sources into `spec/.cache/luals/`. `./spec/run full`, the pre-push hook and CI run it too. On Windows the check skips itself (the checker is pinned for macOS and Linux only) and CI runs it on your pull request.
 
 `tools/lint/type_baseline.json` keeps one total per warning code, with no file paths. Nine codes may stay above zero while their totals come down: `need-check-nil`, `undefined-field`, `cast-local-type`, `param-type-mismatch`, `assign-type-mismatch`, `return-type-mismatch`, `redundant-parameter`, `unbalanced-assignments` and `inject-field`. Any other code, a broken annotation included, fails at one. A total that falls must be stored with `--update`, so the stored numbers follow the count down.
 

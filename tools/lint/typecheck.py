@@ -9,6 +9,7 @@
 import argparse
 import collections
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -91,6 +92,11 @@ def main():
     if args.allow_rise and not args.update:
         parser.error("--allow-rise needs --update")
 
+    # The pinned checker, its fetch script and its paths are POSIX-only, so the pre-push hook on Git for Windows
+    # leaves the check to CI.
+    if os.name == "nt" or sys.platform in ("cygwin", "msys"):
+        print("Type check skipped: it does not run on Windows. CI runs it on every pull request.")
+        return
     cache = provision()
     if args.self_test:
         return self_test(cache)
