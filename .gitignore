@@ -1,7 +1,6 @@
 dist
 kindle-launcher/
 .DS_Store
-___pycache___
 *.pyc
 .venv
 build
