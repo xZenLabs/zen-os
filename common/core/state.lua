@@ -1,3 +1,57 @@
 -- Process-wide ZenOS state that features share, in place of internal `__ZEN_*` globals
 -- (ARCHITECTURE.md > State). A plain table: any field may be nil, including on a fresh load.
+
+---@class ZenState
+---@field active_tab_label string?
+---@field archive_listing_dirty true?
+---@field brightness_schedule table?
+---@field broadcast_guard_patched true?
+---@field build_app_launcher_preview function?
+---@field build_page_browser_preview function?
+---@field build_quick_settings_preview function?
+---@field cancel_opening_banner function?
+---@field cover_preload_active boolean?
+---@field defer_filemanager_listing table?
+---@field folder_display_mode table?
+---@field folder_sort table?
+---@field force_default_library_tab true?
+---@field force_source_tab_restore any
+---@field hidden_home_bootstrap boolean?
+---@field keep_book_location true?
+---@field kindle_network_profile_guard true?
+---@field last_read_file string?
+---@field library_source_tab string?
+---@field library_state table?
+---@field navbar_default_tab_icon function?
+---@field navbar_height number?
+---@field navbar_is_default_tab_active function?
+---@field navbar_open_default_tab function?
+---@field navbar_open_folder function?
+---@field navbar_open_tab function?
+---@field navbar_open_tag function?
+---@field navbar_resolve_default_tab function?
+---@field night_schedule table?
+---@field open_app_launcher function?
+---@field open_home_after_filemanager true?
+---@field open_target_folder string?
+---@field open_target_tab string?
+---@field open_target_tag string?
+---@field preferred_display_mode string?
+---@field quick_settings table?
+---@field quickstart_just_closed true?
+---@field rakuyomi table?
+---@field rakuyomi_chapter_list_restored true?
+---@field rakuyomi_return_file any
+---@field refresh_settings function?
+---@field reinject_fm_navbar function?
+---@field reinject_navbars function?
+---@field runtime_patches table<string, true>? ids of the tracked features applied (common/core/loader)
+---@field series_exit function?
+---@field set_opening_banner_cover function?
+---@field settings_page table?
+---@field status_items table?
+---@field suppress_filemanager_covers boolean?
+---@field warmth_schedule table?
+
+---@type ZenState
 return {}
