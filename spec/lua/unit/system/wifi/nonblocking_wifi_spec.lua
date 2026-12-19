@@ -170,7 +170,7 @@ describe("background Wi-Fi toggles", function()
         ZenSpec.replace("util", { fixUtf8 = function(value) return value end })
         ZenSpec.replace("logger", logger)
         ZenSpec.replace("common/core/zen_logger", { new = function() return logger end })
-        ZenSpec.replace("gettext", function(value) return value end)
+        ZenSpec.fake("gettext")
         ZenSpec.unload("ui/network/manager")
         NetworkMgr = require("ui/network/manager")
         NetworkMgr.getAllSavedNetworks = function() return ZenSpec.memorySettings() end

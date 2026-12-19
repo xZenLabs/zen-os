@@ -71,9 +71,7 @@ describe("Kindle wakeup recovery", function()
             if open_error then error("LIPC unavailable") end
             return fresh_handle
         end })
-        ZenSpec.replace("common/core/zen_logger", { new = function()
-            return { warn = function() end }
-        end })
+        ZenSpec.fake("common/core/zen_logger")
         ZenSpec.unload("modules/system/kindle/wakeup_recovery")
     end)
 

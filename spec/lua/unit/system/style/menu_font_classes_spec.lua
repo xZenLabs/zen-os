@@ -10,7 +10,7 @@ describe("menu font item classes", function()
     before_each(function()
         saved = {}
         for _i, name in ipairs(names) do saved[name] = package.loaded[name] or false end
-        ZenSpec.replace("common/core/zen_logger", { new = function() return { dbg = function() end } end })
+        ZenSpec.fake("common/core/zen_logger")
         ZenSpec.replace("ui/font", {
             fontmap = {
                 cfont = "NotoSans-Regular.ttf", ffont = "NotoSans-Regular.ttf",

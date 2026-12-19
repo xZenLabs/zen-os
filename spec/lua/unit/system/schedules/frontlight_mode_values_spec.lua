@@ -62,7 +62,7 @@ describe("frontlight light/dark mode values", function()
                 },
             },
         }
-        ZenSpec.replace("device", { screen = screen, powerd = powerd })
+        ZenSpec.fake("device", { screen = screen, powerd = powerd })
         ZenSpec.replace("ui/uimanager", make_ui_manager())
 
         ZenSpec.applyFeature("modules/system/schedules/brightness_schedule")
@@ -98,7 +98,7 @@ describe("frontlight light/dark mode values", function()
                 },
             },
         }
-        ZenSpec.replace("device", { screen = screen, powerd = powerd })
+        ZenSpec.fake("device", { screen = screen, powerd = powerd })
         ZenSpec.replace("ui/uimanager", make_ui_manager())
 
         ZenSpec.applyFeature("modules/system/schedules/brightness_schedule")
@@ -139,7 +139,7 @@ describe("frontlight light/dark mode values", function()
                 },
             },
         }
-        ZenSpec.replace("device", { screen = screen, powerd = powerd })
+        ZenSpec.fake("device", { screen = screen, powerd = powerd })
         ZenSpec.replace("ui/uimanager", make_ui_manager())
 
         ZenSpec.applyFeature("modules/system/schedules/brightness_schedule")
@@ -183,7 +183,7 @@ describe("frontlight light/dark mode values", function()
                 },
             },
         }
-        ZenSpec.replace("device", { screen = screen, powerd = powerd })
+        ZenSpec.fake("device", { screen = screen, powerd = powerd })
         ZenSpec.replace("ui/uimanager", make_ui_manager())
 
         ZenSpec.applyFeature("modules/system/schedules/brightness_schedule")
@@ -215,7 +215,7 @@ describe("frontlight light/dark mode values", function()
                 },
             },
         }
-        ZenSpec.replace("device", { screen = screen, powerd = powerd })
+        ZenSpec.fake("device", { screen = screen, powerd = powerd })
         ZenSpec.replace("ui/uimanager", make_ui_manager())
 
         ZenSpec.applyFeature("modules/system/schedules/warmth_schedule")
@@ -255,7 +255,7 @@ describe("frontlight light/dark mode values", function()
                 },
             },
         }
-        ZenSpec.replace("device", { screen = screen, powerd = powerd })
+        ZenSpec.fake("device", { screen = screen, powerd = powerd })
         ZenSpec.replace("ui/uimanager", make_ui_manager())
 
         ZenSpec.applyFeature("modules/system/schedules/warmth_schedule")
@@ -281,7 +281,7 @@ describe("frontlight light/dark mode values", function()
                 brightness_schedule = { use_mode_values = false },
             },
         }
-        ZenSpec.replace("device", { screen = screen, powerd = powerd })
+        ZenSpec.fake("device", { screen = screen, powerd = powerd })
         ZenSpec.replace("ui/uimanager", make_ui_manager())
 
         ZenSpec.applyFeature("modules/system/schedules/brightness_schedule")

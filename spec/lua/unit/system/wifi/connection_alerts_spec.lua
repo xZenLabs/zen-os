@@ -8,7 +8,7 @@ describe("connection alerts", function()
         plugin_global = rawget(_G, "ZEN_SPEC_PLUGIN")
         shown, developer = {}, {}
         UIManager = { show = function(_self, widget, mode) shown[#shown + 1] = { widget.text, mode } end }
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ui/uimanager", UIManager)
         ZenSpec.unload("modules/system/wifi/connection_alerts")
         Alerts = require("modules/system/wifi/connection_alerts")

@@ -56,9 +56,7 @@ describe("Kobo background Wi-Fi restore", function()
         ZenSpec.replace("device", Device)
         ZenSpec.replace("ui/network/manager", NetworkMgr)
         ZenSpec.replace("ui/uimanager", UIManager)
-        ZenSpec.replace("common/core/zen_logger", { new = function()
-            return { warn = function() end, dbg = function() end }
-        end })
+        ZenSpec.fake("common/core/zen_logger")
         ZenSpec.unload("modules/system/wifi/nonblocking_wifi")
     end)
 

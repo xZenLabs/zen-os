@@ -123,7 +123,7 @@ describe("top menu tap handling", function()
 
     it("keeps reopened menus dismissible without leaving an older panel behind", function()
         local windows = {}
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_self, widget) windows[widget] = true end,
             close = function(_self, widget) windows[widget] = nil end,
         })

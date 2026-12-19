@@ -28,7 +28,7 @@ describe("responsive keyboard patch", function()
         G_reader_settings.isFalse = function() return false end
 
         live_input = {}
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             input = live_input,
             isTouchDevice = function() return is_touch_device end,
             hasEinkScreen = function() return is_eink_screen end,

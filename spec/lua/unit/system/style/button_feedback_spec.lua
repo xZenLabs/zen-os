@@ -30,7 +30,7 @@ describe("rounded button feedback", function()
         Button = { paintTo = function() end }
         IconButton = {}
         mirrored = false
-        ZenSpec.replace("device", { screen = screen })
+        ZenSpec.fake("device", { screen = screen })
         ZenSpec.replace("ui/uimanager", UIManager)
         ZenSpec.replace("ui/widget/button", Button)
         ZenSpec.replace("ui/widget/iconbutton", IconButton)

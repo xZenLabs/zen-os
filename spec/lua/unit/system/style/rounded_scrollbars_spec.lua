@@ -14,7 +14,7 @@ describe("rounded KOReader scrollbars", function()
             saved_modules[name] = package.loaded[name] or false
         end
         mirrored, borders, fills = false, {}, {}
-        ZenSpec.replace("device", { isTouchDevice = function() return false end })
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/bidi", { mirroredUILayout = function() return mirrored end })
         ZenSpec.replace("ui/geometry", { new = function(_self, values) return values end })
         ZenSpec.replace("ui/gesturerange", {})

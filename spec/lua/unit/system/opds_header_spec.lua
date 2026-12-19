@@ -209,14 +209,13 @@ describe("OPDS header", function()
             padding = { tiny = 1, small = 4, default = 4, button = 4 },
             margin = { default = 4 }, border = { window = 1 }, line = { medium = 1 },
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             close = function() closed = closed + 1 end,
             nextTick = function(_, callback) callback() end,
             scheduleIn = function(_, delay, callback)
                 scheduled[#scheduled + 1] = { delay = delay, callback = callback }
             end,
             unschedule = function(_, callback) unscheduled[callback] = true end,
-            setDirty = function() end,
             show = function(_, widget)
                 if widget.toast then
                     assert.are.equal("Connecting to Wi-Fi…", widget.text)
@@ -232,7 +231,7 @@ describe("OPDS header", function()
         ZenSpec.replace("ui/network/manager", NetworkMgr)
         ZenSpec.replace("common/reader/themes", { isActiveInReader = function() return false end })
         ZenSpec.replace("ui/widget/infomessage", Base)
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ffi", {
             C = { close = function() fd_closes = fd_closes + 1 end },
         })
@@ -280,15 +279,8 @@ describe("OPDS header", function()
             end,
         })
         ZenSpec.replace("common/ui/zen_modal_close", { installDialog = function() end })
-        ZenSpec.replace("common/core/zen_logger", {
-            new = function() return { dbg = function() end, warn = function() end } end,
-        })
-        ZenSpec.replace("device", {
-            screen = {
-                scaleBySize = function(_, value) return value end,
-                getWidth = function() return 600 end,
-                getHeight = function() return 800 end,
-            },
+        ZenSpec.fake("common/core/zen_logger")
+        ZenSpec.fake("device", {
             hasKeys = function() return true end,
         })
         ZenSpec.replace("opdsparser", { parse = function(_, feed) return { body = feed } end })

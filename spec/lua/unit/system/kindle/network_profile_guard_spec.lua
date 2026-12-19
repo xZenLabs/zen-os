@@ -7,7 +7,7 @@ describe("Kindle network profile guard", function()
     }
 
     local function apply(is_kindle)
-        ZenSpec.replace("device", { isKindle = function() return is_kindle end })
+        ZenSpec.fake("device", { isKindle = function() return is_kindle end })
         package.loaded["modules/system/kindle/network_profile_guard"] = nil
         ZenSpec.applyFeature("modules/system/kindle/network_profile_guard")
     end

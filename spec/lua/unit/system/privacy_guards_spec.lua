@@ -24,7 +24,7 @@ describe("incognito mode guards", function()
             loadPlugins = function() return {} end,
             getPluginInstance = function() return nil end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             scheduleIn = function(_self, delay, callback)
                 env.schedules = env.schedules + 1
                 env.delay, env.callback = delay, callback

@@ -28,9 +28,7 @@ describe("Unified Zen title style", function()
 
     it("exposes the arrange-list header geometry", function()
         ZenSpec.replace("ffi/blitbuffer", { COLOR_LIGHT_GRAY = "light_gray" })
-        ZenSpec.replace("device", {
-            screen = { scaleBySize = function(_self, value) return value end },
-        })
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/size", {
             padding = { default = 8, fullscreen = 2, large = 20 },
         })
@@ -60,7 +58,7 @@ describe("Unified Zen title style", function()
 
     it("centers stock title text on icons, lowering icons when the text is taller", function()
         ZenSpec.replace("ffi/blitbuffer", { COLOR_LIGHT_GRAY = "light_gray" })
-        ZenSpec.replace("device", { screen = { scaleBySize = function(_self, value) return value end } })
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/size", { padding = { default = 8, large = 20 } })
         ZenSpec.replace("common/ui/icon_menu_item", {
             SETTINGS_ICON_WIDTH = 62,
@@ -104,9 +102,7 @@ describe("Unified Zen title style", function()
                 return "initialized"
             end,
         }
-        ZenSpec.replace("device", {
-            screen = { getWidth = function() return 600 end },
-        })
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/widget/titlebar", TitleBar)
         ZenSpec.replace("common/ui/zen_title_style", {
             applyToStockTitleBar = function(title_bar)
@@ -139,9 +135,7 @@ describe("Unified Zen title style", function()
                 self.right_button = { allow_flash = self.right_icon_allow_flash }
             end,
         }
-        ZenSpec.replace("device", {
-            screen = { getWidth = function() return 600 end },
-        })
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/widget/titlebar", TitleBar)
         ZenSpec.replace("common/ui/zen_title_style", { applyToStockTitleBar = function() end })
         ZenSpec.unload("modules/system/style/unified_title_style")

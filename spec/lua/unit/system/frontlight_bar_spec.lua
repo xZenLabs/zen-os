@@ -62,12 +62,7 @@ describe("frontlight bar", function()
             setWarmth = function(self, value) self.warmth = value end,
         }
         ZenSpec.replace("ffi/blitbuffer", { COLOR_WHITE = 0, COLOR_BLACK = 1 })
-        ZenSpec.replace("device", {
-            screen = {
-                getWidth = function() return 600 end,
-                getHeight = function() return 800 end,
-                scaleBySize = function(_self, value) return value end,
-            },
+        ZenSpec.fake("device", {
             getPowerDevice = function() return powerd end,
             hasFrontlight = function() return true end,
             hasNaturalLight = function() return has_warmth end,
@@ -78,13 +73,12 @@ describe("frontlight bar", function()
         })
         ZenSpec.replace("ui/font", { getFace = function() return {} end })
         ZenSpec.replace("ui/size", { padding = { large = 10 }, border = { window = 2 }, radius = { window = 8 } })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_self, widget) shown[#shown + 1] = widget end,
             close = function(_self, widget)
                 closed[#closed + 1] = widget
                 widget:handleEvent(Event:new("CloseWidget"))
             end,
-            setDirty = function() end,
             scheduleIn = function(_self, seconds, fn) timers[fn] = seconds end,
             unschedule = function(_self, fn) timers[fn] = nil end,
             nextTick = function(_self, fn) ticks[#ticks + 1] = fn end,
