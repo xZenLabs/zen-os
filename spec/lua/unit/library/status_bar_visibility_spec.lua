@@ -12,24 +12,64 @@ describe("file manager status bar visibility", function()
         ZenSpec.replace(name, module)
     end
 
-    local function replace_upvalue(fn, target, replacement)
-        for index = 1, 40 do
-            local name = debug.getupvalue(fn, index)
-            if not name then break end
-            if name == target then
-                debug.setupvalue(fn, index, replacement)
-                return true
-            end
+    -- Row containers that keep their values; sized ones report their dimen. Call before applying.
+    local function stub_row_widgets()
+        local Container = {
+            new = function(_self, values)
+                values = values or {}
+                values.getSize = values.getSize or function(self) return self.dimen or { w = 0, h = 0 } end
+                return values
+            end,
+        }
+        replace("ui/geometry", { new = function(_self, values) return values end })
+        for _i, name in ipairs({ "ui/gesturerange", "ui/widget/horizontalgroup", "ui/widget/horizontalspan",
+                "ui/widget/overlapgroup", "ui/widget/container/leftcontainer",
+                "ui/widget/container/centercontainer", "ui/widget/container/rightcontainer",
+                "ui/widget/container/inputcontainer" }) do
+            replace(name, Container)
         end
-        return false
     end
 
-    local function get_upvalue(fn, target)
-        for index = 1, 40 do
-            local name, value = debug.getupvalue(fn, index)
-            if not name then break end
-            if name == target then return value end
+    local function status_paths(home_locked)
+        replace("common/core/paths", {
+            getHomeDir = function() return "/library" end,
+            normPath = function(path) return path end,
+            isHomeLocked = function() return home_locked end,
+        })
+    end
+
+    -- An embedded row showing only the given items, on its left.
+    local function render_row(status_api, order)
+        local config = _G.ZEN_SPEC_PLUGIN.config.status_bar
+        config.left_order, config.center_order, config.right_order = order, {}, {}
+        return status_api.buildStatusRow(600, { bold_text = false })
+    end
+
+    -- The widgets of those items, or nil when none show.
+    local function render_items(status_api, order)
+        return render_row(status_api, order)[1][1][2]
+    end
+
+    -- A row value's NUL-separated fields; raw NULs in a failure message would break the JUnit report.
+    local function fields(value)
+        local out = {}
+        for part in (value .. "\0"):gmatch("(.-)%z") do out[#out + 1] = part end
+        return out
+    end
+
+    local function title_bar(height, dimen)
+        local function item(h)
+            return { getSize = function() return { w = 600, h = h } end }
         end
+        local title_group = { item(height or 1), item(1), item(1), item(1) }
+        function title_group:resetLayout() end
+        return {
+            dimen = dimen,
+            title_group = title_group,
+            titlebar_height = 4,
+            width = 600,
+            button_padding = 0,
+        }
     end
 
     before_each(function()
@@ -151,10 +191,10 @@ describe("file manager status bar visibility", function()
         local status_api
         local SharedState = require("common/core/shared_state")
         SharedState.register = function(_plugin, api) status_api = api end
+        stub_row_widgets()
         ZenSpec.applyFeature("modules/library/status_bar")
 
-        local build_group = get_upvalue(status_api.buildStatusRow, "_buildGroup")
-        local group = build_group({ "date" }, { size = 14 }, false)
+        local group = render_items(status_api, { "date" })
 
         assert.are.equal(1, #group)
         assert.are.equal("August 8th", group[1].text)
@@ -167,16 +207,20 @@ describe("file manager status bar visibility", function()
         local Button = {
             _doFeedbackHighlight = function() end,
             _undoFeedbackHighlight = function() end,
+            getSize = function() return { w = 28, h = 28 } end,
             new = function(self, values) return setmetatable(values, { __index = self }) end,
         }
         replace("ui/widget/button", Button)
+        _G.ZEN_SPEC_PLUGIN.config.status_bar = {
+            left_order = {}, center_order = {}, right_order = {}, show_bottom_border = false,
+        }
+        stub_row_widgets()
         ZenSpec.applyFeature("modules/library/status_bar")
 
-        local make_back = assert(get_upvalue(status_api.createStatusRowCustomBack,
-            "makeBackButton"))
         local calls = {}
-        local tag_back = make_back(28, function() calls[#calls + 1] = "tags" end)
-        local series_back = make_back(28, function() calls[#calls + 1] = "series" end)
+        local _tag_row, tag_back = status_api.createStatusRowCustomBack(function() calls[#calls + 1] = "tags" end)
+        local _series_row, series_back = status_api.createStatusRowCustomBack(
+            function() calls[#calls + 1] = "series" end)
         tag_back.callback()
         series_back.callback()
 
@@ -221,8 +265,6 @@ describe("file manager status bar visibility", function()
         })
         UIManager.scheduleIn = function(_self, _delay, callback) callback() end
         ZenSpec.applyFeature("modules/library/status_bar")
-        assert.is_true(replace_upvalue(status_api.createStatusRow, "_buildGroup", function() end))
-        assert.is_true(replace_upvalue(status_api.createStatusRowCustomBack, "_buildGroup", function() end))
         local function navigate() navigations = navigations + 1 end
         local file_manager = { file_chooser = { item_table = {}, onFolderUp = navigate } }
         local row = status_api.createStatusRow("/outside", file_manager)
@@ -253,9 +295,8 @@ describe("file manager status bar visibility", function()
                 return values
             end,
         })
+        _G.ZEN_SPEC_PLUGIN.config.status_bar = { left_order = {}, center_order = {}, right_order = {} }
         ZenSpec.applyFeature("modules/library/status_bar")
-        assert.is_true(replace_upvalue(status_api.buildStatusRow, "_buildGroup",
-            function() return nil, {}, {} end))
 
         local row = status_api.buildStatusRow(580)
         row:paintTo({}, 10, 60)
@@ -282,9 +323,8 @@ describe("file manager status bar visibility", function()
                 return values
             end,
         })
+        _G.ZEN_SPEC_PLUGIN.config.status_bar = { left_order = {}, center_order = {}, right_order = {} }
         ZenSpec.applyFeature("modules/library/status_bar")
-        assert.is_true(replace_upvalue(status_api.buildStatusRow, "_buildGroup",
-            function() return nil, {}, {} end))
 
         local row = status_api.buildStatusRow(580, { show_bottom_border = true })
         row:paintTo({}, 10, 60)
@@ -482,17 +522,17 @@ describe("file manager status bar visibility", function()
         Bluetooth.getCachedState = function() return cached_state end
         require("common/ui/icons/inline_icon_map").bluetooth_on = "bluetooth-on"
         _G.ZEN_SPEC_PLUGIN.config.status_bar = { left_order = { "time" }, center_order = {} }
+        stub_row_widgets()
         ZenSpec.applyFeature("modules/library/status_bar")
         assert.are.same({ "bluetooth", "wifi", "battery" }, _G.ZEN_SPEC_PLUGIN.config.status_bar.right_order)
 
-        local build_group = get_upvalue(status_api.buildStatusRow, "_buildGroup")
-        assert.are.equal("bluetooth-on", build_group({ "bluetooth" }, { size = 14 }, false)[1].text)
-        assert.are.equal("bluetooth-on", build_group({ "bluetooth" }, { size = 14 }, false)[1].text)
+        assert.are.equal("bluetooth-on", render_items(status_api, { "bluetooth" })[1].text)
+        assert.are.equal("bluetooth-on", render_items(status_api, { "bluetooth" })[1].text)
         assert.are.equal(1, state_reads)
         cached_state = false
-        assert.is_nil(build_group({ "bluetooth" }, { size = 14 }, false))
+        assert.is_nil(render_items(status_api, { "bluetooth" }))
         cached_state = nil
-        assert.is_nil(build_group({ "bluetooth" }, { size = 14 }, false))
+        assert.is_nil(render_items(status_api, { "bluetooth" }))
         assert.are.equal(1, state_reads)
     end)
 
@@ -501,28 +541,27 @@ describe("file manager status bar visibility", function()
         local SharedState = require("common/core/shared_state")
         SharedState.register = function(_plugin, api) status_api = api end
         _G.ZEN_SPEC_PLUGIN.config.status_bar.wifi_hide_when_off = true
+        stub_row_widgets()
         ZenSpec.applyFeature("modules/library/status_bar")
 
-        local build_group = get_upvalue(status_api.buildStatusRow, "_buildGroup")
-
         NetworkMgr.wifi_on = false
-        assert.is_nil(build_group({ "wifi" }, { size = 14 }, false))
+        assert.is_nil(render_items(status_api, { "wifi" }))
 
         _G.ZEN_SPEC_PLUGIN.config.status_bar.wifi_hide_when_off = false
-        local off = build_group({ "wifi" }, { size = 14 }, false)
+        local off = render_items(status_api, { "wifi" })
         assert.are.equal("\u{ECA9}", off[1].text)
 
         _G.ZEN_SPEC_PLUGIN.config.status_bar.wifi_hide_when_off = true
         NetworkMgr.wifi_on = true
         NetworkMgr.connected = false
         NetworkMgr.pending_connection = true
-        local connecting = build_group({ "wifi" }, { size = 14 }, false)
+        local connecting = render_items(status_api, { "wifi" })
         assert.are.equal("\u{ECA8}", connecting[1].text)
         assert.is_not_nil(connecting[1].fgcolor)
 
         NetworkMgr.connected = true
         NetworkMgr.pending_connection = false
-        local connected = build_group({ "wifi" }, { size = 14 }, false)
+        local connected = render_items(status_api, { "wifi" })
         assert.are.equal("\u{ECA8}", connected[1].text)
         assert.is_nil(connected[1].fgcolor)
     end)
@@ -536,22 +575,21 @@ describe("file manager status bar visibility", function()
         NetworkMgr.isWifiChanging = function() return changing end
         require("common/ui/icons/inline_icon_map").bluetooth_on = "bluetooth-on"
         _G.ZEN_SPEC_PLUGIN.config.status_bar.wifi_hide_when_off = true
+        stub_row_widgets()
         ZenSpec.applyFeature("modules/library/status_bar")
-        local build_group = get_upvalue(status_api.buildStatusRow, "_buildGroup")
-
         for _i, wifi_on in ipairs({ false, true }) do
             NetworkMgr.wifi_on, NetworkMgr.connected = wifi_on, wifi_on
-            assert.is_not_nil(build_group({ "wifi" }, { size = 14 }, false)[1].fgcolor)
-            assert.is_not_nil(build_group({ "bluetooth" }, { size = 14 }, false)[1].fgcolor)
+            assert.is_not_nil(render_items(status_api, { "wifi" })[1].fgcolor)
+            assert.is_not_nil(render_items(status_api, { "bluetooth" })[1].fgcolor)
         end
         changing = false
         NetworkMgr.connected = false
-        local failed = build_group({ "wifi" }, { size = 14 }, false)
+        local failed = render_items(status_api, { "wifi" })
         assert.are.equal("\u{ECA8}", failed[1].text)
         assert.is_not_nil(failed[1].fgcolor)
         NetworkMgr.wifi_on = false
-        assert.is_nil(build_group({ "wifi" }, { size = 14 }, false))
-        assert.is_nil(build_group({ "bluetooth" }, { size = 14 }, false))
+        assert.is_nil(render_items(status_api, { "wifi" }))
+        assert.is_nil(render_items(status_api, { "bluetooth" }))
         assert.is_function(FileManager.onNetworkStateChanged)
     end)
 
@@ -560,13 +598,13 @@ describe("file manager status bar visibility", function()
         require("common/core/shared_state").register = function(_plugin, api) status_api = api end
         local changing = true
         NetworkMgr.isWifiChanging = function() return changing end
+        stub_row_widgets()
         ZenSpec.applyFeature("modules/library/status_bar")
-        local build_group = get_upvalue(status_api.buildStatusRow, "_buildGroup")
         local icon
         local refreshes = 0
         local settings = {
             _zen_status_refresh = function()
-                icon = build_group({ "wifi" }, { size = 14 }, false)[1]
+                icon = render_items(status_api, { "wifi" })[1]
                 refreshes = refreshes + 1
             end,
         }
@@ -599,32 +637,26 @@ describe("file manager status bar visibility", function()
     end)
 
     it("builds hidden status rows without repainting them over the top widget", function()
+        local repaint_count = 0
+        UIManager.widgetRepaint = function() repaint_count = repaint_count + 1 end
+        UIManager.setDirty = function() end
+        _G.ZEN_SPEC_PLUGIN.config.status_bar = {
+            left_order = {}, center_order = {}, right_order = {}, show_bottom_border = false,
+        }
+        status_paths(true)
+        stub_row_widgets()
         ZenSpec.applyFeature("modules/library/status_bar")
 
-        local repaint_count = 0
-        local next_row = { getSize = function() return { h = 1 } end }
-        assert.is_true(replace_upvalue(FileManager._updateStatusBar,
-            "createStatusRow", function() return next_row end))
-        assert.is_true(replace_upvalue(FileManager._updateStatusBar,
-            "repaintTitleBar", function() repaint_count = repaint_count + 1 end))
-
-        local function item()
-            return { getSize = function() return { h = 1 } end }
-        end
-        local title_group = { item(), item(), item(), item() }
-        function title_group:resetLayout() end
-        FileManager.title_bar = {
-            title_group = title_group,
-            titlebar_height = 2,
-            width = 600,
-            button_padding = 0,
-        }
+        FileManager.title_bar = title_bar(1, { x = 0, y = 0, w = 600, h = 4 })
+        local title_group = FileManager.title_bar.title_group
+        local old_row = title_group[2]
         FileManager.instance = FileManager
         UIManager._window_stack = { { widget = FileManager } }
 
         FileManager.invisible = true
         FileManager:_updateStatusBar()
-        assert.are.equal(next_row, title_group[2])
+        assert.are_not.equal(old_row, title_group[2])
+        assert.is_table(title_group[2]._zen_status_item_regions)
         assert.are.equal(0, repaint_count)
 
         FileManager.invisible = nil
@@ -637,84 +669,67 @@ describe("file manager status bar visibility", function()
     end)
 
     it("skips unchanged minute paints and repaints only changed title-row items", function()
-        require("ui/geometry").new = function(_self, values) return values end
+        local date = "August 8th"
+        require("common/core/date_format").format = function() return date end
+        require("ui/widget/textwidget").new = function(_self, values)
+            values.getSize = function() return { w = 30, h = 18 } end
+            return values
+        end
+        local repaints, dirty = {}, {}
+        UIManager.widgetRepaint = function(_self, widget, x, y)
+            repaints[#repaints + 1] = { widget = widget, x = x, y = y }
+        end
+        UIManager.setDirty = function(_self, _widget, _mode, region) dirty[#dirty + 1] = region end
+        _G.ZEN_SPEC_PLUGIN.config.status_bar = {
+            left_order = { "date" }, center_order = {}, right_order = {}, show_bottom_border = false,
+        }
+        status_paths(true)
+        stub_row_widgets()
         ZenSpec.applyFeature("modules/library/status_bar")
 
-        local function item(height)
-            return { getSize = function() return { w = 600, h = height } end }
-        end
-        local function status_row(time)
-            return {
-                getSize = function() return { w = 600, h = 20 } end,
-                _zen_status_item_values = { ["left:time"] = time },
-                _zen_status_item_regions = {
-                    ["left:time"] = { x = 10, y = 0, w = 30, h = 20 },
-                },
-            }
-        end
-        local rows = { status_row("12:34"), status_row("12:35") }
-        assert.is_true(replace_upvalue(FileManager._updateStatusBar,
-            "createStatusRow", function() return table.remove(rows, 1) end))
-        local repaints = {}
-        assert.is_true(replace_upvalue(FileManager._updateStatusBar,
-            "repaintTitleBar", function(_tb, regions, row)
-                repaints[#repaints + 1] = { regions = regions, row = row }
-            end))
-
-        local title_group = { item(4), status_row("12:34"), item(1), item(1) }
-        function title_group:resetLayout() end
-        FileManager.title_bar = {
-            dimen = { x = 2, y = 3 },
-            title_group = title_group,
-            titlebar_height = 24,
-            width = 600,
-            button_padding = 0,
-        }
+        FileManager.title_bar = title_bar(4, { x = 2, y = 3 })
+        local title_group = FileManager.title_bar.title_group
         FileManager.instance = FileManager
         UIManager._window_stack = { { widget = FileManager } }
+        FileManager:_updateStatusBar(true)
 
         FileManager:_updateStatusBar(false, true)
         assert.are.equal(0, #repaints)
 
+        date = "August 9th"
         FileManager:_updateStatusBar(false, true)
-        assert.are.equal(1, #repaints)
-        assert.are.equal(title_group[2], repaints[1].row)
-        assert.are.same({ { x = 12, y = 7, w = 30, h = 20 } }, repaints[1].regions)
+        assert.are.same({ { widget = title_group[2], x = 2, y = 7 } }, repaints)
+        assert.are.same({ { x = 2, y = 7, w = 30, h = 18 } }, dirty)
     end)
 
     it("builds the setup row without an extra titlebar repaint", function()
         local next_tick
         local repaint_count = 0
-        _G.ZEN_SPEC_PLUGIN.config.status_bar.hide_browser_bar = false
+        _G.ZEN_SPEC_PLUGIN.config.status_bar = {
+            left_order = {}, center_order = {}, right_order = {},
+            show_bottom_border = false, hide_browser_bar = false,
+        }
         FileManager.setupLayout = function() end
         FileManager.updateTitleBarPath = function(self, path) self.updated_path = path end
         UIManager.nextTick = function(_self, callback) next_tick = callback end
+        UIManager.widgetRepaint = function() repaint_count = repaint_count + 1 end
+        UIManager.setDirty = function() end
         require("common/core/clock_timer").subscribe = function() end
+        require("common/core/clock_timer").unsubscribe = function() end
+        status_paths(true)
+        stub_row_widgets()
         ZenSpec.applyFeature("modules/library/status_bar")
 
-        local next_row = { getSize = function() return { h = 1 } end }
-        assert.is_true(replace_upvalue(FileManager._updateStatusBar,
-            "createStatusRow", function() return next_row end))
-        assert.is_true(replace_upvalue(FileManager._updateStatusBar,
-            "repaintTitleBar", function() repaint_count = repaint_count + 1 end))
-
-        local function item()
-            return { getSize = function() return { h = 1 } end }
-        end
-        local title_group = { item(), item(), item(), item() }
-        function title_group:resetLayout() end
-        FileManager.title_bar = {
-            title_group = title_group,
-            titlebar_height = 4,
-            width = 600,
-            button_padding = 0,
-        }
+        FileManager.title_bar = title_bar(1, { x = 0, y = 0, w = 600, h = 4 })
+        local title_group = FileManager.title_bar.title_group
+        local old_row = title_group[2]
         FileManager.file_chooser = { path = "/library" }
         FileManager.instance = FileManager
         UIManager._window_stack = { { widget = FileManager } }
 
         FileManager:setupLayout()
-        assert.are.equal(next_row, title_group[2])
+        assert.are_not.equal(old_row, title_group[2])
+        assert.is_table(title_group[2]._zen_status_item_regions)
         assert.are.equal(0, repaint_count)
 
         next_tick()
@@ -730,39 +745,28 @@ describe("file manager status bar visibility", function()
         local timer = require("common/core/clock_timer")
         timer.subscribe = function() subscribed = subscribed + 1 end
         timer.unsubscribe = function() unsubscribed = unsubscribed + 1 end
+        _G.ZEN_SPEC_PLUGIN.config.status_bar = {
+            left_order = {}, center_order = { "date" }, right_order = {},
+            show_bottom_border = false, hide_browser_bar = false,
+        }
+        FileManager.setupLayout = function() end
+        UIManager.nextTick = function() end
+        status_paths(true)
+        stub_row_widgets()
         ZenSpec.applyFeature("modules/library/status_bar")
+        local config = _G.ZEN_SPEC_PLUGIN.config.status_bar
 
-        local function item()
-            return { getSize = function() return { w = 600, h = 1 } end }
-        end
-        local rows = {
-            { ["center:time"] = "12:34" },
-            {},
-            { ["right:battery"] = "73%" },
-        }
-        assert.is_true(replace_upvalue(FileManager._updateStatusBar,
-            "createStatusRow", function()
-                return setmetatable({ _zen_status_item_values = table.remove(rows, 1) },
-                    { __index = item() })
-            end))
-        assert.is_true(replace_upvalue(FileManager._updateStatusBar,
-            "_fm_autoRefresh", function() end))
-        local title_group = { item(), item(), item(), item() }
-        function title_group:resetLayout() end
-        FileManager.title_bar = {
-            title_group = title_group,
-            titlebar_height = 4,
-            width = 600,
-            button_padding = 0,
-        }
+        FileManager.title_bar = title_bar(1)
         FileManager.instance = FileManager
 
-        FileManager:_updateStatusBar(true)
+        FileManager:setupLayout()
         assert.are.equal(1, subscribed)
 
+        config.center_order = {}
         FileManager:_updateStatusBar(true)
         assert.are.equal(1, unsubscribed)
 
+        config.right_order = { "date" }
         FileManager:_updateStatusBar(true)
         assert.are.equal(2, subscribed)
     end)
@@ -861,9 +865,15 @@ describe("file manager status bar visibility", function()
             show_tabs = { folder = true },
             folder_path = "/library/Fiction/",
         }
+        require("ui/widget/textwidget").new = function(_self, values)
+            values.getSize = function() return { w = 40, h = 18 } end
+            values.free = function() end
+            return values
+        end
         _G.ZEN_SPEC_PLUGIN.config.status_bar = {
-            left_order = {}, center_order = {}, right_order = {},
+            left_order = {}, center_order = {}, right_order = {}, show_bottom_border = false,
         }
+        stub_row_widgets()
         ZenSpec.replace("common/core/paths", {
             getHomeDir = function() return "/library" end,
             normPath = function(path) return path end,
@@ -876,49 +886,57 @@ describe("file manager status bar visibility", function()
         ZenSpec.replace("ui/widget/button", {
             new = function()
                 back_buttons = back_buttons + 1
-                return { label_widget = {}, frame = {} }
+                return {
+                    label_widget = { free = function() end }, frame = {},
+                    getSize = function() return { w = 28, h = 28 } end,
+                }
             end,
         })
 
         ZenSpec.applyFeature("modules/library/status_bar")
-        assert.is_true(replace_upvalue(status_api.createStatusRow,
-            "_buildGroup", function() error("row build stopped") end))
 
         local file_manager = { file_chooser = { item_table = {} } }
-        assert.is_false(pcall(status_api.createStatusRow,
-            "/library/Fiction", file_manager))
+        status_api.createStatusRow("/library/Fiction", file_manager)
         assert.are.equal(0, back_buttons)
+        assert.is_nil(file_manager._zen_back_tap_zone)
 
-        assert.is_false(pcall(status_api.createStatusRow,
-            "/library/Fiction/Series", file_manager))
+        status_api.createStatusRow("/library/Fiction/Series", file_manager)
         assert.are.equal(1, back_buttons)
+        assert.is_table(file_manager._zen_back_tap_zone)
     end)
 
     it("shows the battery percentage unless hidden", function()
         require("device").getPowerDevice = function()
             return { getCapacity = function() return 73 end }
         end
+        require("common/ui/battery_icon").new = function(_self, values) return values end
+        local status_api
+        require("common/core/shared_state").register = function(_plugin, api) status_api = api end
+        stub_row_widgets()
         ZenSpec.applyFeature("modules/library/status_bar")
-        local build_group = get_upvalue(get_upvalue(FileManager._updateStatusBar,
-            "createStatusRow"), "_buildGroup")
-        local item_fetchers = get_upvalue(build_group, "item_fetchers")
 
-        local icon, label = item_fetchers.battery()
-        assert.are.equal("B", icon)
-        assert.are.equal("73%", label)
+        local row = render_row(status_api, { "battery" })
+        local widgets = row[1][1][2]
+        assert.are.equal(2, #widgets)
+        assert.is_true(widgets[1].label_after)
+        assert.are.equal("73%", widgets[2].text)
+        assert.are.same({ "B", "73%", "", "0" }, fields(row._zen_status_item_values.battery))
 
         _G.ZEN_SPEC_PLUGIN.config.status_bar.battery_hide_percent = true
-        icon, label = item_fetchers.battery()
-        assert.are.equal("B", icon)
-        assert.is_nil(label)
+        row = render_row(status_api, { "battery" })
+        widgets = row[1][1][2]
+        assert.are.equal(1, #widgets)
+        assert.is_false(widgets[1].label_after)
+        assert.are.same({ "B", "", "", "0" }, fields(row._zen_status_item_values.battery))
     end)
 
     it("hides back only for a directly opened Archive root", function()
         local status_api
         local back_buttons = 0
         _G.ZEN_SPEC_PLUGIN.config.status_bar = {
-            left_order = {}, center_order = {}, right_order = {},
+            left_order = {}, center_order = {}, right_order = {}, show_bottom_border = false,
         }
+        stub_row_widgets()
         ZenSpec.replace("common/core/paths", {
             getHomeDir = function() return "/library" end,
             normPath = function(path) return path end,
@@ -931,13 +949,14 @@ describe("file manager status bar visibility", function()
         ZenSpec.replace("ui/widget/button", {
             new = function()
                 back_buttons = back_buttons + 1
-                return { label_widget = {}, frame = {} }
+                return {
+                    label_widget = { free = function() end }, frame = {},
+                    getSize = function() return { w = 28, h = 28 } end,
+                }
             end,
         })
 
         ZenSpec.applyFeature("modules/library/status_bar")
-        assert.is_true(replace_upvalue(status_api.createStatusRow,
-            "_buildGroup", function() error("row build stopped") end))
 
         local file_manager = {
             file_chooser = {
@@ -945,11 +964,13 @@ describe("file manager status bar visibility", function()
                 _zen_direct_archive_root = "/archive",
             },
         }
-        assert.is_false(pcall(status_api.createStatusRow, "/archive", file_manager))
+        status_api.createStatusRow("/archive", file_manager)
         assert.are.equal(0, back_buttons)
+        assert.is_nil(file_manager._zen_back_tap_zone)
 
         file_manager.file_chooser._zen_direct_archive_root = nil
-        assert.is_false(pcall(status_api.createStatusRow, "/archive", file_manager))
+        status_api.createStatusRow("/archive", file_manager)
         assert.are.equal(1, back_buttons)
+        assert.is_table(file_manager._zen_back_tap_zone)
     end)
 end)
