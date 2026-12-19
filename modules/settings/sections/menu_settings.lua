@@ -1,5 +1,3 @@
--- settings/sections/menu.lua
--- Touch menu settings items for ZenOS (Quick Settings panel).
 -- Receives ctx: { plugin, config, save_and_apply }
 
 local _ = require("gettext")
@@ -1143,7 +1141,7 @@ function M.build(ctx)
                 new_order[#new_order + 1] = cb.id
             end
         end
-        -- Old show_buttons lists every built-in id (the patch fills it); defaults lack some.
+        -- Old show_buttons lists every built-in id (quick_settings fills it); defaults lack some.
         for id in pairs(config.quick_settings.show_buttons) do
             config.quick_settings[id .. "_icon"] = def[id .. "_icon"]
         end

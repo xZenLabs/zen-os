@@ -1,4 +1,3 @@
--- settings/zen_bugreporter.lua
 -- "Report a Bug" flow: reads crash.log, uploads it via the Worker,
 -- prompts for title/description, then POSTs a GitHub issue with a log link.
 -- Falls back to inline log if upload fails.
@@ -24,11 +23,6 @@ local MAX_TITLE     = 500
 local MAX_BODY      = 65536
 
 local M = {}
-
--- ---------------------------------------------------------------------------
--- Helpers
--- ---------------------------------------------------------------------------
-
 
 --- POST JSON to url. Returns http_code, response_body_str.
 local function https_post_json(url, payload_str)
@@ -167,10 +161,7 @@ local function read_file_content(path, include_wifi, include_bluetooth)
     return data, bluetooth_log
 end
 
--- ---------------------------------------------------------------------------
--- Issue body builder (mirrors the existing bug_report.md template)
--- ---------------------------------------------------------------------------
-
+-- Issue body, after .github/ISSUE_TEMPLATE/bug_report.md.
 -- log_url: public link (preferred); if nil, embeds crash_log inline as fallback.
 local function build_issue_body(description, system_info, crash_log, github_username, log_url)
     local parts = {}
@@ -207,10 +198,6 @@ local function build_issue_body(description, system_info, crash_log, github_user
     return table.concat(parts, "\n")
 end
 
--- ---------------------------------------------------------------------------
--- Network submission
--- ---------------------------------------------------------------------------
-
 local function submit_issue(title, body, version)
     local labels = { "bug" }
     if updater.get_channel() == "beta" or version:find("-alpha", 1, true) then
@@ -234,10 +221,6 @@ local function submit_issue(title, body, version)
         return nil, msg
     end
 end
-
--- ---------------------------------------------------------------------------
--- Public: show_dialog
--- ---------------------------------------------------------------------------
 
 function M.show_dialog(ctx)
     local isolation_notice = _("Before reporting, please disable other plugins and patches to see if this is actually a ZenOS issue.")

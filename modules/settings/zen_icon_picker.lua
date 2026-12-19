@@ -1,12 +1,5 @@
--- common/zen_icon_picker.lua
--- Full-screen horizontally-paginating icon grid picker.
--- Swipe west/east to change pages; footer mirrors the shared pages scrollbar.
---
--- Usage:
---   local showIconPickerDialog = require("modules/settings/zen_icon_picker")
---   showIconPickerDialog(icons_list, current_icon, function(name) ... end)
---   Each item in icons_list is {name=string, file=string_or_nil}.
---   file=nil means render via KOReader icon name; otherwise use the absolute path.
+-- Full-screen paginated icon grid picker; swipe west/east to change pages. icons_list items are
+-- { name, file }: file nil renders the KOReader icon by name, else the absolute path.
 
 local function showIconPickerDialog(icons_list, current_icon, on_select)
     local icon_utils = require("common/ui/icons/icon_utils")
@@ -54,7 +47,6 @@ local function showIconPickerDialog(icons_list, current_icon, on_select)
     -- Always reserve the tallest bar style height so the layout never resizes on style changes.
     local bar_area_h = pager.PN_FOOTER_H
 
-    -- Close button.
     local close_sz  = TitleStyle.ICON_SIZE
     local close_iw  = IW:new{ icon = "close", width = close_sz, height = close_sz }
 
@@ -460,9 +452,7 @@ local function showIconPickerDialog(icons_list, current_icon, on_select)
             TitleStyle.VERTICAL_PADDING + math.floor((title_h - title_text_h) / 2))
         bb:paintRect(0, TitleStyle.HEADER_CONTENT_HEIGHT, sw,
             TitleStyle.DIVIDER_HEIGHT, TitleStyle.DIVIDER_COLOR)
-        -- Current page grid.
         page_vgs[cur_page]:paintTo(bb, grid_x, grid_y)
-        -- Page indicator bar.
         paintBar(bb)
         if show_focus and focus_area == "footer" and total_pages > 1 then
             local footer_x = footer_side == "left"

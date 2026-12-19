@@ -2701,65 +2701,6 @@ function M.build(ctx)
                     save_home("reinit")
                 end,
             },
-            --[[
-            {
-                text = _("Settings"),
-                sub_item_table = {
-                    {
-                        text = _("Show top status bar"),
-                        checked_func = function()
-                            return dcfg.show_status_bar ~= false
-                        end,
-                        callback = function()
-                            dcfg.show_status_bar = dcfg.show_status_bar == false
-                            save_home("reinit")
-                        end,
-                    },
-                    {
-                        text = _("Featured widgets"),
-                        sub_item_table = {
-                            {
-                                text = _("Featured book"),
-                                sub_item_table_func = build_featured_widget_items,
-                            },
-                        },
-                    },
-                    {
-                        text = _("Strip widgets"),
-                        sub_item_table = {
-                            {
-                                text = _("Custom strip widget"),
-                                sub_item_table_func = function() return build_strip_widget_items("strip_custom") end,
-                            },
-                            {
-                                text = _("Tag strip widget"),
-                                sub_item_table_func = function() return build_strip_widget_items("strip_tag") end,
-                            },
-                            {
-                                text = _("To Be Read strip widget"),
-                                sub_item_table_func = function() return build_strip_widget_items("strip_tbr") end,
-                            },
-                            {
-                                text = _("Recently read strip widget"),
-                                sub_item_table_func = function() return build_strip_widget_items("strip_recent") end,
-                            },
-                        },
-                    },
-                    {
-                        text = _("Reading goals"),
-                        sub_item_table_func = build_goals_items,
-                    },
-                    {
-                        text = _("Reading stats"),
-                        sub_item_table_func = build_stats_triplet_items,
-                    },
-                    {
-                        text = _("Quotes"),
-                        sub_item_table_func = build_quotes_items,
-                    },
-                },
-            },
-            ]]
     }
 
     return {

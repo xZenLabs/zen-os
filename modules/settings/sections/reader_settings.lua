@@ -1,5 +1,3 @@
--- settings/sections/reader.lua
--- Reader settings items for ZenOS.
 -- Receives ctx: { plugin, config, save_and_apply }
 
 local _ = require("gettext")
@@ -386,9 +384,7 @@ function M.build(ctx)
         sub_item_table = appearance_items,
     }, icons.navbar_styling)
 
-    -- -------------------------------------------------------------------------
     -- Top status bar
-    -- -------------------------------------------------------------------------
 
     -- Items available in each slot (excludes dynamic fillers / external content)
     local header_all_items = {
@@ -1358,9 +1354,7 @@ function M.build(ctx)
         },
     })
 
-    -- -------------------------------------------------------------------------
     -- Footer presets
-    -- -------------------------------------------------------------------------
 
     local function build_footer_presets_item(footer)
         return {
@@ -1533,9 +1527,7 @@ function M.build(ctx)
         }
     end
 
-    -- -------------------------------------------------------------------------
     -- Highlight / Lookup
-    -- -------------------------------------------------------------------------
 
     table.insert(items, {
         icon_glyph = icons.search,
@@ -1648,9 +1640,7 @@ function M.build(ctx)
         }),
     }
 
-    -- -------------------------------------------------------------------------
     -- Feature toggles
-    -- -------------------------------------------------------------------------
 
     local function swipe_config()
         if type(config.reader_bottom_swipe) ~= "table" then
@@ -1828,9 +1818,7 @@ function M.build(ctx)
         end,
     }, icons.restore_library_location))
 
-    -- -------------------------------------------------------------------------
     -- Bottom status bar (passthrough to KOReader's footer menu)
-    -- -------------------------------------------------------------------------
 
     table.insert(appearance_items, 2, {
         icon_glyph = icons.settings_status,

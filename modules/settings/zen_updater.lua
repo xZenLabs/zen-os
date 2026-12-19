@@ -1,4 +1,3 @@
--- settings/zen_updater.lua
 -- Checks the GitHub releases API for a newer ZenOS version, downloads the
 -- matching plugin asset, unpacks it in-place, and prompts for a KOReader restart.
 
@@ -57,10 +56,6 @@ M._wakeup_timer     = nil   -- pending UIManager scheduled function (for unsched
 M._check_cancelled  = false -- set to true by cancel_wakeup_check to abort mid-poll
 M._check_running    = false -- true while an automatic check task is in flight
 M._on_update_found  = nil   -- optional callback fired when background check detects a new update
-
--- ---------------------------------------------------------------------------
--- Helpers
--- ---------------------------------------------------------------------------
 
 --- Parse major/minor/patch integers from version strings like "v1.2.3",
 --- "1.2.3", or "1.2.3-beta1". Returns nums + a boolean for pre-release and
@@ -505,10 +500,6 @@ local function network_failure_text(failure)
     return _("Could not reach update server.") .. "\n" .. _("Try again later.")
 end
 
--- ---------------------------------------------------------------------------
--- Public API
--- ---------------------------------------------------------------------------
-
 local CHECK_INTERVAL        = 24 * 3600  -- seconds between automatic checks
 local NET_SETTLE_DELAY      = 15         -- seconds after resume before first network attempt
 local NET_RETRY_DELAY       = 2 * 60    -- seconds to wait before retrying when no network
@@ -759,14 +750,8 @@ local function run_without_updater_logs(fn)
     return a, b, c, d, e, f, g
 end
 
---- Run do_network_check() in a non-blocking subprocess via Trapper.
---- On SDL/Wayland desktop this falls back to an in-process call because
---- forking with live EGL state can abort inside egl-wayland.
---- setup_fn(co) -- optional; called with the coroutine so the caller can wire
----                  a cancel button via coroutine.resume(co, false).
---- on_done(net_ok) -- called when the subprocess completes.
---- on_cancelled()  -- called when dismissed before completion; may be nil.
---- attempts        -- request tries inside the subprocess; defaults to 1.
+-- Runs do_network_check() in a Trapper subprocess (in-process on SDL/Wayland, where forking with live EGL
+-- state can abort). setup_fn(co) can wire a cancel via coroutine.resume(co, false); attempts defaults to 1.
 local function network_check_async(trap_widget, setup_fn, on_done, on_cancelled, quiet, attempts)
     local Trapper = require("ui/trapper")
     Trapper:wrap(function()
@@ -837,13 +822,8 @@ function M.cancel_wakeup_check()
     M._wakeup_timer = nil
 end
 
---- Schedule a background update check on device resume.
---- Waits NET_SETTLE_DELAY seconds for the network to reconnect, then runs a
---- blocking HTTPS check inside a UIManager timer (not on the resume handler itself).
---- If no network, retries once after NET_RETRY_DELAY, then gives up.
---- If network is up but the API call fails, retries with exponential backoff
---- (NET_ERROR_BASE_DELAY doubling each attempt, up to NET_ERROR_MAX_RETRIES).
---- Cancelled on suspend so nothing fires while asleep.
+-- Background check on resume: waits NET_SETTLE_DELAY for the network, retries once after NET_RETRY_DELAY
+-- without one, and backs off on API failures (NET_ERROR_*). Cancelled on suspend.
 function M.schedule_wakeup_check()
     M.cancel_wakeup_check()  -- reset on every resume
     if not is_auto_check_enabled() then

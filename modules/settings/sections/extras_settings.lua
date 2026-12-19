@@ -1,5 +1,3 @@
--- settings/sections/extras.lua
--- Extra integration settings for ZenOS.
 -- Receives ctx: { plugin, config, settings_apply }
 
 local _ = require("gettext")

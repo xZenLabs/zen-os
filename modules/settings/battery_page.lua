@@ -1,19 +1,5 @@
--- Battery page (Battery button in quick settings and the dispatcher action).
---
---   * charge level, battery bar, estimated time left / time to full
---   * level curve: 1 day, 7 days, 30 days or since the last charge, with a
---     scale that follows the data (at least 30 %, 10 % for 1 day);
---     solid = awake, dashed = asleep, grey band = charging, square = Bluetooth,
---     triangle = Wi-Fi; drawn like the reading trend graph, straight from point to point
---   * 2 x 4 tiles; hold a tile to choose what it shows (use per hour awake,
---     with Bluetooth, Wi-Fi or both, asleep, screen times, capacity, ...)
---   * ⋮ menu: the battery details (Health, Usage, Charging, Reset log) from
---     battery_stats_menu, the unit for use per hour (%/h or mAh/h) and the tiles
---   * last charge and what a full charge lasts
---   * built from ZenOS components: ZenTabBar for the range, ZenButton for
---     the menus, TitleStyle for the header; curve and bar use the accent color
---
--- Data: common/device/battery_stats.lua (snapshot + curve). Nothing is computed twice.
+-- Battery page (quick settings Battery button and the dispatcher action): level, curve, 2 x 4 tiles and
+-- the ⋮ details menu. Data: common/device/battery_stats.lua (snapshot + curve); nothing is computed twice.
 
 local Blitbuffer     = require("ffi/blitbuffer")
 local Device         = require("device")
@@ -233,10 +219,6 @@ function BatteryPage:_load()
     self.curve = curve
     self.now = os.time()
 end
-
--- ---------------------------------------------------------------------------
--- Painting
--- ---------------------------------------------------------------------------
 
 function BatteryPage:_paintTitle(bb)
     local isz = TitleStyle.ICON_SIZE
@@ -783,10 +765,6 @@ function BatteryPage:paintTo(bb, x, y)
         cy = cy + line_h
     end
 end
-
--- ---------------------------------------------------------------------------
--- Gestures
--- ---------------------------------------------------------------------------
 
 local function inside(r, p)
     return r and p.x >= r.x and p.x < r.x + r.w and p.y >= r.y and p.y < r.y + r.h

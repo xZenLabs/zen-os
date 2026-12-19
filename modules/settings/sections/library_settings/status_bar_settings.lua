@@ -1,5 +1,3 @@
--- settings/sections/library/status_bar.lua
--- Status bar settings item for ZenOS.
 -- Returns a single menu-item table: { text = _("Status bar"), sub_item_table = {...} }
 -- Receives ctx: { config, save_and_apply }
 
@@ -21,9 +19,7 @@ function M.build(ctx)
 
     local function save_and_apply_status_bar() save_and_apply("status_bar") end
 
-    -- -------------------------------------------------------------------------
     -- Slot items (deduplicates left / center / right)
-    -- -------------------------------------------------------------------------
 
     local status_bar_all_items = {
         { key = "bluetooth",   text = _("Bluetooth"), available = Bluetooth.isAvailable },
@@ -232,10 +228,6 @@ function M.build(ctx)
         end
         return t
     end
-
-    -- -------------------------------------------------------------------------
-    -- Status bar item
-    -- -------------------------------------------------------------------------
 
     local function has_status_items()
         return StatusBar.hasItems(config.status_bar)

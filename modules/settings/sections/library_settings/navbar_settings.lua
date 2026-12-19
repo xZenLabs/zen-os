@@ -1,5 +1,3 @@
--- settings/sections/library/navbar.lua
--- Navbar settings item for ZenOS.
 -- Returns a single menu-item table: { text = _("Navbar"), sub_item_table = {...} }
 -- Receives ctx: { config, save_and_apply, settings_apply }
 
@@ -99,9 +97,7 @@ function M.build(ctx)
 
     ensure_navbar_sizes()
 
-    -- -------------------------------------------------------------------------
     -- Color helpers
-    -- -------------------------------------------------------------------------
 
     local function navbar_color_item(label, key, default, enabled_func, opacity_key)
         local function color_hex()
@@ -137,9 +133,7 @@ function M.build(ctx)
         }
     end
 
-    -- -------------------------------------------------------------------------
     -- Tab definitions
-    -- -------------------------------------------------------------------------
 
     local function get_home_tab_label()
         local label = config.navbar.home_label
@@ -296,9 +290,7 @@ function M.build(ctx)
         return nil
     end
 
-    -- -------------------------------------------------------------------------
     -- Custom tab helpers
-    -- -------------------------------------------------------------------------
 
     local ok_disp, Dispatcher = pcall(require, "dispatcher")
     local build_ct_sub_items
@@ -1483,10 +1475,6 @@ function M.build(ctx)
         end
         return items
     end
-
-    -- -------------------------------------------------------------------------
-    -- Navbar item
-    -- -------------------------------------------------------------------------
 
     return IconItem.decorate({
         text = _("Navbar"),

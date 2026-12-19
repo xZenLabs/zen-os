@@ -1,5 +1,3 @@
--- settings/sections/library_settings.lua
--- Library (filebrowser) settings items for ZenOS.
 -- Receives ctx: { plugin, config, save_and_apply, apply_feature }
 
 local _ = require("gettext")
@@ -301,9 +299,7 @@ function M.build(ctx)
 
     local appearance_items = {}
     local book_items = {}
-    -- -------------------------------------------------------------------------
     -- Folders
-    -- -------------------------------------------------------------------------
 
     local function save_and_refresh_series_grouping()
         plugin:saveConfig()
@@ -817,9 +813,7 @@ function M.build(ctx)
         },
     })
 
-    -- -------------------------------------------------------------------------
     -- Layout density
-    -- -------------------------------------------------------------------------
 
     local function get_bim()
         local ok, bim = pcall(require, "bookinfomanager")
@@ -967,9 +961,7 @@ function M.build(ctx)
         end
     end
 
-    -- -------------------------------------------------------------------------
     -- Scroll bar style
-    -- -------------------------------------------------------------------------
 
     local scroll_bar_styles = {
         { text = _("Bar"),         style = "bar"         },
@@ -1080,9 +1072,7 @@ function M.build(ctx)
         sub_item_table = scroll_bar_sub_items,
     })
 
-    -- -------------------------------------------------------------------------
     -- Layout
-    -- -------------------------------------------------------------------------
 
     local layout_items = {
         IconItem.decorate({ text = _("Mosaic"), sub_item_table = mosaic_items }, icons.view_mosaic),

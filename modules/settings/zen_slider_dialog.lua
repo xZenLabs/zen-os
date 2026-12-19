@@ -1,15 +1,4 @@
--- common/zen_slider_dialog.lua
--- Modal dialog that wraps ZenSlider with +/- buttons, a live value label,
--- and Close/Apply buttons.  Pattern mirrors KOReader's SpinWidget.
---
--- Usage:
---   UIManager:show(ZenSliderDialog:new{
---       title     = "Day brightness",
---       value     = 80,
---       value_min = 0,
---       value_max = 100,
---       callback  = function(v) ... end,
---   })
+-- Modal ZenSlider dialog with +/- buttons, a live value label and Close/Apply, after KOReader's SpinWidget.
 
 local Blitbuffer      = require("ffi/blitbuffer")
 local Button          = require("ui/widget/button")

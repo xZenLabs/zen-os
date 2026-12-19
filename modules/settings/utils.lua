@@ -1,4 +1,3 @@
--- settings/zen_settings_utils.lua
 -- Pure utility functions shared across ZenOS settings sections.
 -- No dependency on plugin instance or config at module level.
 
@@ -7,10 +6,6 @@ local UIManager = require("ui/uimanager")
 local Device = require("device")
 
 local M = {}
-
--- ---------------------------------------------------------------------------
--- Generic helpers
--- ---------------------------------------------------------------------------
 
 function M.first_non_empty(...)
     for i = 1, select("#", ...) do
@@ -35,10 +30,6 @@ function M.normalize_value(v)
     end
     return v
 end
-
--- ---------------------------------------------------------------------------
--- Version / device detection
--- ---------------------------------------------------------------------------
 
 function M.get_plugin_version(plugin)
     local config = plugin and plugin.config
@@ -393,10 +384,6 @@ function M.get_device_language()
     return "unknown"
 end
 
--- ---------------------------------------------------------------------------
--- Navigation helpers
--- ---------------------------------------------------------------------------
-
 function M.get_last_dir()
     return G_reader_settings:readSetting("lastdir") or "/"
 end
@@ -437,10 +424,6 @@ function M.newImagePathChooser(options)
     return require("ui/widget/pathchooser"):new(options)
 end
 
--- ---------------------------------------------------------------------------
--- Time / value picker dialogs
--- ---------------------------------------------------------------------------
-
 function M.fmt_time(h, m)
     return string.format("%02d:%02d", h, m)
 end
@@ -476,10 +459,6 @@ function M.show_value_picker(title, value, callback, min, max)
     })
 end
 
--- ---------------------------------------------------------------------------
--- Menu item factories
--- ---------------------------------------------------------------------------
-
 --- Build a simple checked toggle item for a named feature flag.
 -- @param feature   string key in config.features
 -- @param enable_text  display text for the item
@@ -497,10 +476,6 @@ function M.make_enable_feature_item(feature, enable_text, config, save_and_apply
         end,
     }
 end
-
--- ---------------------------------------------------------------------------
--- Ordering helpers
--- ---------------------------------------------------------------------------
 
 function M.order_items_by_text(item_table, preferred_order)
     local by_text = {}

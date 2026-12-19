@@ -1,4 +1,3 @@
--- settings/sections/global.lua
 -- Global / device-wide settings: schedules and sleep screen.
 -- Receives ctx: { plugin, config, save_and_apply }
 
@@ -112,9 +111,7 @@ function M.build(ctx)
         return _("Light mode") .. " / " .. _("Dark mode") .. " " .. setting:lower()
     end
 
-    -- -------------------------------------------------------------------------
     -- Schedule helpers
-    -- -------------------------------------------------------------------------
 
     local function get_night_schedule_config()
         if type(config.night_mode_schedule) ~= "table" then
@@ -182,9 +179,7 @@ function M.build(ctx)
         end
     end
 
-    -- -------------------------------------------------------------------------
     -- Sleep screen helpers
-    -- -------------------------------------------------------------------------
 
     local _icons_dir = require("common/ui/icons/icon_utils").pluginDir()
     if _icons_dir and require("libs/libkoreader-lfs").attributes(_icons_dir .. "zen_ui.svg", "mode") ~= "file" then
@@ -359,10 +354,6 @@ function M.build(ctx)
 
         return preset_items
     end
-
-    -- -------------------------------------------------------------------------
-    -- Build items
-    -- -------------------------------------------------------------------------
 
     local items = {}
 

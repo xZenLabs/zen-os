@@ -1,4 +1,3 @@
--- settings/sections/updates_settings.lua
 -- "Updates" root section: update checks, KOReader OTA, changelog, channel.
 -- Receives ctx: { plugin, config, save_and_apply, settings_apply }
 
