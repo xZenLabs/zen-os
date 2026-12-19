@@ -1,10 +1,6 @@
 local function apply_reader_footer(zen_plugin)
-    -- Adds "dynamic_filler2" on older KOReader versions so that
-    -- presets can place items in three sections: left | center | right.
-    -- Also patches genAllFooterText to render the L/C/R layout when both
-    -- dynamic_filler and dynamic_filler2 are enabled.
-    -- When progress_bar_position == "alongside", patches updateFooterContainer
-    -- and _updateFooterText to add a left text widget so the bar is centered.
+    -- Adds "dynamic_filler2" on older KOReader so presets get left | center | right sections, drawn by
+    -- genAllFooterText; with progress_bar_position "alongside", a left text widget keeps the bar centered.
 
     local ReaderFooter = require("apps/reader/modules/readerfooter")
     local BD = require("ui/bidi")
@@ -81,10 +77,8 @@ local function apply_reader_footer(zen_plugin)
         return orig_textOptionTitles(self, option)
     end
 
-    -- set_mode_index filters by MODE[name], so custom modes not in KOReader's
-    -- MODE table are silently dropped. Inject them at their settings.order
-    -- positions; if not yet in settings.order, append at the end so they
-    -- still appear in the arrange dialog.
+    -- set_mode_index drops modes missing from KOReader's MODE table: inject ours at their settings.order
+    -- position, or append them so the arrange dialog still lists them.
     local zen_custom_modes = { "dynamic_filler2", "progress_bar" }
     local orig_set_mode_index = ReaderFooter.set_mode_index
     ReaderFooter.set_mode_index = function(self)
@@ -110,8 +104,7 @@ local function apply_reader_footer(zen_plugin)
         end
         orig_set_mode_index(self)
 
-        -- Track which custom modes are already in mode_index (shouldn't happen
-        -- normally, but guard against double-injection).
+        -- Guard against double injection.
         local already_in = {}
         for i = 0, self.mode_nb - 1 do
             already_in[self.mode_index[i]] = true
@@ -152,9 +145,7 @@ local function apply_reader_footer(zen_plugin)
             end
         end
 
-        -- Any custom mode still missing from mode_index (e.g. newly added,
-        -- not yet in settings.order) gets appended so it shows in the arrange
-        -- dialog and can be positioned by the user.
+        -- Custom modes not yet in settings.order go last, so the arrange dialog lists them.
         for _k, name in ipairs(zen_custom_modes) do
             if not already_in[name] then
                 self.mode_index[self.mode_nb] = name
@@ -529,11 +520,8 @@ local function apply_reader_footer(zen_plugin)
         self.horizontal_group:resetLayout()
     end
 
-    -- Patch _updateFooterText to correct progress_bar.width after orig runs.
-    -- genAllFooterText (called inside orig) sets up _zen_left_container and
-    -- stores _zen_left_w as a side effect, so left text is ready before orig's
-    -- resetLayout/widgetRepaint. We then subtract left_w from bar width and
-    -- call widgetRepaint again to overwrite the incorrect layout in the fb.
+    -- genAllFooterText (inside orig) sets _zen_left_container and _zen_left_w, but orig sizes the bar without
+    -- left_w: shrink it afterwards and repaint over the layout orig drew.
     local orig_updateFooterText = ReaderFooter._updateFooterText
     ReaderFooter._updateFooterText = function(self, force_repaint, full_repaint)
         if not is_lcr_alongside(self) or not self._zen_left_container then
@@ -543,10 +531,6 @@ local function apply_reader_footer(zen_plugin)
         -- Reset so genAllFooterText (called inside orig) can set it.
         self._zen_left_w = nil
 
-        -- orig calls genAllFooterText, which sets up _zen_left_container and
-        -- stores _zen_left_w. orig then sets progress_bar.width too large
-        -- (not accounting for left_w), calls resetLayout, and if force_repaint
-        -- calls widgetRepaint (painting wrong layout to fb).
         orig_updateFooterText(self, force_repaint, full_repaint)
 
         local left_w = self._zen_left_w or 0
@@ -618,11 +602,8 @@ local function apply_reader_footer(zen_plugin)
         local gens = self.footerTextGenerators
         if not gens then return orig_genAllFooterText(self, nil) end
 
-        -- Scan mode_index for filler positions (LCR text mode + legacy alongside).
-        -- Iterating 0..mode_nb-1 matches the enabled-item ordering used by
-        -- updateFooterTextGenerator's pairs() call (which in LuaJIT visits
-        -- the array part 1..N before the hash key 0, and "off" at key 0 is
-        -- always disabled, so the gi counts stay aligned).
+        -- Iterating 0..mode_nb-1 matches updateFooterTextGenerator's pairs() order (LuaJIT visits 1..N before
+        -- key 0, and "off" at 0 is always disabled), so the gi counts stay aligned.
         local filler1_gi, filler2_gi, gi = nil, nil, 0
         for mi = 0, self.mode_nb - 1 do
             local m = self.mode_index[mi]

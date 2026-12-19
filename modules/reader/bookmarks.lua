@@ -1,4 +1,3 @@
--- zen_ui: bookmarks patch
 -- Uses the library font for bookmark/highlight rows and keeps page numbers
 -- black instead of dimming future-page entries to gray.
 
@@ -173,9 +172,7 @@ local function apply_bookmarks(plugin)
             end, menu_faces)
         end
 
-        -- Wrap the instance's updateItems so that every subsequent re-render
-        -- (page turns, filter/sort, bulk-select) also clears mandatory_dim,
-        -- keeping page numbers in black.
+        -- Re-renders (page turns, filter/sort, bulk-select) dim page numbers again: wrap updateItems to keep them black.
         if not bm_menu._zen_bm_patched then
             bm_menu._zen_bm_patched = true
             local _orig_updateItems = bm_menu.updateItems

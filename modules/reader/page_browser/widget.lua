@@ -524,9 +524,7 @@ return function(ctx)
 
     PageBrowserWidget._zenConfigureCarouselGrid = configure_carousel_grid
 
-    -- ----------------------------------------------------------------
     -- 1. Patch init: blank title, actions on the left and close on the right.
-    -- ----------------------------------------------------------------
     local function pad_header(pbw)
         if pbw._zen_header_top_padding then return end
         pbw._zen_header_top_padding = Screen:scaleBySize(16)
@@ -595,14 +593,8 @@ return function(ctx)
         end
     end
 
-    -- ----------------------------------------------------------------
-    -- Bidi isolation. The native page browser calls Bidi.invert() for a right-to-left book,
-    -- which mirrors the whole process UI, so anything shown on top of it (the pull-down panel,
-    -- dialogs) came out mirrored as well.
-    --
-    -- Anything shown over the page browser drops the mirror; the page browser puts it back the
-    -- next time it is the topmost widget and gets painted. Nothing is re-inverted on close: a
-    -- close can be the reader going away, which used to leave the whole UI mirrored.
+    -- Bidi isolation: the native browser's Bidi.invert() for an RTL book mirrors the whole UI, so overlays drop
+    -- the mirror and the browser restores it when next painted on top. No re-invert on close: the reader may be gone.
     local ui_mirror_suspended = false
     local active_pbw
 
@@ -962,16 +954,10 @@ return function(ctx)
         end
     end
 
-    -- ----------------------------------------------------------------
-    -- 2. Patch updateLayout: swap BookMapRow ribbon for ZenSlider+labels
-    -- ----------------------------------------------------------------
+    -- 2. Patch updateLayout: swap BookMapRow ribbon for ZenSlider+labels.
     local _orig_updateLayout = PageBrowserWidget.updateLayout
 
-    -- Pre-measure panel height once so we can inject it as row_height
-    -- before _orig_updateLayout runs. This means the native code computes
-    -- grid_height = screen_h - title_h - panel_h, sizes thumbnails to fit
-    -- that exact space, and positions them with correct offsets. No
-    -- post-hoc shrinking = no thumbnail overlap.
+    -- Panel height is measured up front so _orig_updateLayout sizes the grid around it (no thumbnail overlap).
     local zen_icon_size      = Screen:scaleBySize(32)
     local zen_icon_pad_v = Screen:scaleBySize(11)
     local zen_panel_pad_top = Screen:scaleBySize(chapter_padding)
@@ -1079,19 +1065,7 @@ return function(ctx)
             self._zen_row_panel = nil
         end
 
-        -- Inject our required panel height as row_height BEFORE calling
-        -- _orig_updateLayout. The native code uses self.row_height if it
-        -- is already set — but it recomputes it unconditionally, so we
-        -- must monkey-patch span_height temporarily to coerce the result.
-        -- Simpler: just call _orig_updateLayout, then rebuild the grid
-        -- from scratch with the correct height. Instead we use the cleanest
-        -- approach: override nb_toc_spans to 0 via a temporary shim so
-        -- the native row_height formula yields the minimum, then fix up.
-        --
-        -- Actually the cleanest approach: run _orig_updateLayout normally,
-        -- then rebuild self.grid (OverlapGroup) with the corrected height.
-        -- The native code rebuilds self.grid from scratch inside
-        -- _orig_updateLayout, so we just need to redo that part.
+        -- Set span_height so the native row_height formula yields our panel height; restored after _orig_updateLayout.
         local is_aa = self._zen_active_tab == "aa"
         local controls_h = math.min(Screen:scaleBySize(is_aa and settings_panel_height or panel_height),
             math.floor(self.dimen.h * 0.45))
@@ -1178,11 +1152,8 @@ return function(ctx)
         end
         end -- panel_only_rebuild else
 
-        -- Suppress native left-side page number widgets: we draw our own
-        -- badges in paintTo() instead.  showTile() checks show_pagenum on
-        -- the FrameContainer before inserting a TextBoxWidget; clearing it
-        -- here stops future insertions.  Then remove any already inserted
-        -- during the update() call that _orig_updateLayout makes internally.
+        -- Our paintTo draws the page badges: clear show_pagenum so showTile stops adding native page numbers,
+        -- and drop the ones the update inside _orig_updateLayout already added.
         for i = 1, (self.nb_grid_items or 0) do
             if self.grid[i] then
                 self.grid[i].show_pagenum = false
@@ -1195,11 +1166,8 @@ return function(ctx)
             end
         end
 
-        -- After _orig_updateLayout:
-        --  self.row_height  ≈ zen_panel_h + top_pad
-        --  self.grid_height  = screen_h - title_h - zen_panel_h - top_pad
-        --  self.grid         = OverlapGroup sized to grid_height (correct)
-        --  self.row          = CenterContainer (kept detached)
+        -- After _orig_updateLayout: row_height ≈ zen_panel_h + top_pad, grid (OverlapGroup) fills
+        -- screen_h - title_h - zen_panel_h - top_pad, row (CenterContainer) stays detached.
 
         -- Cache the grid screen region for targeted dirty calls while
         -- scrubbing.  Expand by Size.border.thin on the top edge so that
@@ -1325,9 +1293,6 @@ return function(ctx)
         }
         local progress_label = make_progress_label(page_progress_text(self, cp), math.floor(grid_w * 0.6))
 
-        -- Throttle interval for setDirty during drag (seconds).
-        -- GL16 takes ~450ms on Kobo; firing faster than this just queues
-        -- competing waveform cycles that produce artifacts.
         -- Deferred full update used to debounce thumbnail re-render during drag.
         -- Fires after 250 ms of slider inactivity regardless of whether the
         -- finger is still down; if the user resumes dragging, on_change will
@@ -1351,11 +1316,7 @@ return function(ctx)
             UIManager:setDirty(self, "ui", self._zen_scrub_dimen or self.dimen)
         end
 
-        -- Paint the slider (and optionally chapter label) directly to
-        -- Screen.bb, bypassing the widget tree.  Then queue an
-        -- A2-waveform hardware refresh of just the slider area via
-        -- setDirty(nil, ...) — nil means "don't repaint any widgets."
-        -- A2 completes in ~60ms so frames can't pile up.
+        -- Paints the slider and chapter label straight to Screen.bb, bypassing the widget tree.
         local function directPaintSlider(sl, label, label_text, page)
             if not sl or not sl.dimen or not sl.dimen.x then return end
             sl:paintTo(Screen.bb, sl.dimen.x, sl.dimen.y)
@@ -1373,14 +1334,8 @@ return function(ctx)
             -- No A2 here — the caller pushes one consolidated refresh.
         end
 
-        -- Paint blank placeholders with page-number badges directly to
-        -- Screen.bb for all grid cells, then push one A2 refresh over
-        -- the combined grid + slider region.
-        --
-        -- On the FIRST call after scrubbing starts, erase thumbnails and
-        -- draw the static borders (they never move).  On subsequent calls,
-        -- only erase + repaint the small badge area at the bottom of each
-        -- cell — the borders stay untouched in the framebuffer.
+        -- Placeholders with page badges go straight to Screen.bb, then one A2 refresh over grid + slider. The first
+        -- call after scrubbing starts erases thumbnails and draws the static borders; later calls redo only the badges.
         local badge_face_s = Font:getFace("cfont", 13)
         local ph_s         = Screen:scaleBySize(4)
         local pv_s         = Screen:scaleBySize(2)
@@ -1490,7 +1445,6 @@ return function(ctx)
 
             pbw._zen_placeholders_painted = true
 
-            -- Paint slider + chapter label
             directPaintSlider(sl, clbl, chap_text, fp)
 
             -- One A2 refresh over grid + label + slider avoids double flashes.
@@ -1745,9 +1699,7 @@ return function(ctx)
         rebuild_focus_layout(self, desired_focus_id)
     end
 
-    -- ----------------------------------------------------------------
-    -- 3. Update slider/labels whenever the focus page changes
-    -- ----------------------------------------------------------------
+    -- 3. Update slider/labels whenever the focus page changes.
     local _orig_update = PageBrowserWidget.update
     PageBrowserWidget.update = function(self)
         if is_full_page(self) then
@@ -1763,11 +1715,8 @@ return function(ctx)
             "scrubbing=", self._zen_scrubbing, "post_scrub=", self._zen_post_scrub,
             "nb_grid_items=", self.nb_grid_items, "nb_pages=", self.nb_pages)
         configure_carousel_grid(self)
-        -- On the very first call (focus_page is nil, init → updateLayout → update),
-        -- pre-initialise focus_page from cur_page with clamping so the grid
-        -- never displays blank leading/trailing slots.  Subsequent calls
-        -- (slider drag, scroll) already carry a valid focus_page and don't
-        -- need adjustment.
+        -- First call (focus_page nil, from init): seed focus_page from cur_page, clamped so the grid never shows
+        -- blank leading/trailing slots.
         local shift = self.focus_page_shift
         local items = self.nb_grid_items
         local total = self.nb_pages
@@ -1858,10 +1807,7 @@ return function(ctx)
         end
     end
 
-    -- ----------------------------------------------------------------
-    -- 3a. showTile: cache actual tile pixel dimensions so scrubbing
-    --     placeholders can draw borders at the correct centred position.
-    -- ----------------------------------------------------------------
+    -- 3a. showTile: cache the real tile size so scrubbing placeholders draw borders where tiles sit.
     local _orig_showTile = PageBrowserWidget.showTile
     local function show_tile(self, grid_idx, page, tile, do_refresh)
         local cur_page = self.cur_page
@@ -1886,11 +1832,8 @@ return function(ctx)
             }
             logger.dbg("first tile bitmap seen, size", self._zen_tile_size.w, self._zen_tile_size.h)
         end
-        -- During scrubbing and for one full repaint cycle after scrubbing
-        -- ends, suppress per-tile display refreshes.  Without this, each
-        -- async tile that loads fires its own hardware update, producing
-        -- the multi-flash artifact on the panel area.
-        -- _zen_post_scrub is cleared by the next paintTo call.
+        -- No per-tile refreshes while scrubbing and for one repaint after (_zen_post_scrub, cleared by the next
+        -- paintTo): each async tile would otherwise flash the panel.
         local suppressed = (self._zen_scrubbing or self._zen_post_scrub) and do_refresh
         logger.dbg("idx=", grid_idx, "page=", page, "has_bitmap=", has_bitmap,
             "do_refresh=", do_refresh, "suppressed=", suppressed ~= nil and suppressed ~= false,
@@ -1918,9 +1861,7 @@ return function(ctx)
         end
     end
 
-    -- ----------------------------------------------------------------
-    -- 4. paintTo: suppress the viewfinder overlay; page-number badges
-    -- ----------------------------------------------------------------
+    -- 4. paintTo: suppress the viewfinder overlay; page-number badges.
     PageBrowserWidget.paintTo = function(self, bb, x, y)
         local InputContainer = require("ui/widget/container/inputcontainer")
         InputContainer.paintTo(self, bb, x, y)
@@ -2028,9 +1969,7 @@ return function(ctx)
         end
     end
 
-    -- ----------------------------------------------------------------
-    -- 5. Gesture handling: slider, view-toggle buttons, panel boundary
-    -- ----------------------------------------------------------------
+    -- 5. Gesture handling: slider, view-toggle buttons, panel boundary.
     local function move_carousel_to_page(pbw, page)
         local focus_page = pbw.focus_page or pbw.cur_page
         if pbw._zen_layout_mode ~= "carousel" or not page
@@ -2174,11 +2113,8 @@ return function(ctx)
     PageBrowserWidget.onPanRelease = function(self, arg, ges)
         if self._zen_slider
            and self._zen_slider:handlePanRelease(ges, self, self.dimen) then
-            -- handlePanRelease fires on_change only when the slider value
-            -- actually changes; if the release lands on the same page as
-            -- the last pan, on_change won't fire and _zen_scrubbing would
-            -- stay true until the 250 ms deferred fires.  Always clean up
-            -- here so thumbnails reload immediately on finger lift.
+            -- handlePanRelease fires on_change only when the page changed, so a release on the last pan's page
+            -- would leave _zen_scrubbing set until the deferred update: clean up here.
             if self._zen_scrubbing then
                 UIManager:unschedule(self._zen_deferred_update)
                 self._zen_scrubbing = false
@@ -2199,9 +2135,7 @@ return function(ctx)
         return true
     end
 
-    -- ----------------------------------------------------------------
-    -- 6. Gesture lockdown: only horizontal swipe (page prev/next)
-    -- ----------------------------------------------------------------
+    -- 6. Gesture lockdown: only horizontal swipe (page prev/next).
     PageBrowserWidget.onSwipe = function(self, _arg, ges)
         -- Top-edge swipe down opens the reader menu from every tab.
         if ges.direction == "south" and ges.pos.y < Device.screen:getHeight() * 0.14 then

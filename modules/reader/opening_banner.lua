@@ -5,12 +5,8 @@ local _last_cover_dimen = nil
 -- _banner_active: true while a banner is on screen + doShowReader is running.
 -- Blocks any showReaderCoroutine call that arrives BEFORE doShowReader finishes.
 local _banner_active = false
--- _last_banner_seq: the _tap_seq value when the last banner was shown.
--- Blocks same-tap duplicate calls that arrive AFTER doShowReader finishes
--- (e.g. a DOM-version reload KOReader schedules during reader init).
--- Those calls are delegated to _orig so the reload happens without a banner.
--- Initialized to -1 so the very first call (e.g. from rakuyomi with no tap)
--- takes the banner path instead of being mistaken for a duplicate.
+-- _tap_seq of the last banner: same-tap calls after doShowReader (e.g. a DOM-version reload during reader
+-- init) go through _show_reader_no_banner. -1 so a first call with no tap (e.g. Rakuyomi) gets the banner.
 local _last_banner_seq = -1
 -- Sequence counter: incremented on every onTapSelect call to correlate logs.
 local _tap_seq = 0
@@ -177,11 +173,8 @@ local function apply_opening_banner(plugin)
         local function _uniform_aspect()
             return CoverUtils.getRatio()
         end
-        -- Compute the rect of the actual painted cover for a tapped MosaicMenuItem.
-        -- Primary source: _zen_cover_dimen, a snapshot of the cover widget's .dimen
-        -- taken inside our paintTo wrapper (the only moment it is guaranteed to be
-        -- set for all variants). Falls back to flag+cell-math for items that have
-        -- not been painted yet (e.g. still-loading covers).
+        -- Rect of the painted cover: _zen_cover_dimen, snapshotted in our paintTo wrapper (the only time it is set
+        -- for every variant), else flag + cell math for items not painted yet (still-loading covers).
         local function find_cover_frame(item)
             local t = item[1] and item[1][1] and item[1][1][1]
             if not t then return nil end
@@ -205,11 +198,8 @@ local function apply_opening_banner(plugin)
             local cell_h_inner = id.h - strip_h
             if cell_w <= 0 or cell_h_inner <= 0 then return nil end
 
-            -- Secondary: read actual width/height from the cover widget's constructor
-            -- fields. These are set at build time (no paintTo needed) and give the
-            -- correct position for both FakeCover (7/8 width, full height) and real
-            -- covers (image-sized FrameContainer). More accurate than the uniform
-            -- computation for FakeCover, which is NOT a 2:3 aspect-ratio widget.
+            -- Secondary: the cover widget's build-time size, right for FakeCover (7/8 width, full height, not 2:3)
+            -- and image-sized real covers, before any paintTo.
             local cover_widget = find_cover_frame(self_item)
             if cover_widget
                and cover_widget.width  and cover_widget.width  > 0
@@ -252,7 +242,6 @@ local function apply_opening_banner(plugin)
                 end
             end
 
-            -- No usable rect found.
             return nil
         end
 
@@ -600,7 +589,6 @@ local function apply_opening_banner(plugin)
             return orig_show_reader(self, ...)
         end
 
-        -- Patch showReaderCoroutine.
         -- Do not show the stock opening message on duplicate opens, but preserve
         -- its next-tick transition: replacing ReaderUI during the current gesture
         -- lets that gesture reach the unpainted reader.
@@ -711,11 +699,8 @@ local function apply_opening_banner(plugin)
                 end)
                 logger.info("resuming doShowReader coroutine")
                 local ok, err = coroutine.resume(co)
-                -- Reset AFTER doShowReader finishes. Sync _last_banner_seq to the
-                -- CURRENT _tap_seq (not just the value when the banner was shown) so
-                -- any tap that arrived during loading (incrementing _tap_seq) doesn't
-                -- bypass the same-seq guard for subsequent reloads. Also discard any
-                -- stale _last_cover_dimen that a mid-load tap may have written.
+                -- Reset after doShowReader. Sync _last_banner_seq to the current _tap_seq so a tap during loading cannot
+                -- bypass the same-tap guard for later reloads, and drop any cover dimen a mid-load tap wrote.
                 _banner_active = false
                 _last_banner_seq = _tap_seq
                 _last_cover_dimen = nil

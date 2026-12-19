@@ -1,21 +1,5 @@
--- ZenTocWidget: popup table-of-contents modal for the page browser.
---
--- Usage:
---   local ZenTocWidget = require("modules/reader/toc/widget")
---   UIManager:show(ZenTocWidget:new{
---       ui         = pbw.ui,          -- ReaderUI instance
---       focus_page = page,            -- optional; defaults to the reader's current page
---       on_goto    = function(page)   -- called when user taps a chapter
---           if pbw:updateFocusPage(page, false) then pbw:update() end
---       end,
---   })
---
--- Interaction:
---   Tap entry         → navigate to chapter, close modal
---   Tap fold arrow    → expand / collapse subchapters (D-pad Right / Left)
---   Tap outside / ‹   → close modal
---   Swipe left/right  → next / prev page of TOC entries
---   Zen scroll bar    → shows current position in TOC list
+-- ZenTocWidget: popup table of contents for the page browser. Tap a chapter to go there, the fold arrow
+-- (or D-pad Right/Left) to fold, outside or ‹ to close; swipe left/right pages the list.
 
 local InputContainer = require("ui/widget/container/inputcontainer")
 local Blitbuffer     = require("ffi/blitbuffer")
@@ -51,11 +35,8 @@ local function supports_hardware_focus()
     return has_dpad or has_keyboard
 end
 
--- ---------------------------------------------------------------------------
--- Title normalization: strips zero-width spaces and collapses whitespace.
--- Epub NCX parsers sometimes insert ZWSP (U+200B) between characters, which
--- later surfaces as visible spaces (e.g. "I NTRODUCTION").
--- ---------------------------------------------------------------------------
+-- Strips zero-width characters and collapses whitespace: EPUB NCX parsers can insert ZWSP between
+-- characters, which later shows as spaces ("I NTRODUCTION").
 local function normalize_title(s)
     if not s or s == "" then return "" end
     -- Zero-width space / non-joiner / joiner (E2 80 8B/8C/8D)
@@ -121,9 +102,6 @@ local function get_book_end(ui, pagemap)
     return total and total + 1 or nil
 end
 
--- ---------------------------------------------------------------------------
--- ZenTocWidget
--- ---------------------------------------------------------------------------
 local ZenTocWidget = InputContainer:extend{
     ui         = nil,   -- ReaderUI instance
     on_goto    = nil,   -- callback(page_num) when entry tapped
@@ -377,9 +355,6 @@ function ZenTocWidget:init()
         self._zen_focus_entry_idx = (self:_visibleEntryBounds())
     end
 
-    -- -----------------------------------------------------------------------
-    -- Touch zones
-    -- -----------------------------------------------------------------------
     self:registerTouchZones({
         {
             id          = "zen_toc_swipe",
@@ -426,9 +401,7 @@ function ZenTocWidget:_layout()
     self._progress = self._active_entry_idx
         and ZenTocWidget.getChapterProgress(self.ui, entries, self._active_entry_idx, self._page) or nil
 
-    -- -----------------------------------------------------------------------
     -- Layout constants (all screen-scaled)
-    -- -----------------------------------------------------------------------
     local MODAL_W     = sw
     local BORDER      = 0
     local PAD         = self._style.pad   -- horizontal content padding
@@ -657,10 +630,7 @@ function ZenTocWidget:onKeyRepeat(key)
     return _orig_onKeyRepeat and _orig_onKeyRepeat(self, key)
 end
 
--- ---------------------------------------------------------------------------
--- Footer hit-test when page buttons show: returns "left"|"center"|"right"
--- when the point falls inside the chevron bar, else nil.
--- ---------------------------------------------------------------------------
+-- Footer hit-test when page buttons show: "left"|"center"|"right" inside the chevron bar, else nil.
 function ZenTocWidget:_footerZone(p, extend_down)
     local L = self._L
     if not self:_hasFooterButtons() then return nil end
@@ -698,9 +668,7 @@ function ZenTocWidget:_pageOf(idx)
     return 1
 end
 
--- ---------------------------------------------------------------------------
--- paintTo: full custom rendering — no child widgets
--- ---------------------------------------------------------------------------
+-- paintTo: full custom rendering, no child widgets.
 function ZenTocWidget:paintTo(bb, x, y)
     local L  = self._L
 
@@ -711,9 +679,7 @@ function ZenTocWidget:paintTo(bb, x, y)
     local mx = x + L.modal_x
     local my = y + L.modal_y
 
-    -- -----------------------------------------------------------------------
     -- Title bar: aligned with Zen settings and arrange screens.
-    -- -----------------------------------------------------------------------
     local title_tw = TextWidget:new{
         text    = _("Chapters"),
         face    = TitleStyle.getTitleFace(),
@@ -772,9 +738,6 @@ function ZenTocWidget:paintTo(bb, x, y)
     -- Title separator line.
     bb:paintRect(mx, my + L.title_h, L.modal_w, L.sep_h, TitleStyle.DIVIDER_COLOR)
 
-    -- -----------------------------------------------------------------------
-    -- TOC entry rows
-    -- -----------------------------------------------------------------------
     local start_i, end_i = self:_visibleEntryBounds()
     local ry      = y + L.list_y   -- absolute y of the first row
 
@@ -806,10 +769,7 @@ function ZenTocWidget:paintTo(bb, x, y)
         end
     end
 
-    -- -----------------------------------------------------------------------
-    -- Zen scroll bar (pill track + thumb) at modal bottom
-    -- Only rendered when there is more than one page of entries.
-    -- -----------------------------------------------------------------------
+    -- Zen scroll bar (pill track + thumb) at the modal bottom, only with more than one page.
     if self._nb_pages > 1 then
         local scrollbar_top = y + L.bar_y
         pager.paint(bb, mx + L.bar_x, scrollbar_top, L.bar_w, L.scrollbar_h,
@@ -823,9 +783,6 @@ function ZenTocWidget:paintTo(bb, x, y)
     end
 end
 
--- ---------------------------------------------------------------------------
--- Gesture handlers
--- ---------------------------------------------------------------------------
 function ZenTocWidget:_flashHeader(close_all)
     local L = self._L
     local region = Geom:new{

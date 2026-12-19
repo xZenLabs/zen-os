@@ -1,13 +1,7 @@
 local Features = require("common/core/features")
 local function apply_reader_top_status_bar(zen_plugin)
-    --[[
-        Paints a configurable three-zone header at the top of the reader screen.
-        Left / center / right slots each hold an ordered list of item keys.
-        Items: time, battery, battery_icon, battery_percent, wifi, bluetooth, frontlight, ram,
-               disk, incognito, custom_text, book_title, author, chapter,
-               progress_percent, current_page, total_pages, page_progress, pin
-        Wraps ReaderView.paintTo. Config via config.reader_top_status_bar.
-    --]]
+    -- Three-zone reader header: left/center/right lists of item keys (config.reader_top_status_bar),
+    -- painted by wrapping ReaderView.paintTo.
 
     local Blitbuffer    = require("ffi/blitbuffer")
     local ColorTextWidget = require("common/ui/color_text_widget")
@@ -107,7 +101,7 @@ local function apply_reader_top_status_bar(zen_plugin)
     local TRACKED_SET = {}
     for _i, key in ipairs(RESUME_REFRESH_ITEMS) do TRACKED_SET[key] = true end
 
-    -- === Separator value map (bar-specific spacing; labels live in common/core/constants.lua) ===
+    -- Separator values (bar-specific spacing; labels live in common/core/constants.lua)
 
     local SEP_VALUES = {
         dot             = " \xC2\xB7 ", -- middle dot
@@ -119,7 +113,7 @@ local function apply_reader_top_status_bar(zen_plugin)
         none            = "",
     }
 
-    -- === Caches for slow item fetchers ===
+    -- Caches for slow item fetchers
 
     local cached_ram_text,  cached_ram_time  = nil, 0
 
@@ -134,7 +128,7 @@ local function apply_reader_top_status_bar(zen_plugin)
         battery_low = Blitbuffer.ColorRGB32(0xDD, 0x33, 0x33, 0xFF),
     }
 
-    -- === Item fetchers: return (primary_text, suffix_or_nil) ===
+    -- Item fetchers return (primary_text, suffix_or_nil)
 
     local function getWifiItem()
         local state = WifiState.get()
@@ -704,11 +698,8 @@ local function apply_reader_top_status_bar(zen_plugin)
         end
     end
 
-    -- Builds the header widget from current config, reusing the view's cached widgets
-    -- while item texts, colors and layout inputs are unchanged.
-    -- doc_ctx: ReaderView (or nil); needed for book_title, author, chapter items.
-    -- Returns header, widgets, height, width, per-slot regions and tracked item values; or nil if empty.
-    -- Widgets stay owned by the view's cache (freed on rebuild or close).
+    -- Builds the header from config, reusing the view's cached widgets (which own them) while texts, colors
+    -- and layout inputs are unchanged. Returns header, widgets, height, width, slot regions, item values; or nil.
     local function buildHeader(doc_ctx)
         local screen_width = Screen:getWidth()
         local cfg = zen_plugin and zen_plugin.config and zen_plugin.config.reader_top_status_bar

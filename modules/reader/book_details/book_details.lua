@@ -319,8 +319,7 @@ function M.buildSpec(ui, opts)
         if not enabled("rating") then return end
         local rating = book_summary.rating
         if rating == nil then
-            -- Not rated on this device: a book source's rating (e.g. a
-            -- catalog's), read-only.
+            -- Not rated on this device: a book source's rating (e.g. a catalog's), read-only.
             local ok_rating, source_rating = pcall(require("common/books/book_sources").rating, file)
             if ok_rating then rating = source_rating end
         end

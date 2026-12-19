@@ -1,6 +1,4 @@
--- ZenOS: Highlight menu
--- Replaces the default highlight popup with a clean icon row.
--- Patches the text-selection highlight menu with icon buttons.
+-- Replaces the text-selection highlight popup with an icon row.
 
 local Features = require("common/core/features")
 local function apply(plugin)
@@ -171,10 +169,8 @@ local function apply(plugin)
         return { x = x, y = above, w = 0, h = y1 - y0 + 2 * padding }, below >= above
     end
 
-    -- -------------------------------------------------------------------------
-    -- Override: onShowHighlightMenu  (new text-selection popup)
-    -- Build the 3-icon row directly instead of mutating existing button specs.
-    -- -------------------------------------------------------------------------
+    -- onShowHighlightMenu (new text-selection popup): build the 3-icon row directly instead of mutating
+    -- existing button specs.
     local orig_onShowHighlightMenu = ReaderHighlight.onShowHighlightMenu
 
     logger.dbg("orig_onShowHighlightMenu=", tostring(orig_onShowHighlightMenu))

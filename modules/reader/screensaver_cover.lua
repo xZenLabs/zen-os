@@ -3,7 +3,6 @@ local function apply_screensaver_cover()
     -- KOReader falls back to "resources/koreader.png".  Replace that with the
     -- ZenOS logo so the device shows our branding instead.
 
-    -- Resolve both SVG variants from this file's path at apply-time.
     local _icons_dir = require("common/ui/icons/icon_utils").pluginDir()
     if not (_icons_dir and require("libs/libkoreader-lfs").attributes(_icons_dir .. "zen_cover.svg", "mode") == "file") then
         return

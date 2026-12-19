@@ -1,15 +1,11 @@
 local icons = require("common/ui/icons/inline_icon_map")
 local State = require("common/core/state")
--- zen_ui: page_browser patch
 -- Opens KOReader's native PageBrowserWidget from the bottom swipe zone
 -- or a physical Menu-key hold.
 
 local function apply_page_browser(plugin)
     local _plugin_ref = plugin
 
-    -- -----------------------------------------------------------------------
-    -- Dependencies
-    -- -----------------------------------------------------------------------
     local UIManager    = require("ui/uimanager")
     local Event        = require("ui/event")
     local Device       = require("device")
@@ -218,14 +214,7 @@ local function apply_page_browser(plugin)
         return has_dpad or has_keyboard
     end
 
-    -- -----------------------------------------------------------------------
-    -- Resolve plugin icons/ dir from this file's path at apply-time
-    -- -----------------------------------------------------------------------
     local _icons_dir = icon_utils.pluginDir()
-
-    -- -----------------------------------------------------------------------
-    -- Feature guard
-    -- -----------------------------------------------------------------------
 
     local function is_page_browser_layout(layout)
         return layout == "single" or layout == "carousel" or layout == "grid"
@@ -467,9 +456,7 @@ local function apply_page_browser(plugin)
         return canvas
     end
 
-    -- -----------------------------------------------------------------------
-    -- ZenOS customisations applied once to PageBrowserWidget
-    -- -----------------------------------------------------------------------
+    -- ZenOS customisations applied once to PageBrowserWidget.
     local _zen_pbw_patched = false
 
     local function zen_patch_page_browser_widget()
@@ -487,9 +474,6 @@ local function apply_page_browser(plugin)
         }
     end
 
-    -- -----------------------------------------------------------------------
-    -- Open KOReader's native PageBrowserWidget (with ZenOS tweaks)
-    -- -----------------------------------------------------------------------
     local function open_page_browser(ui, from_menu_hold, layout, tab)
         local PageBrowserWidget = require("ui/widget/pagebrowserwidget")
         local previous_layout = layout and get_page_browser_layout()
@@ -519,7 +503,6 @@ local function apply_page_browser(plugin)
     end
 
     -- Patch ReaderMenu.initGesListener to register the swipe-up zone
-    -- -----------------------------------------------------------------------
     local ReaderMenu = require("apps/reader/modules/readermenu")
     local _orig_initGesListener = ReaderMenu.initGesListener
 
@@ -640,9 +623,7 @@ local function apply_page_browser(plugin)
         pcall(register_page_browser_zone, ReaderUI.instance)
     end
 
-    -- -----------------------------------------------------------------------
-    -- ZenOS customisations for fulltext search dialog
-    -- -----------------------------------------------------------------------
+    -- Fulltext search dialog customisations.
     local ok_rs, ReaderSearch = pcall(require, "apps/reader/modules/readersearch")
     local search_features = _plugin_ref and _plugin_ref.config
         and _plugin_ref.config.features
@@ -749,11 +730,8 @@ local function apply_page_browser(plugin)
             self.input_dialog:onShowKeyboard()
         end
 
-        -- Whole-word matching via \b word-boundary assertions.
-        -- Note: \b is ASCII-only in ECMAScript/SRELL (matches [A-Za-z0-9_] boundaries),
-        -- so it correctly handles the Latin-script case (e.g. "red" does not match "tired").
-        -- Lookbehind/lookahead (?<!...) require SRELL 4+; older embedded SRELL versions
-        -- silently ignore them, causing every pattern to match as a substring.
+        -- Whole-word via \b, ASCII-only in SRELL ("red" never matches "tired"); not lookbehind/lookahead, which
+        -- SRELL before 4 silently ignores, matching substrings.
         local function make_whole_word_regex(text)
             local escaped = text:gsub("[%^%$%.%*%+%?%(%)%[%]%{%}%|\\]", "\\%0")
             return "\\b" .. escaped .. "\\b"
@@ -866,23 +844,8 @@ local function apply_page_browser(plugin)
             menu:updateItems(1, true)
         end
 
-        -- Patch onShowFindAllResults: fix reader-content ghosting at the bottom
-        -- of the screen when search results are shown.
-        --
-        -- ROOT CAUSE: Menu:new{} runs while Screen:getHeight() is still reduced
-        -- by the virtual keyboard (shown for our search InputDialog). This makes
-        -- menu.dimen.h and the internal OverlapGroup dimen height equal to the
-        -- keyboard-shrunk height (~1525 vs real 1696 on a Kobo). Menu:init()
-        -- creates its FrameContainer WITHOUT an explicit height — so the FC's
-        -- paintTo uses `self.height or my_size.h = nil or 1525 = 1525`, filling
-        -- only 1525px of white background and leaving the bottom 171px untouched
-        -- (showing through the reader content in the framebuffer).
-        --
-        -- By the time our wrapper runs (after UIManager:show(result_menu) returns),
-        -- the keyboard has been dismissed and Screen:getHeight() is back to the
-        -- real value. We patch menu.dimen.h (gesture hit range) and set an
-        -- explicit menu[1].height (FrameContainer) so its background fill covers
-        -- the full screen.  A flashui setDirty then schedules a full e-ink refresh.
+        -- Menu:new{} runs while the keyboard still shrinks Screen:getHeight(), so the results menu fills only that
+        -- height and the reader shows through below; once shown, extend it to the real height and flash.
         local _orig_onShowFindAllResults = ReaderSearch.onShowFindAllResults
         ReaderSearch.onShowFindAllResults = function(self, not_cached)
             _orig_onShowFindAllResults(self, not_cached)
@@ -908,10 +871,7 @@ local function apply_page_browser(plugin)
                 menu.dimen.h = real_h
             end
 
-            -- Force an explicit height on the FrameContainer so its white
-            -- background fill (container_height = self.height or my_size.h)
-            -- extends to the full screen rather than stopping at the
-            -- keyboard-shrunk OverlapGroup height.
+            -- Explicit FrameContainer height: its background fill otherwise stops at the keyboard-shrunk height.
             local fc = menu[1]
             if fc then
                 fc.height = real_h
@@ -919,11 +879,8 @@ local function apply_page_browser(plugin)
 
             UIManager:setDirty(menu, "flashui")
 
-            -- Extend close_callback to mark the reader view dirty after the
-            -- results menu is dismissed.  Without this the clock overlay drawn
-            -- by ReaderView.paintTo may not be repainted because the guard in
-            -- that patch skips drawing while a non-reader widget is on top, and
-            -- the subsequent UIManager repaint cycle can miss re-invoking paintTo.
+            -- Repaint the reader once the results close: ReaderView.paintTo overlays (clock) skip drawing while a
+            -- non-reader widget is on top and can miss the next repaint.
             if menu.close_callback then
                 local orig_close_cb = menu.close_callback
                 menu.close_callback = function()
@@ -937,11 +894,7 @@ local function apply_page_browser(plugin)
         end
     end
 
-    -- -----------------------------------------------------------------------
-    -- Primary intercept: patch ReaderConfig.onSwipeShowConfigMenu directly.
-    -- More reliable than zone-override ordering since it does not depend on
-    -- the dep-graph re-serialisation happening in the right order.
-    -- -----------------------------------------------------------------------
+    -- Primary intercept: ReaderConfig.onSwipeShowConfigMenu itself, which does not depend on zone-override order.
     local function is_bottom_swipe_enabled()
         return _plugin_ref and _plugin_ref.config and BottomSwipe.isEnabled(_plugin_ref.config)
     end

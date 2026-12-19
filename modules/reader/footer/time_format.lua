@@ -1,8 +1,5 @@
 local function apply_reader_footer_time_format(zen_plugin)
-    --[[
-        Displays "time to chapter/book end" in the selected Zen format.
-        Patches ReaderFooter.textGeneratorMap.chapter_time_to_read and book_time_to_read.
-    --]]
+    -- chapter_time_to_read and book_time_to_read footer items in the selected Zen format.
 
     local ReaderFooter = require("apps/reader/modules/readerfooter")
     local _ = require("gettext")

@@ -1,8 +1,5 @@
--- ZenOS: Compact DictQuickLookup buttons
--- Replaces the dictionary popup's text button row with a compact icon row.
--- Supports both old KOReader (DictButtonsReady event) and new KOReader
--- (buildButtonLayout override). When "show other items" is enabled,
--- unknown buttons are preserved as a text row.
+-- Compact icon row for the dictionary popup's buttons, on old (DictButtonsReady) and new (buildButtonLayout)
+-- KOReader. With "show other items" on, unknown buttons stay as a text row.
 
 local Features = require("common/core/features")
 local function apply(plugin)
@@ -286,8 +283,7 @@ local function apply(plugin)
         return button
     end
 
-    -- Find the existing highlight index for the current selection (rolling docs).
-    -- Returns nil if no match found.
+    -- Existing highlight index for the current selection (rolling docs), or nil.
     local function find_existing_highlight_index(highlight_module)
         local sel = highlight_module.selected_text
         if not sel or not sel.pos0 then return nil end
@@ -318,9 +314,7 @@ local function apply(plugin)
         return nil
     end
 
-    -- =========================================================================
-    -- New KOReader API (buildButtonLayout exists)
-    -- =========================================================================
+    -- New KOReader API (buildButtonLayout exists).
     if DictQuickLookup.buildButtonLayout then
         local orig_buildButtonLayout = DictQuickLookup.buildButtonLayout
 
@@ -417,15 +411,12 @@ local function apply(plugin)
                 table.insert(icon_row, v)
             end
 
-            -- Wikipedia (conditional).
             if show_wikipedia() and by_id["wikipedia"] then
                 table.insert(icon_row, icon_btn(by_id["wikipedia"], ICON_MAP.wikipedia))
             end
 
-            -- Translate.
             table.insert(icon_row, translate_btn(self_dql, by_id["translate"]))
 
-            -- AI assistant.
             if show_ai_assistant() then
                 local ai = ai_dict_button(self_dql)
                 if ai then
@@ -433,12 +424,10 @@ local function apply(plugin)
                 end
             end
 
-            -- Search.
             if by_id["search"] then
                 table.insert(icon_row, icon_btn(by_id["search"], ICON_MAP.search))
             end
 
-            -- Reconstruct button layout.
             local result = {}
             if #icon_row > 0 then
                 table.insert(result, icon_row)
@@ -473,9 +462,7 @@ local function apply(plugin)
         return
     end
 
-    -- =========================================================================
-    -- Old KOReader API (DictButtonsReady event)
-    -- =========================================================================
+    -- Old KOReader API (DictButtonsReady event).
     logger.dbg("using legacy DictButtonsReady API")
 
     ReaderHighlight.onDictButtonsReady = function(self, dict_widget, buttons)

@@ -1,9 +1,6 @@
 local function apply_margin_hold_guard()
-    --[[
-        Swallows onHold gestures inside page margin areas to prevent
-        accidental word selection (CRE/EPUB only; PDF left untouched).
-        Left/right margins always guarded; top/bottom only in page (not scroll) mode.
-    --]]
+    -- Swallows holds in page margins against accidental word selection (CRE only; paged documents untouched).
+    -- Left/right margins always; top/bottom only in page (not scroll) mode.
 
     local ReaderHighlight = require("apps/reader/modules/readerhighlight")
     local Device = require("device")
