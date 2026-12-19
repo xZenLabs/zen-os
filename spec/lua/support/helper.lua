@@ -77,7 +77,7 @@ _G.ZenSpec = {
             if plugin and plugin.config then return plugin.config end
             if get then return get(...) end
         end
-        package.loaded["config/manager"] = manager
+        set(package.loaded, "config/manager", manager)
         return manager
     end,
     -- A boot function for one stretch of the real manifest, first id to last, on a loader of its
@@ -176,6 +176,6 @@ return function(busted)
         restore(undo.test)
         scope = "file"
     end)
-    require("leak_guard")(busted, function() restore(undo.file) end)
+    require("leak_guard").install(busted, function() restore(undo.file) end)
     return true
 end

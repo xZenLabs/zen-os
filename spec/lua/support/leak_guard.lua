@@ -12,9 +12,12 @@ local ALLOWED = {
     ["_G.lfs"] = true, ["_G.lpeg"] = true, ["_G.json"] = true, ["_G.ltn12"] = true, ["_G.nnsvg"] = true,
     ["string.gsplit"] = true, ["table.new"] = true, -- lua-ljsqlite3, kept loaded on purpose (stats_db)
     ["_G.__ZEN_UI_LIBRARY_FONT_CFG"] = true, -- public: set when library_font loads
+    ['package.loaded["common/icon_packs"]'] = true, -- public alias icon_packs sets for ZenPM
+    ['package.loaded["nnsvg"]'] = true, -- registered by the C library itself
 }
--- Patched by ZenOS at runtime by design (zen_logger wraps the levels): put back after every file.
-local RESET = { logger = true }
+-- Patched by ZenOS at runtime by design, put back after every file: zen_logger wraps the levels,
+-- on_require's whenLoaded hooks sit in preload until their module loads.
+local RESET = { logger = true, ["package.preload"] = true }
 
 local function copy(t)
     local c = {}
@@ -52,19 +55,29 @@ local function diff(label, before, after, out)
     end
 end
 
-local function leaks_since(snapshot, required)
+-- Every module require loaded, to tell one the file loaded (however old) from a stub.
+local required = {}
+
+local Guard = {}
+
+function Guard.snapshot()
+    local tables, fields = watched(), {}
+    for name, t in pairs(tables) do fields[name] = copy(t) end
+    return { globals = copy(_G), loaded = copy(package.loaded), tables = tables, fields = fields }
+end
+
+function Guard.leaks(snapshot)
     local leaks = {}
     diff("_G", snapshot.globals, copy(_G), leaks)
+    -- A module the file reloaded or dropped is no stub; busted puts the old one back.
     for name, module in pairs(package.loaded) do
-        local before = snapshot.loaded[name]
-        if before == nil and required[name] ~= module then
-            leaks[#leaks + 1] = ('package.loaded["%s"] stubbed'):format(name)
-        elseif before ~= nil and before ~= module then
-            leaks[#leaks + 1] = ('package.loaded["%s"] changed'):format(name)
+        local path = ('package.loaded["%s"]'):format(name)
+        local loaded = required[name] and required[name][module]
+        -- A number or userdata is the marker a failed require leaves.
+        local marker = type(module) == "number" or type(module) == "userdata"
+        if module ~= snapshot.loaded[name] and not loaded and not marker and not ALLOWED[path] then
+            leaks[#leaks + 1] = path .. (snapshot.loaded[name] == nil and " stubbed" or " changed")
         end
-    end
-    for name in pairs(snapshot.loaded) do
-        if package.loaded[name] == nil then leaks[#leaks + 1] = ('package.loaded["%s"] removed'):format(name) end
     end
     for name, t in pairs(snapshot.tables) do
         if not RESET[name] then diff(name, snapshot.fields[name], copy(t), leaks) end
@@ -73,24 +86,24 @@ local function leaks_since(snapshot, required)
     return leaks
 end
 
-return function(busted, restore_file_stubs)
-    -- What require put in package.loaded, to tell a module the file loaded from a stub it left.
-    local required = setmetatable({}, { __mode = "v" })
+function Guard.install(busted, restore_file_stubs)
     local original_require = require
     _G.require = function(name)
+        local fresh = not package.loaded[name] -- else require hands back whatever is there, stubs too
         local module = original_require(name)
-        required[name] = module
+        if fresh and module ~= nil then
+            required[name] = required[name] or setmetatable({}, { __mode = "k" })
+            required[name][module] = true
+        end
         return module
     end
 
     local snapshot
     busted.subscribe({ "file", "start" }, function()
-        local tables, fields = watched(), {}
-        for name, t in pairs(tables) do fields[name] = copy(t) end
-        snapshot = { globals = copy(_G), loaded = copy(package.loaded), tables = tables, fields = fields }
+        snapshot = Guard.snapshot()
         return nil, true
     end)
-    busted.subscribe({ "file", "end" }, function(file)
+    busted.subscribe({ "file", "end" }, function()
         restore_file_stubs()
         for name in pairs(RESET) do
             local module, fields = snapshot.tables[name], snapshot.fields[name]
@@ -99,10 +112,12 @@ return function(busted, restore_file_stubs)
                 for key, value in pairs(fields) do module[key] = value end
             end
         end
-        local leaks = leaks_since(snapshot, required)
-        if #leaks > 0 then
-            io.stderr:write("LEAK ", file.name, "\n  ", table.concat(leaks, "\n  "), "\n")
-        end
+        local leaks = Guard.leaks(snapshot)
+        -- Raised here, busted reports it as an error of the file and the run fails.
+        if #leaks > 0 then error("left behind after the file, undo it in teardown or use ZenSpec.stub:\n  "
+            .. table.concat(leaks, "\n  "), 0) end
         return nil, true
     end)
 end
+
+return Guard
