@@ -31,10 +31,12 @@ local TRUSTED_DL_HOSTS = {
 
 -- Resolve the plugin root directory from this file's own path so the module
 -- works regardless of where KOReader is installed.
+-- require gives true, not nil, when plugin_root could not place itself.
 local PLUGIN_ROOT = require("common/core/plugin_root")
+PLUGIN_ROOT = type(PLUGIN_ROOT) == "string" and PLUGIN_ROOT or nil
 local CANONICAL_PLUGIN_NAME = "zenos.koplugin"
 local LEGACY_PLUGIN_NAME = "zen_ui.koplugin"
-local CURRENT_PLUGIN_NAME = PLUGIN_ROOT:gsub("/+$", ""):match("([^/]+)$")
+local CURRENT_PLUGIN_NAME = PLUGIN_ROOT and PLUGIN_ROOT:gsub("/+$", ""):match("([^/]+)$")
     or CANONICAL_PLUGIN_NAME
 local RELEASE_ASSET_NAME = CURRENT_PLUGIN_NAME == LEGACY_PLUGIN_NAME
     and (LEGACY_PLUGIN_NAME .. ".zip")
@@ -109,6 +111,7 @@ end
 
 --- Read the current plugin version from _meta.lua.
 local function get_current_version()
+    if not PLUGIN_ROOT then return "0.0.0" end
     local ok, meta = pcall(dofile, PLUGIN_ROOT .. "/_meta.lua")
     if ok and type(meta) == "table" and meta.version then
         return meta.version

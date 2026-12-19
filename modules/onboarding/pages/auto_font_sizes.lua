@@ -66,7 +66,7 @@ function M.apply(config)
     for _i, section in ipairs(MAIN_SECTIONS) do
         local shipped = defaults[section]
         if section == "end_book" then -- its Featured styles ship outside the defaults
-            shipped = require("common/core/utils").deepcopy(shipped)
+            shipped = require("common/core/utils").deepcopy(defaults.end_book)
             shipped.modules.featured.text_styles = require("modules/reader/end_book/data").FEATURED_TEXT_STYLES
         end
         if type(config[section]) == "table" then changed = reset(config[section], shipped) or changed end

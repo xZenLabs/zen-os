@@ -467,6 +467,15 @@ describe("updater repository redirects", function()
         assert.is_true(updater.has_update())
     end)
 
+    it("loads and picks the canonical asset when the plugin root is unknown", function()
+        ZenSpec.replace("common/core/plugin_root", true) -- what require returns for a nil root
+        ZenSpec.unload("modules/settings/zen_updater")
+        local updater = require("modules/settings/zen_updater")
+
+        assert.are.equal("ok", updater.check_for_update())
+        assert.is_true(updater.has_update())
+    end)
+
     it("ignores alpha releases on the beta channel", function()
         config.updater.update_channel = "beta"
         release_body = string.format([[
