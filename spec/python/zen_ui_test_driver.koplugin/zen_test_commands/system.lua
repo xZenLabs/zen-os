@@ -1,0 +1,72 @@
+-- Process, config, plugin, language and capture commands.
+local H = require("zen_test_commands/helpers")
+local Event = require("ui/event")
+local UIManager = require("ui/uimanager")
+local brand_migration_state, cover_cache_comparison = H.brand_migration_state, H.cover_cache_comparison
+local enable_legacy_plugin, get_zen_plugin = H.enable_legacy_plugin, H.get_zen_plugin
+local legacy_plugin_manager_state, screenshot = H.legacy_plugin_manager_state, H.screenshot
+local visible_ui, unknown = H.visible_ui, H.unknown
+
+return {
+    shutdown = function(params)
+        return { ok = true }
+    end,
+    zen_config = function(params)
+        if type(params.path) ~= "table" then return unknown() end
+        local value = get_zen_plugin().config
+        for _i, key in ipairs(params.path) do value = type(value) == "table" and value[key] or nil end
+        return { ok = true, value = value, home = require("config/preset_store").getSettings("home"),
+            reader = { cre_font = G_reader_settings:readSetting("cre_font"),
+                copt_font_size = G_reader_settings:readSetting("copt_font_size") } }
+    end,
+    visible_ui = function(params)
+        return { ok = true, ui = visible_ui() }
+    end,
+    screen_tap = function(params)
+        if type(params.x) ~= "number" or type(params.y) ~= "number" then return unknown() end
+        UIManager:sendEvent(Event:new("Gesture", {
+            ges = "tap", pos = require("ui/geometry"):new{ x = params.x, y = params.y, w = 0, h = 0 },
+        }))
+        return { ok = true }
+    end,
+    plugin_loaded = function(params)
+        if type(params.name) ~= "string" then return unknown() end
+        local PluginLoader = require("pluginloader")
+        return { ok = true, loaded = PluginLoader:isPluginLoaded(params.name) }
+    end,
+    legacy_plugin_manager_state = function(params)
+        return legacy_plugin_manager_state()
+    end,
+    enable_legacy_plugin = function(params)
+        return enable_legacy_plugin()
+    end,
+    brand_migration_state = function(params)
+        return brand_migration_state()
+    end,
+    set_language = function(params)
+        if type(params.language) ~= "string" then return unknown() end
+        G_reader_settings:saveSetting("language", params.language)
+        local GetText = require("gettext") -- lint: allow gettext-import changes the language through the module
+        local result = GetText.changeLang(params.language)
+        return { ok = result ~= false, language = GetText.current_lang }
+    end,
+    refresh_clock = function(params)
+        require("common/core/clock_timer").refreshNow()
+        return { ok = true }
+    end,
+    cover_cache_stats = function(params)
+        return { ok = true, stats = require("common/data/cover_decode_cache"):stats() }
+    end,
+    cover_cache_comparison = function(params)
+        local result, err = cover_cache_comparison()
+        return result and { ok = true, measurement = result }
+            or { ok = false, error = err }
+    end,
+    checkpoint = function(params)
+        return { ok = true, name = params.name }
+    end,
+    screenshot = function(params)
+        if type(params.output) ~= "string" then return unknown() end
+        return screenshot(params.output)
+    end,
+}

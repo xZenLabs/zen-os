@@ -1,6 +1,21 @@
 local State = require("common/core/state")
--- KOReader finds the driver's own modules in its plugin folder; these specs hand them over.
-local zen_state = dofile(ZenSpec.root .. "/spec/python/zen_ui_test_driver.koplugin/zen_state.lua")
+local DRIVER = ZenSpec.root .. "/spec/python/zen_ui_test_driver.koplugin/"
+
+-- KOReader finds the driver's modules in its plugin folder; here they load in env, so they see the fakes.
+local function load_driver(modules, env)
+    local loaded = {}
+    env = setmetatable(env or {}, { __index = _G })
+    env.require = function(name)
+        if modules[name] then return modules[name] end
+        if loaded[name] == nil then
+            local chunk = loadfile(DRIVER .. name .. ".lua")
+            if not chunk then return require(name) end
+            loaded[name] = setfenv(chunk, env)()
+        end
+        return loaded[name]
+    end
+    return setfenv(assert(loadfile(DRIVER .. "main.lua")), env)(), env.require
+end
 
 describe("emulator test driver startup", function()
     it("acknowledges shutdown before closing widgets and quitting", function()
@@ -9,7 +24,6 @@ describe("emulator test driver startup", function()
             ["ui/widget/container/widgetcontainer"] = {
                 extend = function(_self, spec) return spec end,
             },
-            zen_state = zen_state,
             ["ui/event"] = { new = function(_self, name) return name end },
             ffi = {
                 cdef = function() end,
@@ -30,11 +44,7 @@ describe("emulator test driver startup", function()
                 quit = function() calls[#calls + 1] = "quit" end,
             },
         }
-        local chunk = assert(loadfile(ZenSpec.root .. "/spec/python/zen_ui_test_driver.koplugin/main.lua"))
-        setfenv(chunk, setmetatable({
-            require = function(name) return modules[name] or require(name) end,
-        }, { __index = _G }))
-        local driver = chunk()
+        local driver = load_driver(modules)
         driver.server_fd = 3
         driver.reply = function(_self, client, payload)
             assert.are.equal(7, client)
@@ -63,23 +73,13 @@ describe("emulator test driver startup", function()
             ["ui/widget/container/widgetcontainer"] = {
                 extend = function(_self, spec) return spec end,
             },
-            zen_state = zen_state,
             ["ui/event"] = {},
             rapidjson = {},
             ["ui/uimanager"] = {},
             ["apps/filemanager/filemanager"] = FileManager,
         }
-        local chunk = assert(loadfile(ZenSpec.root .. "/spec/python/zen_ui_test_driver.koplugin/main.lua"))
-        setfenv(chunk, setmetatable({
-            require = function(name) return modules[name] or require(name) end,
-        }, { __index = _G }))
-        local driver = chunk()
-        local status_y
-        for index = 1, 100 do
-            local name, value = debug.getupvalue(driver.handleCommand, index)
-            if not name then break end
-            if name == "filemanager_status_y" then status_y = value; break end
-        end
+        local _driver, driver_require = load_driver(modules)
+        local status_y = driver_require("zen_test_commands/helpers").filemanager_status_y
         assert.is_function(status_y)
         assert.are.equal(26, status_y())
 
@@ -97,24 +97,20 @@ describe("emulator test driver startup", function()
             ["ui/widget/container/widgetcontainer"] = {
                 extend = function(_self, spec) return spec end,
             },
-            zen_state = zen_state,
             ["ui/event"] = {},
             rapidjson = {},
             ["ui/uimanager"] = {
                 tickAfterNext = function(_self, callback) scheduled = callback end,
             },
         }
-        local chunk = assert(loadfile(ZenSpec.root .. "/spec/python/zen_ui_test_driver.koplugin/main.lua"))
-        setfenv(chunk, setmetatable({
-            require = function(name) return modules[name] or require(name) end,
+        local driver = load_driver(modules, {
             os = {
                 getenv = function(name)
                     if name == "ZEN_UI_TESTING" then return "1" end
                     if name == "ZEN_UI_TEST_SOCKET" then return "/tmp/zen-test.sock" end
                 end,
             },
-        }, { __index = _G }))
-        local driver = chunk()
+        })
         driver.startServer = function() started = true end
 
         driver:init()
@@ -131,20 +127,16 @@ describe("emulator test driver startup", function()
             ["ui/widget/container/widgetcontainer"] = {
                 extend = function(_self, spec) return spec end,
             },
-            zen_state = zen_state,
             ["ui/event"] = {},
             rapidjson = {},
             ["ui/uimanager"] = { setDirty = function() end },
             pluginloader = { getPluginInstance = function() return plugin end },
         }
-        local chunk = assert(loadfile(ZenSpec.root .. "/spec/python/zen_ui_test_driver.koplugin/main.lua"))
-        setfenv(chunk, setmetatable({
-            require = function(name) return modules[name] or require(name) end,
-            os = { getenv = function() end },
-        }, { __index = _G }))
         State.reinject_fm_navbar = function() reinjected = reinjected + 1 end
         finally(function() State.reinject_fm_navbar = nil end)
-        local driver = chunk()
+        local driver = load_driver(modules, {
+            os = { getenv = function() end },
+        })
         for _i, entry in ipairs({
             { "underline_above", false, true, true, false, false },
             { "underline_below", true, true, false, false, false },

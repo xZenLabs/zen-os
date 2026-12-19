@@ -30,6 +30,6 @@ ignore = {
 }
 
 files["spec/lua"] = { std = "+busted" }
--- The test driver's command dispatchers are far above the rest of the code.
-files["spec/python/zen_ui_test_driver.koplugin/main.lua"] = { max_cyclomatic_complexity = 807 }
+-- The test driver's end-of-book command and reader tools dispatcher are above the rest of the code.
+files["spec/python/zen_ui_test_driver.koplugin/zen_test_commands/end_book.lua"] = { max_cyclomatic_complexity = 111 }
 files["spec/python/zen_ui_test_driver.koplugin/reader_tools.lua"] = { max_cyclomatic_complexity = 344 }
