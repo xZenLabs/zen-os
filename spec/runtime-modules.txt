@@ -347,6 +347,17 @@ modules/reader/page_browser/page_actions.lua|integration
 modules/reader/page_browser/panels.lua|unit
 modules/reader/page_browser/tabs.lua|unit
 modules/reader/page_browser/widget.lua|integration
+modules/reader/page_browser/widget/browser_panel.lua|integration
+modules/reader/page_browser/widget/focus.lua|integration
+modules/reader/page_browser/widget/gestures.lua|integration
+modules/reader/page_browser/widget/header.lua|integration
+modules/reader/page_browser/widget/helpers.lua|integration
+modules/reader/page_browser/widget/keys.lua|integration
+modules/reader/page_browser/widget/layout.lua|integration
+modules/reader/page_browser/widget/lifecycle.lua|integration
+modules/reader/page_browser/widget/mirror.lua|integration
+modules/reader/page_browser/widget/pages.lua|integration
+modules/reader/page_browser/widget/render.lua|integration
 modules/reader/references.lua|unit
 modules/reader/references/api.lua|unit
 modules/reader/references/drawer.lua|integration
