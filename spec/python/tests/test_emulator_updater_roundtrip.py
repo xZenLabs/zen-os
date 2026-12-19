@@ -263,7 +263,12 @@ def _round_trip(label: str, release: Path, start: str, packages: dict[str, Path]
             assert driver.plugin_loaded("zenos"), f"{label} does not load on this KOReader"
             if start == "book":
                 assert driver.open_book(books["trees123456789011"])["ok"] is True
-            assert _command(process, served, "update", start) == old_version
+            if start == "settings":  # where Update now usually runs: lazy sections may load after the swap
+                assert driver.command("open_settings_page")["ok"]
+                for label in ("General", "Updates"):
+                    assert driver.command("settings_page_select", label=label)["ok"]
+                assert driver.command("settings_page_state")["settings"]["title"] == "Updates"
+            assert _command(process, served, "update", "book" if start == "book" else "home") == old_version
 
             def dismiss_notice() -> None:
                 top = driver.visible_ui()["ui"]["windows"][:1]
@@ -284,7 +289,7 @@ def _round_trip(label: str, release: Path, start: str, packages: dict[str, Path]
         with zipfile.ZipFile(packages[ASSETS[0]]) as built, zipfile.ZipFile(release) as old:
             built_files = {name.removeprefix(PLUGIN_DIR + "/") for name in built.namelist() if not name.endswith("/")}
             moved = None
-            if start == "home" and _numbers(old_version) >= EXIT_READER_PATCHES:
+            if start != "book" and _numbers(old_version) >= EXIT_READER_PATCHES:
                 moved = {name.removeprefix(PLUGIN_DIR + "/") for name in old.namelist()} - built_files
             touched, missing = _reached_new_tree(served, old, plugin, new_version, moved or set())
         assert not _trouble(artifacts / "boot-1.log", "install begin", moved), artifacts / "boot-1.log"
@@ -328,7 +333,7 @@ def test_release_updates_itself_to_this_tree(tag: str, start: str) -> None:
     _round_trip(tag, _release_zip(tag), start, packages, _version(ROOT), tag)
 
 
-@pytest.mark.parametrize("start", ["home", "book"])
+@pytest.mark.parametrize("start", ["home", "book", "settings"])
 def test_this_tree_updates_itself_to_a_newer_build(start: str, tmp_path: Path) -> None:
     major, minor, patch = _numbers(_version(ROOT))
     newer = f"{major}.{minor}.{patch + 1}"
