@@ -1448,7 +1448,7 @@ class CaptureWorkflow:
                 "reader",
             )
         _require_ok(driver.command("ensure_reader_status_fonts"), "reader status fonts")
-        # The first open loads the reader features, which can re-lay out the book after the jump.
+        # The first open of a real book landed on page 9 after the jump; jump again until it holds.
         for attempt in range(3):
             _require_ok(
                 driver.command("goto_reader_page", page=READER_SHOWCASE_PAGE),
