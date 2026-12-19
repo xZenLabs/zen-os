@@ -15,8 +15,7 @@ local KNOWN = {
     },
     -- Menus four levels down whose rows open a fifth.
     deeper = {
-        -- Underline, Filled and Outlined open their colours and "Underline above icon" (phase 12 C6).
-        ["Interface > Navbar > Styling > Active tab"] = true,
+        ["Interface > Navbar > Styling > Active tab"] = true, -- Underline, Filled and Outlined open their colours
         ["Library > Appearance > Covers > Badges"] = true, -- Badge size choices
         ["Library > Appearance > Scroll bar > Page buttons"] = true, -- Hold to skip choices
         ["Library > Appearance > Scroll bar > Page number"] = true, -- format and Hold to skip choices

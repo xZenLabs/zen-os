@@ -259,17 +259,17 @@ function M.build(ctx)
                                     save_and_apply_navbar()
                                 end,
                                 sub_item_table = {
-                                    Items.toggle{
-                                        text = _("Underline above icon"),
-                                        enabled_func = function()
-                                            return config.navbar.active_tab_underline ~= false
-                                                and config.navbar.active_tab_filled ~= true
-                                                and config.navbar.active_tab_outlined ~= true
-                                        end,
-                                        cfg = navbar, key = "underline_above", on_change = save_and_apply_navbar,
-                                    },
                                     navbar_color_item(_("Outline color"), "active_tab_color", {0, 0, 0}),
                                 },
+                            },
+                            Items.toggle{
+                                text = _("Underline above icon"),
+                                enabled_func = function()
+                                    return config.navbar.active_tab_underline ~= false
+                                        and config.navbar.active_tab_filled ~= true
+                                        and config.navbar.active_tab_outlined ~= true
+                                end,
+                                cfg = navbar, key = "underline_above", on_change = save_and_apply_navbar,
                             },
                             {
                                 text = _("Filled"),

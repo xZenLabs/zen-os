@@ -49,6 +49,6 @@ On Kindle with [kindle.koplugin](https://github.com/kaikozlov/kindle.koplugin) i
 
 - Show or hide labels and icons, and set their size.
 - **Show top border** above the navbar.
-- **Active tab**: Underline, Filled, or Outlined. Uses your accent color by default, or set custom colors and fill opacity.
+- **Active tab**: Underline, Filled, or Outlined. Uses your accent color by default, or set custom colors and fill opacity. **Underline above icon**, beside them, moves the underline over the icon.
 
 **Where:** Zen Settings > Interface > Navbar > Styling

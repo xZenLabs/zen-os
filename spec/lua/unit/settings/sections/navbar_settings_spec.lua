@@ -205,17 +205,17 @@ describe("navbar settings", function()
 
     it("selects exclusive active-tab styles with their own submenus", function()
         local items = build_navbar().sub_item_table[2].sub_item_table[3].sub_item_table
-        local underline, filled, outlined = items[1], items[2], items[3]
-        assert.are.equal(4, #items)
-        assert.are.same({ "Underline", "Filled", "Outlined" }, { underline.text, filled.text, outlined.text })
+        local underline, above, filled, outlined = items[1], items[2], items[3], items[4]
+        assert.are.equal(5, #items)
+        assert.are.same({ "Underline", "Underline above icon", "Filled", "Outlined" },
+            { underline.text, above.text, filled.text, outlined.text })
+        assert.is_nil(above.sub_item_table)
         assert.is_true(underline.radio)
         assert.is_true(filled.radio)
         assert.is_true(outlined.radio)
         assert.is_true(underline.checked_func())
         assert.is_false(filled.checked_func())
         assert.is_false(outlined.checked_func())
-        local above = underline.sub_item_table[1]
-        assert.are.equal("Underline above icon", above.text)
         above.callback()
 
         filled.checkmark_callback(touch_menu)
@@ -254,8 +254,8 @@ describe("navbar settings", function()
         config.navbar.colored = false
         local items = build_navbar().sub_item_table[2].sub_item_table[3].sub_item_table
         local underline_items = items[1].sub_item_table
-        assert.are.equal(2, #underline_items)
-        local outline = underline_items[2]
+        assert.are.equal(1, #underline_items)
+        local outline = underline_items[1]
         assert.are.equal("Outline color: #000000", outline.text_func())
         assert.is_nil(outline.enabled_func)
         config.navbar.active_tab_color = { 10, 20, 30 }
@@ -276,7 +276,7 @@ describe("navbar settings", function()
         config.navbar.filled_background_color = { 10, 20, 30 }
         config.navbar.filled_outline_color = { 255, 255, 255 }
         config.navbar.active_tab_color = { 40, 50, 60 }
-        local items = build_navbar().sub_item_table[2].sub_item_table[3].sub_item_table[3].sub_item_table
+        local items = build_navbar().sub_item_table[2].sub_item_table[3].sub_item_table[4].sub_item_table
         assert.are.equal("Outline color: #000000", items[1].text_func())
         screen_is_color = true
         assert.are.equal("Outline color: #4F6F8F", items[1].text_func())
@@ -306,13 +306,13 @@ describe("navbar settings", function()
             config.navbar.active_tab_color, config.navbar.outlined_color,
             config.navbar.filled_background_color, config.navbar.filled_outline_color,
         }
-        local toggle = build_navbar().sub_item_table[2].sub_item_table[3].sub_item_table[4]
+        local toggle = build_navbar().sub_item_table[2].sub_item_table[3].sub_item_table[5]
         assert.are.equal("Use accent color", toggle.text)
         assert.is_true(toggle.checked_func())
         toggle.callback()
         assert.is_false(config.navbar.active_tab_use_accent)
         assert.is_false(toggle.checked_func())
-        assert.is_false(build_navbar().sub_item_table[2].sub_item_table[3].sub_item_table[4].checked_func())
+        assert.is_false(build_navbar().sub_item_table[2].sub_item_table[3].sub_item_table[5].checked_func())
         toggle.callback()
         assert.is_true(config.navbar.active_tab_use_accent)
         assert.is_true(toggle.checked_func())
@@ -326,7 +326,7 @@ describe("navbar settings", function()
     end)
 
     it("shows the active-tab accent toggle only on color screens", function()
-        local toggle = build_navbar().sub_item_table[2].sub_item_table[3].sub_item_table[4]
+        local toggle = build_navbar().sub_item_table[2].sub_item_table[3].sub_item_table[5]
         assert.is_false(toggle.show_func())
         screen_is_color = true
         assert.is_true(toggle.show_func())
@@ -337,9 +337,9 @@ describe("navbar settings", function()
         config.accent_color = "#204080"
         local items = build_navbar().sub_item_table[2].sub_item_table[3].sub_item_table
         for _i, entry in ipairs({
-            { items[1].sub_item_table[2], "active_tab_color", "#000000" },
-            { items[2].sub_item_table[2], "filled_background_color", "#4F6F8F" },
-            { items[3].sub_item_table[1], "outlined_color", "#4F6F8F" },
+            { items[1].sub_item_table[1], "active_tab_color", "#000000" },
+            { items[3].sub_item_table[2], "filled_background_color", "#4F6F8F" },
+            { items[4].sub_item_table[1], "outlined_color", "#4F6F8F" },
         }) do
             local item, key, default_hex = entry[1], entry[2], entry[3]
             assert.is_truthy(item.text_func():find(default_hex, 1, true))
@@ -351,11 +351,11 @@ describe("navbar settings", function()
             assert.is_truthy(item.text_func():find("#123456", 1, true))
             config.accent_color = "#204080"
         end
-        assert.are.equal("Outline color: #FFFFFF", items[2].sub_item_table[1].text_func())
+        assert.are.equal("Outline color: #FFFFFF", items[3].sub_item_table[1].text_func())
     end)
 
     it("opens filled color wheels with white outline and blue fill defaults", function()
-        local items = build_navbar().sub_item_table[2].sub_item_table[3].sub_item_table[2].sub_item_table
+        local items = build_navbar().sub_item_table[2].sub_item_table[3].sub_item_table[3].sub_item_table
         assert.are.equal("Outline color: #FFFFFF", items[1].text_func())
         assert.are.equal("Fill color: #000000", items[2].text_func())
         screen_is_color = true
@@ -380,7 +380,7 @@ describe("navbar settings", function()
 
     it("reopens the fill picker with fully transparent opacity", function()
         config.navbar.filled_background_opacity = 0
-        local items = build_navbar().sub_item_table[2].sub_item_table[3].sub_item_table[2].sub_item_table
+        local items = build_navbar().sub_item_table[2].sub_item_table[3].sub_item_table[3].sub_item_table
         items[2].callback(touch_menu)
         assert.are.equal(0, shown[1].opacity)
         shown[1].callback("#123456", 0)

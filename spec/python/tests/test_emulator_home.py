@@ -921,7 +921,7 @@ def test_navbar_outlined_radio_refreshes_home(show_labels: bool) -> None:
             for label in ("Interface", "Navbar", "Styling", "Active tab"):
                 assert driver.command("settings_page_select", label=label)["ok"] is True
             settings = driver.command("settings_page_state")["settings"]
-            assert settings["labels"] == ["Underline", "Filled", "Outlined", "Use accent color"]
+            assert settings["labels"] == ["Underline", "Underline above icon", "Filled", "Outlined", "Use accent color"]
             assert driver.command("settings_page_select", label="Outlined", control=True)["ok"] is True
             items = driver.command("settings_page_state")["settings"]["items"]
             assert next(item for item in items if item["label"] == "Outlined")["checked"] is True
@@ -929,7 +929,7 @@ def test_navbar_outlined_radio_refreshes_home(show_labels: bool) -> None:
             driver.screenshot(artifacts / "selected.png")
             assert driver.command("settings_page_select", label="Underline")["ok"] is True
             labels = driver.command("settings_page_state")["settings"]["labels"]
-            assert labels == ["Underline above icon", "Outline color: #000000"]
+            assert labels == ["Outline color: #000000"]
             driver.screenshot(artifacts / "underline-settings.png")
             assert driver.command("close_settings_page")["ok"] is True
             _wait_for_home(driver)
