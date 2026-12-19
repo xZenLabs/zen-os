@@ -479,6 +479,10 @@ modules/settings/zen_icon_picker.lua|unit
 modules/settings/zen_slider_dialog.lua|unit
 modules/settings/zen_support.lua|unit
 modules/settings/zen_updater.lua|integration
+modules/settings/zen_updater/install.lua|integration
+modules/settings/zen_updater/network.lua|integration
+modules/settings/zen_updater/releases.lua|integration
+modules/settings/zen_updater/state.lua|integration
 modules/settings/zenpm_installer.lua|integration
 modules/system/cloud_storage_home.lua|integration
 modules/system/frontlight_bar.lua|unit
