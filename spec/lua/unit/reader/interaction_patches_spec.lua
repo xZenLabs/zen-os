@@ -5,7 +5,8 @@ describe("reader interaction patches", function()
     end
 
     -- status_on_open defers index and sidecar work to the next tick.
-    local function apply_status_on_open()
+    local function apply_status_on_open(ReaderConfig)
+        ZenSpec.replace("apps/reader/modules/readerconfig", ReaderConfig or { onReadSettings = function() end })
         local ticks = {}
         ZenSpec.fake("ui/uimanager", { nextTick = function(_, fn, ...)
             local args = { n = select("#", ...), ... }
@@ -156,7 +157,7 @@ describe("reader interaction patches", function()
         assert.are.equal(0, flushes)
     end)
 
-    it("applies deferred Quickstart Reader defaults to the next opened book", function()
+    it("applies deferred Quickstart Reader defaults to an unseeded book once it is ready", function()
         local apply_calls = 0
         local saves = 0
         local plugin = {
@@ -186,6 +187,63 @@ describe("reader interaction patches", function()
         assert.are.equal(1, apply_calls)
         assert.is_false(plugin.config._meta.reader_defaults_apply_on_next_open)
         assert.are.equal(1, saves)
+    end)
+
+    it("seeds deferred defaults into an EPUB sidecar before the stock read, clearing the flag once open", function()
+        local saves, flushes, order = 0, 0, {}
+        local plugin = {
+            config = { _meta = { reader_defaults_apply_on_next_open = true } },
+            saveConfig = function() saves = saves + 1 end,
+        }
+        _G.ZEN_SPEC_PLUGIN = plugin
+        local ReaderUI = { onReaderReady = function() end }
+        ZenSpec.replace("apps/reader/readerui", ReaderUI)
+        ZenSpec.replace("common/books/book_status", { acknowledgeNewVersion = function() return false end })
+        ZenSpec.replace("common/reader/defaults", {
+            seedDeferred = function(settings)
+                order[#order + 1] = "seed"
+                settings:saveSetting("copt_embedded_css", 0)
+            end,
+            applyDeferredToReader = function() error("a rendered EPUB must not be restyled") end,
+        })
+        local ReaderConfig = { onReadSettings = function(_self, settings)
+            order[#order + 1] = "stock css " .. settings:readSetting("copt_embedded_css")
+        end }
+        apply_status_on_open(ReaderConfig)
+        local doc_settings = ZenSpec.memorySettings({ copt_embedded_css = 1 })
+        doc_settings.flush = function() flushes = flushes + 1 end
+        local ui = { rolling = {}, doc_settings = doc_settings }
+
+        ReaderConfig.onReadSettings({ ui = ui }, doc_settings)
+        assert.same({ "seed", "stock css 0" }, order)
+        -- A book that fails to load leaves the defaults for the next one.
+        assert.is_true(plugin.config._meta.reader_defaults_apply_on_next_open)
+
+        ReaderUI.onReaderReady(ui)
+        assert.is_false(plugin.config._meta.reader_defaults_apply_on_next_open)
+        assert.are.equal(1, saves)
+        assert.are.equal(1, flushes)
+
+        -- Later reads (reader profiles) find nothing pending.
+        ReaderConfig.onReadSettings({ ui = ui }, doc_settings)
+        assert.same({ "seed", "stock css 0", "stock css 0" }, order)
+    end)
+
+    it("leaves paged books and settled defaults to the stock settings read", function()
+        local plugin = { config = { _meta = { reader_defaults_apply_on_next_open = true } } }
+        _G.ZEN_SPEC_PLUGIN = plugin
+        ZenSpec.replace("apps/reader/readerui", { onReaderReady = function() end })
+        ZenSpec.replace("common/reader/defaults", {
+            seedDeferred = function() error("only reflowable books are seeded") end,
+        })
+        local reads = 0
+        local ReaderConfig = { onReadSettings = function() reads = reads + 1 end }
+        apply_status_on_open(ReaderConfig)
+
+        ReaderConfig.onReadSettings({ ui = { paging = {} } }, ZenSpec.memorySettings())
+        plugin.config._meta.reader_defaults_apply_on_next_open = false
+        ReaderConfig.onReadSettings({ ui = { rolling = {} } }, ZenSpec.memorySettings())
+        assert.are.equal(2, reads)
     end)
 
     it("preserves a top status bar disabled after Quickstart was deferred", function()

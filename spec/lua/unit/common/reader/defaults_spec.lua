@@ -317,6 +317,36 @@ describe("Reader defaults", function()
         assert.are.equal(110, reader.document.configurable.line_spacing)
     end)
 
+    it("seeds deferred EPUB defaults into the sidecar, dropping a cache built with the book's CSS", function()
+        _G.G_reader_settings = ZenSpec.memorySettings({ copt_font_size = 27.5 })
+        local ReaderDefaults = require("common/reader/defaults")
+        local cache = os.tmpname()
+        local function cached() local file = io.open(cache) if file then file:close() end return file ~= nil end
+        local sidecar = ZenSpec.memorySettings({ copt_embedded_css = 1, copt_status_line = 0, cache_file_path = cache })
+
+        ReaderDefaults.seedDeferred(sidecar)
+
+        assert.is_false(cached())
+        assert.are.equal(0, sidecar:readSetting("copt_embedded_css"))
+        assert.are.equal(0, sidecar:readSetting("copt_embedded_fonts"))
+        assert.are.equal(27.5, sidecar:readSetting("copt_font_size"))
+        assert.are.equal(110, sidecar:readSetting("copt_line_spacing"))
+        assert.are.equal(15, sidecar:readSetting("copt_t_page_margin"))
+        assert.are.same({30, 30}, sidecar:readSetting("copt_h_page_margins"))
+        assert.are.equal(0, sidecar:readSetting("copt_status_line"))
+        assert.are.equal("Readerly R", sidecar:readSetting("font_face"))
+
+        -- Already without book CSS: the cached DOM stays valid. Other languages keep their font.
+        io.open(cache, "w"):close()
+        _G.G_reader_settings = ZenSpec.memorySettings({ language = "ru_RU" })
+        sidecar = ZenSpec.memorySettings({ copt_embedded_css = 0, cache_file_path = cache, font_face = "Noto Serif" })
+        ReaderDefaults.seedDeferred(sidecar)
+        assert.is_true(cached())
+        assert.are.equal("Noto Serif", sidecar:readSetting("font_face"))
+        assert.are.equal(23, sidecar:readSetting("copt_font_size"))
+        os.remove(cache)
+    end)
+
     it("updates the active reflowable book and loads the Chapter Time preset", function()
         local document_calls = {}
         local loaded_preset

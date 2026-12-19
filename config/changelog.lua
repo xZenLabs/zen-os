@@ -551,5 +551,6 @@ return {
         "Fix: reader themes not refreshing the screen after closing a book opened from OPDS",
         "Fix: a message calling Zen Settings by its old name",
         "Fix: settings search missing Hold to skip under Page buttons (Library > Appearance > Scroll bar)",
+        'Fix: "Styles have changed" prompt when opening a book after choosing ZenOS reader defaults',
     },
 }

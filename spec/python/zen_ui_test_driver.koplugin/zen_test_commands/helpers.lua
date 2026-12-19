@@ -778,6 +778,9 @@ local function reader_state()
             and footer_settings.order[2] or nil,
         reader_defaults_pending = type(meta) == "table"
             and meta.reader_defaults_apply_on_next_open == true,
+        dom_stale = reader.rolling ~= nil and reader.document:isBuiltDomStale(),
+        embedded_css = reader.document.configurable and reader.document.configurable.embedded_css,
+        font_face = reader.font and reader.font.font_face,
         visible_texts = visible_texts,
     }
 end

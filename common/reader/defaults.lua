@@ -106,6 +106,18 @@ local function save_footer_preset(preset)
     end
 end
 
+-- The font follows what the setup guide saved after the preset.
+local function cre_values(preserve_status_bars)
+    local values = {}
+    for key, value in pairs(CRE_DEFAULTS) do
+        if not preserve_status_bars or key ~= "copt_status_line" then
+            values[key] = copy_value(value)
+        end
+    end
+    values.copt_font_size = G_reader_settings:readSetting("copt_font_size") or CRE_DEFAULTS.copt_font_size
+    return values, G_reader_settings:readSetting("cre_font") or READER_FONT
+end
+
 local function apply_to_active_reader(preset, use_bundled_fonts, reader, preserve_status_bars)
     if not reader then
         local ok_reader, ReaderUI = pcall(require, "apps/reader/readerui")
@@ -146,14 +158,10 @@ local function apply_to_active_reader(preset, use_bundled_fonts, reader, preserv
     end
     if not reader.rolling then return false end
 
-    for key, value in pairs(CRE_DEFAULTS) do
-        if not preserve_status_bars or key ~= "copt_status_line" then
-            configurable[key:sub(6)] = copy_value(value)
-        end
+    local values, font_face = cre_values(preserve_status_bars)
+    for key, value in pairs(values) do
+        configurable[key:sub(6)] = value
     end
-    -- A deferred apply follows the font the setup guide saved after the preset.
-    local font_face = G_reader_settings:readSetting("cre_font") or READER_FONT
-    configurable.font_size = G_reader_settings:readSetting("copt_font_size") or CRE_DEFAULTS.copt_font_size
     if use_bundled_fonts and reader.font then reader.font.font_face = font_face end
 
     if use_bundled_fonts and type(document.setFontFace) == "function" then
@@ -276,6 +284,23 @@ function M.font()
     local use_bundled_fonts = FontLanguage.supportsBundledFonts()
     if use_bundled_fonts then ensure_reader_font_registered() end
     return use_bundled_fonts and READER_FONT or nil, CRE_DEFAULTS.copt_font_size
+end
+
+-- Deferred defaults for a reflowable book, written to its sidecar before ReaderUI reads it, so the
+-- book never renders with the styles they replace (KOReader would then offer a full reload).
+function M.seedDeferred(doc_settings)
+    local values, font_face = cre_values(true)
+    -- Book CSS shapes the DOM: a cache built under the old setting would load stale.
+    local cache = values.copt_embedded_css ~= doc_settings:readSetting("copt_embedded_css")
+        and doc_settings:readSetting("cache_file_path")
+    if cache then os.remove(cache) end
+    for key, value in pairs(values) do
+        doc_settings:saveSetting(key, value)
+    end
+    if FontLanguage.supportsBundledFonts() then
+        ensure_reader_font_registered()
+        doc_settings:saveSetting("font_face", font_face)
+    end
 end
 
 function M.applyDeferredToReader(reader)

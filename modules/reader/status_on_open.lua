@@ -1,7 +1,28 @@
+local function defaults_pending(plugin)
+    local meta = plugin and plugin.config and plugin.config._meta
+    return type(meta) == "table" and meta.reader_defaults_apply_on_next_open == true
+end
+
 local function apply_status_on_open(plugin)
     local ReaderUI = require("apps/reader/readerui")
     if ReaderUI._zen_new_status_on_open_patched then return end
     ReaderUI._zen_new_status_on_open_patched = true
+
+    -- ReaderConfig is the first module to read copt_* from the sidecar, and the document renders after.
+    local ReaderConfig = require("apps/reader/modules/readerconfig")
+    local orig_config_read = ReaderConfig.onReadSettings
+    function ReaderConfig:onReadSettings(config, ...)
+        local ui = self.ui
+        if ui and ui.rolling and not ui._zen_defaults_seeded and defaults_pending(plugin) then
+            local ok, err = pcall(require("common/reader/defaults").seedDeferred, config)
+            if ok then
+                ui._zen_defaults_seeded = true
+            else
+                require("common/core/zen_logger").new("modules/reader/status_on_open").warn("Reader defaults not seeded:", err)
+            end
+        end
+        return orig_config_read(self, config, ...)
+    end
 
     local book_status = require("common/books/book_status")
     local UIManager = require("ui/uimanager")
@@ -46,13 +67,16 @@ local function apply_status_on_open(plugin)
             book_status.invalidate(file)
         end
         UIManager:nextTick(finishOpen, self, doc_settings, file, was_tbr, status_changed)
-        local meta = plugin and plugin.config and plugin.config._meta
-        if type(meta) == "table" and meta.reader_defaults_apply_on_next_open == true then
+        if defaults_pending(plugin) then
             local ok_defaults, applied = pcall(function()
-                return require("common/reader/defaults").applyDeferredToReader(self)
+                if not self._zen_defaults_seeded then
+                    return require("common/reader/defaults").applyDeferredToReader(self)
+                end
+                doc_settings:flush()
+                return true
             end)
             if ok_defaults and applied == true then
-                meta.reader_defaults_apply_on_next_open = false
+                plugin.config._meta.reader_defaults_apply_on_next_open = false
                 plugin:saveConfig()
             end
         end
