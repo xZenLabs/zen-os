@@ -302,6 +302,11 @@ modules/library/partial_page_repaint.lua|integration
 modules/library/search.lua|integration
 modules/library/sorting/history_index.lua|unit
 modules/library/stats.lua|integration
+modules/library/stats/calendar.lua|integration
+modules/library/stats/cards.lua|integration
+modules/library/stats/content.lua|integration
+modules/library/stats/format.lua|integration
+modules/library/stats/queries.lua|integration
 modules/library/stats/settings.lua|integration
 modules/library/stats/tabs/books.lua|integration
 modules/library/stats/tabs/data.lua|unit
