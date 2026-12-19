@@ -55,19 +55,8 @@ function Data.monthsBack(y, m, n)
     return math.floor(idx / 12), idx % 12 + 1
 end
 
---- shift: KOReader's day start in seconds; reading before it counts for the previous day.
-function Data.compute(fetch, meta, now, legacy, shift)
-    now = now or os.time()
-    shift = shift or 0
-    local T = os.date("*t", now - shift)
-    local S = {
-        now = now, shift = shift, year = T.year, month = T.month, day = T.day,
-        ym = ymKey(T.year, T.month),
-        months = {}, days = {}, finished_by_month = {},
-        books = {}, by_id = {},
-    }
-
-    -- Books table.
+-- Books table.
+local function loadBooks(S, fetch)
     for _i, r in ipairs(fetch("select id, title, authors, pages, md5 from book")) do
         local b = {
             id = r[1], title = r[2] or "", authors = (r[3] or ""):gsub("\n", ", "),
@@ -76,8 +65,10 @@ function Data.compute(fetch, meta, now, legacy, shift)
         S.books[#S.books + 1] = b
         S.by_id[b.id] = b
     end
+end
 
-    -- Sidecar records -> DB books.
+-- Sidecar records -> DB books; returns the records without duplicates.
+local function matchMeta(S, meta)
     local by_md5, by_title = {}, {}
     for _i, b in ipairs(S.books) do
         if b.md5 and b.md5 ~= "" then by_md5[b.md5] = b end
@@ -104,8 +95,11 @@ function Data.compute(fetch, meta, now, legacy, shift)
         local m = b.meta
         b.std = m and (m.std_pages or m.est_std) or nil
     end
+    return meta
+end
 
-    -- Omnibus volumes: one record per work replaces the sidecar's; reading rows go by position in the book.
+-- Omnibus volumes: one record per work replaces the sidecar's; reading rows go by position in the book.
+local function expandOmnibus(S, meta)
     local omni_by_id = {}
     do
         local expanded = {}
@@ -169,8 +163,12 @@ function Data.compute(fetch, meta, now, legacy, shift)
         end
         meta = expanded
     end
-    --- Book id a reading row belongs to: the work of an omnibus by position.
-    local function rowBook(id, page, total)
+    return meta, omni_by_id
+end
+
+--- Book id a reading row belongs to: the work of an omnibus by position.
+local function bookOfRow(omni_by_id)
+    return function(id, page, total)
         local info = omni_by_id[id]
         if not info then return id end
         local f = (total and total > 0) and (num(page) - 0.5) / total or 0
@@ -180,10 +178,13 @@ function Data.compute(fetch, meta, now, legacy, shift)
         end
         return info.parts[k].id
     end
+end
 
-    -- Reading rows.
-    -- Streamed in time order, so a date is made per day instead of per row and nothing is
-    -- held per row. groups: { id_book, total_pages, day, distinct pages } of each day.
+-- Reading rows.
+-- Streamed in time order, so a date is made per day instead of per row and nothing is
+-- held per row. groups: { id_book, total_pages, day, distinct pages } of each day.
+local function streamRows(S, w)
+    local fetch, shift, rowBook = w.fetch, w.shift, w.rowBook
     local groups = {}
     local cur_day, day_end, day_groups = nil, -math.huge, nil
     local first_ts, total_sec = nil, 0
@@ -240,9 +241,14 @@ function Data.compute(fetch, meta, now, legacy, shift)
         end
     end)
     closeSession()
+    w.groups, w.first_ts, w.total_sec = groups, first_ts, total_sec
+    w.sessions, w.sess_sum, w.sess_cnt = sessions, sess_sum, sess_cnt
+end
 
-    -- Books read before the statistics (zen_stats_legacy.lua).
-    -- Estimated time and pages, spread evenly over the reading days.
+-- Books read before the statistics (zen_stats_legacy.lua).
+-- Estimated time and pages, spread evenly over the reading days.
+local function addLegacy(S, w)
+    local meta, legacy, total_sec, first_ts = w.meta, w.legacy, w.total_sec, w.first_ts
     S.legacy_books = 0
     local by_file = {}
     for _i, m in ipairs(meta) do
@@ -303,6 +309,12 @@ function Data.compute(fetch, meta, now, legacy, shift)
             first_ts = first_ts and math.min(first_ts, t1) or t1
         end
     end
+    w.total_sec, w.first_ts = total_sec, first_ts
+end
+
+-- Totals, reading days per month and the first month read.
+local function sumTotals(S, w)
+    local total_sec, sessions, sess_sum, sess_cnt = w.total_sec, w.sessions, w.sess_sum, w.sess_cnt
     S.total_sec = total_sec
     S.session_count = sessions
     S.avg_session_sec = sess_cnt > 0 and sess_sum / sess_cnt or 0
@@ -314,9 +326,12 @@ function Data.compute(fetch, meta, now, legacy, shift)
     for mk in pairs(S.months) do
         if not S.first_ym or mk < S.first_ym then S.first_ym = mk end
     end
+end
 
-    -- Pages, in standard pages: each group's screen pages (font and margin dependent) convert with the book's
-    -- standard page count, or the other books' median ratio.
+-- Pages, in standard pages: each group's screen pages (font and margin dependent) convert with the book's
+-- standard page count, or the other books' median ratio.
+local function addPages(S, w)
+    local fetch, shift, groups, omni_by_id, rowBook = w.fetch, w.shift, w.groups, w.omni_by_id, w.rowBook
     local ratios = {}
     for _i, r in ipairs(groups) do
         local b = S.by_id[r[1]]
@@ -367,16 +382,21 @@ function Data.compute(fetch, meta, now, legacy, shift)
             S.total_pages = S.total_pages + day.legacy_pages
         end
     end
+end
 
-    -- Reading days per book (at least five minutes that day).
+-- Reading days per book (at least five minutes that day).
+local function countReadDays(S)
     for _dk, day in pairs(S.days) do
         for id, sec in pairs(day.books) do
             local b = S.by_id[id]
             if b and not b.legacy and sec >= MIN_READ_DAY_SEC then b.read_days = (b.read_days or 0) + 1 end
         end
     end
+end
 
-    -- Finished books, legacy books.
+-- Finished books, legacy books.
+local function countFinished(S, w)
+    local meta, shift = w.meta, w.shift
     S.finished_total, S.legacy_count, S.legacy_pages, S.legacy_missing = 0, 0, 0, 0
     S.legacy_estimated = 0
     local fin_n, fin_days, fin_time = 0, 0, 0
@@ -423,8 +443,12 @@ function Data.compute(fetch, meta, now, legacy, shift)
     S.fin_avg_days = fin_n > 0 and math.floor(fin_days / fin_n + 0.5) or nil
     S.fin_avg_sec = fin_n > 0 and fin_time / fin_n or nil
     S.fin_with_stats = fin_n
+    w.finished = finished
+end
 
-    -- Currently reading.
+-- Currently reading.
+local function listReading(S, w)
+    local meta, now = w.meta, w.now
     local reading = {}
     for _i, m in ipairs(meta) do
         local b = m.book
@@ -446,10 +470,14 @@ function Data.compute(fetch, meta, now, legacy, shift)
     while #reading > 3 do table.remove(reading) end
     S.reading = reading
     S.reading_count = #reading
+    w.reading = reading
+end
 
-    -- Recently finished.
-    -- One row per omnibus: the last finished work, or the whole volume once
-    -- all of its works are finished.
+-- Recently finished.
+-- One row per omnibus: the last finished work, or the whole volume once
+-- all of its works are finished.
+local function listRecent(S, w)
+    local finished, reading, now = w.finished, w.reading, w.now
     local recent, seen_group = {}, {}
     local function pagesOf(m, b)
         return m.std_pages or m.est_std or ((m.pages and m.pages > 0) and m.pages) or b.pages or 0
@@ -490,8 +518,10 @@ function Data.compute(fetch, meta, now, legacy, shift)
         if i > slots then break end
         if i <= 2 or (now - r.last) <= RECENT_DAYS * DAY then S.recent[#S.recent + 1] = r end
     end
+end
 
-    -- Weekday averages, last 3 months (92 days).
+-- Weekday averages, last 3 months (92 days).
+local function weekdayAverages(S)
     local wd_sum, wd_n = {}, {}
     for i = 1, 7 do wd_sum[i], wd_n[i] = 0, 0 end
     for back = 0, 92 do
@@ -504,8 +534,11 @@ function Data.compute(fetch, meta, now, legacy, shift)
     end
     S.weekday = {}
     for i = 1, 7 do S.weekday[i] = wd_n[i] > 0 and wd_sum[i] / wd_n[i] or 0 end
+end
 
-    -- Derived figures for page 1.
+-- Derived figures for page 1.
+local function deriveFigures(S, w)
+    local now, shift, total_sec = w.now, w.shift, w.total_sec
     local cur = S.months[S.ym] or { sec = 0, pages = 0, sessions = 0, days = 0 }
     S.cur_month = cur
     S.daily_pages = cur.pages / math.max(1, S.day)
@@ -533,9 +566,11 @@ function Data.compute(fetch, meta, now, legacy, shift)
         pages = pmo and pmo.pages or 0, sec = pmo and pmo.sec or 0 }
     S.prev2 = { y = ppy, m = ppm, speed = S.speed(ymKey(ppy, ppm)) }
     S.cur_speed = S.speed(S.ym)
+end
 
-    -- forecast for the most recently read book
-    local top = reading[1]
+-- forecast for the most recently read book
+local function forecast(S, w)
+    local top = w.reading[1]
     if top then
         local sp = S.cur_speed or S.prev.speed or S.speed_all
         if sp and top.total > 0 then
@@ -545,6 +580,35 @@ function Data.compute(fetch, meta, now, legacy, shift)
             S.forecast.days = per_day > 0 and math.max(1, math.floor(S.forecast.sec / per_day + 0.5)) or nil
         end
     end
+end
+
+--- shift: KOReader's day start in seconds; reading before it counts for the previous day.
+function Data.compute(fetch, meta, now, legacy, shift)
+    now = now or os.time()
+    shift = shift or 0
+    local T = os.date("*t", now - shift)
+    local S = {
+        now = now, shift = shift, year = T.year, month = T.month, day = T.day,
+        ym = ymKey(T.year, T.month),
+        months = {}, days = {}, finished_by_month = {},
+        books = {}, by_id = {},
+    }
+    local w = { fetch = fetch, now = now, legacy = legacy, shift = shift }
+    loadBooks(S, fetch)
+    meta = matchMeta(S, meta)
+    w.meta, w.omni_by_id = expandOmnibus(S, meta)
+    w.rowBook = bookOfRow(w.omni_by_id)
+    streamRows(S, w)
+    addLegacy(S, w)
+    sumTotals(S, w)
+    addPages(S, w)
+    countReadDays(S)
+    countFinished(S, w)
+    listReading(S, w)
+    listRecent(S, w)
+    weekdayAverages(S)
+    deriveFigures(S, w)
+    forecast(S, w)
     return S
 end
 
