@@ -14,12 +14,11 @@ describe("Bluetooth button mapping", function()
         }) do originals[name] = package.loaded[name] or false end
         quick_settings = State.quick_settings
         shown, lists, pending, refreshes, bindings, pickers = {}, {}, nil, 0, {}, {}
-        ZenSpec.replace("device", { hasKeys = function() return false end })
+        ZenSpec.fake("device")
         ZenSpec.replace("dispatcher", {})
         ZenSpec.replace("ui/widget/infomessage", { new = function(_self, spec) return spec end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_self, widget) shown[#shown + 1] = widget end,
-            close = function() end,
         })
         ZenSpec.replace("common/ui/zen_arrange_list", { show = function(opts)
             lists[#lists + 1] = opts
@@ -54,7 +53,7 @@ describe("Bluetooth button mapping", function()
         ZenSpec.replace("ffi/util", { template = function(text, value)
             return (text:gsub("%%1", tostring(value)))
         end })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.unload("modules/interface/bluetooth/keys")
     end)
 

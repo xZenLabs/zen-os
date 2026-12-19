@@ -101,8 +101,7 @@ describe("network switcher", function()
         deleted_profile_id = nil
         kindle_guest_security = "WPA2-PSK"
 
-        ZenSpec.replace("device", {
-            hasWifiManager = function() return false end,
+        ZenSpec.fake("device", {
             isKindle = function() return true end,
         })
         ZenSpec.replace("ui/event", {
@@ -370,7 +369,7 @@ describe("network switcher", function()
                 }
             end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_self, widget) shown[#shown + 1] = widget end,
             close = function(_self, widget) closed[#closed + 1] = widget end,
             topdown_widgets_iter = function()
@@ -380,7 +379,6 @@ describe("network switcher", function()
                     return shown[index]
                 end
             end,
-            forceRePaint = function() end,
             setDirty = function(_self, widget)
                 widget.repainted_wifi = widget.custom_title_bar.toggle.value_func()
             end,
@@ -462,7 +460,7 @@ describe("network switcher", function()
                 return "10.0.0.20"
             end,
         })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.unload("modules/interface/network/switcher")
     end)
 
@@ -492,7 +490,7 @@ describe("network switcher", function()
         for _j, use_password in ipairs({ false, true }) do
             it("connects " .. device .. " Wi-Fi in the background with "
                     .. (use_password and "a new password" or "saved credentials"), function()
-                ZenSpec.replace("device", {
+                ZenSpec.fake("device", {
                     hasWifiManager = function() return true end,
                     isKobo = function() return device == "kobo" end,
                     isKindle = function() return device == "kindle" end,
@@ -558,10 +556,9 @@ describe("network switcher", function()
         NetworkMgr.showWifiNotice = function(_self, text, timeout)
             notice, notice_timeout = text, timeout
         end
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             hasWifiManager = function() return true end,
             isKobo = function() return true end,
-            isKindle = function() return false end,
         })
         NetworkMgr.current_ssid = nil
         ZenSpec.replace("modules/settings/utils", {
@@ -789,10 +786,9 @@ describe("network switcher", function()
     end)
 
     it("updates an open Kobo switcher when Wi-Fi restores externally", function()
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             hasWifiManager = function() return true end,
             isKobo = function() return true end,
-            isKindle = function() return false end,
         })
         NetworkMgr.getConfiguredNetworks = function() return {} end
         require("modules/interface/network/switcher").open(nil, true, {})
@@ -859,10 +855,9 @@ describe("network switcher", function()
     end)
 
     it("refreshes the Kobo status bar after the list toggle turns Wi-Fi off", function()
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             hasWifiManager = function() return true end,
             isKobo = function() return true end,
-            isKindle = function() return false end,
         })
         NetworkMgr.getConfiguredNetworks = function() return {} end
         local complete_shutdown
@@ -891,10 +886,9 @@ describe("network switcher", function()
     end)
 
     it("uses Kobo's saved-network reconnect from the title bar", function()
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             hasWifiManager = function() return true end,
             isKobo = function() return true end,
-            isKindle = function() return false end,
         })
         NetworkMgr.getConfiguredNetworks = function() return {} end
         NetworkMgr.getAllSavedNetworks = function()
@@ -939,7 +933,7 @@ describe("network switcher", function()
 
     for _i, platform in ipairs({ "kindle", "kobo" }) do
         it("keeps the " .. platform .. " switcher open when the header toggle cannot reconnect", function()
-            ZenSpec.replace("device", {
+            ZenSpec.fake("device", {
                 hasWifiManager = function() return true end,
                 isKobo = function() return platform == "kobo" end,
                 isKindle = function() return platform == "kindle" end,
@@ -1006,9 +1000,8 @@ describe("network switcher", function()
     for _i, pending in ipairs({ "pending_connection", "pending_connectivity_check" }) do
         for _j, wifi_on in ipairs({ false, true }) do
             it("recovers Kobo Wi-Fi with " .. pending .. " and radio " .. (wifi_on and "on" or "off"), function()
-                ZenSpec.replace("device", {
+                ZenSpec.fake("device", {
                     isKobo = function() return true end,
-                    isKindle = function() return false end,
                 })
                 NetworkMgr.wifi_on = wifi_on
                 NetworkMgr.current_ssid = nil
@@ -1054,9 +1047,8 @@ describe("network switcher", function()
     end
 
     it("uses KOReader's Wi-Fi toggle on Kobo with no saved Zen networks", function()
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             isKobo = function() return true end,
-            isKindle = function() return false end,
         })
         package.loaded["ui/uimanager"].topdown_widgets_iter = function()
             return function() end
@@ -1086,9 +1078,8 @@ describe("network switcher", function()
     end)
 
     it("reconnects Kobo in the background and preserves the asynchronous chooser fallback", function()
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             isKobo = function() return true end,
-            isKindle = function() return false end,
         })
         NetworkMgr._zen_nonblocking_wifi = true
         NetworkMgr.wifi_on = false
@@ -1122,10 +1113,9 @@ describe("network switcher", function()
     end)
 
     it("turns Kobo Wi-Fi off after a list disconnect before reconnecting from controls", function()
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             hasWifiManager = function() return true end,
             isKobo = function() return true end,
-            isKindle = function() return false end,
         })
         NetworkMgr._zen_nonblocking_wifi = true
         NetworkMgr.wpa_supplicant = { ctrl_interface = "/test/wlan0" }
@@ -1184,9 +1174,8 @@ describe("network switcher", function()
     end)
 
     it("opens and scans the switcher when KOReader has no saved networks", function()
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             hasWifiManager = function() return true end,
-            isKindle = function() return false end,
         })
         NetworkMgr.wifi_on = false
         NetworkMgr.current_ssid = nil
@@ -1204,9 +1193,8 @@ describe("network switcher", function()
     end)
 
     it("replaces Kobo's native network list with the Zen switcher", function()
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             isKobo = function() return true end,
-            isKindle = function() return false end,
         })
         NetworkMgr.wifi_on = false
         NetworkMgr.current_ssid = nil
@@ -1269,7 +1257,7 @@ describe("network switcher", function()
     for _i, settings_subpage in ipairs({ false, true }) do
         it("toggles PocketBook Wi-Fi from " .. (settings_subpage and "Settings" or "Controls")
                 .. " without opening settings", function()
-            ZenSpec.replace("device", {
+            ZenSpec.fake("device", {
                 isPocketBook = function() return true end,
             })
             NetworkMgr.wifi_on = false
@@ -1313,9 +1301,8 @@ describe("network switcher", function()
     end
 
     it("opens PocketBook settings without changing an active connection", function()
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             model = "PB700",
-            hasWifiManager = function() return false end,
             hasWifiToggle = function() return true end,
             isPocketBook = function() return true end,
         })
@@ -1345,9 +1332,7 @@ describe("network switcher", function()
     end)
 
     it("keeps devices without Wi-Fi unsupported", function()
-        ZenSpec.replace("device", {
-            hasWifiManager = function() return false end,
-            hasWifiToggle = function() return false end,
+        ZenSpec.fake("device", {
             isPocketBook = function() return true end,
         })
         local Switcher = require("modules/interface/network/switcher")
@@ -1529,9 +1514,8 @@ describe("network switcher", function()
     end
 
     it("does not scan connected non-Kindle Wi-Fi until refresh", function()
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             hasWifiManager = function() return true end,
-            isKindle = function() return false end,
         })
         local scans = 0
         NetworkMgr.getCurrentNetwork = function()
@@ -1568,10 +1552,9 @@ describe("network switcher", function()
     end)
 
     it("disconnects and clears a connected Kobo network when forgotten", function()
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             hasWifiManager = function() return true end,
             isKobo = function() return true end,
-            isKindle = function() return false end,
         })
         NetworkMgr.getCurrentNetwork = function()
             return { ssid = "Home", id = 7 }
@@ -1611,10 +1594,9 @@ describe("network switcher", function()
     end)
 
     it("persists Kobo Forget before deleting KOReader credentials", function()
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             hasWifiManager = function() return true end,
             isKobo = function() return true end,
-            isKindle = function() return false end,
         })
         NetworkMgr.wpa_supplicant = { ctrl_interface = "/var/run/wpa_supplicant/wlan0" }
         NetworkMgr.getCurrentNetwork = function(self)
@@ -1724,10 +1706,9 @@ describe("network switcher", function()
     end)
 
     it("reuses a Kobo-configured network after disconnect without a KOReader password", function()
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             hasWifiManager = function() return true end,
             isKobo = function() return true end,
-            isKindle = function() return false end,
         })
         NetworkMgr.wpa_supplicant = { ctrl_interface = "/var/run/wpa_supplicant/wlan0" }
         NetworkMgr.getCurrentNetwork = function(self)
@@ -1903,10 +1884,9 @@ describe("network switcher", function()
             message = 'CTRL-EVENT-SSID-TEMP-DISABLED id=7 ssid="Home" reason=WRONG_KEY' },
     }) do
         it(case.name .. " and asks for a new password", function()
-            ZenSpec.replace("device", {
+            ZenSpec.fake("device", {
                 hasWifiManager = function() return true end,
                 isKobo = function() return true end,
-                isKindle = function() return false end,
             })
             NetworkMgr.current_ssid = nil
             NetworkMgr.wpa_supplicant = { ctrl_interface = "/var/run/wpa_supplicant/wlan0" }
@@ -2059,10 +2039,9 @@ describe("network switcher", function()
     end)
 
     it("cancels a pending connection before scanning Kobo networks", function()
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             hasWifiManager = function() return true end,
             isKobo = function() return true end,
-            isKindle = function() return false end,
         })
         NetworkMgr.current_ssid = nil
         NetworkMgr.pending_connection = true
@@ -2100,10 +2079,9 @@ describe("network switcher", function()
     end)
 
     it("lets Search cancel manual connection work and a pending power change", function()
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             hasWifiManager = function() return true end,
             isKobo = function() return true end,
-            isKindle = function() return false end,
         })
         NetworkMgr.current_ssid = nil
         local pending, cancellations, shutting_down = nil, 0, false
@@ -2141,10 +2119,9 @@ describe("network switcher", function()
     end)
 
     it("finishes interrupted Kobo radio startup before scanning", function()
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             hasWifiManager = function() return true end,
             isKobo = function() return true end,
-            isKindle = function() return false end,
         })
         NetworkMgr.current_ssid = nil
         local ready, starts = false, 0
@@ -2230,10 +2207,9 @@ describe("network switcher", function()
     end)
 
     it("keeps saved Kobo credentials after a connection timeout", function()
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             hasWifiManager = function() return true end,
             isKobo = function() return true end,
-            isKindle = function() return false end,
         })
         NetworkMgr.current_ssid = nil
         local complete
@@ -2253,10 +2229,9 @@ describe("network switcher", function()
     end)
 
     it("shows one Kobo network across bands and clears its credentials on Forget", function()
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             hasWifiManager = function() return true end,
             isKobo = function() return true end,
-            isKindle = function() return false end,
         })
         NetworkMgr.current_ssid = nil
         NetworkMgr.getConfiguredNetworks = function() return {} end
@@ -2304,10 +2279,9 @@ describe("network switcher", function()
 
     for _i, state in ipairs({ "DISCONNECTED", "INACTIVE" }) do
         it("retries an empty Kobo scan in " .. state .. " state", function()
-            ZenSpec.replace("device", {
+            ZenSpec.fake("device", {
                 hasWifiManager = function() return true end,
                 isKobo = function() return true end,
-                isKindle = function() return false end,
             })
             NetworkMgr.current_ssid = nil
             NetworkMgr.wpa_supplicant = { ctrl_interface = "/var/run/wpa_supplicant/wlan0" }
@@ -2526,10 +2500,9 @@ describe("network switcher", function()
     end)
 
     it("saves a Kobo connection and remembers Wi-Fi for restoration", function()
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             hasWifiManager = function() return true end,
             isKobo = function() return true end,
-            isKindle = function() return false end,
         })
         local saved_password
         local saves = 0

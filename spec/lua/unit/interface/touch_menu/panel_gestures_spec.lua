@@ -80,14 +80,8 @@ describe("TouchMenu panel gestures", function()
 
         ZenSpec.replace("ffi/blitbuffer", {})
         ZenSpec.replace("ffi/util", { template = function(text) return text end })
-        ZenSpec.replace("device", {
-            screen = {
-                getWidth = function() return 600 end,
-                getHeight = function() return 800 end,
-                scaleBySize = function(_self, value) return value end,
-            },
-        })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("device")
+        ZenSpec.fake("gettext")
         ZenSpec.replace("optmath", { round = function(value) return math.floor(value + 0.5) end })
         ZenSpec.replace("ui/event", { new = function(_self, name) return { name = name } end })
         ZenSpec.replace("ui/geometry", {
@@ -96,10 +90,7 @@ describe("TouchMenu panel gestures", function()
         ZenSpec.replace("ui/gesturerange", {
             new = function(_self, values) return values end,
         })
-        ZenSpec.replace("ui/uimanager", {
-            scheduleIn = function() end,
-            setDirty = function() end,
-        })
+        ZenSpec.fake("ui/uimanager")
         ZenSpec.replace("ui/widget/focusmanager", { NOT_FOCUS = 0 })
         ZenSpec.replace("ui/widget/horizontalspan", { new = function(_self, values) return values end })
         ZenSpec.replace("ui/widget/touchmenu", TouchMenu)

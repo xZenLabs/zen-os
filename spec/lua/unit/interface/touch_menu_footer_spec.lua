@@ -91,13 +91,11 @@ describe("TouchMenu footer", function()
                 return "/pack/large_chevron_up.svg"
             end,
         })
-        ZenSpec.replace("device", {
-            screen = { scaleBySize = function(_self, value) return value end },
-        })
+        ZenSpec.fake("device")
         ZenSpec.replace("ffi/blitbuffer", { COLOR_BLACK = "black" })
         ZenSpec.replace("ui/geometry", { new = function(_self, values) return values end })
         ZenSpec.replace("ui/gesturerange", { new = function(_self, values) return values end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             setDirty = function(_self, widget, refreshtype, region)
                 refresh = { widget = widget, refreshtype = refreshtype, region = region }
             end,

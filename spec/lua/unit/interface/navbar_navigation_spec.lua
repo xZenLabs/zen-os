@@ -192,10 +192,9 @@ describe("file browser navbar navigation", function()
                 }
             end,
         })
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             input = device_input,
             screen = {
-                scaleBySize = function(_, value) return value end,
                 getWidth = function() return 800 end,
                 getHeight = function() return 600 end,
                 getRotationMode = function() return screen_rotation_mode end,
@@ -314,7 +313,7 @@ describe("file browser navbar navigation", function()
                 end
             end,
         })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("common/core/zen_logger", {
             new = function()
                 return {

@@ -26,7 +26,7 @@ describe("reader profile integration", function()
         dispatcher = { execute = function(_self, actions) applied[#applied + 1] = { "native", actions.font_size } end }
         ZenSpec.replace("dispatcher", dispatcher)
         ZenSpec.replace("apps/reader/readerui", { instance = reader })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function() applied[#applied + 1] = { "incompatible" } end,
             broadcastEvent = function(_self, event) applied[#applied + 1] = { event.handler } end,
         })

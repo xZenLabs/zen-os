@@ -15,9 +15,9 @@ describe("Bluetooth state cache", function()
             originals[name] = package.loaded[name] or false
         end
         state, reads = false, 0
-        ZenSpec.replace("device", { isKindle = function() return false end })
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/event", { new = function(_self, name) return { name = name } end })
-        ZenSpec.replace("ui/uimanager", { broadcastEvent = function() end, forceRePaint = function() end })
+        ZenSpec.fake("ui/uimanager")
         ZenSpec.replace("modules/interface/bluetooth/kobo_bluetooth", {
             getState = function()
                 reads = reads + 1
@@ -26,9 +26,7 @@ describe("Bluetooth state cache", function()
             isAvailable = function() return true end,
             onSuspend = function() end,
         })
-        ZenSpec.replace("common/core/zen_logger", {
-            new = function() return { info = function() end, warn = function() end } end,
-        })
+        ZenSpec.fake("common/core/zen_logger")
         ZenSpec.replace("libopenlipclua", {})
         for _i, name in ipairs({ "kindle", "kobo", "pocketbook", "common" }) do
             ZenSpec.unload("modules/interface/bluetooth/adapters/" .. name)
@@ -55,13 +53,11 @@ describe("Bluetooth state cache", function()
     end)
 
     it("verifies PocketBook power changes and completes once", function()
-        ZenSpec.replace("device", {
-            isKindle = function() return false end,
+        ZenSpec.fake("device", {
             isPocketBook = function() return true end,
         })
         local enabled = false
-        ZenSpec.replace("ui/uimanager", { broadcastEvent = function() end, forceRePaint = function() end,
-            scheduleIn = function(_self, _delay, callback)
+        ZenSpec.fake("ui/uimanager", { scheduleIn = function(_self, _delay, callback)
             callback()
         end })
         local popen_stub = stub(io, "popen", function()
@@ -88,7 +84,7 @@ describe("Bluetooth state cache", function()
     end)
 
     it("uses BTenable for Kindle power changes and verifies the resulting state", function()
-        ZenSpec.replace("device", { isKindle = function() return true end })
+        ZenSpec.fake("device", { isKindle = function() return true end })
         local scheduled, requests = {}, {}
         local cancelled = false
         ZenSpec.replace("modules/interface/bluetooth/switcher", { cancelScan = function()
@@ -96,8 +92,7 @@ describe("Bluetooth state cache", function()
         end })
         local request_ok, btenable_ok = true, true
         state = true
-        ZenSpec.replace("ui/uimanager", { broadcastEvent = function() end, forceRePaint = function() end,
-            scheduleIn = function(_self, _delay, callback)
+        ZenSpec.fake("ui/uimanager", { scheduleIn = function(_self, _delay, callback)
             scheduled[#scheduled + 1] = callback
         end })
         ZenSpec.replace("liblipclua", { init = function()
@@ -176,10 +171,9 @@ describe("Bluetooth state cache", function()
     -- A Kindle read through the same LIPC stubs as the power tests, on a clock the test moves: the
     -- adapter caches reads for 2 s.
     local function kindle_radio(scheduled, requests, broadcasts)
-        ZenSpec.replace("device", { isKindle = function() return true end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("device", { isKindle = function() return true end })
+        ZenSpec.fake("ui/uimanager", {
             broadcastEvent = function(_self, event) broadcasts[#broadcasts + 1] = event.name end,
-            forceRePaint = function() end,
             unschedule = function(_self, callback)
                 for index = #scheduled, 1, -1 do
                     if scheduled[index] == callback then table.remove(scheduled, index) end
@@ -305,11 +299,10 @@ describe("Bluetooth state cache", function()
     end)
 
     it("keeps verifying delayed Kindle power changes if BTflightMode fallback fails", function()
-        ZenSpec.replace("device", { isKindle = function() return true end })
+        ZenSpec.fake("device", { isKindle = function() return true end })
         local scheduled, requests, delays = {}, {}, {}
         local radio_state = 2
-        ZenSpec.replace("ui/uimanager", { broadcastEvent = function() end, forceRePaint = function() end,
-            scheduleIn = function(_self, delay, callback)
+        ZenSpec.fake("ui/uimanager", { scheduleIn = function(_self, delay, callback)
             scheduled[#scheduled + 1] = callback
             delays[#delays + 1] = delay
         end })
@@ -394,7 +387,7 @@ describe("Bluetooth state cache", function()
 
     it("offers the backend's way out of a conflict instead of reporting Bluetooth unavailable", function()
         local conflict, offered, reasons, radio_state = true, 0, {}, nil
-        ZenSpec.replace("device", { isKindle = function() return true end })
+        ZenSpec.fake("device", { isKindle = function() return true end })
         ZenSpec.replace("modules/interface/bluetooth/adapters/kindle", {
             readState = function() return radio_state end,
             setPower = function() error("radio requested") end,

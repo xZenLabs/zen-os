@@ -65,18 +65,16 @@ describe("frontlight slider", function()
         ZenSpec.replace("ui/widget/textwidget", widget_class(text_methods))
         ZenSpec.replace("ui/widget/verticalgroup", widget_class({}))
         ZenSpec.replace("ui/widget/verticalspan", widget_class({}))
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             setDirty = function(_self, widget, mode, region, dither)
                 dirty_calls[#dirty_calls + 1] = { widget = widget, mode = mode, region = region, dither = dither }
             end,
-            unschedule = function() end,
         })
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             screen = {
                 bb = { paintRect = function(self, x, y)
                     self.last_paint_x, self.last_paint_y = x, y
                 end },
-                scaleBySize = function(_, value) return value end,
             },
         })
         local slider_class_methods
@@ -112,7 +110,7 @@ describe("frontlight slider", function()
         ZenSpec.replace("common/ui/fonts/library_font", {
             getFontName = function() return "ffont" end,
         })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.unload("modules/interface/quick_settings/brightness_slider")
         ZenSpec.unload("common/ui/slider_step_button")
         ZenSpec.unload("modules/interface/quick_settings/warmth_slider")

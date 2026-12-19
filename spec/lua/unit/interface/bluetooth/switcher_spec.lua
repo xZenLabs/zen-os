@@ -39,7 +39,7 @@ describe("Bluetooth switcher", function()
                 done(true)
             end
         end
-        ZenSpec.replace("device", { isKindle = function() return true end })
+        ZenSpec.fake("device", { isKindle = function() return true end })
         ZenSpec.replace("modules/interface/bluetooth/bluetooth", {
             isEnabled = function() return state end,
             getCachedState = function() return state end,
@@ -57,9 +57,8 @@ describe("Bluetooth switcher", function()
         })
         ZenSpec.replace("modules/interface/bluetooth/adapters/kobo", { isSupported = function() return false end })
         ZenSpec.replace("modules/interface/bluetooth/adapters/pocketbook", { isSupported = function() return false end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_self, widget) shown[#shown + 1] = widget end,
-            close = function() end, forceRePaint = function() end,
             tickAfterNext = function(_self, callback) callback() end,
             broadcastEvent = function(_self, event) events[#events + 1] = event end,
             scheduleIn = function(_self, delay, callback)
@@ -102,7 +101,7 @@ describe("Bluetooth switcher", function()
         ZenSpec.replace("ffi/util", { template = function(text, value)
             return text:gsub("%%1", tostring(value))
         end })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.unload("modules/interface/bluetooth/switcher")
     end)
 

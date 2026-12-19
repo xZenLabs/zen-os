@@ -39,7 +39,7 @@ describe("native KOReader menu shortcuts", function()
             },
         }
 
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ui/elements/reader_menu_order", {
             ["KOMenu:menu_buttons"] = { "typeset", "tools" },
             typeset = { "style_tweaks", "reader_leaf" },

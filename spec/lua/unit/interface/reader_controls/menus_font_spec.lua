@@ -14,17 +14,14 @@ describe("reader font family menu", function()
         ZenSpec.replace("common/reader/themes", {})
         ZenSpec.replace("ui/widget/confirmbox", {})
         ZenSpec.replace("util", {})
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ui/widget/container/scrollablecontainer", {
             new = function(_self, options) return options end,
             getScrollbarWidth = function() return 6 end,
         })
         ZenSpec.replace("ui/geometry", { new = function(_self, options) return options end })
-        ZenSpec.replace("device", { screen = {
-            getWidth = function() return 600 end, getHeight = function() return 800 end,
-            scaleBySize = function(_self, size) return size end,
-        } })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("device")
+        ZenSpec.fake("ui/uimanager", {
             show = function(_self, dialog) shown = dialog end,
             close = function(_self, dialog) calls[#calls + 1] = { "close", dialog } end,
         })

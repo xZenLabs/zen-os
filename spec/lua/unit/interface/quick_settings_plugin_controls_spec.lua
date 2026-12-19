@@ -147,14 +147,13 @@ describe("quick settings plugin controls", function()
         ZenSpec.replace("ffi/blitbuffer", no_op)
         ZenSpec.replace("ffi/util", { template = function(text) return text end, strcoll = function(a, b) return a < b end })
         ZenSpec.replace("ui/widget/container/centercontainer", Widget)
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             screen = {
-                scaleBySize = function(_self, value) return value end,
-                DEVICE_ROTATED_UPRIGHT = 0, DEVICE_ROTATED_CLOCKWISE = 1,
-                DEVICE_ROTATED_UPSIDE_DOWN = 2, DEVICE_ROTATED_COUNTER_CLOCKWISE = 3,
+                DEVICE_ROTATED_UPRIGHT = 0,
+                DEVICE_ROTATED_CLOCKWISE = 1,
+                DEVICE_ROTATED_UPSIDE_DOWN = 2,
+                DEVICE_ROTATED_COUNTER_CLOCKWISE = 3,
             },
-            hasFrontlight = function() return false end,
-            hasNaturalLight = function() return false end,
             hasGSensor = function() return true end,
             getPowerDevice = function() end,
         })
@@ -195,8 +194,7 @@ describe("quick settings plugin controls", function()
         ZenSpec.replace("ui/widget/confirmbox", no_op)
         ZenSpec.replace("ui/widget/textwidget", Widget)
         scheduled = {}
-        ZenSpec.replace("ui/uimanager", {
-            broadcastEvent = function() end,
+        ZenSpec.fake("ui/uimanager", {
             nextTick = function(_self, callback) callback() end,
             scheduleIn = function(_self, _delay, callback) scheduled[#scheduled + 1] = callback end,
             unschedule = function(_self, callback)
@@ -253,7 +251,7 @@ describe("quick settings plugin controls", function()
             slider_options = opts
         end)
         ZenSpec.replace("modules/interface/quick_settings/warmth_slider", function() end)
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("dispatcher", {
             execute = function(_self, action)
                 dispatched_actions[#dispatched_actions + 1] = action

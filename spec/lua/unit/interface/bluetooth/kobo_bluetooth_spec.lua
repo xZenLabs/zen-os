@@ -29,11 +29,10 @@ describe("Kobo Bluetooth control", function()
             new = function() return { info = function() end, warn = function() end } end,
             now = os.clock,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             scheduleIn = function(_self, delay, callback)
                 scheduled[#scheduled + 1] = { delay = delay, callback = callback }
             end,
-            unschedule = function() end,
             preventStandby = function() prevented = prevented + 1 end,
             allowStandby = function() allowed = allowed + 1 end,
             broadcastEvent = function(_self, event) events[#events + 1] = event end,

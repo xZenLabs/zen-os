@@ -110,7 +110,7 @@ describe("quick settings Wi-Fi", function()
         })
         ZenSpec.replace("modules/interface/quick_settings/brightness_slider", function() end)
         ZenSpec.replace("modules/interface/quick_settings/warmth_slider", function() end)
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("dispatcher", no_op)
         ZenSpec.replace("common/core/dispatch", no_op)
         ZenSpec.replace("common/ui/settings_transition", {

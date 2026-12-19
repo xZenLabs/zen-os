@@ -15,9 +15,7 @@ describe("Bluetooth device adapters", function()
             "ui/widget/confirmbox", "ui/widget/infomessage",
         }) do originals[name] = package.loaded[name] or false end
         commands, scheduled, unscheduled = {}, {}, {}
-        ZenSpec.replace("ui/uimanager", {
-            broadcastEvent = function() end,
-            forceRePaint = function() end,
+        ZenSpec.fake("ui/uimanager", {
             scheduleIn = function(_self, delay, callback)
                 scheduled[#scheduled + 1] = { delay = delay, callback = callback }
             end,
@@ -186,7 +184,7 @@ describe("Bluetooth device adapters", function()
 
     it("disconnects Kindle devices before powering off after a scan", function()
         local scanning, connected, powered, disconnect_requested = false, true, true, false
-        ZenSpec.replace("device", { isKindle = function() return true end })
+        ZenSpec.fake("device", { isKindle = function() return true end })
         ZenSpec.replace("modules/interface/bluetooth/kobo_bluetooth", {})
         ZenSpec.replace("modules/interface/bluetooth/switcher", {})
         ZenSpec.replace("libopenlipclua", { open_no_name = function()
@@ -561,7 +559,7 @@ describe("Bluetooth device adapters", function()
         local UIManager, action = package.loaded["ui/uimanager"], nil
         ZenSpec.replace("common/core/restart", { request = function(opts) action = opts.action end })
         ZenSpec.replace("ui/event", { new = function(_self, name) return name end })
-        ZenSpec.replace("device", { saveSettings = function() commands[#commands + 1] = "save" end })
+        ZenSpec.fake("device", { saveSettings = function() commands[#commands + 1] = "save" end })
         UIManager.broadcastEvent = function(_self, event) commands[#commands + 1] = event end
         UIManager.quit = function() commands[#commands + 1] = "quit" end
         UIManager.reboot_action = function() error("sleep screen shown") end

@@ -36,7 +36,7 @@ describe("reader setting context menus", function()
         original, applied, closed, refreshes, shown = {}, {}, {}, 0, nil
         for _i, name in ipairs(modules) do original[name] = package.loaded[name] end
         globals, _G.G_reader_settings = _G.G_reader_settings, ZenSpec.memorySettings{ unrelated = 42 }
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_self, widget) shown = widget end,
             close = function(_self, widget)
                 closed[#closed + 1] = widget

@@ -1,7 +1,7 @@
 describe("reader controls buttons", function()
     local Buttons
     before_each(function()
-        ZenSpec.replace("device", { isTouchDevice = function() return true end })
+        ZenSpec.fake("device", { isTouchDevice = function() return true end })
         ZenSpec.unload("modules/interface/reader_controls/buttons")
         Buttons = require("modules/interface/reader_controls/buttons")
     end)
@@ -146,7 +146,7 @@ describe("reader controls buttons", function()
 
     it("defaults page chevrons to non-touch devices and preserves explicit choices", function()
         for _i, touch in ipairs({ true, false }) do
-            ZenSpec.replace("device", { isTouchDevice = function() return touch end })
+            ZenSpec.fake("device", { isTouchDevice = function() return touch end })
             local config = {}
             assert.are.equal(not touch, Buttons.ensure(config).show_page_chevrons)
             config.reader_controls.show_page_chevrons = touch
