@@ -1591,6 +1591,12 @@ msgid "books, all time"
 msgstr "books, all time"
 
 #. Type: setting
+#. Context: { text = _("Warmth"), frontlight = false, warmth = true }, { text = _("Both"), frontlight = true, warmth = true }, }
+#: menu_settings.lua:1234
+msgid "Both"
+msgstr "Both"
+
+#. Type: setting
 #. Context: Settings label in the Library appearance and behavior settings.
 #: reader_controls.lua:233 library_settings.lua:450 reader_settings.lua:1849
 msgid "Bottom"
@@ -2983,6 +2989,12 @@ msgid "Disable context menu"
 msgstr "Disable context menu"
 
 #. Type: setting
+#. Context: toggle(_("Magnify UI"), "magnify_ui"), toggle(_("Disable library context menu"), "disable_context_menu"), toggle(_("Require hold to toggle Controls buttons"), "require_hold_in_qs"),
+#: lockdown.lua:17
+msgid "Disable library context menu"
+msgstr "Disable library context menu"
+
+#. Type: setting
 #. Context: Settings label in the device schedules and sleep-screen settings.
 #: global_settings.lua:918
 msgid "Disable multi-word selection"
@@ -3011,6 +3023,12 @@ msgstr "Disable zen mode to access default KOReader menus."
 #: menu_tour.lua:11
 msgid "Disable Zen Mode with this icon to adjust KOReader settings that aren’t available in Zen Settings."
 msgstr "Disable Zen Mode with this icon to adjust KOReader settings that aren’t available in Zen Settings."
+
+#. Type: setting
+#. Context: toggle(_("Require hold to toggle Controls buttons"), "require_hold_in_qs"), toggle(_("Disable Zen Settings"), "disable_settings_panel"), toggle(_("Disable bottom menu swipe"), "disable_bottom_menu_swipe"),
+#: lockdown.lua:19
+msgid "Disable Zen Settings"
+msgstr "Disable Zen Settings"
 
 #. Type: label
 #. Context: Label in the book metadata editor.
@@ -5845,6 +5863,12 @@ msgid "Open with…"
 msgstr "Open with…"
 
 #. Type: dialog
+#. Context: UIManager:show(InfoMessage:new{ text = _("Open Zen Settings > Library > Books > Metadata to configure providers."), })
+#: metadata_editor.lua:85
+msgid "Open Zen Settings > Library > Books > Metadata to configure providers."
+msgstr "Open Zen Settings > Library > Books > Metadata to configure providers."
+
+#. Type: dialog
 #. Context: Dialog text in the book metadata editor.
 #: metadata_editor.lua:96
 msgid "Open Zen Settings > Library > Metadata to configure providers."
@@ -6845,6 +6869,12 @@ msgstr "Report a Bug"
 #: global_settings.lua:880
 msgid "Require hold to toggle buttons"
 msgstr "Require hold to toggle buttons"
+
+#. Type: setting
+#. Context: toggle(_("Disable library context menu"), "disable_context_menu"), toggle(_("Require hold to toggle Controls buttons"), "require_hold_in_qs"), toggle(_("Disable Zen Settings"), "disable_settings_panel"),
+#: lockdown.lua:18
+msgid "Require hold to toggle Controls buttons"
+msgstr "Require hold to toggle Controls buttons"
 
 #. Type: button
 #. Context: Button label in the battery statistics menu. Button label in the Interface appearance settings. Button label in the Quick Settings button settings. Also used elsewhere in ZenOS.
@@ -7884,6 +7914,12 @@ msgstr "Sleep Screen"
 msgid "Slide Puzzle"
 msgstr "Slide Puzzle"
 
+#. Type: title
+#. Context: text_func = function() return _("Sliders") .. ": " .. currentSliders().text end, sub_title = _("Sliders"), sub_item_table = slider_items,
+#: menu_settings.lua:1299 menu_settings.lua:1300
+msgid "Sliders"
+msgstr "Sliders"
+
 #. Type: label
 #. Context: Reader tab controls, defaults, profiles, and themes.
 #: settings.lua:271
@@ -8508,6 +8544,12 @@ msgstr "Theme preview"
 msgid "Themes"
 msgstr "Themes"
 
+#. Type: message
+#. Context: function M.featuresFailed(ids) notice(T(_("These ZenOS features failed to start: %1\nThe log has the details."), table.concat(ids, ", "))) end
+#: recovery.lua:22
+msgid "These ZenOS features failed to start: %1\nThe log has the details."
+msgstr "These ZenOS features failed to start: %1\nThe log has the details."
+
 #. Type: dialog
 #. Context: Reader tab controls, defaults, profiles, and themes.
 #: entry_action.lua:27 entry_action.lua:33
@@ -8995,6 +9037,12 @@ msgid "Turning on Wi-Fi…"
 msgstr "Turning on Wi-Fi…"
 
 #. Type: message
+#. Context: text = tab_buttons[id].text, help_text = _("Turning this on removes its tab from the top menu."), checked_func = function() return config.quick_settings.show_buttons[id] == true end,
+#: menu_settings.lua:303
+msgid "Turning this on removes its tab from the top menu."
+msgstr "Turning this on removes its tab from the top menu."
+
+#. Type: message
 #. Context: local PROLIFIC_QUIPS = { -- books by one author; %1 author, %2 books { 3, { _("Two by %1. Once is curiosity. Twice is a pattern."), _("Came back for seconds. Fair.") } }, { 5, { _("Starting a collection, are we?"), _("%2 books in. You're...
 #: reading_wrapped.lua:124
 msgid "Two by %1. Once is curiosity. Twice is a pattern."
@@ -9083,6 +9131,12 @@ msgstr "Undo the changes to this Kindle's system files for remotes and controlle
 #: advanced_settings.lua:179
 msgid "Undo the changes to this Kindle's system files that let Bluetooth remotes and controllers work."
 msgstr "Undo the changes to this Kindle's system files that let Bluetooth remotes and controllers work."
+
+#. Type: setting
+#. Context: } local unified_choice = { text = _("Unified") } local function currentSliders()
+#: menu_settings.lua:1236
+msgid "Unified"
+msgstr "Unified"
 
 #. Type: setting
 #. Context: Settings label in the Quick Settings button settings.
@@ -10061,6 +10115,24 @@ msgstr "ZenOS defaults"
 #: zen_updater.lua:1630
 msgid "ZenOS is up to date."
 msgstr "ZenOS is up to date."
+
+#. Type: message
+#. Context: and _("ZenOS settings could not be read, so their last backup is in use. The damaged file was kept as %1") or _("ZenOS settings could not be read and were reset. The old file was kept as %1"), recovered.kept)) end
+#: recovery.lua:29
+msgid "ZenOS settings could not be read and were reset. The old file was kept as %1"
+msgstr "ZenOS settings could not be read and were reset. The old file was kept as %1"
+
+#. Type: message
+#. Context: notice(T(recovered.restored and _("ZenOS settings could not be read, so their last backup is in use. The damaged file was kept as %1") or _("ZenOS settings could not be read and were reset. The old file was kept as %1"), recovered.kept))
+#: recovery.lua:28
+msgid "ZenOS settings could not be read, so their last backup is in use. The damaged file was kept as %1"
+msgstr "ZenOS settings could not be read, so their last backup is in use. The damaged file was kept as %1"
+
+#. Type: message
+#. Context: if M.safe_mode then notice(_("ZenOS started in safe mode because KOReader crashed while starting several times in a row. Only basic features are on. Turn off what you changed last in Zen Settings, then restart KOReader to leave safe mode...
+#: recovery.lua:60
+msgid "ZenOS started in safe mode because KOReader crashed while starting several times in a row. Only basic features are on. Turn off what you changed last in Zen Settings, then restart KOReader to leave safe mode."
+msgstr "ZenOS started in safe mode because KOReader crashed while starting several times in a row. Only basic features are on. Turn off what you changed last in Zen Settings, then restart KOReader to leave safe mode."
 
 #. Type: dialog
 #. Context: Dialog text in the gesture and shortcut action menu. Dialog text in the library navigation bar.

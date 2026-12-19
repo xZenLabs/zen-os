@@ -1592,6 +1592,12 @@ msgid "books, all time"
 msgstr "βιβλία, όλων των εποχών"
 
 #. Type: setting
+#. Context: { text = _("Warmth"), frontlight = false, warmth = true }, { text = _("Both"), frontlight = true, warmth = true }, }
+#: menu_settings.lua:1234
+msgid "Both"
+msgstr "Και οι δύο"
+
+#. Type: setting
 #. Context: Ονομασία ρύθμισης στις ρυθμίσεις εμφάνισης και λειτουργίας της βιβλιοθήκης.
 #: reader_controls.lua:233 library_settings.lua:450 reader_settings.lua:1849
 msgid "Bottom"
@@ -7909,6 +7915,12 @@ msgstr "Οθόνη αναστολής λειτουργίας"
 msgid "Slide Puzzle"
 msgstr "Παζλ ολίσθησης"
 
+#. Type: title
+#. Context: text_func = function() return _("Sliders") .. ": " .. currentSliders().text end, sub_title = _("Sliders"), sub_item_table = slider_items,
+#: menu_settings.lua:1299 menu_settings.lua:1300
+msgid "Sliders"
+msgstr "Ολισθητήρες"
+
 #. Type: label
 #. Context: Reader tab controls, defaults, profiles, and themes.
 #: settings.lua:271
@@ -8533,6 +8545,12 @@ msgstr "Προεπισκόπηση θέματος"
 msgid "Themes"
 msgstr "Θέματα"
 
+#. Type: message
+#. Context: function M.featuresFailed(ids) notice(T(_("These ZenOS features failed to start: %1\nThe log has the details."), table.concat(ids, ", "))) end
+#: recovery.lua:22
+msgid "These ZenOS features failed to start: %1\nThe log has the details."
+msgstr "Αυτές οι λειτουργίες του ZenOS απέτυχαν να ξεκινήσουν: %1\nΤο αρχείο καταγραφής περιέχει τις λεπτομέρειες."
+
 #. Type: dialog
 #. Context: Reader tab controls, defaults, profiles, and themes.
 #: entry_action.lua:27 entry_action.lua:33
@@ -9020,6 +9038,12 @@ msgid "Turning on Wi-Fi…"
 msgstr "Ενεργοποίηση Wi-Fi…"
 
 #. Type: message
+#. Context: text = tab_buttons[id].text, help_text = _("Turning this on removes its tab from the top menu."), checked_func = function() return config.quick_settings.show_buttons[id] == true end,
+#: menu_settings.lua:303
+msgid "Turning this on removes its tab from the top menu."
+msgstr "Αν ενεργοποιήσετε αυτήν την επιλογή, η καρτέλα της καταργείται από το επάνω μενού."
+
+#. Type: message
 #. Context: local PROLIFIC_QUIPS = { -- books by one author; %1 author, %2 books { 3, { _("Two by %1. Once is curiosity. Twice is a pattern."), _("Came back for seconds. Fair.") } }, { 5, { _("Starting a collection, are we?"), _("%2 books in. You're...
 #: reading_wrapped.lua:124
 msgid "Two by %1. Once is curiosity. Twice is a pattern."
@@ -9108,6 +9132,12 @@ msgstr "Να αναιρεθούν οι αλλαγές στα αρχεία συσ
 #: advanced_settings.lua:179
 msgid "Undo the changes to this Kindle's system files that let Bluetooth remotes and controllers work."
 msgstr "Αναίρεση των αλλαγών στα αρχεία συστήματος αυτού του Kindle που επιτρέπουν τη λειτουργία των τηλεχειριστηρίων και των χειριστηρίων Bluetooth."
+
+#. Type: setting
+#. Context: } local unified_choice = { text = _("Unified") } local function currentSliders()
+#: menu_settings.lua:1236
+msgid "Unified"
+msgstr "Ενοποιημένο"
 
 #. Type: setting
 #. Context: Ονομασία ρύθμισης στις ρυθμίσεις των κουμπιών γρήγορων ρυθμίσεων.
@@ -10086,6 +10116,24 @@ msgstr "Προεπιλογές του ZenOS"
 #: zen_updater.lua:1630
 msgid "ZenOS is up to date."
 msgstr "Το ZenOS είναι ενημερωμένο."
+
+#. Type: message
+#. Context: and _("ZenOS settings could not be read, so their last backup is in use. The damaged file was kept as %1") or _("ZenOS settings could not be read and were reset. The old file was kept as %1"), recovered.kept)) end
+#: recovery.lua:29
+msgid "ZenOS settings could not be read and were reset. The old file was kept as %1"
+msgstr "Δεν ήταν δυνατή η ανάγνωση των ρυθμίσεων του ZenOS και έγινε επαναφορά. Το παλιό αρχείο διατηρήθηκε ως %1"
+
+#. Type: message
+#. Context: notice(T(recovered.restored and _("ZenOS settings could not be read, so their last backup is in use. The damaged file was kept as %1") or _("ZenOS settings could not be read and were reset. The old file was kept as %1"), recovered.kept))
+#: recovery.lua:28
+msgid "ZenOS settings could not be read, so their last backup is in use. The damaged file was kept as %1"
+msgstr "Δεν ήταν δυνατή η ανάγνωση των ρυθμίσεων του ZenOS, επομένως χρησιμοποιείται το τελευταίο αντίγραφο ασφαλείας τους. Το κατεστραμμένο αρχείο διατηρήθηκε ως %1"
+
+#. Type: message
+#. Context: if M.safe_mode then notice(_("ZenOS started in safe mode because KOReader crashed while starting several times in a row. Only basic features are on. Turn off what you changed last in Zen Settings, then restart KOReader to leave safe mode...
+#: recovery.lua:60
+msgid "ZenOS started in safe mode because KOReader crashed while starting several times in a row. Only basic features are on. Turn off what you changed last in Zen Settings, then restart KOReader to leave safe mode."
+msgstr "Το ZenOS ξεκίνησε σε ασφαλή λειτουργία επειδή το KOReader παρουσίασε σφάλμα κατά την εκκίνηση αρκετές φορές στη σειρά. Μόνο οι βασικές λειτουργίες είναι ενεργοποιημένες. Απενεργοποιήστε ό,τι αλλάξατε τελευταία στις Ρυθμίσεις Zen και, στη συνέχεια, επανεκκινήστε το KOReader για να βγείτε από την ασφαλή λειτουργία."
 
 #. Type: dialog
 #. Context: Κείμενο παραθύρου διαλόγου στο μενού ενεργειών για χειρονομίες και συντομεύσεις. Κείμενο παραθύρου διαλόγου στη γραμμή πλοήγησης της βιβλιοθήκης.

@@ -1591,6 +1591,12 @@ msgid "books, all time"
 msgstr "knihy, všech dob"
 
 #. Type: setting
+#. Context: { text = _("Warmth"), frontlight = false, warmth = true }, { text = _("Both"), frontlight = true, warmth = true }, }
+#: menu_settings.lua:1234
+msgid "Both"
+msgstr "Obě"
+
+#. Type: setting
 #. Context: Název nastavení v nastavení vzhledu a chování knihovny.
 #: reader_controls.lua:233 library_settings.lua:450 reader_settings.lua:1849
 msgid "Bottom"
@@ -7908,6 +7914,12 @@ msgstr "Obrazovka v režimu spánku"
 msgid "Slide Puzzle"
 msgstr "Posuvné puzzle"
 
+#. Type: title
+#. Context: text_func = function() return _("Sliders") .. ": " .. currentSliders().text end, sub_title = _("Sliders"), sub_item_table = slider_items,
+#: menu_settings.lua:1299 menu_settings.lua:1300
+msgid "Sliders"
+msgstr "Posuvníky"
+
 #. Type: label
 #. Context: Reader tab controls, defaults, profiles, and themes.
 #: settings.lua:271
@@ -8532,6 +8544,12 @@ msgstr "Náhled motivu"
 msgid "Themes"
 msgstr "Témata"
 
+#. Type: message
+#. Context: function M.featuresFailed(ids) notice(T(_("These ZenOS features failed to start: %1\nThe log has the details."), table.concat(ids, ", "))) end
+#: recovery.lua:22
+msgid "These ZenOS features failed to start: %1\nThe log has the details."
+msgstr "Tyto funkce ZenOS se nepodařilo spustit: %1\nPodrobnosti jsou uvedeny v protokolu."
+
 #. Type: dialog
 #. Context: Reader tab controls, defaults, profiles, and themes.
 #: entry_action.lua:27 entry_action.lua:33
@@ -9019,6 +9037,12 @@ msgid "Turning on Wi-Fi…"
 msgstr "Zapínání Wi-Fi…"
 
 #. Type: message
+#. Context: text = tab_buttons[id].text, help_text = _("Turning this on removes its tab from the top menu."), checked_func = function() return config.quick_settings.show_buttons[id] == true end,
+#: menu_settings.lua:303
+msgid "Turning this on removes its tab from the top menu."
+msgstr "Zapnutím této funkce se příslušná záložka odstraní z horní nabídky."
+
+#. Type: message
 #. Context: local PROLIFIC_QUIPS = { -- books by one author; %1 author, %2 books { 3, { _("Two by %1. Once is curiosity. Twice is a pattern."), _("Came back for seconds. Fair.") } }, { 5, { _("Starting a collection, are we?"), _("%2 books in. You're...
 #: reading_wrapped.lua:124
 msgid "Two by %1. Once is curiosity. Twice is a pattern."
@@ -9107,6 +9131,12 @@ msgstr "Vrátit zpět změny v systémových souborech tohoto Kindle pro dálkov
 #: advanced_settings.lua:179
 msgid "Undo the changes to this Kindle's system files that let Bluetooth remotes and controllers work."
 msgstr "Zrušte změny v systémových souborech této Kindle, které umožňují fungování dálkových ovladačů a ovladačů Bluetooth."
+
+#. Type: setting
+#. Context: } local unified_choice = { text = _("Unified") } local function currentSliders()
+#: menu_settings.lua:1236
+msgid "Unified"
+msgstr "Sjednocený"
 
 #. Type: setting
 #. Context: Název nastavení v nastavení tlačítek rychlých nastavení.
@@ -10085,6 +10115,24 @@ msgstr "Výchozí hodnoty ZenOS"
 #: zen_updater.lua:1630
 msgid "ZenOS is up to date."
 msgstr "ZenOS je aktuální."
+
+#. Type: message
+#. Context: and _("ZenOS settings could not be read, so their last backup is in use. The damaged file was kept as %1") or _("ZenOS settings could not be read and were reset. The old file was kept as %1"), recovered.kept)) end
+#: recovery.lua:29
+msgid "ZenOS settings could not be read and were reset. The old file was kept as %1"
+msgstr "Nastavení ZenOS se nepodařilo přečíst a bylo resetováno. Starý soubor byl zachován jako %1"
+
+#. Type: message
+#. Context: notice(T(recovered.restored and _("ZenOS settings could not be read, so their last backup is in use. The damaged file was kept as %1") or _("ZenOS settings could not be read and were reset. The old file was kept as %1"), recovered.kept))
+#: recovery.lua:28
+msgid "ZenOS settings could not be read, so their last backup is in use. The damaged file was kept as %1"
+msgstr "Nastavení ZenOS se nepodařilo přečíst, takže se používá jejich poslední záloha. Poškozený soubor byl uložen jako %1"
+
+#. Type: message
+#. Context: if M.safe_mode then notice(_("ZenOS started in safe mode because KOReader crashed while starting several times in a row. Only basic features are on. Turn off what you changed last in Zen Settings, then restart KOReader to leave safe mode...
+#: recovery.lua:60
+msgid "ZenOS started in safe mode because KOReader crashed while starting several times in a row. Only basic features are on. Turn off what you changed last in Zen Settings, then restart KOReader to leave safe mode."
+msgstr "ZenOS se spustil v nouzovém režimu, protože KOReader se při několika po sobě pádech spustil. Jsou zapnuté pouze základní funkce. Vypněte poslední změny v nastavení Zen a poté restartujte KOReader, abyste ukončili nouzový režim."
 
 #. Type: dialog
 #. Context: Text dialogu v nabídce akcí pro gesta a zkratky. Text dialogu v navigační liště knihovny.
