@@ -560,6 +560,7 @@ return {
         "Add Dashboard preset: Home widgets as tiles in mixed-color boxes, with a row of stats (Home > Presets)",
         "Ask before opening Reading Wrapped, with View or Later",
         "Home charts and progress bars take the accent color, with rounded bar tops under Rounded cover corners",
+        "Featured book shows a title such as Continue reading where it has room, and on a narrow Home tile a larger cover, up to 3 title lines and no description (Home > Widgets > Featured book > Title)",
         "Stack folder covers are larger, spread wider and show up to 3 books without a frame (Library > Folders > Covers > Stack)",
         "Fix: 100% progress text overlapping the cover badge border",
         "Fix: night mode schedule overriding a manual toggle after sleep",

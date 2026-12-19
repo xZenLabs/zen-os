@@ -50,6 +50,14 @@ describe("home featured widget", function()
                         { offset = lower_start, end_offset = #values.text },
                     }
                 end
+                -- Unbounded text boxes report their lines at 6 px a character, like text widths.
+                if kind == "ui/widget/textboxwidget" and values.text and values.width
+                        and not values.height and not values.vertical_string_list then
+                    values.vertical_string_list = {}
+                    for i = 1, math.max(1, math.ceil(#values.text * 6 / values.width)) do
+                        values.vertical_string_list[i] = {}
+                    end
+                end
                 created[#created + 1] = values
                 return values
             end,
@@ -179,7 +187,7 @@ describe("home featured widget", function()
 
     local function text_widget(expected)
         for _i, widget in ipairs(created) do
-            if widget.kind == "ui/widget/textboxwidget" and widget.text == expected then return widget end
+            if widget.kind == "ui/widget/textboxwidget" and widget.text == expected and not widget.freed then return widget end
         end
     end
 
@@ -385,6 +393,33 @@ describe("home featured widget", function()
         assert.are.same({ 12, 12 }, tops)
     end)
 
+    it("titles the book by its source where the cover leaves room, and not when turned off", function()
+        local Featured = require("modules/library/home/widgets/featured_common")
+        local function build(height, source, module_cfg)
+            created = {}
+            Featured.build({
+                width = 600, height = height, module_cfg = module_cfg or {},
+                data = { getFeaturedBook = function()
+                    return { path = "/library/alpha.epub", title = "Alpha", status = "reading", percent = 0.25 }
+                end },
+            }, source)
+        end
+        local function shown(text)
+            for _i, widget in ipairs(created) do
+                if widget.text == text and not widget.freed then return true end
+            end
+            return false
+        end
+        build(600, "recently_read")
+        assert.is_true(shown("Continue reading"))
+        build(600, "to_be_read")
+        assert.is_true(shown("To be read"))
+        build(600, "recently_read", { show_title = false })
+        assert.is_false(shown("Continue reading"))
+        build(200, "recently_read") -- the cover fills the height
+        assert.is_false(shown("Continue reading"))
+    end)
+
     it("wraps actual description overflow below the cover when enabled", function()
         local description = "Upper text fascinating science.\nLower continuation fills the remaining width."
         description_split = {
@@ -402,6 +437,7 @@ describe("home featured widget", function()
             height = 600,
             module_cfg = {
                 wrap_description_text = true,
+                show_title = false,
                 progress_meta = { left = "percent", right = "total_pages" },
             },
             data = {

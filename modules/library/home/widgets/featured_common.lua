@@ -32,6 +32,24 @@ local M = {}
 M.SIZE = { units = 3.5 }
 
 local COVER_WIDTH_SHARE = 0.40
+-- Tiles under this share of the screen width drop the description, size text to the details width
+-- and give the cover more room.
+local NARROW_SHARE = 0.6
+local NARROW_COVER_SHARE = 0.46
+local DETAILS_REF_W = 400 -- reference px of details width at full text size
+local HEADERS = { recently_read = _("Continue reading"), to_be_read = _("To be read"), custom_featured = _("Featured book") }
+
+---@param outer_width number
+---@return boolean
+local function is_narrow(outer_width)
+    return outer_width < Device.screen:getWidth() * NARROW_SHARE
+end
+
+---@param outer_width number
+---@return number
+local function cover_share(outer_width)
+    return is_narrow(outer_width) and NARROW_COVER_SHARE or COVER_WIDTH_SHARE
+end
 
 function M.preferred_height(outer_width, module_cfg, data)
     module_cfg = type(module_cfg) == "table" and module_cfg or {}
@@ -50,7 +68,7 @@ function M.preferred_height(outer_width, module_cfg, data)
     local width = math.max(1, outer_width - padding * 2)
     local gap = math.max(4, math.floor(width * 0.025))
     local cover_w = math.max(1,
-        math.floor(math.max(1, width - gap) * COVER_WIDTH_SHARE))
+        math.floor(math.max(1, width - gap) * cover_share(outer_width)))
     local cover_h = cover_common.uniform_height_for_width(cover_w)
     local base_h = math.max(1, Screen:scaleBySize(4)) + cover_h
     local bottom_pad = math.max(3, math.floor(base_h * 0.02))
@@ -178,7 +196,9 @@ local function fit_text_faces(layout, ctx)
     local module_cfg, show_status_bar, text_w = layout.module_cfg, layout.show_status_bar, layout.text_w
 
     -- Fonts
-    local scale = clamp(math.max(1, cover_actual_h or col_h) / Scale.px(300), 0.55, 1.28)
+    local scale = math.max(1, cover_actual_h or col_h) / Scale.px(300)
+    if layout.narrow then scale = math.min(scale, text_w / Scale.px(DETAILS_REF_W)) end
+    scale = clamp(scale, 0.55, 1.28)
     local detail_scale = ctx.showBookStatus and scale * 2 or scale
     local title_style = text_style(module_cfg, "title")
     local author_style = text_style(module_cfg, "author")
@@ -356,17 +376,18 @@ local function build_top_block(layout, ctx)
     local status_style, status_widget, text_w = layout.status_style, layout.status_widget, layout.text_w
     local title_face, title_style = layout.title_face, layout.title_style
 
-    -- Title: up to 2 lines (1 on end screen) before truncating
+    -- Title: up to 2 lines, 3 when narrow (1 on end screen), before truncating
     local title_line_h = math.max(1, math.floor((tonumber(title_face.size) or 12) * 1.05 + 0.5))
     local author_line_h = math.max(1, math.floor((tonumber(meta_face.size) or 10) * 1.05 + 0.5))
     local series_line_h = math.max(1, math.floor((tonumber(series_face.size) or 8) * 1.05 + 0.5))
-    local title_needs_2_lines = false
+    local title_lines = 1
     if not ctx.showBookStatus then
-        local probe = TextWidget:new{ text = book.title or "", face = title_face, bold = title_style.bold == true }
-        title_needs_2_lines = probe:getSize().w > text_w
+        local probe = TextBoxWidget:new{ text = book.title or "", width = text_w, face = title_face,
+            bold = title_style.bold == true }
+        title_lines = math.max(1, math.min(layout.title_lines, #probe.vertical_string_list))
         WidgetResources.free(probe)
     end
-    local title_h = title_line_h * (title_needs_2_lines and 2 or 1)
+    local title_h = title_line_h * title_lines
 
     local author_text = (book.authors or ""):gsub("%s*\n%s*", ", "):gsub("%s+", " ")
     local has_author = module_cfg.show_author ~= false and author_text ~= ""
@@ -781,9 +802,22 @@ function M.build(ctx, source_key)
     -- The assigned height is an upper bound; normal details stop at cover height.
     local col_h = math.max(1, height - col_top_pad - col_bottom_pad)
     -- Reserve at least 60% of the usable row width for book details.
-    local cover_max_w = math.max(1, math.floor(math.max(1, width - gap) * COVER_WIDTH_SHARE))
+    local cover_max_w = math.max(1, math.floor(math.max(1, width - gap) * cover_share(outer_width)))
     -- Target size lets the provider skip decoding a cover RenderCache already holds.
     local target_w, target_h = cover_common.target_dims(nil, cover_max_w, col_h)
+    -- A title above, where the cover leaves room for it.
+    local header, header_gap = nil, Screen:scaleBySize(6)
+    if module_cfg.show_title ~= false and not ctx.showBookStatus then
+        header = require("modules/library/home/widgets/shelf_widget").header(
+            HEADERS[source] or HEADERS.recently_read, width)
+        local need = header:getSize().h + header_gap
+        if col_h - target_h >= need then
+            col_h = col_h - need
+        else
+            WidgetResources.free(header)
+            header = nil
+        end
+    end
     local book = ctx.data:getFeaturedBook(source, "default", nil, { w = target_w, h = target_h })
     local show_description = module_cfg.show_description ~= false
     local format_description_html = module_cfg.format_description_html == true
@@ -854,7 +888,9 @@ function M.build(ctx, source_key)
     layout.Screen, layout.book, layout.col_h, layout.cover_actual_h = Screen, book, col_h, cover_actual_h
     layout.cover_widget, layout.format_description_html, layout.gap = cover_widget, format_description_html, gap
     layout.justify_description_text, layout.module_cfg = justify_description_text, module_cfg
-    layout.show_description, layout.show_status_bar, layout.text_w = show_description, show_status_bar, text_w
+    local narrow = is_narrow(outer_width)
+    layout.show_description, layout.show_status_bar, layout.text_w = show_description and not narrow, show_status_bar, text_w
+    layout.narrow, layout.title_lines = narrow, narrow and 3 or 2
     layout.width = width
     fit_text_faces(layout, ctx)
 
@@ -869,7 +905,7 @@ function M.build(ctx, source_key)
     local visual_group = VerticalGroup:new{
         align = "center",
         VerticalSpan:new{ width = col_top_pad },
-        body,
+        header and VerticalGroup:new{ align = "left", header, VerticalSpan:new{ width = header_gap }, body } or body,
     }
     local visual_size = visual_group:getSize()
     local visual_shift = 0

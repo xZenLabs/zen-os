@@ -200,7 +200,14 @@ return function(pctx, ctx)
                 sub_item_table = build_progress_meta_items(mcfg),
             },
         }
-        if ctx.widget_config then table.remove(items, 1); table.remove(items, 1); table.remove(items, 1) end
+        if ctx.widget_config then
+            table.remove(items, 1); table.remove(items, 1); table.remove(items, 1)
+        else
+            table.insert(items, 2, Items.toggle{
+                text = _("Title"), help_text = _("Shown above the book where the widget has room for it."),
+                cfg = mcfg, key = "show_title", default_on = true, on_change = reinit,
+            })
+        end
         if not ctx.widget_config and mcfg.default_source.kind == "custom" then
             items[#items + 1] = {
                 text_func = function()
