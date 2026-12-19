@@ -5860,7 +5860,7 @@ msgstr "打開…"
 #. Context: 書籍中繼資料編輯器中對話框的內文。
 #: metadata_editor.lua:96
 msgid "Open Zen Settings > Library > Books > Metadata to configure providers."
-msgstr "開啟 Zen 設定 > 書庫 > 書庫 > 中繼資料，以設定提供者。"
+msgstr "開啟 Zen 設定 > 書庫 > 書籍 > 中繼資料，以設定提供者。"
 
 #. Type: dialog
 #. Context: 書籍中繼資料編輯器中對話框的內文。
