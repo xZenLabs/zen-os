@@ -207,6 +207,14 @@ modules/library/cache_bookinfo_get_doc_props.lua|integration
 modules/library/collections.lua|integration
 modules/library/context_menu.lua|integration
 modules/library/context_menu/file_dialog.lua|integration
+modules/library/context_menu/file_dialog/dialog.lua|integration
+modules/library/context_menu/file_dialog/edit_menu.lua|integration
+modules/library/context_menu/file_dialog/folder_buttons.lua|integration
+modules/library/context_menu/file_dialog/group_menu.lua|integration
+modules/library/context_menu/file_dialog/header.lua|integration
+modules/library/context_menu/file_dialog/item_buttons.lua|integration
+modules/library/context_menu/file_dialog/more_menu.lua|integration
+modules/library/context_menu/file_dialog/refresh.lua|integration
 modules/library/context_menu/folder_cover_picker.lua|unit
 modules/library/cover_art/corner_banner.lua|unit
 modules/library/cover_art/cover_common.lua|integration

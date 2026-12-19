@@ -14,9 +14,9 @@ local SCANS = {
         kind = "asks", why = "folder listings and counts, ZenOS's flat view" },
     ["modules/library/cover_art/folder_cover.lua"] = {
         kind = "asks", why = "folder covers: count, cover images, all finished" },
-    ["modules/library/context_menu/file_dialog.lua"] = {
+    ["modules/library/context_menu/file_dialog/header.lua"] = {
         kind = "asks", why = "a folder's book count in its long-press dialog; also a "
-            .. "fallback cover list without a file chooser and an empty-folder check after a move" },
+            .. "fallback cover list without a file chooser" },
 
     -- Book scans that don't ask yet, and why that's acceptable for now.
     ["common/books/cover_utils.lua"] = {
@@ -43,6 +43,8 @@ local SCANS = {
         kind = "not_books", why = "folder dates for sorting folders, and the listing cache's signature" },
     ["modules/library/context_menu.lua"] = {
         kind = "not_books", why = "subfolders for the move-to-folder picker" },
+    ["modules/library/context_menu/file_dialog/edit_menu.lua"] = {
+        kind = "not_books", why = "an empty-folder check after a move" },
     ["modules/library/home/quotes.lua"] = { kind = "not_books", why = "quote files" },
     ["modules/library/integrations/incompatible_plugins_check.lua"] = { kind = "not_books", why = "plugin folders" },
     ["modules/library/integrations/kindle_library.lua"] = {

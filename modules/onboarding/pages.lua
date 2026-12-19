@@ -233,7 +233,7 @@ local function buildContextMenuBB(slot_w, slot_h, cover_info)
     -- Dialog at 85% of slot width; canvas is the full slot so scale_factor=0 renders 1:1.
     local dlg_w = math.floor(slot_w * 0.85)
 
-    -- Build the cover+title header (mirrors context_menu/file_dialog.lua's makeSideBySide).
+    -- Build the cover+title header (mirrors context_menu/file_dialog/header.lua's makeSideBySide).
     local header_widget
     pcall(function()
         local SizeR           = require("ui/size")
