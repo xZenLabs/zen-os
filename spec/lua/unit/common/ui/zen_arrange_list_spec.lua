@@ -145,6 +145,7 @@ describe("Zen arrange list settings resume", function()
         })
         ZenSpec.replace("common/core/dispatcher_menu", { flush = function() end })
         ZenSpec.replace("modules/settings/page", {
+            noteArrangeRoute = function() end,
             claimArrangeRoute = function()
                 return {
                     opener = { text = "Arrange" },

@@ -1,0 +1,21 @@
+-- The modules/ code common/ calls, by the names it uses (common/core/optional_provider); main.lua registers it.
+return {
+    annotation_viewer = "modules/reader/annotations/viewer",
+    battery_stats_menu = "modules/settings/battery_stats_menu",
+    bluetooth = "modules/interface/bluetooth/bluetooth",
+    bluetooth_kindle = "modules/interface/bluetooth/adapters/kindle",
+    entry_action = "modules/interface/app_launcher/entry_action",
+    incognito_mode = "modules/system/incognito_mode",
+    kindle_hid = "modules/interface/bluetooth/adapters/kindle_hid",
+    kindle_library = "modules/library/integrations/kindle_library",
+    lockdown_mode = "modules/system/lockdown_mode",
+    menu_top_swipe = "modules/system/menu_top_swipe",
+    native_menu = "modules/interface/app_launcher/native_menu",
+    plugin_scan = "modules/interface/app_launcher/plugin_scan",
+    rakuyomi = "modules/library/integrations/rakuyomi",
+    references_api = "modules/reader/references/api",
+    settings_apply = "modules/settings/apply",
+    settings_page = "modules/settings/page",
+    toc_tree = "modules/reader/toc/tree",
+    toc_widget = "modules/reader/toc/widget",
+}

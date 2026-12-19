@@ -23,7 +23,7 @@
 local logger = require("common/core/zen_logger").new("db_library")
 local paths = require("common/core/paths")
 local lfs = require("libs/libkoreader-lfs")
-local Rakuyomi = require("modules/library/integrations/rakuyomi")
+local OptionalProvider = require("common/core/optional_provider")
 local BookStatus = require("common/books/book_status")
 
 local LibraryDB = {}
@@ -103,7 +103,7 @@ end
 -- Rakuyomi chapter files are not books.
 local function is_finished(file, status)
     return status == "complete"
-        and (file:lower():sub(-4) ~= ".cbz" or not Rakuyomi.isChapterFile(file))
+        and (file:lower():sub(-4) ~= ".cbz" or not OptionalProvider.get("rakuyomi").isChapterFile(file))
 end
 
 -- Calls tally(file, status, finished_date) for every history book in home_dir that has a

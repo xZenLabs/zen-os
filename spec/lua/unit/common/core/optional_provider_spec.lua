@@ -42,4 +42,30 @@ describe("optional provider calls", function()
         end
         assert.equals(0, #warnings)
     end)
+
+    it("resolves registered names and refuses unknown ones", function()
+        OptionalProvider.register({ kindle = "loaded-provider" })
+        assert.is_false(OptionalProvider.get("kindle").isAvailable())
+        assert.is_false(OptionalProvider.call("kindle", "isAvailable"))
+        assert.has_error(function() OptionalProvider.get("missing") end, "no provider registered as missing")
+    end)
+
+    it("registers every name common/ and config/ use, each naming a module on disk", function()
+        local map = dofile(ZenSpec.root .. "/modules/providers.lua")
+        for name, path in pairs(map) do
+            assert.is_truthy(io.open(ZenSpec.root .. "/" .. path .. ".lua"), name .. " -> " .. path)
+        end
+        local root = ZenSpec.root
+        local pipe = assert(io.popen('find "' .. root .. '/common" "' .. root .. '/config" -name "*.lua" -type f'))
+        local used = 0
+        for path in pipe:lines() do
+            local source = assert(io.open(path)):read("*a")
+            for name in source:gmatch('OptionalProvider%.%a+%(%s*"([^"]+)"') do
+                used = used + 1
+                assert.is_truthy(map[name], path:sub(#root + 2) .. " uses unregistered provider " .. name)
+            end
+        end
+        pipe:close()
+        assert.is_true(used > 0)
+    end)
 end)

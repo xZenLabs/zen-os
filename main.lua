@@ -52,6 +52,8 @@ else
 end
 
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
+-- The modules/ code common/ calls, by name: common/ never requires modules/.
+require("common/core/optional_provider").register(require("modules/providers"))
 
 local ConfigManager = require("config/manager")
 -- Features hand config their own steps before it loads: config/ never requires modules/.

@@ -25,6 +25,7 @@ describe("ZenOS module initialization", function()
         local battery_changes, rescans = 0, 0
         local wifi_changes, update_rechecks = 0, 0
         local icons_initialized, update_icon_resolved = false, false
+        local providers, registered = {}, nil
         local modules = {
             ["common/device/battery_stats"] = {
                 bluetoothChanged = function() battery_changes = battery_changes + 1 end,
@@ -43,6 +44,8 @@ describe("ZenOS module initialization", function()
             ["common/ui/status_bar_registry"] = { install = noop },
             ["ui/widget/container/widgetcontainer"] = { extend = function(_self, spec) return spec end },
             ["config/manager"] = { load = function() return {} end, register = noop },
+            ["modules/providers"] = providers,
+            ["common/core/optional_provider"] = { register = function(map) registered = map end },
             ["modules/manifest"] = manifest,
             ["common/core/loader"] = { boot = function(...) calls[#calls + 1] = { ... } end },
             ["modules/library/home/components/registry"] = {
@@ -64,6 +67,7 @@ describe("ZenOS module initialization", function()
             ["common/core/dispatch"] = { install = noop },
         }
         local plugin = load_main(modules)
+        assert.equals(providers, registered)
         plugin:onBluetoothStateChanged()
         assert.equals(1, battery_changes)
         assert.equals(1, rescans)

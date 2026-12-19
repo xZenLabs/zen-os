@@ -264,6 +264,7 @@ modules/onboarding/screen.lua|unit
 modules/onboarding/tours/menu_coachmark.lua|unit
 modules/onboarding/tours/menu_tour.lua|unit
 modules/onboarding/tours/reader_tour.lua|unit
+modules/providers.lua|unit
 modules/reader/annotations/annotations.lua|unit
 modules/reader/annotations/book_note.lua|unit
 modules/reader/annotations/viewer.lua|integration

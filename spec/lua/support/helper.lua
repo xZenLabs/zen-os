@@ -7,6 +7,13 @@ package.path = table.concat({
     package.path,
 }, ";")
 
+-- As main.lua does at boot, on every fresh load.
+package.preload["common/core/optional_provider"] = function()
+    local OptionalProvider = dofile(root .. "/common/core/optional_provider.lua")
+    OptionalProvider.register(dofile(root .. "/modules/providers.lua"))
+    return OptionalProvider
+end
+
 local function memory_settings(initial)
     local data = initial or {}
     return {
@@ -73,8 +80,8 @@ _G.ZenSpec = {
             or name == "common/core/paths" and { "folderKey" }
         if keep and type(module) == "table" then
             local real = dofile(root .. "/" .. name .. ".lua")
-            -- Kept helpers call the stub's own normPath.
-            real.normPath = rawget(module, "normPath") or real.normPath
+            -- folderKey calls the stub's own normPath.
+            if name == "common/core/paths" then real.normPath = rawget(module, "normPath") or real.normPath end
             for _i, key in ipairs(keep) do
                 if rawget(module, key) == nil then rawset(module, key, real[key]) end
             end

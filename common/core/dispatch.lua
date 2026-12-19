@@ -1,5 +1,6 @@
 local Features = require("common/core/features")
 local _ = require("gettext")
+local OptionalProvider = require("common/core/optional_provider")
 local State = require("common/core/state")
 
 local M = {}
@@ -206,8 +207,7 @@ local function show_zen_tag(plugin, tag)
 end
 
 local function apply_top_status_bar(plugin, enabled)
-    local apply = require("modules/settings/apply")
-    apply.apply_feature_toggle(plugin, "reader_top_status_bar", enabled)
+    OptionalProvider.get("settings_apply").apply_feature_toggle(plugin, "reader_top_status_bar", enabled)
 end
 
 local function is_top_status_bar_enabled(plugin)
@@ -341,13 +341,13 @@ local function show_zen_toc(plugin)
         return true
     end
 
-    local ZenTocWidget = require("modules/reader/toc/widget")
+    local ZenTocWidget = OptionalProvider.get("toc_widget")
     ZenTocWidget.set_plugin(plugin)
 
     require("ui/uimanager"):show(ZenTocWidget:new{
         ui = reader,
-        font_size = require("modules/reader/toc/tree").fontSize(plugin, reader),
-        show_page_counts = require("modules/reader/toc/tree").showsCounts(plugin),
+        font_size = OptionalProvider.get("toc_tree").fontSize(plugin, reader),
+        show_page_counts = OptionalProvider.get("toc_tree").showsCounts(plugin),
         on_goto = function(page)
             if reader.link then
                 reader.link:addCurrentLocationToStack()
@@ -607,7 +607,7 @@ function M.onToggleZenMode(plugin)
     end
     features.zen_mode = not features.zen_mode
     save_config(plugin)
-    require("modules/settings/apply").apply_feature_toggle(
+    OptionalProvider.get("settings_apply").apply_feature_toggle(
         plugin, "zen_mode", features.zen_mode)
     require("ui/uimanager"):show(require("ui/widget/infomessage"):new{
         text = features.zen_mode and _("Zen Mode: Enabled") or _("Zen Mode: Disabled"),
@@ -640,12 +640,9 @@ function M.onToggleLockdownMode(plugin)
     local enabling = not features.lockdown_mode
     features.lockdown_mode = enabling
     if enabling then features.zen_mode = true end
-    local ok_lm, lockdown_mod = pcall(require, "modules/system/lockdown_mode")
-    if ok_lm and type(lockdown_mod) == "table" then
-        lockdown_mod.apply_magnify_layout(plugin, enabling)
-    end
+    OptionalProvider.get("lockdown_mode").apply_magnify_layout(plugin, enabling)
     save_config(plugin)
-    require("modules/settings/apply").prompt_restart()
+    OptionalProvider.get("settings_apply").prompt_restart()
     return true
 end
 
@@ -654,14 +651,12 @@ function M.setIncognitoMode(plugin, enabled, opts)
     if type(features) ~= "table" then return false end
     enabled = enabled == true
     if features.incognito_mode == enabled then return true end
-    local ok_guard, guard = pcall(require, "modules/system/incognito_mode")
-    if enabled and ok_guard and type(guard.beforeEnable) == "function" then
-        guard.beforeEnable(plugin)
-    end
+    local guard = OptionalProvider.get("incognito_mode")
+    if enabled then guard.beforeEnable(plugin) end
     features.incognito_mode = enabled
-    if enabled and ok_guard and type(guard.afterEnable) == "function" then
+    if enabled then
         guard.afterEnable(plugin)
-    elseif not enabled and ok_guard and type(guard.afterDisable) == "function" then
+    else
         guard.afterDisable(plugin)
     end
     save_config(plugin)
@@ -690,8 +685,7 @@ function M.onToggleReaderThemes(plugin)
     if type(features) ~= "table" then return false end
     features.reader_themes = features.reader_themes ~= true
     save_config(plugin)
-    local settings_apply = require("modules/settings/apply")
-    settings_apply.apply_feature_toggle(plugin, "reader_themes", features.reader_themes)
+    OptionalProvider.get("settings_apply").apply_feature_toggle(plugin, "reader_themes", features.reader_themes)
     return true
 end
 
@@ -739,7 +733,7 @@ function M.onShowZenUIStats(plugin)
 end
 
 function M.onShowZenUIBatteryStats(plugin)
-    return require("modules/settings/battery_stats_menu").open(plugin)
+    return OptionalProvider.get("battery_stats_menu").open(plugin)
 end
 
 function M.onShowZenUIFolder(plugin, folder)
@@ -756,7 +750,7 @@ function M.onShowZenUIToc(plugin)
 end
 
 function M.onShowZenUIAnnotationViewer(plugin)
-    require("modules/reader/annotations/viewer").show(plugin, get_reader())
+    OptionalProvider.get("annotation_viewer").show(plugin, get_reader())
     return true
 end
 
@@ -783,7 +777,7 @@ end
 function M.onShowZenUIPinnedPages()
     local reader = get_reader()
     if not (reader and reader.document) then return false end
-    return require("modules/reader/references/api").openPinned(reader) == true
+    return OptionalProvider.get("references_api").openPinned(reader) == true
 end
 
 function M.install(target)

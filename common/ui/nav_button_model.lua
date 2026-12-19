@@ -62,7 +62,7 @@ end
 function M.isAvailable(entry)
     if type(entry) == "string" then entry = by_id[entry] end
     return type(entry) == "table" and (entry.id ~= "kindle"
-        or OptionalProvider.call("modules/library/integrations/kindle_library", "isAvailable") == true)
+        or OptionalProvider.call("kindle_library", "isAvailable") == true)
 end
 
 function M.isSource(entry)
@@ -163,7 +163,7 @@ function M.execute(entry, plugin)
         return type(open_tab) == "function" and open_tab(entry.id) == true
     end
     if entry.type == "plugin" and type(entry.plugin) == "table" then
-        local PluginScan = require("modules/interface/app_launcher/plugin_scan")
+        local PluginScan = OptionalProvider.get("plugin_scan")
         local launch = PluginScan.resolve(entry.plugin.key, entry.plugin.method)
         if launch then return pcall(launch) end
         return false
@@ -177,7 +177,7 @@ function M.execute(entry, plugin)
         return false
     end
     if entry.type == "koreader_menu" and type(entry.koreader_menu) == "table" then
-        local NativeMenu = require("modules/interface/app_launcher/native_menu")
+        local NativeMenu = OptionalProvider.get("native_menu")
         local launch = NativeMenu.resolve(entry.koreader_menu.id, "filemanager")
         if launch then
             require("ui/uimanager"):nextTick(function() pcall(launch) end)

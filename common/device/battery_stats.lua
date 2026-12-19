@@ -97,7 +97,7 @@ end
 
 --- Bluetooth on? (true / false; nil when unknown or not available)
 local function bluetooth_on()
-    local ok, Bluetooth = pcall(require, "modules/interface/bluetooth/bluetooth")
+    local ok, Bluetooth = pcall(require("common/core/optional_provider").get, "bluetooth")
     if not ok or type(Bluetooth) ~= "table" then return nil end
     if Bluetooth.isChanging and Bluetooth.isChanging() then
         return Bluetooth.getCachedState and Bluetooth.getCachedState() or nil

@@ -28,7 +28,7 @@ local IconItem = require("common/ui/icon_menu_item")
 local ButtonFeedback = require("common/ui/button_feedback")
 local SettingsTitleBar = require("common/ui/zen_settings_titlebar")
 local TruncatedTextMessage = require("common/ui/truncated_text_message")
-local TopMenu = require("modules/system/menu_top_swipe")
+local OptionalProvider = require("common/core/optional_provider")
 local ZenToggle = require("common/ui/zen_toggle")
 local pager = require("common/ui/zen_pager")
 local icon_utils = require("common/ui/icons/icon_utils")
@@ -38,6 +38,8 @@ local icons = require("common/ui/icons/inline_icon_map")
 local State = require("common/core/state")
 
 local M = {}
+
+local function top_menu() return OptionalProvider.get("menu_top_swipe") end
 local show_submenu
 local repopulate
 local cancel_item_drag_hold
@@ -666,7 +668,7 @@ local function configure_title_bar(sort_widget, opts)
     title_bar._zen_arrange_default_action = default_action
     vertical_group[1] = title_bar
     sort_widget.title_bar = title_bar
-    sort_widget.onShowWidgetMenu = function() return TopMenu.open() end
+    sort_widget.onShowWidgetMenu = function() return top_menu().open() end
     if vertical_group.resetLayout then vertical_group:resetLayout() end
     old_title_bar:free()
 
@@ -687,7 +689,7 @@ local function install_top_menu_gestures(sort_widget)
                 x = sort_widget.dimen.x,
                 y = sort_widget.dimen.y,
                 w = sort_widget.dimen.w,
-                h = TopMenu.getTapHeight(sort_widget.title_bar),
+                h = top_menu().getTapHeight(sort_widget.title_bar),
             },
         },
     }
@@ -697,8 +699,8 @@ local function install_top_menu_gestures(sort_widget)
         if event.handler == "onGesture" then
             local gesture = event.args[1]
             if gesture and gesture.ges == "tap"
-                    and not TopMenu.isInsideHeaderControl(self.title_bar, gesture.pos) then
-                local handled = TopMenu.handleTap(self.title_bar, gesture)
+                    and not top_menu().isInsideHeaderControl(self.title_bar, gesture.pos) then
+                local handled = top_menu().handleTap(self.title_bar, gesture)
                 if handled ~= nil then return handled end
             end
         elseif event.handler == "onTap" then -- the header band's tap: the rows would take it as theirs
@@ -710,14 +712,14 @@ local function install_top_menu_gestures(sort_widget)
 
     local original_on_tap = sort_widget.onTap
     sort_widget.onTap = function(self, arg, gesture)
-        local handled = TopMenu.handleTap(self.title_bar, gesture)
+        local handled = top_menu().handleTap(self.title_bar, gesture)
         if handled ~= nil then return handled end
         if original_on_tap then return original_on_tap(self, arg, gesture) end
     end
 
     local original_on_swipe = sort_widget.onSwipe
     sort_widget.onSwipe = function(self, arg, gesture)
-        local handled = TopMenu.handleSwipe(gesture)
+        local handled = top_menu().handleSwipe(gesture)
         if handled ~= nil then return handled end
         if original_on_swipe then return original_on_swipe(self, arg, gesture) end
     end
@@ -775,10 +777,7 @@ end
 local function remember_settings_resume(sort_widget)
     local resume = sort_widget and sort_widget._zen_settings_resume
     if not (resume and resume.opener) then return end
-    local ok, settings_page = pcall(require, "modules/settings/page")
-    if ok and settings_page.noteArrangeRoute then
-        settings_page.noteArrangeRoute(resume)
-    end
+    OptionalProvider.get("settings_page").noteArrangeRoute(resume)
 end
 
 local function update_dynamic_text(items)
@@ -1583,7 +1582,7 @@ show_submenu = function(title, items, refresh, opts)
         end,
         close_callback = function()
             close_submenu_and_arrange()
-            require("modules/settings/page").closeActive()
+            OptionalProvider.get("settings_page").closeActive()
             return true
         end,
     })
@@ -1758,10 +1757,7 @@ function M.show(opts)
     local settings_resume = type(opts.settings_resume) == "table"
         and opts.settings_resume or nil
     if not settings_resume and not menu_mode and State.settings_page then
-        local ok_settings_page, settings_page = pcall(require, "modules/settings/page")
-        if ok_settings_page and settings_page.claimArrangeRoute then
-            settings_resume = settings_page.claimArrangeRoute()
-        end
+        settings_resume = OptionalProvider.get("settings_page").claimArrangeRoute()
     end
     local resume_item
     local resume_path
@@ -1917,7 +1913,7 @@ function M.show(opts)
             if not menu_mode then remember_settings_resume(sort_widget) end
             sort_widget._zen_arrange_close_all()
             if not menu_mode then
-                require("modules/settings/page").closeActive()
+                OptionalProvider.get("settings_page").closeActive()
             end
             return true
         end,

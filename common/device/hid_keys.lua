@@ -5,6 +5,7 @@ local Device = require("device")
 local UIManager = require("ui/uimanager")
 local _ = require("gettext")
 local Pads = require("common/device/hid_pads")
+local OptionalProvider = require("common/core/optional_provider")
 local logger = require("common/core/zen_logger").new("hid_keys")
 
 local M = {
@@ -79,7 +80,7 @@ local passthrough
 local function managed_elsewhere()
     if passthrough == nil then
         passthrough = Device.isKindle and Device:isKindle()
-            and require("modules/interface/bluetooth/adapters/kindle_hid").passthroughInstalled() or false
+            and OptionalProvider.get("kindle_hid").passthroughInstalled() or false
     end
     return passthrough
 end
@@ -390,7 +391,7 @@ local function hook(_input, ev)
     UIManager:nextTick(function()
         UIManager.event_hook:execute("InputEvent") -- no key reaches KOReader: keep auto-suspend informed
         local ok, err = pcall(run, code, function()
-            if entry then return require("modules/interface/app_launcher/entry_action")(entry) end
+            if entry then return OptionalProvider.get("entry_action")(entry) end
             require("dispatcher"):execute(actions)
         end, not entry and (actions.back or actions.fm_back))
         if not ok then logger.warn("action failed for button", code, tostring(err)) end
@@ -507,7 +508,7 @@ function M.onInsert(path, attempt)
     logger.info("opened", path, masked and "keys only" or "unmasked", "layout=", tostring(layout))
     M._connect(path, attribute(node, "uniq"):upper(), sysfs, layout)
     if Device.isKindle and Device:isKindle() then
-        require("modules/interface/bluetooth/adapters/kindle").onHidLinked()
+        OptionalProvider.get("bluetooth_kindle").onHidLinked()
     end
 end
 
@@ -518,7 +519,7 @@ function M.onRemove(path)
     forget(path)
     M.refresh()
     if Device.isKindle and Device:isKindle() then
-        require("modules/interface/bluetooth/adapters/kindle").onHidRemoved()
+        OptionalProvider.get("bluetooth_kindle").onHidRemoved()
     end
 end
 
@@ -560,7 +561,7 @@ end
 -- A mapped remote can still link: Bluetooth is on. settle: read a state nothing has cached yet.
 local function awaited(settle)
     if next(store()) == nil then return false end
-    local Bluetooth = require("modules/interface/bluetooth/bluetooth")
+    local Bluetooth = OptionalProvider.get("bluetooth")
     local state = Bluetooth.getCachedState()
     if state == nil and settle then state = Bluetooth.getState() end
     return state == true

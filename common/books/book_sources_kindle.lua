@@ -4,16 +4,16 @@
 local lfs = require("libs/libkoreader-lfs")
 local MemoryPolicy = require("common/data/memory_policy")
 local now = require("common/core/zen_logger").now
+local OptionalProvider = require("common/core/optional_provider")
 local bimOk, BookInfoManager = pcall(require, "bookinfomanager")
 
-local KINDLE = "modules/library/integrations/kindle_library"
 local CACHE_TTL_S = 300
 
 local M = {}
 local cache
 
 local function kindle()
-    local ok, Kindle = pcall(require, KINDLE)
+    local ok, Kindle = pcall(OptionalProvider.get, "kindle_library")
     return ok and type(Kindle) == "table" and Kindle or nil
 end
 
