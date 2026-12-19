@@ -552,6 +552,7 @@ return {
         "Add Reading heatmap widget with colors and a streak and best header (Home > Widgets)",
         "Add Reading activity widget with today by hour and this week by day (Home > Widgets)",
         "Add a box with an optional background color around any Home widget (Home > Widgets > a widget > Box)",
+        "Add Home pages, switched by tabs at the top or a swipe (Home > Pages)",
         "Ask before opening Reading Wrapped, with View or Later",
         "Fix: 100% progress text overlapping the cover badge border",
         "Fix: night mode schedule overriding a manual toggle after sleep",

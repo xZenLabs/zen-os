@@ -19,6 +19,18 @@ return {
         local activated, err = activate_home_target(params.key, params.action)
         return { ok = activated == true, activated = activated == true, error = err }
     end,
+    -- A tap or swipe at a screen point, routed like a finger's.
+    send_gesture = function(params)
+        local Event = require("ui/event")
+        local Geom = require("ui/geometry")
+        if type(params.ges) ~= "string" or not tonumber(params.x) or not tonumber(params.y) then return unknown() end
+        UIManager:sendEvent(Event:new("Gesture", {
+            ges = params.ges, direction = params.direction, distance = tonumber(params.distance) or 200,
+            pos = Geom:new{ x = tonumber(params.x), y = tonumber(params.y), w = 0, h = 0 },
+        }))
+        local fm = require("apps/filemanager/filemanager").instance
+        return { ok = true, menu_open = fm and fm.menu and fm.menu.menu_container ~= nil or false }
+    end,
     race_home_to_books = function(params)
         local open_tab = state_field("navbar_open_tab")
         if type(open_tab) ~= "function" or open_tab("home") ~= true then

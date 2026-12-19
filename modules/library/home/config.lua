@@ -5,6 +5,7 @@ return function(ctx)
     local ReadingGoals = require("common/books/reading_goals")
     local PresetStore = require("config/preset_store")
     local Registry = require("modules/library/home/components/registry")
+    local Pages = require("modules/library/home/pages")
     local DEFAULT_GOALS_FONT_SIZE = 11
     local DEFAULT_STATS_FONT_SIZE = 18
     local DEFAULT_STATS_MAX_FONT_SIZE = 18
@@ -210,6 +211,7 @@ return function(ctx)
         end
 
         dcfg.rows = Registry.normalizeRows(dcfg.rows, DEFAULT_ROW_ORDER, DEFAULT_ROW_ENABLED)
+        Pages.normalize(dcfg, DEFAULT_ROW_ORDER)
 
         if dcfg.show_status_bar == nil then dcfg.show_status_bar = true end
         dcfg.edit_mode = dcfg.edit_mode ~= false
@@ -257,8 +259,10 @@ return function(ctx)
         return setmetatable({ id = id, type = comp.id, _home_units = units }, { __index = comp })
     end
 
-    local function resolve_rows(dcfg)
-        local rows_cfg = dcfg.rows or {}
+    -- The items of a page, by default the one Home shows.
+    local function resolve_rows(dcfg, page)
+        page = Pages.clamp(dcfg, page or ctx.home_page)
+        local rows_cfg = Pages.rows(dcfg, page) or {}
         local order = rows_cfg.order or DEFAULT_ROW_ORDER
         local enabled = rows_cfg.enabled or {}
         local modules = type(dcfg.modules) == "table" and dcfg.modules or {}
@@ -285,7 +289,7 @@ return function(ctx)
             try_push(comp.id)
         end
 
-        if #out == 0 and selected_count == 0 then
+        if #out == 0 and selected_count == 0 and page == 1 then
             for _i, id in ipairs(DEFAULT_ROW_ORDER) do
                 if DEFAULT_ROW_ENABLED[id] then
                     local comp = Registry.get(id)

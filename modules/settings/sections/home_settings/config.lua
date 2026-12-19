@@ -4,6 +4,7 @@ return function(H)
     local HomePresets = require("modules/library/home/presets")
     local PresetStore = require("config/preset_store")
     local Registry = require("modules/library/home/components/registry")
+    local Pages = require("modules/library/home/pages")
     local library_font = require("common/ui/fonts/library_font")
     local ReadingGoals = require("common/books/reading_goals")
 
@@ -234,6 +235,7 @@ return function(H)
         end
 
         dcfg.rows = Registry.normalizeRows(dcfg.rows, DEFAULT_ORDER, DEFAULT_ENABLED)
+        Pages.normalize(dcfg, DEFAULT_ORDER)
 
         if dcfg.show_status_bar == nil then dcfg.show_status_bar = true end
         dcfg.edit_mode = dcfg.edit_mode ~= false

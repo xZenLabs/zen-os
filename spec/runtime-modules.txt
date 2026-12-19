@@ -287,6 +287,7 @@ modules/library/home/data_provider/sources.lua|integration
 modules/library/home/focus.lua|integration
 modules/library/home/layout.lua|unit
 modules/library/home/notes_store.lua|unit
+modules/library/home/pages.lua|unit
 modules/library/home/presets.lua|integration
 modules/library/home/quote_list.lua|integration
 modules/library/home/quotes.lua|integration
@@ -471,6 +472,7 @@ modules/settings/sections/home_settings/config.lua|integration
 modules/settings/sections/home_settings/datetime.lua|integration
 modules/settings/sections/home_settings/featured.lua|integration
 modules/settings/sections/home_settings/goals_stats.lua|integration
+modules/settings/sections/home_settings/pages.lua|integration
 modules/settings/sections/home_settings/presets.lua|integration
 modules/settings/sections/home_settings/quotes.lua|integration
 modules/settings/sections/home_settings/strip.lua|integration

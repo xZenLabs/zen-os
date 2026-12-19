@@ -745,6 +745,58 @@ def test_fixed_stats_font_too_big_for_its_row_never_overlaps_neighbours() -> Non
             stop(process)
 
 
+def test_home_pages_switch_by_tab_tap_and_swipe() -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-ui-home-pages-") as temporary:
+        root = Path(temporary)
+        ko_home = root / "home"
+        ko_home.mkdir()
+        library = root / "library"
+        fixture = build_library(library)
+        _seed_home_settings(ko_home)
+        settings_path = ko_home / "settings" / "ZenOS" / "home.lua"
+        settings_path.write_text(settings_path.read_text(encoding="utf-8").replace(
+            "featured = true, strip = true, quotes = true,\n"
+            "        reading_goals = true, stats_triplet = true,",
+            "featured = true, strip = true, quotes = false,\n"
+            "        reading_goals = false, stats_triplet = false,",
+        ).replace(
+            "    modules = {\n",
+            "    pages = {\n"
+            "      { title = \"Main\" },\n"
+            "      { title = \"Numbers\", rows = { order = { \"stats_triplet\", \"quotes\" },\n"
+            "        enabled = { stats_triplet = true, quotes = true } } },\n"
+            "    },\n"
+            "    modules = {\n",
+            1,
+        ), encoding="utf-8")
+        _seed_bookinfo(ko_home, fixture["epub"])
+        _seed_history(ko_home, fixture["epub"])
+        socket_path = root / "driver.sock"
+        process = launch(runtime, ko_home, socket_path, library.resolve())
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+            assert driver.command("activate_navbar_tab", id="home")["ok"] is True
+            _wait_for_home(driver, required_texts={"Main", "Numbers", "Alpha Home"}, minimum_widget_count=2)
+            tab = _painted_home_texts(driver, {"Numbers"})["Numbers"]
+            tapped = driver.command("send_gesture", ges="tap", x=tab["x"] + tab["w"] // 2, y=tab["y"] + tab["h"] // 2)
+            assert tapped["ok"] is True and tapped["menu_open"] is False, tapped
+            home = _wait_for_home(driver, minimum_widget_count=2, required_state_keys={"widget_ids"})
+            deadline = time.monotonic() + 10
+            while "stats_triplet" not in home["widget_ids"] and time.monotonic() < deadline:
+                time.sleep(0.25)
+                home = driver.command("home_state")["home"]
+            assert set(home["widget_ids"]) == {"stats_triplet", "quotes"}, home["widget_ids"]
+            mid = home["widget_rects"]["stats_triplet"]  # quotes keeps its own swipe
+            assert driver.command("send_gesture", ges="swipe", direction="east",
+                                  x=mid["x"] + mid["w"] // 2, y=mid["y"] + mid["h"] // 2)["ok"] is True
+            _wait_for_home(driver, required_texts={"Alpha Home"}, minimum_widget_count=2)
+            assert "stats_triplet" not in driver.command("home_state")["home"]["widget_ids"]
+        finally:
+            stop(process)
+
+
 @pytest.mark.parametrize("two_row_strip,width,height", [
     (False, 800, 600), (False, 562, 725), (True, 562, 725),
 ])

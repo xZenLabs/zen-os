@@ -9,6 +9,7 @@ local Registry = require("modules/library/home/components/registry")
 local icons = require("common/ui/icons/inline_icon_map")
 local Destination = require("common/ui/library_destination")
 local Items = require("modules/settings/items")
+local Pages = require("modules/library/home/pages")
 
 local PARTS = "modules/settings/sections/home_settings/"
 local M = {}
@@ -212,14 +213,26 @@ function M.build(ctx)
         return tostring(id) .. " (" .. _("Unavailable") .. ")"
     end
 
+    -- The rows of the page being edited; the end-of-book screen has one.
+    pctx.page = 1
+    function pctx.rows()
+        if ctx.widget_config then return pctx.dcfg.rows end
+        return Pages.rows(pctx.dcfg, pctx.page)
+    end
+    function pctx.shown_page()
+        local apply = ctx.settings_apply
+        local home = apply and apply.get_shared and apply.get_shared(ctx.plugin, "home")
+        return home and home.shownPage and home.shownPage() or 1
+    end
+
     local function used_home_units()
-        if ctx.used_widget_units then return ctx.used_widget_units(pctx.dcfg.rows.enabled, pctx.dcfg.modules) end
-        return Registry.totalUnits(pctx.dcfg.rows.enabled, pctx.dcfg.modules)
+        if ctx.used_widget_units then return ctx.used_widget_units(pctx.rows().enabled, pctx.dcfg.modules) end
+        return Registry.totalUnits(pctx.rows().enabled, pctx.dcfg.modules)
     end
 
     local function enabled_widget_count()
         local count = 0
-        for _id, value in pairs(pctx.dcfg.rows.enabled) do
+        for _id, value in pairs(pctx.rows().enabled) do
             if value == true then count = count + 1 end
         end
         return count
@@ -245,7 +258,8 @@ function M.build(ctx)
 
     local function toggle_strip_rows(module_id, mcfg)
         local enable_two_rows = mcfg.two_rows ~= true
-        if enable_two_rows and pctx.dcfg.rows.enabled[module_id] == true then
+        if not ctx.widget_config then pctx.page = Pages.pageOf(pctx.dcfg, module_id) or pctx.page end
+        if enable_two_rows and pctx.rows().enabled[module_id] == true then
             local used = used_home_units()
             local current_units = component_units(module_id, mcfg)
             local next_units = component_units(module_id, { two_rows = true })
@@ -360,6 +374,7 @@ function M.build(ctx)
 
     pctx.widget_ids_with_settings = widget_ids_with_settings
     require(PARTS .. "widgets")(pctx, ctx)
+    require(PARTS .. "pages")(pctx, ctx)
     require(PARTS .. "presets")(pctx, ctx)
     require(PARTS .. "goals_stats")(pctx, ctx)
     require(PARTS .. "quotes")(pctx, ctx)
@@ -442,7 +457,13 @@ function M.build(ctx)
             icon_glyph = icons.widgets,
             text = _("Widgets") .. " \u{25B8}",
             keep_menu_open = true,
-            callback = pctx.arrange_widgets,
+            callback = function() pctx.arrange_widgets() end,
+        },
+        {
+            icon_glyph = icons.copy,
+            text = _("Pages") .. " \u{25B8}",
+            keep_menu_open = true,
+            callback = pctx.show_pages,
         },
         Items.toggle{
             icon_glyph = icons.edit,

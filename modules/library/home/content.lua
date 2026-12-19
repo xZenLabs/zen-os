@@ -154,6 +154,31 @@ return function(ctx)
         end
         local content_w = math.max(1, body_w - side_pad * 2)
         local right_pad = math.max(0, body_w - content_w - side_pad)
+        -- Page tabs over the widgets; a tap outside a tab falls through.
+        local page_tabs
+        if menu._zen_home_tabs then
+            local ZenTabBar = require("common/ui/zen_tab_bar")
+            local items = {}
+            for i, title in ipairs(menu._zen_home_tabs.titles) do
+                items[i] = { text = title, callback = function() menu:_zen_home_show_page(i) end }
+            end
+            local bar = ZenTabBar:new{ items = items, selected = menu._zen_home_tabs.selected,
+                max_width = content_w, font_size = 16, padding_v = Screen:scaleBySize(4) }
+            local tabs_dimen = Geom:new{ w = body_w, h = bar:getSize().h + Screen:scaleBySize(8) }
+            page_tabs = InputContainer:new{ dimen = tabs_dimen, CenterContainer:new{ dimen = tabs_dimen:copy(), bar } }
+            page_tabs.ges_events = { ZenHomePageTab = { GestureRange:new{ ges = "tap",
+                range = function() return page_tabs.dimen end } } }
+            function page_tabs:onZenHomePageTab(_arg, ges)
+                for _i, cell in ipairs(bar.cells) do
+                    if cell.dimen and ges.pos:intersectWith(cell.dimen) then
+                        cell.callback()
+                        return true
+                    end
+                end
+                return false
+            end
+            body_h = math.max(1, body_h - tabs_dimen.h)
+        end
         local standard_gap = math.max(4, Screen:scaleBySize(8))
         local capacity = type(Registry.capacityUnits) == "function"
             and Registry.capacityUnits(Screen:getWidth(), Screen:getHeight())
@@ -670,7 +695,7 @@ return function(ctx)
 
         -- Row backgrounds would erase neighboring content shifted across row boundaries.
         Background.clearWhiteBackgrounds(children)
-        return HorizontalGroup:new{
+        local body = HorizontalGroup:new{
             HorizontalSpan:new{ width = side_pad },
             FrameContainer:new{
                 width = content_w,
@@ -682,6 +707,7 @@ return function(ctx)
             },
             HorizontalSpan:new{ width = right_pad },
         }
+        return page_tabs and VerticalGroup:new{ page_tabs, body } or body
     end
 
     ctx.build_home_content = build_home_content

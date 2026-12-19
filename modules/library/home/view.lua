@@ -3,6 +3,7 @@ return function(ctx)
     local book_status = require("common/books/book_status")
     local constants = require("common/core/constants")
     local MemoryPolicy = require("common/data/memory_policy")
+    local Pages = require("modules/library/home/pages")
     local StandalonePage = require("modules/library/pages/standalone_page")
     local WidgetResources = require("common/ui/widget_resources")
     local UIManager = require("ui/uimanager")
@@ -125,6 +126,30 @@ return function(ctx)
 
         local rows = resolve_rows(dcfg)
         menu._zen_home_has_strip = rows_have_component(rows, "strip")
+        -- Several pages: tabs at the top, a horizontal swipe on the body pages through them.
+        local function page_tabs()
+            local n = Pages.count(dcfg)
+            if n < 2 then return nil end
+            local titles = {}
+            for i = 1, n do titles[i] = Pages.title(dcfg, i) end
+            return { titles = titles, selected = Pages.clamp(dcfg, ctx.home_page) }
+        end
+        function menu:_zen_home_show_page(i)
+            local n = Pages.count(dcfg)
+            i = (i - 1) % n + 1
+            if i == Pages.clamp(dcfg, ctx.home_page) then return false end
+            ctx.home_page = i
+            return self:_home_rebuild(false, false, "ui")
+        end
+        local block_swipe = menu.onSwipe
+        function menu:onSwipe(arg, ges)
+            local dir = ges and ges.direction
+            if (dir == "west" or dir == "east") and Pages.count(dcfg) > 1 then
+                self:_zen_home_show_page(Pages.clamp(dcfg, ctx.home_page) + (dir == "west" and 1 or -1))
+                return true
+            end
+            if block_swipe then return block_swipe(self, arg, ges) end
+        end
         local data_provider = build_data_provider(cfg, dcfg, ctx.home_strip_page_state)
         local function remember_strip_pages()
             if data_provider and type(data_provider.getStripPageState) == "function" then
@@ -150,6 +175,7 @@ return function(ctx)
             end
             local stats_ms = (os.clock() - stats_started_at) * 1000
             menu._zen_home_component_ms = {}
+            menu._zen_home_tabs = page_tabs()
             local build_started_at = os.clock()
             local content = build_home_content(menu, cfg, dcfg, rows, data_provider)
             local build_ms = (os.clock() - build_started_at) * 1000

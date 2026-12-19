@@ -241,6 +241,7 @@ local BOOKSHELF_HOME_PAGE = {
 local HOME_KEYS = {
     "title",
     "rows",
+    "pages",
     "middle_stats_triplet",
     "goals",
     "show_status_bar",
@@ -791,7 +792,7 @@ function M.applyHomePagePreset(dcfg, preset)
         dcfg.title = preset.name
     end
     for _i, key in ipairs(HOME_KEYS) do
-        if source[key] ~= nil then
+        if source[key] ~= nil or key == "pages" then -- a preset without pages has one
             dcfg[key] = deepcopy(source[key])
         end
     end

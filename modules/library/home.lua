@@ -278,6 +278,11 @@ function M.getActivePage()
     return ctx.home_menu and (ctx.home_menu.page or 1)
 end
 
+-- The Home page shown, from 1; the first after a restart.
+function M.shownPage()
+    return ctx.home_page or 1
+end
+
 function M.getActiveWidgets()
     return ctx.home_menu and { ctx.home_menu } or {}
 end
