@@ -115,7 +115,7 @@ New installs get a short setup guide and tours. Run it again any time from **Zen
 ### Focus modes
 
 - **Zen mode** trims KOReader's top menu down to Controls, Zen Settings, Launcher, and Home. **Zen Settings > Interface > Zen mode** · [Zen mode guide](docs/zen-mode.md)
-- **Lockdown mode** locks the Library, Controls, and reader so you, a child, or a guest can just read. **Zen Settings > Extras > Lockdown mode** · [Lockdown mode guide](docs/lockdown-mode.md)
+- **Lockdown mode** locks the Library, Controls, and reader so you, a child, or a guest can just read. **Zen Settings > Interface > Lockdown mode** · [Lockdown mode guide](docs/lockdown-mode.md)
 - **Incognito mode** pauses reading history and stats, and can turn itself off after a while. Toggle it and set its timeout from the Incognito button in Controls.
 
 ### Schedules
@@ -126,7 +126,7 @@ Brightness, warmth, and night mode can each run on a clock schedule, or brightne
 
 ### Integrations
 
-Themed OPDS catalogs, [Rakuyomi](https://github.com/tachibana-shin/rakuyomi), [kindle.koplugin](https://github.com/kaikozlov/kindle.koplugin), [ZenFM](https://github.com/xZenLabs/zen-fm), and one-tap [ZenPM](https://github.com/xZenLabs/zen-pm) install. Custom icon packs can replace ZenOS and KOReader icons, and Reading Wrapped sums up your year in books.
+Themed OPDS catalogs, [Rakuyomi](https://github.com/tachibana-shin/rakuyomi), [kindle.koplugin](https://github.com/kaikozlov/kindle.koplugin), [ZenFM](https://github.com/xZenLabs/zen-fm), and one-tap [ZenPM](https://github.com/xZenLabs/zen-pm) install. Custom icon packs can replace ZenOS and KOReader icons (**Zen Settings > Interface > Appearance > Custom icons**), and Reading Wrapped sums up your year in books.
 
 **Zen Settings > Extras** · [Extras guide](docs/extras.md) · [Icon packs](docs/icon-packs.md) · [Actions](docs/actions.md)
 
@@ -141,7 +141,7 @@ Themed OPDS catalogs, [Rakuyomi](https://github.com/tachibana-shin/rakuyomi), [k
 | **Android** | Supported. Map buttons on remotes, keyboards, and controllers paired in Android. |
 | **Linux and macOS** | Supported, for desktop KOReader and the KOReader emulator. |
 
-Color screens get an accent color, and some a Vivid colors mode.
+Color screens get an accent color, and some a Vivid colors mode, under **Zen Settings > Interface > Appearance**.
 
 ## Installation
 
