@@ -138,6 +138,10 @@ config/google_books_key.lua|unit
 config/hardcover_token.lua|unit
 config/manager.lua|unit
 config/migrations.lua|unit
+config/migrations/changed_defaults.lua|unit
+config/migrations/folders.lua|unit
+config/migrations/legacy_keys.lua|unit
+config/migrations/stores.lua|unit
 config/preset_store.lua|unit
 config/screensaver_presets.lua|unit
 main.lua|integration
