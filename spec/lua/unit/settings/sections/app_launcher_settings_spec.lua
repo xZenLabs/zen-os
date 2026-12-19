@@ -38,14 +38,14 @@ describe("app launcher settings", function()
             page_order = { "book_switcher", "buttons" },
         }
 
-        ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("device", { isTouchDevice = function() return true end })
+        ZenSpec.fake("gettext")
+        ZenSpec.fake("device", { isTouchDevice = function() return true end })
         ZenSpec.replace("ffi/util", {
             template = function(text, value)
                 return text:gsub("%%1", tostring(value))
             end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             nextTick = function(_self, callback) callback() end,
         })
         ZenSpec.replace("common/ui/icons/inline_icon_map", setmetatable({}, {
@@ -252,7 +252,7 @@ describe("app launcher settings", function()
         ZenSpec.replace("ui/widget/spinwidget", {
             new = function(_self, options) spin_options = options return options end,
         })
-        ZenSpec.replace("ui/uimanager", { show = function() end })
+        ZenSpec.fake("ui/uimanager")
         local section = require(
             "modules/settings/sections/app_launcher_settings").build({
                 config = { features = { app_launcher = true } },

@@ -30,13 +30,13 @@ describe("About settings", function()
             end,
         })
 
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ffi/util", {
             template = function(text, value)
                 return (text:gsub("%%1", tostring(value)))
             end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_self, widget) quickstart_spec = widget end,
             nextTick = function(_self, callback) callback() end,
             scheduleIn = function(_self, delay, callback)

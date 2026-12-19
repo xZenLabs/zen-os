@@ -111,14 +111,11 @@ describe("updater repository redirects", function()
                 return true, task()
             end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             scheduleIn = function(_, delay, callback)
                 scheduled[#scheduled + 1] = { delay = delay, callback = callback }
             end,
-            unschedule = function() end,
             show = function(_self, screen) shown_screen = screen end,
-            close = function() end,
-            forceRePaint = function() end,
         })
         ZenSpec.replace("ltn12", {
             sink = {
@@ -465,7 +462,7 @@ describe("updater repository redirects", function()
     end)
 
     it("waits for a connection before running the KOReader update action", function()
-        ZenSpec.replace("device", { hasOTAUpdates = function() return true end })
+        ZenSpec.fake("device", { hasOTAUpdates = function() return true end })
         local checks = 0
         ZenSpec.replace("ui/otamanager", { fetchAndProcessUpdate = function() checks = checks + 1 end })
         local waiting

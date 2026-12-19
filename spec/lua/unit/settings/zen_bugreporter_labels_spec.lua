@@ -45,7 +45,7 @@ describe("bug reporter labels", function()
             close = function(self, widget) self.closed_widget = widget end,
             tickAfterNext = function(self, callback) self.submit_callback = callback end,
         }
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("common/core/zen_logger", {
             new = function()
                 return { dbg = function() end, warn = function() end }

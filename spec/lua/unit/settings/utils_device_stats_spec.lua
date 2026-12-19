@@ -10,7 +10,7 @@ describe("device system statistics", function()
         files = {}
         disk_usage = { total = 32000, used = 8000, available = 23000 }
         disk_path = nil
-        ZenSpec.replace("device", { home_dir = "/mnt/onboard" })
+        ZenSpec.fake("device", { home_dir = "/mnt/onboard" })
         ZenSpec.replace("datastorage", { getFullDataDir = function() return "/data/koreader" end })
         ZenSpec.replace("ui/uimanager", {})
         ZenSpec.replace("util", {

@@ -26,7 +26,7 @@ describe("ZenPM installer asset selection", function()
         original_device = package.loaded["device"]
         original_settings_transition = package.loaded["common/ui/settings_transition"]
         original_event = package.loaded["ui/event"]
-        ZenSpec.replace("common/core/zen_logger", { new = function() return { info = function() end, warn = function() end } end })
+        ZenSpec.fake("common/core/zen_logger")
         ZenSpec.replace("common/core/plugin_root", "/plugins/zenos.koplugin")
         ZenSpec.replace("ffi/archiver", {})
         ZenSpec.replace("pluginloader", { getPluginInstance = function() return nil end })
@@ -75,14 +75,11 @@ describe("ZenPM installer asset selection", function()
                 return screen
             end,
         })
-        ZenSpec.replace("ui/uimanager", {
-            show = function() end,
-            forceRePaint = function() end,
+        ZenSpec.fake("ui/uimanager", {
             nextTick = function(_self, callback) callback() end,
             scheduleIn = function(_self, delay, callback)
                 scheduled = { delay = delay, callback = callback }
             end,
-            unschedule = function() end,
         })
         ZenSpec.replace("ui/trapper", {
             wrap = function(_self, task)
@@ -145,7 +142,7 @@ describe("ZenPM installer asset selection", function()
             close = function() calls[#calls + 1] = "close" end,
         })
         ZenSpec.replace("ui/event", { new = function(_self, name) return { name = name } end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             nextTick = function(_self, callback) next_tick = callback end,
             broadcastEvent = function(_self, event) calls[#calls + 1] = event.name end,
         })

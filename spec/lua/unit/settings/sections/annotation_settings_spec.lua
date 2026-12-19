@@ -6,8 +6,8 @@ describe("annotation viewer settings", function()
                 "modules/settings/sections/annotation_settings" }) do
             saved[name] = package.loaded[name] or false
         end
-        ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("ui/uimanager", { show = function(_self, widget) shown = widget end })
+        ZenSpec.fake("gettext")
+        ZenSpec.fake("ui/uimanager", { show = function(_self, widget) shown = widget end })
         ZenSpec.replace("ui/widget/spinwidget", { new = function(_self, spec) return spec end })
         ZenSpec.replace("common/core/plugin_root", ZenSpec.root)
         ZenSpec.replace("common/ui/icons/icon_utils", {

@@ -39,8 +39,7 @@ describe("metadata settings", function()
         }) do
             saved[name] = package.loaded[name] or false
         end
-        ZenSpec.replace("device", {
-            screen = { getWidth = function() return 600 end, getHeight = function() return 800 end },
+        ZenSpec.fake("device", {
             openLink = function() end,
         })
         ui_manager = {}
@@ -53,7 +52,7 @@ describe("metadata settings", function()
         })
         ZenSpec.replace("config/hardcover_token", credential_store("hardcover"))
         ZenSpec.replace("config/google_books_key", credential_store("google"))
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.unload("modules/settings/sections/library_settings/metadata_settings")
         Settings = require("modules/settings/sections/library_settings/metadata_settings")
     end)

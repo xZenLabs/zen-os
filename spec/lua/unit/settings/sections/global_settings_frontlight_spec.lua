@@ -26,9 +26,9 @@ describe("global frontlight settings", function()
         original_brightness_state = State.brightness_schedule
         original_warmth_state = State.warmth_schedule
 
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ui/uimanager", {})
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             powerd = {
                 fl_max = 100,
                 fl_warmth_min = 0,

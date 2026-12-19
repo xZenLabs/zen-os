@@ -33,7 +33,7 @@ describe("navbar settings", function()
         original_quick_settings = State.quick_settings
         original_device = package.loaded["device"]
         screen_is_color = false
-        ZenSpec.replace("device", { screen = { isColorScreen = function() return screen_is_color end } })
+        ZenSpec.fake("device", { screen = { isColorScreen = function() return screen_is_color end } })
         arrange_options = nil
         navbar_refreshes = 0
         saved = 0
@@ -71,16 +71,15 @@ describe("navbar settings", function()
             },
         }
 
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ffi/util", {
             template = function(text, value)
                 return text:gsub("%%1", tostring(value))
             end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             scheduleIn = function(_self, _delay, callback) callback() end,
             show = function(_self, widget) shown[#shown + 1] = widget end,
-            close = function() end,
         })
         ZenSpec.replace("ui/widget/inputdialog", {
             new = function(_self, opts)

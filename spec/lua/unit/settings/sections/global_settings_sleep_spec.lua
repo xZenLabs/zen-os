@@ -27,7 +27,7 @@ describe("global sleep settings", function()
         for _i, name in ipairs(module_names) do originals[name] = package.loaded[name] end
         original_dofile = dofile
 
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ui/uimanager", {})
         ZenSpec.replace("device", {})
         ZenSpec.replace("datastorage", {

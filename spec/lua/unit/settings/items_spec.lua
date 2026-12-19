@@ -101,7 +101,7 @@ describe("settings item builders", function()
             package.loaded["ui/widget/spinwidget"], package.loaded["ui/uimanager"] = originals[1], originals[2]
         end)
         ZenSpec.replace("ui/widget/spinwidget", { new = function(_self, fields) return fields end })
-        ZenSpec.replace("ui/uimanager", { show = function(_self, widget) shown = widget end })
+        ZenSpec.fake("ui/uimanager", { show = function(_self, widget) shown = widget end })
         local value = 5
         local item = Items.spin{
             text_func = function() return "Size: " .. value end,

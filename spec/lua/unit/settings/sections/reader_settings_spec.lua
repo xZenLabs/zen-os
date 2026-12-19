@@ -26,27 +26,19 @@ describe("reader settings", function()
         ZenSpec.replace("gettext", setmetatable({
             pgettext = function(_context, text) return text end,
         }, { __call = function(_, text) return text end }))
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             screen = {
-                getWidth = function() return 600 end,
-                getHeight = function() return 800 end,
-                scaleBySize = function(_self, size) return size end,
-                getDPI = function() return 160 end,
                 isColorEnabled = function() return true end,
             },
-            isKindle = function() return false end,
-            hasSystemFonts = function() return false end,
-            isTouchDevice = function() return true end
+            isTouchDevice = function() return true end,
         })
         ZenSpec.replace("document/canvascontext", {
             isKindle = function() return false end,
             hasSystemFonts = function() return false end,
         })
         ZenSpec.replace("modules/interface/bluetooth/bluetooth", { isAvailable = function() return false end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_, dialog) shown_dialog = dialog end,
-            close = function() end,
-            setDirty = function() end,
         })
         ZenSpec.replace("ui/event", {})
         ZenSpec.replace("common/core/dispatch", {})

@@ -52,7 +52,7 @@ describe("library settings", function()
         for _i, name in ipairs(dependencies) do
             saved_modules[name] = package.loaded[name] or false
         end
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ui/uimanager", {})
         ZenSpec.replace("datastorage", {
             getFullDataDir = function() return "/koreader" end,
@@ -247,11 +247,7 @@ describe("library settings", function()
     end)
 
     it("offers text size spinners for badges and the opening overlay", function()
-        ZenSpec.replace("device", { screen = {
-            scaleBySize = function(_, value) return value end,
-            getWidth = function() return 600 end,
-            getHeight = function() return 800 end,
-        } })
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/widget/spinwidget", { new = function(_self, options) return options end })
         local shown, saves = nil, 0
         package.loaded["ui/uimanager"].show = function(_self, options) shown = options end

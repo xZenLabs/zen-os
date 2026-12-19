@@ -40,8 +40,8 @@ describe("Interface settings", function()
         for _i, name in ipairs(dependencies) do
             saved_modules[name] = package.loaded[name] or false
         end
-        ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("device", { screen = { isColorScreen = function() return false end } })
+        ZenSpec.fake("gettext")
+        ZenSpec.fake("device", { screen = { isColorScreen = function() return false end } })
         ZenSpec.replace("ui/uimanager", {})
         ZenSpec.replace("datastorage", {
             getFullDataDir = function() return "/koreader" end,

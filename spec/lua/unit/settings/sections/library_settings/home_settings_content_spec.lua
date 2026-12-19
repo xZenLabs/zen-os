@@ -95,20 +95,14 @@ describe("Home widget content settings", function()
             quotes = {},
         }
 
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ffi/util", {
             template = function(text) return text end,
         })
-        ZenSpec.replace("ui/uimanager", {
-            scheduleIn = function() end,
+        ZenSpec.fake("ui/uimanager", {
             show = function(_self, widget) shown[#shown + 1] = widget end,
         })
-        ZenSpec.replace("device", {
-            screen = {
-                getWidth = function() return 600 end,
-                scaleBySize = function(_self, value) return value end,
-            },
-        })
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/widget/confirmbox", {
             new = function(_self, opts) return opts end,
         })

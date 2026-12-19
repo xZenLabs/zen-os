@@ -11,7 +11,7 @@ describe("KOReader settings bridge", function()
     before_each(function()
         saved, classes = {}, {}
         for _i, name in ipairs(names) do saved[name] = { value = package.loaded[name] } end
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         owner = {}
         page = { item_table = {}, item_table_stack = {}, dimen = {} }
         function page:closeMenu() self._closed = true end

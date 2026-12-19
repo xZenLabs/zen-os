@@ -30,15 +30,13 @@ describe("Zen mode settings apply", function()
             alt_status_bar = true,
             copt_status_line = 0,
         })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ui/event", {
             new = function(_, name, value)
                 return { handler = "on" .. name, args = { value } }
             end,
         })
-        ZenSpec.replace("ui/uimanager", {
-            setDirty = function() end,
-            forceRePaint = function() end,
+        ZenSpec.fake("ui/uimanager", {
             nextTick = function(_self, callback) callback() end,
         })
         ZenSpec.replace("ui/widget/confirmbox", {

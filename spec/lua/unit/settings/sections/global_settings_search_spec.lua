@@ -18,7 +18,7 @@ describe("global search settings", function()
         originals = {}
         for _i, name in ipairs(module_names) do originals[name] = package.loaded[name] end
 
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ui/uimanager", {})
         ZenSpec.replace("device", {})
         ZenSpec.replace("ui/widget/confirmbox", {})

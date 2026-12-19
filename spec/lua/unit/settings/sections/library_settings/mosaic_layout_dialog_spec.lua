@@ -21,15 +21,12 @@ describe("mosaic layout preview", function()
         for _i, name in ipairs(dependencies) do
             if name:find("ui/widget/", 1, true) then ZenSpec.replace(name, widget) end
         end
-        ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("device", { screen = {
-            getWidth = function() return 600 end, getHeight = function() return 800 end,
-            scaleBySize = function(_self, value) return value end,
-        } })
+        ZenSpec.fake("gettext")
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/geometry", widget)
         ZenSpec.replace("ui/gesturerange", widget)
         ZenSpec.replace("ui/font", { getFace = function() return {} end })
-        ZenSpec.replace("ui/uimanager", { setDirty = function() end })
+        ZenSpec.fake("ui/uimanager")
         ZenSpec.replace("ffi/blitbuffer", { COLOR_WHITE = 1, COLOR_BLACK = 0, COLOR_LIGHT_GRAY = 2, COLOR_DARK_GRAY = 3 })
         ZenSpec.replace("common/books/cover_utils", { getRatio = function() return 2 / 3 end })
         -- Each dialog owns its gesture tables, as native ButtonDialog does.

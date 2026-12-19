@@ -96,7 +96,7 @@ describe("Zen settings page", function()
         for _i, name in ipairs(dependency_names) do
             saved_modules[name] = package.loaded[name] or false
         end
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ui/bidi", { mirroredUILayout = function() return false end })
         ZenSpec.replace("ui/widget/menu", Menu)
         ZenSpec.replace("ui/widget/container/framecontainer", {
@@ -113,8 +113,7 @@ describe("Zen settings page", function()
                 return opts
             end,
         })
-        ZenSpec.replace("ui/uimanager", {
-            close = function() end,
+        ZenSpec.fake("ui/uimanager", {
             broadcastEvent = function(_self, event) broadcasts[#broadcasts + 1] = event.handler end,
             nextTick = function(_self, callback) callback() end,
             show = function(_self, widget) shown_widgets[#shown_widgets + 1] = widget end,
@@ -123,13 +122,7 @@ describe("Zen settings page", function()
             lowercase = function(text) return text:lower() end,
         })
         ZenSpec.replace("util", { fixUtf8 = function(text) return text end })
-        ZenSpec.replace("device", {
-            hasColorScreen = function() return false end,
-            screen = {
-                getWidth = function() return 600 end,
-                getHeight = function() return 800 end,
-            },
-        })
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/size", {
             line = { thin = 1 },
             padding = { small = 4 },

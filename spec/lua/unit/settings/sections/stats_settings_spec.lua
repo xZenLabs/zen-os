@@ -63,9 +63,8 @@ describe("stats settings", function()
             hasFontSize = function(id) return id == "this_week" end,
         }
 
-        ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("ui/uimanager", {
-            scheduleIn = function() end,
+        ZenSpec.fake("gettext")
+        ZenSpec.fake("ui/uimanager", {
             show = function(_self, widget) shown_widget = widget end,
             nextTick = function(_self, callback) callback() end,
         })

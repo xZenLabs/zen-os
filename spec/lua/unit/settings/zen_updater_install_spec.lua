@@ -155,12 +155,9 @@ describe("updater install", function()
             wrap = function(_self, task) task() end,
             dismissableRunInSubprocess = function(_self, task) return true, task() end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             scheduleIn = function(_self, _delay, callback) scheduled[#scheduled + 1] = callback end,
-            unschedule = function() end,
             show = function(_self, widget) screen = widget end,
-            close = function() end,
-            forceRePaint = function() end,
         })
 
         real_rename = os.rename

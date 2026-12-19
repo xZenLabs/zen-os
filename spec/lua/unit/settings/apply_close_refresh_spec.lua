@@ -15,8 +15,8 @@ describe("settings apply close refresh", function()
         for _i, name in ipairs(fields) do saved_fields[name] = State[name] end
         events, ticks = {}, {}
         _G.G_reader_settings = ZenSpec.memorySettings({})
-        ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("gettext")
+        ZenSpec.fake("ui/uimanager", {
             setDirty = function(_self, widget, mode)
                 events[#events + 1] = "dirty:" .. tostring(widget and widget.id or widget) .. ":" .. mode
             end,

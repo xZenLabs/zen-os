@@ -122,12 +122,10 @@ describe("Zen icon picker", function()
         title_spec = nil
         text_values = {}
 
-        ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("device", {
+        ZenSpec.fake("gettext")
+        ZenSpec.fake("device", {
             screen = {
-                getWidth = function() return 600 end,
                 getHeight = function() return 300 end,
-                scaleBySize = function(_, value) return value end,
             },
             input = { group = { Back = { "Back" }, PgBack = { "PgBack" }, PgFwd = { "PgFwd" } } },
             hasKeys = function() return true end,
@@ -157,12 +155,10 @@ describe("Zen icon picker", function()
             padding = { default = 10 },
             span = { vertical_default = 4 },
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_, widget) shown = widget end,
             close = function() closed = closed + 1 end,
-            forceRePaint = function() end,
             nextTick = function(_, callback) callback() end,
-            setDirty = function() end,
         })
         ZenSpec.replace("ui/widget/focusmanager", focus_manager())
         ZenSpec.replace("ui/widget/container/centercontainer", widget_class("center"))

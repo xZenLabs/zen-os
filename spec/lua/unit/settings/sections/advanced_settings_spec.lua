@@ -11,10 +11,8 @@ describe("Advanced settings", function()
             end,
         })
         ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings() })
-        ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("ui/uimanager", {
-            show = function() end,
-        })
+        ZenSpec.fake("gettext")
+        ZenSpec.fake("ui/uimanager")
         ZenSpec.replace("modules/settings/utils", {})
         ZenSpec.replace("common/core/paths", {})
         ZenSpec.unload("modules/settings/sections/advanced_settings")
@@ -71,7 +69,7 @@ describe("Advanced settings", function()
         }) do
             local shown = {}
             local flushes, restart_prompts = 0, 0
-            ZenSpec.replace("ui/uimanager", {
+            ZenSpec.fake("ui/uimanager", {
                 show = function(_self, widget) shown[#shown + 1] = widget end,
             })
             ZenSpec.replace("ui/widget/confirmbox", {
@@ -214,7 +212,7 @@ describe("Advanced settings", function()
             teardown = function() return undone end,
             reboot = function() reboots = reboots + 1 end,
         })
-        ZenSpec.replace("ui/uimanager", { show = function(_self, widget) shown[#shown + 1] = widget end })
+        ZenSpec.fake("ui/uimanager", { show = function(_self, widget) shown[#shown + 1] = widget end })
         ZenSpec.replace("ui/widget/confirmbox", { new = function(_self, widget) return widget end })
         ZenSpec.replace("ui/widget/infomessage", { new = function(_self, widget) return widget end })
         local function item()

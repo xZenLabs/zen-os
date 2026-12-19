@@ -63,7 +63,7 @@ describe("standalone battery stats", function()
             reset = function() return false end,
         })
         ZenSpec.replace("datetime", { secondsToClockDuration = function() return "0s" end })
-        ZenSpec.replace("ui/uimanager", { show = function(_, dialog) shown = dialog end })
+        ZenSpec.fake("ui/uimanager", { show = function(_, dialog) shown = dialog end })
         for _i, name in ipairs({ "ui/widget/confirmbox", "ui/widget/infomessage" }) do
             ZenSpec.replace(name, { new = function(_, options) return options end })
         end

@@ -48,17 +48,15 @@ describe("Controls destination settings", function()
                 background_hatching = false,
             },
         }
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ffi/util", {
             template = function(text, value) return text:gsub("%%1", tostring(value)) end,
         })
-        ZenSpec.replace("device", {
-            hasFrontlight = function() return false end,
+        ZenSpec.fake("device", {
             hasGSensor = function() return true end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_self, widget) shown_widget = widget end,
-            close = function() end,
         })
         ZenSpec.replace("ui/widget/inputdialog", {
             new = function(_self, options)

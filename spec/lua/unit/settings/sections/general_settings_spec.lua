@@ -19,7 +19,7 @@ describe("General settings", function()
         wifi_on, bluetooth_available, bluetooth_on, bluetooth_cached = false, false, false, nil
         toggle_wifi, open_wifi, open_bluetooth, bluetooth_toggles, events = nil, nil, nil, 0, 0
         shown, open_battery = nil, nil
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ui/network/manager", { isWifiOn = function() return wifi_on end })
         ZenSpec.replace("modules/interface/network/switcher", {
             toggleWifi = function(...) toggle_wifi = { ... } end,
@@ -40,7 +40,7 @@ describe("General settings", function()
             open = function(...) open_bluetooth = { ... } end,
         })
         ZenSpec.replace("ui/event", { new = function(_self, name) return name end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             broadcastEvent = function(_self, event) events = events + 1 end,
             show = function(_self, widget) shown = widget end,
         })
