@@ -290,6 +290,7 @@ modules/library/home/presets.lua|integration
 modules/library/home/quote_list.lua|integration
 modules/library/home/quotes.lua|integration
 modules/library/home/view.lua|integration
+modules/library/home/widgets/activity.lua|unit
 modules/library/home/widgets/datetime.lua|integration
 modules/library/home/widgets/featured.lua|integration
 modules/library/home/widgets/featured_common.lua|integration
