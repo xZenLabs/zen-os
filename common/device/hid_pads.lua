@@ -2,6 +2,7 @@
 -- reads the same with the pad switched off. Names printed on a pad or a keyboard stay as printed.
 local _ = require("gettext")
 
+---@class ZenHidPads
 local M = {}
 local DPAD = { [544] = _("D-pad up"), [545] = _("D-pad down"), [546] = _("D-pad left"), [547] = _("D-pad right") }
 -- The kernel's gamepad codes, BTN_SOUTH to BTN_THUMBR: what a driver that knows the pad reports.
@@ -42,6 +43,9 @@ for index = 1, 12 do LAYOUTS.android[130 + index] = "F" .. index end
 M.FLICKERS = { switch_raw = true }
 
 -- The layout of the pad behind a sysfs HID device, nil for an unknown one. has_key(code): the node's keys.
+---@param sysfs string
+---@param has_key fun(code: integer): boolean
+---@return string?
 function M.layout(sysfs, has_key)
     local vendor, product = sysfs:match("/0005:(%x+):(%x+)%.%x+/")
     if vendor == "054C" and PLAYSTATION[product] and has_key(304) then
@@ -54,6 +58,9 @@ function M.layout(sysfs, has_key)
 end
 
 -- A d-pad direction reads the same on every pad; nil for a button without a name.
+---@param code integer
+---@param pad? string
+---@return string?
 function M.name(code, pad)
     return (LAYOUTS[pad] or DPAD)[code]
 end

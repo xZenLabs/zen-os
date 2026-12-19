@@ -3,6 +3,7 @@ local Pending = require("common/data/zenpm_pending")
 local lfs = require("libs/libkoreader-lfs")
 local logger = require("common/core/zen_logger").new("kindle_launcher")
 
+---@class ZenKindleLauncher
 local M = {}
 
 local function read_file(path)
@@ -88,6 +89,10 @@ local function record_installed(path, installed_version, destination)
     return ok, failure
 end
 
+---@param plugin_root string
+---@param destination string
+---@return boolean?
+---@return string?
 function M.install(plugin_root, destination)
     local ConfigManager = require("config/manager")
     local config = ConfigManager.get() or ConfigManager.load()

@@ -3,6 +3,7 @@ local LuaSettings = require("luasettings")
 local PresetStore = require("config/preset_store")
 local UIManager = require("ui/uimanager")
 
+---@class ZenBatteryStats
 local M = {}
 local SAMPLE_SECONDS = 30 * 60
 local MAX_EVENTS = 512
@@ -207,6 +208,7 @@ end
 
 --- Current charge in mAh from the fuel gauge (finer than whole percent).
 --- Stored with every sample; the use rates are computed from it when available.
+---@return number?
 function M._read_mah()
     local ok, _full, _design, _health, current = pcall(device_capacity)
     if ok and type(current) == "number" then return math.floor(current * 10 + 0.5) / 10 end
@@ -535,6 +537,7 @@ function M.stop()
     wake_pending, wake_charge_event = false, false
 end
 
+---@return boolean
 function M.reset()
     if not settings then return false end
     UIManager:unschedule(bt_timer)
@@ -549,6 +552,7 @@ end
 
 --- Level curve of the last CURVE_DAYS days, oldest first, plus the current
 --- level: { { time, level, flags } }.
+---@return table[]
 function M.curve()
     if not settings then return {} end
     local out = {}
@@ -560,6 +564,9 @@ function M.curve()
     return out
 end
 
+---@param include_current? boolean
+---@param include_history? boolean
+---@return table?
 function M.snapshot(include_current, include_history)
     if not settings then return nil end
     local events = settings:readSetting("events")

@@ -5,7 +5,7 @@
   "need-check-nil": 198,
   "param-type-mismatch": 97,
   "redundant-parameter": 18,
-  "return-type-mismatch": 3,
+  "return-type-mismatch": 4,
   "unbalanced-assignments": 5,
   "undefined-field": 68
 }

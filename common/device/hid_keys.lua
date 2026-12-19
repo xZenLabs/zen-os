@@ -8,6 +8,7 @@ local Pads = require("common/device/hid_pads")
 local OptionalProvider = require("common/core/optional_provider")
 local logger = require("common/core/zen_logger").new("hid_keys")
 
+---@class ZenHidKeys
 local M = {
     SCREENS = { "reader", "library" },
     -- Native key names: only handled where the device itself has keys, whichever those are.
@@ -88,11 +89,13 @@ local function managed_elsewhere()
     return passthrough
 end
 
+---@return boolean
 function M.supported()
     return Device.input ~= nil and type(Device.input.registerEventAdjustHook) == "function"
         and not managed_elsewhere()
 end
 
+---@return "reader"|"library"
 function M.screen()
     local ReaderUI = package.loaded["apps/reader/readerui"]
     return ReaderUI and ReaderUI.instance and "reader" or "library"
@@ -135,12 +138,17 @@ function M.save()
     if not rescan_timer then M.rescanSoon() end -- a first mapping gives the watch a remote to wait for
 end
 
+---@param address string
+---@return table[]
 function M.list(address)
     return store()[address] or {}
 end
 
 -- Whether an open HID node belongs to this address: proof of HID where the stack hides the class.
 -- Then its gamepad layout, when it is a known one.
+---@param address string
+---@return boolean
+---@return string?
 function M.connected(address)
     address = address:upper()
     local found, layout = false
@@ -153,6 +161,9 @@ function M.connected(address)
 end
 
 -- The device's binding for a code; a new one is stored with its first assignment.
+---@param address string
+---@param code integer
+---@return table
 function M.add(address, code)
     local _found, layout = M.connected(address)
     for _i, binding in ipairs(M.list(address)) do
@@ -162,11 +173,15 @@ function M.add(address, code)
 end
 
 -- "Cross" on a known gamepad, "Volume up" on Android, "Button 304" on anything else.
+---@param binding table
+---@return string
 function M.name(binding)
     return Pads.name(binding.code, android and "android" or binding.layout)
         or require("ffi/util").template(_("Button %1"), binding.code)
 end
 
+---@param address string
+---@param binding table
 function M.remove(address, binding)
     local bindings = store()
     for index, candidate in ipairs(bindings[address] or {}) do
@@ -176,11 +191,15 @@ function M.remove(address, binding)
 end
 
 -- Drops every mapping of a device.
+---@param address string
 function M.clear(address)
     store()[address] = nil
 end
 
 -- The common action a single-action assignment matches, nil for anything else.
+---@param screen string
+---@param actions? table
+---@return table?
 function M.preset(screen, actions)
     if type(actions) ~= "table" or require("dispatcher"):_itemsCount(actions) ~= 1 then return nil end
     for _i, preset in ipairs(M.COMMON[screen]) do
@@ -190,6 +209,10 @@ end
 
 -- What a binding does on a screen, and its kind: "keys", "common", "actions" or the entry type.
 -- nil when unassigned.
+---@param binding table
+---@param screen string
+---@return string?
+---@return string?
 function M.label(binding, screen)
     local key = binding.keys and binding.keys[screen]
     if key then
@@ -226,6 +249,11 @@ end
 
 -- A screen holds one assignment: dispatcher "actions", a native key ("keys") or a launcher
 -- entry ("entries"). Only a binding that does something stays stored.
+---@param address string
+---@param binding table
+---@param screen string
+---@param field "actions"|"keys"|"entries"
+---@param value? table|string
 function M.assign(address, binding, screen, field, value)
     binding[screen] = field == "actions" and value or nil
     for _i, name in ipairs({ "keys", "entries" }) do
@@ -260,6 +288,7 @@ local function ignored(code)
 end
 
 -- Wall time: the clock evdev stamps a node's events with, unless a driver says otherwise.
+---@return number
 function M._now()
     local time = require("ui/time")
     return time.to_s(time.realtime())
@@ -404,6 +433,8 @@ local function hook(_input, ev)
 end
 
 -- The next button press calls done(code) once; done(nil) on timeout.
+---@param done fun(code: integer?)
+---@param seconds? number
 function M.capture(done, seconds)
     M.stopCapture()
     capture = done
@@ -434,6 +465,10 @@ local function leave(path, sysfs)
 end
 
 -- Fluoride reports the address byte-reversed, BlueZ as is.
+---@param path string
+---@param uniq string
+---@param sysfs string
+---@param layout? string
 function M._connect(path, uniq, sysfs, layout)
     forget(path)
     paths[#paths + 1] = path
@@ -463,6 +498,8 @@ end
 
 -- Limits a node to its keys and d-pad. KOReader reads any X/Y axis as a touch position, so a gamepad's
 -- sticks would break the touchscreen; masked, the kernel drops them before they wake us.
+---@param fd integer
+---@return boolean
 function M._keysOnly(fd)
     local ffi = require("ffi")
     if not key_mask then
@@ -482,6 +519,9 @@ end
 
 -- KOReader only opens keyboards itself; a remote's node is opened here.
 -- The uevent beats udev creating the node, so a failed open is retried briefly.
+---@param path string
+---@param attempt? integer
+---@return nil
 function M.onInsert(path, attempt)
     local input = Device.input
     local sysfs, node = hid_device(path)
@@ -517,6 +557,7 @@ function M.onInsert(path, attempt)
     end
 end
 
+---@param path string
 function M.onRemove(path)
     if not addresses[path] then return end
     local input = Device.input
@@ -571,6 +612,7 @@ local function scan()
 end
 
 -- Speeds a slowed watch back up: the next look in `delay` seconds, then from WATCH again.
+---@param delay number
 function M._hurry(delay)
     if not rescan_timer or watch_gap <= WATCH then return end
     watch_gap = delay

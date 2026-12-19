@@ -3,6 +3,7 @@ local Device = require("device")
 local UIManager = require("ui/uimanager")
 local lfs = require("libs/libkoreader-lfs")
 
+---@class ZenColorStyle
 local M = {
     stash = "/tmp/zenos-cfa-clut", -- value found before ZenOS changed it; like the kernel state, gone on reboot
     -- Kindle: the stock Color Style setting writes a color table's path to the cfa module.
@@ -73,14 +74,20 @@ local function apply(on)
     return set_param(backend.vivid)
 end
 
+---@return boolean
 function M.isSupported()
     return get_backend() ~= false
 end
 
+---@param config ZenConfig
+---@return boolean
 function M.isVivid(config)
     return get_backend() and type(config[group]) == "table" and config[group].vivid_colors == true or false
 end
 
+---@param config ZenConfig
+---@param on boolean
+---@return boolean
 function M.setVivid(config, on)
     if not (get_backend() and apply(on)) then return false end
     if type(config[group]) ~= "table" then config[group] = {} end
@@ -89,6 +96,7 @@ function M.setVivid(config, on)
     return true
 end
 
+---@param config ZenConfig
 function M.init(config)
     if not get_backend() then return end
     apply(M.isVivid(config))

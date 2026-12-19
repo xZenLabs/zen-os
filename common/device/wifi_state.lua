@@ -1,5 +1,6 @@
 -- Cached Wi-Fi status ("on", "off", "searching") for status bars, so paints skip sysfs/getifaddrs.
 -- Network events and resume invalidate it; TTLs bound changes upstream makes without an event.
+---@class ZenWifiState
 local M = {}
 
 local STABLE_TTL_S = 55 -- under a minute, so minute ticks re-probe
@@ -24,6 +25,7 @@ local function probe()
     return wifi_on and "on" or "off"
 end
 
+---@return "on"|"off"|"searching"|nil
 function M.get()
     local now = os.time()
     if cached then

@@ -1,6 +1,7 @@
 -- Runs a callback once Wi-Fi is connected: prompts while the radio is off, waits while it comes up.
 local _ = require("gettext")
 
+---@class ZenWifiWait
 local M = {}
 
 local POLL_S = 0.5
@@ -12,6 +13,7 @@ local function connecting(NetworkMgr)
     return NetworkMgr.pending_connection or NetworkMgr.pending_connectivity_check
 end
 
+---@return string
 function M.no_connection_text()
     return _("No internet connection.") .. "\n" .. _("Connect to a Wi-Fi network and try again.")
 end
@@ -19,6 +21,10 @@ end
 --- Calls on_connected once connected; returns a function that cancels a polling wait.
 --- Radio off: KOReader prompts (or follows the user's Wi-Fi action setting).
 --- Radio on: polls while it connects; on_waiting() fires once up front, on_failed() on timeout.
+---@param on_connected fun()
+---@param on_failed? fun()
+---@param on_waiting? fun()
+---@return fun()
 function M.run(on_connected, on_failed, on_waiting)
     local NetworkMgr = require("ui/network/manager")
     local UIManager = require("ui/uimanager")
