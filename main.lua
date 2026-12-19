@@ -83,6 +83,18 @@ Boot.guardTimers()
 
 local _process_init_done = false
 
+-- One per FileManager and per ReaderUI; features get the first (common/core/loader).
+---@class ZenPlugin
+---@field name string
+---@field path string set by KOReader's PluginLoader, which also copies in _meta.lua's fields
+---@field version string
+---@field config ZenConfig
+---@field ui table the FileManager or ReaderUI this instance belongs to
+---@field document table? the open book, in a ReaderUI's instance
+---@field _zen_shared table? per-instance shared values (common/core/shared_state)
+---@field _zen_shared_registry table?
+---@field _zenos_brand_inert boolean? set while the brand check keeps this instance inert
+---@field onDispatcherRegisterActions fun(self: ZenPlugin) from common/core/dispatch
 local ZenUI = WidgetContainer:extend{
     name = "zenos",
     is_doc_only = false,
