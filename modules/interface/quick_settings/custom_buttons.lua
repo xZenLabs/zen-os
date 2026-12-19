@@ -43,7 +43,8 @@ return function(ctx)
     local custom_defs_signature
     local function install_custom_button_defs()
         local parts = { LibraryNavigation.defaultTabIcon() }
-        for _i, key in ipairs({ "gyro_label", "zen_settings_label", "launcher_label" }) do
+        for _i, key in ipairs({ "gyro_label", "zen_settings_label", "launcher_label",
+                "rotate_action", "rotate_direction" }) do
             append_signature(config[key], parts)
         end
         for _i, key in ipairs(icon_keys) do
@@ -54,6 +55,7 @@ return function(ctx)
         if signature == custom_defs_signature then return end
         custom_defs_signature = signature
 
+        default_icons.rotate = ctx.rotateIcon()
         default_icons.library_home = resolveConfiguredIcon(
             LibraryNavigation.defaultTabIcon(), "library")
         for i, id in ipairs(builtin_ids) do

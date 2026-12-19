@@ -33,16 +33,25 @@ return function(ctx)
         return target_mode
     end
 
+    local function cyclesCounterClockwise()
+        return config.rotate_direction == "ccw"
+    end
+
+    -- Modes 0-3 run clockwise.
     local function nextCycleRotationMode()
-        local current = Screen:getRotationMode()
-        if current == Screen.DEVICE_ROTATED_CLOCKWISE then
-            return Screen.DEVICE_ROTATED_UPSIDE_DOWN
-        elseif current == Screen.DEVICE_ROTATED_UPSIDE_DOWN then
-            return Screen.DEVICE_ROTATED_COUNTER_CLOCKWISE
-        elseif current == Screen.DEVICE_ROTATED_COUNTER_CLOCKWISE then
-            return Screen.DEVICE_ROTATED_UPRIGHT
-        end
-        return Screen.DEVICE_ROTATED_CLOCKWISE
+        return (Screen:getRotationMode() + (cyclesCounterClockwise() and 3 or 1)) % 4
+    end
+
+    local rotate_directions = {
+        { id = "cw", text = _("Clockwise") },
+        { id = "ccw", text = _("Counter-clockwise") },
+    }
+
+    -- Arrow matches KOReader's rotation labels: 90° turns clockwise, 270° counter-clockwise.
+    local function rotateIcon()
+        local action = config.rotate_action
+        local ccw = action == "270" or (action ~= "90" and action ~= "180" and cyclesCounterClockwise())
+        return ccw and "quick_rotate_ccw" or "quick_rotate"
     end
 
     -- Rotate actions in menu order; a fixed angle toggles back to upright.
@@ -166,6 +175,7 @@ return function(ctx)
     end
 
     ctx.rotate_actions, ctx.rotate = rotate_actions, rotate
+    ctx.rotate_directions, ctx.cyclesCounterClockwise, ctx.rotateIcon = rotate_directions, cyclesCounterClockwise, rotateIcon
     ctx.showUnavailable, ctx.refreshQuickSettings, ctx.refreshWhilePending = showUnavailable, refreshQuickSettings, refreshWhilePending
     ctx.getScreenshotTimerSeconds, ctx.showScreenshotTimerDialog = getScreenshotTimerSeconds, showScreenshotTimerDialog
     ctx.isWifiConnected, ctx.getWifiName, ctx.isWifiDimmed = isWifiConnected, getWifiName, isWifiDimmed

@@ -114,6 +114,27 @@ local function apply_quick_settings(zen_plugin)
                     end,
                 }
             end
+            local directions, ccw = ctx.rotate_directions, ctx.cyclesCounterClockwise
+            items[#items + 1] = {
+                text_func = function()
+                    return T(_("Cycle direction: %1"), directions[ccw() and 2 or 1].text)
+                end,
+                sub_item_table_func = function()
+                    local sub = {}
+                    for i, dir in ipairs(directions) do
+                        sub[i] = {
+                            text = dir.text,
+                            radio = true,
+                            checked_func = function() return (ccw() and "ccw" or "cw") == dir.id end,
+                            callback = function()
+                                config.rotate_direction = dir.id
+                                zen_plugin:saveConfig()
+                            end,
+                        }
+                    end
+                    return sub
+                end,
+            }
             return items
         end
         if id == "screenshot" then

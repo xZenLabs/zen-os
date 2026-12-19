@@ -211,6 +211,33 @@ return function(pctx, ctx)
                 end,
             })
         end
+        local directions = {
+            { key = "cw", text = _("Clockwise") },
+            { key = "ccw", text = _("Counter-clockwise") },
+        }
+        local function getDirection()
+            return config.quick_settings.rotate_direction == "ccw" and "ccw" or "cw"
+        end
+        table.insert(items, {
+            text_func = function()
+                return T(_("Cycle direction: %1"), directions[getDirection() == "ccw" and 2 or 1].text)
+            end,
+            sub_item_table_func = function()
+                local sub = {}
+                for i, dir in ipairs(directions) do
+                    sub[i] = {
+                        text = dir.text,
+                        radio = true,
+                        checked_func = function() return getDirection() == dir.key end,
+                        callback = function()
+                            config.quick_settings.rotate_direction = dir.key
+                            save_and_apply_quick_settings()
+                        end,
+                    }
+                end
+                return sub
+            end,
+        })
         return items
     end
 

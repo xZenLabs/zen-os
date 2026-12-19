@@ -17,6 +17,29 @@ describe("quick settings plugin controls", function()
         assert.are.equal("/tmp/zen-ui/icons/app_launcher.svg", controls.launcher.icon)
     end)
 
+    it("points the rotate icon in the rotation direction", function()
+        local config = _G.ZEN_SPEC_PLUGIN.config.quick_settings
+        local function rotate_icon(action, direction)
+            config.rotate_action, config.rotate_direction = action, direction
+            for _i, item in ipairs(ctx.State.quick_settings.getItems()) do
+                if item.id == "rotate" then return item.icon end
+            end
+        end
+
+        assert.are.equal("quick_rotate", rotate_icon("90"))
+        assert.are.equal("quick_rotate_ccw", rotate_icon("270"))
+        assert.are.equal("quick_rotate", rotate_icon("cycle"))
+        assert.are.equal("quick_rotate_ccw", rotate_icon("cycle", "ccw"))
+        assert.are.equal("quick_rotate", rotate_icon("180", "ccw"))
+
+        local items = ctx.State.quick_settings.getSettingsItems("rotate")
+        local directions = items[#items].sub_item_table_func()
+        assert.is_true(directions[2].checked_func())
+        directions[1].callback()
+        assert.are.equal("cw", config.rotate_direction)
+        assert.is_true(directions[1].checked_func())
+    end)
+
     it("renders the selected pack's Zen toggle icon in Controls", function()
         local icon_utils = require("common/ui/icons/icon_utils")
         local resolve = icon_utils.resolveIcon
