@@ -765,7 +765,7 @@ function M.paint(ctx, cfg, activity, stats, now, start)
             if not m.fits then return end
             local box = { x = x, y = y, w = width, h = height }
             if header then
-                local hy = y + top + shift.value + S(2)
+                local hy = y + top + m.block_y + shift.value + S(2) -- stays on top of a centred block
                 if header.left then header.left.widget:paintTo(bb, x + m.pad_x, hy) end
                 header.right.widget:paintTo(bb, x + width - m.pad_x - header.right.w, hy)
             end
