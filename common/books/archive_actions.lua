@@ -237,8 +237,9 @@ end
 
 ---@param reader_status table
 ---@param status_widget? table
+---@param plugin? ZenPlugin
 ---@return boolean
-function M.markCompleteAndArchive(reader_status, status_widget)
+function M.markCompleteAndArchive(reader_status, status_widget, plugin)
     local file = reader_status and reader_status.document
         and reader_status.document.file
     local archive = archive_dir()
@@ -267,8 +268,7 @@ function M.markCompleteAndArchive(reader_status, status_widget)
         reader_status:markBook(true)
         reader_status.ui.doc_settings:flush()
         if status_widget then UIManager:close(status_widget) end
-        -- No plugin here (there never was one at tap time): no restored-row underline hiding.
-        library_navigation.showFromReader(reader_status.ui, nil, {
+        library_navigation.showFromReader(reader_status.ui, plugin, {
             target_folder = source_dir,
             after_close = function()
                 local message = _("Failed to move book to archive.")

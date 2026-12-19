@@ -237,7 +237,7 @@ function EndBook:onFeaturedAction(action)
     if action.destination then
         self:leave(action.destination)
     elseif action.id == "archive" then
-        require("common/books/archive_actions").markCompleteAndArchive(self.ui.status, self)
+        require("common/books/archive_actions").markCompleteAndArchive(self.ui.status, self, self.plugin)
     elseif action.id == "delete" then
         local FileManager = require("apps/filemanager/filemanager")
         self.ui.doc_settings:flush()

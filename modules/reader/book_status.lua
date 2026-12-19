@@ -195,7 +195,7 @@ local function patch_widget(zen_plugin)
                 callback = function()
                     local reader_status = self.ui and self.ui.status
                     if reader_status then
-                        archive_actions.markCompleteAndArchive(reader_status, self)
+                        archive_actions.markCompleteAndArchive(reader_status, self, zen_plugin)
                     end
                 end,
             }

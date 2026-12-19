@@ -232,9 +232,11 @@ describe("archive actions", function()
             order[#order + 1] = "move"
             return move_file(...)
         end
+        local plugin = { config = { features = { browser_hide_underline = true } } }
         ZenSpec.replace("common/reader/library_navigation", {
-            showFromReader = function(reader, _, options)
+            showFromReader = function(reader, shown_plugin, options)
                 assert.are.equal(ui, reader)
+                assert.are.equal(plugin, shown_plugin) -- hides the restored row's underline
                 assert.are.equal("/library/", options.target_folder)
                 order[#order + 1] = "close"
                 ui.document = nil
@@ -249,7 +251,7 @@ describe("archive actions", function()
         })
         local ArchiveActions = require("common/books/archive_actions")
 
-        assert.is_true(ArchiveActions.markCompleteAndArchive(status, {}))
+        assert.is_true(ArchiveActions.markCompleteAndArchive(status, {}, plugin))
         shown[1].ok_callback()
 
         assert.are.same({ "complete", "flush", "close", "move", "open" }, order)
@@ -262,7 +264,7 @@ describe("archive actions", function()
         fm.moveFile = function() return false end
         local opened_folder
         ZenSpec.replace("common/reader/library_navigation", {
-            showFromReader = function(_, _, options)
+            showFromReader = function(_reader, _plugin, options)
                 options.after_close()
                 opened_folder = options.target_folder
             end,

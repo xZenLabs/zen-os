@@ -554,19 +554,22 @@ describe("end of book", function()
         local archive_call, next_tick, closed, flushed, opened, destination
         local ui = { doc_settings = { flush = function() flushed = true end },
             status = { onOpenNextOrPreviousFileInFolder = function() opened = true end } }
-        local page = setmetatable({ ui = ui, data = { file = "book.epub" },
+        local owner = {}
+        local page = setmetatable({ ui = ui, plugin = owner, data = { file = "book.epub" },
             onClose = function() closed = true end, leave = function(_self, options) destination = options end,
         }, { __index = EndBook })
         ZenSpec.replace("common/books/archive_actions", {
             canArchive = function(file) return file == "book.epub" end,
-            markCompleteAndArchive = function(reader_status, screen) archive_call = { reader_status, screen } end,
+            markCompleteAndArchive = function(reader_status, screen, archive_plugin)
+                archive_call = { reader_status, screen, archive_plugin }
+            end,
         })
         require("ui/uimanager").nextTick = function(_self, callback) next_tick = callback end
         local actions = require("modules/reader/end_book/data").actions
         page:onFeaturedAction(actions[1])
         assert.same({ target_tab = "books" }, destination)
         page:onFeaturedAction(actions[5])
-        assert.same({ ui.status, page }, archive_call)
+        assert.same({ ui.status, page, owner }, archive_call)
         assert.is_nil(closed)
         page:onFeaturedAction(actions[6])
         assert.is_true(flushed)
