@@ -31,7 +31,7 @@ SPEC_DIR = Path(__file__).parents[1]
 CORPUS_CACHE = SPEC_DIR / ".cache" / "bench-corpus"
 ARTIFACTS = SPEC_DIR / ".artifacts" / "benchmark"
 BASELINES = ARTIFACTS / "baselines"
-MOVE_MAP = SPEC_DIR.parent / "tools" / "refactor" / "move_map.py"  # phase 1 renames; temporary
+MOVE_MAP = Path(__file__).with_name("zen_bench_moves.py")  # the layout move, frozen
 JITP = os.environ.get("ZEN_UI_BENCH_JITP")
 if JITP:
     ARTIFACTS /= f"profile-{JITP}"  # a profiled run never replaces timing results
@@ -632,7 +632,7 @@ def comparison_notes(results: dict, baseline: dict) -> list[str]:
 
 
 def module_moves(path: Path = MOVE_MAP) -> dict[str, str]:
-    """Old -> new module paths of the layout move (phase 1); empty once the map is deleted."""
+    """Old -> new module paths of the layout move (phase 1); empty without the map."""
     if not path.is_file():
         return {}
     spec = importlib.util.spec_from_file_location("zen_move_map", path)
@@ -870,8 +870,8 @@ def _module_section(results: dict, baseline: dict, top: int = TOP) -> list[str]:
         return []
     moves = module_moves()
     aligned = align_modules(current, previous, moves)
-    source = (f"{aligned['moved']} baseline names moved through `tools/refactor/move_map.py`" if moves
-              else "`tools/refactor/move_map.py` not found, names compared as they are")
+    source = (f"{aligned['moved']} baseline names moved through `spec/python/zen_bench_moves.py`" if moves
+              else "`spec/python/zen_bench_moves.py` not found, names compared as they are")
     lines = ["## Boot load cost per module vs baseline (own time, restart median)", "",
              f"{source}; a name still loaded under its old path keeps it.", "",
              "| Modules | Count | Baseline | Now | Δ |", "|---|---:|---:|---:|---:|"]
