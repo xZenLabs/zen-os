@@ -34,7 +34,6 @@ end
 
 function M.build(ctx)
     local plugin = ctx.plugin
-    local language_setting = require("ui/language"):getLangMenuTable()
     local items = {}
 
     table.insert(items, {
@@ -132,11 +131,6 @@ function M.build(ctx)
                     }
                 end,
             }, icons.settings_cpu),
-            IconItem.decorate({
-                text = language_setting.text,
-                sub_item_table = language_setting.sub_item_table,
-            }, icons.language),
-            IconItem.decorate(require("ui/elements/common_settings_menu_table").time, icons.tbr),
         },
     })
 

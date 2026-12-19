@@ -6,7 +6,7 @@ settingsPath: Zen Settings > General
 order: 70
 ---
 
-<!-- Documentation current through ZenOS v4.3.0. -->
+<!-- Documentation current through ZenOS v5.0.0. -->
 
 Device and system stuff: wireless, lighting, sleep, battery, language, and updates.
 

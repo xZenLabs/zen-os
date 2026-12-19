@@ -3,7 +3,6 @@ describe("About settings", function()
     local scheduled
     local finished
     local tour_starts
-    local language_item, time_item
     local disk_usage, ram_usage, cpu_info, stats_reads
     local shown_qr
 
@@ -13,8 +12,6 @@ describe("About settings", function()
         finished = {}
         tour_starts = 0
         shown_qr = {}
-        language_item = { text = "Language", sub_item_table = {} }
-        time_item = { text = "Time and date", sub_item_table = {} }
         stats_reads = 0
         disk_usage = { total = 32000000000, used = 8000000000, available = 24000000000 }
         ram_usage = { total = 500000000, used = 300000000, available = 200000000 }
@@ -54,10 +51,6 @@ describe("About settings", function()
         ZenSpec.replace("modules/settings/zen_bugreporter", {
             show_dialog = function() end,
         })
-        ZenSpec.replace("ui/language", {
-            getLangMenuTable = function() return language_item end,
-        })
-        ZenSpec.replace("ui/elements/common_settings_menu_table", { time = time_item })
         ZenSpec.replace("common/ui/icons/inline_icon_map", setmetatable({}, {
             __index = function(_self, key) return key end,
         }))
@@ -106,19 +99,15 @@ describe("About settings", function()
         assert.are.equal(1, tour_starts)
     end)
 
-    it("keeps device details, language, and time settings with About", function()
+    it("keeps device details with About, and no settings", function()
         local items = require("modules/settings/sections/about_settings").build({
             config = {},
             plugin = {},
         })
 
         local device_items = items[3].sub_item_table
-        assert.are.equal(9, #device_items)
-        assert.are.equal("Language", device_items[8].text)
-        assert.are.equal(language_item.sub_item_table, device_items[8].sub_item_table)
-        assert.are.equal("language", device_items[8].icon_glyph)
-        assert.are.equal(time_item, device_items[9])
-        assert.are.equal("tbr", device_items[9].icon_glyph)
+        assert.are.equal(7, #device_items)
+        assert.are.equal("CPU", device_items[7].text)
         assert.are.same({
             "ZenOS: 1.0.0", "Created by ZenLabs", "Device", "Setup Guide", "Report a Bug", "Support ZenOS",
         }, {

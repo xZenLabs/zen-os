@@ -107,6 +107,13 @@ function M.build(ctx)
         keep_menu_open = true,
     }, icons.battery))
 
+    local language_setting = require("ui/language"):getLangMenuTable()
+    table.insert(items, IconItem.decorate({
+        text = language_setting.text,
+        sub_item_table = language_setting.sub_item_table,
+    }, icons.language))
+    table.insert(items, IconItem.decorate(require("ui/elements/common_settings_menu_table").time, icons.tbr))
+
     table.insert(items, IconItem.decorate({
         text = _("Advanced"),
         sub_item_table = advanced_section.build(ctx),

@@ -526,6 +526,7 @@ return {
         "Start in safe mode, with only basic features on, after KOReader crashes while starting three times in a row",
         "Use less battery while a Bluetooth remote is paired",
         "Open Zen Settings faster on older devices",
+        "Move Language and Time and date from About > Device to General (Zen Settings > General)",
         "Fix: 100% progress text overlapping the cover badge border",
         "Fix: night mode schedule overriding a manual toggle after sleep",
         "Fix: books deleted outside KOReader, e.g. over USB, staying on Home",
