@@ -1,13 +1,5 @@
 local icons = require("common/ui/icons/inline_icon_map")
--- Post-update "What's New" bullet lists, keyed by version string.
--- Add an entry for each release with noteworthy changes.
--- Omit a version to show no changelog on that update.
---
--- Example:
--- ["0.1.0"] = {
---     "New feature added",
---     "Bug fix for ...",
--- },
+-- Post-update "What's New" bullet lists, keyed by version string; a version without one shows no changelog.
 
 return {
     ["1.0.2"] = {
