@@ -251,6 +251,7 @@ local function settings_items(item)
             text_func = function()
                 return T(_("Location: %1"), Weather.validLocation(cfg) and cfg.name or _("not set"))
             end,
+            help_text = _("The location is sent to Open-Meteo to fetch the forecast."),
             sub_item_table = {
                 { text = _("Search city"), keep_menu_open = true, callback = search },
                 { text = _("Enter coordinates"), keep_menu_open = true, callback = coordinates },
@@ -269,10 +270,6 @@ local function settings_items(item)
             text = _("Update now"),
             enabled_func = function() return Weather.validLocation(cfg) and Weather.isOnline() end,
             callback = function() Weather.refresh(location_of(cfg), nil, { force = true }) end,
-        },
-        {
-            text = _("The location is sent to Open-Meteo to fetch the forecast."),
-            enabled_func = function() return false end,
         },
     }
 end
