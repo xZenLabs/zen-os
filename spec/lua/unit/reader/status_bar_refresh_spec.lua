@@ -16,10 +16,6 @@ describe("reader top status bar refresh", function()
     local paint_rects
     local dirty_calls
     local paint_order
-    local item_fetchers
-    local collect_item_texts
-    local build_group_from_texts
-    local build_header
     local startup_reader
     local disabled_reader
     local NetworkMgr
@@ -79,23 +75,23 @@ describe("reader top status bar refresh", function()
         ZenSpec.replace(name, module)
     end
 
-    local function replace_upvalue(fn, target, replacement)
-        for index = 1, 40 do
-            local name = debug.getupvalue(fn, index)
-            if not name then break end
-            if name == target then
-                debug.setupvalue(fn, index, replacement)
-                return true
-            end
+    -- Layout containers keep their values; every group is 10x18 and paints as "header".
+    local function stub_layout_widgets()
+        for _i, name in ipairs({
+            "ui/widget/container/centercontainer",
+            "ui/widget/container/leftcontainer",
+            "ui/widget/container/rightcontainer",
+            "ui/widget/horizontalspan",
+            "ui/widget/verticalgroup",
+            "ui/widget/verticalspan",
+        }) do
+            package.loaded[name].new = function(_self, values) return values or {} end
         end
-        return false
-    end
-
-    local function get_upvalue(fn, target)
-        for index = 1, 40 do
-            local name, value = debug.getupvalue(fn, index)
-            if not name then break end
-            if name == target then return value end
+        package.loaded["ui/widget/horizontalgroup"].new = function(_self, values)
+            values = values or {}
+            values.getSize = function() return { w = 10, h = 18 } end
+            values.paintTo = function() paint_order[#paint_order + 1] = "header" end
+            return values
         end
     end
 
@@ -290,9 +286,8 @@ describe("reader top status bar refresh", function()
         }) do
             replace(name, {})
         end
-        replace("ui/widget/horizontalgroup", {
-            new = function(_self, values) return values or {} end,
-        })
+        replace("ui/widget/horizontalgroup", {})
+        stub_layout_widgets()
         local function make_text_widget(values, is_color)
             values = values or {}
             values._is_color = is_color
@@ -361,27 +356,6 @@ describe("reader top status bar refresh", function()
 
         ZenSpec.unload("modules/reader/status_bar")
         ZenSpec.applyFeature("modules/reader/status_bar")
-
-        local header = { paintTo = function() paint_order[#paint_order + 1] = "header" end }
-        local slot_regions = {
-            left = { x = 0, y = 0, w = 100, h = 20 },
-            center = { x = 250, y = 0, w = 100, h = 20 },
-            right = { x = 500, y = 0, w = 100, h = 20 },
-        }
-        build_header = get_upvalue(ReaderView.paintTo, "buildHeader")
-        collect_item_texts = get_upvalue(build_header, "collectItemTexts")
-        local build_slot_widgets = get_upvalue(build_header, "buildSlotWidgets")
-        local fit_slot_widgets = get_upvalue(build_header, "fitSlotWidgets")
-        local header_text_color = get_upvalue(build_header, "header_text_color")
-        build_group_from_texts = function(texts, face, sep, cap)
-            local color = header_text_color()
-            local widgets, natural = build_slot_widgets(texts, face, sep, color)
-            return fit_slot_widgets(texts, widgets, natural, face, sep, color, cap)
-        end
-        item_fetchers = get_upvalue(collect_item_texts, "item_fetchers")
-        assert.is_true(replace_upvalue(ReaderView.paintTo, "buildHeader", function()
-            return header, {}, 20, 600, slot_regions
-        end))
     end)
 
     after_each(function()
@@ -413,14 +387,56 @@ describe("reader top status bar refresh", function()
         return view
     end
 
-    local function assert_single_slot(expected_x)
+    -- Painted slots of the default header: Wi-Fi left, time centered, battery right.
+    local SLOTS = { left = { x = 0, w = 20 }, center = { x = 295, w = 10 }, right = { x = 580, w = 20 } }
+    local SLOT_WIDTHS = { [0] = 20, [295] = 10, [580] = 20 }
+
+    -- Paints the view's header, filling in what a live reader view has.
+    local function paint(view)
+        view.ui = view.ui or {}
+        view.document = view.document or {}
+        view.view_mode = view.view_mode or "page"
+        UIManager._window_stack = { { widget = view.ui } }
+        ReaderView.paintTo(view, require("device").screen.bb, 0, 0)
+        return view._zen_header_cache
+    end
+
+    -- The painted widgets of a header showing only the given items, on its left.
+    local function paint_items(order, view)
+        local cfg = _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar
+        cfg.left_order, cfg.center_order, cfg.right_order = order, {}, {}
+        local cache = paint(view or {})
+        return cache and cache.widgets or {}
+    end
+
+    -- A painted value's NUL-separated fields; raw NULs in a failure message would break the JUnit report.
+    local function fields(value)
+        local out = {}
+        for part in (value .. "\0"):gmatch("(.-)%z") do out[#out + 1] = part end
+        return out
+    end
+
+    local function item_text(key, view)
+        local widget = paint_items({ key }, view)[1]
+        return widget and widget.text
+    end
+
+    local function with_screen_width(width, fn)
+        local screen = require("device").screen
+        screen.getWidth = function() return width end
+        fn()
+        screen.getWidth = function() return 600 end
+    end
+
+    local function assert_single_slot(slot)
+        local expected_x, expected_w = SLOTS[slot].x, SLOTS[slot].w
         assert.are.equal(1, #paint_rects)
-        assert.same({ x = expected_x, y = 0, w = 100, h = 20, color = "white", rgb = true }, paint_rects[1])
+        assert.same({ x = expected_x, y = 0, w = expected_w, h = 20, color = "white", rgb = true }, paint_rects[1])
         assert.are.equal(1, #dirty_calls)
         assert.is_nil(dirty_calls[1].widget)
         assert.are.equal("ui", dirty_calls[1].mode)
         assert.are.equal(expected_x, dirty_calls[1].region.x)
-        assert.are.equal(100, dirty_calls[1].region.w)
+        assert.are.equal(expected_w, dirty_calls[1].region.w)
         assert.is_true(dirty_calls[1].dither)
         assert.same({ "clear", "header", "dogear", "dirty" }, paint_order)
     end
@@ -437,13 +453,15 @@ describe("reader top status bar refresh", function()
 
     it("renders a pin in slot order only on a pinned page with references enabled", function()
         local view = { ui = { references_enabled = true, pin = 5, getCurrentPage = function() return 5 end } }
-        assert.matches("/icons/pin.svg$", item_fetchers.pin(view))
-        local texts = collect_item_texts({ "time", "pin", "battery" }, view)
-        assert.are.same({ "time", "pin", "battery" }, { texts[1].key, texts[2].key, texts[3].key })
-        assert.are.equal("", texts[2].text)
-        assert.matches("/icons/pin.svg$", texts[2].file)
+        local slot = paint_items({ "time", "pin", "battery" }, view)
+        assert.are.equal("12:34", slot[1].text)
+        assert.is_true(slot[3]._is_icon)
+        assert.matches("/icons/pin.svg$", slot[3].icon)
+        assert.is_true(slot[5].label_after)
+        assert.are.equal("73%", slot[6].text)
         for _i, cap in ipairs({ 100, 20, 8 }) do
-            local _group, widgets = build_group_from_texts(texts, {}, " ", cap)
+            local widgets
+            with_screen_width(cap + 20, function() widgets = paint_items({ "time", "pin", "battery" }, view) end)
             local width, icons = 0, 0
             for _j, widget in ipairs(widgets) do
                 width = width + widget:getSize().w
@@ -457,10 +475,9 @@ describe("reader top status bar refresh", function()
             assert.is_true(width <= cap)
         end
         view.ui.pin = 8
-        assert.is_nil(item_fetchers.pin(view))
+        assert.are.same({}, paint_items({ "pin" }, view))
         view.ui.pin, view.ui.references_enabled = 5, false
-        assert.is_nil(item_fetchers.pin(view))
-        assert.is_nil(item_fetchers.pin(nil))
+        assert.are.same({}, paint_items({ "pin" }, view))
     end)
 
     it("paints and refreshes the header below invisible overlays", function()
@@ -475,12 +492,12 @@ describe("reader top status bar refresh", function()
         reset_paint_log()
         NetworkMgr.wifi_on, NetworkMgr.connected = true, true
         ReaderUI.onNetworkConnected(view.ui)
-        assert_single_slot(0)
+        assert_single_slot("left")
 
         reset_paint_log()
         clock_text = "12:35"
         scheduled[1].callback()
-        assert_single_slot(250)
+        assert_single_slot("center")
     end)
 
     it("keeps the header hidden under visible dialogs with invisible overlays above them", function()
@@ -678,22 +695,27 @@ describe("reader top status bar refresh", function()
     end)
 
     it("hides the combined battery percentage when configured", function()
-        local icon, suffix = item_fetchers.battery()
-        assert.are.equal("B", icon)
-        assert.are.equal("73%", suffix)
+        local view = {}
+        local widgets = paint_items({ "battery" }, view)
+        assert.are.equal(2, #widgets)
+        assert.is_true(widgets[1].label_after)
+        assert.are.equal("73%", widgets[2].text)
+        assert.are.same({ "B73%", "nil" }, fields(view._zen_header_values.battery))
 
         _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar.battery_hide_percent = true
-        icon, suffix = item_fetchers.battery()
-        assert.are.equal("B", icon)
-        assert.is_nil(suffix)
+        widgets = paint_items({ "battery" }, view)
+        assert.are.equal(1, #widgets)
+        assert.is_false(widgets[1].label_after)
+        assert.are.same({ "B", "nil" }, fields(view._zen_header_values.battery))
     end)
 
     it("exposes the granular alt-status-bar items alongside combined items", function()
-        local icon, icon_suffix = item_fetchers.battery_icon()
-        local percent = item_fetchers.battery_percent()
-        assert.are.equal("B", icon)
-        assert.is_nil(icon_suffix)
-        assert.are.equal("73%", percent)
+        local view = {}
+        local widgets = paint_items({ "battery_icon" }, view)
+        assert.are.equal(1, #widgets)
+        assert.is_false(widgets[1].label_after)
+        assert.are.same({ "B", "nil" }, fields(view._zen_header_values.battery_icon))
+        assert.are.equal("73%", item_text("battery_percent"))
 
         local context = {
             ui = {
@@ -704,37 +726,37 @@ describe("reader top status bar refresh", function()
                 },
             },
         }
-        assert.are.equal("7", item_fetchers.current_page(context))
-        assert.are.equal("120", item_fetchers.total_pages(context))
-        assert.are.equal("7 / 120", item_fetchers.page_progress(context))
+        assert.are.equal("7", item_text("current_page", context))
+        assert.are.equal("120", item_text("total_pages", context))
+        assert.are.equal("7 / 120", item_text("page_progress", context))
 
         local cfg = _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar
         cfg.page_separator = "of"
-        assert.are.equal("7 of 120", item_fetchers.page_progress(context))
+        assert.are.equal("7 of 120", item_text("page_progress", context))
 
         cfg.page_count_scope = "chapter"
         context.ui.toc = {
             getChapterPagesDone = function() return 2 end,
             getChapterPageCount = function() return 8 end,
         }
-        assert.are.equal("3", item_fetchers.current_page(context))
-        assert.are.equal("8", item_fetchers.total_pages(context))
-        assert.are.equal("3 of 8", item_fetchers.page_progress(context))
-        assert.are.equal("6%", item_fetchers.progress_percent(context))
+        assert.are.equal("3", item_text("current_page", context))
+        assert.are.equal("8", item_text("total_pages", context))
+        assert.are.equal("3 of 8", item_text("page_progress", context))
+        assert.are.equal("6%", item_text("progress_percent", context))
 
         context.ui.toc = nil
-        assert.are.equal("7 of 120", item_fetchers.page_progress(context))
+        assert.are.equal("7 of 120", item_text("page_progress", context))
     end)
 
     it("hides Wi-Fi only when it is off and the option is enabled", function()
-        assert.are.equal("\u{ECA9}", item_fetchers.wifi())
+        assert.are.equal("\u{ECA9}", item_text("wifi"))
 
         _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar.wifi_hide_when_off = true
-        assert.is_nil(item_fetchers.wifi())
+        assert.is_nil(item_text("wifi"))
 
         NetworkMgr.wifi_on = true
         NetworkMgr.pending_connection = true
-        assert.are.equal("\u{ECA8}", item_fetchers.wifi())
+        assert.are.equal("\u{ECA8}", item_text("wifi"))
     end)
 
     it("keeps both radios gray while changing, including before startup and during shutdown", function()
@@ -742,39 +764,34 @@ describe("reader top status bar refresh", function()
         NetworkMgr.isWifiChanging = function() return changing end
         package.loaded["modules/interface/bluetooth/bluetooth"].isChanging = function() return changing end
         _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar.wifi_hide_when_off = true
+        -- Gray even uncolored: the glyph alone, in dark gray instead of the text color.
+        local function assert_gray(key, glyph)
+            local widgets = paint_items({ key })
+            assert.are.equal(1, #widgets)
+            assert.are.equal(glyph, widgets[1].text)
+            assert.are.equal("dark_gray", widgets[1].fgcolor)
+        end
         for _i, enabled in ipairs({ false, true }) do
             NetworkMgr.wifi_on, NetworkMgr.connected = enabled, enabled
             bluetooth_enabled = enabled
-            local wifi, _suffix, color, gray = item_fetchers.wifi()
-            assert.are.equal("\u{ECA8}", wifi)
-            assert.is_nil(_suffix)
-            assert.are.equal("dark_gray", color)
-            assert.is_true(gray)
-            local bluetooth
-            bluetooth, _suffix, color, gray = item_fetchers.bluetooth()
-            assert.are.equal("BT", bluetooth)
-            assert.is_nil(_suffix)
-            assert.are.equal("dark_gray", color)
-            assert.is_true(gray)
+            assert_gray("wifi", "\u{ECA8}")
+            assert_gray("bluetooth", "BT")
         end
         changing = false
         NetworkMgr.connected, bluetooth_enabled = false, false
-        local wifi, _suffix, color, gray = item_fetchers.wifi()
-        assert.are.equal("\u{ECA8}", wifi)
-        assert.is_nil(_suffix)
-        assert.are.equal("dark_gray", color)
-        assert.is_true(gray)
+        assert_gray("wifi", "\u{ECA8}")
         NetworkMgr.wifi_on = false
-        assert.is_nil(item_fetchers.wifi())
-        assert.is_nil(item_fetchers.bluetooth())
+        assert.are.same({}, paint_items({ "wifi" }))
+        assert.are.same({}, paint_items({ "bluetooth" }))
         assert.is_function(ReaderUI.onNetworkStateChanged)
     end)
 
     it("shows Bluetooth only while powered and refreshes its slot on state changes", function()
-        assert.is_nil(item_fetchers.bluetooth())
+        assert.are.same({}, paint_items({ "bluetooth" }))
         bluetooth_enabled = true
-        assert.are.equal("BT", item_fetchers.bluetooth())
-        assert.are.equal("BT", collect_item_texts({ "bluetooth" })[1].text)
+        local widgets = paint_items({ "bluetooth" })
+        assert.are.equal("BT", widgets[1].text)
+        assert.are.equal("black", widgets[1].fgcolor)
         assert.is_function(ReaderUI.onBluetoothStateChanged)
     end)
 
@@ -784,32 +801,35 @@ describe("reader top status bar refresh", function()
             percent_finished = 0.12345,
             settings = { progress_pct_format = "2" },
         }
-        assert.are.equal("12.35%", item_fetchers.progress_percent({ footer = footer }))
+        assert.are.equal("12.35%", item_text("progress_percent", { footer = footer, ui = footer.ui }))
     end)
 
     it("colors icon glyphs while keeping their labels in the reader text color", function()
         _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar.colored = true
-        local texts = collect_item_texts({ "battery" })
-        assert.are.equal("rgb:51:170:85", texts[1].color)
-
-        local group, widgets = build_group_from_texts(texts, {}, "", 100)
-        assert.are.equal(2, #group)
+        local view = {}
+        local widgets = paint_items({ "battery" }, view)
+        assert.are.equal(2, #widgets)
         assert.are.equal("rgb:51:170:85", widgets[1].fill_color)
         assert.is_true(widgets[2]._is_color)
         assert.is_false(widgets[2].invert_night_mode)
         assert.are.equal("73%", widgets[2].text)
+        assert.are.equal("black", widgets[2].fgcolor)
 
         _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar.colored = false
-        assert.is_nil(collect_item_texts({ "battery" })[1].color)
+        assert.is_nil(paint_items({ "battery" }, view)[1].fill_color)
     end)
 
     it("rebuilds text, labels and separators with the current theme color", function()
         local theme_color = "sepia"
         package.loaded["common/reader/themes"].getTextColor = function() return theme_color end
-        local texts = { { text = "12:00" }, { text = "Title" } }
+        local cfg = _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar
+        cfg.custom_text, cfg.separator_key, cfg.left_show_separator = "Title", "bar", true
+        clock_text = "12:00"
+        local view = {}
         for _i, color in ipairs({ "sepia", "warm_gray" }) do
             theme_color = color
-            local _group, widgets = build_group_from_texts(texts, {}, " | ", 500)
+            local widgets = paint_items({ "time", "custom_text" }, view)
+            assert.are.same({ "12:00", " | ", "Title" }, { widgets[1].text, widgets[2].text, widgets[3].text })
             assert.are.equal(3, #widgets)
             for _j, widget in ipairs(widgets) do
                 assert.is_true(widget._is_color)
@@ -817,8 +837,11 @@ describe("reader top status bar refresh", function()
                 assert.is_false(widget.invert_night_mode)
             end
         end
-        local _group, widgets = build_group_from_texts(texts, {}, " | ", 1)
+        local widgets
+        with_screen_width(21, function() widgets = paint_items({ "time", "custom_text" }, view) end)
         assert.are.equal(1, #widgets)
+        assert.are.equal("12:00 | Title", widgets[1].text)
+        assert.are.equal(1, widgets[1].max_width)
         assert.is_true(widgets[1]._is_color)
         assert.are.equal(theme_color, widgets[1].fgcolor)
         assert.is_false(widgets[1].invert_night_mode)
@@ -826,22 +849,10 @@ describe("reader top status bar refresh", function()
 
     it("uses KOReader footer padding with right bookmark clearance and optional reader margins", function()
         local cfg = _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar
-        for _i, name in ipairs({
-            "ui/widget/container/centercontainer",
-            "ui/widget/container/leftcontainer",
-            "ui/widget/container/rightcontainer",
-            "ui/widget/horizontalspan",
-            "ui/widget/verticalgroup",
-            "ui/widget/verticalspan",
-        }) do
-            package.loaded[name].new = function(_self, values) return values or {} end
+        local function build_header(view)
+            local cache = paint(view)
+            return cache.header, nil, nil, nil, cache.slots
         end
-        local caps = {}
-        assert.is_true(replace_upvalue(build_header, "fitSlotWidgets", function(texts, _ws, _w, _f, _s, _c, cap)
-            caps[#caps + 1] = cap
-            if #texts == 0 then return nil, {} end
-            return { getSize = function() return { w = 10, h = 18 } end }, {}
-        end))
 
         for _i, center_order in ipairs({ {}, { "wifi" } }) do
             cfg.center_order = center_order
@@ -900,9 +911,16 @@ describe("reader top status bar refresh", function()
             assert.same(original_slots, restored_slots)
         end
 
-        assert.is_true(replace_upvalue(build_header, "buildSlotWidgets", function(texts)
-            return {}, #texts > 0 and 1000 or 0
-        end))
+        -- An item 1000 wide overflows every slot, so its one truncated widget is capped at the slot width.
+        package.loaded["common/ui/color_text_widget"].new = function(_self, values)
+            values.getSize = function(self) return { w = math.min(1000, self.max_width or 1000), h = 18 } end
+            values.setMaxWidth = function(self, width) self.max_width = width end
+            values.free = function() end
+            return values
+        end
+        local function slot_cap(view)
+            return paint(view).widgets[1].max_width
+        end
         for _i, slot in ipairs({ "left", "center", "right" }) do
             cfg.left_order, cfg.center_order, cfg.right_order = {}, {}, {}
             cfg[slot .. "_order"] = { "wifi" }
@@ -912,25 +930,18 @@ describe("reader top status bar refresh", function()
                 dogear = { dogear_size = 50 },
             }
             _G.ZEN_SPEC_PLUGIN.config.features.reader_status_bar_margins = false
-            caps = {}
-            local slots = select(5, build_header(view))
-            assert.are.equal(slot == "center" and 480 or 530, caps[_i])
+            assert.are.equal(slot == "center" and 480 or 530, slot_cap(view))
             if slot == "center" then
+                local slots = view._zen_header_cache.slots
                 assert.is_true(slots.center.x + slots.center.w <= 540)
             end
             _G.ZEN_SPEC_PLUGIN.config.features.reader_status_bar_margins = true
-            caps = {}
-            build_header(view)
-            assert.are.equal(510, caps[_i])
+            assert.are.equal(510, slot_cap(view))
 
             view.dogear_visible = false
-            caps = {}
-            build_header(view)
-            assert.are.equal(530, caps[_i])
+            assert.are.equal(530, slot_cap(view))
             _G.ZEN_SPEC_PLUGIN.config.features.reader_status_bar_margins = false
-            caps = {}
-            build_header(view)
-            assert.are.equal(580, caps[_i])
+            assert.are.equal(580, slot_cap(view))
         end
     end)
 
@@ -1030,12 +1041,13 @@ describe("reader top status bar refresh", function()
 
     it("does not arm a minute timer for a static header", function()
         local cfg = _G.ZEN_SPEC_PLUGIN.config.reader_top_status_bar
-        cfg.left_order = { "book_title" }
+        cfg.left_order = { "book_title", "custom_text" }
         cfg.center_order = { "chapter" }
         cfg.right_order = { "percent_read" }
 
-        make_view()
+        local view = make_view()
 
+        assert.is_not_nil(view._zen_header_dimen)
         assert.are.equal(0, #scheduled)
     end)
 
@@ -1126,19 +1138,19 @@ describe("reader top status bar refresh", function()
 
         clock_text = "12:35"
         scheduled[2].callback()
-        assert_single_slot(250)
+        assert_single_slot("center")
 
         reset_paint_log()
         battery_capacity = 72
         scheduled[3].callback()
-        assert_single_slot(500)
+        assert_single_slot("right")
 
         reset_paint_log()
         ReaderUI.onNetworkConnected({}) -- Unchanged Wi-Fi state.
         assert.are.equal(0, #paint_rects)
         NetworkMgr.wifi_on, NetworkMgr.connected = true, true
         ReaderUI.onNetworkConnected({})
-        assert_single_slot(0)
+        assert_single_slot("left")
 
         reset_paint_log()
         ReaderUI.onCharging({})
@@ -1148,7 +1160,7 @@ describe("reader top status bar refresh", function()
         ReaderUI.onCharging({})
         assert.are.equal(0, #paint_rects)
         scheduled[#scheduled].callback()
-        assert_single_slot(500)
+        assert_single_slot("right")
     end)
 
     it("defers configured dynamic slot refreshes until after resume", function()
@@ -1165,7 +1177,7 @@ describe("reader top status bar refresh", function()
         clock_text, battery_capacity = "12:35", 72
         scheduled[#scheduled - 1].callback()
         assert.are.equal(2, #paint_rects)
-        assert.same({ 250, 500 }, { paint_rects[1].x, paint_rects[2].x })
+        assert.same({ 295, 580 }, { paint_rects[1].x, paint_rects[2].x })
         assert.are.equal(2, #dirty_calls)
         for _i, call in ipairs(dirty_calls) do
             assert.is_nil(call.widget)
@@ -1215,7 +1227,7 @@ describe("reader top status bar refresh", function()
             assert.are.equal(3, #dirty_calls)
             for _j, rect in ipairs(paint_rects) do
                 assert.are.equal(buffer, rect.source)
-                assert.are.equal(100, rect.w)
+                assert.are.equal(SLOT_WIDTHS[rect.x - 30], rect.w)
                 assert.are.equal(20, rect.h)
                 assert.are.equal(rect.x - 20, rect.sx)
                 assert.are.equal(20, rect.y)
@@ -1225,7 +1237,7 @@ describe("reader top status bar refresh", function()
             for _j, call in ipairs(dirty_calls) do
                 assert.is_nil(call.widget)
                 assert.are.equal("ui", call.mode)
-                assert.are.equal(100, call.region.w)
+                assert.are.equal(SLOT_WIDTHS[call.region.x - 30], call.region.w)
             end
         end
 
@@ -1294,7 +1306,7 @@ describe("reader top status bar refresh", function()
             assert.are.equal(3, #dirty_calls)
             for _j, call in ipairs(dirty_calls) do
                 assert.are.equal("ui", call.mode)
-                assert.are.equal(100, call.region.w)
+                assert.are.equal(SLOT_WIDTHS[call.region.x], call.region.w)
             end
         end
     end)
@@ -1326,27 +1338,7 @@ describe("reader top status bar refresh", function()
         assert.are.equal(0, #dirty_calls)
     end)
 
-    local function stub_layout_widgets()
-        for _i, name in ipairs({
-            "ui/widget/container/centercontainer",
-            "ui/widget/container/leftcontainer",
-            "ui/widget/container/rightcontainer",
-            "ui/widget/horizontalspan",
-            "ui/widget/verticalgroup",
-            "ui/widget/verticalspan",
-        }) do
-            package.loaded[name].new = function(_self, values) return values or {} end
-        end
-        package.loaded["ui/widget/horizontalgroup"].new = function(_self, values)
-            values = values or {}
-            values.getSize = function() return { w = 10, h = 18 } end
-            values.paintTo = function() paint_order[#paint_order + 1] = "header" end
-            return values
-        end
-    end
-
     it("reuses the built header until an item, color or layout input changes", function()
-        stub_layout_widgets()
         local created, freed = 0, 0
         local color_text = package.loaded["common/ui/color_text_widget"]
         local new = color_text.new
@@ -1359,7 +1351,6 @@ describe("reader top status bar refresh", function()
             end
             return widget
         end
-        assert.is_true(replace_upvalue(ReaderView.paintTo, "buildHeader", build_header))
         local view = make_view()
         local cache = view._zen_header_cache
         assert.are.equal(3, created)
@@ -1381,7 +1372,7 @@ describe("reader top status bar refresh", function()
             assert.are.equal(freed_before + 3, freed)
             cache = view._zen_header_cache
         end
-        build_header(view)
+        ReaderView.paintTo(view, require("device").screen.bb, 0, 0)
         assert.are.equal(cache, view._zen_header_cache)
 
         ReaderUI.onClose(view.ui)
