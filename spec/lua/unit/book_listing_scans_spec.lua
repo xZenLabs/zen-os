@@ -22,7 +22,7 @@ local SCANS = {
     ["common/books/cover_utils.lua"] = {
         kind = "gap", why = "folder cover images when there is no file chooser to list the "
             .. "folder (the usual path goes through genItemTableFromPath, which asks)" },
-    ["common/books/tbr_index.lua"] = {
+    ["common/books/tbr_index/inventory.lua"] = {
         kind = "gap", why = "To Be Read's folder scope: whether books without a file belong "
             .. "there is undecided (collections in To Be Read already include owned books)" },
 

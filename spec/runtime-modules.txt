@@ -15,6 +15,9 @@ common/books/reading_goals.lua|unit
 common/books/reading_wrapped.lua|unit
 common/books/sort_key.lua|unit
 common/books/tbr_index.lua|unit
+common/books/tbr_index/inventory.lua|unit
+common/books/tbr_index/migrate.lua|unit
+common/books/tbr_index/order.lua|unit
 common/books/title_sort.lua|unit
 common/core/boot.lua|unit
 common/core/brand_migration.lua|unit

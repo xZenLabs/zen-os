@@ -1,18 +1,12 @@
 local BookStatus = require("common/books/book_status")
 local BookSources = require("common/books/book_sources")
-local BookWalker = require("common/books/book_walker")
 local ConfigManager = require("config/manager")
 local Cache = require("common/data/docprops_cache")
 local DocSettings = require("docsettings")
-local DocumentRegistry = require("document/documentregistry")
-local FileChooser = require("ui/widget/filechooser")
 local ReadCollection = require("readcollection")
 local UIManager = require("ui/uimanager")
 local lfs = require("libs/libkoreader-lfs")
 local paths = require("common/core/paths")
-local title_sort = require("common/books/title_sort")
-local key_cache = require("common/data/sort_key_cache")
-local util = require("util")
 local zen_logger = require("common/core/zen_logger")
 
 local logger = zen_logger.new("tbr_index")
@@ -25,19 +19,18 @@ local COLLECTION_MARKER = "zenos_tbr"
 local CUSTOM_ORDER_SETTING = "zenos_tbr_order"
 local MANUAL_COLLATE = "manual"
 local STATUS_TABLE = "zen_doc_status_cache"
-local SCAN_MAX_DIRS = 20000 -- bounds scans of oversized homes (e.g. desktop $HOME)
 local SCAN_SLICE_S = 0.015
 local SCAN_YIELD_S = 0.01
 
+local PARTS = "common/books/tbr_index/"
+-- Shared with the parts, with the state they change too: inventory, reconciled_scope, audit,
+-- collection_signature.
+local ctx = { logger = logger, CUSTOM_ORDER_SETTING = CUSTOM_ORDER_SETTING, MANUAL_COLLATE = MANUAL_COLLATE }
 local status_rows
-local inventory
 local result_cache = {}
 local status_buckets
 local status_bucket_mode
 local revision = 0
-local audit
-local reconciled_scope
-local collection_signature
 local collection_members
 local explicit_cache
 local explicit_checked_at
@@ -45,6 +38,7 @@ local resolved_collection_name
 local count_result_key
 local count_result
 local count_result_revision
+
 
 local function load_status_rows()
     if status_rows then return status_rows end
@@ -184,165 +178,6 @@ local function configured_scope()
     }
 end
 
-local function is_visible_name(name)
-    return FileChooser.show_hidden == true or name:sub(1, 1) ~= "."
-end
-
-local function is_visible_dir(name)
-    if not is_visible_name(name) or name == "." or name == ".." then return false end
-    if type(FileChooser.show_dir) ~= "function" then return true end
-    local ok_show, shown = pcall(FileChooser.show_dir, FileChooser, name)
-    return ok_show and shown == true
-end
-
-local function is_supported_file(name, path)
-    if not is_visible_name(name) or name:sub(1, 2) == "._" then return false end
-    for _i, pattern in ipairs(FileChooser.exclude_files or {}) do
-        if name:match(pattern) then return false end
-    end
-    if BookStatus.isImageFile(path) then return false end
-    local ok_provider, supported = pcall(DocumentRegistry.hasProvider, DocumentRegistry, path)
-    return ok_provider and supported == true
-end
-
-local function new_scope_scan(scope)
-    local scan = {
-        scope = scope,
-        books = {},
-        dirs = {},
-        readable_root = false,
-        stack = {},
-        seen = {},
-        queued = #scope.roots,
-    }
-    for root_index = #scope.roots, 1, -1 do
-        scan.stack[#scan.stack + 1] = scope.roots[root_index]
-    end
-    return scan
-end
-
--- Inode identity catches symlink loops while still following symlinked libraries.
-local function dir_identity(path, attr)
-    if attr.ino and attr.ino ~= 0 then return tostring(attr.dev) .. ":" .. tostring(attr.ino) end
-    return path
-end
-
-local function scan_scope_step(scan)
-    local directory = table.remove(scan.stack)
-    if directory then
-        local dir_attr = lfs.attributes(directory)
-        local identity = dir_attr and dir_identity(directory, dir_attr)
-        if dir_attr and dir_attr.mode == "directory" and not scan.seen[identity] then
-            scan.seen[identity] = true
-            scan.dirs[directory] = dir_attr.modification or 0
-            local ok_dir, iter, dir_obj = pcall(lfs.dir, directory)
-            if ok_dir and type(iter) == "function" then
-                scan.readable_root = true
-                while true do
-                    local ok_next, name = pcall(iter, dir_obj)
-                    if not ok_next or not name then break end
-                    if name ~= "." and name ~= ".." then
-                        local path = directory .. "/" .. name
-                        local attr = lfs.attributes(path)
-                        if attr and attr.mode == "directory" and is_visible_dir(name)
-                                and not BookWalker.shouldSkipDir(directory, name) then
-                            if scan.queued < SCAN_MAX_DIRS then
-                                scan.queued = scan.queued + 1
-                                scan.stack[#scan.stack + 1] = path
-                            else
-                                scan.truncated = true
-                            end
-                        elseif attr and attr.mode == "file" and is_supported_file(name, path) then
-                            scan.books[#scan.books + 1] = {
-                                path = path,
-                                name = name,
-                                attr = attr,
-                            }
-                        end
-                    end
-                end
-                if dir_obj and type(dir_obj.close) == "function" then
-                    pcall(dir_obj.close, dir_obj)
-                end
-            end
-        end
-    end
-    return #scan.stack == 0
-end
-
-local function finish_scope_scan(scan)
-    if scan.truncated then logger.warn("TBR scan capped at", SCAN_MAX_DIRS, "directories") end
-    table.sort(scan.books, function(a, b) return a.path < b.path end)
-    return scan.books, scan.dirs, scan.readable_root or #scan.scope.roots == 0
-end
-
-local function scan_scope(scope)
-    local scan = new_scope_scan(scope)
-    while not scan_scope_step(scan) do end
-    return finish_scope_scan(scan)
-end
-
-local DIRS_CHECK_TTL_S = 2
-local dirs_checked_inventory
-local dirs_checked_at
-
--- One Home build queries the index several times; stat the library at most every DIRS_CHECK_TTL_S.
-local function dirs_changed(cached, scope)
-    if not cached or cached.scope_key ~= scope.key then return true end
-    if cached.complete ~= true then return true end
-    local checked_at = now()
-    if dirs_checked_inventory == cached and checked_at - dirs_checked_at < DIRS_CHECK_TTL_S then
-        return false
-    end
-    for directory, old_mtime in pairs(cached.dirs) do
-        local current_mtime = lfs.attributes(directory, "modification")
-        if current_mtime == nil or current_mtime ~= old_mtime then return true end
-    end
-    dirs_checked_inventory, dirs_checked_at = cached, checked_at
-    return false
-end
-
-local function same_books(first, second)
-    if not first or #first ~= #second then return false end
-    for index = 1, #second do
-        if first[index].path ~= second[index].path then return false end
-    end
-    return true
-end
-
-local function ensure_inventory(force)
-    local scope = configured_scope()
-    if not force and audit and audit.scan and audit.scan.scope.key == scope.key then
-        return inventory and inventory.list or {}, scope, false
-    end
-    if not force and not dirs_changed(inventory, scope) then
-        reconciled_scope = scope.key
-        return inventory.list, scope, inventory.complete == true
-    end
-
-    local started_at = now()
-    local books, dirs, complete = scan_scope(scope)
-    if not complete and inventory and inventory.scope_key == scope.key then
-        logger.warn("TBR path refresh kept the previous inventory")
-        reconciled_scope = scope.key
-        return inventory.list, scope, false
-    end
-    local changed = not inventory or inventory.scope_key ~= scope.key
-        or not same_books(inventory.list, books)
-    inventory = {
-        scope_key = scope.key,
-        list = books,
-        dirs = dirs,
-        complete = complete,
-    }
-    reconciled_scope = scope.key
-    -- A directory-only change may be a new or changed sidecar.
-    clear_results(changed)
-    logger.measure("TBR paths refreshed", (now() - started_at) * 1000,
-        "books=", #books, "changed=", changed)
-    return books, scope, complete
-end
-
 local function marked_collection_name()
     if type(ReadCollection.coll) ~= "table"
             or type(ReadCollection.coll_settings) ~= "table" then
@@ -385,7 +220,7 @@ local function ensure_collection()
     settings[COLLECTION_MARKER] = true
     resolved_collection_name = DEFAULT_COLLECTION_NAME
     ReadCollection:write({ [DEFAULT_COLLECTION_NAME] = true })
-    collection_signature = nil
+    ctx.collection_signature = nil
     clear_results(created)
     return true
 end
@@ -423,10 +258,10 @@ local function explicit_paths()
     end
     table.sort(files)
     local signature = table.concat(files, "\31")
-    if collection_signature ~= nil and collection_signature ~= signature then
+    if ctx.collection_signature ~= nil and ctx.collection_signature ~= signature then
         clear_results(true)
     end
-    collection_signature = signature
+    ctx.collection_signature = signature
     collection_members = members
     explicit_cache = files
     explicit_checked_at = now()
@@ -599,73 +434,40 @@ local function migration_needed()
     return not (config and config._meta and config._meta.tbr_collection_migrated == true)
 end
 
-local function migrate_legacy_tbr()
-    if not migration_needed() then return end
-    local inventory_result = { ensure_inventory() }
-    local books = inventory_result[1]
-    local complete = inventory_result[3]
-    if not complete then return end
-    if not ensure_collection() then return end
-    local coll_name = collection_name()
+ctx.clear_results, ctx.configured_scope, ctx.migration_needed = clear_results, configured_scope, migration_needed
+ctx.ensure_collection, ctx.collection_name, ctx.custom_order = ensure_collection, collection_name, custom_order
+ctx.remaining_collection_entries, ctx.apply_collection_order = remaining_collection_entries, apply_collection_order
+ctx.get_status_row, ctx.write_status_row, ctx.delete_status_row = get_status_row, write_status_row, delete_status_row
+ctx.status_transaction, ctx.sidecar_signature = status_transaction, sidecar_signature
 
-    local migrated = 0
-    local collection_changed = false
-    local filemanagerutil = require("apps/filemanager/filemanagerutil")
-    local BookList = require("ui/widget/booklist")
-    status_transaction(function()
-        for _i, book in ipairs(books) do
-            local signature = sidecar_signature(book.path, book.attr)
-            if signature then
-                local cached = get_status_row(book.path)
-                if not cached or cached.signature ~= signature or cached.status == "abandoned" then
-                    local ok_doc, doc = pcall(DocSettings.open, DocSettings, book.path)
-                    if ok_doc and doc then
-                        local summary = doc:readSetting("summary") or {}
-                        local status = BookStatus.migrateLegacyMarker(
-                            book.path, summary.status, doc)
-                        if status == "abandoned" then
-                            if not ReadCollection:isFileInCollection(book.path, coll_name) then
-                                ReadCollection:addItem(book.path, coll_name, book.attr)
-                                collection_changed = true
-                            end
-                            summary.status = nil
-                            filemanagerutil.saveSummary(doc, summary)
-                            BookList.setBookInfoCacheProperty(book.path, "status", nil)
-                            delete_status_row(book.path)
-                            migrated = migrated + 1
-                        else
-                            local percent_finished = doc:readSetting("percent_finished")
-                            write_status_row(book.path, signature, status, percent_finished,
-                                BookStatus.getComputedStatus(
-                                    book.path, status, percent_finished, doc))
-                        end
-                    end
-                end
-            end
-        end
-    end)
-    if collection_changed then ReadCollection:write({ [coll_name] = true }) end
+-- The scan, the inventory and sorting load with the first query: boot and book opens don't need them.
+local ensure_inventory, new_scope_scan, scan_scope_step, finish_scope_scan, same_books, sort_paths
+local function load_inventory()
+    if ensure_inventory then return end
+    require(PARTS .. "inventory")(ctx)
+    ensure_inventory, new_scope_scan, scan_scope_step = ctx.ensure_inventory, ctx.new_scope_scan, ctx.scan_scope_step
+    finish_scope_scan, same_books, sort_paths = ctx.finish_scope_scan, ctx.same_books, ctx.sort_paths
+end
 
-    local config = ConfigManager.get()
-    if type(config) == "table" then
-        config._meta = type(config._meta) == "table" and config._meta or {}
-        config._meta.tbr_collection_migrated = true
-        ConfigManager.save(config)
-    end
-    collection_signature = nil
-    clear_results(migrated > 0)
-    logger.info("legacy TBR statuses migrated", migrated)
+local migrate_legacy_tbr
+local order_fns
+local function order_part()
+    order_fns = order_fns or require(PARTS .. "order")(M, ctx)
+    return order_fns
 end
 
 local function sync_sources(include_new)
     ensure_collection()
-    if migration_needed() then migrate_legacy_tbr() end
+    if migration_needed() then
+        migrate_legacy_tbr = migrate_legacy_tbr or require(PARTS .. "migrate")(ctx)
+        migrate_legacy_tbr()
+    end
     local books, scope
     if include_new then
         books, scope = ensure_inventory()
     else
         scope = configured_scope()
-        reconciled_scope = scope.key
+        ctx.reconciled_scope = scope.key
     end
     local explicit = explicit_paths()
     return books or {}, explicit, scope
@@ -679,96 +481,8 @@ local function metadata_title(path, info)
     local title = info and info.title
     return type(title) == "string" and title ~= "" and title or filename_title(path)
 end
+ctx.metadata_title = metadata_title
 
-local function sort_paths(files, collate, reverse)
-    collate = collate or "title"
-    local metadata = {}
-    if collate == "title" or collate == "title_natural"
-            or collate == "series" or collate == "series_index"
-            or collate == MANUAL_COLLATE then
-        metadata = require("common/data/db_bookinfo").getLightMetadata()
-    end
-    local manual_rank = {}
-    if collate == MANUAL_COLLATE then
-        local saved = custom_order()
-        for index, path in ipairs(saved) do
-            if type(path) == "string" and manual_rank[path] == nil then
-                manual_rank[path] = index
-            end
-        end
-        local rank = #saved
-        local coll = ReadCollection.coll and ReadCollection.coll[collection_name()]
-        for _i, entry in ipairs(remaining_collection_entries(coll, manual_rank)) do
-            rank = rank + 1
-            manual_rank[entry.file] = rank
-        end
-    end
-    local items = {}
-    for _i, path in ipairs(files) do
-        local info = metadata[path] or {}
-        local value
-        if collate == "access" then
-            value = lfs.attributes(path, "access") or 0
-        elseif collate == "series_index" then
-            value = tonumber(info.series_index) or math.huge
-        elseif collate == "series" then
-            value = info.series or ""
-        else
-            value = metadata_title(path, info)
-        end
-        items[#items + 1] = {
-            path = path,
-            value = value,
-            rank = manual_rank[path],
-            doc_props = collate == "title_natural" and { display_title = value } or nil,
-        }
-    end
-
-    local natural_sort
-    if collate == "title_natural" then
-        local ok_booklist, BookList = pcall(require, "ui/widget/booklist")
-        local natural = ok_booklist and BookList.collates and BookList.collates.title_natural
-        natural_sort = natural and natural.init_sort_func and natural.init_sort_func()
-    end
-    local title_key = key_cache(title_sort.sortKey)
-    table.sort(items, function(a, b)
-        if collate == MANUAL_COLLATE then
-            local a_rank = a.rank or math.huge
-            local b_rank = b.rank or math.huge
-            if a_rank ~= b_rank then return a_rank < b_rank end
-            local a_title = title_key(a.value)
-            local b_title = title_key(b.value)
-            if a_title == b_title then return a.path < b.path end
-            return a_title < b_title
-        end
-        if a.value == b.value then return a.path < b.path end
-        if collate == "access" then
-            if reverse then return a.value < b.value end
-            return a.value > b.value
-        end
-        if collate == "series_index" then
-            if reverse then return a.value > b.value end
-            return a.value < b.value
-        end
-        if natural_sort then
-            if reverse then return natural_sort(b, a) end
-            return natural_sort(a, b)
-        end
-        local first = collate == "title" and title_key(a.value) or tostring(a.value)
-        local second = collate == "title" and title_key(b.value) or tostring(b.value)
-        first, second = first:lower(), second:lower()
-        if reverse then return first > second end
-        return first < second
-    end)
-
-    local sorted = {}
-    if collate == MANUAL_COLLATE and reverse then
-        for index = #items, 1, -1 do sorted[#sorted + 1] = items[index].path end
-    else
-        for _i, item in ipairs(items) do sorted[#sorted + 1] = item.path end
-    end
-    return sorted
-end
 
 local function result_key(options, scope_key)
     return table.concat({
@@ -928,135 +642,30 @@ function M.setExplicit(path, enabled)
         apply_collection_order(coll_name, order)
     end
     ReadCollection:write({ [coll_name] = true })
-    collection_signature = nil
+    ctx.collection_signature = nil
     clear_results(true)
     return true
 end
 
 ---@param paths_order string[]
 ---@return boolean
-function M.setOrder(paths_order)
-    if type(paths_order) ~= "table" or not ensure_collection() then return false end
-    local coll_name = collection_name()
-    local coll = ReadCollection.coll[coll_name]
-    local settings = ReadCollection.coll_settings[coll_name]
-    if type(coll) ~= "table" or type(settings) ~= "table" then return false end
-
-    local saved = {}
-    local seen = {}
-    for _i, path in ipairs(paths_order) do
-        if type(path) == "string" and path ~= "" and not seen[path] then
-            saved[#saved + 1] = path
-            seen[path] = true
-        end
-    end
-    settings[CUSTOM_ORDER_SETTING] = saved
-    settings.collate = nil
-    settings.collate_reverse = nil
-
-    apply_collection_order(coll_name, saved)
-    ReadCollection:write({ [coll_name] = true })
-
-    local config = ConfigManager.get()
-    if type(config) == "table" then
-        util.tableSetValue(config, MANUAL_COLLATE,
-            "group_view", "detail_collate", "to_be_read", "to_be_read")
-        util.tableSetValue(config, false,
-            "group_view", "detail_reverse", "to_be_read", "to_be_read")
-        ConfigManager.save(config)
-    end
-
-    collection_signature = nil
-    clear_results(true)
-    return true
-end
+function M.setOrder(paths_order) return order_part().setOrder(paths_order) end
 
 ---@param from_path string
 ---@param to_path string
 ---@param recursive? boolean
 ---@return boolean
 function M.moveOrderPath(from_path, to_path, recursive)
-    if type(from_path) ~= "string" or from_path == ""
-            or type(to_path) ~= "string" or to_path == ""
-            or not ensure_collection() then
-        return false
-    end
-    local coll_name = collection_name()
-    local settings = ReadCollection.coll_settings[coll_name]
-    local order = settings and settings[CUSTOM_ORDER_SETTING]
-    if type(order) ~= "table" then return false end
-    local from_prefix = from_path:gsub("/+$", "") .. "/"
-    local to_prefix = to_path:gsub("/+$", "") .. "/"
-    local changed = false
-    for index, path in ipairs(order) do
-        if path == from_path then
-            order[index] = to_path
-            changed = true
-        elseif recursive == true and type(path) == "string"
-                and path:sub(1, #from_prefix) == from_prefix then
-            order[index] = to_prefix .. path:sub(#from_prefix + 1)
-            changed = true
-        end
-    end
-    if not changed then return false end
-    ReadCollection:write({ [coll_name] = true })
-    collection_signature = nil
-    clear_results(true)
-    return true
+    return order_part().moveOrderPath(from_path, to_path, recursive)
 end
 
 ---@param options? table
-function M.showOrder(options)
-    options = type(options) == "table" and options or {}
-    local files = M.getAll({
-        include_new = BookStatus.includeNewInTBREnabled(),
-        collate = MANUAL_COLLATE,
-    })
-    local metadata = require("common/data/db_bookinfo").getLightMetadata()
-    local items = {}
-    for _i, path in ipairs(files) do
-        local info = metadata[path] or {}
-        items[#items + 1] = {
-            text = metadata_title(path, info),
-            orig_item = path,
-        }
-    end
-
-    local _ = require("gettext")
-    local settings_resume = options.settings_resume
-    if type(settings_resume) == "table" then
-        local path = {}
-        for _i, key in ipairs(settings_resume.path or {}) do path[#path + 1] = key end
-        path[#path + 1] = _("Order")
-        settings_resume = {
-            opener = settings_resume.opener,
-            path = path,
-            deferred_parent = settings_resume.deferred_parent,
-        }
-    end
-    require("common/ui/zen_arrange_list").show{
-        title = _("Order"),
-        item_table = items,
-        plugin = options.plugin,
-        settings_resume = settings_resume,
-        hide_footer_cancel = true,
-        callback = function()
-            local ordered = {}
-            for _i, item in ipairs(items) do ordered[#ordered + 1] = item.orig_item end
-            if M.setOrder(ordered) then
-                M.refreshViews(options.plugin)
-                if type(options.on_change) == "function" then
-                    options.on_change()
-                end
-            end
-        end,
-    }
-end
+function M.showOrder(options) order_part().showOrder(options) end
 
 ---@param name? string
 function M.collectionChanged(name)
     if name and name ~= collection_name() then return end
-    collection_signature = nil
+    ctx.collection_signature = nil
     clear_results(true)
 end
 
@@ -1069,7 +678,7 @@ function M.refreshPath(path, doc_settings, candidate)
     local attr = candidate and candidate.attr or lfs.attributes(path)
     if not attr or attr.mode ~= "file" then
         delete_status_row(path)
-        inventory = nil
+        ctx.inventory = nil
         clear_results(true)
         return true
     end
@@ -1093,6 +702,7 @@ end
 ---@param options? table
 ---@return integer
 function M.getCount(options)
+    load_inventory()
     local all = build_result(options)
     count_result_key = result_key(
         type(options) == "table" and options or {}, configured_scope().key)
@@ -1106,6 +716,7 @@ end
 ---@param options? table
 ---@return string[]
 function M.getPage(offset, limit, options)
+    load_inventory()
     offset = math.max(0, math.floor(tonumber(offset) or 0))
     limit = math.max(1, math.floor(tonumber(limit) or 1))
     local all
@@ -1126,6 +737,7 @@ end
 ---@param options? table
 ---@return string[]
 function M.getAll(options)
+    load_inventory()
     local all = build_result(options)
     local copy = {}
     for index = 1, #all do copy[index] = all[index] end
@@ -1136,6 +748,7 @@ end
 ---@param options? table
 ---@return string[]
 function M.getByStatuses(statuses, options)
+    load_inventory()
     local all = build_status_result(statuses, options)
     local copy = {}
     for index = 1, #all do copy[index] = all[index] end
@@ -1144,6 +757,7 @@ end
 
 ---@return string[]
 function M.getInventoryPaths()
+    load_inventory()
     local books = ensure_inventory()
     local result = {}
     for _i, book in ipairs(books) do result[#result + 1] = book.path end
@@ -1166,13 +780,13 @@ end
 
 ---@return boolean
 function M.isAuditRunning()
-    return audit ~= nil
+    return ctx.audit ~= nil
 end
 
 ---@return boolean
 function M.isAuditComplete()
-    return inventory ~= nil and inventory.complete == true
-        and reconciled_scope == configured_scope().key
+    return ctx.inventory ~= nil and ctx.inventory.complete == true
+        and ctx.reconciled_scope == configured_scope().key
 end
 
 function M.invalidateStatusCache()
@@ -1181,8 +795,8 @@ end
 
 function M.invalidateAudit()
     M.cancelAudit()
-    inventory = nil
-    reconciled_scope = nil
+    ctx.inventory = nil
+    ctx.reconciled_scope = nil
     clear_results(true)
 end
 
@@ -1202,26 +816,27 @@ end
 ---@param third? fun()
 ---@return boolean
 function M.scheduleAudit(first, second, third)
+    load_inventory()
     local on_change, on_complete
     if type(first) == "table" then
         on_change, on_complete = second, third
     else
         on_change, on_complete = first, second
     end
-    if audit then
-        add_callback(audit.on_change, on_change)
-        add_callback(audit.on_complete, on_complete)
+    if ctx.audit then
+        add_callback(ctx.audit.on_change, on_change)
+        add_callback(ctx.audit.on_complete, on_complete)
         return false
     end
-    audit = { on_change = {}, on_complete = {} }
-    add_callback(audit.on_change, on_change)
-    add_callback(audit.on_complete, on_complete)
+    ctx.audit = { on_change = {}, on_complete = {} }
+    add_callback(ctx.audit.on_change, on_change)
+    add_callback(ctx.audit.on_complete, on_complete)
     local scope = configured_scope()
-    if not inventory or inventory.scope_key ~= scope.key then
-        audit.scan = new_scope_scan(scope)
+    if not ctx.inventory or ctx.inventory.scope_key ~= scope.key then
+        ctx.audit.scan = new_scope_scan(scope)
     end
-    audit.step = function()
-        local current = audit
+    ctx.audit.step = function()
+        local current = ctx.audit
         if not current then return end
         if current.scan then
             -- Chained nextTick keeps UIManager's task queue dirty and starves input; yield with a real delay.
@@ -1236,31 +851,31 @@ function M.scheduleAudit(first, second, third)
         local before = revision
         if current.scan then
             local books, dirs, complete = finish_scope_scan(current.scan)
-            local changed = not inventory or inventory.scope_key ~= scope.key
-                or not same_books(inventory.list, books)
-            inventory = {
+            local changed = not ctx.inventory or ctx.inventory.scope_key ~= scope.key
+                or not same_books(ctx.inventory.list, books)
+            ctx.inventory = {
                 scope_key = scope.key,
                 list = books,
                 dirs = dirs,
                 complete = complete,
             }
-            reconciled_scope = scope.key
+            ctx.reconciled_scope = scope.key
             clear_results(changed)
         else
             ensure_inventory()
         end
-        audit = nil
+        ctx.audit = nil
         if revision ~= before then run_callbacks(current.on_change) end
         run_callbacks(current.on_complete)
     end
-    UIManager:nextTick(audit.step)
+    UIManager:nextTick(ctx.audit.step)
     return true
 end
 
 function M.cancelAudit()
-    if not audit then return end
-    if type(UIManager.unschedule) == "function" then UIManager:unschedule(audit.step) end
-    audit = nil
+    if not ctx.audit then return end
+    if type(UIManager.unschedule) == "function" then UIManager:unschedule(ctx.audit.step) end
+    ctx.audit = nil
 end
 
 function M.close()
