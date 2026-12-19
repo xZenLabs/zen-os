@@ -1,0 +1,11 @@
+{
+  "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
+  "runtime.version": "LuaJIT",
+  "diagnostics.globals": ["G_reader_settings", "G_defaults"],
+  "diagnostics.disable": ["duplicate-set-field"],
+  "diagnostics.neededFileStatus": { "incomplete-signature-doc": "Any" },
+  "workspace.ignoreDir": ["dist", "build", "spec", "tools", ".luarocks", "kindle-launcher", "/blitbuffer.lua"],
+  "workspace.library": ["tools/types", "../koreader/frontend", "../koreader/base/ffi"],
+  "workspace.checkThirdParty": false,
+  "workspace.useGitIgnore": false
+}

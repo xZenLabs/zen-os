@@ -192,7 +192,7 @@ return function(ctx)
     local function getTimeInfo()
         local twelve_hour = G_reader_settings:isTrue("twelve_hour_clock")
         local fmt = twelve_hour and "%I:%M %p" or "%H:%M"
-        local time_str = os.date(fmt)
+        local time_str = os.date(fmt) --[[@as string]] -- else the checker's guess between os.date's results varies by run
         if twelve_hour then
             time_str = time_str:gsub("^0(%d:)", "%1")
         end

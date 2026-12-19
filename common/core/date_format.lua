@@ -31,7 +31,7 @@ end
 local function translated_parts(timestamp)
     local datetime = require("datetime")
     local date = date_value("*t", timestamp)
-    local month_name = date_value("%B", timestamp)
+    local month_name = date_value("%B", timestamp) --[[@as string]] -- else the checker's guess between os.date's results varies by run
     local month = datetime.longMonthTranslation[month_name] or month_name
     if LOWERCASE_MONTH_LANGUAGES[current_language()] then
         month = month:gsub("^%u", string.lower)

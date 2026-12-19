@@ -22,7 +22,7 @@ end
 local function time_text()
     local gs = rawget(_G, "G_reader_settings")
     local twelve_hour = gs and gs:isTrue("twelve_hour_clock")
-    local text = os.date(twelve_hour and "%I:%M" or "%H:%M")
+    local text = os.date(twelve_hour and "%I:%M" or "%H:%M") --[[@as string]] -- else the checker's guess between os.date's results varies by run
     if twelve_hour then
         text = text:gsub("^0(%d:)", "%1")
     end

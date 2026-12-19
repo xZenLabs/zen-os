@@ -268,7 +268,7 @@ local function addLegacy(S, w)
             local t1, t2 = noon(tonumber(y1), tonumber(m1), tonumber(d1)), noon(tonumber(y2), tonumber(m2), tonumber(d2))
             local acc = 0
             for j, m in ipairs(list) do
-                local share = #list > 1 and (m.share or 1 / #list) or 1
+                local share = #list > 1 and (m.share or (1 / #list)) or 1
                 local a = t1 + math.floor((t2 - t1) * acc / DAY + 0.5) * DAY
                 acc = acc + share
                 local z = t1 + math.floor((t2 - t1) * acc / DAY + 0.5) * DAY

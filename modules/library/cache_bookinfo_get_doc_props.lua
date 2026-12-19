@@ -8,6 +8,8 @@ local function apply_cache_bookinfo_get_doc_props()
     local DocumentRegistry = require("document/documentregistry")
 
     ---@param file string
+    ---@return table? provider
+    ---@return boolean? associated
     local function getProvider(file)
         local providers = DocumentRegistry:getProviders(file)
         if providers then
@@ -115,6 +117,7 @@ local function apply_cache_bookinfo_get_doc_props()
     ---@param file string
     ---@param book_props table
     ---@param no_open_document boolean
+    ---@return table
     function BookInfo:getDocProps(file, book_props, no_open_document)
         ---@original
         if self.ui.coverbrowser then

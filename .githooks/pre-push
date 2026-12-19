@@ -1,3 +1,5 @@
 #!/bin/sh
-# Also catches code that arrives without pre-commit: rebases, merges, --no-verify.
-exec sh "$(dirname "$0")/pre-commit"
+# Also catches code that arrives without pre-commit: rebases, merges, --no-verify. Then the type check, too slow
+# for every commit.
+sh "$(dirname "$0")/pre-commit" || exit 1
+exec "$(git rev-parse --show-toplevel)/spec/run" types

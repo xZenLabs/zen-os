@@ -35,7 +35,7 @@ function M.show(options)
         and options.on_select or function() end
     local on_clear = type(options.on_clear) == "function"
         and options.on_clear or function() end
-    local ratio = math.max(0.1, tonumber(options.cover_ratio) or 2 / 3)
+    local ratio = math.max(0.1, tonumber(options.cover_ratio) or (2 / 3))
     local border = math.max(1, tonumber(options.border) or Size.border.default)
     local uniform = options.uniform ~= false
     local placeholder_face = Font:getFace("cfont", 28)

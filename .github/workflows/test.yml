@@ -42,6 +42,17 @@ jobs:
         if: ${{ !cancelled() }}
         run: ./spec/run package-check
 
+      - name: Restore type checker
+        if: ${{ !cancelled() }}
+        uses: actions/cache@v4
+        with:
+          path: spec/.cache/luals
+          key: luals-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('spec/koreader-lock.json', 'spec/provision-luals.sh') }}
+
+      - name: Type check
+        if: ${{ !cancelled() }}
+        run: ./spec/run types --self-test && ./spec/run types
+
       - name: Upload test artifacts
         if: always()
         uses: actions/upload-artifact@v4

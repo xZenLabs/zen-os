@@ -202,6 +202,17 @@ function M.install()
     return _logger
 end
 
+---@class ZenLogger
+---@field dbg fun(...: any)
+---@field info fun(...: any)
+---@field warn fun(...: any)
+---@field err fun(...: any)
+---@field isEnabled fun(level: string): boolean
+---@field perf fun(message: any, elapsed_ms: number?, ...: any)
+---@field measure fun(message: any, elapsed_ms: number?, ...: any)
+
+---@param feature? string
+---@return ZenLogger
 function M.new(feature)
     M.install()
     feature = feature or "unknown"

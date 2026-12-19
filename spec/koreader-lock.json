@@ -11,5 +11,19 @@
     "platform": "linux-xvfb",
     "width": 800,
     "height": 600
+  },
+  "luals": {
+    "version": "3.19.4",
+    "sha256": {
+      "darwin-arm64": "989887857042ee424e0685f2c75cf0081e4e939a56ffcbac4b4a393988066993",
+      "darwin-x64": "3072a274b6b912a3b5c683d908f54d25be24b09df89a2f4eef39376766087bd4",
+      "linux-arm64": "daf2d6378fb77f33276918503e2bef365c68f5b53961e0a6a66ae22657340e6d",
+      "linux-x64": "a43117ea088ff99c5b312e57c2d491d5fe4d31c9014550778d95aee1e356a558"
+    },
+    "koreader": {
+      "tag": "v2026.07",
+      "commit": "1e2fa5f1239028ab4b37acae833cdc86a71e5258",
+      "base_commit": "6232b2604873f1aa2b847f95d0364d6f90aa1d3a"
+    }
   }
 }
