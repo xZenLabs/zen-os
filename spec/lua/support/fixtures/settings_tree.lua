@@ -1,6 +1,7 @@
 -- The real Zen Settings tree from settings.build, with the device and outward actions stubbed.
 -- Call it inside a test: every stub is undone after it. `opts` turns on hardware and features
 -- (bt, color, light, android, rakuyomi, zenpm, features = { name = true }); `opts.rich` turns on all.
+-- Each call unloads ZenOS modules first, so stub them after it.
 local RICH = {
     bt = true, color = true, light = true, rakuyomi = true, zenpm = true,
     features = { quick_settings = true, custom_icons_enabled = true, lockdown_mode = true, zen_mode = true,
@@ -24,9 +25,20 @@ local function permissive(t)
     return t
 end
 
+-- ZenOS modules keep the device and capabilities they loaded with, and these KOReader ones read the
+-- device at load: each build loads them afresh. Scale keeps the helper's REFERENCE.
+local KOREADER_DEVICE_AT_LOAD = { "ui/elements/common_settings_menu_table", "apps/reader/modules/readerfooter" }
+local function unload()
+    for name in pairs(package.loaded) do
+        if (name:find("^modules/") or name:find("^common/")) and name ~= "common/ui/scale" then ZenSpec.unload(name) end
+    end
+    for _i, name in ipairs(KOREADER_DEVICE_AT_LOAD) do ZenSpec.unload(name) end
+end
+
 return function(opts)
     opts = opts or {}
     if opts.rich then opts = RICH end
+    unload()
     local reader_settings = require("luasettings"):open(ZenSpec.root .. "/spec/.no-such-settings.lua")
     reader_settings.flush = function() end
     reader_settings:saveSetting("screensaver_message_vertical_position", 50) -- older KOReader seeds it at startup
@@ -40,6 +52,7 @@ return function(opts)
         },
         powerd = powerd,
         model = "spec",
+        firmware_rev = 30, -- Android API level, compared at load by KOReader's settings table
         getPowerDevice = function() return powerd end,
         hasColorScreen = function() return opts.color == true end,
         hasFrontlight = function() return opts.light == true end,
@@ -62,6 +75,11 @@ return function(opts)
         getCachedState = function() return nil end,
         isEnabled = function() return false end,
     }))
+    if opts.android then
+        ZenSpec.replace("android", inert({ settings = inert(), timeout = inert() }))
+        -- Its load reads Android's ffi constants.
+        ZenSpec.replace("ui/elements/timeout_android", { getTimeoutMenuTable = function() return { text = "Timeout" } end })
+    end
     ZenSpec.replace("common/device/hid_keys", inert({ supported = function() return opts.android == true end }))
     ZenSpec.replace("common/device/color_style", inert({
         isSupported = function() return opts.color == true end,

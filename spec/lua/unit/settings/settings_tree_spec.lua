@@ -35,6 +35,13 @@ local CONTENT = {
     ["Interface > Appearance > Font > Font"] = true, -- installed font families
 }
 
+-- Rows a variant exists for, which the default build does not show.
+local OWN = {
+    rich = { "General > Bluetooth", "Interface > Appearance > Vivid colors", "Interface > Controls > Sliders > Warmth",
+        "Interface > Controls > Sliders > Both", "Interface > Controls > Sliders > Unified" },
+    android = { "General > Map buttons" },
+}
+
 local MAX_DEPTH = 4
 
 local function menu_key(crumbs)
@@ -57,7 +64,7 @@ local function survey(variant)
     local menu = setmetatable({ item_table = {}, item_table_stack = {} }, {
         __index = function() return function() end end,
     })
-    local found = { broken = {}, unlabeled = {}, duplicate = {}, deeper = {}, indexed = {}, menu_of = {} }
+    local found = { broken = {}, unlabeled = {}, duplicate = {}, deeper = {}, indexed = {}, menu_of = {}, menus = {} }
 
     local function label(item)
         local text = item._zen_search_text or item.text
@@ -66,11 +73,13 @@ local function survey(variant)
     end
 
     local function walk(items, crumbs, indexed)
-        local seen = {}
+        local seen, shown = {}, {}
+        found.menus[table.concat(crumbs, " > ")] = shown
         for index, item in ipairs(items) do
             if type(item.show_func) ~= "function" or item.show_func() then
                 local text = label(item)
                 local path = table.concat(crumbs, " > ")
+                shown[#shown + 1] = text
                 if text == "" then found.unlabeled[path .. " > #" .. index] = true end
                 if seen[text] and not CONTENT[path] then found.duplicate[menu_key(crumbs)] = true end
                 seen[text] = true
@@ -115,6 +124,14 @@ end
 
 local VARIANTS = { {}, { rich = true }, { android = true } }
 
+local function shows(found, row)
+    local menu, text = row:match("^(.*) > (.-)$")
+    for _i, label in ipairs(found.menus[menu] or {}) do
+        if label == text then return true end
+    end
+    return false
+end
+
 local function offenders(rule)
     local all = {}
     for _i, variant in ipairs(VARIANTS) do
@@ -137,6 +154,19 @@ describe("Zen Settings tree", function()
             assert.are.same({}, found.broken)
             assert.are.same({}, sorted_keys(found.unlabeled))
         end
+    end)
+
+    it("shows the rows each variant exists for", function()
+        local built = { default = survey({}) }
+        for name, rows in pairs(OWN) do
+            built[name] = survey({ [name] = true })
+            for _i, row in ipairs(rows) do
+                assert.is_true(shows(built[name], row), name .. ": " .. row)
+                assert.is_false(shows(built.default, row), "default: " .. row)
+            end
+        end
+        assert.are.same({ "Off", "Brightness", "Warmth", "Both", "Unified" },
+            built.rich.menus["Interface > Controls > Sliders"])
     end)
 
     it("finds every row in search", function()
