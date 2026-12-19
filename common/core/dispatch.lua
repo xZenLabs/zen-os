@@ -231,6 +231,8 @@ local function get_footer()
 end
 
 -- Zen setting only; KOReader's tap-to-cycle "off" mode is not a disable.
+---@param plugin? ZenPlugin
+---@return boolean
 local function is_bottom_status_bar_enabled(plugin)
     local active_plugin = plugin or _plugin
     local plugin_config = active_plugin and active_plugin.config
@@ -244,6 +246,9 @@ local function fallback_footer_mode(footer)
     return footer.mode_list.page_progress or 1
 end
 
+---@param plugin? ZenPlugin
+---@param enabled boolean
+---@return true
 local function set_bottom_status_bar(plugin, enabled)
     local footer = get_footer()
 

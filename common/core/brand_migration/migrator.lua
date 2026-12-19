@@ -58,6 +58,7 @@ local function migration_conflict_count(result)
     return result.conflict_path and 1 or 0
 end
 
+---@param result? table
 local function log_migration_result(result)
     if type(result) ~= "table" then return end
     local status = result.status or "unknown"
