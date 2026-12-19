@@ -29,6 +29,10 @@ local MAX_ROWS = 4
 
 local function face(size) return Font:getFace("smallinfofont", Scale.font(size)) end
 
+---@param ctx table
+---@return table
+local function options(ctx) return type(ctx.module_cfg) == "table" and ctx.module_cfg or {} end
+
 local function text(value, size, width, bold)
     return TextWidget:new{ text = value, face = face(size), bold = bold, max_width = width,
         fgcolor = Blitbuffer.COLOR_BLACK, padding = 0 }
@@ -96,8 +100,8 @@ local function layout(ctx, title)
     local Screen = Device.screen
     local pad = Screen:scaleBySize(6)
     local inner_w = math.max(1, ctx.width - pad * 2)
-    local show = not (type(ctx.module_cfg) == "table" and ctx.module_cfg.show_title == false)
-    local header = show and require("modules/library/home/widgets/shelf_widget").header(title, inner_w) or nil
+    local header = options(ctx).show_title ~= false
+        and require("modules/library/home/widgets/shelf_widget").header(title, inner_w) or nil
     local gap = Screen:scaleBySize(6)
     local body_h = math.max(1, ctx.height - pad * 2 - (header and header:getSize().h + gap or 0))
     return { pad = pad, gap = gap, inner_w = inner_w, header = header, body_h = body_h }
@@ -138,10 +142,14 @@ function M.covers(ctx, spec)
     local l = layout(ctx, spec.title)
     local paths = ctx.data:getWidgetPaths(spec.kind, MAX_COVERS)
     if #paths == 0 then return empty(ctx, l, spec.empty) end
-    local Screen, gap = Device.screen, l.gap
-    local probe = text("A", 7)
-    local title_h = probe:getSize().h + Screen:scaleBySize(2)
-    WidgetResources.free(probe)
+    local Screen, gap, opts = Device.screen, l.gap, options(ctx)
+    local show_titles = opts.show_book_titles ~= false
+    local title_h = 0
+    if show_titles then
+        local probe = text("A", 7)
+        title_h = probe:getSize().h + Screen:scaleBySize(2)
+        WidgetResources.free(probe)
+    end
     local g = require("modules/library/home/widgets/shelf_widget").grid(#paths, l.inner_w, l.body_h, gap, title_h,
         Screen:scaleBySize(40), function(w, h) return (cover_common.target_dims(nil, w, h)) end)
     local target_w, target_h = cover_common.target_dims(nil, g.cell_w, g.cell_h)
@@ -158,11 +166,14 @@ function M.covers(ctx, spec)
             else
                 row[#row + 1] = HorizontalSpan:new{ width = gap }
             end
-            row[#row + 1] = VerticalGroup:new{ align = "left", cover, text(book.title, 7, target_w) }
+            row[#row + 1] = show_titles and VerticalGroup:new{ align = "left", cover, text(book.title, 7, target_w) }
+                or cover
             spots[#spots + 1] = { widget = cover, path = book.path }
         end
     end
-    return touchable(ctx, compose(ctx, l, grid), spots, spec.kind)
+    local body = opts.align == "center"
+        and CenterContainer:new{ dimen = Geom:new{ w = l.inner_w, h = grid:getSize().h }, grid } or grid
+    return touchable(ctx, compose(ctx, l, body), spots, spec.kind)
 end
 
 -- Books one per row: a small cover, the title and a progress bar with the percentage.

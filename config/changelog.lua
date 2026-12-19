@@ -556,7 +556,7 @@ return {
         "Add a width per Home widget, so narrower ones sit side by side (Home > Widgets > a widget > Width)",
         "Add Home edit mode to move, resize and remove widgets in place (Home > Edit layout)",
         "Add Stat widget, one number in its own box such as books, authors, series or time read today, this week or all time, as often as you like (Home > Edit layout > Add)",
-        "Add Currently reading, To be read and Up next in series widgets, as covers or a list (Home > Edit layout > Add)",
+        "Add Currently reading, To be read and Up next in series widgets, as a grid or a list, with grid alignment and book titles (Home > Edit layout > Add)",
         "Add Dashboard preset: Home widgets as tiles in mixed-color boxes, with a row of stats (Home > Presets)",
         "Ask before opening Reading Wrapped, with View or Later",
         "Home charts and progress bars take the accent color, with rounded bar tops under Rounded cover corners",

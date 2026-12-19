@@ -3,7 +3,8 @@ local _ = require("gettext")
 
 local M = {}
 
-local LAYOUTS = { { "covers", _("Covers") }, { "list", _("List") } }
+local LAYOUTS = { { "covers", _("Grid") }, { "list", _("List") } }
+local ALIGNS = { { "left", _("Left") }, { "center", _("Center") } }
 
 -- A Home tile's title, shared by the shelves and Continue reading.
 ---@param title string
@@ -50,6 +51,13 @@ function M.grid(count, box_w, box_h, gap, title_h, min_w, fit)
     return best
 end
 
+---@param mcfg table
+---@param default string
+---@return string "covers" (a grid) or "list"
+local function layout_of(mcfg, default)
+    return (mcfg.layout == "list" or mcfg.layout == "covers") and mcfg.layout or default
+end
+
 ---@class ZenHomeShelfWidget
 ---@field id string
 ---@field size table
@@ -70,22 +78,34 @@ function M.new(o)
         book_dependent = true,
         settings = function(s)
             local Items = require("modules/settings/items")
+            local T = require("ffi/util").template
             local function changed(touchmenu_instance)
                 s.save()
                 if touchmenu_instance then touchmenu_instance:updateItems() end
             end
+            -- Alignment and book titles are for the grid; the list always shows titles.
+            local function is_grid() return layout_of(s.cfg, o.layout) == "covers" end
             local items = Items.radios{ cfg = s.cfg, key = "layout", options = LAYOUTS, default = o.layout,
                 on_change = changed }
             items[#items].separator = true
+            items[#items + 1] = {
+                text_func = function()
+                    return T(_("Alignment: %1"), s.cfg.align == "center" and ALIGNS[2][2] or ALIGNS[1][2])
+                end,
+                enabled_func = is_grid,
+                sub_item_table = Items.radios{ cfg = s.cfg, key = "align", options = ALIGNS, default = "left",
+                    on_change = changed },
+            }
             items[#items + 1] = Items.toggle{ text = _("Title"), cfg = s.cfg, key = "show_title", default_on = true,
                 on_change = changed }
+            items[#items + 1] = Items.toggle{ text = _("Book titles"), cfg = s.cfg, key = "show_book_titles",
+                default_on = true, enabled_func = is_grid, on_change = changed }
             return items
         end,
         -- Loaded with the first build: it draws covers, which needs the screen.
         build = function(ctx)
             local mcfg = type(ctx.module_cfg) == "table" and ctx.module_cfg or {}
-            local layout = (mcfg.layout == "list" or mcfg.layout == "covers") and mcfg.layout or o.layout
-            return require("modules/library/home/widgets/book_shelf")[layout](ctx, o.spec)
+            return require("modules/library/home/widgets/book_shelf")[layout_of(mcfg, o.layout)](ctx, o.spec)
         end,
     }
 end
