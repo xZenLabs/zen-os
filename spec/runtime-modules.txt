@@ -225,7 +225,14 @@ modules/library/disable_modal_drag.lua|integration
 modules/library/empty_library.lua|unit
 modules/library/favorites.lua|integration
 modules/library/group_view.lua|integration
+modules/library/group_view/config.lua|integration
+modules/library/group_view/detail.lua|integration
+modules/library/group_view/dialogs.lua|integration
+modules/library/group_view/display.lua|integration
+modules/library/group_view/files.lua|integration
 modules/library/group_view/metadata_indexer.lua|unit
+modules/library/group_view/root.lua|integration
+modules/library/group_view/tbr.lua|integration
 modules/library/history.lua|integration
 modules/library/home.lua|integration
 modules/library/home/cache.lua|integration
