@@ -528,6 +528,7 @@ return {
         "Optionally split the top swipe down so each half opens Controls or Launcher, and turn off swipe right to go back (Interface > Gestures)",
         "Add ZenLabs creator credit (Zen Settings > About)",
         "Add Support ZenOS donation QR code (Zen Settings > About)",
+        "Show the charging bolt inside the battery icon",
         "Fix: 100% progress text overlapping the cover badge border",
         "Fix: night mode schedule overriding a manual toggle after sleep",
         "Fix: books deleted outside KOReader, e.g. over USB, staying on Home",
