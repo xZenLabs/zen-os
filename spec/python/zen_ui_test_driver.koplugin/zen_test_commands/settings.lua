@@ -437,6 +437,37 @@ return {
                 and page.selected.y == collapsed_search_y,
         }
     end,
+    -- Real key input: each key goes through UIManager to the top window, as on a keyboard Kindle.
+    settings_page_keys = function(params)
+        local Key = require("device/key")
+        for _i, name in ipairs(params.keys or {}) do
+            UIManager:sendEvent(Event:new("KeyPress", Key:new(name, {})))
+            UIManager:sendEvent(Event:new("KeyRelease", Key:new(name, {})))
+        end
+        -- Typed text arrives as TextInput, as from SDL's keyboard.
+        for character in (params.text or ""):gmatch(".") do
+            UIManager:sendEvent(Event:new("TextInput", character))
+        end
+        local page = state_field("settings_page")
+        if not page then return { ok = false, error = "settings page unavailable" } end
+        local focused = page.getFocusItem and page:getFocusItem()
+        local entry = focused and focused.entry
+        local title_bar = page.title_bar
+        local control
+        for _i, name in ipairs({ "back_button", "search_button", "close_button", "search_input" }) do
+            if title_bar and focused and title_bar[name] == focused then control = name end
+        end
+        return {
+            ok = true,
+            focused = entry and (entry._zen_display_text or entry.text) or nil,
+            control = control,
+            title = title_bar and title_bar.title,
+            depth = #(page.item_table_stack or {}),
+            page = page.page,
+            page_count = page.page_num,
+            rows = #(page.item_group or {}),
+        }
+    end,
     close_settings_page = function(params)
         local page = state_field("settings_page")
         if not page then return { ok = false, error = "settings page unavailable" } end

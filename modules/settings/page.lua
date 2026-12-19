@@ -353,7 +353,17 @@ function ZenSettingsPage:init()
     State.settings_page = self
 end
 
-function ZenSettingsPage:updateItems(...)
+-- Row of the focused item on this page; nil on the header.
+function ZenSettingsPage:_focusedRow()
+    local focused = self:getFocusItem()
+    for row_i, row in ipairs(self.item_group or {}) do
+        if row == focused then
+            return math.min(row_i, #self.item_table - (self.page - 1) * self.perpage)
+        end
+    end
+end
+
+function ZenSettingsPage:updateItems(select_number, ...)
     if self._closed then return end
     if self._initial_item_table_stack then
         self.item_table_stack = self._initial_item_table_stack
@@ -377,7 +387,32 @@ function ZenSettingsPage:updateItems(...)
     self:_ensureCurrentTitle()
     self:_prepareItems()
     self:_syncHeader()
-    return Menu.updateItems(self, ...)
+    -- Stock Menu puts the D-pad cursor back on the first row: a redraw in place keeps it.
+    local drawn = self.item_table._zen_all_items or self.item_table
+    if select_number == nil and self._zen_drawn == drawn and self._zen_drawn_page == self.page
+            and Device:hasDPad() then
+        select_number = self:_focusedRow()
+    end
+    Menu.updateItems(self, select_number, ...)
+    self._zen_drawn, self._zen_drawn_page = drawn, self.page
+end
+
+-- D-pad past the last row turns to the next page, above the first to the previous one.
+function ZenSettingsPage:onFocusMove(args)
+    local dx, dy = unpack(args)
+    local layout, y = self.layout, self.selected and self.selected.y
+    if dx == 0 and dy ~= 0 and layout and layout[y] and not self:_isHeaderFocused() then
+        if dy > 0 and not layout[y + 1] and self.page < self.page_num then
+            return self:onGotoPage(self.page + 1)
+        end
+        local above = layout[y - 1]
+        if dy < 0 and self.page > 1 and (not above or above._zen_settings_titlebar) then
+            self.page = self.page - 1
+            self:updateItems(self.perpage, true)
+            return true
+        end
+    end
+    return Menu.onFocusMove(self, args)
 end
 
 function ZenSettingsPage:onNetworkConnected()
@@ -456,10 +491,10 @@ end
 function ZenSettingsPage:_findResumeItem(step)
     if type(step) ~= "table" or type(step.text) ~= "string" then return nil end
     local occurrence = 0
-    for _i, item in ipairs(self.item_table or {}) do
+    for item_i, item in ipairs(self.item_table or {}) do
         if search_item_text(item) == step.text or item_text(item) == step.text then
             occurrence = occurrence + 1
-            if occurrence == (step.occurrence or 1) then return item end
+            if occurrence == (step.occurrence or 1) then return item, item_i end
         end
     end
 end
@@ -663,7 +698,7 @@ function ZenSettingsPage:backToUpperMenu(no_close)
     end
     local previous = self.item_table
     local parent = table.remove(self.item_table_stack)
-    table.remove(self._resume_path)
+    local opener = table.remove(self._resume_path)
     local parent_title = parent._zen_title
     local parent_page = parent._zen_page or 1
     if parent.needs_refresh and type(parent.refresh_func) == "function" then
@@ -679,7 +714,10 @@ function ZenSettingsPage:backToUpperMenu(no_close)
     self._pending_navigation_title = nil
     self.itemnumber = nil
     self.page = parent_page
-    self:updateItems(1)
+    -- D-pad: back on the row that opened the submenu.
+    local index = Device:hasDPad() and select(2, self:_findResumeItem(opener))
+    if index then self.page = self:getPageNumber(index) end
+    self:updateItems(index and index - (self.page - 1) * self.perpage or 1)
     return true
 end
 

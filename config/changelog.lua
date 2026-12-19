@@ -561,5 +561,6 @@ return {
         "Fix: highlight handles staying black under reader themes",
         "Fix: tag buttons in the Home strip doing nothing with the navbar off",
         'Fix: "Styles have changed" prompt when choosing ZenOS reader defaults in the setup guide with a book open',
+        "Fix: D-pad in Zen Settings wrapping to the top instead of turning the page, and losing its row after a toggle or Back",
     },
 }
