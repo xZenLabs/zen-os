@@ -8,7 +8,6 @@
   <p>A clean, minimal reading experience for KOReader.</p>
   <p>by <a href="https://zen-labs.org">ZenLabs</a></p>
   <p>
-    <a href="https://github.com/xZenLabs/zen-os/releases/latest"><img src="https://img.shields.io/github/v/release/xZenLabs/zen-os?label=release" alt="Latest release" /></a>
     <a href="https://github.com/xZenLabs/zen-os/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FxZenLabs%2Fzen-os%2Fbadges%2Fdownloads.json" alt="Downloads" /></a>
     <a href="#built-to-be-dependable"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FxZenLabs%2Fzen-os%2Fbadges%2Ftests-main.json" alt="Tests" /></a>
     <a href="#translations"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FxZenLabs%2Fzen-os%2Fbadges%2Flanguages-main.json" alt="Languages" /></a>
