@@ -108,9 +108,7 @@ function ZenToggle:paintTo(bb, x, y)
     local bw  = self._border
     local cy  = y + math.floor(h / 2)
 
-    local is_on = self.value_func and self.value_func() or self._value
-
-    if is_on then
+    if self:getValue() then
         paintPill(bb, x, y, w, h, Blitbuffer.COLOR_BLACK)
         paintPill(bb, x + bw, y + bw, w - 2 * bw, h - 2 * bw, Accent.color())
         paintCircle(bb, x + w - pad - kr, cy, kr, Accent.foreground())

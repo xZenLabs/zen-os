@@ -422,6 +422,16 @@ describe("interface accent", function()
         bb:free()
     end)
 
+    it("paints a toggle off when its value_func reads false", function()
+        local bb = Blitbuffer.new(80, 60, Blitbuffer.TYPE_BBRGB32)
+        bb:fill(Blitbuffer.COLOR_WHITE)
+        local toggle = require("common/ui/zen_toggle"):new{ value = true, value_func = function() return false end }
+        toggle:paintTo(bb, 0, 30)
+        assert.is_false(toggle:getValue())
+        assert.are.equal(0, bb:getPixel(15, 44):getColor8().a) -- black knob on the left
+        bb:free()
+    end)
+
     it("preserves explicit slider colors", function()
         local slider = require("common/ui/zen_slider"):new{
             width = 120, value_min = 0, value_max = 100,
