@@ -1,4 +1,4 @@
-local Settings = require("modules/interface/reader_controls/settings")
+local Settings = require("common/reader/config_options")
 local UIManager = require("ui/uimanager")
 local util = require("util")
 local _ = require("gettext")

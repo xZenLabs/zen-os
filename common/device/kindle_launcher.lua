@@ -1,5 +1,5 @@
 local DBConnection = require("common/data/db_connection")
-local Pending = require("modules/interface/app_launcher/zenpm_pending")
+local Pending = require("common/data/zenpm_pending")
 local lfs = require("libs/libkoreader-lfs")
 local logger = require("common/core/zen_logger").new("kindle_launcher")
 

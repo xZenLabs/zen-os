@@ -203,7 +203,7 @@ function M.ensure_zenfm_launcher_entry()
 end
 
 function M.ensure_zenpm_plugin_entries()
-    local Pending = require("modules/interface/app_launcher/zenpm_pending")
+    local Pending = require("common/data/zenpm_pending")
     local pending, db_path, installed = Pending.read()
     if #pending == 0 and installed == nil then return false end
 

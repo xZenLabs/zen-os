@@ -18,7 +18,7 @@ describe("app launcher model", function()
     after_each(function()
         ZenSpec.unload("pluginloader")
         ZenSpec.unload("modules/interface/app_launcher/plugin_scan")
-        ZenSpec.unload("modules/interface/app_launcher/zenpm_pending")
+        ZenSpec.unload("common/data/zenpm_pending")
         ZenSpec.unload("common/core/plugin_root")
         ZenSpec.unload("common/core/utils")
         ZenSpec.unload("common/ui/icons/icon_utils")
@@ -321,7 +321,7 @@ describe("app launcher model", function()
                 return "suggested_wallabag"
             end,
         })
-        ZenSpec.replace("modules/interface/app_launcher/zenpm_pending", {
+        ZenSpec.replace("common/data/zenpm_pending", {
             read = function()
                 return pending, "/zenpm.sqlite3"
             end,
@@ -400,7 +400,7 @@ describe("app launcher model", function()
                 end
             end,
         })
-        ZenSpec.replace("modules/interface/app_launcher/zenpm_pending", {
+        ZenSpec.replace("common/data/zenpm_pending", {
             read = function()
                 return {}, "/zenpm.sqlite3", { ["package-kept"] = true }
             end,
@@ -462,7 +462,7 @@ describe("app launcher model", function()
                 error("manual entries must not trigger icon suggestions")
             end,
         })
-        ZenSpec.replace("modules/interface/app_launcher/zenpm_pending", {
+        ZenSpec.replace("common/data/zenpm_pending", {
             read = function()
                 return pending, "/zenpm.sqlite3"
             end,
@@ -518,7 +518,7 @@ describe("app launcher model", function()
     end)
 
     it("does nothing for installed packages without the new pending flag", function()
-        ZenSpec.replace("modules/interface/app_launcher/zenpm_pending", {
+        ZenSpec.replace("common/data/zenpm_pending", {
             read = function() return {}, "/zenpm.sqlite3" end,
             clear = function() error("nothing should be consumed") end,
         })

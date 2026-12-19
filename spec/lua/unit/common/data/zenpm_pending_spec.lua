@@ -1,11 +1,11 @@
 describe("ZenPM launcher pending database", function()
     before_each(function()
-        ZenSpec.unload("modules/interface/app_launcher/zenpm_pending")
+        ZenSpec.unload("common/data/zenpm_pending")
         ZenSpec.unload("common/data/db_connection")
     end)
 
     after_each(function()
-        ZenSpec.unload("modules/interface/app_launcher/zenpm_pending")
+        ZenSpec.unload("common/data/zenpm_pending")
         ZenSpec.unload("common/data/db_connection")
     end)
 
@@ -52,7 +52,7 @@ describe("ZenPM launcher pending database", function()
             end,
         })
 
-        local Pending = require("modules/interface/app_launcher/zenpm_pending")
+        local Pending = require("common/data/zenpm_pending")
         local pending, path, installed = Pending.read("/zenpm.sqlite3")
         assert.are.equal("/zenpm.sqlite3", path)
         assert.are.same({ {
@@ -85,7 +85,7 @@ describe("ZenPM launcher pending database", function()
         })
 
         local rows, path, installed = require(
-            "modules/interface/app_launcher/zenpm_pending").read("/zenpm.sqlite3")
+            "common/data/zenpm_pending").read("/zenpm.sqlite3")
         assert.are.same({}, rows)
         assert.are.equal("/zenpm.sqlite3", path)
         assert.is_nil(installed)

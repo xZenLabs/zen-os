@@ -1,4 +1,4 @@
-local Settings = require("modules/interface/reader_controls/settings")
+local Settings = require("common/reader/config_options")
 local Profiles = require("modules/interface/reader_controls/profiles")
 local Themes = require("common/reader/themes")
 local DefaultSync = require("common/reader/default_sync")

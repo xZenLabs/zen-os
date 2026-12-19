@@ -24,7 +24,7 @@ local function sync_open_book(key, value, seq)
     local reader = ReaderUI and ReaderUI.instance
     if not (reader and reader.document and reader.doc_settings) then return end
     reader.doc_settings:saveSetting(BOOK_SEQ, seq)
-    local Settings = require("modules/interface/reader_controls/settings")
+    local Settings = require("common/reader/config_options")
     local util = require("util")
     local name, current
     if key == "cre_font" then

@@ -18,7 +18,7 @@ describe("Kindle launcher installation", function()
 
     before_each(function()
         original_db = package.loaded["common/data/db_connection"]
-        original_pending = package.loaded["modules/interface/app_launcher/zenpm_pending"]
+        original_pending = package.loaded["common/data/zenpm_pending"]
         original_launcher = package.loaded["common/device/kindle_launcher"]
         original_storage = package.loaded["datastorage"]
         original_sqlite = package.loaded["lua-ljsqlite3/init"]
@@ -53,7 +53,7 @@ describe("Kindle launcher installation", function()
                 }
             end,
         })
-        ZenSpec.replace("modules/interface/app_launcher/zenpm_pending", {
+        ZenSpec.replace("common/data/zenpm_pending", {
             paths = function() return { "/zenpm.sqlite3" } end,
         })
         ZenSpec.unload("common/device/kindle_launcher")
@@ -68,7 +68,7 @@ describe("Kindle launcher installation", function()
 
     after_each(function()
         package.loaded["common/data/db_connection"] = original_db
-        package.loaded["modules/interface/app_launcher/zenpm_pending"] = original_pending
+        package.loaded["common/data/zenpm_pending"] = original_pending
         package.loaded["common/device/kindle_launcher"] = original_launcher
         package.loaded["datastorage"] = original_storage
         package.loaded["lua-ljsqlite3/init"] = original_sqlite

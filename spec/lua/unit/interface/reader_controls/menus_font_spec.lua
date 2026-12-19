@@ -1,6 +1,6 @@
 describe("reader font family menu", function()
     local Menus, reader, anchor, shown, calls, original, has_layout
-    local modules = { "modules/interface/reader_controls/menus", "modules/interface/reader_controls/settings",
+    local modules = { "modules/interface/reader_controls/menus", "common/reader/config_options",
         "modules/interface/reader_controls/profiles", "common/reader/themes", "ui/uimanager",
         "ui/widget/confirmbox", "ui/widget/buttondialog", "device",
         "ui/widget/container/scrollablecontainer", "ui/geometry", "common/ui/zen_anchored_menu",
@@ -9,7 +9,7 @@ describe("reader font family menu", function()
     before_each(function()
         original, calls, has_layout = {}, {}, true
         for _i, name in ipairs(modules) do original[name] = package.loaded[name] end
-        ZenSpec.replace("modules/interface/reader_controls/settings", {})
+        ZenSpec.replace("common/reader/config_options", {})
         ZenSpec.replace("modules/interface/reader_controls/profiles", {})
         ZenSpec.replace("common/reader/themes", {})
         ZenSpec.replace("ui/widget/confirmbox", {})

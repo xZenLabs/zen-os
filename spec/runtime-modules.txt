@@ -49,6 +49,7 @@ common/data/db_stats.lua|unit
 common/data/docprops_cache.lua|unit
 common/data/memory_policy.lua|unit
 common/data/sort_key_cache.lua|unit
+common/data/zenpm_pending.lua|integration
 common/device/battery_stats.lua|unit
 common/device/color_style.lua|unit
 common/device/hid_keys.lua|unit
@@ -57,6 +58,7 @@ common/device/kindle_launcher.lua|unit
 common/device/wifi_state.lua|unit
 common/device/wifi_wait.lua|unit
 common/reader/bottom_swipe.lua|unit
+common/reader/config_options.lua|unit
 common/reader/default_sync.lua|unit
 common/reader/defaults.lua|unit
 common/reader/font.lua|unit
@@ -142,7 +144,6 @@ modules/interface/app_launcher/native_menu.lua|unit
 modules/interface/app_launcher/page_plan.lua|unit
 modules/interface/app_launcher/plugin_scan.lua|integration
 modules/interface/app_launcher/store.lua|integration
-modules/interface/app_launcher/zenpm_pending.lua|integration
 modules/interface/bluetooth/adapters/common.lua|unit
 modules/interface/bluetooth/adapters/kindle.lua|unit
 modules/interface/bluetooth/adapters/kindle_ace_cli.lua|unit
@@ -171,7 +172,6 @@ modules/interface/reader_controls/buttons.lua|unit
 modules/interface/reader_controls/details.lua|unit
 modules/interface/reader_controls/menus.lua|unit
 modules/interface/reader_controls/profiles.lua|unit
-modules/interface/reader_controls/settings.lua|unit
 modules/interface/top_menu_swipe_zones.lua|integration
 modules/interface/touch_menu/button_label_width.lua|unit
 modules/interface/touch_menu/panel.lua|integration

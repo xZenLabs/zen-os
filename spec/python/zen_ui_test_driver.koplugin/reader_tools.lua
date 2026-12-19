@@ -776,7 +776,7 @@ function M.reader_controls(params)
     elseif params.action == "setting_menu" then
         local dialog = setting_menu()
         if not dialog then return { ok = false } end
-        local settings = require("modules/interface/reader_controls/settings")
+        local settings = require("common/reader/config_options")
         local option = settings.options(ui)[dialog._reader_setting]
         local params_config = option and option.more_options_param or {}
         local function current()
@@ -830,14 +830,14 @@ function M.reader_controls(params)
                 or not settings.syncedMargins(ui, dialog._reader_setting)),
             scrollable = dialog.cropping_widget ~= nil, default_value = default }
     elseif params.action == "inject_color_option" and tm then
-        table.insert(require("modules/interface/reader_controls/settings").panel(ui, "appbar.contrast").options, {
+        table.insert(require("common/reader/config_options").panel(ui, "appbar.contrast").options, {
             name = "zen_test_color", name_text = "Native test color", labels = { "None", "Light", "Strong" },
             values = { 2, 4, 8 }, default_value = 2,
         })
         ui.document.configurable.zen_test_color = 2
         tm:updateItems(1)
     elseif params.action == "dithering_option" and tm then
-        local options = require("modules/interface/reader_controls/settings").options(ui)
+        local options = require("common/reader/config_options").options(ui)
         for _i, name in ipairs({ "hw_dithering", "sw_dithering" }) do options[name].show = name == params.name end
         tm:updateItems(1)
     elseif params.action == "inject_rakuyomi_option" and tm then
@@ -950,9 +950,9 @@ function M.reader_controls(params)
     elseif params.action == "next_page" and tm then
         tm:onNextPage()
     elseif params.action == "setting" then
-        require("modules/interface/reader_controls/settings").apply(ui, params.name, params.value)
+        require("common/reader/config_options").apply(ui, params.name, params.value)
     elseif params.action == "defaults" then
-        require("modules/interface/reader_controls/settings").saveDefaults(ui, params.selected or {})
+        require("common/reader/config_options").saveDefaults(ui, params.selected or {})
     elseif params.action == "capture" then
         ui.profiles.data[params.name] = require("modules/interface/reader_controls/profiles").capture(ui,
             plugin, params.name, true)
@@ -995,7 +995,7 @@ function M.reader_controls(params)
             if widget.slider then
                 -- Unsynced L/R margins render as h_page_margins_left / _right side sliders.
                 local name, side = id:match("^(h_page_margins)_(%a+)$")
-                local spec = require("modules/interface/reader_controls/settings").slider(ui, name or id, nil,
+                local spec = require("common/reader/config_options").slider(ui, name or id, nil,
                     side and (side == "left" and 1 or 2))
                 local visible_presets = 0
                 for _k, value in ipairs(spec.option.values or {}) do
@@ -1059,7 +1059,7 @@ function M.reader_controls(params)
     for _i, tab in ipairs(ui.menu.tab_item_table or {}) do
         tabs[#tabs + 1] = tab.id
     end
-    local native_settings = require("modules/interface/reader_controls/settings")
+    local native_settings = require("common/reader/config_options")
     local options = native_settings.options(ui)
     local color_options = {}
     local color_panel = native_settings.panel(ui, "appbar.contrast")

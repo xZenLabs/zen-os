@@ -3,8 +3,8 @@ local util = require("util")
 describe("reader controls settings", function()
     local Settings, reader, events, globals, previous_settings
     before_each(function()
-        ZenSpec.unload("modules/interface/reader_controls/settings")
-        Settings = require("modules/interface/reader_controls/settings")
+        ZenSpec.unload("common/reader/config_options")
+        Settings = require("common/reader/config_options")
         events, globals = {}, ZenSpec.memorySettings({ unrelated = 42, kopt_font_size = 1.2 })
         previous_settings, _G.G_reader_settings = _G.G_reader_settings, globals
         reader = {

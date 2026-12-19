@@ -1,6 +1,6 @@
 describe("reader profile integration", function()
     local Profiles, reader, dispatcher, original_modules, applied, plugin
-    local modules = { "common/reader/themes", "modules/interface/reader_controls/settings", "dispatcher",
+    local modules = { "common/reader/themes", "common/reader/config_options", "dispatcher",
         "apps/reader/readerui", "modules/interface/reader_controls/profiles", "ui/uimanager", "ui/widget/infomessage" }
     before_each(function()
         original_modules, applied = {}, {}
@@ -14,7 +14,7 @@ describe("reader profile integration", function()
             end },
         }
         plugin = { config = {} }
-        ZenSpec.replace("modules/interface/reader_controls/settings", {
+        ZenSpec.replace("common/reader/config_options", {
             group = function() return "copt" end,
             options = function() return { font_size = {}, auto_straighten = {} } end,
             apply = function(_reader, name, value) applied[#applied + 1] = { name, value } end,
