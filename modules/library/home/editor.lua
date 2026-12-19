@@ -53,7 +53,8 @@ end
 ---@return boolean changed
 function M.nextWidth(dcfg, id)
     local comp = Registry.get(id)
-    local widths = comp and Registry.widths(comp) or {}
+    if not comp then return false end
+    local widths = Registry.widths(comp)
     if #widths < 2 then return false end
     local mcfg = module_cfg(dcfg, id)
     local current, next_w = Registry.itemWidth(comp, mcfg), nil

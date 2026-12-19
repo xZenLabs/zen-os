@@ -112,19 +112,24 @@ return function(pctx, ctx)
         return get_paths_by_status("reading", HOME_STRIP_MAX_BOOKS)
     end
 
-    -- library_authors, library_series or library_tbr; kept until the library changes.
+    -- library_authors or library_series, kept until the library changes; library_tbr, until the
+    -- to-be-read list does.
     function provider:getLibraryCount(key)
         dataset.library_counts = dataset.library_counts or {}
         local counts = dataset.library_counts
-        if counts[key] == nil then
+        if key == "library_tbr" then
+            local index = get_tbr_index()
+            if not index then return 0 end
+            if counts.tbr_revision ~= index.getRevision() then
+                counts.library_tbr = index.getCount(tbr_sort_options("default", false))
+                counts.tbr_revision = index.getRevision()
+            end
+        elseif counts[key] == nil then
             local db = require("common/data/db_bookinfo")
             if key == "library_authors" then
                 counts[key] = #db.getGroupedByAuthor()
             elseif key == "library_series" then
                 counts[key] = #db.getGroupedBySeries()
-            elseif key == "library_tbr" then
-                local index = get_tbr_index()
-                counts[key] = index and index.getCount(tbr_sort_options("default", false)) or 0
             end
         end
         return counts[key] or 0
@@ -307,36 +312,12 @@ return function(pctx, ctx)
         return paths
     end
 
-    -- Per series in the history, most recent first: the first unread book after the last one
-    -- finished or in progress.
     local function get_up_next_paths()
-        if dataset.up_next then return dataset.up_next end
-        local group_of = {}
-        for _i, group in ipairs(require("common/data/db_bookinfo").getGroupedBySeries()) do
-            for _j, item in ipairs(group.items) do group_of[item.file] = group end
+        if not dataset.up_next then
+            dataset.up_next = require("modules/library/home/series_next").paths(get_history(),
+                require("common/data/db_bookinfo").getGroupedBySeries(), get_effective_status, HOME_STRIP_MAX_BOOKS)
         end
-        local out, seen = {}, {}
-        for _i, path in ipairs(get_history()) do
-            local group = group_of[path]
-            if group and not seen[group] then
-                seen[group] = true
-                local items, last = group.items, nil
-                for index, item in ipairs(items) do
-                    local status = get_effective_status(item.file)
-                    if status == "complete" or status == "reading" then last = index end
-                end
-                for index = (last or #items) + 1, #items do
-                    local status = get_effective_status(items[index].file)
-                    if status ~= "complete" and status ~= "reading" and status ~= "abandoned" then
-                        out[#out + 1] = items[index].file
-                        break
-                    end
-                end
-                if #out >= HOME_STRIP_MAX_BOOKS then break end
-            end
-        end
-        dataset.up_next = out
-        return out
+        return dataset.up_next
     end
 
     function provider:getFeaturedBook(source_key, order_key, metadata_only, cover_dims)

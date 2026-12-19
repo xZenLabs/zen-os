@@ -12,7 +12,8 @@ return function(pctx)
     -- Nil when the widget only lays out at full width.
     function pctx.build_width_item(id)
         local comp = Registry.get(id)
-        local widths = comp and Registry.widths(comp) or {}
+        if not comp then return nil end
+        local widths = Registry.widths(comp)
         if #widths < 2 then return nil end
         local function mcfg(create)
             if type(pctx.dcfg.modules) ~= "table" then pctx.dcfg.modules = {} end
@@ -35,6 +36,7 @@ return function(pctx)
 
     -- The box around every widget of a page: a border and a background colour.
     ---@param page_rows fun(): table the page's rows, which hold its `box`
+    ---@return table item
     function pctx.build_box_item(page_rows)
         local function box(create)
             local rows = page_rows()

@@ -293,6 +293,7 @@ modules/library/home/pages.lua|unit
 modules/library/home/presets.lua|integration
 modules/library/home/quote_list.lua|integration
 modules/library/home/quotes.lua|integration
+modules/library/home/series_next.lua|unit
 modules/library/home/view.lua|integration
 modules/library/home/widgets/activity.lua|unit
 modules/library/home/widgets/book_shelf.lua|integration

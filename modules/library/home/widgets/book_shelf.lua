@@ -35,7 +35,14 @@ local function text(value, size, width, bold)
 end
 
 -- Opens the book under a tap, shows its menu on hold; `spots` are { widget, path } painted inside.
+-- Without touch, the first book opens.
 local function touchable(ctx, frame, spots, source)
+    if spots[1] and type(ctx.setWidgetActions) == "function" then
+        ctx.setWidgetActions{
+            activate = function() ctx.openBook(spots[1].path) return true end,
+            context = function() return ctx.showBookMenu and ctx.showBookMenu(spots[1].path, source) end,
+        }
+    end
     if not Device:isTouchDevice() then return frame end
     local whole = Geom:new{ x = 0, y = 0, w = Device.screen:getWidth(), h = Device.screen:getHeight() }
     local tap = InputContainer:new{
@@ -56,8 +63,13 @@ local function touchable(ctx, frame, spots, source)
     function tap:onTapShelfBook(_arg, ges)
         if ctx.openTopMenu and ctx.openTopMenu(ges) then return true end
         local path = path_at(ges)
-        if path then ctx.openBook(path) end
-        return path ~= nil
+        if not path then return path ~= nil end
+        if ges.time ~= nil and not BookOpenTap.shouldOpen(path, ges.time,
+                function() tap:onHoldShelfBook(nil, ges) end, function() tap:onTapShelfBook(nil, ges) end) then
+            return true
+        end
+        ctx.openBook(path)
+        return true
     end
     function tap:onHoldShelfBook(_arg, ges)
         local path = path_at(ges)
@@ -132,9 +144,10 @@ function M.covers(ctx, spec)
     local cover_h = math.max(1, l.body_h - title_h - Device.screen:scaleBySize(2))
     local cover_w = cover_common.target_dims(nil, l.inner_w, cover_h)
     local n = math.max(1, math.min(#paths, math.floor((l.inner_w + gap) / (cover_w + gap))))
+    local target_w, target_h = cover_common.target_dims(nil, cover_w, cover_h)
     local row, spots = HorizontalGroup:new{ align = "top" }, {}
     for i = 1, n do
-        local book = ctx.data:getBook(paths[i])
+        local book = ctx.data:getBook(paths[i], false, { w = target_w, h = target_h })
         if book then
             local cover = cover_common.make_cover_widget(book, cover_w, cover_h,
                 { border = cover_common.BORDER_SIZE, background = Blitbuffer.COLOR_LIGHT_GRAY })
@@ -159,12 +172,12 @@ function M.list(ctx, spec)
     if #paths == 0 then return empty(ctx, l, spec.empty) end
     local row_h = math.min(Screen:scaleBySize(64), math.floor(l.body_h / #paths))
     local thumb_h = math.max(1, row_h - Screen:scaleBySize(6))
-    local thumb_w = cover_common.target_dims(nil, l.inner_w, thumb_h)
+    local thumb_w, target_h = cover_common.target_dims(nil, l.inner_w, thumb_h)
     local info_w = math.max(1, l.inner_w - thumb_w - l.gap)
     local bar_h = math.max(2, Screen:scaleBySize(4))
     local list, spots = VerticalGroup:new{ align = "left" }, {}
     for _i, path in ipairs(paths) do
-        local book = ctx.data:getBook(path)
+        local book = ctx.data:getBook(path, false, { w = thumb_w, h = target_h })
         if book then
             local cover = cover_common.make_cover_widget(book, thumb_w, thumb_h,
                 { border = cover_common.BORDER_SIZE, background = Blitbuffer.COLOR_LIGHT_GRAY })

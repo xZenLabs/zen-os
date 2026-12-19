@@ -18,6 +18,13 @@ local function field_of(mcfg)
     return FIELDS[mcfg.field] or FIELDS[DEFAULT_FIELD]
 end
 
+-- The triplet's ctx with a larger font size cap unless one is set; none is stored for a fresh install.
+local function stat_ctx(ctx)
+    local mcfg = type(ctx.module_cfg) == "table" and ctx.module_cfg or {}
+    return setmetatable({ module_cfg = setmetatable(
+        { max_font_size = mcfg.max_font_size or DEFAULT_MAX_FONT_SIZE }, { __index = mcfg }) }, { __index = ctx })
+end
+
 return {
     id = "stat",
     label = _("Stat"),
@@ -29,7 +36,6 @@ return {
     defaults = function(mcfg)
         if not FIELDS[mcfg.field] then mcfg.field = DEFAULT_FIELD end
         if mcfg.stat_style == nil then mcfg.stat_style = "none" end
-        if mcfg.max_font_size == nil then mcfg.max_font_size = DEFAULT_MAX_FONT_SIZE end
     end,
     title = function(mcfg) return _("Stat") .. ": " .. field_of(mcfg).label end,
     stats_fields = function(mcfg)
@@ -47,8 +53,9 @@ return {
             end,
         }
     end,
-    preferredHeight = Triplet.preferredHeight,
+    preferredHeight = function(ctx) return Triplet.preferredHeight(stat_ctx(ctx)) end,
     build = function(ctx)
-        return Triplet.buildStats(ctx, { field_of(type(ctx.module_cfg) == "table" and ctx.module_cfg or {}) })
+        ctx = stat_ctx(ctx)
+        return Triplet.buildStats(ctx, { field_of(ctx.module_cfg) })
     end,
 }

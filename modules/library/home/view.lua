@@ -540,6 +540,11 @@ return function(ctx)
             if needs_rebuild and not full_rebuild and type(self._zen_home_rebuild_rows) == "function" then
                 -- Only the closed book (and maybe stats) changed: keep the built page.
                 local ids = { featured = true, strip = true }
+                for _i, comp in ipairs(rows) do
+                    if comp.book_dependent or stats_expired and comp.stats_fields then
+                        ids[comp.type or comp.id] = true
+                    end
+                end
                 if stats_expired then
                     ids.stats_triplet, ids.reading_goals = true, true
                     if data_provider and type(data_provider.prepareStats) == "function" then

@@ -136,7 +136,9 @@ return function(pctx, ctx)
             item_table = sort_items,
             add_callback = not ctx.widget_config and function(menu_proxy)
                 add_copy(function(id)
-                    sort_items[#sort_items + 1] = new_item(id)
+                    local listed = false
+                    for _i, item in ipairs(sort_items) do listed = listed or item.orig_item == id end
+                    if not listed then sort_items[#sort_items + 1] = new_item(id) end
                     update_dim_states()
                     menu_proxy:updateItems()
                 end)

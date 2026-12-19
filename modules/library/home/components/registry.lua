@@ -507,6 +507,8 @@ function M.list()
 end
 
 -- A widget with `multiple` set is on Home again under `<type>_2`, `<type>_3`, ...
+---@param id any
+---@return table?
 function M.get(id)
     local comp = builtin_by_id[id] or external_by_id[id]
     if comp or type(id) ~= "string" then return comp end

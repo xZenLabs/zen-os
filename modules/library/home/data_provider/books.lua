@@ -536,8 +536,9 @@ return function(pctx, ctx)
         return book
     end
 
-    function provider:getBook(path, metadata_only)
-        return get_book(path, false, metadata_only)
+    -- cover_dims as get_book takes them.
+    function provider:getBook(path, metadata_only, cover_dims)
+        return get_book(path, false, metadata_only, cover_dims)
     end
 
 

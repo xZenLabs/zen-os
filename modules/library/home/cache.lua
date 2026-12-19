@@ -77,7 +77,6 @@ return function(ctx)
         dataset.strip_paths = {}
         dataset.kindle_paths = nil
         dataset.tbr = nil
-        dataset.library_counts = nil
         dataset.up_next = nil
     end
 
@@ -104,6 +103,7 @@ return function(ctx)
         if dataset then
             dataset.generation = dataset.generation + 1
             dataset.tbr_audit_requested = nil
+            dataset.library_counts = nil
             clear_home_dataset_derived(dataset)
         end
     end
