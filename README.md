@@ -32,25 +32,56 @@
   <img src="./images/readme/zen_home.webp" width="400" alt="ZenOS Home with a featured book, reading stats, a book strip, and a quote">
 </p>
 
-ZenOS is a clean, minimal interface for KOReader. You get a Home page, a redesigned Library, a Controls panel, a Launcher, better reader tools, and one place for all your settings. Less is more: every feature either removes clutter or adds real value.
+ZenOS is a clean, minimal interface for KOReader. It gives you a Home page, a redesigned Library, a Controls panel, a Launcher, a page browser and reader controls, and one searchable place for all your settings. Less is more: every feature either removes clutter or adds real value.
 
-KOReader is still there underneath. Your books and reading progress stay where they are, and turning off Zen mode brings back KOReader's full menu.
+KOReader is still there underneath. Your books, reading progress, and KOReader settings stay where they are, and KOReader's full menu is one switch away.
+
+## Zen mode: a cleaner top menu
+
+KOReader's top menu has a tab for every corner of the app. **Zen mode** trims it to four: **Controls**, **Launcher**, **Zen Settings**, and **Home**. KOReader's settings and tools are still under **Zen Settings > KOReader**, and search there finds KOReader's own settings too. Zen mode is on when you first install ZenOS, and it keeps the Library inside your home folder so you don't wander into the device's system folders by accident.
+
+<p align="center">
+  <img src="./images/readme/koreader_full_menu.webp" width="300" alt="KOReader's full top menu with Zen mode off">
+  <img src="./images/readme/quicksettings.webp" width="300" alt="The top menu with Zen mode on: Controls, Launcher, Zen Settings, and Home">
+</p>
+
+You can take it further:
+
+- **Hide the tabs you don't use.** Turn off Controls or the Launcher with the **Enable** switch at the top of their settings, and their tab is gone.
+- **Move tabs into Controls.** Home, Launcher, and Zen Settings can each become a button in Controls instead of a tab: add them with **Add > Control**, then turn on **Show … in Controls**. With all three moved, Controls is the only tab left, so the tab row disappears and swiping down opens straight to your buttons, in the Library and in books.
+- **Get KOReader's menu back** any time by turning Zen mode off, from Zen Settings, a Controls button, or a gesture. No restart needed.
+
+**Zen Settings > Interface > Zen mode** · **Zen Settings > Interface > Controls > Buttons** · [Zen mode guide](https://zen-labs.org/zen-os/docs/zen-mode)
+
+<p align="center">
+  <img src="./images/readme/quicksettings_minimal.webp" width="300" alt="Controls as the only tab, with Zen Settings, Launcher, and Home as buttons">
+</p>
 
 ## What you get
 
 ### Home
 
-Your own start page. Stack the widgets you want: date and time, a featured book, reading stats, reading goals, a strip of book covers, and quotes from built-in lists, your own files, or your highlights. Tap a widget to jump to its settings, and save the whole layout as a preset.
+Your own start page. Stack the widgets you want: date and time, a featured book, reading stats, reading goals, a strip of book covers, and quotes from built-in lists, your own files, or your highlights.
+
+- The featured book shows a cover, description, and progress for your current book, your To Be Read list, or a book you pick.
+- The book strip can show recent books, favorites, To Be Read, authors, series, tags, collections, a folder, or hand-picked books, with up to seven tabs above it to switch between them.
+- Reading stats and goals track pages and time per day, week, month, or year, and your day streak.
+- Tap a widget to jump to its settings, and save the whole layout as a preset. Bookshelf and the other built-in presets are a tap away.
 
 **Zen Settings > Home** · [Home guide](https://zen-labs.org/zen-os/docs/home)
 
 <p align="center">
   <img src="./images/readme/home_bookshelf.webp" width="300" alt="Bookshelf Home preset">
+  <img src="./images/readme/home_simple.webp" width="300" alt="A simple Home with the date, a featured book, stats, and a book strip">
 </p>
 
 ### Library
 
-Mosaic, detailed list, or basic list, set per folder. Covers carry badges for progress, page count, series, and new books, and series can group themselves into folders without moving anything on disk. Hold a book to change its read status, add it to a collection, or edit its metadata, with details and covers from Hardcover, Google Books, or Open Library.
+Mosaic, detailed list, or basic list, set per folder, each with its own sort order and status filter.
+
+- Covers carry badges for progress, page count, series, favorites, and new books, and can be uniform, rounded, or dimmed when finished.
+- Series can group themselves into folders without moving anything on disk, and folders can have custom covers.
+- Hold a book to see its details, change its read status, add it to a collection, or edit its metadata. The metadata editor fills in details and covers from Hardcover, Google Books, or Open Library, and writes them back into EPUB files.
 
 **Zen Settings > Library** · [Library guide](https://zen-labs.org/zen-os/docs/library)
 
@@ -58,48 +89,74 @@ Mosaic, detailed list, or basic list, set per folder. Covers carry badges for pr
   <img src="./images/readme/library_covers_full.webp" width="300" alt="Library in mosaic view">
   <img src="./images/readme/library_list_full.webp" width="300" alt="Library in detailed list view">
 </p>
-
-### Reader
-
-Swipe up in a book for the page browser: page previews, search, table of contents, bookmarks, and font settings in one view. Set up the top and bottom status bars, pick a theme for light and dark mode, pin pages to come back to, and read footnotes in a popup. The lookup and highlight menus show Wikipedia, X-Ray, KOAssistant, and AI Assistant when they are installed, and finishing a book shows a summary and what to read next.
-
-**Zen Settings > Reader** · [Reader guide](https://zen-labs.org/zen-os/docs/reader)
-
 <p align="center">
-  <img src="./images/readme/reader.webp" width="300" alt="Reading a book with status bars">
-  <img src="./images/readme/page_browser_grid.webp" width="300" alt="Page browser in grid view">
-</p>
-
-### Controls
-
-Swipe down from anywhere for a panel of buttons with brightness and warmth sliders. Toggle Wi-Fi, Bluetooth, rotation, and the focus modes, or add buttons that run any action, plugin, or KOReader menu. Hold Wi-Fi or Bluetooth to pick a network or a device.
-
-**Zen Settings > Interface > Controls** · [Controls guide](https://zen-labs.org/zen-os/docs/controls)
-
-<p align="center">
-  <img src="./images/readme/quicksettings.webp" width="300" alt="Controls panel">
-  <img src="./images/readme/network_switcher.webp" width="300" alt="Wi-Fi network picker">
-</p>
-
-### Launcher
-
-A tab in the top menu with a book switcher for hopping between recent books, and pages of shortcut buttons. Buttons can open a folder, a tag, a plugin, or a KOReader menu, and you can sort them into folders. Plugins you install with ZenPM get a button on their own.
-
-**Zen Settings > Interface > Launcher** · [Launcher guide](https://zen-labs.org/zen-os/docs/launcher)
-
-<p align="center">
-  <img src="./images/readme/launcher.webp" width="300" alt="Launcher with shortcut buttons">
-  <img src="./images/readme/reader_launcher_book_switcher.webp" width="300" alt="Book switcher in the Launcher">
+  <img src="./images/readme/context_menu.webp" width="300" alt="Hold menu for a book">
+  <img src="./images/readme/metadata_editor.webp" width="300" alt="Metadata editor">
 </p>
 
 ### Navbar
 
-Tabs along the bottom of the Library: your folders, favorites, history, authors, series, tags, To Be Read, reading stats, book statuses, or your own actions. Authors, series, languages, and tags group your books by their metadata instead of by folder. The default tab is where ZenOS opens and what the physical Home button does.
+Tabs along the bottom of the Library: your folders, favorites, history, authors, series, tags, languages, To Be Read, reading stats, book statuses, or your own actions. Authors, series, languages, and tags group your books by their metadata instead of by folder. The default tab is where ZenOS opens and what the physical Home button does.
 
 **Zen Settings > Interface > Navbar** · [Navbar guide](https://zen-labs.org/zen-os/docs/navbar)
 
 <p align="center">
   <img src="./images/readme/stats.webp" width="300" alt="Reading stats opened from the Navbar">
+</p>
+
+### Reader
+
+**Page browser.** Swipe up in a book for page previews in single page, carousel, or grid view, with a scrubber, search, table of contents, bookmarks, highlights, and font settings (**Aa**) in one place. Hold a page to bookmark or pin it, and turn on **Show full page** in the **Aa** menu to see font changes at actual size.
+
+<p align="center">
+  <img src="./images/readme/page_browser_grid.webp" width="300" alt="Page browser in grid view">
+  <img src="./images/readme/reader_font_settings.webp" width="300" alt="Font settings in the page browser">
+</p>
+
+**Reader controls.** A bottom panel for the book you're reading: book info with progress and today's reading, font, layout, and contrast settings, reader themes, and a book switcher for hopping between recent books. Sliders snap to KOReader's steps, and any setting can become the default for every book. Open it from the page browser's menu, or set swipe up to open it directly.
+
+<p align="center">
+  <img src="./images/readme/reader_controls.webp" width="300" alt="Reader controls with the book info card">
+  <img src="./images/readme/reader_book_switcher.webp" width="300" alt="Book switcher in Reader controls">
+</p>
+
+**Status bars and themes.** Top and bottom status bars with left, center, and right slots for time, battery, chapter, progress, pages, time left, and more, aligned with the book's margins. Pick a reader theme for light mode and one for dark mode, or make your own.
+
+**Lookup and highlights.** Hold a word for a quick definition with action buttons, or drag to highlight and get highlight, note, lookup, and pin in one menu. Wikipedia, X-Ray, KOAssistant, and AI Assistant show up as buttons when they're installed.
+
+<p align="center">
+  <img src="./images/readme/reader_dict.webp" width="300" alt="Quick lookup in the reader">
+  <img src="./images/readme/reader_highlight.webp" width="300" alt="Highlight menu">
+</p>
+
+**Footnotes, pins, and the end of a book.** Footnotes open in a popup in your book's font. Pin pages to come back to them from the bottom bar. Book details shows the cover, description, and progress on one screen, and finishing a book shows a summary and what to read next.
+
+<p align="center">
+  <img src="./images/readme/reader.webp" width="300" alt="Reading a book with top and bottom status bars">
+  <img src="./images/readme/end_book.webp" width="300" alt="End of book summary">
+</p>
+
+**Zen Settings > Reader** · [Reader guide](https://zen-labs.org/zen-os/docs/reader)
+
+### Controls
+
+Swipe down from anywhere for up to nine buttons and brightness and warmth sliders. Built-in buttons cover Wi-Fi, Bluetooth, night mode, rotation, Zen mode, Lockdown, Incognito, USB, screenshots, sleep, restart, and more, and you can add buttons that run any action, plugin, or KOReader menu. Hold Wi-Fi or Bluetooth to pick a network or a device.
+
+**Zen Settings > Interface > Controls** · [Controls guide](https://zen-labs.org/zen-os/docs/controls)
+
+<p align="center">
+  <img src="./images/readme/network_switcher.webp" width="300" alt="Wi-Fi network picker">
+  <img src="./images/readme/bluetooth_switcher.webp" width="300" alt="Bluetooth device picker">
+</p>
+
+### Launcher
+
+Pages of shortcut buttons, plus an optional page of recent books. Buttons can open a folder, a tag, a plugin, a Controls button, or a KOReader menu, and you can sort them into folders and rows with titles. Plugins you install with ZenPM get a button on their own.
+
+**Zen Settings > Interface > Launcher** · [Launcher guide](https://zen-labs.org/zen-os/docs/launcher)
+
+<p align="center">
+  <img src="./images/readme/launcher.webp" width="300" alt="Launcher with shortcut buttons">
 </p>
 
 ### Zen Settings
@@ -111,12 +168,6 @@ New installs get a short setup guide and tours. Run it again any time from **Zen
 <p align="center">
   <img src="./images/readme/zen_settings.webp" width="300" alt="Zen Settings">
 </p>
-
-### Focus modes
-
-- **Zen mode** trims KOReader's top menu down to Controls, Zen Settings, Launcher, and Home. **Zen Settings > Interface > Zen mode** · [Zen mode guide](https://zen-labs.org/zen-os/docs/zen-mode)
-- **Lockdown mode** locks the Library, Controls, and reader so you, a child, or a guest can just read. **Zen Settings > Interface > Lockdown mode** · [Lockdown mode guide](https://zen-labs.org/zen-os/docs/lockdown-mode)
-- **Incognito mode** pauses reading history and stats, and can turn itself off after a while. Toggle it and set its timeout from the Incognito button in Controls.
 
 ### Schedules
 
