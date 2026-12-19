@@ -17,5 +17,6 @@
 - [ ] Lint passes: `./luacheck.sh`
 - [ ] Tests pass: `./spec/run smoke`
 - [ ] `./build.sh` works
+- [ ] Commit messages say what changed and why
 - [ ] No leftover debug logs or commented-out code
 - [ ] If you used AI, you reviewed and tested everything

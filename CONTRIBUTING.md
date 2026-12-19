@@ -21,8 +21,7 @@ Thank you for your interest in contributing. ZenOS is a small, focused plugin �
 Open an Issue and include:
 
 - A clear description of what happened and what you expected
-- Your KOReader version (visible in **Menu → Help → About**)
-- Your device model (e.g. Kobo Libra 2, Kindle Paperwhite 5)
+- Your KOReader version and device model (both in **Zen Settings > About**)
 - Steps to reproduce the problem, if you can
 
 If the bug causes a crash, the KOReader log (`crash.log` or `reader.log` in the KOReader folder) is very helpful.
@@ -87,7 +86,9 @@ For the local KOReader development build, set `KOREADER_DIR` in `.env`, then run
 ```
 
 This builds the plugin, replaces its copy in `$KOREADER_DIR/plugins/`, and
-restarts the KOReader process launched by the previous `--dev` build.
+restarts the KOReader process launched by the previous `--dev` build. Plain
+`./build.sh` writes `dist/zenos.koplugin.zip` and the `zen_ui.koplugin.zip`
+updater bridge.
 
 ### Automated tests
 
@@ -184,7 +185,7 @@ A rule that cannot reach zero yet keeps one number in `tools/lint/totals.txt` (`
    ```sh
    git commit -m "Fix progress bar not updating after resume"
    ```
-7. Push your branch and open a Pull Request against `dev`.
+7. Push your branch and open a Pull Request against `dev` (PRs to `main` are asked to retarget), then work through the [checklist](#pull-request-checklist).
 
 ### Extracting translatable strings
 
@@ -216,12 +217,6 @@ commands.
 
 ## Pull Request checklist
 
-Before submitting, please check:
-
-- [ ] The change works on a real device or the KOReader emulator
-- [ ] Any new UI strings are wrapped in `_()`
-- [ ] New strings are added to `locales/en.po`
-- [ ] The commit message clearly describes the change
-- [ ] No debug logging or commented-out code is left in
+The checklist is in the [pull request template](https://github.com/xZenLabs/zen-os/blob/dev/.github/pull_request_template.md): GitHub puts it in the description of every new pull request. Tick each box before you ask for a review.
 
 Thank you for helping make ZenOS better.
