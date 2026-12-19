@@ -1,7 +1,7 @@
--- Rules for the whole Zen Settings tree, checked on the real build with no features and with all of
--- them. KOReader's own section is not ours and is skipped. An offence is keyed by the menu it
--- happens in, cut at four levels; KNOWN lists today's offenders and must match exactly, so a fixed
--- one fails until it is removed here and a new one fails until it is fixed.
+-- Rules for the whole Zen Settings tree, checked on the real build with no features, with all of
+-- them and on Android. KOReader's own section is not ours and is skipped. An offence is keyed by
+-- the menu it happens in, cut at four levels; KNOWN lists today's offenders and must match exactly,
+-- so a fixed one fails until it is removed here and a new one fails until it is fixed.
 local KNOWN = {
     -- Rows search does not find, though the menu shows them.
     unsearchable = {
@@ -117,7 +117,7 @@ local function survey(variant)
     return found
 end
 
-local VARIANTS = { {}, { rich = true } }
+local VARIANTS = { {}, { rich = true }, { android = true } }
 
 local function offenders(rule)
     local all = {}

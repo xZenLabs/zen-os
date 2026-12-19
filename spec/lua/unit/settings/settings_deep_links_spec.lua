@@ -39,7 +39,7 @@ local DESCRIBED = {
         stale = "Metadata moved into Library > Books" },
 }
 
-local SCANNED = { "common", "modules", "spec/python/zen_ui_test_driver.koplugin" }
+local SCANNED = { "main.lua", "common", "config", "modules", "spec/python/zen_ui_test_driver.koplugin" }
 
 local function read(relative)
     local file = assert(io.open(ZenSpec.root .. "/" .. relative, "r"))
