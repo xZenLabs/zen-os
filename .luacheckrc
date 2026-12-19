@@ -4,7 +4,7 @@ self = false
 
 -- Today's maximums, so neither grows; lowered as the giant files and functions are split.
 max_line_length = 266
-max_cyclomatic_complexity = 105
+max_cyclomatic_complexity = 79
 
 globals = {
     "G_reader_settings",
