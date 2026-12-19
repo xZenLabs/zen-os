@@ -9,11 +9,8 @@ local function patch_widget(zen_plugin)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
 
-    local _icons_dir
-    local plugin_root = require("common/core/plugin_root")
-    if plugin_root then _icons_dir = plugin_root .. "/icons/" end
-    local _stock_icons_dir = require("libs/libkoreader-lfs").currentdir()
-        .. "/resources/icons/mdlight/"
+    local _icons_dir = icon_utils.pluginDir()
+    local _stock_icons_dir = icon_utils.stockDir()
 
     local function resolve_icon(name)
         if type(name) == "string" and name:sub(1, 1) == "/" then return name end

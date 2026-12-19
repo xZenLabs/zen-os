@@ -67,7 +67,7 @@ describe("app launcher settings", function()
                 return name == "zen_ui" and "ZenOS" or name
             end,
             getIconPickerList = function() return {} end,
-            suggestIcon = function(_root, label, _fallback, _strip_zen_prefix, preferred)
+            suggestIcon = function(label, _strip_zen_prefix, preferred)
                 suggested_label = label
                 suggested_preferred = preferred
                 return preferred and "approved_zenfm" or "lightning"

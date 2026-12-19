@@ -25,13 +25,7 @@ local function apply_touch_menu_footer(zen_plugin)
     local HATCH_PERIOD = 2 * math.ceil(math.max(1, Screen:scaleBySize(2)))
 
     -- Resolve the bundled icon through the active custom pack when available.
-    local _icon_file
-    do
-        local root = require("common/core/plugin_root")
-        if root then
-            _icon_file = icon_utils.resolveIcon(root .. "/icons/", "large_chevron_up")
-        end
-    end
+    local _icon_file = icon_utils.resolveIcon(icon_utils.pluginDir(), "large_chevron_up")
 
     -- Minimal tappable icon widget.
     -- Uses file= so we can point at the plugin's own icons/ dir.

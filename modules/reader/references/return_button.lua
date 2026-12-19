@@ -17,7 +17,7 @@ local Widget = require("ui/widget/widget")
 local _ = require("gettext")
 local T = require("ffi/util").template
 local icon_utils = require("common/ui/icons/icon_utils")
-local icons_dir = require("common/core/plugin_root") .. "/icons/"
+local icons_dir = require("common/ui/icons/icon_utils").pluginDir()
 
 local ReturnButton = Widget:extend{ duration = 10 }
 

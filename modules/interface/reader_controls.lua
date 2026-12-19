@@ -45,10 +45,9 @@ return { apply = function(plugin)
     local ThemePreview = require("common/ui/theme_preview")
     local StepButton = require("common/ui/slider_step_button")
     local icon_utils = require("common/ui/icons/icon_utils")
-    local root = require("common/core/plugin_root")
-    local icons_dir = root and root .. "/icons/"
+    local icons_dir = icon_utils.pluginDir()
     local thin_icons = icons_dir and icons_dir .. "reader_controls/"
-    local stock_icons = require("libs/libkoreader-lfs").currentdir() .. "/resources/icons/mdlight/"
+    local stock_icons = icon_utils.stockDir()
 
     local function reader()
         return require("apps/reader/readerui").instance

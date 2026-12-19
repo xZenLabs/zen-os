@@ -29,7 +29,7 @@ local icon_utils = require("common/ui/icons/icon_utils")
 local _ = require("gettext")
 
 local M = {}
-local icons_dir = require("common/core/plugin_root") .. "/icons/"
+local icons_dir = require("common/ui/icons/icon_utils").pluginDir()
 local titles = { bookmarks = _("Bookmarks"), highlights = _("Highlights"), annotations = _("Annotations"),
     pins = _("Pinned pages") }
 local facets = { { "kind", _("Type") }, { "file", _("Books") }, { "chapter", _("Chapters") }, { "tags", _("Tags") },

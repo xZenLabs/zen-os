@@ -111,9 +111,8 @@ end
 
 -- Once per process: launcher entries and the Kindle launcher script.
 local function process_upkeep(config)
-    if _plugin_root then
-        require("common/ui/icons/icon_utils").copyDefaultCustomTabIcon(_plugin_root .. "/icons/", config and config.navbar)
-    end
+    local icon_utils = require("common/ui/icons/icon_utils")
+    icon_utils.copyDefaultCustomTabIcon(icon_utils.pluginDir(), config and config.navbar)
     ensure_launcher_entry("ensure_zenpm_launcher_entry", "ZenPM launcher integration failed:", "Added ZenPM to the launcher")
     ensure_launcher_entry("ensure_zenfm_launcher_entry", "ZenFM launcher integration failed:", "Added ZenFM to the launcher")
     require("ui/uimanager"):nextTick(function()

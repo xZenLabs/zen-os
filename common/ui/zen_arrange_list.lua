@@ -59,10 +59,7 @@ local function discard_background_refreshes(count)
 end
 
 local function get_plus_icon_path()
-    local ok_root, root = pcall(require, "common/core/plugin_root")
-    if ok_root and root then
-        return icon_utils.resolveIcon(root .. "/icons/", "plus")
-    end
+    return icon_utils.resolveIcon(icon_utils.pluginDir(), "plus")
 end
 
 local function suppress_footer_button(button)

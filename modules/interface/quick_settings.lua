@@ -54,13 +54,7 @@ local function apply_quick_settings(zen_plugin)
         return SharedState.get(zen_plugin, key)
     end
 
-    -- Resolve plugin icons/ dir from this file's path at apply-time.
-    local _plugin_root
-    local _icons_dir
-    do
-        _plugin_root = require("common/core/plugin_root")
-        if _plugin_root then _icons_dir = _plugin_root .. "/icons/" end
-    end
+    local _icons_dir = icon_utils.pluginDir()
 
     local function is_enabled()
         return Features.enabled(zen_plugin, "quick_settings")
@@ -597,7 +591,7 @@ local function apply_quick_settings(zen_plugin)
         if path then return path end
         if type(name) == "string" and picker_icon_cache[name] == nil then
             picker_icon_cache[name] = false
-            for _i, item in ipairs(icon_utils.getIconPickerList(_plugin_root)) do
+            for _i, item in ipairs(icon_utils.getIconPickerList()) do
                 if item.name == name then picker_icon_cache[name] = item.file; break end
             end
         end

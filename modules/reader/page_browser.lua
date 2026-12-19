@@ -19,8 +19,7 @@ local function apply_page_browser(plugin)
     local BottomSwipe  = require("common/reader/bottom_swipe")
     local PageBrowserTabs = require("modules/reader/page_browser/tabs")
     local icon_utils = require("common/ui/icons/icon_utils")
-    local lfs          = require("libs/libkoreader-lfs")
-    local _stock_icons_dir = lfs.currentdir() .. "/resources/icons/mdlight/"
+    local _stock_icons_dir = icon_utils.stockDir()
     local panel_height = 124 -- Two navigation rows with equal top and bottom padding.
     local preview_padding = 12
     local chapter_padding = 8
@@ -222,11 +221,7 @@ local function apply_page_browser(plugin)
     -- -----------------------------------------------------------------------
     -- Resolve plugin icons/ dir from this file's path at apply-time
     -- -----------------------------------------------------------------------
-    local _icons_dir
-    do
-        local root = require("common/core/plugin_root")
-        if root then _icons_dir = root .. "/icons/" end
-    end
+    local _icons_dir = icon_utils.pluginDir()
 
     -- -----------------------------------------------------------------------
     -- Feature guard

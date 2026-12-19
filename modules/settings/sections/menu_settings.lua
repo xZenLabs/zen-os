@@ -22,12 +22,6 @@ local State = require("common/core/state")
 
 local M = {}
 
-local function suggest_icon(label, strip_zen_prefix, preferred)
-    local ok_root, root = pcall(require, "common/core/plugin_root")
-    return icon_utils.suggestIcon(
-        ok_root and root or nil, label, "lightning", strip_zen_prefix, preferred)
-end
-
 function M.build(ctx)
     local config = ctx.config
     local zen_plugin = ctx.plugin
@@ -340,7 +334,7 @@ function M.build(ctx)
                 folder = path,
                 label = label,
                 label_auto = true,
-                icon = suggest_icon(label, nil, "folder"),
+                icon = icon_utils.suggestIcon(label, nil, "folder"),
             }, touch_menu)
         end)
     end
@@ -352,7 +346,7 @@ function M.build(ctx)
                 tag = tag,
                 label = tag,
                 label_auto = true,
-                icon = suggest_icon(tag, nil, "tab_tags"),
+                icon = icon_utils.suggestIcon(tag, nil, "tab_tags"),
             }, touch_menu)
         end)
     end
@@ -515,7 +509,7 @@ function M.build(ctx)
                 type         = "plugin",
                 label        = plugin.title,
                 plugin_title = plugin.title,
-                icon         = suggest_icon(plugin.title),
+                icon         = icon_utils.suggestIcon(plugin.title),
                 plugin       = { key = plugin.key, method = plugin.method },
             }
             table.insert(cbs, new_cb)
@@ -544,7 +538,7 @@ function M.build(ctx)
             if not cb.label or cb.label == "" or cb.label == _("KOReader menu") then
                 cb.label = item.title
             end
-            cb.icon = suggest_icon(item.title)
+            cb.icon = icon_utils.suggestIcon(item.title)
             quick_button_label_by_id[cb.id] = get_cb_label(cb)
             save_and_apply_quick_settings()
             if touch_menu and build_cb_sub_items and open_settings then
@@ -574,7 +568,7 @@ function M.build(ctx)
                 id = "cb_" .. config.quick_settings.next_custom_id,
                 type = "koreader_menu",
                 label = item.title,
-                icon = suggest_icon(item.title),
+                icon = icon_utils.suggestIcon(item.title),
                 koreader_menu = { id = item.id, title = item.title },
             }
             table.insert(cbs, new_cb)
@@ -764,9 +758,7 @@ function M.build(ctx)
     local CUSTOM_BUTTON_ICONS
     local function getCustomButtonIcons()
         if CUSTOM_BUTTON_ICONS then return CUSTOM_BUTTON_ICONS end
-        local ok_root, root = pcall(require, "common/core/plugin_root")
-        local excluded = { zen_ui_light = true, zen_ui_update = true }
-        CUSTOM_BUTTON_ICONS = icon_utils.getIconPickerList(ok_root and root or nil, excluded)
+        CUSTOM_BUTTON_ICONS = icon_utils.getIconPickerList(icon_utils.PICKER_EXCLUDED)
         return CUSTOM_BUTTON_ICONS
     end
 
@@ -813,7 +805,7 @@ function M.build(ctx)
             cb.label_auto = true
         end
         if cb.icon == "lightning" then
-            cb.icon = suggest_icon(cb.label, true)
+            cb.icon = icon_utils.suggestIcon(cb.label, true)
         end
     end
 

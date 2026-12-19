@@ -31,7 +31,7 @@ local RATING_WIDGET = {
     id = "rating", size = { units = 1 },
     build = function(ctx) return ctx.menu:buildRatingWidget(ctx) end,
 }
-local _icons_dir = require("common/core/plugin_root") .. "/icons/"
+local _icons_dir = require("common/ui/icons/icon_utils").pluginDir()
 
 local function resolve_icon(name)
     if type(name) == "string" and name:sub(1, 1) == "/" then return name end

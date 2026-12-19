@@ -25,9 +25,8 @@ local function apply(plugin)
     local MenuItems = require("modules/reader/selection/highlight_menu_items")
     local _ = require("gettext")
     local icon_utils = require("common/ui/icons/icon_utils")
-    local plugin_root = require("common/core/plugin_root")
-    local _icons_dir = plugin_root and plugin_root .. "/icons/"
-    local _stock_icons_dir = require("libs/libkoreader-lfs").currentdir() .. "/resources/icons/mdlight/"
+    local _icons_dir = icon_utils.pluginDir()
+    local _stock_icons_dir = icon_utils.stockDir()
     local menu_icons = {
         style = icon_utils.resolveLocalIcon(_icons_dir, "font"),
         color = icon_utils.resolveLocalIcon(_icons_dir, "paint_palette"),

@@ -20,8 +20,7 @@ local library_font = require("common/ui/fonts/library_font")
 local Badges = require("common/ui/badges")
 local icon_utils = require("common/ui/icons/icon_utils")
 
-local plugin_root = require("common/core/plugin_root")
-local _icons_dir = plugin_root and plugin_root .. "/icons/"
+local _icons_dir = icon_utils.pluginDir()
 
 local search_icon_path = icon_utils.resolveIcon(_icons_dir, "quick_search")
 

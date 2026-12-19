@@ -15,10 +15,9 @@ local M = {}
 M.MIN_DURATION = 600 -- seconds read this year below which auto-show is skipped
 M.MAX_FLOW = 3       -- covers in a coverflow
 
-local _plugin_root = require("common/core/plugin_root") or ""
-
 local function icon(name)
-    return require("common/ui/icons/icon_utils").resolveIcon(_plugin_root .. "/icons/", name)
+    local icon_utils = require("common/ui/icons/icon_utils")
+    return icon_utils.resolveIcon(icon_utils.pluginDir(), name)
 end
 
 local function fmt_time(secs)

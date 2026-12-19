@@ -77,8 +77,8 @@ M.SVG = {
 }
 
 function M.iconPath(name)
-    local root = name and require("common/core/plugin_root")
-    return root and require("common/ui/icons/icon_utils").resolveIcon(root .. "/icons/", name)
+    local icon_utils = require("common/ui/icons/icon_utils")
+    return name and icon_utils.resolveIcon(icon_utils.pluginDir(), name)
 end
 
 local glyph_svg

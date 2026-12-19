@@ -15,11 +15,10 @@ local ButtonLabelWidth = require("modules/interface/touch_menu/button_label_widt
 local ButtonFeedback = require("common/ui/button_feedback")
 local icon_utils = require("common/ui/icons/icon_utils")
 local Screen = Device.screen
-local root = require("common/core/plugin_root")
 local function icon_spec(name)
     name = type(name) == "string" and name ~= "" and name or "app_launcher"
     if type(name) == "string" and name:sub(1, 1) == "/" then return name end
-    local path = root and icon_utils.resolveIcon(root .. "/icons/", name)
+    local path = icon_utils.resolveIcon(icon_utils.pluginDir(), name)
     return path, name
 end
 

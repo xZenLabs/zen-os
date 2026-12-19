@@ -51,8 +51,7 @@ local BookInfoWidget = InputContainer:extend{
 }
 
 local function resolve_stock_icon(name)
-    local lfs = require("libs/libkoreader-lfs")
-    return icon_utils.resolveLocalIcon(lfs.currentdir() .. "/resources/icons/mdlight/", name)
+    return icon_utils.resolveLocalIcon(icon_utils.stockDir(), name)
 end
 
 function BookInfoWidget:init()

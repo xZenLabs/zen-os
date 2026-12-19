@@ -26,9 +26,8 @@ local function open(on_changed, settings_subpage, plugin)
     local Gestures = require("common/core/gestures")
     local T = require("ffi/util").template
     local _ = require("gettext")
-    local plugin_root = require("common/core/plugin_root")
     local logger = require("common/core/zen_logger").new("modules/interface/bluetooth/switcher")
-    local more_icon = icon_utils.resolveIcon(plugin_root and plugin_root .. "/icons/",
+    local more_icon = icon_utils.resolveIcon(icon_utils.pluginDir(),
         "app_menu")
     local backend = Kindle.isSupported(Device) and Kindle
         or Kobo.isSupported(Device) and Kobo
@@ -334,7 +333,7 @@ local function open(on_changed, settings_subpage, plugin)
         close_callback = close_menu, plugin = plugin,
         search_visible = false, title = _("Bluetooth devices"), title_full_width = true,
         action = {
-            file = icon_utils.resolveLocalIcon(plugin_root and plugin_root .. "/icons/", "quick_sync"),
+            file = icon_utils.resolveLocalIcon(icon_utils.pluginDir(), "quick_sync"),
             callback = function() start() end,
         },
         toggle = {

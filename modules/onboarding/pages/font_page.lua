@@ -27,7 +27,7 @@ local icon_utils = require("common/ui/icons/icon_utils")
 local Screen = require("device").screen
 local _ = require("gettext")
 
-local icons_dir = (require("common/core/plugin_root") or "") .. "/icons/"
+local icons_dir = require("common/ui/icons/icon_utils").pluginDir()
 
 local FontPage = InputContainer:extend{}
 

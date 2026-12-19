@@ -56,11 +56,7 @@ local function apply_opds(plugin)
     local icon_utils = require("common/ui/icons/icon_utils")
     local Screen          = Device.screen
 
-    local _icons_dir
-    do
-        local root = require("common/core/plugin_root")
-        if root then _icons_dir = root .. "/icons/" end
-    end
+    local _icons_dir = icon_utils.pluginDir()
     local header_icon_paths = {
         back = icon_utils.resolveLocalIcon(_icons_dir, "tab_left"),
         search = icon_utils.resolveLocalIcon(_icons_dir, "quick_search"),

@@ -11,12 +11,6 @@ local ZENPM_AUTO_ADD_EXCLUDED = {
     zen_ui = true,
 }
 
-local function suggest_icon(label)
-    local ok_root, root = pcall(require, "common/core/plugin_root")
-    return require("common/ui/icons/icon_utils").suggestIcon(
-        ok_root and root or nil, label, "lightning")
-end
-
 local function valid_plugin(plugin)
     return type(plugin) == "table"
         and type(plugin.key) == "string"
@@ -246,7 +240,7 @@ function M.ensure_zenpm_plugin_entries()
                         id = M.next_id(cfg),
                         type = "plugin",
                         label = plugin.title,
-                        icon = key == "rakuyomi" and "tab_manga" or suggest_icon(plugin.title),
+                        icon = key == "rakuyomi" and "tab_manga" or require("common/ui/icons/icon_utils").suggestIcon(plugin.title),
                         plugin = {
                             key = key,
                             method = plugin.method,

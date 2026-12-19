@@ -28,7 +28,6 @@ local Stroke         = require("common/ui/zen_stroke")
 local TitleStyle     = require("common/ui/zen_title_style")
 local ZenTabBar      = require("common/ui/zen_tab_bar")
 local icon_utils = require("common/ui/icons/icon_utils")
-local lfs            = require("libs/libkoreader-lfs")
 local PresetStore    = require("config/preset_store")
 local _              = require("gettext")
 local T              = require("ffi/util").template
@@ -42,10 +41,10 @@ local GREY = Blitbuffer.COLOR_GRAY_5
 local GRID = Blitbuffer.Color8(0xDD)
 local BAND = Blitbuffer.Color8(0xCC)
 
-local icons_dir = require("common/core/plugin_root") .. "/icons/"
+local icons_dir = require("common/ui/icons/icon_utils").pluginDir()
 
 local function stock_icon(name)
-    return icon_utils.resolveLocalIcon(lfs.currentdir() .. "/resources/icons/mdlight/", name)
+    return icon_utils.resolveLocalIcon(icon_utils.stockDir(), name)
 end
 
 local function face(size) return Font:getFace("cfont", size) end

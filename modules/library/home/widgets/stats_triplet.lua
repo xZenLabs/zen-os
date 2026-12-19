@@ -15,8 +15,7 @@ local icon_utils = require("common/ui/icons/icon_utils")
 local WidgetResources = require("common/ui/widget_resources")
 local _ = require("gettext")
 
-local plugin_root = require("common/core/plugin_root")
-local _icons_dir = plugin_root and plugin_root .. "/icons/"
+local _icons_dir = icon_utils.pluginDir()
 
 local calendar_icon_path = icon_utils.resolveIcon(_icons_dir, "calendar")
 local stat_icon_paths = {

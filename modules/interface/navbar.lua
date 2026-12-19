@@ -54,11 +54,7 @@ local function apply_navbar(zen_plugin)
         return SharedState.get(zen_plugin, key)
     end
 
-    local _icons_dir
-    do
-        local root = require("common/core/plugin_root")
-        if root then _icons_dir = root .. "/icons/" end
-    end
+    local _icons_dir = icon_utils.pluginDir()
 
     local function is_navbar_enabled()
         return Features.enabled(zen_plugin, "navbar")

@@ -57,6 +57,7 @@ return { apply = function()
                 local width, height = Screen:getWidth(), Screen:getHeight()
                 local margin = Screen:scaleBySize(20)
                 local root = require("common/core/plugin_root")
+                local icon_utils = require("common/ui/icons/icon_utils")
                 local _ = require("gettext")
                 local message = require("ui/widget/textboxwidget"):new{
                     text = _("Restoring Kindle GUI…"),
@@ -69,7 +70,7 @@ return { apply = function()
                 Screen:clear()
                 local logo_size = math.floor(math.min(width * 0.4, height * 0.3))
                 local logo = require("ui/widget/imagewidget"):new{
-                    file = require("common/ui/icons/icon_utils").resolveLocalIcon(root .. "/icons/", "zen_ui"),
+                    file = icon_utils.resolveLocalIcon(icon_utils.pluginDir(), "zen_ui"),
                     width = logo_size,
                     height = logo_size,
                     is_icon = true,

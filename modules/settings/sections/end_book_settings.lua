@@ -57,8 +57,7 @@ local function show_featured_buttons(plugin, config, save)
                 end,
                 keep_menu_open = true,
                 callback = function(touchmenu)
-                    picker_icons = picker_icons or icon_utils.getIconPickerList(require("common/core/plugin_root"),
-                        { zen_ui_light = true, zen_ui_update = true })
+                    picker_icons = picker_icons or icon_utils.getIconPickerList(icon_utils.PICKER_EXCLUDED)
                     require("modules/settings/zen_icon_picker")(picker_icons,
                         config.navigation_icons[entry.id] or entry.icon, function(name)
                             config.navigation_icons[entry.id] = name

@@ -34,8 +34,8 @@ local T = require("ffi/util").template
 local Screen = Device.screen
 local utils = require("common/core/utils")
 local icon_utils = require("common/ui/icons/icon_utils")
-local icons_dir = require("common/core/plugin_root") .. "/icons/"
-local stock_icons_dir = require("libs/libkoreader-lfs").currentdir() .. "/resources/icons/mdlight/"
+local icons_dir = require("common/ui/icons/icon_utils").pluginDir()
+local stock_icons_dir = require("common/ui/icons/icon_utils").stockDir()
 
 -- Maps a color channel through crengine's weight and gamma curves on text coverage; other values pass through.
 local function coverageMap(background, foreground, gamma, edge_shift)

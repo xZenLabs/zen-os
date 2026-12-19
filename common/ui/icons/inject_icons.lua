@@ -4,10 +4,10 @@
 
 local icon_utils = require("common/ui/icons/icon_utils")
 
-local _plugin_root = require("common/core/plugin_root")
+local icons_dir = icon_utils.pluginDir()
 
-if _plugin_root then
-    icon_utils.registerPluginIcons(_plugin_root .. "/icons/", {
+if icons_dir then
+    icon_utils.registerPluginIcons(icons_dir, {
         -- App / settings UI
         ["zen_settings"]        = "zen_ui.svg",
         ["quicksettings"]       = "quicksettings.svg",

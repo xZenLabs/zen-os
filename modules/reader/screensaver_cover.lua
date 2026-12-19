@@ -4,19 +4,10 @@ local function apply_screensaver_cover()
     -- ZenOS logo so the device shows our branding instead.
 
     -- Resolve both SVG variants from this file's path at apply-time.
-    local _icons_dir
-    do
-        local root = require("common/core/plugin_root")
-        if root then
-            local lfs = require("libs/libkoreader-lfs")
-            local p = root .. "/icons/zen_cover.svg"
-            if lfs.attributes(p, "mode") == "file" then
-                _icons_dir = root .. "/icons/"
-            end
-        end
+    local _icons_dir = require("common/ui/icons/icon_utils").pluginDir()
+    if not (_icons_dir and require("libs/libkoreader-lfs").attributes(_icons_dir .. "zen_cover.svg", "mode") == "file") then
+        return
     end
-
-    if not _icons_dir then return end
 
     -- Patch when KOReader first shows a screensaver.
     require("common/core/on_require").whenLoaded("ui/screensaver", function()

@@ -2,6 +2,17 @@
 local utils = require("common/core/utils")
 local M = {}
 
+-- The plugin's own icons, "<root>/icons/"; read per call, so a spec can swap the root.
+function M.pluginDir()
+    local root = require("common/core/plugin_root")
+    return type(root) == "string" and root .. "/icons/" or nil
+end
+
+-- KOReader's stock icons.
+function M.stockDir()
+    return require("libs/libkoreader-lfs").currentdir() .. "/resources/icons/mdlight/"
+end
+
 local OPTICAL_ICON_SCALES = {
     zenfm = 1.25,
     zenpm = 1.25,
@@ -69,7 +80,7 @@ function M.copyDefaultCustomTabIcon(plugin_icons_dir, navbar)
         source = M.resolveLocalIcon(plugin_icons_dir, icon_name)
     end
     if not source then
-        source = M.resolveLocalIcon(lfs.currentdir() .. "/resources/icons/mdlight/", icon_name)
+        source = M.resolveLocalIcon(M.stockDir(), icon_name)
     end
     if not source then return false end
 
@@ -245,6 +256,9 @@ function M.overrideIcons(overrides, prefer_user_icon)
     end
 end
 
+-- Plugin icons the pickers leave out: variants of the ZenOS logo.
+M.PICKER_EXCLUDED = { zen_ui_light = true, zen_ui_update = true }
+
 --- Return a canonical UI label without changing compatibility icon IDs.
 function M.getIconDisplayName(name)
     return name == "zen_ui" and "ZenOS" or name
@@ -252,12 +266,13 @@ end
 
 --- Build the combined {name, file} icon list for the icon picker.
 --- Sources are ordered by the active pack resolution precedence.
---- @param plugin_root string   absolute path to the plugin root (no trailing slash)
 --- @param excluded    table|nil  set of icon name strings to skip in the plugin group
 --- @return table  list of {name=string, file=string}
-function M.getIconPickerList(plugin_root, excluded)
+function M.getIconPickerList(excluded)
     local ok, lfs = pcall(require, "libs/libkoreader-lfs")
     if not ok or not lfs then return {} end
+    local plugin_root = require("common/core/plugin_root")
+    if type(plugin_root) ~= "string" then plugin_root = nil end
     local seen = {}
     local all  = {}
     local function addDir(dir, filter, allow)
@@ -294,7 +309,7 @@ end
 
 --- Suggest an icon from the picker directories. A preferred icon is accepted by
 --- filename only when that name exists in those directories.
-function M.suggestIcon(plugin_root, label, fallback, strip_zen_prefix, preferred)
+function M.suggestIcon(label, strip_zen_prefix, preferred, fallback)
     local text = type(label) == "string" and label or ""
     if strip_zen_prefix then text = utils.stripZenPrefix(text) end
     local needle = text:lower():gsub("[^%w]", "")
@@ -311,7 +326,7 @@ function M.suggestIcon(plugin_root, label, fallback, strip_zen_prefix, preferred
             or filename:match("^(.*)%.[Pp][Nn][Gg]$")
             or filename:match("^[%w._-]+$") and filename
     end
-    local picker_items = M.getIconPickerList(plugin_root)
+    local picker_items = M.getIconPickerList()
     if preferred_name then
         for _i, item in ipairs(picker_items) do
             if item.name == preferred_name then return item.name end

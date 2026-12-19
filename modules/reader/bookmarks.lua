@@ -9,11 +9,9 @@ local function apply_bookmarks(plugin)
     local LibraryFont = require("common/ui/fonts/library_font")
     local ReaderFont = require("common/reader/font")
     local icon_utils = require("common/ui/icons/icon_utils")
-    local lfs = require("libs/libkoreader-lfs")
     local unpack = table.unpack or unpack
-    local _plugin_root = require("common/core/plugin_root")
-    local _icons_dir = _plugin_root and _plugin_root .. "/icons/"
-    local _stock_icons_dir = lfs.currentdir() .. "/resources/icons/mdlight/"
+    local _icons_dir = icon_utils.pluginDir()
+    local _stock_icons_dir = icon_utils.stockDir()
 
     local function resolve_stock_icon(name)
         return icon_utils.resolveLocalIcon(_stock_icons_dir, name)

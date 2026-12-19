@@ -47,8 +47,7 @@ local _ = require("gettext")
 local StatsPage = {}
 local active_stats_menus = {}
 
-local plugin_root = require("common/core/plugin_root")
-local _icons_dir = plugin_root and plugin_root .. "/icons/"
+local _icons_dir = icon_utils.pluginDir()
 
 local flame_icon_path = icon_utils.resolveIcon(_icons_dir, "flame")
 

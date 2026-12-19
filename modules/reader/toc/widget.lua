@@ -25,7 +25,6 @@ local Geom           = require("ui/geometry")
 local IconWidget     = require("ui/widget/iconwidget")
 local TextWidget     = require("ui/widget/textwidget")
 local UIManager      = require("ui/uimanager")
-local lfs            = require("libs/libkoreader-lfs")
 local Screen         = Device.screen
 local Accent         = require("common/ui/accent")
 local pager          = require("common/ui/zen_pager")
@@ -39,7 +38,7 @@ local T              = require("ffi/util").template
 local _              = require("gettext")
 
 local function resolve_stock_icon(name)
-    local directory = lfs.currentdir() .. "/resources/icons/mdlight/"
+    local directory = require("common/ui/icons/icon_utils").stockDir()
     return icon_utils.resolveIcon(directory, name) or icon_utils.resolveLocalIcon(directory, name)
 end
 

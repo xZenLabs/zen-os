@@ -41,13 +41,11 @@ local ZenSettingsTitleBar = InputContainer:extend{
 }
 
 local function zen_icon_path()
-    local root = require("common/core/plugin_root")
-    return root and icon_utils.resolveLocalIcon(root .. "/icons/", "zen_ui")
+    return icon_utils.resolveLocalIcon(icon_utils.pluginDir(), "zen_ui")
 end
 
 local function plugin_icon_path(icon_name)
-    local root = require("common/core/plugin_root")
-    local icons_dir = root and root .. "/icons/"
+    local icons_dir = icon_utils.pluginDir()
     return icons_dir and icon_utils.resolveIcon(icons_dir, icon_name)
 end
 

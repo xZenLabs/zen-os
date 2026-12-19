@@ -51,7 +51,7 @@ function M.install(config, plugin_root)
     -- Custom packs are an additional first-priority layer over the existing loader.
     require("common/ui/icons/icon_packs").initialize(config)
     require("common/ui/glyph_icons").install()
-    return plugin_root and icon_utils.resolveIcon(plugin_root .. "/icons/", "zen_ui_update")
+    return icon_utils.resolveIcon(icon_utils.pluginDir(), "zen_ui_update")
 end
 
 -- Defensive nil-action guard: prevent UIManager:scheduleIn/nextTick(nil) crashes.

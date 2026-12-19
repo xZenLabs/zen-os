@@ -11,6 +11,7 @@ local M = {}
 local _ = require("gettext")
 local T = require("ffi/util").template
 local icons = require("common/ui/icons/inline_icon_map")
+local icon_utils = require("common/ui/icons/icon_utils")
 local ConfigManager = require("config/manager")
 local CoverUtils = require("common/books/cover_utils")
 local LibraryFontPath = require("common/ui/fonts/library_font_path")
@@ -171,7 +172,6 @@ local function buildHomeIconBB(avail_w)
     local ok_iw,  IconWidget = pcall(require, "ui/widget/iconwidget")
     local ok_dev, Device     = pcall(require, "device")
     if not (ok_bb and ok_iw and ok_dev) then return nil end
-    local ok_u, utils = pcall(require, "common/ui/icons/icon_utils")
     local Screen   = Device.screen
     local BTN_SZ   = Screen:scaleBySize(160)
     local BORDER   = Screen:scaleBySize(3)
@@ -191,7 +191,7 @@ local function buildHomeIconBB(avail_w)
         local hw = math.floor(math.sqrt(ir*ir - dy*dy) + 0.5)
         if hw > 0 then canvas:paintRect(cx - hw, cy + dy, hw*2, 1, Blitbuffer.COLOR_WHITE) end
     end
-    local icon_path = ok_u and utils.resolveIcon(_plugin_root .. "/icons/", "library")
+    local icon_path = icon_utils.resolveIcon(icon_utils.pluginDir(), "library")
     pcall(function()
         local ico = IconWidget:new{
             file   = icon_path or nil,
@@ -364,7 +364,6 @@ local function buildZenButtonBB(avail_w)
     local ok_iw,  IconWidget = pcall(require, "ui/widget/iconwidget")
     local ok_dev, Device     = pcall(require, "device")
     if not (ok_bb and ok_iw and ok_dev) then return nil end
-    local ok_u, utils = pcall(require, "common/ui/icons/icon_utils")
     local Screen   = Device.screen
     local BTN_SZ   = Screen:scaleBySize(160)
     local BORDER   = Screen:scaleBySize(3)
@@ -386,7 +385,7 @@ local function buildZenButtonBB(avail_w)
         local hw = math.floor(math.sqrt(ir*ir - dy*dy) + 0.5)
         if hw > 0 then canvas:paintRect(cx - hw, cy + dy, hw*2, 1, Blitbuffer.COLOR_WHITE) end
     end
-    local icon_path = ok_u and utils.resolveIcon(_plugin_root .. "/icons/", "quick_zen")
+    local icon_path = icon_utils.resolveIcon(icon_utils.pluginDir(), "quick_zen")
     pcall(function()
         local ico = IconWidget:new{
             file   = icon_path or nil,
@@ -712,7 +711,7 @@ function M.build_install_pages(ctx)
     pcall(function()
         local bp_mod = require("config/screensaver_presets")
         if type(bp_mod.get) == "function" then
-            builtin_presets = bp_mod.get(_plugin_root .. "/icons/")
+            builtin_presets = bp_mod.get(icon_utils.pluginDir())
         end
     end)
 
@@ -945,7 +944,7 @@ function M.build_install_pages(ctx)
         -- 10. Settings & Updates (static)
         {
             title       = _("Settings & Updates"),
-            icon        = require("common/ui/icons/icon_utils").resolveIcon(_plugin_root .. "/icons/", "zen_ui_update"),
+            icon        = icon_utils.resolveIcon(icon_utils.pluginDir(), "zen_ui_update"),
             icon_size   = 120,
             description = _("All settings are in one unified tab. This icon with the dot indicates an update is available.\n\nInstall ZenOS updates directly from your device."),
         },

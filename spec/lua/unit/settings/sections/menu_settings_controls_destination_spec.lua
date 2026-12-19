@@ -100,7 +100,7 @@ describe("Controls destination settings", function()
             end,
         })
         ZenSpec.replace("common/ui/icons/icon_utils", {
-            suggestIcon = function(_root, label, _fallback, _strip, preferred)
+            suggestIcon = function(label, _strip, preferred)
                 suggested_label = label
                 return preferred or "lightning"
             end,

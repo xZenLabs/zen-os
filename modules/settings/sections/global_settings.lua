@@ -186,15 +186,9 @@ function M.build(ctx)
     -- Sleep screen helpers
     -- -------------------------------------------------------------------------
 
-    local _icons_dir
-    do
-        local root = require("common/core/plugin_root")
-        if root then
-            local lfs = require("libs/libkoreader-lfs")
-            if lfs.attributes(root .. "/icons/zen_ui.svg", "mode") == "file" then
-                _icons_dir = root .. "/icons/"
-            end
-        end
+    local _icons_dir = require("common/ui/icons/icon_utils").pluginDir()
+    if _icons_dir and require("libs/libkoreader-lfs").attributes(_icons_dir .. "zen_ui.svg", "mode") ~= "file" then
+        _icons_dir = nil
     end
 
     local builtin_presets = {}

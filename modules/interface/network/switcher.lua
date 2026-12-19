@@ -145,8 +145,7 @@ function M.open(on_connected, settings_subpage, plugin)
     local get_ip = require("modules/settings/utils").get_device_ip_address
     local _ = require("gettext")
     local T = ffiutil.template
-    local plugin_root = require("common/core/plugin_root")
-    local more_icon = icon_utils.resolveIcon(plugin_root and plugin_root .. "/icons/",
+    local more_icon = icon_utils.resolveIcon(icon_utils.pluginDir(),
         "app_menu")
     local adapter = KindleNetworkAdapter.isSupported(Device)
         and KindleNetworkAdapter.new(NetworkMgr) or nil
@@ -219,7 +218,7 @@ function M.open(on_connected, settings_subpage, plugin)
         title = _("Wi-Fi networks"),
         title_full_width = true,
         action = {
-            file = icon_utils.resolveLocalIcon(plugin_root and plugin_root .. "/icons/", "quick_sync"),
+            file = icon_utils.resolveLocalIcon(icon_utils.pluginDir(), "quick_sync"),
             callback = function() start_scan(true) end,
         },
         toggle = {

@@ -314,9 +314,9 @@ describe("app launcher model", function()
         }
         ZenSpec.replace("common/core/plugin_root", "/plugin")
         ZenSpec.replace("common/ui/icons/icon_utils", {
-            suggestIcon = function(root, label, fallback, strip_zen_prefix, preferred)
+            suggestIcon = function(label, strip_zen_prefix, preferred, fallback)
                 suggested = {
-                    root, label, fallback, strip_zen_prefix, preferred,
+                    label, strip_zen_prefix, preferred, fallback,
                 }
                 return "suggested_wallabag"
             end,
@@ -377,7 +377,7 @@ describe("app launcher model", function()
                 zenpm_package_id = "package-rakuyomi",
             },
         } }, saved_configs.loaded.entries)
-        assert.are.same({ "/plugin", "Wallabag", "lightning" }, suggested)
+        assert.are.same({ "Wallabag" }, suggested)
         assert.are.same({
             ["package-wallabag"] = true,
             ["package-rakuyomi"] = true,

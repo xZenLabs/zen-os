@@ -743,6 +743,9 @@ describe("ZenOS icon packs", function()
         local plugin_root = icons_root .. "/plugin"
         make_dir(plugin_root)
         make_dir(plugin_root .. "/icons")
+        local real_root = package.loaded["common/core/plugin_root"]
+        finally(function() package.loaded["common/core/plugin_root"] = real_root end)
+        ZenSpec.replace("common/core/plugin_root", plugin_root)
         for _i, dir in ipairs({ icons_root, plugin_root .. "/icons" }) do
             write_file(dir .. "/home.svg", "icon")
             write_file(dir .. "/._home.svg", "macOS metadata")
@@ -751,7 +754,7 @@ describe("ZenOS icon packs", function()
         end
         IconPacks.initialize({ features = { custom_icons_enabled = false } })
         local home
-        for _i, item in ipairs(require("common/ui/icons/icon_utils").getIconPickerList(plugin_root)) do
+        for _i, item in ipairs(require("common/ui/icons/icon_utils").getIconPickerList()) do
             assert.are_not.equal(".", item.name:sub(1, 1))
             assert.are_not.equal("home.bak", item.name)
             if item.name == "home" then home = item end
@@ -767,11 +770,9 @@ describe("ZenOS icon packs", function()
         local icon_utils = require("common/ui/icons/icon_utils")
 
         assert.are.equal("zenfm", icon_utils.suggestIcon(
-            ZenSpec.root, "ZenFM", "lightning", false,
-            "/plugins/zenfm.koplugin/icons/zenfm.svg"))
+            "ZenFM", false, "/plugins/zenfm.koplugin/icons/zenfm.svg", "lightning"))
         assert.are.equal("lightning", icon_utils.suggestIcon(
-            ZenSpec.root, "Qzxvplm", "lightning", false,
-            "/plugins/zenfm.koplugin/icons/plugin_only_qzxvplm.svg"))
+            "Qzxvplm", false, "/plugins/zenfm.koplugin/icons/plugin_only_qzxvplm.svg", "lightning"))
     end)
 
     it("strips current and legacy Zen action prefixes", function()

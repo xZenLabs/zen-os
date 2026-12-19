@@ -116,7 +116,7 @@ describe("navbar settings", function()
             getIconDisplayName = function(name)
                 return name == "zen_ui" and "ZenOS" or name
             end,
-            suggestIcon = function(_root, label, _fallback, _strip_zen_prefix, preferred)
+            suggestIcon = function(label, _strip_zen_prefix, preferred)
                 suggested_label = label
                 suggested_preferred = preferred
                 if preferred == "tab_folder" then return "tab_folder" end

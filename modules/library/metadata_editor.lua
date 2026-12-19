@@ -14,11 +14,9 @@ local function build_show_from_book_details(zen_plugin)
     local _ = require("gettext")
     local T = require("ffi/util").template
     local icon_utils = require("common/ui/icons/icon_utils")
-    local plugin_root = require("common/core/plugin_root")
-    local _icons_dir = plugin_root and plugin_root .. "/icons/"
+    local _icons_dir = icon_utils.pluginDir()
     local search_icon = icon_utils.resolveLocalIcon(_icons_dir, "quick_search")
-    local close_icon = icon_utils.resolveLocalIcon(
-        lfs.currentdir() .. "/resources/icons/mdlight/", "close")
+    local close_icon = icon_utils.resolveLocalIcon(icon_utils.stockDir(), "close")
 
     local error_messages = {
         invalid_file = _("This file is no longer available."),

@@ -21,8 +21,7 @@ local icon_utils = require("common/ui/icons/icon_utils")
 local Screen          = Device.screen
 
 local TIMEOUT = 3
-local root = require("common/core/plugin_root")
-local ICONS_DIR = root and root .. "/icons/"
+local ICONS_DIR = icon_utils.pluginDir()
 
 -- `set` is the silent drag write; `commit` (default: set) is the final one.
 local MODES = {

@@ -22,12 +22,6 @@ local M = {}
 local DEFAULT_ENTRY_ICON = "lightning"
 local DEFAULT_FOLDER_ICON = "folder_open"
 
-local function suggest_icon(label, strip_zen_prefix, preferred)
-    local ok_root, root = pcall(require, "common/core/plugin_root")
-    return icon_utils.suggestIcon(
-        ok_root and root or nil, label, DEFAULT_ENTRY_ICON, strip_zen_prefix, preferred)
-end
-
 local function trim(text)
     return (text or ""):gsub("^%s+", ""):gsub("%s+$", "")
 end
@@ -149,11 +143,7 @@ function M.build(ctx)
     local ICONS
     local function get_icons()
         if ICONS then return ICONS end
-        local ok_root, root = pcall(require, "common/core/plugin_root")
-        ICONS = icon_utils.getIconPickerList(ok_root and root or nil, {
-            zen_ui_light = true,
-            zen_ui_update = true,
-        })
+        ICONS = icon_utils.getIconPickerList(icon_utils.PICKER_EXCLUDED)
         return ICONS
     end
 
@@ -187,7 +177,7 @@ function M.build(ctx)
             entry.label_auto = true
         end
         if entry.icon == DEFAULT_ENTRY_ICON then
-            entry.icon = suggest_icon(entry.label, true)
+            entry.icon = icon_utils.suggestIcon(entry.label, true)
         end
     end
 
@@ -352,7 +342,7 @@ function M.build(ctx)
                     id = Model.next_id(cfg),
                     type = "plugin",
                     label = plugin.title,
-                    icon = suggest_icon(plugin.title),
+                    icon = icon_utils.suggestIcon(plugin.title),
                     plugin = { key = plugin.key, method = plugin.method },
                 }
                 insert_entry(entry, folder)
@@ -371,7 +361,7 @@ function M.build(ctx)
                 folder = path,
                 label = Destination.folderLabel(path),
                 label_auto = true,
-                icon = suggest_icon(Destination.folderLabel(path), nil, "folder"),
+                icon = icon_utils.suggestIcon(Destination.folderLabel(path), nil, "folder"),
             }
             insert_entry(entry, folder)
             UIManager:nextTick(function()
@@ -388,7 +378,7 @@ function M.build(ctx)
                 tag = tag,
                 label = tag,
                 label_auto = true,
-                icon = suggest_icon(tag, nil, "tab_tags"),
+                icon = icon_utils.suggestIcon(tag, nil, "tab_tags"),
             }
             insert_entry(entry, folder)
             UIManager:nextTick(function()
@@ -449,7 +439,7 @@ function M.build(ctx)
         show_koreader_menu_picker(function(item)
             entry.koreader_menu = { id = item.id, title = item.title }
             entry.label = item.title
-            entry.icon = suggest_icon(item.title)
+            entry.icon = icon_utils.suggestIcon(item.title)
             save_app_launcher()
             if touch_menu and touch_menu.updateItems then
                 touch_menu:updateItems(1)
@@ -463,7 +453,7 @@ function M.build(ctx)
                 id = Model.next_id(cfg),
                 type = "koreader_menu",
                 label = item.title,
-                icon = suggest_icon(item.title),
+                icon = icon_utils.suggestIcon(item.title),
                 koreader_menu = { id = item.id, title = item.title },
             }
             insert_entry(entry, folder)
@@ -511,7 +501,7 @@ function M.build(ctx)
         show_quick_setting_picker(function(item)
             entry.quick_setting_id = item.id
             entry.label = item.label
-            entry.icon = suggest_icon(item.label, nil, item.icon)
+            entry.icon = icon_utils.suggestIcon(item.label, nil, item.icon)
             save_app_launcher()
             if touch_menu and touch_menu.updateItems then
                 touch_menu:updateItems(1)
@@ -525,7 +515,7 @@ function M.build(ctx)
                     id = Model.next_id(cfg),
                     type = "quick_setting",
                     label = item.label,
-                    icon = suggest_icon(item.label, nil, item.icon),
+                    icon = icon_utils.suggestIcon(item.label, nil, item.icon),
                     quick_setting_id = item.id,
                 }
                 insert_entry(entry, folder)

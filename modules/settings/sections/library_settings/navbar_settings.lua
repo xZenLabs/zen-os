@@ -25,20 +25,13 @@ local State = require("common/core/state")
 
 local M = {}
 
-local function suggest_icon(label, strip_zen_prefix, preferred)
-    local ok_root, root = pcall(require, "common/core/plugin_root")
-    return icon_utils.suggestIcon(
-        ok_root and root or nil, label, "lightning", strip_zen_prefix, preferred)
-end
-
 function M.build(ctx)
     local config        = ctx.config
     local save_and_apply = ctx.save_and_apply
     local settings_apply = ctx.settings_apply
 
     local function sync_default_tab_icon()
-        local ok_root, root = pcall(require, "common/core/plugin_root")
-        icon_utils.copyDefaultCustomTabIcon(ok_root and root and root .. "/icons/" or nil, config.navbar)
+        icon_utils.copyDefaultCustomTabIcon(icon_utils.pluginDir(), config.navbar)
     end
 
     local function queue_deferred_navbar_refresh()
@@ -360,7 +353,7 @@ function M.build(ctx)
         if ct.icon == "lightning" then
             local preferred = ButtonModel.getFolderActionPath(ct.action)
                 and "tab_folder" or nil
-            ct.icon = suggest_icon(ct.label, true, preferred)
+            ct.icon = icon_utils.suggestIcon(ct.label, true, preferred)
         end
     end
 
@@ -513,7 +506,7 @@ function M.build(ctx)
                 ct.label = plugin.title
             end
             if not ct.icon or ct.icon == "zen_ui" or ct.icon == "lightning" then
-                ct.icon = suggest_icon(plugin.title)
+                ct.icon = icon_utils.suggestIcon(plugin.title)
             end
             if not is_draft_tab(ct) then
                 save_and_defer_navbar_refresh()
@@ -564,7 +557,7 @@ function M.build(ctx)
                 type = "plugin",
                 label = plugin.title,
                 plugin_title = plugin.title,
-                icon = suggest_icon(plugin.title),
+                icon = icon_utils.suggestIcon(plugin.title),
                 plugin = { key = plugin.key, method = plugin.method },
             }
             commitCustomTab(new_ct)
@@ -580,7 +573,7 @@ function M.build(ctx)
                 ct.label = item.title
             end
             if not ct.icon or ct.icon == "zen_ui" or ct.icon == "lightning" then
-                ct.icon = suggest_icon(item.title)
+                ct.icon = icon_utils.suggestIcon(item.title)
             end
             if not is_draft_tab(ct) then
                 save_and_defer_navbar_refresh()
@@ -596,7 +589,7 @@ function M.build(ctx)
             local new_ct = {
                 type = "koreader_menu",
                 label = item.title,
-                icon = suggest_icon(item.title),
+                icon = icon_utils.suggestIcon(item.title),
                 koreader_menu = { id = item.id, title = item.title },
             }
             commitCustomTab(new_ct)
@@ -691,7 +684,7 @@ function M.build(ctx)
                 local ct = {
                     type = "quick_setting",
                     label = item.label,
-                    icon = suggest_icon(item.label, nil, item.icon),
+                    icon = icon_utils.suggestIcon(item.label, nil, item.icon),
                     quick_setting_id = item.id,
                 }
                 commitCustomTab(ct)
@@ -712,7 +705,7 @@ function M.build(ctx)
             on_select = function(item)
                 ct.quick_setting_id = item.id
                 ct.label = item.label
-                ct.icon = suggest_icon(item.label, nil, item.icon)
+                ct.icon = icon_utils.suggestIcon(item.label, nil, item.icon)
                 save_and_defer_navbar_refresh()
                 if touch_menu and touch_menu.updateItems then
                     touch_menu:updateItems(1)
@@ -724,9 +717,7 @@ function M.build(ctx)
     local CUSTOM_TAB_ICONS
     local function getCustomTabIcons()
         if CUSTOM_TAB_ICONS then return CUSTOM_TAB_ICONS end
-        local ok_root, root = pcall(require, "common/core/plugin_root")
-        local excluded = { zen_ui_light = true, zen_ui_update = true }
-        CUSTOM_TAB_ICONS = icon_utils.getIconPickerList(ok_root and root or nil, excluded)
+        CUSTOM_TAB_ICONS = icon_utils.getIconPickerList(icon_utils.PICKER_EXCLUDED)
         return CUSTOM_TAB_ICONS
     end
 

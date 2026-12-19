@@ -51,6 +51,7 @@ describe("ZenOS module initialization", function()
             ["common/ui/icons/icon_packs"] = { initialize = function() icons_initialized = true end },
             ["common/ui/glyph_icons"] = { install = noop },
             ["common/ui/icons/icon_utils"] = {
+                pluginDir = function() return ZenSpec.root .. "/icons/" end,
                 overrideIcons = noop,
                 resolveIcon = function(dir, name)
                     assert.is_true(icons_initialized)

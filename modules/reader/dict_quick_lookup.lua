@@ -27,8 +27,7 @@ local function apply(plugin)
         end
     end
     local icon_utils = require("common/ui/icons/icon_utils")
-    local plugin_root = require("common/core/plugin_root")
-    local ai_icon = icon_utils.resolveIcon(plugin_root and plugin_root .. "/icons/", "lookup_ai")
+    local ai_icon = icon_utils.resolveIcon(icon_utils.pluginDir(), "lookup_ai")
     local _ = require("gettext")
 
 
@@ -121,7 +120,7 @@ local function apply(plugin)
             -- Down chevron instead of X, like a dismissable sheet.
             local close = self.dict_title and self.dict_title.right_button
             local chevron = close and icon_utils.resolveLocalIcon(
-                require("libs/libkoreader-lfs").currentdir() .. "/resources/icons/mdlight/", "chevron.up")
+                icon_utils.stockDir(), "chevron.up")
             if chevron then
                 close.icon_rotation_angle = 180
                 close:setIcon(chevron)
