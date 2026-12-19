@@ -1,0 +1,13 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/*
+    target-branch: dev
+    schedule:
+      interval: monthly
+    groups:
+      github-actions: # one PR a month for every action
+        patterns:
+          - "*"
