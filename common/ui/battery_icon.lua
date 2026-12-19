@@ -157,7 +157,8 @@ function BatteryIcon:paintTo(bb, x, y)
 
     -- Bolt sits mid-body; outline and fill are cut a border's width around it, never painted over,
     -- so any fill color and bar background show through the gap.
-    local spans, bh, ox, cut = self._bolt, self._bolt_h
+    local spans, bh = self._bolt, self._bolt_h
+    local ox, cut
     if spans then
         ox = bx + round((self._body_w - self._bolt_w) / 2)
         cut = function(py)
