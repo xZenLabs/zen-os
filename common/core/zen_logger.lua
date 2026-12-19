@@ -164,10 +164,14 @@ function M.install()
         end
     end
     set_enabled(_logger.level)
-    local function wrap(level)
-        return function(...)
+    local wrappers = {}
+    for _i, level in ipairs(LEVELS) do
+        wrappers[level] = function(...)
             if not _enabled[level] then return end
             if is_input_dump(...) or has_network_identifiers(...) then return end
+            -- Tagged already, by a later copy of this module (specs, an update swap) or brand_migration.
+            local first = ...
+            if type(first) == "string" and first:sub(1, 8) == "ZenOS: [" then return _original[level](...) end
             local source = debug.getinfo(2, "S").source
             local feature = feature_from_source(source)
             if feature then
@@ -179,8 +183,10 @@ function M.install()
     local function wrap_levels(active_level)
         set_enabled(active_level)
         for _i, level in ipairs(LEVELS) do
-            _original[level] = _logger[level]
-            _logger[level] = wrap(level)
+            if _logger[level] ~= wrappers[level] then -- a setLevel that swapped nothing in keeps ours
+                _original[level] = _logger[level]
+                _logger[level] = wrappers[level]
+            end
         end
     end
     wrap_levels()

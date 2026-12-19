@@ -67,6 +67,29 @@ describe("Zen logger branding", function()
         assert.are.equal("ZenOS: [main] visible", captured[1])
     end)
 
+    it("tags a line once when a second copy installs over the first", function()
+        require("common/core/zen_logger").install()
+        package.loaded["common/core/zen_logger"] = nil
+        local logger = require("common/core/zen_logger").new("test")
+
+        from("modules/reader/status_bar")(backend.info, "through KOReader's logger")
+        assert.are.equal("ZenOS: [modules/reader/status_bar] through KOReader's logger", captured[1])
+        from("modules/reader/status_bar")(logger.info, "through a Zen logger")
+        assert.are.equal("ZenOS: [modules/reader/status_bar] through a Zen logger", captured[1])
+    end)
+
+    it("does not wrap its own wrappers when setLevel leaves them in place", function()
+        function backend:setLevel() end -- swaps nothing in
+        require("common/core/zen_logger").install()
+        local wrapped = backend.info
+
+        backend:setLevel(backend.levels.info)
+
+        assert.are.equal(wrapped, backend.info)
+        from("main")(backend.info, "once")
+        assert.are.equal("ZenOS: [main] once", captured[1])
+    end)
+
     it("keeps a debug level enabled before installation", function()
         backend:setLevel(backend.levels.dbg)
         local logger = require("common/core/zen_logger").new("test")
