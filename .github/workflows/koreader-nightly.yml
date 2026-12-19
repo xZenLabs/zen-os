@@ -1,4 +1,4 @@
-name: Nightly KOReader Smoke Test
+name: KOReader Nightly Compatibility
 
 on:
   pull_request:
@@ -11,15 +11,13 @@ on:
         type: string
 
 concurrency:
-  group: nightly-${{ github.event.pull_request.number || github.ref }}
+  group: koreader-nightly-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   nightly:
     name: Nightly KOReader smoke test
     runs-on: ubuntu-latest
-    env:
-      ZEN_UI_KOREADER_CACHE: ${{ github.workspace }}/spec/.cache/koreader
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,12 +29,9 @@ jobs:
           cache: 'pip'
           cache-dependency-path: spec/python/requirements.txt
 
-      - uses: ./.github/actions/koreader-deps
-
-      - name: Provision latest nightly KOReader
-        run: |
-          KOREADER_DIR="$(./spec/provision-koreader.sh nightly)"
-          echo "KOREADER_DIR=$KOREADER_DIR" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/koreader
+        with:
+          runtime: nightly
 
       - name: Run nightly compatibility smoke test
         run: ZEN_UI_RUN_EMULATOR=1 xvfb-run -s '-screen 0 800x600x24' ./spec/run nightly-smoke

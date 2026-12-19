@@ -1,0 +1,54 @@
+name: KOReader
+description: Install the emulator build deps and LuaCheck, then restore, provision and optionally cache one KOReader runtime. Sets KOREADER_DIR.
+
+inputs:
+  runtime:
+    description: stable, compat or nightly (nightly is never cached).
+    required: true
+  save-cache:
+    description: Save the runtime to the Actions cache after a miss ("true" or "false").
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Install KOReader emulator dependencies
+      shell: bash
+      run: |
+        pkgs=(
+          build-essential gettext git lua5.1 luarocks meson nasm ninja-build pkg-config xvfb
+          libsdl2-dev libfreetype6-dev libfontconfig1-dev libharfbuzz-dev libxtst-dev
+          libfribidi-dev libpng-dev libjpeg-dev libsqlite3-dev
+        )
+        # Runner image ships a package index; refresh only if it is stale.
+        if ! sudo apt-get install -y "${pkgs[@]}"; then
+          echo "::notice::apt-get install failed with cached index, running apt-get update"
+          sudo apt-get update
+          sudo apt-get install -y "${pkgs[@]}"
+        fi
+        luarocks --tree="$GITHUB_WORKSPACE/.luarocks" install luacheck 1.2.0-1
+
+    - name: Restore KOReader build
+      id: cache
+      if: inputs.runtime != 'nightly'
+      uses: actions/cache/restore@v4
+      with:
+        path: spec/.cache/koreader/${{ inputs.runtime }}/runtime
+        # Bump v3 to drop every cached build.
+        key: koreader-runtime-${{ inputs.runtime }}-${{ runner.os }}-${{ runner.arch }}-v3-${{ hashFiles('spec/koreader-lock.json', 'spec/provision-koreader.sh') }}
+
+    - name: Provision KOReader
+      shell: bash
+      env:
+        KOREADER_RUNTIME: ${{ inputs.runtime }}
+      run: |
+        KOREADER_DIR="$(./spec/provision-koreader.sh "$KOREADER_RUNTIME")"
+        echo "KOREADER_DIR=$KOREADER_DIR" >> "$GITHUB_ENV"
+
+    - name: Save KOReader build
+      if: inputs.save-cache == 'true' && inputs.runtime != 'nightly' && steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: spec/.cache/koreader/${{ inputs.runtime }}/runtime
+        key: ${{ steps.cache.outputs.cache-primary-key }}

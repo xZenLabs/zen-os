@@ -146,9 +146,9 @@ Runtime versions live in `koreader-lock.json`. Update a pin deliberately, then
 regenerate the affected goldens and review every PNG diff. Test artifacts belong
 under `spec/.artifacts/` and are ignored by Git.
 
-CI runs the migration contract only through the manual `Zen UI to ZenOS Migration`
-workflow, against the pinned minimum and current stable runtimes. Release and regular
-test workflows do not run it. To run it locally:
+CI runs the migration contract through the `Zen UI to ZenOS Migration` workflow, weekly
+on `dev` and by hand, against the pinned minimum and current stable runtimes. Release and
+regular test workflows do not run it. To run it locally:
 
 ```sh
 KOREADER_DIR="$(./spec/provision-koreader.sh compat)" ./spec/run legacy-upgrade
@@ -169,8 +169,8 @@ emulator scenario; normal smoke and CI runs still execute the complete suite.
 
 Stable CI distributes Python tests across four isolated runners using
 `ZEN_UI_PYTEST_SHARD=INDEX/COUNT` (1-based). Each runner keeps its own emulator
-display, settings, and artifacts; Lua tests and package checks still run in
-every shard. Local runs execute all tests unless this variable is set. For example,
+display, settings, and artifacts; the Lua specs, lint and package check run once,
+in a separate job. Local runs execute all tests unless this variable is set. For example,
 `ZEN_UI_PYTEST_SHARD=1/4 ./spec/run full` runs the first shard locally.
 Python runs print the 20 slowest test durations, and CI uploads each shard's
 JUnit reports and screenshots for timing and failure analysis.

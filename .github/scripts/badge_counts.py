@@ -25,22 +25,21 @@ def write_badge(path, label, message, color):
     path.write_text(json.dumps({"schemaVersion": 1, "label": label, "message": message, "color": color}) + "\n")
 
 
-def main(branch, out_dir, shards_dir):
+def main(branch, out_dir, shards_dir, lua_dir):
     out_dir, shards_dir = Path(out_dir), Path(shards_dir)
     shards = sorted(path for path in shards_dir.iterdir() if path.is_dir())
-    pytest_reports = [shard / "python" / "junit.xml" for shard in shards]
-    missing = [str(report) for report in pytest_reports if not report.is_file()]
+    # The Lua specs run once, in their own job; pytest cases are split between shards.
+    reports = [Path(lua_dir) / "lua" / "junit.xml"] + [shard / "python" / "junit.xml" for shard in shards]
+    missing = [str(report) for report in reports if not report.is_file()]
     if not shards or missing:
-        sys.exit(f"missing test reports in {shards_dir}: {missing}")
-    # Every shard reruns all Lua specs, so only shard 1 counts; pytest cases are split between shards.
-    tests = passed(shards_dir / "stable-test-artifacts-1" / "lua" / "junit.xml")
-    tests += sum(passed(report) for report in pytest_reports)
+        sys.exit(f"missing test reports: {missing or shards_dir}")
+    tests = sum(passed(report) for report in reports)
     languages = len(list((ROOT / "locales").glob("*.po")))
     write_badge(out_dir / f"tests-{branch}.json", "tests", f"{tests:,} passing", "brightgreen")
     write_badge(out_dir / f"languages-{branch}.json", "languages", str(languages), "blue")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
-        sys.exit("usage: badge_counts.py BRANCH OUT_DIR SHARDS_DIR")
+    if len(sys.argv) != 5:
+        sys.exit("usage: badge_counts.py BRANCH OUT_DIR SHARDS_DIR LUA_DIR")
     main(*sys.argv[1:])

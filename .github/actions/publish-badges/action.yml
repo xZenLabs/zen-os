@@ -9,17 +9,24 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Download test artifacts
+    - name: Download emulator shard artifacts
       uses: actions/download-artifact@v4
       with:
         pattern: stable-test-artifacts-*
         path: ${{ runner.temp }}/shards
+
+    - name: Download Lua spec artifacts
+      uses: actions/download-artifact@v4
+      with:
+        name: lua-test-artifacts
+        path: ${{ runner.temp }}/lua
 
     - name: Push badge files
       shell: bash
       env:
         BRANCH: ${{ inputs.branch }}
         SHARDS: ${{ runner.temp }}/shards
+        LUA: ${{ runner.temp }}/lua
       run: |
         # A retry starts from the commit the other branch's workflow pushed first.
         for attempt in 1 2 3; do
@@ -32,7 +39,7 @@ runs:
             git -C "$site" checkout -q --orphan badges
             git -C "$site" rm -rfq .
           fi
-          python3 .github/scripts/badge_counts.py "$BRANCH" "$site" "$SHARDS"
+          python3 .github/scripts/badge_counts.py "$BRANCH" "$site" "$SHARDS" "$LUA"
           git -C "$site" add "tests-$BRANCH.json" "languages-$BRANCH.json"
           if git -C "$site" diff --cached --quiet; then
             echo "Badges unchanged."

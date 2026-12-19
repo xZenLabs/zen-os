@@ -16,9 +16,6 @@ jobs:
   benchmark:
     name: Emulator benchmark
     runs-on: ubuntu-latest
-    env:
-      ZEN_UI_KOREADER_CACHE: ${{ github.workspace }}/spec/.cache/koreader
-      KOREADER_CACHE_VERSION: 3
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,18 +27,9 @@ jobs:
           cache: 'pip'
           cache-dependency-path: spec/python/requirements.txt
 
-      - uses: ./.github/actions/koreader-deps
-
-      - name: Restore stable KOReader build
-        uses: actions/cache/restore@v4
+      - uses: ./.github/actions/koreader
         with:
-          path: spec/.cache/koreader/stable/runtime
-          key: koreader-runtime-stable-${{ runner.os }}-${{ runner.arch }}-v${{ env.KOREADER_CACHE_VERSION }}-${{ hashFiles('spec/koreader-lock.json', 'spec/provision-koreader.sh') }}
-
-      - name: Provision stable KOReader
-        run: |
-          KOREADER_DIR="$(./spec/provision-koreader.sh stable)"
-          echo "KOREADER_DIR=$KOREADER_DIR" >> "$GITHUB_ENV"
+          runtime: stable
 
       - name: Run benchmark
         run: xvfb-run -s '-screen 0 800x600x24' ./spec/run bench
