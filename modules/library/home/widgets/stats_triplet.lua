@@ -20,6 +20,7 @@ local _icons_dir = icon_utils.pluginDir()
 
 local calendar_icon_path = icon_utils.resolveIcon(_icons_dir, "calendar")
 local tbr_icon_path = icon_utils.resolveIcon(_icons_dir, "tab_to_be_read")
+local timer_icon_path = icon_utils.resolveIcon(_icons_dir, "timer")
 local stat_icon_paths = {
     book_days = calendar_icon_path,
     book_duration = tbr_icon_path,
@@ -30,6 +31,13 @@ local stat_icon_paths = {
     library_authors = icon_utils.resolveIcon(_icons_dir, "tab_authors"),
     library_series = icon_utils.resolveIcon(_icons_dir, "tab_series"),
     library_tbr = tbr_icon_path,
+    today_duration = timer_icon_path,
+    week_duration = timer_icon_path,
+    month_duration = timer_icon_path,
+    year_duration = timer_icon_path,
+    lifetime_duration = timer_icon_path,
+    finished_this_month = calendar_icon_path,
+    finished_this_year = calendar_icon_path,
 }
 local ICON_GAP = Device.screen:scaleBySize(5)
 local MIN_FONT_SIZE = 8
