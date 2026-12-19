@@ -15,9 +15,9 @@ local function candidate_paths()
     local DataStorage = require("datastorage")
     add_path(paths, seen, DataStorage:getSettingsDir() .. "/ZenPM/state/zenpm.sqlite3")
 
-    local ok_android, android = pcall(require, "android")
-    if ok_android and type(android) == "table"
-            and type(android.getExternalStoragePath) == "function" then
+    -- Loaded by KOReader's Android device; anywhere else a require is a slow failed search.
+    local android = package.loaded["android"]
+    if type(android) == "table" and type(android.getExternalStoragePath) == "function" then
         local ok_path, path = pcall(android.getExternalStoragePath)
         if ok_path and type(path) == "string" then
             add_path(paths, seen, path .. "/ZenPM/state/zenpm.sqlite3")

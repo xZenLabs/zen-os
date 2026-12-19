@@ -390,8 +390,8 @@ function M._do_submit(ctx, bug_title, description, github_username)
                          .. (firmware ~= "n/a" and ("\n- Firmware: " .. firmware) or "")
                          .. "\n- Language: " .. language
 
-        local ok_android, android = pcall(require, "android")
-        if ok_android and type(android.dumpLogs) == "function" then
+        local android = package.loaded["android"] -- only KOReader's Android device loads it
+        if type(android) == "table" and type(android.dumpLogs) == "function" then
             local dump_ok, dump_err = pcall(android.dumpLogs)
             if not dump_ok then
                 logger.warn("Android log dump failed:", tostring(dump_err))
