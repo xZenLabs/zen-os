@@ -46,8 +46,8 @@ function M.build(ctx)
 
     table.insert(items, {
         icon_glyph = icons.authors,
-        -- Translators: %1 is the name of the team that makes ZenOS (ZenLabs); keep it unchanged.
-        text = T(_("Created by %1"), "ZenLabs"),
+        -- Translators: %1 is the ZenOS creator and team (Anthony @ ZenLabs); keep it unchanged.
+        text = T(_("Created by %1"), "Anthony @ ZenLabs"),
         callback = function()
             support.show(support.ZENLABS_URL)
         end,
@@ -165,7 +165,7 @@ function M.build(ctx)
     })
 
     table.insert(items, {
-        icon_glyph = icons.fav_add,
+        icon_glyph = icons.settings_donate,
         text = _("Support ZenOS"),
         help_text = _("Show a QR code to donate to ZenOS on Ko-fi."),
         callback = function()
