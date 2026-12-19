@@ -856,6 +856,72 @@ describe("home data and book caches", function()
             provider:getBooksForStrip("recently_read", 4, "default", "strip")[1].path)
     end)
 
+    it("reads stable page labels, sidecar pages and Rakuyomi metadata into Home books", function()
+        local settings = {
+            percent_finished = 0.5, summary = { status = "reading" }, stats = { pages = 300 },
+            partial_md5_checksum = "abc", pagemap_use_page_labels = true,
+            pagemap_current_page_label = "xii", pagemap_last_page_label = "250",
+        }
+        local doc = { readSetting = function(_, key) return settings[key] end }
+        require("docsettings").open = function()
+            doc_open_count = doc_open_count + 1
+            return doc
+        end
+        local writes = {}
+        ZenSpec.replace("bookinfomanager", {
+            getBookInfo = function()
+                return { title = "Alpha", authors = "Author", cover_fetched = true, ignore_cover = true }
+            end,
+            setBookInfoProperties = function(_self, path, metadata) writes[#writes + 1] = { path, metadata } end,
+        })
+        local raku = { title = "Raku", series = "Saga", series_index = "3" }
+        require("modules/library/integrations/rakuyomi").getMetadata = function(path)
+            if path == "/library/gamma.epub" then return { title = "Alpha" } end
+            return raku
+        end
+        local Home = load_home()
+        local function fields(book)
+            local out = {}
+            for _i, key in ipairs({ "title", "authors", "series", "series_index", "percent", "status", "pages",
+                    "current_page", "stable_pages", "stable_current_page", "stable_current_label", "stable_last_label",
+                    "has_real_cover", "is_cover_pending", "_zen_has_sidecar", "_zen_partial_md5_checksum",
+                    "_zen_time_left_pages", "_zen_cover_loaded", "_zen_full_status" }) do
+                out[key] = book[key]
+            end
+            return out
+        end
+        local dcfg = { rows = { order = {}, enabled = {} }, modules = {} }
+
+        local provider = Home.newDataProvider({ browser_cover_badges = {} }, dcfg)
+        assert.are.same({
+            title = "Raku", authors = "Author", series = "Saga", series_index = 3, percent = 0.5, status = "reading",
+            pages = 250, current_page = 150, stable_pages = 250, stable_current_page = 125,
+            stable_current_label = "xii", stable_last_label = "250", has_real_cover = false,
+            _zen_has_sidecar = true, _zen_partial_md5_checksum = "abc", _zen_time_left_pages = 300,
+            _zen_cover_loaded = true, _zen_full_status = true,
+        }, fields(provider:getBook("/library/alpha.epub")))
+        assert.are.same({ { "/library/alpha.epub", raku } }, writes)
+
+        provider = Home.newDataProvider({ browser_cover_badges = { dim_finished_books = true } }, dcfg)
+        assert.are.same({
+            title = "Raku", authors = "Author", series = "Saga", series_index = 3, percent = 0.25, status = "reading",
+            pages = 250, current_page = 75, stable_pages = 250, stable_current_page = 63,
+            stable_current_label = "xii", stable_last_label = "250", has_real_cover = false,
+            _zen_has_sidecar = true, _zen_partial_md5_checksum = "abc", _zen_time_left_pages = 300,
+            _zen_cover_loaded = false, _zen_full_status = false,
+        }, fields(provider:getBook("/library/beta.epub", true)))
+        assert.are.equal(2, #writes)
+
+        -- unchanged metadata is not written back; no labels, so the stable count is the page count
+        settings.pagemap_use_page_labels = nil
+        assert.are.same({
+            title = "Alpha", authors = "Author", percent = 0.5, status = "reading", pages = 300, current_page = 150,
+            stable_pages = 300, has_real_cover = false, _zen_has_sidecar = true, _zen_partial_md5_checksum = "abc",
+            _zen_time_left_pages = 300, _zen_cover_loaded = true, _zen_full_status = true,
+        }, fields(provider:getBook("/library/gamma.epub")))
+        assert.are.equal(2, #writes)
+    end)
+
     it("keeps a book source's progress without a sidecar, and unknown apart from 0%", function()
         local known
         require("common/books/book_status").getFileStatusData = function() return known end
