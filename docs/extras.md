@@ -18,6 +18,12 @@ With **Edit mode** on, tap a widget to change its settings. You can also set the
 
 **Where:** Zen Settings > Extras > Stats
 
+## Zen Search and Zen Keyboard
+
+**Zen Search** improves search in the Library and reader. Turn on **Match whole words** to match whole words only; off, "fish" also finds "fishing". Turn Zen Search off to use KOReader's own search. **Zen Keyboard** adds keyboard improvements. Turning either on or off needs a restart.
+
+**Where:** Zen Settings > Extras > Zen Search / Zen Keyboard
+
 ## ZenPM
 
 Install the Zen plugin manager right from ZenOS. Once installed, the same item opens it. Supported on non-Android ARM devices.

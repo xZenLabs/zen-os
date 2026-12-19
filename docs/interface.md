@@ -20,7 +20,7 @@ Reader status bars are separate, under [Reader](/zen-os/docs/reader).
 
 ## Gestures
 
-- **Split swipe down into left and right halves**: a swipe down from the top opens a different panel depending on which half it starts on. Off by default, so the whole top edge opens the top menu as usual.
+- **Split swipe down**: a swipe down from the top opens a different panel depending on which half it starts on. Off by default, so the whole top edge opens the top menu as usual.
 - **Swipe down on left half** / **Swipe down on right half**: choose **Controls** or **Launcher** for each half.
 - **Swipe right to go back**: a swipe right from the left third of the screen goes back one level in Zen Settings and other ZenOS menus. On by default.
 
@@ -55,9 +55,3 @@ Swap ZenOS and KOReader icons with your own or an icon pack. See [Custom Icon Pa
 ### Blur menu background
 
 Adds a hatched backdrop behind the top menu so it stands out from the page.
-
-## Zen Search and Zen Keyboard
-
-**Zen Search** improves search in the Library and reader. Turn on **Match whole words** to match whole words only; off, "fish" also finds "fishing". Turn Zen Search off to use KOReader's own search. **Zen Keyboard** adds keyboard improvements. Turning either on or off needs a restart.
-
-**Where:** Zen Settings > Interface > Zen Search / Zen Keyboard

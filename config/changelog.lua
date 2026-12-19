@@ -535,7 +535,6 @@ return {
         "Move Language and Time and date from About > Device to General (Zen Settings > General)",
         "Move Accent color, Font, Wallpaper, Custom icons and Blur menu background into Appearance (Interface > Appearance)",
         "Move Vivid colors from General > Color to sit after Accent color (Interface > Appearance)",
-        "Move Zen Search and Zen Keyboard from Extras to Interface (Zen Settings > Interface)",
         "Move Bottom swipe gesture, Page Browser, Reader controls, Show chapter page counts and Restore library location on exit into Navigation, where Reader controls opens its button list straight away (Reader > Navigation)",
         "Choose the brightness and warmth sliders in one row: Off, Brightness, Warmth, Both or Unified (Controls > Sliders)",
         "Turn Home, Launcher and Zen Settings in Controls on from their Buttons entry or Add > Control, replacing their three Show rows (Controls > Buttons)",

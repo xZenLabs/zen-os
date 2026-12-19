@@ -70,10 +70,9 @@ describe("Interface settings", function()
         for _i, section in ipairs({ "menu_settings", "app_launcher_settings", "navbar_settings" }) do
             ZenSpec.replace("modules/settings/sections/" .. section, { build = function() return { sub_item_table = {} } end })
         end
-        for _i, part in ipairs({ { "custom_icons", "Custom icons" }, { "zen_search", "Zen Search" },
-                { "zen_keyboard", "Zen Keyboard" } }) do
-            ZenSpec.replace("modules/settings/sections/interface_settings/" .. part[1], function() return { text = part[2] } end)
-        end
+        ZenSpec.replace("modules/settings/sections/interface_settings/custom_icons", function()
+            return { text = "Custom icons" }
+        end)
         ZenSpec.unload("common/ui/fonts/library_font_path")
         ZenSpec.unload("modules/settings/sections/interface_settings")
     end)
@@ -99,8 +98,7 @@ describe("Interface settings", function()
         })
         local labels = {}
         for _i, item in ipairs(section.sub_item_table) do labels[#labels + 1] = item.text end
-        assert.are.same({ "Controls", "Launcher", "Navbar", "Status bar", "Gestures", "Appearance", "Zen Search",
-            "Zen Keyboard", "Zen mode" }, labels)
+        assert.are.same({ "Controls", "Launcher", "Navbar", "Status bar", "Gestures", "Appearance", "Zen mode" }, labels)
         labels = {}
         for _i, item in ipairs(appearance(section)) do labels[#labels + 1] = item.text end
         assert.are.same({ "Accent color", "Font", "Wallpaper", "Custom icons", "Blur menu background" }, labels)

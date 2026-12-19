@@ -120,7 +120,7 @@ local function build_gestures_item(config, plugin)
         text = _("Gestures"),
         sub_item_table = {
             {
-                text = _("Split swipe down into left and right halves"),
+                text = _("Split swipe down"),
                 keep_menu_open = true,
                 checked_func = function() return config.gestures.top_swipe_split == true end,
                 callback = function(touchmenu_instance)
@@ -162,7 +162,7 @@ function M.build(ctx)
         app_launcher_item,
         IconItem.decorate(navbar_item, icons.settings_navbar),
         IconItem.decorate(status_bar_item, icons.settings_status),
-        IconItem.decorate(build_gestures_item(config, plugin), icons.bottom_swipe),
+        IconItem.decorate(build_gestures_item(config, plugin), icons.open_menu),
     }
     local appearance_items = {}
     local function refresh_accent(touchmenu_instance)
@@ -539,8 +539,6 @@ function M.build(ctx)
     }, icons.settings_menu_blur))
     table.insert(items, IconItem.decorate({ text = _("Appearance"), sub_item_table = appearance_items },
         icons.navbar_styling))
-    table.insert(items, require("modules/settings/sections/interface_settings/zen_search")(ctx))
-    table.insert(items, require("modules/settings/sections/interface_settings/zen_keyboard")(ctx))
     table.insert(items, {
         text = _("Zen mode"),
         icon_name = "quick_zen",

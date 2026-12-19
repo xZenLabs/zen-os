@@ -26,8 +26,6 @@ MOVED = {
     "Vivid colors": ("Interface › Appearance", "Appearance", ["Interface", "Appearance"], "Vivid colors"),
     "Blur menu background": ("Interface › Appearance", "Appearance", ["Interface", "Appearance"],
                              "Blur menu background"),
-    "Zen Search": ("Interface", "Zen Search", ["Interface", "Zen Search"], None),
-    "Zen Keyboard": ("Interface", "Interface", ["Interface"], "Zen Keyboard"),
     "Disable Zen Settings": ("Extras › Lockdown mode", "Lockdown mode", ["Extras", "Lockdown mode"],
                              "Disable Zen Settings"),
     "Page Browser": ("Reader › Navigation", "Page Browser", ["Reader", "Navigation", "Page Browser"], None),
@@ -229,9 +227,9 @@ def test_v450_config_shows_the_same_state_in_the_new_places() -> None:
             assert not rows["Invert with dark mode"]["checked"]
             assert not _rows(driver, "Interface", "Appearance", "Custom icons")["Invert with dark mode"]["checked"]
 
-            rows = _rows(driver, "Interface")
+            rows = _rows(driver, "Extras")
             assert not rows["Zen Search"]["checked"] and not rows["Zen Keyboard"]["checked"]
-            assert not _rows(driver, "Interface", "Zen Search")["Match whole words"]["checked"]
+            assert not _rows(driver, "Extras", "Zen Search")["Match whole words"]["checked"]
             rows = _rows(driver, "Extras", "Lockdown mode")
             assert len(rows) == 7 and all(row["checked"] for row in rows.values())
             assert _rows(driver, "Interface", "Navbar", "Styling", "Active tab")["Underline above icon"]["checked"]
