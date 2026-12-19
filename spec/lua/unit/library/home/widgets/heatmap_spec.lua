@@ -288,7 +288,7 @@ describe("home heatmap widget", function()
                 activity(function() return 0 end))))
         end)
         it("paints the stats beside the quarter graph with dividers and the flame", function()
-            local bb = paint({ range = "quarter", stat_left = "today_duration", stat_right = "streak" },
+            local bb = paint({ range = "quarter", stat_left = "today_duration", stat_right = "streak", header = false },
                 activity(function() return 10 end), 300, { today_duration = 49 * 60, streak = 34 })
             local texts, dividers = {}, 0
             for _i, c in ipairs(bb.calls) do
@@ -301,10 +301,19 @@ describe("home heatmap widget", function()
         end)
         it("shows the best streak and the days read from the series", function()
             local act = activity(function(i) return i > 361 and 20 or 0 end)
-            local bb = paint({ range = "month", stat_left = "period_days", stat_right = "best_streak" }, act, 300, {})
+            local bb = paint({ range = "month", stat_left = "period_days", stat_right = "best_streak", header = false },
+                act, 300, {})
             local texts = {}
             for _i, c in ipairs(only(bb, "text")) do texts[c[4]] = true end
             assert.is_true(texts["10"] and texts["days read"] and texts["5"] and texts["best streak"])
+        end)
+        it("leaves the streaks out of the stats when the header shows them", function()
+            local bb = paint({ range = "quarter", stat_left = "today_duration", stat_right = "streak" },
+                activity(function() return 10 end), 300, { today_duration = 49 * 60, streak = 34 })
+            local texts = {}
+            for _i, c in ipairs(only(bb, "text")) do texts[c[4]] = true end
+            assert.is_true(texts["49m"] and texts["Streak 34 · Best 5"])
+            assert.is_nil(texts["day streak"])
         end)
         it("paints the year graph alone with its month labels, even when stats are handed in", function()
             local bb = paint({ range = "year", stat_left = "today_duration", stat_right = "streak" },

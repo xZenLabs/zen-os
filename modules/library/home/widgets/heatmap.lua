@@ -539,8 +539,10 @@ function M.series(stats)
     return cache
 end
 
--- Stat strings for the slots, `extra` from the series and the shown span.
-local function stat_texts(cfg, stats, activity, span)
+-- Stat strings for the slots, `extra` from the series and the shown span; with `header` the
+-- streaks it already shows are left out.
+local HEADER_STATS = { streak = true, best_streak = true }
+local function stat_texts(cfg, stats, activity, span, header)
     local period_days = 0
     for _i, d in ipairs(activity.days) do
         if d.minutes > 0 and d.date >= span.start_date then period_days = period_days + 1 end
@@ -549,7 +551,7 @@ local function stat_texts(cfg, stats, activity, span)
     local texts
     for role, id in pairs({ mid = cfg.stat_left, right = cfg.stat_right }) do
         local field = M.FIELDS[id]
-        if field then
+        if field and not (header and HEADER_STATS[id]) then
             texts = texts or {}
             texts[role .. "_value"] = field.value(stats, extra)
             texts[role .. "_label"] = field.caption
@@ -582,9 +584,9 @@ function M.paint(ctx, cfg, activity, stats, now, start)
         local size = w:getSize()
         return { widget = w, w = size.w or 0, h = size.h or 0 }
     end
-    local function texts_for(span) return stat_texts(cfg, stats or {}, activity, span) end
-    -- Title left, streak and best right; dropped when the graph would not fit under it.
     local header
+    local function texts_for(span) return stat_texts(cfg, stats or {}, activity, span, header) end
+    -- Title left, streak and best right; dropped when the graph would not fit under it.
     if cfg.header ~= false then
         local right = text(T(_("Streak %1 · Best %2"), (stats or {}).streak or 0, activity.best_streak or 0),
             face(HEADER_FACE), true, Blitbuffer.COLOR_BLACK)
@@ -602,7 +604,7 @@ function M.paint(ctx, cfg, activity, stats, now, start)
     end
     local head_h = header and header.h or 0
     local span = m.span
-    local texts = m.stats and stat_texts(cfg, stats or {}, activity, span) or {}
+    local texts = m.stats and texts_for(span) or {}
     local today_noon = os.time{ year = now.year, month = now.month, day = now.day, hour = 12 }
     local today_offset = math.floor((today_noon - span.start_ts) / 86400 + 0.5)
 
