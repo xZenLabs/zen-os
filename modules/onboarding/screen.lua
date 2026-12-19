@@ -1,18 +1,5 @@
--- Full-screen onboarding / "what's new" slideshow widget.
--- Follows reader/toc/widget.lua conventions: InputContainer, paintTo, registerTouchZones.
---
--- Usage:
---   local QuickstartScreen = require("modules/onboarding/screen")
---   UIManager:show(QuickstartScreen:new{
---       pages    = require("modules/onboarding/pages").build_install_pages(ctx),
---       on_close = function() ... end,
---   })
---
--- Interactive pages support a `choices` array for user selection:
---   { title, description, choice_type = "radio"|"checkbox",
---     choices = {{ id, text, checked }...}, on_apply = function(sel_set) end }
--- or build their own widget below the description:
---   { title, description, embed = function{ show_parent, dimen, pad } -> widget with onApply() }
+-- Full-screen setup guide and "what's new" slideshow. Interactive pages add choice_type ("radio" or
+-- "checkbox"), choices = {{ id, text, checked }} and on_apply(sel_set), or embed(...) -> widget with onApply().
 
 local InputContainer = require("ui/widget/container/inputcontainer")
 local Blitbuffer     = require("ffi/blitbuffer")
@@ -108,7 +95,6 @@ function QuickstartScreen:init()
         dot_start_x = math.floor((sw - dot_total_w) / 2),
     }
 
-    -- Initialize selections from page choice defaults
     self._selections     = {}
     self._choice_area    = nil
     self._finale_btn     = nil
@@ -360,9 +346,6 @@ function QuickstartScreen:paintTo(bb, x, y)
     local has_image = (page.image or page.image_bb) and ImageWidget ~= nil
     local has_visual = has_icon or has_image
 
-    -- -------------------------------------------------------------------------
-    -- Title bar
-    -- -------------------------------------------------------------------------
     local title_tw = TextWidget:new{
         text    = page.title or "",
         face    = TitleStyle.getTitleFace(),
@@ -378,9 +361,7 @@ function QuickstartScreen:paintTo(bb, x, y)
 
     bb:paintRect(x, y + L.title_h, L.sw, L.sep_h, TitleStyle.DIVIDER_COLOR)
 
-    -- -------------------------------------------------------------------------
-    -- Interactive page without image: use full image+desc band for content
-    -- -------------------------------------------------------------------------
+    -- Interactive page without image: use the full image+desc band for content.
     if page.color_picker or page.embed then
         local prompt = TextBoxWidget:new{
             text = page.description,
@@ -423,7 +404,6 @@ function QuickstartScreen:paintTo(bb, x, y)
         local grow    = math.min(math.max(0, dsz.h - fit_h), max_grow)
         local img_h   = L.img_h - grow
 
-        -- Image area
         if has_icon then
             pcall(function()
                 local max_h  = img_h - Screen:scaleBySize(8)
@@ -472,7 +452,6 @@ function QuickstartScreen:paintTo(bb, x, y)
             end)
         end
 
-        -- Description text
         local desc_paint_y = y + L.desc_y - grow
             + (stacked and L.pad or math.floor((L.desc_h + grow - dsz.h) / 2))
         desc_tb:paintTo(bb, x + math.floor((L.sw - desc_w) / 2), desc_paint_y)
@@ -488,9 +467,6 @@ function QuickstartScreen:paintTo(bb, x, y)
         end
     end
 
-    -- -------------------------------------------------------------------------
-    -- Dot indicators
-    -- -------------------------------------------------------------------------
     local dot_cy = y + L.dot_y + math.floor(L.dot_h / 2)
     for i = 1, self._total do
         local dcx = x + L.dot_start_x + (i - 1) * (L.dot_r * 2 + L.dot_gap) + L.dot_r
@@ -505,9 +481,6 @@ function QuickstartScreen:paintTo(bb, x, y)
         end
     end
 
-    -- -------------------------------------------------------------------------
-    -- Navigation row
-    -- -------------------------------------------------------------------------
     local nav_top = y + L.nav_y
     bb:paintRect(x, nav_top, L.sw, 1, Blitbuffer.COLOR_LIGHT_GRAY)
 
@@ -603,10 +576,6 @@ function QuickstartScreen:setPage(n)
         return "ui", self.dimen
     end)
 end
-
--- ---------------------------------------------------------------------------
--- Physical key handlers
--- ---------------------------------------------------------------------------
 
 function QuickstartScreen:onQsNextPage()
     self:_nextPage()
@@ -730,7 +699,6 @@ function QuickstartScreen:_onTap(ges)
     local p = ges.pos
     local L = self._L
 
-    -- Navigation row
     if p.y >= L.nav_y then
         local page = self.pages[self._page_idx] or {}
         if p.x < math.floor(L.sw / 2) then
@@ -743,7 +711,6 @@ function QuickstartScreen:_onTap(ges)
         return true
     end
 
-    -- Finale button
     local fb = self._finale_btn
     if fb and p.x >= fb.x and p.x < fb.x + fb.w and p.y >= fb.y and p.y < fb.y + fb.h then
         self:_nextPage()
@@ -762,7 +729,6 @@ function QuickstartScreen:_onTap(ges)
         end
     end
 
-    -- Choice rows
     local ca = self._choice_area
     if ca and p.y >= ca.y and p.y < ca.y + ca.n * ca.row_h then
         local idx = math.floor((p.y - ca.y) / ca.row_h) + 1

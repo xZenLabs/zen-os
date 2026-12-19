@@ -1,9 +1,5 @@
--- Quickstart slideshow page definitions.
--- build_install_pages(ctx): called on first install with { plugin, config }.
--- build_update_pages(version): returns release pages for an update.
--- UPDATE_PAGES: static pages keyed by version string.
--- Each page: { title = string, image = string|nil, description = string }
--- Interactive pages also have: choice_type, choices, on_apply.
+-- Setup guide and update page definitions. A page: { title, image, description }; interactive pages
+-- add choice_type, choices and on_apply.
 
 local State = require("common/core/state")
 local M = {}
@@ -237,7 +233,7 @@ local function buildContextMenuBB(slot_w, slot_h, cover_info)
     -- Dialog at 85% of slot width; canvas is the full slot so scale_factor=0 renders 1:1.
     local dlg_w = math.floor(slot_w * 0.85)
 
-    -- Build the cover+title header (mirrors context_menu.lua's makeSideBySide).
+    -- Build the cover+title header (mirrors context_menu/file_dialog.lua's makeSideBySide).
     local header_widget
     pcall(function()
         local SizeR           = require("ui/size")
@@ -493,7 +489,6 @@ local function buildListBB(covers, avail_w)
         end
         if ok_font and ok_tw then
             local ty = ry + Screen:scaleBySize(8)
-            -- Title
             local title_str = (c and c.title and c.title ~= "") and c.title or "Unknown Title"
             local t_tw = TextWidget:new{
                 text    = title_str,
@@ -505,7 +500,6 @@ local function buildListBB(covers, avail_w)
             t_tw:paintTo(canvas, text_x, ty)
             ty = ty + t_tw:getSize().h + Screen:scaleBySize(4)
             t_tw:free()
-            -- Author
             local auth_str = (c and c.authors and c.authors ~= "") and c.authors or ""
             if auth_str ~= "" then
                 local a_tw = TextWidget:new{
@@ -518,7 +512,6 @@ local function buildListBB(covers, avail_w)
                 ty = ty + a_tw:getSize().h + Screen:scaleBySize(4)
                 a_tw:free()
             end
-            -- Pages
             if c and c.pages and c.pages > 0 then
                 local m_tw = TextWidget:new{
                     text    = c.pages .. " pages",
@@ -545,9 +538,7 @@ local function buildListBB(covers, avail_w)
     return canvas
 end
 
--- ---------------------------------------------------------------------------
 -- ctx = { plugin = <ZenOS plugin>, config = <config table> }
--- ---------------------------------------------------------------------------
 
 function M.build_accent_page(ctx)
     if not Accent.isSupported() then return nil end
@@ -703,7 +694,6 @@ function M.build_install_pages(ctx)
         require("modules/settings/apply").apply_feature_toggle(plugin, feature, config.features[feature] == true)
     end
 
-    -- Load screensaver presets once
     local builtin_presets = {}
     pcall(function()
         local bp_mod = require("config/screensaver_presets")
@@ -711,10 +701,6 @@ function M.build_install_pages(ctx)
             builtin_presets = bp_mod.get(icon_utils.pluginDir())
         end
     end)
-
-    -- -----------------------------------------------------------------------
-    -- Setting appliers
-    -- -----------------------------------------------------------------------
 
     local function apply_screensaver_preset(preset)
         if type(preset) ~= "table" then return end
@@ -764,9 +750,7 @@ function M.build_install_pages(ctx)
         end
     end
 
-    -- -----------------------------------------------------------------------
-    -- Choice defaults (read current config so defaults feel intentional)
-    -- -----------------------------------------------------------------------
+    -- Choice defaults read from the current config.
 
     local show_tabs = (type(config.navbar) == "table" and type(config.navbar.show_tabs) == "table")
         and config.navbar.show_tabs or {}
@@ -778,10 +762,6 @@ function M.build_install_pages(ctx)
     if raw_12h ~= nil then
         is_12h = raw_12h ~= false
     end
-
-    -- -----------------------------------------------------------------------
-    -- Page table
-    -- -----------------------------------------------------------------------
 
     local pages = {
         -- 1. Welcome (static)
@@ -1096,13 +1076,8 @@ function M.finish(plugin)
     end)
 end
 
--- ---------------------------------------------------------------------------
-
 M.UPDATE_PAGES = {
-    -- Add per-version pages when releasing updates. Example:
-    -- ["0.1.0"] = {
-    --     { title = "What's New in 0.1.0", image = img("0.1.0/feature.png"), description = "..." },
-    -- },
+    -- Per-version update pages: [version] = { { title, image, description }, ... }.
 }
 
 function M.build_update_pages(version)
