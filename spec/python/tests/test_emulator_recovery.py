@@ -19,7 +19,9 @@ pytestmark = pytest.mark.skipif(
 FAILED = "These ZenOS features failed to start"
 RESET = "ZenOS settings could not be read and were reset"
 SAFE_MODE = "ZenOS started in safe mode"
-NOTICES = (FAILED, RESET, SAFE_MODE)
+TURNED_OFF = "KOReader crashed while starting several times in a row. The user patch"
+ALL_OFF = "KOReader kept crashing while starting, even in safe mode"
+NOTICES = (FAILED, RESET, SAFE_MODE, TURNED_OFF, ALL_OFF)
 # Stands in for a native crash: the process dies after ZenOS's init, before the UI loop's first frame.
 KILL_BEFORE_FIRST_FRAME = """
 require("ui/uimanager").run = function()
@@ -28,6 +30,24 @@ require("ui/uimanager").run = function()
     ffi.C.kill(ffi.C.getpid(), 9)
 end
 """
+
+# A patch whose hook throws out of the UI loop on every start.
+THROW_IN_UI_LOOP = """
+require("ui/uimanager").run = function() error("planted crash") end
+"""
+
+
+def _crash_starts(runtime: Path, ko_home: Path, socket_path: Path, library: Path, counts: range) -> None:
+    for count in counts:
+        socket_path.unlink(missing_ok=True)
+        process = launch(runtime, ko_home, socket_path, library, initialize_settings=count == 1)
+        assert process.wait(timeout=60) not in (0, 85), count
+
+
+def _restart_start(runtime: Path, ko_home: Path, socket_path: Path, library: Path) -> None:
+    socket_path.unlink(missing_ok=True)
+    process = launch(runtime, ko_home, socket_path, library, initialize_settings=False)
+    assert process.wait(timeout=60) == 85
 
 
 def _notices(driver: ZenDriver) -> list[str]:
@@ -238,3 +258,67 @@ def test_three_crashed_starts_start_in_safe_mode_and_a_finished_start_leaves_it(
         finally:
             stop(process)
         assert not marker.exists()
+
+
+def test_a_patch_that_keeps_crashing_the_start_is_turned_off_and_named() -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-recovery-culprit-") as temporary:
+        root = Path(temporary)
+        ko_home, socket_path, library = root / "home", root / "driver.sock", root / "library"
+        stage_epub_library(library)
+        marker = ko_home / "settings" / "ZenOS" / "unfinished_boots"
+        turned_off = ko_home / "settings" / "ZenOS" / "crash_turned_off"
+        patch = ko_home / "patches" / "2-zen-recovery-throws.lua"
+        patch.parent.mkdir(parents=True)
+        patch.write_text(THROW_IN_UI_LOOP, encoding="utf-8")
+
+        _crash_starts(runtime, ko_home, socket_path, library, range(1, 4))
+        assert marker.read_text(encoding="utf-8") == f"3\npatch {patch.name}\n"
+        # The fourth start turns it off and restarts in place of the UI loop it hooked.
+        _restart_start(runtime, ko_home, socket_path, library)
+        assert not patch.exists() and patch.with_name(patch.name + ".disabled").exists()
+        assert not marker.exists() and turned_off.exists()
+
+        socket_path.unlink(missing_ok=True)
+        process = launch(runtime, ko_home, socket_path, library, initialize_settings=False)
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+            _wait_notices(driver, 1)
+            _settle(driver)
+            shown = _notices(driver)
+            assert len(shown) == 1 and TURNED_OFF in shown[0] and patch.name in shown[0], shown
+            assert not marker.exists() and not turned_off.exists()
+        finally:
+            stop(process)
+
+
+def test_a_crashing_safe_start_turns_off_all_third_party_code_and_lists_it() -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-recovery-all-") as temporary:
+        root = Path(temporary)
+        ko_home, socket_path, library = root / "home", root / "driver.sock", root / "library"
+        stage_epub_library(library)
+        marker = ko_home / "settings" / "ZenOS" / "unfinished_boots"
+        kill = ko_home / "patches" / "2-zen-recovery-kill-before-first-frame.lua"
+        kill.parent.mkdir(parents=True)
+        kill.write_text(KILL_BEFORE_FIRST_FRAME, encoding="utf-8")
+
+        # A native crash names nothing: three starts, then the safe start, all die.
+        _crash_starts(runtime, ko_home, socket_path, library, range(1, 5))
+        assert marker.read_text(encoding="utf-8") == "4\n"
+        _restart_start(runtime, ko_home, socket_path, library)
+        assert not kill.exists() and kill.with_name(kill.name + ".disabled").exists()
+
+        socket_path.unlink(missing_ok=True)
+        process = launch(runtime, ko_home, socket_path, library, initialize_settings=False)
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+            assert driver.plugin_loaded("zenos")
+            _wait_notices(driver, 1)
+            _settle(driver)
+            shown = _notices(driver)
+            assert len(shown) == 1 and ALL_OFF in shown[0] and kill.name in shown[0], shown
+        finally:
+            stop(process)

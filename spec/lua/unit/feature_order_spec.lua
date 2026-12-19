@@ -290,7 +290,9 @@ end
 local function boot_plugin(world)
     local stubs = {
         ["common/core/brand_migration"] = { detectStartup = function() return {} end },
-        ["common/core/recovery"] = { safe_mode = world.case.safe_mode == true },
+        ["common/core/recovery"] = {
+            safe_mode = world.case.safe_mode == true, startBoot = function() end, notify = function() end,
+        },
         ["ui/widget/container/widgetcontainer"] = { extend = function(_self, class) return class end },
         ["fontlist"] = false,
     }

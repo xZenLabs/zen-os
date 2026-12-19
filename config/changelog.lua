@@ -527,6 +527,7 @@ return {
         "Logs show where a feature broke when it fails to start, for bug reports",
         "Show a notice naming any ZenOS features that failed to start",
         "Start in safe mode, with only basic features on, after KOReader crashes while starting three times in a row",
+        "Turn off the plugin or user patch behind a crash loop, and say which",
         "Use less battery while a Bluetooth remote is paired",
         "Stop asking to map buttons when a remote that already has mappings connects",
         "Start up faster: ZenOS loads its files without searching every other plugin first",

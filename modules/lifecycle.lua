@@ -205,8 +205,6 @@ function M.install(ZenUI, boot)
         boot.i18n.refresh()
         -- KOReader builds a ZenUI per FileManager/ReaderUI; process-wide work runs for the first.
         local first_instance = not _process_init_done
-        -- After the inert and incompatible-plugin returns: their restarts never count as crashes.
-        if first_instance then Recovery.startBoot() end
         -- Migrations already ran at module load; instances share the live config.
         self.config = ConfigManager.get() or ConfigManager.load()
         if first_instance then
@@ -224,6 +222,7 @@ function M.install(ZenUI, boot)
             _process_init_done = true
             local recovered = ConfigManager.takeRecovery()
             if recovered then Recovery.configRecovered(recovered) end
+            Recovery.notify()
             process_upkeep(self.config)
         end
         self:onDispatcherRegisterActions()

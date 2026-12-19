@@ -51,6 +51,8 @@ else
     i18n = require("common/core/i18n")
     i18n.install()
     require("common/ui/status_bar_registry").install()
+    -- At plugin load, before any plugin starts, so a crash in another one counts too.
+    require("common/core/recovery").startBoot()
 end
 
 local WidgetContainer = require("ui/widget/container/widgetcontainer")

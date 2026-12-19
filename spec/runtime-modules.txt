@@ -44,6 +44,7 @@ common/core/restart.lua|unit
 common/core/shared_state.lua|unit
 common/core/shutdown.lua|unit
 common/core/state.lua|unit
+common/core/third_party.lua|unit
 common/core/utils.lua|unit
 common/core/zen_logger.lua|unit
 common/data/cover_decode_cache.lua|unit

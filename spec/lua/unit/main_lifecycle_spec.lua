@@ -1105,6 +1105,7 @@ describe("ZenOS main lifecycle", function()
 
         it("refuses a nil timer callback in place of crashing later", function()
             start()
+            ui.timers = {} -- the crash marker's own, from plugin load
             ui:scheduleIn(1, nil)
             ui:nextTick(nil)
             assert.same({}, ui.timers)

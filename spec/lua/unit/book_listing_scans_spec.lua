@@ -50,6 +50,7 @@ local SCANS = {
         kind = "not_books", why = "an empty-folder check after a move" },
     ["modules/library/home/quotes.lua"] = { kind = "not_books", why = "quote files" },
     ["modules/library/integrations/incompatible_plugins_check.lua"] = { kind = "not_books", why = "plugin folders" },
+    ["common/core/third_party.lua"] = { kind = "not_books", why = "plugin folders and user patches" },
     ["modules/library/integrations/kindle_library.lua"] = {
         kind = "not_books", why = "Kindle thumbnails (Kindle books have files)" },
     ["modules/interface/navbar/hidden_library.lua"] = { kind = "not_books", why = "folder modification times" },

@@ -39,33 +39,6 @@ local function list_dir(lfs, dir)
     return names
 end
 
--- Maps every installed "<key>.koplugin" directory across plugin lookup paths to true.
-local function installed_plugin_folders(lfs)
-    local paths = { "plugins" }
-    local extra_paths = G_reader_settings:readSetting("extra_plugin_paths")
-    if type(extra_paths) == "string" then extra_paths = { extra_paths } end
-    if type(extra_paths) == "table" then
-        for _i, path in ipairs(extra_paths) do
-            paths[#paths + 1] = path
-        end
-    end
-
-    local found = {}
-    for _i, path in ipairs(paths) do
-        if type(path) == "string" then
-            path = path:gsub("/+$", "")
-            for entry in pairs(list_dir(lfs, path)) do
-                local key = entry:match("^(.+)%.koplugin$")
-                if key and not found[key]
-                        and lfs.attributes(path .. "/" .. entry, "mode") == "directory" then
-                    found[key] = true
-                end
-            end
-        end
-    end
-    return found
-end
-
 -- Runs before ConfigManager loads, so read the persisted config directly
 -- (shared with the brand-migration parse; avoids loading gettext-capturing modules).
 local function zen_config()
@@ -253,11 +226,11 @@ local function apply_incompatible_plugins_check()
     local incompatibility_detected = false
     local disabled_labels = {}
     local lfs = require("libs/libkoreader-lfs")
-    local installed_folders = installed_plugin_folders(lfs)
+    local installed_folders = require("common/core/third_party").installedPlugins()
 
     for _i, entry in ipairs(AUTO_DISABLE) do
         local sentinel_loaded = package.loaded[entry.sentinel] ~= nil
-        local folder_installed = entry.folder_key and installed_folders[entry.folder_key] == true
+        local folder_installed = entry.folder_key and installed_folders[entry.folder_key] ~= nil
         local folder_enabled = folder_installed and disabled_list[entry.folder_key] == nil
         if sentinel_loaded or folder_enabled then
             local dir = get_dir_from_loaded(entry.sentinel)
