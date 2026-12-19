@@ -277,6 +277,39 @@ describe("convention lint", function()
         assert.is_false(ok)
     end)
 
+    it("holds annotations to ---@tag, and a diagnostic disable to a reason", function()
+        local lint = load_lint()
+        plant("modules/styled.lua", {
+            "--- @param a string",
+            "-- @return string",
+            "--@class ZenStyled",
+            "---@tparam string a",
+            "---@param a string",
+            "-- @2x icons stay prose",
+            "---@diagnostic disable-next-line: need-check-nil",
+            "---@diagnostic disable-next-line: need-check-nil, undefined-field",
+            "---@diagnostic disable-next-line: need-check-nil -- set by init()",
+            "---@diagnostic disable",
+            "---@diagnostic enable",
+            "return function(a) return a end",
+        })
+        plant("spec/lua/styled_spec.lua", { "--- @type string", "return 1" })
+        local lines, ok = lint.verdict(lint.check(root, { "modules/styled.lua", "spec/lua/styled_spec.lua" }))
+        local style = "write `---@%s`: three dashes, no space"
+        local reason = "`---@diagnostic disable` needs a reason after the codes, on the same line"
+        assert.same({
+            "modules/styled.lua:1: [annotation-style] " .. style:format("param"),
+            "modules/styled.lua:2: [annotation-style] " .. style:format("return"),
+            "modules/styled.lua:3: [annotation-style] " .. style:format("class"),
+            "modules/styled.lua:4: [annotation-style] LDoc @tparam: write `---@param name type` or `---@return type`",
+            "modules/styled.lua:7: [annotation-style] " .. reason,
+            "modules/styled.lua:8: [annotation-style] " .. reason,
+            "modules/styled.lua:10: [annotation-style] " .. reason,
+            "spec/lua/styled_spec.lua:1: [annotation-style] " .. style:format("type"),
+        }, lines)
+        assert.is_false(ok)
+    end)
+
     it("fires the layout rule on a planted modules tree", function()
         local lint = load_lint()
         -- The lint's own list as the architecture table, less one group and plus one unknown.

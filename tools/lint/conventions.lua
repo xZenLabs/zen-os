@@ -364,6 +364,34 @@ local function check_exports(file, report)
     end)
 end
 
+-- LuaLS tags: a comment that starts with one is an annotation, however many dashes and spaces precede it.
+local DOC_TAGS = {}
+for tag in ([[alias as async cast class deprecated diagnostic enum field generic meta module nodiscard operator
+        overload package param private protected return see type vararg]]):gmatch("%a+") do
+    DOC_TAGS[tag] = true
+end
+
+local function check_annotation_style(file, report)
+    for _i, comment in ipairs(file.comments) do
+        local dashes, space, tag = comment.contents:match("^(%-*)(%s*)@(%a+)")
+        if tag == "tparam" or tag == "treturn" then
+            report(comment.line, "LDoc @" .. tag .. ": write `---@param name type` or `---@return type`")
+        elseif DOC_TAGS[tag] and (dashes ~= "-" or space ~= "") then
+            report(comment.line, "write `---@" .. tag .. "`: three dashes, no space")
+        elseif tag == "diagnostic" then
+            local rest = comment.contents:match("^%-@diagnostic%s+disable[%w%-]*%s*:?%s*(.*)$")
+            if rest then
+                rest = rest:gsub("^[%w%-]+", "")
+                local more
+                repeat rest, more = rest:gsub("^%s*,%s*[%w%-]+", "") until more == 0
+                if not rest:find("%w") then
+                    report(comment.line, "`---@diagnostic disable` needs a reason after the codes, on the same line")
+                end
+            end
+        end
+    end
+end
+
 -- A rule is { name, scopes, check(file, report) }: later phases append theirs here.
 -- file: path, scope, root, ast, lines, text(from, to), each(tag, fn). report(line, message).
 M.rules = {
@@ -572,6 +600,7 @@ M.rules = {
     { name = "layout", scopes = { [SHIPPED] = true }, check = check_layout },
     { name = "globals", scopes = RUNTIME, check = check_globals },
     { name = "annotation-export", scopes = { [SHIPPED] = true }, check = check_exports },
+    { name = "annotation-style", scopes = ALL, check = check_annotation_style },
 }
 
 local function split_lines(source)
