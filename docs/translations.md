@@ -6,7 +6,7 @@ settingsPath: ''
 order: 95
 ---
 
-<!-- Documentation current through ZenOS v4.3.0. -->
+<!-- Documentation current through ZenOS v5.0.0. -->
 
 Translations live in `.po` files in `locales/`. No coding needed, you're just editing text.
 

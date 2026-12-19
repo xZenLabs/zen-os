@@ -14,7 +14,7 @@ Optional tools and plugin integrations.
 
 Open the **Stats** tab from the Navbar for your reading dashboard. Widgets cover today, this week/month/year, all time, personal records, your library, the current book, reading trend, goals, and a reading calendar. Six slots total; the calendar takes two.
 
-With **Edit mode** on, tap a widget to change its settings. You can also set the default text size, separators, and whether the week starts Sunday or Monday.
+With **Edit mode** on, tap a widget to change its settings. You can also set the default text size, separators, and whether the week starts Sunday or Monday. **Layout** switches between tabs (overview, books, calendar) and the widget dashboard. In the tabs layout, **Count omnibus volumes as separate books** counts each novel in an omnibus as a book.
 
 **Where:** Zen Settings > Extras > Stats
 
@@ -30,13 +30,20 @@ Install the Zen plugin manager right from ZenOS. Once installed, the same item o
 
 ![OPDS context menu](/images/zen_os/opds_context.webp)
 
-Makes the OPDS catalog look like your Library: covers, mosaic or list view, rounded corners, and a hold menu for each item. Turn on **Prefer large covers** for sharper covers in mosaic.
+Makes the OPDS catalog look like your Library: covers, mosaic or list view, rounded corners, and a hold menu for each item. **Display mode** picks **Mosaic**, **List**, or KOReader's **Classic** list. Turn on **Prefer large covers** for sharper covers in mosaic.
 
 **Where:** Zen Settings > Extras > Zen OPDS
 
 ## Rakuyomi
 
-- **Return to chapter list on exit**: closing a manga chapter goes back to its chapter list. Turn off to go back to the Rakuyomi library.
+- **Open Rakuyomi on manga exit**: closing a manga chapter opens Rakuyomi again.
+- **Return to chapter list on exit**: with the option above on, go back to the chapter's list instead of the Rakuyomi library.
 - **Exclude from Home**: keeps manga chapters out of Home's recent books.
 
 **Where:** Zen Settings > Extras > Rakuyomi
+
+## Reading Wrapped
+
+Your reading year as a set of slides: time read, books, top book and author, and more. It shows once on its own each December when you've read enough that year, and you can open it any time.
+
+**Where:** Zen Settings > Extras > Reading Wrapped

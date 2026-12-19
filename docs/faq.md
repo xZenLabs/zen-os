@@ -6,7 +6,7 @@ settingsPath: ''
 order: 6
 ---
 
-<!-- Documentation current through ZenOS v4.3.0. -->
+<!-- Documentation current through ZenOS v5.0.0. -->
 
 ## How do I install ZenOS?
 
@@ -21,8 +21,6 @@ Most likely a nested folder. Inside `zenos.koplugin` you should see `main.lua` r
 ## How do I get to the reader menu?
 
 Swipe up in a book, then tap **Aa**.
-
-![Page browser menu](/images/zen_os/page_browser_menu.webp)
 
 ## No books found
 

@@ -6,7 +6,7 @@ settingsPath: Zen Settings > Library
 order: 30
 ---
 
-<!-- Documentation current through ZenOS v4.3.0. -->
+<!-- Documentation current through ZenOS v5.0.0. -->
 
 ![Library cover view](/images/zen_os/library_covers_full.webp)
 
@@ -63,7 +63,8 @@ You can also drop `cover.jpg` (or `cover1.jpg` through `cover4.jpg`) into the fo
 ## Books
 
 - **Book details**: pick and order what shows on the full-screen details page.
-- **Double-tap to open a book**: helps with accidental opens. Optionally make a single tap open the context menu.
+- **Metadata**: sources and options for the metadata editor (see below).
+- **Double tap**: turn it on to stop accidental opens, then choose what a **Single tap** and a **Double tap** on a book do (open it, open its context menu, or nothing for a single tap).
 - **Include new books in TBR**: unread and updated books show up in To Be Read.
 - **Treat file updates as New**: modified books get the New badge until opened.
 - **Show all files from subfolders**: flattens nested folders into one view. Great for Calibre's author folders.

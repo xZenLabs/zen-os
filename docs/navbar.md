@@ -6,7 +6,7 @@ settingsPath: Zen Settings > Interface > Navbar
 order: 48
 ---
 
-<!-- Documentation current through ZenOS v4.3.0. -->
+<!-- Documentation current through ZenOS v5.0.0. -->
 
 ![Navbar](/images/zen_os/navbar.webp)
 
@@ -22,9 +22,11 @@ Use **Add** for more:
 - **Folder** / **Specific tag**: as many as you want, each with its own label and icon.
 - **Control**, **Action**, **Plugin Menu**, **KOReader menu**: run or open anything.
 
+**Where:** Zen Settings > Interface > Navbar > Tabs
+
 **Default tab** sets where ZenOS opens at startup and what the physical Home button does.
 
-**Where:** Zen Settings > Interface > Navbar > Tabs
+**Where:** Zen Settings > Interface > Navbar > Default tab
 
 ## Grouped views
 

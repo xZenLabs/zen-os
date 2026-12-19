@@ -6,7 +6,7 @@ settingsPath: Zen Settings > Interface > Zen mode
 order: 49
 ---
 
-<!-- Documentation current through ZenOS v4.3.0. -->
+<!-- Documentation current through ZenOS v5.0.0. -->
 
 ![Zen Mode](/images/zen_os/zen_mode.webp)
 

@@ -14,15 +14,7 @@ Everything for the reading screen: status bars, themes, the page browser, reader
 
 ## Page browser
 
-![Page browser](/images/zen_os/page_browser.webp)
-
 ![Page browser grid](/images/zen_os/page_browser_grid.webp)
-
-![Page browser table of contents](/images/zen_os/page_browser_toc.webp)
-
-![Page browser bookmarks](/images/zen_os/page_browser_bookmarks.webp)
-
-![Page browser search](/images/zen_os/page_browser_search.webp)
 
 Swipe up while reading. You get page previews, a scrubber, search, table of contents, bookmarks, and font settings (**Aa**) all in one place. Switch between single page, carousel, and grid views.
 
@@ -106,6 +98,16 @@ When you finish a book you get a summary screen with highlights, stats for that 
 
 **Where:** Zen Settings > Reader > End of book
 
+## Annotation viewer
+
+Your bookmarks, highlights, notes, and pinned pages in one list, for this book or all books. Open it from the **Bookmarks** button in Reader controls or the bookmarks tab of the page browser.
+
+- **Details**: what each entry shows. **Book title** and **Author** can be **Auto** (shown only when listing all books), **Show**, or **Hide**. **Chapter**, **Page**, **Date**, and **Label** turn on or off.
+- **Preview length**: **Short**, **Standard**, or **Long** text previews.
+- **Text size**: 10 to 40 (default 18).
+
+**Where:** Zen Settings > Reader > Annotation viewer
+
 ## Book details
 
 ![Book details](/images/zen_os/reader_book_details.webp)
@@ -115,5 +117,4 @@ Full-screen cover, details, description, and progress. Open from the Launcher, p
 ## Other settings
 
 - **Restore library location on exit** (under **Navigation**) puts you back where you were in the Library.
-- **Flash on every CBZ page turn** does a full refresh for cleaner comics (on by default).
-- **Annotation viewer > Details > Date** shows or hides dates on bookmarks and highlights.
+- **Flash on every CBZ page turn** (under **Appearance**) does a full refresh for cleaner comics (on by default).

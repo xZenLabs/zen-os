@@ -18,6 +18,14 @@ Reader status bars are separate, under [Reader](/zen-os/docs/reader).
 
 **Where:** Zen Settings > Interface > Status bar
 
+## Gestures
+
+- **Split swipe down into left and right halves**: a swipe down from the top opens a different panel depending on which half it starts on. Off by default, so the whole top edge opens the top menu as usual.
+- **Swipe down on left half** / **Swipe down on right half**: choose **Controls** or **Launcher** for each half.
+- **Swipe right to go back**: a swipe right from the left third of the screen goes back one level in Zen Settings and other ZenOS menus. On by default.
+
+**Where:** Zen Settings > Interface > Gestures
+
 ## Appearance
 
 How ZenOS looks on every screen.

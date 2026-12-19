@@ -6,7 +6,7 @@ settingsPath: ''
 order: 90
 ---
 
-<!-- Documentation current through ZenOS v4.3.0. -->
+<!-- Documentation current through ZenOS v5.0.0. -->
 
 Contributions that keep ZenOS clean, minimal, and fast are always welcome. The full guide, with setup, tests, lint rules and code style, is [CONTRIBUTING.md](https://github.com/xZenLabs/zen-os/blob/dev/CONTRIBUTING.md).
 

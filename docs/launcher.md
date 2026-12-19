@@ -6,7 +6,7 @@ settingsPath: Zen Settings > Interface > Launcher
 order: 47
 ---
 
-<!-- Documentation current through ZenOS v4.3.0. -->
+<!-- Documentation current through ZenOS v5.0.0. -->
 
 ![Launcher](/images/zen_os/launcher.webp)
 
@@ -25,6 +25,16 @@ Launcher is a tab in the top menu with pages for your current book, recent books
 Reorder the pages under **Order**. Turn on **Open menu to Launcher** to make it the first tab you see.
 
 **Where:** Zen Settings > Interface > Launcher
+
+## Book switcher
+
+Tick **Book switcher** to add the page (off by default), then open it for:
+
+- **Only show while reading**: hide the page in the library.
+- **Max books shown**: 1 to 8 (default 4).
+- **Hide finished books** (on by default).
+
+**Where:** Zen Settings > Interface > Launcher > Book switcher
 
 ## Buttons
 
@@ -47,5 +57,7 @@ Plugins installed with ZenPM get a button added automatically, and it's removed 
 ## Other settings
 
 - **Show labels** under buttons (on by default).
+- **Row break dividers**: draw titled row breaks as a rule with the title in small capitals.
+- **Items per row**: **Auto** or a fixed 2 to 8 buttons per row.
 - Buttons marked **Reader action** only show in the reader; the library hides them.
 - **Show Launcher in Controls** (under **Interface > Controls > Buttons > Launcher**) moves Launcher into the Controls panel.

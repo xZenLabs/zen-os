@@ -6,7 +6,7 @@ settingsPath: ''
 order: 55
 ---
 
-<!-- Documentation current through ZenOS v4.3.0. -->
+<!-- Documentation current through ZenOS v5.0.0. -->
 
 ZenOS adds its own actions to KOReader. Put them on a gesture, a Controls button, a Navbar tab, a Launcher button, or anywhere else that lets you pick an action.
 

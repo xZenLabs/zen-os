@@ -6,7 +6,7 @@ settingsPath: ''
 order: 5
 ---
 
-<!-- Documentation current through ZenOS v4.3.0. -->
+<!-- Documentation current through ZenOS v5.0.0. -->
 
 ## Before you start
 

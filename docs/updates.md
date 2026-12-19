@@ -6,7 +6,7 @@ settingsPath: Zen Settings > General > Updates
 order: 79
 ---
 
-<!-- Documentation current through ZenOS v4.3.0. -->
+<!-- Documentation current through ZenOS v5.0.0. -->
 
 ZenOS updates itself right on the device. No computer needed.
 
@@ -24,7 +24,7 @@ When an update is out, the Zen icon gets a dot, a banner shows at the top of Zen
 - **Update ZenOS**: check and install.
 - **Update KOReader**: runs KOReader's updater on devices that support it.
 - **Changelog**: see what's new.
-- **Channel**: Stable or Beta.
-- **Automatic update checking**: on or off.
+- **Update channel**: Stable or Beta.
+- **Check for updates automatically**: on or off.
 
 **Where:** Zen Settings > General > Updates
