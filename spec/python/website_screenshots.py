@@ -1171,7 +1171,7 @@ def seed_showcase(
             },
             {
                 "id": "showcase_zenfm", "type": "action",
-                "label": "ZenFM", "icon": "appbar.filebrowser", "action": {"gesture_overview": True},
+                "label": "ZenFM", "icon": "zenfm", "action": {"gesture_overview": True},
             },
             {
                 "id": "showcase_games", "type": "folder",
