@@ -80,6 +80,7 @@ describe("page browser entry", function()
         reader_store = { settings = {}, presets = {} }
         _G.ZEN_SPEC_PLUGIN = nil
         G_reader_settings = ZenSpec.memorySettings()
+        ZenSpec.fake("device")
         ZenSpec.replace("common/core/plugin_root", "/tmp/zen-ui")
         ZenSpec.replace("common/ui/icons/icon_utils", {
             resolveIcon = function() return nil end,

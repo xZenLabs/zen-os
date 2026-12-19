@@ -1285,9 +1285,9 @@ describe("Zen renderer", function()
             title = "Book", cover_fetched = "Y", has_cover = "Y",
             cover_w = 600, cover_h = 900,
         }
-        require("apps/filemanager/filemanager").instance = {
-            selected_files = { ["/book.epub"] = true },
-        }
+        ZenSpec.replace("apps/filemanager/filemanager", {
+            instance = { selected_files = { ["/book.epub"] = true } },
+        })
         ZenSpec.applyFeature("modules/library/zen_renderer")
         local menu = {
             name = "filemanager",
@@ -1317,7 +1317,6 @@ describe("Zen renderer", function()
             paintBorder = function(_bb, ...) outline = { ... } end,
         }, 0, 0)
         assert.are.same({ 0, 0, 100, 150, 3, 0, 0 }, outline)
-        require("apps/filemanager/filemanager").instance = nil
     end)
 
     it("paints status, page, and series badges at the configured scale", function()

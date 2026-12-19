@@ -98,6 +98,8 @@ describe("reader navbar dispatch", function()
 
     it("registers a global annotation viewer and reader destinations", function()
         local actions = {}
+        ZenSpec.replace("util", {})
+        ZenSpec.replace("ui/uimanager", {})
         ZenSpec.replace("dispatcher", {
             registerAction = function(_self, name, spec) actions[name] = spec end,
             _addItem = function() end,

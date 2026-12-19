@@ -36,6 +36,11 @@ describe("reader interaction patches", function()
 
     before_each(function()
         _G.ZEN_SPEC_PLUGIN = nil
+        ZenSpec.fake("device")
+        ZenSpec.replace("ui/font", { getFace = function(_self, name, size, index)
+            return { name = name, size = size, index = index }
+        end })
+        ZenSpec.replace("document/credocument", {})
         ZenSpec.replace("common/ui/fonts/library_font", {
             withMenuFaces = function(callback) return callback() end,
         })

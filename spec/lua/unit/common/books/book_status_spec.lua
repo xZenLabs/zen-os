@@ -37,6 +37,7 @@ describe("book status", function()
             findSidecarFile = function() return "/books/book.sdr/metadata.lua" end,
             hasSidecarFile = function() return true end,
         })
+        ZenSpec.replace("common/books/tbr_index", { isExplicit = function() return false end })
     end)
 
     it("normalizes explicit, inferred, and image statuses", function()

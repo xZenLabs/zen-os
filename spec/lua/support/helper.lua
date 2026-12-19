@@ -7,12 +7,43 @@ package.path = table.concat({
     package.path,
 }, ";")
 
+-- KOReader's setupkoenv adds ffi.loadlib before anything runs; without it here the first spec that
+-- loads it would hand it to every later one.
+require("ffi/loadlib")
+
 -- As main.lua does at boot, on every fresh load.
 package.preload["common/core/optional_provider"] = function()
     local OptionalProvider = dofile(root .. "/common/core/optional_provider.lua")
     OptionalProvider.register(dofile(root .. "/modules/providers.lua"))
     return OptionalProvider
 end
+
+-- Every stub is undone in reverse: one made while a test runs after that test (after the spec's own
+-- after_each), any other when its file ends. A value changed again since is left to whoever changed it.
+local undo = { test = {}, file = {} }
+local scope = "file"
+
+local function set(target, key, value)
+    local list = undo[scope]
+    list[#list + 1] = { target = target, key = key, old = rawget(target, key), new = value }
+    rawset(target, key, value)
+end
+
+local function restore(list)
+    for i = #list, 1, -1 do
+        local entry = list[i]
+        if rawget(entry.target, entry.key) == entry.new then rawset(entry.target, entry.key, entry.old) end
+        list[i] = nil
+    end
+end
+
+local FAKES = {
+    ["ui/uimanager"] = "fakes/uimanager",
+    device = "fakes/device",
+    gettext = "fakes/gettext",
+    logger = "fakes/logger",
+    ["common/core/zen_logger"] = "fakes/logger",
+}
 
 local function memory_settings(initial)
     local data = initial or {}
@@ -65,9 +96,27 @@ _G.ZenSpec = {
         package.loaded["common/core/loader"] = shared
         return function(plugin) return Loader.boot(rows, plugin) end, rows
     end,
+    -- Not undone: it asks for a fresh load, and an after_each that unloads is cleaning up.
     unload = function(name)
         package.loaded[name] = nil
         _G[name] = nil
+    end,
+    -- ZenSpec.stub{ [module name] = module, ... } installs modules; ZenSpec.stub(table or module name,
+    -- { field = value }) sets fields. Both are undone like every stub (see `set`).
+    stub = function(target, fields)
+        if fields == nil then
+            for name, module in pairs(target) do ZenSpec.replace(name, module) end
+            return target
+        end
+        if type(target) == "string" then target = require(target) end
+        for key, value in pairs(fields) do set(target, key, value) end
+        return target
+    end,
+    -- The shared fake for a module (spec/lua/support/fakes/), installed; `fields` override its defaults.
+    fake = function(name, fields)
+        local module = require(assert(FAKES[name], "no fake for " .. tostring(name)))(fields)
+        ZenSpec.replace(name, module)
+        return module
     end,
     replace = function(name, module)
         -- Partial icon-map stubs fall back to the real glyphs.
@@ -86,7 +135,7 @@ _G.ZenSpec = {
                 if rawget(module, key) == nil then rawset(module, key, real[key]) end
             end
         end
-        package.loaded[name] = module
+        set(package.loaded, name, module)
     end,
     -- Real Wi-Fi probe without caching, for specs that flip NetworkMgr state without events.
     uncachedWifiState = function()
@@ -119,3 +168,14 @@ _G.ZenSpec = {
 require("common/ui/scale").REFERENCE = 1
 
 _G.G_reader_settings = memory_settings()
+
+return function(busted)
+    local api = busted.executors
+    api.before_each(function() scope = "test" end)
+    api.after_each(function()
+        restore(undo.test)
+        scope = "file"
+    end)
+    require("leak_guard")(busted, function() restore(undo.file) end)
+    return true
+end
