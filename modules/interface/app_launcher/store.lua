@@ -48,7 +48,6 @@ local function normalize(cfg)
     end
     if type(cfg.open_first) ~= "boolean" then cfg.open_first = false end
     cfg.center_icons = nil
-    cfg.hide_reader_actions_in_library = nil
     if type(cfg.page_order) ~= "table" then
         cfg.page_order = PagePlan.normalizeOrder(nil, cfg.book_switcher_first == true
             and { "book_switcher", "buttons" } or { "buttons", "book_switcher" })

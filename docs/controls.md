@@ -40,7 +40,7 @@ Each custom button gets a suggested icon, and you can change its icon and label.
 
 ## Reader actions
 
-Mark a button as a **Reader action** and turn on **Hide reader actions in library** to keep reader-only buttons out of the way when you're browsing.
+Mark a button as a **Reader action** to show it only in the reader. The library always hides reader actions.
 
 ## Other settings
 
