@@ -400,10 +400,6 @@ function M.isEnabled(plugin)
     return is_enabled(plugin)
 end
 
-function M.isValidColor(value)
-    return valid_color(value)
-end
-
 function M.normalizeColor(value)
     return normalize_color(value)
 end
@@ -434,10 +430,6 @@ end
 
 function M.isDarkMode()
     return is_dark_mode()
-end
-
-function M.getTheme(plugin)
-    return theme_for(plugin)
 end
 
 return M

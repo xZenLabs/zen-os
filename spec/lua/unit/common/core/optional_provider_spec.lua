@@ -60,9 +60,13 @@ describe("optional provider calls", function()
         local used = 0
         for path in pipe:lines() do
             local source = assert(io.open(path)):read("*a")
-            for name in source:gmatch('OptionalProvider%.%a+%(%s*"([^"]+)"') do
-                used = used + 1
-                assert.is_truthy(map[name], path:sub(#root + 2) .. " uses unregistered provider " .. name)
+                :gsub('require%("common/core/optional_provider"%)', "OptionalProvider")
+            -- Calls, and lookups passed to pcall: OptionalProvider.get, "name".
+            for _i, pattern in ipairs({ 'OptionalProvider%.%a+%(%s*"([^"]+)"', 'OptionalProvider%.get%s*,%s*"([^"]+)"' }) do
+                for name in source:gmatch(pattern) do
+                    used = used + 1
+                    assert.is_truthy(map[name], path:sub(#root + 2) .. " uses unregistered provider " .. name)
+                end
             end
         end
         pipe:close()
