@@ -1552,6 +1552,12 @@ describe("Zen renderer", function()
         }
         _G.ZEN_SPEC_PLUGIN.config.browser_page_count = { show_page_count = true }
         _G.ZEN_SPEC_PLUGIN.config.browser_series_badge = { show_series_badge = true }
+        local config_manager, tbr_index = package.loaded["config/manager"], package.loaded["common/books/tbr_index"]
+        finally(function()
+            package.loaded["config/manager"], package.loaded["common/books/tbr_index"] = config_manager, tbr_index
+        end)
+        ZenSpec.replace("config/manager", { get = function() return {} end })
+        ZenSpec.replace("common/books/tbr_index", { isExplicit = function() return false end })
         ZenSpec.unload("common/books/book_status")
         ZenSpec.unload("common/core/utils")
         ZenSpec.unload("common/ui/icons/icon_utils")

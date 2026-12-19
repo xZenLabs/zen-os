@@ -103,10 +103,7 @@ local function disable_missing_library_background(plugin, cfg, bg, path)
     if plugin and plugin.config == cfg and type(plugin.saveConfig) == "function" then
         pcall(plugin.saveConfig, plugin)
     else
-        local ok_config, ConfigManager = pcall(require, "config/manager")
-        if ok_config and type(ConfigManager.save) == "function" then
-            pcall(ConfigManager.save, cfg)
-        end
+        pcall(require("config/manager").save, cfg)
     end
     M.clearCache()
     logger.warn("disabled missing library background", path)

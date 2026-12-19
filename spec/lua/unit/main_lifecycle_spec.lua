@@ -186,6 +186,7 @@ describe("ZenOS main lifecycle", function()
             ["common/ui/icons/icon_packs"] = {
                 initialize = function() called("icon_packs.initialize") end,
                 resolve = function(name, dir) return dir .. name .. ".svg" end,
+                onPacksActivated = function() end,
             },
             ["common/ui/glyph_icons"] = recorder("glyph_icons"),
             ["common/device/battery_stats"] = recorder("battery"),

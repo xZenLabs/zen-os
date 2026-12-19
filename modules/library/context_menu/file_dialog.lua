@@ -379,11 +379,7 @@ return function(ctx, self_fc, item)
         if self_fc._zen_invalidate_item_table_path then
             self_fc:_zen_invalidate_item_table_path(folder_path)
         else
-            local ok_folder, FolderCover = pcall(
-                require, "modules/library/cover_art/folder_cover")
-            if ok_folder and type(FolderCover.clear) == "function" then
-                FolderCover.clear(folder_path)
-            end
+            require("modules/library/cover_art/folder_cover").clear(folder_path)
         end
         if self_fc.clearSortingCache then self_fc:clearSortingCache() end
         if is_current_view then
@@ -783,17 +779,14 @@ return function(ctx, self_fc, item)
                     _cnt(file, 0)
                     -- Library sources' books (a catalog's) in those folders; one
                     -- that is also a file counted above isn't counted again.
-                    local ok_bs, BookSources = pcall(require, "common/books/book_sources")
-                    if ok_bs and type(BookSources) == "table"
-                            and type(BookSources.booksWithoutFile) == "function" then
-                        local ok_n, books = pcall(BookSources.booksWithoutFile, counted_dirs, present)
-                        if ok_n and type(books) == "table" then
-                            -- The same filters as the files counted above.
-                            for _i, book in ipairs(books) do
-                                if type(book.name) == "string" and not book.name:match("^%.")
-                                        and DocReg:hasProvider(book.file) then
-                                    n_books = n_books + 1
-                                end
+                    local ok_n, books = pcall(require("common/books/book_sources").booksWithoutFile,
+                        counted_dirs, present)
+                    if ok_n and type(books) == "table" then
+                        -- The same filters as the files counted above.
+                        for _i, book in ipairs(books) do
+                            if type(book.name) == "string" and not book.name:match("^%.")
+                                    and DocReg:hasProvider(book.file) then
+                                n_books = n_books + 1
                             end
                         end
                     end

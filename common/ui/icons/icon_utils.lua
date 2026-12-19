@@ -114,18 +114,7 @@ end
 --- @return                 string|nil
 function M.resolveIcon(plugin_icons_dir, name)
     if not plugin_icons_dir or not name then return nil end
-    local ok_packs, icon_packs = pcall(require, "common/ui/icons/icon_packs")
-    if ok_packs and icon_packs then
-        return icon_packs.resolve(name, plugin_icons_dir)
-    end
-    if M.isCustomIconsEnabled() then
-        local user_dir = M.getUserIconsDir()
-        if user_dir then
-            local p = M.resolveLocalIcon(user_dir, name)
-            if p then return p end
-        end
-    end
-    return M.resolveLocalIcon(plugin_icons_dir, name)
+    return require("common/ui/icons/icon_packs").resolve(name, plugin_icons_dir)
 end
 
 -- Plugin version + icon list hash; changes after install/update or icon list edits.

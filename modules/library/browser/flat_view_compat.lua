@@ -65,11 +65,7 @@ local function apply_browser_flat_view_compat()
     -- when only counting, true. present may be a function giving it, asked
     -- only when there are books to check.
     local function add_source_books(self, collate, files, folders, present)
-        local ok, BookSources = pcall(require, "common/books/book_sources")
-        if not ok or type(BookSources) ~= "table"
-                or type(BookSources.booksWithoutFile) ~= "function" then
-            return
-        end
+        local BookSources = require("common/books/book_sources")
         local lazy = type(present) == "function" and present or nil
         local ok_books, books = pcall(BookSources.booksWithoutFile, folders,
             not lazy and present or nil)

@@ -55,10 +55,7 @@ local function get_zen_config()
         return plugin.config
     end
 
-    local ok_cm, ConfigManager = pcall(require, "config/manager")
-    if ok_cm and ConfigManager and type(ConfigManager.get) == "function" then
-        return ConfigManager.get()
-    end
+    return require("config/manager").get()
 end
 
 local function is_library_view(widget)
@@ -282,10 +279,7 @@ end
 -- "inside storage", so path containment proves nothing -- fall back to the
 -- authoritative zip-comment origin check instead.
 local function storage_shadows_library()
-    local ok, paths = pcall(require, "common/core/paths")
-    local home = ok and type(paths) == "table" and type(paths.getHomeDir) == "function"
-        and paths.getHomeDir() or nil
-    home = normalize_path(home)
+    local home = normalize_path(require("common/core/paths").getHomeDir())
     if not home then return false end
     return home == get_storage_path()
 end

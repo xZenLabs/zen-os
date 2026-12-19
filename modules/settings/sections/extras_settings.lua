@@ -34,8 +34,7 @@ function M.build(ctx)
         icon_glyph = icons.settings_stats,
         text = _("Reading Wrapped"),
         callback = function()
-            local ok, Wrapped = pcall(require, "common/books/reading_wrapped")
-            if ok then Wrapped.show() end
+            require("common/books/reading_wrapped").show()
         end,
     })
     local zenpm_item = zenpm_installer.build_item(plugin)

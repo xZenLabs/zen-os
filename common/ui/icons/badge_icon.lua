@@ -145,11 +145,6 @@ end
 
 -- A pack installed over another keeps its icons' paths: drop the icons
 -- drawn from the old files.
-do
-    local ok, IconPacks = pcall(require, "common/ui/icons/icon_packs")
-    if ok and type(IconPacks) == "table" and type(IconPacks.onPacksActivated) == "function" then
-        IconPacks.onPacksActivated("badge_icon", function() M.clear() end)
-    end
-end
+require("common/ui/icons/icon_packs").onPacksActivated("badge_icon", function() M.clear() end)
 
 return M

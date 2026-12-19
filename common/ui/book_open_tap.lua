@@ -18,8 +18,7 @@ end
 
 -- Same as tapActions, or nil when double tap is off.
 function M.actions()
-    local ok, ConfigManager = pcall(require, "config/manager")
-    local config = ok and ConfigManager and ConfigManager.get and ConfigManager.get()
+    local config = require("config/manager").get()
     local dev = type(config) == "table" and config.developer
     if type(dev) ~= "table" or dev.double_tap ~= true then return nil end
     return M.tapActions(dev)

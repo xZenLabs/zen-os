@@ -108,8 +108,8 @@ function M.installed()
     installed_plugins_scanned = true
 
     local ok_lfs, lfs = pcall(require, "libs/libkoreader-lfs")
-    local ok_root, root = pcall(require, "common/core/plugin_root")
-    if not ok_lfs or not lfs or not ok_root or type(root) ~= "string" then return nil end
+    local root = require("common/core/plugin_root")
+    if not ok_lfs or not lfs or type(root) ~= "string" then return nil end
 
     local directories = {}
     local parent = normalized_path(root):match("^(.*)/[^/]+$")

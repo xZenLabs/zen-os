@@ -700,10 +700,7 @@ function M.build_install_pages(ctx)
 
     local function save_and_apply(feature)
         save_zen_config()
-        local ok, apply_mod = pcall(require, "modules/settings/apply")
-        if ok and type(apply_mod.apply_feature_toggle) == "function" then
-            apply_mod.apply_feature_toggle(plugin, feature, config.features[feature] == true)
-        end
+        require("modules/settings/apply").apply_feature_toggle(plugin, feature, config.features[feature] == true)
     end
 
     -- Load screensaver presets once
@@ -1117,7 +1114,6 @@ function M.build_update_pages(version)
 end
 
 -- Bullet list shown on the post-update splash screen (ZenScreen).
-local ok_cl, changelog = pcall(require, "config/changelog")
-M.CHANGELOGS = ok_cl and type(changelog) == "table" and changelog or {}
+M.CHANGELOGS = require("config/changelog")
 
 return M

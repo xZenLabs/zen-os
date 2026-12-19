@@ -53,6 +53,7 @@ describe("CoverBrowser decoded cover cache patch", function()
         ZenSpec.replace("common/core/zen_logger", {
             now = function() return current_time end,
         })
+        ZenSpec.replace("common/data/db_bookinfo", {})
         ZenSpec.unload("common/data/cover_decode_cache")
         Cache = require("common/data/cover_decode_cache")
         Cache:clear()

@@ -70,8 +70,7 @@ local group_view_show = {
 }
 
 local function tab_fallback(plugin, tab_id)
-    local ok_shared, SharedState = pcall(require, "common/core/shared_state")
-    if not ok_shared then return false end
+    local SharedState = require("common/core/shared_state")
     if tab_id == "home" then
         local home = SharedState.get(plugin, "home")
         if home and type(home.showHomeView) == "function" then
@@ -90,8 +89,7 @@ end
 
 local function show_tab_from_filemanager(plugin, tab_id)
     if tab_id == "home" then
-        local ok_shared, SharedState = pcall(require, "common/core/shared_state")
-        local home = ok_shared and SharedState.get(plugin, "home") or nil
+        local home = require("common/core/shared_state").get(plugin, "home")
         if home and type(home.isActiveOnTop) == "function" and home.isActiveOnTop() then
             return true
         end
@@ -187,8 +185,7 @@ local function show_tag_from_filemanager(plugin, tag)
     if fm then require("common/core/utils").closeWidgetsAbove(fm) end
     local open_tag = State.navbar_open_tag
     if type(open_tag) == "function" then return open_tag(tag) == true end
-    local ok_shared, SharedState = pcall(require, "common/core/shared_state")
-    local GroupView = ok_shared and SharedState.get(plugin, "group_view") or nil
+    local GroupView = require("common/core/shared_state").get(plugin, "group_view")
     if GroupView and type(GroupView.showTagDetail) == "function" then
         GroupView.showTagDetail(tag)
         return true

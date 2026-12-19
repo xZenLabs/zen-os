@@ -530,8 +530,7 @@ local group_getters = {
 
 local function rebuild_root_menu(tab_id, menu)
     if not menu then return end
-    local ok, db = pcall(require, "common/data/db_bookinfo")
-    if not ok then return end
+    local db = require("common/data/db_bookinfo")
     menu.item_table = build_group_item_table(db[group_getters[tab_id]](), tab_id)
     menu:updateItems()
 end
@@ -747,10 +746,7 @@ local function sortDetailFiles(files, collate, reverse)
     local meta_map
     if collate == "title" or collate == "title_natural"
         or collate == "series_index" or collate == "series" then
-        local ok_db, db = pcall(require, "common/data/db_bookinfo")
-        if ok_db and type(db.getLightMetadata) == "function" then
-            meta_map = db.getLightMetadata()
-        end
+        meta_map = require("common/data/db_bookinfo").getLightMetadata()
     end
 
     -- Build sortable array with metadata
@@ -1317,8 +1313,7 @@ showDetailView = function(group_item, injectNavbar, tab_id, navbar_tab_id, opene
                 files = found
             end
         elseif group_getters[tab_id] then
-            local ok, db = pcall(require, "common/data/db_bookinfo")
-            local getter = ok and db[group_getters[tab_id]]
+            local getter = require("common/data/db_bookinfo")[group_getters[tab_id]]
             if type(getter) == "function" then
                 local found = {}
                 for _i, item in ipairs(build_group_item_table(getter(), tab_id)) do
@@ -1491,9 +1486,7 @@ function M.showSourceContextMenu(tab_id, menu, options)
     if tab_id == "to_be_read" then
         local files = options.files
         if type(files) ~= "table" then
-            local ok_index, tbr_index = pcall(require, "common/books/tbr_index")
-            if not ok_index or type(tbr_index.getAll) ~= "function" then return false end
-            files = tbr_index.getAll({
+            files = require("common/books/tbr_index").getAll({
                 include_new = book_status.includeNewInTBREnabled(),
                 collate = get_detail_collate(tab_id, tab_id, "title"),
                 reverse = get_detail_reverse(tab_id, tab_id, false),
@@ -1525,8 +1518,7 @@ function M.showSourceContextMenu(tab_id, menu, options)
         or tab_id == "tags" and _("Tags") or _("Series")
     local count = tonumber(options.item_count)
     if not count then
-        local ok_db, db = pcall(require, "common/data/db_bookinfo")
-        if not ok_db or not db then return false end
+        local db = require("common/data/db_bookinfo")
         local groups = tab_id == "authors" and db.getGroupedByAuthor()
             or tab_id == "languages" and db.getGroupedByLanguage()
             or tab_id == "tags" and db.getGroupedByTags()
@@ -1711,36 +1703,28 @@ end
 function M.showAuthorsView(injectNavbar)
     if _authors_menu then return _authors_menu, false end
     refresh_shared_state()
-    local ok, db = pcall(require, "common/data/db_bookinfo")
-    if not ok then return end
-    local groups = db.getGroupedByAuthor()
+    local groups = require("common/data/db_bookinfo").getGroupedByAuthor()
     return showGroupView("authors", injectNavbar, groups)
 end
 
 function M.showSeriesView(injectNavbar)
     if _series_menu then return _series_menu, false end
     refresh_shared_state()
-    local ok, db = pcall(require, "common/data/db_bookinfo")
-    if not ok then return end
-    local groups = db.getGroupedBySeries()
+    local groups = require("common/data/db_bookinfo").getGroupedBySeries()
     return showGroupView("series", injectNavbar, groups)
 end
 
 function M.showLanguagesView(injectNavbar)
     if _languages_menu then return _languages_menu, false end
     refresh_shared_state()
-    local ok, db = pcall(require, "common/data/db_bookinfo")
-    if not ok then return end
-    local groups = db.getGroupedByLanguage()
+    local groups = require("common/data/db_bookinfo").getGroupedByLanguage()
     return showGroupView("languages", injectNavbar, groups)
 end
 
 function M.showTagsView(injectNavbar)
     if _tags_menu then return _tags_menu, false end
     refresh_shared_state()
-    local ok, db = pcall(require, "common/data/db_bookinfo")
-    if not ok then return end
-    local groups = db.getGroupedByTags()
+    local groups = require("common/data/db_bookinfo").getGroupedByTags()
     return showGroupView("tags", injectNavbar, groups)
 end
 
@@ -1748,9 +1732,7 @@ end
 function M.showTagDetail(tag_name, injectNavbar, navbar_tab_id)
     if type(tag_name) ~= "string" or tag_name == "" then return end
     refresh_shared_state()
-    local ok, db = pcall(require, "common/data/db_bookinfo")
-    if not ok then return end
-    local files = type(db.getTagBooks) == "function" and db.getTagBooks(tag_name) or {}
+    local files = require("common/data/db_bookinfo").getTagBooks(tag_name) or {}
     return showDetailView(
         { text = tag_name, _zen_files = files }, injectNavbar, "tags", navbar_tab_id)
 end
@@ -1758,8 +1740,7 @@ end
 function M.showStatusView(status, label, injectNavbar, navbar_tab_id)
     if type(status) ~= "string" or status == "" then return end
     refresh_shared_state()
-    local ok, index = pcall(require, "common/books/tbr_index")
-    if not ok or type(index.getByStatuses) ~= "function" then return end
+    local index = require("common/books/tbr_index")
     return showDetailView({
         text = label or status,
         _zen_load_files = function()
@@ -1787,8 +1768,7 @@ function M.showTBRView(injectNavbar)
     local cur_collate = get_detail_collate(tab_id, SORT_GROUP, "title")
     local cur_reverse = get_detail_reverse(tab_id, SORT_GROUP, false)
 
-    local ok_index, tbr_index = pcall(require, "common/books/tbr_index")
-    if not ok_index or type(tbr_index.getAll) ~= "function" then return end
+    local tbr_index = require("common/books/tbr_index")
 
     local function loadFiles()
         local loaded = tbr_index.getAll({
@@ -2062,10 +2042,7 @@ end
 
 SharedState.registerLoader("group_view", register_group_view_api)
 
-local ok_sources, BookSources = pcall(require, "common/books/book_sources")
-if ok_sources and type(BookSources) == "table" and type(BookSources.onChanged) == "function" then
-    BookSources.onChanged(sources_changed)
-end
+require("common/books/book_sources").onChanged(sources_changed)
 
 return { apply = function(plugin)
     register_group_view_api(plugin)

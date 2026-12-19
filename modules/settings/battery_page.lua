@@ -850,10 +850,7 @@ function BatteryPage:_onSwipe(ges)
     elseif ges.direction == "east" then i = math.max(1, i - 1)
     elseif ges.direction == "south" then
         -- swipe down from the top: the pull-down menu, as on the other pages
-        local ok, TopSwipe = pcall(require, "modules/system/menu_top_swipe")
-        if ok and TopSwipe and type(TopSwipe.handleSwipe) == "function" then
-            pcall(TopSwipe.handleSwipe, ges)
-        end
+        pcall(require("modules/system/menu_top_swipe").handleSwipe, ges)
         return true
     else return true end
     local id = RANGES[i].id

@@ -11,11 +11,7 @@ local checked_face
 local resolved_face
 
 local function persist_cfg(cfg)
-    local ok_manager, ConfigManager = pcall(require, "config/manager")
-    if not ok_manager or type(ConfigManager.get) ~= "function"
-            or type(ConfigManager.save) ~= "function" then
-        return
-    end
+    local ConfigManager = require("config/manager")
     local config = ConfigManager.get()
     if type(config) == "table" and config.library_font == cfg then
         local ok_save, err = pcall(ConfigManager.save, config)

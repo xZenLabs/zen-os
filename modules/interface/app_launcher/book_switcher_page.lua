@@ -134,9 +134,7 @@ local function metadata_without_cover(info)
 end
 
 local function rakuyomi_metadata(path)
-    local ok_rakuyomi, Rakuyomi = pcall(require, "modules/library/integrations/rakuyomi")
-    if not ok_rakuyomi or type(Rakuyomi.getMetadata) ~= "function" then return nil end
-    local ok_metadata, metadata = pcall(Rakuyomi.getMetadata, path)
+    local ok_metadata, metadata = pcall(require("modules/library/integrations/rakuyomi").getMetadata, path)
     return ok_metadata and metadata or nil
 end
 

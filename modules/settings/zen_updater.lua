@@ -665,11 +665,7 @@ local function do_network_check(attempts)
 end
 
 local function load_bundled_changelog_entries(channel)
-    local ok, changelog = pcall(require, "config/changelog")
-    if not ok or type(changelog) ~= "table" then
-        logger.warn("could not load bundled changelog")
-        return {}
-    end
+    local changelog = require("config/changelog")
 
     local entries = {}
     for version, items in pairs(changelog) do

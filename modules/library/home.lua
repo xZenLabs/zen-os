@@ -285,9 +285,7 @@ end
 -- Stats change only when statistics.sqlite3 is written, the (shifted) day rolls over,
 -- or, for finished-book counts, a book status changes.
 local function home_stats_signature(fields)
-    local ok_conn, DBConn = pcall(require, "common/data/db_connection")
-    local db_path = ok_conn and type(DBConn.getStatsDbPath) == "function"
-        and DBConn.getStatsDbPath() or nil
+    local db_path = require("common/data/db_connection").getStatsDbPath()
     local StatsDB = package.loaded["common/data/db_stats"]
     local shift = type(StatsDB) == "table" and type(StatsDB.dayShift) == "function"
         and tonumber(StatsDB.dayShift()) or 0
@@ -1096,9 +1094,7 @@ local function build_data_provider(cfg, dcfg, strip_page_state)
 
     local function add_finished_counts(stats, fields, exclude_cbz_cbr)
         if not (fields and (fields.finished_this_month or fields.finished_this_year)) then return end
-        local ok_library, LibraryDB = pcall(require, "common/data/db_library")
-        local counts = ok_library and LibraryDB and LibraryDB.getBookCounts
-            and LibraryDB.getBookCounts(exclude_cbz_cbr) or {}
+        local counts = require("common/data/db_library").getBookCounts(exclude_cbz_cbr) or {}
         stats.finished_this_month = fields.finished_this_month
             and (counts.finished_this_month or 0) or 0
         stats.finished_this_year = fields.finished_this_year
@@ -1120,11 +1116,10 @@ local function build_data_provider(cfg, dcfg, strip_page_state)
                 and shared_cache.signature == signature then
             result = shared_cache.value
         else
-            local ok_stats, StatsDB = pcall(require, "common/data/db_stats")
-            if ok_stats and StatsDB and type(StatsDB.queryHomeStats) == "function" then
+            local StatsDB = require("common/data/db_stats")
+            if type(StatsDB.queryHomeStats) == "function" then
                 result = StatsDB.queryHomeStats(fields, exclude_cbz_cbr) or {}
-            elseif not exclude_cbz_cbr and ok_stats and StatsDB
-                    and type(StatsDB.queryStats) == "function" then
+            elseif not exclude_cbz_cbr and type(StatsDB.queryStats) == "function" then
                 result = StatsDB.queryStats() or {}
             else
                 result = {}
@@ -1219,10 +1214,8 @@ local function build_data_provider(cfg, dcfg, strip_page_state)
         book._zen_time_left_loaded = true
         if not book._zen_has_sidecar then return end
 
-        local ok_stats, StatsDB = pcall(require, "common/data/db_stats")
-        if not (ok_stats and StatsDB and type(StatsDB.queryBookAveragePageTime) == "function") then
-            return
-        end
+        local StatsDB = require("common/data/db_stats")
+        if type(StatsDB.queryBookAveragePageTime) ~= "function" then return end
         local avg_time, db_pages = StatsDB.queryBookAveragePageTime(
             book.path, book._zen_partial_md5_checksum)
         local db_total_pages = tonumber(db_pages)
@@ -1556,8 +1549,7 @@ local function build_data_provider(cfg, dcfg, strip_page_state)
     local function get_tbr_index()
         if tbr_index_checked then return tbr_index end
         tbr_index_checked = true
-        local ok_index, index = pcall(require, "common/books/tbr_index")
-        if ok_index and index then tbr_index = index end
+        tbr_index = require("common/books/tbr_index")
         return tbr_index
     end
 
@@ -1724,9 +1716,7 @@ local function build_data_provider(cfg, dcfg, strip_page_state)
             return out
         end
         if source == "tag" then
-            local ok_db, db = pcall(require, "common/data/db_bookinfo")
-            local files = ok_db and db and type(db.getTagBooks) == "function"
-                and db.getTagBooks(opts.tag) or {}
+            local files = require("common/data/db_bookinfo").getTagBooks(opts.tag) or {}
             local out = {}
             for _i, path in ipairs(files) do
                 out[#out + 1] = path
@@ -2065,8 +2055,7 @@ local function build_data_provider(cfg, dcfg, strip_page_state)
             end
             return groups
         end
-        local ok_db, db = pcall(require, "common/data/db_bookinfo")
-        if not ok_db or not db then return {} end
+        local db = require("common/data/db_bookinfo")
         local raw_groups
         if kind == "authors" and type(db.getGroupedByAuthor) == "function" then
             raw_groups = db.getGroupedByAuthor()
@@ -2133,11 +2122,7 @@ local function build_data_provider(cfg, dcfg, strip_page_state)
         if not force and not (features and features.automatic_series_grouping ~= false) then
             return paths
         end
-        local ok_db, db = pcall(require, "common/data/db_bookinfo")
-        if not (ok_db and db and type(db.getLightMetadata) == "function"
-                and type(db.groupPathsBySeries) == "function") then
-            return paths
-        end
+        local db = require("common/data/db_bookinfo")
         return db.groupPathsBySeries(paths, db.getLightMetadata())
     end
 
@@ -2148,9 +2133,7 @@ local function build_data_provider(cfg, dcfg, strip_page_state)
         if drill.series == true then
             local paths = {}
             if request.kind == "tag" then
-                local ok_db, db = pcall(require, "common/data/db_bookinfo")
-                paths = ok_db and db and type(db.getTagBooks) == "function"
-                    and db.getTagBooks(request.value) or {}
+                paths = require("common/data/db_bookinfo").getTagBooks(request.value) or {}
             elseif drill.parent then
                 for _i, group in ipairs(source_groups(request.kind)) do
                     if group.label == drill.parent.label then paths = group.files; break end
@@ -2165,9 +2148,7 @@ local function build_data_provider(cfg, dcfg, strip_page_state)
             -- No group (e.g. a source report left one book, or only this
             -- series): match the remaining books by their series metadata.
             local files = {}
-            local ok_db, db = pcall(require, "common/data/db_bookinfo")
-            local metadata = ok_db and db and type(db.getLightMetadata) == "function"
-                and db.getLightMetadata() or {}
+            local metadata = require("common/data/db_bookinfo").getLightMetadata() or {}
             for _i, file in ipairs(paths) do
                 local info = metadata[file]
                 if info and info.series == drill.label then files[#files + 1] = file end
@@ -2226,9 +2207,7 @@ local function build_data_provider(cfg, dcfg, strip_page_state)
                 and collection_files(ReadCollection.default_collection_name) or {}
         end
         if request.kind == "tag" then
-            local ok_db, db = pcall(require, "common/data/db_bookinfo")
-            return ok_db and db and type(db.getTagBooks) == "function"
-                and db.getTagBooks(request.value) or {}
+            return require("common/data/db_bookinfo").getTagBooks(request.value) or {}
         end
         if request.kind == "status" then
             if type(request.value) ~= "string" or request.value == "" then return {} end
@@ -3302,9 +3281,8 @@ local function build_home_content(menu, zen_config, dcfg, rows, data_provider)
         local is_rakuyomi = OptionalProvider.call(RAKUYOMI_PROVIDER, "loadRecentDetails", path) == true
         if not is_rakuyomi and drop_if_missing(path) then return true end
         local explicit_collection
-        local ok_index, index = pcall(require, "common/books/tbr_index")
-        if source ~= "to_be_read" or not ok_index then index = nil end
-        if index and type(index.isExplicit) == "function" and index.isExplicit(path) then
+        local index = require("common/books/tbr_index")
+        if source == "to_be_read" and index.isExplicit(path) then
             explicit_collection = index.collectionName()
         end
         fc:showFileDialog({

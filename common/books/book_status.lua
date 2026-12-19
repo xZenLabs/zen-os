@@ -263,17 +263,13 @@ function M.getEffectiveStatus(status, percent_finished)
 end
 
 function M.includeNewInTBREnabled()
-    local ok, ConfigManager = pcall(require, "config/manager")
-    if not ok then return false end
-    local cfg = ConfigManager.get()
+    local cfg = require("config/manager").get()
     return cfg and cfg.group_view
         and cfg.group_view.include_new_in_tbr == true
 end
 
 function M.fileUpdatesAsNewEnabled()
-    local ok, ConfigManager = pcall(require, "config/manager")
-    if not ok then return false end
-    local cfg = ConfigManager.get()
+    local cfg = require("config/manager").get()
     return cfg and cfg.group_view and cfg.group_view.file_updates_as_new == true or false
 end
 
@@ -283,9 +279,7 @@ function M.getDisplayStatus(file_path, effective_status)
     end
     if type(file_path) ~= "string" or file_path == "" then return effective_status end
 
-    local ok, TBRIndex = pcall(require, "common/books/tbr_index")
-    if ok and type(TBRIndex.isExplicit) == "function"
-            and TBRIndex.isExplicit(file_path) then
+    if require("common/books/tbr_index").isExplicit(file_path) then
         return "tbr"
     end
     return effective_status

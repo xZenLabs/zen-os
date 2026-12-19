@@ -32,9 +32,7 @@ end
 function M.chooseTag(on_select, opts)
     if type(on_select) ~= "function" then return false end
     opts = type(opts) == "table" and opts or {}
-    local ok_db, db = pcall(require, "common/data/db_bookinfo")
-    local groups = ok_db and db and type(db.getGroupedByTags) == "function"
-        and db.getGroupedByTags() or {}
+    local groups = require("common/data/db_bookinfo").getGroupedByTags() or {}
     if #groups == 0 then
         require("ui/uimanager"):show(require("ui/widget/infomessage"):new{
             text = _("No tags found"),

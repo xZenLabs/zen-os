@@ -110,6 +110,10 @@ describe("folder cover context-menu integration", function()
             default_collection_name = "Favorites",
         })
         if deps.BookInfoManager then replace("bookinfomanager", deps.BookInfoManager) end
+        replace("modules/library/cover_art/folder_cover", deps.FolderCover or { clear = function() end })
+        replace("common/ui/icons/icon_packs", { resolve = function(name, dir)
+            return require("common/ui/icons/icon_utils").resolveLocalIcon(dir, name)
+        end })
         if deps.BookDetails then
             replace("modules/reader/book_details/book_details", deps.BookDetails)
         end

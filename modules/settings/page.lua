@@ -720,8 +720,8 @@ function ZenSettingsPage:_flushDeferredSettingsApplies()
     -- Settings still open underneath flushes on its own close
     if self._deferred_settings_applies_flushed or open_parent(self) then return end
     self._deferred_settings_applies_flushed = true
-    local ok, settings_apply = pcall(require, "modules/settings/apply")
-    if ok and type(settings_apply.flush_deferred_on_settings_close) == "function" then
+    local settings_apply = require("modules/settings/apply")
+    if type(settings_apply.flush_deferred_on_settings_close) == "function" then
         -- The flush's own full refresh replaces ours on close.
         self._apply_full_refresh = type(settings_apply.pending_full_refresh) == "function"
             and settings_apply.pending_full_refresh()

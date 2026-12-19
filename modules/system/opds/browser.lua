@@ -427,9 +427,7 @@ local function apply_opds(plugin)
         end
         local filenames = {}
         browser._zen_opds_library_filenames = filenames
-        local ok_index, index = pcall(require, "common/books/tbr_index")
-        if not ok_index or type(index.getInventoryPaths) ~= "function" then return filenames end
-        for _i, path in ipairs(index.getInventoryPaths()) do
+        for _i, path in ipairs(require("common/books/tbr_index").getInventoryPaths()) do
             local name = type(path) == "string" and path:match("([^/]+)$")
             if name then filenames[name] = path end
         end

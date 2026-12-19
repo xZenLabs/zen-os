@@ -189,10 +189,7 @@ function M.getReadingTimes(ui, requested)
     requested = type(requested) == "table" and requested
         or { read_time = true, time_remaining = true }
     local stats = ui and ui.statistics
-    local ok_db, StatsDB = pcall(require, "common/data/db_stats")
-    if not ok_db or type(StatsDB.queryBookDetails) ~= "function" then
-        return nil, nil, nil, nil
-    end
+    local StatsDB = require("common/data/db_stats")
     local result
     if type(stats) == "table" then
         local ok, queried = pcall(StatsDB.queryBookDetails, stats, requested)
@@ -324,12 +321,8 @@ function M.buildSpec(ui, opts)
         if rating == nil then
             -- Not rated on this device: a book source's rating (e.g. a
             -- catalog's), read-only.
-            local ok_sources, BookSources = pcall(require, "common/books/book_sources")
-            if ok_sources and type(BookSources) == "table"
-                    and type(BookSources.rating) == "function" then
-                local ok_rating, source_rating = pcall(BookSources.rating, file)
-                if ok_rating then rating = source_rating end
-            end
+            local ok_rating, source_rating = pcall(require("common/books/book_sources").rating, file)
+            if ok_rating then rating = source_rating end
         end
         local numeric_rating = tonumber(rating)
         if (not numeric_rating or numeric_rating > 0) and is_present(rating) then
@@ -484,8 +477,7 @@ function M.buildSpec(ui, opts)
         tag_callback = function(tag)
             local plugin = opts.plugin
             if opts.home_context == true then
-                local ok_shared, SharedState = pcall(require, "common/core/shared_state")
-                local home = ok_shared and SharedState.get(plugin, "home") or nil
+                local home = require("common/core/shared_state").get(plugin, "home")
                 if home and type(home.showTagInStrip) == "function"
                         and home.showTagInStrip(tag) then return true end
             end

@@ -88,8 +88,7 @@ local function delete_stored(file, records)
     if failed == #records then return failed end
     settings:flush()
     require("ui/widget/booklist").setBookInfoCacheProperty(file, "has_annotations", #list > 0)
-    local ok, quotes = pcall(require, "modules/library/home/quotes")
-    if ok and quotes.invalidateAnnotations then quotes.invalidateAnnotations(file) end
+    require("modules/library/home/quotes").invalidateAnnotations(file)
     return failed
 end
 

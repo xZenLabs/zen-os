@@ -91,8 +91,7 @@ local function ensure_reader_font_registered()
 end
 
 local function save_footer_preset(preset)
-    local ok_store, PresetStore = pcall(require, "config/preset_store")
-    if not ok_store then return end
+    local PresetStore = require("config/preset_store")
     if type(PresetStore.saveSettings) == "function" then
         PresetStore.saveSettings("reader", {
             footer = copy_value(preset.footer),

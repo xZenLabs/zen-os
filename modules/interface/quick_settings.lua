@@ -80,8 +80,7 @@ local function apply_quick_settings(zen_plugin)
     local function launcher_opens_first()
         local features = zen_plugin.config and zen_plugin.config.features
         if type(features) ~= "table" or features.app_launcher ~= true then return false end
-        local ok, Model = pcall(require, "modules/interface/app_launcher/model")
-        return ok and Model.ensure().open_first == true
+        return require("modules/interface/app_launcher/model").ensure().open_first == true
     end
 
     -- ============================================================
@@ -932,8 +931,7 @@ local function apply_quick_settings(zen_plugin)
             callback = function(touch_menu)
                 local open = State.open_app_launcher
                 if type(open) ~= "function" then
-                    local ok, launcher = pcall(require, "modules/interface/app_launcher")
-                    if ok and type(launcher) == "table" then launcher.apply(zen_plugin) end
+                    require("modules/interface/app_launcher").apply(zen_plugin)
                     open = State.open_app_launcher
                 end
                 if type(open) ~= "function" or open(touch_menu) == false then

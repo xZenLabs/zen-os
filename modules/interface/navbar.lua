@@ -556,8 +556,7 @@ local function apply_navbar(zen_plugin)
                 _group_prewarm_pending = false
                 return
             end
-            local ok_db, db = pcall(require, "common/data/db_bookinfo")
-            local getter = ok_db and db and db[getters[index]]
+            local getter = require("common/data/db_bookinfo")[getters[index]]
             if type(getter) == "function" then pcall(getter) end
             index = index + 1
             if index <= #getters then

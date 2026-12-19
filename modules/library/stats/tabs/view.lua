@@ -324,9 +324,8 @@ function StatsTabsView:cover(bb, item, x, y, w, h)
     local entry = self.covers[item.id]
     if entry == nil then
         entry = false
-        local ok, Cover = pcall(require, "common/books/cover_utils")
-        if ok and Cover and Cover.makeCover and item.file then
-            local ok2, cbb = pcall(Cover.makeCover, item.file, nil, {
+        if item.file then
+            local ok2, cbb = pcall(require("common/books/cover_utils").makeCover, item.file, nil, {
                 is_folder = false, width = self:p(w), height = self:p(h), need_copy = true,
             })
             if ok2 and cbb and cbb.getWidth then entry = cbb end

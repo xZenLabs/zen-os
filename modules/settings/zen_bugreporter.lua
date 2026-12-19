@@ -394,13 +394,13 @@ function M._do_submit(ctx, bug_title, description, github_username)
 
     UIManager:tickAfterNext(function()
         -- Gather system info.
-        local ok_u, sutils = pcall(require, "modules/settings/utils")
+        local sutils = require("modules/settings/utils")
         local plugin = ctx and ctx.plugin
-        local zen_ver  = ok_u and sutils.get_plugin_version(plugin)  or "?"
-        local ko_ver   = ok_u and sutils.get_koreader_version()       or "?"
-        local device   = ok_u and sutils.get_device_model_name()      or "?"
-        local firmware = ok_u and sutils.get_device_firmware_display() or "?"
-        local language = ok_u and sutils.get_device_language()        or "?"
+        local zen_ver  = sutils.get_plugin_version(plugin)  or "?"
+        local ko_ver   = sutils.get_koreader_version()       or "?"
+        local device   = sutils.get_device_model_name()      or "?"
+        local firmware = sutils.get_device_firmware_display() or "?"
+        local language = sutils.get_device_language()        or "?"
         local system_info = "- ZenOS: " .. zen_ver
                          .. "\n- KOReader: " .. ko_ver
                          .. "\n- Device: " .. device

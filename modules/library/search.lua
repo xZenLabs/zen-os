@@ -49,8 +49,7 @@ local function apply_search(zen_plugin)
     end
 
     local function book_sources()
-        local ok, BookSources = pcall(require, "common/books/book_sources")
-        if ok and type(BookSources) == "table" then return BookSources end
+        return require("common/books/book_sources")
     end
 
     -- Book sources' books without a file (e.g. a catalog's books not

@@ -12,9 +12,7 @@ end
 
 local function load_cover(book, width, height)
     if not (book and book.path) then return end
-    local ok_cover, Cover = pcall(require, "common/books/cover_utils")
-    if not ok_cover or type(Cover.makeCover) ~= "function" then return end
-    local cover = { Cover.makeCover(book.path, nil, {
+    local cover = { require("common/books/cover_utils").makeCover(book.path, nil, {
         is_folder = false,
         width = width,
         height = height,

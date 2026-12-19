@@ -84,16 +84,14 @@ local function apply_browser_item_table_cache(plugin)
         if persisted_cache then return persisted_cache end
         local started_at = now()
         local ok_luasettings, LuaSettings = pcall(require, "luasettings")
-        local ok_store, PresetStore = pcall(require, "config/preset_store")
-        if not (ok_luasettings and LuaSettings and type(LuaSettings.open) == "function"
-                and ok_store and PresetStore and type(PresetStore.rootDir) == "function") then
+        if not (ok_luasettings and LuaSettings and type(LuaSettings.open) == "function") then
             persisted_cache = empty_persisted_cache()
             logger.measure("Library snapshot loaded", (now() - started_at) * 1000,
                 "cache=unavailable", "entries=", 0)
             return persisted_cache
         end
 
-        local ok_root, root_dir = pcall(PresetStore.rootDir)
+        local ok_root, root_dir = pcall(require("config/preset_store").rootDir)
         local ok_open, store
         if ok_root and type(root_dir) == "string" and root_dir ~= "" then
             ok_open, store = pcall(LuaSettings.open, LuaSettings,
@@ -346,7 +344,7 @@ local function apply_browser_item_table_cache(plugin)
 
     -- Books that plugins add to a folder's listing (common/books/book_sources)
     -- change without the folder's timestamp changing.
-    local ok_sources, BookSources = pcall(require, "common/books/book_sources")
+    local BookSources = require("common/books/book_sources")
 
     -- exists: true when the caller knows the path is there (a listed folder).
     -- realpath() of a missing file fails, leaving the path as given, but on a
@@ -359,7 +357,7 @@ local function apply_browser_item_table_cache(plugin)
     local function canonical_path(path, exists)
         if not path then return nil end
         if exists == nil then
-            if ok_sources and type(BookSources.isLibraryBook) == "function" then
+            if type(BookSources.isLibraryBook) == "function" then
                 local ok, listed = pcall(BookSources.isLibraryBook, path)
                 if ok and listed then exists = false end
             end
@@ -556,7 +554,7 @@ local function apply_browser_item_table_cache(plugin)
     -- Books that plugins add to a folder's listing (BookSources, above)
     -- change without the folder's timestamp changing.
     local function book_sources_key(path)
-        if not ok_sources or type(BookSources.listingKey) ~= "function" then return "" end
+        if type(BookSources.listingKey) ~= "function" then return "" end
         local ok, key = pcall(BookSources.listingKey, path)
         return ok and tostring(key) or ""
     end
@@ -1211,7 +1209,7 @@ local function apply_browser_item_table_cache(plugin)
     -- changed books are in (or one above them), its listing's key changed
     -- (the sources' books in it, or a status filter), or, after a status or
     -- history change, it lists sources' books or is sorted by last read.
-    if ok_sources and type(BookSources.onChanged) == "function" then
+    if type(BookSources.onChanged) == "function" then
         local pending_refresh -- { dirs = { ... }, status = bool }, until the next tick
         BookSources.onChanged(function(changed_paths, kind)
             -- An entry's time may have changed in place, which the memo's

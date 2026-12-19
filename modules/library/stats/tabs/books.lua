@@ -105,32 +105,30 @@ function M.scan()
         local function add(file)
             if file and not seen[file] then seen[file] = true; files[#files + 1] = file end
         end
-        local ok_i, TBRIndex = pcall(require, "common/books/tbr_index")
-        if ok_i and type(TBRIndex.getByStatuses) == "function" then
-            local ok_s, list = pcall(TBRIndex.getByStatuses, { complete = true, reading = true })
-            if ok_s and type(list) == "table" then
-                for _i, file in ipairs(list) do add(file) end
-            else
-                logger.warn("status index failed:", list)
-            end
-            -- a book added to To Be Read is listed as "tbr" whatever its reading
-            -- status; take those too (their sidecar status decides), but not new
-            -- books that only count as To Be Read
-            local ok_t, tbr = pcall(TBRIndex.getByStatuses, { tbr = true })
-            if ok_t and type(tbr) == "table" and type(TBRIndex.isExplicit) == "function" then
-                for _i, file in ipairs(tbr) do
-                    local ok_e, explicit = pcall(TBRIndex.isExplicit, file)
-                    if ok_e and explicit then add(file) end
-                end
+        local TBRIndex = require("common/books/tbr_index")
+        local ok_s, list = pcall(TBRIndex.getByStatuses, { complete = true, reading = true })
+        if ok_s and type(list) == "table" then
+            for _i, file in ipairs(list) do add(file) end
+        else
+            logger.warn("status index failed:", list)
+        end
+        -- a book added to To Be Read is listed as "tbr" whatever its reading
+        -- status; take those too (their sidecar status decides), but not new
+        -- books that only count as To Be Read
+        local ok_t, tbr = pcall(TBRIndex.getByStatuses, { tbr = true })
+        if ok_t and type(tbr) == "table" then
+            for _i, file in ipairs(tbr) do
+                local ok_e, explicit = pcall(TBRIndex.isExplicit, file)
+                if ok_e and explicit then add(file) end
             end
         end
         -- books opened from outside the home folders are only in the history
-        local ok_p, paths = pcall(require, "common/core/paths")
+        local paths = require("common/core/paths")
         local ok_rh, ReadHistory = pcall(require, "readhistory")
         if ok_rh and ReadHistory then
             for _i, entry in ipairs(ReadHistory.hist or {}) do
                 local file = entry.file
-                if file and not (ok_p and paths.isInHomeDir and paths.isInHomeDir(file)) then add(file) end
+                if file and not paths.isInHomeDir(file) then add(file) end
             end
         end
 

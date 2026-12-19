@@ -684,10 +684,7 @@ local function sort_paths(files, collate, reverse)
     if collate == "title" or collate == "title_natural"
             or collate == "series" or collate == "series_index"
             or collate == MANUAL_COLLATE then
-        local ok_meta, db_bookinfo = pcall(require, "common/data/db_bookinfo")
-        if ok_meta and type(db_bookinfo.getLightMetadata) == "function" then
-            metadata = db_bookinfo.getLightMetadata()
-        end
+        metadata = require("common/data/db_bookinfo").getLightMetadata()
     end
     local manual_rank = {}
     if collate == MANUAL_COLLATE then
@@ -999,11 +996,7 @@ function M.showOrder(options)
         include_new = BookStatus.includeNewInTBREnabled(),
         collate = MANUAL_COLLATE,
     })
-    local metadata = {}
-    local ok_meta, db_bookinfo = pcall(require, "common/data/db_bookinfo")
-    if ok_meta and type(db_bookinfo.getLightMetadata) == "function" then
-        metadata = db_bookinfo.getLightMetadata()
-    end
+    local metadata = require("common/data/db_bookinfo").getLightMetadata()
     local items = {}
     for _i, path in ipairs(files) do
         local info = metadata[path] or {}

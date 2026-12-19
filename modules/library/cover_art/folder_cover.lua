@@ -126,9 +126,7 @@ local function descriptor_key(menu, path)
 end
 
 local function sort_metadata(path)
-    local ok, db_bookinfo = pcall(require, "common/data/db_bookinfo")
-    if not ok or type(db_bookinfo.getLightMetadata) ~= "function" then return {} end
-    local loaded, metadata = pcall(db_bookinfo.getLightMetadata, path)
+    local loaded, metadata = pcall(require("common/data/db_bookinfo").getLightMetadata, path)
     return loaded and type(metadata) == "table" and metadata or {}
 end
 
@@ -763,8 +761,7 @@ local cached_label_strip
 
 local function get_config(config)
     if type(config) == "table" then return config end
-    local ok, manager = pcall(require, "config/manager")
-    return ok and type(manager.get) == "function" and manager.get() or {}
+    return require("config/manager").get() or {}
 end
 
 local function get_label_ui()

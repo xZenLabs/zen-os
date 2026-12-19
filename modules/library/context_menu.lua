@@ -933,12 +933,8 @@ local function apply_context_menu(zen_plugin)
                     and type(item) == "table" and item.is_file ~= false and not item.is_go_up
                     and not item._is_current_dir and not item._zen_kindle_book
                     and type(item.path) == "string" then
-                local ok_sources, BookSources = pcall(require, "common/books/book_sources")
-                if ok_sources and type(BookSources) == "table"
-                        and type(BookSources.showContextMenu) == "function" then
-                    local ok_menu, handled = pcall(BookSources.showContextMenu, self_fc, item)
-                    if ok_menu and handled == true then return end
-                end
+                local ok_menu, handled = pcall(require("common/books/book_sources").showContextMenu, self_fc, item)
+                if ok_menu and handled == true then return end
             end
             return require("modules/library/context_menu/file_dialog")(
                 file_dialog_ctx, self_fc, item)

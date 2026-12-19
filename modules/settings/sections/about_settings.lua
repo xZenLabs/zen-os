@@ -144,10 +144,8 @@ function M.build(ctx)
         icon_glyph = icons.settings_setup,
         text = _("Setup Guide"),
         callback = function()
-            local ok_qs, QuickstartScreen = pcall(require, "modules/onboarding/screen")
-            if not ok_qs then return end
-            local ok_pg, pages_mod = pcall(require, "modules/onboarding/pages")
-            if not ok_pg then return end
+            local QuickstartScreen = require("modules/onboarding/screen")
+            local pages_mod = require("modules/onboarding/pages")
             UIManager:show(QuickstartScreen:new{
                 pages    = pages_mod.build_install_pages({
                     plugin = plugin,
@@ -156,8 +154,7 @@ function M.build(ctx)
                 on_close = function()
                     pages_mod.finish(plugin)
                     UIManager:scheduleIn(0.35, function()
-                        local ok_tour, tour = pcall(require, "modules/onboarding/tours/menu_tour")
-                        if ok_tour then tour.start(plugin) end
+                        require("modules/onboarding/tours/menu_tour").start(plugin)
                     end)
                 end,
             })

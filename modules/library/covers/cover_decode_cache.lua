@@ -42,8 +42,8 @@ local function apply_cover_decode_cache()
     -- otherwise reads every cover BLOB page even for metadata-only lookups.
     local function without_blob(self, fn, ...)
         if db_bookinfo == nil then
-            local ok, module = pcall(require, "common/data/db_bookinfo")
-            db_bookinfo = ok and type(module.getMetadataStatement) == "function" and module or false
+            local module = require("common/data/db_bookinfo")
+            db_bookinfo = type(module.getMetadataStatement) == "function" and module or false
         end
         local stmt = db_bookinfo and db_bookinfo.getMetadataStatement(self)
         local saved = stmt and self.get_stmt

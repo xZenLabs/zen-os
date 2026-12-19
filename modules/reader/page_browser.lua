@@ -513,12 +513,9 @@ local function apply_page_browser(plugin)
     end
 
     local function start_reader_tour(ui)
-        local ok, tour = pcall(require, "modules/onboarding/tours/reader_tour")
-        if ok then
-            tour.start(_plugin_ref, ui, function(layout)
-                return open_page_browser(ui, nil, layout)
-            end)
-        end
+        require("modules/onboarding/tours/reader_tour").start(_plugin_ref, ui, function(layout)
+            return open_page_browser(ui, nil, layout)
+        end)
     end
 
     -- Patch ReaderMenu.initGesListener to register the swipe-up zone

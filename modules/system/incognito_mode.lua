@@ -68,10 +68,7 @@ local function timeout_expired()
     end
     -- Ending mid-book would let it flush its sidecar; the past timeout_at waits for the library.
     if in_book() then return end
-    local ok_dispatch, DispatchAction = pcall(require, "common/core/dispatch")
-    if ok_dispatch and type(DispatchAction.setIncognitoMode) == "function" then
-        DispatchAction.setIncognitoMode(plugin_ref, false, { timed_out = true })
-    end
+    require("common/core/dispatch").setIncognitoMode(plugin_ref, false, { timed_out = true })
 end
 
 reconcile_timeout = function(plugin, reset_deadline)

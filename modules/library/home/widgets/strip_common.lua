@@ -175,10 +175,7 @@ local function get_zen_config(plugin)
     if plugin and type(plugin.config) == "table" then
         return plugin.config
     end
-    local ok, ConfigManager = pcall(require, "config/manager")
-    if ok and ConfigManager and type(ConfigManager.get) == "function" then
-        return ConfigManager.get()
-    end
+    return require("config/manager").get()
 end
 
 local function paintPentagon(bb, bx, by, bw, bh, color)

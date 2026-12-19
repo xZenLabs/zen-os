@@ -126,8 +126,7 @@ local function source_extension(source)
 end
 
 local function current_config()
-    local ok, manager = pcall(require, "config/manager")
-    if not ok or type(manager) ~= "table" then return nil end
+    local manager = require("config/manager")
     local config = type(manager.get) == "function" and manager.get() or nil
     if type(config) ~= "table" and type(manager.load) == "function" then
         config = manager.load()

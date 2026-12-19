@@ -193,10 +193,7 @@ function M.build(ctx)
 
     local builtin_presets = {}
     if _icons_dir then
-        local ok_bp, bp_mod = pcall(require, "config/screensaver_presets")
-        if ok_bp and bp_mod and type(bp_mod.get) == "function" then
-            builtin_presets = bp_mod.get(_icons_dir)
-        end
+        builtin_presets = require("config/screensaver_presets").get(_icons_dir)
     end
 
     local function get_all_presets()

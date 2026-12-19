@@ -30,12 +30,7 @@ end
 
 local function schedule_menu_tour(plugin, delay)
     require("ui/uimanager"):scheduleIn(delay, function()
-        local ok, tour = pcall(require, "modules/onboarding/tours/menu_tour")
-        if ok then
-            tour.start(plugin)
-        else
-            logger.warn("failed to load quickstart menu tour:", tour)
-        end
+        require("modules/onboarding/tours/menu_tour").start(plugin)
     end)
 end
 
@@ -71,12 +66,7 @@ function M.run(plugin)
     local skipped_changelog_text -- set when the update spans several changelog versions
     local function show_wrapped()
         _wrapped_checked = true
-        local ok, Wrapped = pcall(require, "common/books/reading_wrapped")
-        if not ok then
-            logger.warn("failed to load reading_wrapped:", Wrapped)
-            return
-        end
-        local ok_show, err = pcall(Wrapped.maybeAutoShow, plugin)
+        local ok_show, err = pcall(require("common/books/reading_wrapped").maybeAutoShow, plugin)
         if not ok_show then logger.warn("reading wrapped failed:", err) end
     end
     local is_update = from_updater
@@ -91,22 +81,17 @@ function M.run(plugin)
         "is_update=", is_update,
         "channel=", update_channel)
     if shown_ver == false then
-        local ok_pages, pages_mod = pcall(require, "modules/onboarding/pages")
-        if ok_pages then
-            pages_to_show = pages_mod.build_install_pages({
-                plugin = plugin,
-                config = config,
-            })
-        end
+        pages_to_show = require("modules/onboarding/pages").build_install_pages({
+            plugin = plugin,
+            config = config,
+        })
     elseif is_update then
-        local ok_pages, pages_mod = pcall(require, "modules/onboarding/pages")
-        if ok_pages then
-            -- Strip beta suffix (e.g. "1.0.4-beta2" -> "1.0.4") for changelog lookup.
-            local stable_ver = current_ver:match("^([%d%.]+)")
-            pages_to_show = pages_mod.build_update_pages(current_ver)
-            changelog_to_show = pages_mod.CHANGELOGS and (
-                pages_mod.CHANGELOGS[current_ver] or pages_mod.CHANGELOGS[stable_ver])
-        end
+        local pages_mod = require("modules/onboarding/pages")
+        -- Strip beta suffix (e.g. "1.0.4-beta2" -> "1.0.4") for changelog lookup.
+        local stable_ver = current_ver:match("^([%d%.]+)")
+        pages_to_show = pages_mod.build_update_pages(current_ver)
+        changelog_to_show = pages_mod.CHANGELOGS and (
+            pages_mod.CHANGELOGS[current_ver] or pages_mod.CHANGELOGS[stable_ver])
         if type(shown_ver) == "string" then
             skipped_changelog_text = zen_updater.build_skipped_changelog_text(shown_ver, current_ver)
         end
@@ -118,8 +103,7 @@ function M.run(plugin)
         changed = true
 
         require("ui/uimanager"):scheduleIn(0.5, function()
-            local ok_qs, QuickstartScreen = pcall(require, "modules/onboarding/screen")
-            if not ok_qs then return end
+            local QuickstartScreen = require("modules/onboarding/screen")
             require("ui/uimanager"):show(QuickstartScreen:new{
                 pages    = pages_to_show,
                 on_close = function()
@@ -156,11 +140,7 @@ function M.run(plugin)
         logger.info("scheduling for version", current_ver, "pages_to_show=", pages_to_show and #pages_to_show or 0)
         require("ui/uimanager"):scheduleIn(0.5, function()
             logger.info("timer fired, requiring zen_screen")
-            local ok_zs, ZenScreen = pcall(require, "common/ui/zen_screen")
-            if not ok_zs then
-                logger.warn("failed to load zen_screen:", ZenScreen)
-                return
-            end
+            local ZenScreen = require("common/ui/zen_screen")
             logger.info("showing ZenScreen")
             local T = require("ffi/util").template
             local UIManager = require("ui/uimanager")
@@ -177,11 +157,7 @@ function M.run(plugin)
                 on_close    = function()
                     logger.info("closed, pages_to_show=", pages_to_show and #pages_to_show or 0)
                     if pages_to_show and #pages_to_show > 0 then
-                        local ok_qs, QuickstartScreen = pcall(require, "modules/onboarding/screen")
-                        if not ok_qs then
-                            logger.warn("failed to load quickstart_screen:", QuickstartScreen)
-                            return
-                        end
+                        local QuickstartScreen = require("modules/onboarding/screen")
                         logger.info("showing QuickstartScreen")
                         require("ui/uimanager"):show(QuickstartScreen:new{
                             pages = pages_to_show,

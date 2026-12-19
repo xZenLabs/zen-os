@@ -182,8 +182,7 @@ function M.showFromReader(ui, plugin, opts)
             end
         end
         if target_tag and State.open_target_tag ~= nil then
-            local ok_shared, SharedState = pcall(require, "common/core/shared_state")
-            local GroupView = ok_shared and SharedState.get(plugin, "group_view") or nil
+            local GroupView = require("common/core/shared_state").get(plugin, "group_view")
             if GroupView and type(GroupView.showTagDetail) == "function" then
                 State.open_target_tag = nil
                 GroupView.showTagDetail(target_tag)

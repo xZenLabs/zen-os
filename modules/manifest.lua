@@ -31,8 +31,7 @@ end
 
 -- nil is a failed scan: Rakuyomi may be there.
 local function rakuyomi_may_be_installed()
-    local ok, PluginScan = pcall(require, "modules/interface/app_launcher/plugin_scan")
-    local installed = ok and type(PluginScan) == "table" and PluginScan.installed() or nil
+    local installed = require("modules/interface/app_launcher/plugin_scan").installed()
     return not installed or installed.rakuyomi
 end
 
