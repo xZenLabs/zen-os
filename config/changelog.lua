@@ -538,6 +538,7 @@ return {
         "Move the two Series options up into Folders (Library > Folders)",
         "Reader controls opens its button list straight away, and Show chapter page counts sits directly in Navigation (Reader > Navigation)",
         "Move Underline above icon up beside the active tab styles (Navbar > Styling > Active tab)",
+        "Remove the Show Home, Launcher and Zen Settings in Controls rows; turn them on in their Buttons entry (Controls > Buttons)",
         "Fix: 100% progress text overlapping the cover badge border",
         "Fix: night mode schedule overriding a manual toggle after sleep",
         "Fix: books deleted outside KOReader, e.g. over USB, staying on Home",

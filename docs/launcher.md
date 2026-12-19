@@ -48,4 +48,4 @@ Plugins installed with ZenPM get a button added automatically, and it's removed 
 
 - **Show labels** under buttons (on by default).
 - **Hide reader actions in library** hides reader-only buttons while browsing.
-- **Show Launcher in Controls** (under Controls) moves Launcher into the Controls panel.
+- **Show Launcher in Controls** (under **Interface > Controls > Buttons > Launcher**) moves Launcher into the Controls panel.

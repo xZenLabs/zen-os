@@ -78,6 +78,7 @@ def _assert_golden(actual: Path, name: str) -> None:
 
 def _select_arrange_label(driver: ZenDriver, label: str) -> None:
     arrange = driver.command("arrange_page_state")["arrange"]
+    assert label in arrange["labels"], (arrange["title"], arrange["labels"])
     index = arrange["labels"].index(label) + 1
     items_per_page = int(arrange["items_per_page"])
     page = (index - 1) // items_per_page + 1
@@ -107,6 +108,16 @@ def _open_buttons_arrange(driver: ZenDriver) -> None:
     raise AssertionError(f"Buttons arrange page did not open: {attempts}")
 
 
+def _toggle_launcher_in_controls(driver: ZenDriver) -> None:
+    _open_buttons_arrange(driver)
+    if driver.command("arrange_page_state")["arrange"]["title"] == "Buttons":
+        _select_arrange_label(driver, "Launcher")  # otherwise settings resumed inside the entry
+    _select_arrange_label(driver, "Show Launcher in Controls")
+    while driver.command("arrange_page_state").get("ok") is True:
+        assert driver.command("arrange_page_back")["ok"] is True
+    assert driver.command("close_settings_page")["ok"] is True
+
+
 @pytest.mark.parametrize("home_in_controls", [False, True])
 @pytest.mark.parametrize("launcher_in_controls", [False, True])
 def test_flip_lh_rh_swaps_both_menu_tab_pairs(
@@ -127,8 +138,9 @@ def test_flip_lh_rh_swaps_both_menu_tab_pairs(
             zen_config_source="""return {
   updater = { update_auto_check = false },
   quick_settings = {
+    layout_version = 2,
     flip_lh_rh_icon = true,
-    button_order = { 'library_home' },
+    button_order = { 'library_home', 'launcher' },
     show_buttons = { library_home = HOME_IN_CONTROLS },
   },
 }
@@ -138,10 +150,7 @@ def test_flip_lh_rh_swaps_both_menu_tab_pairs(
             wait_for_socket(socket_path)
             driver = ZenDriver(socket_path)
             if launcher_in_controls:
-                assert driver.command("open_settings_page")["ok"] is True
-                for label in ("Interface", "Controls", "Show Launcher in Controls"):
-                    assert driver.command("settings_page_select", label=label)["ok"] is True
-                assert driver.command("close_settings_page")["ok"] is True
+                _toggle_launcher_in_controls(driver)
             layout = driver.command("menu_tab_layout")
             assert layout["ok"] is True
             left_tabs = ["zen_ui"] if home_in_controls else ["zen_library_home", "zen_ui"]
@@ -165,9 +174,7 @@ def test_flip_lh_rh_swaps_both_menu_tab_pairs(
                 assert active["empty_segment"] == active["tab_segments"][tab_offset]
             assert ("launcher" in active["button_ids"]) is launcher_in_controls
             if launcher_in_controls:
-                assert driver.command("open_settings_page")["ok"] is True
-                assert driver.command("settings_page_select", label="Show Launcher in Controls")["ok"] is True
-                assert driver.command("close_settings_page")["ok"] is True
+                _toggle_launcher_in_controls(driver)
                 restored = driver.command("menu_tab_layout", tab_id="quicksettings")
                 assert "app_launcher" in restored["tabs"]
                 assert "launcher" not in restored["button_ids"]

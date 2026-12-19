@@ -101,6 +101,7 @@ def _launch(
     default_tab: str,
     pending_reader_defaults: bool = False,
     restore_library_view: bool = True,
+    quick_settings: str = "",
 ) -> subprocess.Popen[str]:
     settings_dir = ko_home / "settings" / "ZenOS"
     settings_dir.mkdir(parents=True, exist_ok=True)
@@ -115,6 +116,7 @@ def _launch(
     (settings_dir / "config.lua").write_text(
         "return { updater = { update_auto_check = false }, "
         + pending_meta
+        + quick_settings
         + "features = { restore_library_view = "
         + str(restore_library_view).lower() + " }, "
         "navbar = { default_tab = " + repr(default_tab) + ", "
@@ -239,15 +241,23 @@ def test_book_opens_in_reader_and_home_returns_to_library(
         _write_readable_epub(folder / "Nested.epub")
         _seed_mosaic_mode(ko_home)
         socket_path = root / "driver.sock"
-        process = _launch(runtime, ko_home, socket_path, library, default_tab)
+        process = _launch(
+            runtime, ko_home, socket_path, library, default_tab,
+            quick_settings="quick_settings = { layout_version = 2, button_order = { 'library_home' } }, ",
+        )
         try:
             wait_for_socket(socket_path)
             driver = ZenDriver(socket_path)
             before = _wait_for_file_manager(driver)
             if home_in_controls:
                 assert driver.command("open_settings_page")["ok"] is True
-                for label in ("Interface", "Controls", "Show Home in Controls"):
+                for label in ("Interface", "Controls", "Buttons"):
                     assert driver.command("settings_page_select", label=label)["ok"] is True
+                for label in ("Home", "Show Home in Controls"):
+                    labels = driver.command("arrange_page_state")["arrange"]["labels"]
+                    assert driver.command("arrange_page_select", index=labels.index(label) + 1)["ok"] is True
+                for _step in range(2):
+                    assert driver.command("arrange_page_back")["ok"] is True
                 assert driver.command("close_settings_page")["ok"] is True
             layout = driver.command("menu_tab_layout", tab_id="quicksettings")
             assert layout["ok"] is True

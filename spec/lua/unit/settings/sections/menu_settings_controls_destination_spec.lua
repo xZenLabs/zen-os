@@ -345,30 +345,31 @@ describe("Controls destination settings", function()
         assert.are.equal(1, saves)
     end)
 
-    it("toggles Zen Settings outside the arranger but keeps it movable", function()
+    local function arranged(section, id)
+        buttons_item(section).callback()
+        for _i, item in ipairs(arrange_options.item_table) do
+            if item.orig_item == id then return item end
+        end
+    end
+
+    it("leaves the Show in Controls switches to the Buttons entries", function()
+        local section = require("modules/settings/sections/menu_settings").build({
+            config = config, plugin = {}, save_and_apply = function() end,
+        })
+        for _i, item in ipairs(section.sub_item_table) do
+            assert.is_nil(item.text and item.text:find("in Controls", 1, true))
+        end
+    end)
+
+    it("toggles Zen Settings in its Buttons entry and keeps it movable", function()
+        config.quick_settings.button_order = { "zen_settings" }
         local saves = 0
         local section = require("modules/settings/sections/menu_settings").build({
             config = config,
             plugin = {},
             save_and_apply = function() saves = saves + 1 end,
         })
-        local setting
-        for _i, item in ipairs(section.sub_item_table) do
-            if item.text == "Show Zen Settings in Controls" then setting = item end
-        end
-
-        assert.is_table(setting)
-        assert.are.equal(setting, section.sub_item_table[#section.sub_item_table - 1])
-        assert.is_false(setting.checked_func())
-        setting.callback()
-        assert.is_true(setting.checked_func())
-        assert.are.same({ "zen_settings" }, config.quick_settings.button_order)
-
-        buttons_item(section).callback()
-        local movable
-        for _i, item in ipairs(arrange_options.item_table) do
-            if item.orig_item == "zen_settings" then movable = item end
-        end
+        local movable = arranged(section, "zen_settings")
         assert.is_table(movable)
         assert.is_nil(movable.checked_func)
         assert.is_nil(movable.callback)
@@ -377,8 +378,12 @@ describe("Controls destination settings", function()
         local items = movable.sub_item_table_func()
         local touch_menu = { updateItems = function() end }
         assert.are.equal(4, #items)
-        assert.are.equal("Show Zen Settings in Controls", items[1].text)
-        assert.is_true(items[1].checked_func())
+        local setting = items[1]
+        assert.are.equal("Show Zen Settings in Controls", setting.text)
+        assert.is_false(setting.checked_func())
+        setting.callback(touch_menu)
+        assert.is_true(setting.checked_func())
+        assert.are.same({ "zen_settings" }, config.quick_settings.button_order)
         assert.are.equal("Icon: zen_ui", items[2].text_func())
         items[2].callback(touch_menu)
         icon_picker_callback("atom")
@@ -390,12 +395,13 @@ describe("Controls destination settings", function()
         assert.are.equal("Preferences", config.quick_settings.zen_settings_label)
         assert.are.equal("Preferences", movable.text_func())
 
-        setting.callback()
+        setting.callback(touch_menu)
         assert.is_false(setting.checked_func())
         assert.are.equal(4, saves)
     end)
 
-    it("toggles Home outside the arranger and keeps it movable without duplicates", function()
+    it("toggles Home in its Buttons entry and keeps it movable without duplicates", function()
+        config.quick_settings.button_order = { "library_home" }
         local saves = 0
         local section = require("modules/settings/sections/menu_settings").build({
             config = config,
@@ -405,22 +411,18 @@ describe("Controls destination settings", function()
                 saves = saves + 1
             end,
         })
-        local setting
-        for _i, item in ipairs(section.sub_item_table) do
-            if item.text == "Show Home in Controls" then setting = item end
-        end
+        local home = arranged(section, "library_home")
+        assert.are.equal("Home", home.text)
+        assert.is_nil(home.checked_func)
+        assert.is_nil(home.callback)
+        local home_items = home.sub_item_table_func()
+        local setting = home_items[1]
+        assert.are.equal("Show Home in Controls", setting.text)
+        assert.are.equal("Icon: Default", home_items[2].text_func())
+        assert.are.equal("Reader action", home_items[3].text)
         assert.is_false(setting.checked_func())
         setting.callback()
         assert.is_true(setting.checked_func())
-        buttons_item(section).callback()
-        assert.are.equal("library_home", arrange_options.item_table[1].orig_item)
-        assert.are.equal("Home", arrange_options.item_table[1].text)
-        local home_items = arrange_options.item_table[1].sub_item_table_func()
-        assert.are.equal("Show Home in Controls", home_items[1].text)
-        assert.are.equal("Icon: Default", home_items[2].text_func())
-        assert.are.equal("Reader action", home_items[3].text)
-        assert.is_nil(arrange_options.item_table[1].checked_func)
-        assert.is_nil(arrange_options.item_table[1].callback)
         setting.callback()
         assert.is_false(setting.checked_func())
         setting.callback()
@@ -481,13 +483,15 @@ describe("Controls destination settings", function()
         assert.are.equal(5, saves)
     end)
 
-    it("keeps Home and Launcher disabled when Controls already has nine visible buttons", function()
+    it("keeps Home and Launcher off when Controls already has nine visible buttons", function()
         config.quick_settings.button_order = {
             "wifi", "night", "gyro", "zen", "lockdown", "incognito", "rotate", "usb", "search",
         }
         for _i, id in ipairs(config.quick_settings.button_order) do
             config.quick_settings.show_buttons[id] = true
         end
+        table.insert(config.quick_settings.button_order, "library_home")
+        table.insert(config.quick_settings.button_order, "launcher")
         ZenSpec.replace("ui/widget/infomessage", {
             new = function(_self, options) return options end,
         })
@@ -496,38 +500,25 @@ describe("Controls destination settings", function()
             plugin = {},
             save_and_apply = function() error("Controls must stay unchanged") end,
         })
-        for _i, item in ipairs(section.sub_item_table) do
-            if item.text == "Show Home in Controls" or item.text == "Show Launcher in Controls" then
-                item.callback()
-                assert.is_false(item.checked_func())
-            end
+        for _i, id in ipairs({ "library_home", "launcher" }) do
+            local setting = arranged(section, id).sub_item_table_func()[1]
+            setting.callback()
+            assert.is_false(setting.checked_func())
         end
         assert.is_not_true(config.quick_settings.show_buttons.library_home)
-        assert.are.equal(9, #config.quick_settings.button_order)
+        assert.are.equal(11, #config.quick_settings.button_order)
         assert.are.equal("Maximum 9 buttons allowed", shown_widget.text)
     end)
 
-    it("adds Launcher from the Controls option and keeps its label and icon editable", function()
+    it("toggles Launcher in its Buttons entry and keeps its label and icon editable", function()
+        config.quick_settings.button_order = { "launcher" }
         local saves = 0
         local section = require("modules/settings/sections/menu_settings").build({
             config = config,
             plugin = {},
             save_and_apply = function() saves = saves + 1 end,
         })
-        local setting
-        for _i, item in ipairs(section.sub_item_table) do
-            if item.text == "Show Launcher in Controls" then setting = item end
-        end
-        assert.is_false(setting.checked_func())
-        setting.callback()
-        assert.is_true(setting.checked_func())
-        assert.are.same({ "launcher" }, config.quick_settings.button_order)
-        buttons_item(section).callback()
-
-        local launcher
-        for _i, item in ipairs(arrange_options.item_table) do
-            if item.orig_item == "launcher" then launcher = item end
-        end
+        local launcher = arranged(section, "launcher")
         assert.is_table(launcher)
         assert.is_nil(launcher.checked_func)
         assert.is_nil(launcher.callback)
@@ -536,7 +527,11 @@ describe("Controls destination settings", function()
         local items = launcher.sub_item_table_func()
         local touch_menu = { updateItems = function() end }
         assert.are.equal(5, #items)
-        assert.are.equal("Show Launcher in Controls", items[1].text)
+        local setting = items[1]
+        assert.are.equal("Show Launcher in Controls", setting.text)
+        assert.is_false(setting.checked_func())
+        setting.callback(touch_menu)
+        assert.is_true(setting.checked_func())
         assert.are.equal("Icon: app_launcher", items[2].text_func())
         items[2].callback(touch_menu)
         icon_picker_callback("grid")
@@ -547,9 +542,9 @@ describe("Controls destination settings", function()
         shown_widget.buttons[1][2].callback()
         assert.are.equal("Apps", config.quick_settings.launcher_label)
         assert.are.equal("Apps", launcher.text_func())
-        setting.callback()
+        setting.callback(touch_menu)
         assert.is_false(setting.checked_func())
-        setting.callback()
+        setting.callback(touch_menu)
         assert.is_true(setting.checked_func())
         assert.are.same({ "launcher" }, config.quick_settings.button_order)
         assert.are.equal(5, saves)

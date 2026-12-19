@@ -1309,33 +1309,6 @@ function M.build(ctx)
                 end,
             }, icons.flip_lh_rh),
             IconItem.decorate({
-                text = _("Show Home in Controls"),
-                checked_func = function()
-                    return config.quick_settings.show_buttons.library_home == true
-                end,
-                callback = function()
-                    toggleQuickButton("library_home")
-                end,
-            }, icons.settings_home),
-            IconItem.decorate({
-                text = _("Show Launcher in Controls"),
-                checked_func = function()
-                    return config.quick_settings.show_buttons.launcher == true
-                end,
-                callback = function()
-                    toggleQuickButton("launcher")
-                end,
-            }, icons.settings_launcher),
-            IconItem.decorate({
-                text = _("Show Zen Settings in Controls"),
-                checked_func = function()
-                    return config.quick_settings.show_buttons.zen_settings == true
-                end,
-                callback = function()
-                    toggleQuickButton("zen_settings")
-                end,
-            }, icons.settings),
-            IconItem.decorate({
                 text = _("Reset to defaults"),
                 separator = true,
                 keep_menu_open = true,
