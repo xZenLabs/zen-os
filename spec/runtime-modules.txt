@@ -311,6 +311,7 @@ modules/library/status_bar/title_row.lua|integration
 modules/library/status_on_open.lua|integration
 modules/library/zen_renderer.lua|integration
 modules/library/zen_scroll_bar.lua|unit
+modules/lifecycle.lua|integration
 modules/manifest.lua|unit
 modules/onboarding/first_run.lua|unit
 modules/onboarding/flow.lua|unit

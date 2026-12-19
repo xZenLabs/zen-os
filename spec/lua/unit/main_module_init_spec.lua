@@ -1,7 +1,7 @@
 describe("ZenOS module initialization", function()
     local function noop() end
 
-    -- main.lua and its boot step over stubbed modules; anything not listed loads as an empty table.
+    -- main.lua with its boot step and lifecycle over stubbed modules; anything not listed loads as an empty table.
     local function load_main(modules, env)
         env = env or {}
         local function run(path)
@@ -13,6 +13,7 @@ describe("ZenOS module initialization", function()
             if name == "common/core/plugin_root" then return ZenSpec.root end
             if name == "fontlist" then return false end
             if name == "common/core/boot" then return run("common/core/boot.lua") end
+            if name == "modules/lifecycle" then return run("modules/lifecycle.lua") end
             return modules[name] or {}
         end
         setmetatable(env, { __index = _G })
