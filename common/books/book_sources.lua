@@ -220,11 +220,8 @@ local function drop_cached_covers(paths)
     end
 end
 
---- For ZenOS's views: listener(paths, kind) is called by changed()
--- ("books"), statusChanged() ("status") and historyChanged() ("history").
--- paths: the books that changed, or nil when any may have. Listeners
--- refresh what they show, so they should wait for the next tick (one
--- refresh for any number of reports).
+--- listener(paths, kind): kind "books", "status" or "history"; paths nil when any may have changed.
+-- Listeners should refresh on the next tick (one refresh for any number of reports).
 function M.onChanged(listener)
     if type(listener) == "function" then change_listeners[#change_listeners + 1] = listener end
 end
@@ -293,13 +290,8 @@ function M.statusRevision()
     return M.revision() + status_revision
 end
 
--- Sources' books that have custom metadata (path -> true), kept in
--- G_reader_settings, from ZenOS's editor, the InvalidateMetadataCache
--- events that announce custom metadata written elsewhere (see
--- customMetadataChanged), and sidecars found the first time a book's
--- cover is asked for in a session (see discover_edits). Only these have
--- their sidecar's custom metadata looked up in books(), so listing a
--- source's whole library doesn't stat sidecars for every book in it.
+-- Sources' books with custom metadata (path -> true), from ZenOS's editor, InvalidateMetadataCache events and
+-- discover_edits. Only these get a sidecar lookup in books(), so listing a whole library stats no sidecars.
 local EDITED_KEY = "zen_book_sources_edited"
 -- Fields an edit may override (the bookinfo fields sources give).
 local EDITABLE = { "title", "authors", "series", "series_index", "language",
@@ -454,15 +446,9 @@ local function books_by_folder(id, source)
     return index
 end
 
---- The library sources' books in the given folders ({ [path] = true }, or a
--- function(folder) answering whether a folder is wanted), for the file
--- browser's listings, flat view, folder covers and file search. Only books
--- their source owns (taps, long-presses and file operations go to it).
--- present ({ [path] = true }) is what the scan found as files there: those
--- are left out, so a book that is also a scanned file is listed once, as
--- the file. Callers that list or count books pass it. Returns
--- { { file, name, folder, attr }, ... }, attr a file's lfs attributes (from
--- the book's attr, else zero; a new table each time).
+--- Library sources' books in folders ({ [path] = true } or function(folder)), for listings, flat view, folder
+-- covers and search; only books their source owns. Books in present (scanned files) are left out, listed once
+-- as the file. Returns { { file, name, folder, attr }, ... }, attr a new table each time.
 function M.booksWithoutFile(folders, present)
     local out = {}
     local wanted = type(folders) == "function" and folders or nil
@@ -519,11 +505,8 @@ local function searched_folder(folder, root, subfolders, FileChooser)
     return true
 end
 
--- The search text as FileSearcher:getList hands it to isFileMatch (getList
--- keeps it in a local): lowercase (ZenOS's search is never case
--- sensitive), and wildcards made Lua patterns: with "Use patterns", or
--- always on a KOReader without that option (no use_patterns on
--- FileSearcher: v2026.07 and earlier).
+-- The search text as getList hands it to isFileMatch: lowercase, wildcards made Lua patterns with "Use patterns"
+-- or always on KOReader v2026.07 and earlier (no FileSearcher.use_patterns).
 local function search_query(searcher, text)
     if text == "*" then return text end
     local ok, util = pcall(require, "util")
@@ -534,15 +517,9 @@ local function search_query(searcher, text)
     return text
 end
 
---- The library sources' books that a file search of root finds, as
--- FileSearcher:getList's file entries: { { name, fullpath, attr }, ... }.
--- For ZenOS's search, after getList for each home folder: KOReader's walk
--- only sees files. root is that folder, as ZenOS spells it (no trailing
--- "/"). Books in the folders that walk covers (root; with
--- searcher.include_subfolders, the folders below it it reaches), not in
--- found ({ [path] = true }, what the walk found), through the walk's
--- filters, matched by the searcher's isFileMatch with the text getList
--- would pass it. search_string is FileSearcher.search_string.
+--- Library sources' books a file search of root finds, as getList's file entries { { name, fullpath, attr } }:
+-- KOReader's walk sees only files. Books in the folders the walk covers, not in found, through its filters and
+-- the searcher's isFileMatch. root has no trailing "/".
 function M.searchResults(searcher, root, search_string, found)
     local out = {}
     if type(searcher) ~= "table" or type(root) ~= "string" or root == "" then return out end
@@ -609,12 +586,8 @@ function M.guardSelection(selection)
     return selection
 end
 
---- Installs the selection guard on the file browser's select mode: every
--- selection it starts is guarded, and "Select all files in folder" leaves
--- books without a file unselected (and not dimmed). File search's select
--- mode is guarded too, as it hands its selection to the file browser ("Select
--- in file browser"); its "Select all" leaves those books undimmed.
--- Collections' select mode is left alone: it acts on collections.
+--- Guards the file browser's select mode: "Select all files in folder" leaves books without a file unselected.
+-- File search's select mode too, as it hands its selection to the browser; Collections' is left alone.
 function M.installSelectionGuard()
     local ok_fm, FileManager = pcall(require, "apps/filemanager/filemanager")
     if not ok_fm or type(FileManager) ~= "table" or type(FileManager.onToggleSelectMode) ~= "function" then
@@ -764,12 +737,8 @@ end
 
 local discovered = {} -- paths whose sidecar was looked for this session
 
--- Adds a source's book to EDITED_KEY when it has custom metadata that was
--- never announced (written before this was tracked, or without the event),
--- looking once per book per session. Only asked when the book's cover is
--- (the book is being drawn), so metadata-only passes over a listing (sort,
--- series grouping, search) don't stat each book's sidecar. Returns the
--- edited list.
+-- Adds a source's book with unannounced custom metadata to EDITED_KEY, once per book per session; returns the list.
+-- Asked only when its cover is drawn, so metadata-only passes (sort, grouping, search) stat no sidecars.
 local function discover_edits(path)
     local edited = edited_books()
     if edited[path] or discovered[path] then return edited end
@@ -796,12 +765,8 @@ function M.bookInfo(path, get_cover)
     return with_edits(path, info, get_cover and discover_edits(path) or edited_books())
 end
 
---- True when a source gives this book's metadata, so ZenOS's metadata
--- editor keeps its edits in the sidecar (see metadataEdited) instead of
--- writing them into the book file.
--- When the lookup can't be completed (a source's bookInfo failed), any book
--- counts, so a passing failure never sends edits into a source's file; the
--- sidecar is the safe place for them either way.
+--- True when a source gives this book's metadata, so the editor keeps edits in the sidecar, not the book file.
+-- A failed lookup counts as true: the sidecar is the safe place either way.
 function M.suppliesMetadata(path)
     local info, failed = source_book_info(path, false)
     return info ~= nil or failed == true
@@ -998,11 +963,8 @@ end
 local DOC_PROPS = { "pages", "title", "authors", "series", "series_index",
     "language", "keywords", "description" }
 
---- getDocProps() fields for a source's book, from bookInfo() (with ZenOS's
--- edits), and display_title as KOReader sets it; nil for other books. Set
--- on the items ZenOS lists for books without a file: code that reads an
--- item's metadata from CoverBrowser's database when it has none (series
--- grouping) would find no row for them.
+--- getDocProps() fields (with ZenOS's edits) and display_title for a source's book; nil for other books. Set on
+-- listed items, since CoverBrowser's database has no row for them (series grouping reads it).
 function M.docProps(path)
     local info = M.bookInfo(path, false)
     if type(info) ~= "table" then return nil end
