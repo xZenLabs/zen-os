@@ -11,6 +11,7 @@ local State = require("common/core/state")
 local M = {}
 local booted = false
 local failed = {} -- ids of the rows boot could not apply, since the last takeFailures
+local READERUI = "apps/reader/readerui"
 
 -- xpcall handler: the log then shows where a feature broke, not only what.
 local function traceback(err) return debug.traceback(tostring(err), 2) end
@@ -66,6 +67,21 @@ local function run(plugin, row)
     end
 end
 
+-- Released as the first book opens. Wraps the held patches add to showReader itself (the opening
+-- banner) take that first call too, unless something else wrapped it meanwhile.
+local function hold_reader(ReaderUI)
+    OnRequire.hold(READERUI)
+    local show = ReaderUI.showReader
+    local function first_show(...)
+        local outermost = ReaderUI.showReader == first_show
+        if outermost then ReaderUI.showReader = show end
+        OnRequire.release(READERUI)
+        if outermost then return ReaderUI.showReader(...) end
+        return show(...)
+    end
+    ReaderUI.showReader = first_show
+end
+
 -- Once per process: KOReader builds a plugin instance per FileManager and per ReaderUI, and a
 -- feature patches classes, so the first instance is the one features keep.
 -- safe_only: only the rows marked `safe`, after repeated crashes (ARCHITECTURE.md > Recovery).
@@ -73,8 +89,16 @@ end
 ---@param plugin ZenPlugin
 ---@param safe_only? boolean
 function M.boot(manifest, plugin, safe_only)
-    if booted then return end
+    local opening_book = plugin.ui ~= nil and plugin.ui.document ~= nil
+    if booted then
+        -- A book opened without showReader (Android "open with", a dropped file) still gets the held patches.
+        if opening_book then OnRequire.release(READERUI) end
+        return
+    end
     booted = true
+    -- Rakuyomi loads ReaderUI while plugins load: hold its patches for the first book, as without it.
+    local ReaderUI = package.loaded[READERUI]
+    if type(ReaderUI) == "table" and not opening_book then hold_reader(ReaderUI) end
     if safe_only then
         local rows = {}
         for _i, row in ipairs(manifest) do

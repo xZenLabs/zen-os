@@ -259,6 +259,10 @@ local function sandbox(case)
     _G.G_reader_settings = ZenSpec.memorySettings(
         case.opds_disabled and { plugins_disabled = { opds = true } } or nil)
     if case.reader_open then package.loaded[READERUI] = {} end
+    -- Loaded by another plugin before any book (Rakuyomi): the patches wait for the first showReader.
+    if case.readerui_loaded then
+        package.loaded[READERUI] = { showReader = function() world.log("show reader") end }
+    end
 
     function world.leave()
         table.remove(package.loaders, 2)
@@ -312,12 +316,20 @@ local function boot_plugin(world)
     for _i, flag in ipairs(world.case.on or {}) do config.features[flag] = true end
     plugin.config = config
     plugin.saveConfig = function() world.log("plugin.saveConfig") end
+    -- Started in a book, the first instance is the reader's.
+    if world.case.reader_open then plugin.ui = { document = {} } end
     world.plugin = plugin
 end
 
 local RUN = {
     boot = function(world) world.plugin:_initModules() end,
     readerui = function() require(READERUI) end,
+    show = function() require(READERUI):showReader() end,
+    -- A reader's plugin instance, for a book opened without showReader.
+    reader_instance = function(world)
+        world.plugin.ui = { document = {} }
+        world.plugin:_initModules()
+    end,
     set = function(world, step)
         for index = 2, #step do world.plugin.config.features[step[index]] = true end
     end,
@@ -626,6 +638,23 @@ local CASES = {
         { "readerui", expect = { OPENED, READER_LAZY, STATUS_BAR, THEMES },
             marked = { MARKED, MARKED_FLAGS, MARKED_LAZY, { "rakuyomi" } } },
     } },
+    -- Rakuyomi loads ReaderUI as plugins load: the patches still wait for the first book, in the same order.
+    { name = "rakuyomi loads readerui first", rakuyomi = true, readerui_loaded = true, steps = {
+        { "boot", expect = { LIBRARY_RAKUYOMI, INTERFACE, READER, SYSTEM },
+            marked = { MARKED, MARKED_FLAGS, { "rakuyomi" } } },
+        { "show", expect = { { "reader_controls" }, READER_LAZY, STATUS_BAR, THEMES, { "show reader" } },
+            marked = { MARKED, MARKED_FLAGS, MARKED_LAZY, { "rakuyomi" } } },
+        { "show", expect = { { "show reader" } }, marked = { MARKED, MARKED_FLAGS, MARKED_LAZY, { "rakuyomi" } } },
+    } },
+    { name = "rakuyomi loads readerui, book opened without showReader", rakuyomi = true, readerui_loaded = true,
+        steps = {
+            { "boot", expect = { LIBRARY_RAKUYOMI, INTERFACE, READER, SYSTEM },
+                marked = { MARKED, MARKED_FLAGS, { "rakuyomi" } } },
+            { "reader_instance", expect = { { "reader_controls" }, READER_LAZY, STATUS_BAR, THEMES },
+                marked = { MARKED, MARKED_FLAGS, MARKED_LAZY, { "rakuyomi" } } },
+            { "show", expect = { { "show reader" } },
+                marked = { MARKED, MARKED_FLAGS, MARKED_LAZY, { "rakuyomi" } } },
+        } },
     { name = "plugin scan failed", rakuyomi = "scan failed", steps = {
         { "boot", expect = { LIBRARY_SCAN_FAILED, INTERFACE, READER, SYSTEM }, marked = { MARKED, MARKED_FLAGS } },
         OPEN,

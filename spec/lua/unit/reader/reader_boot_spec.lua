@@ -38,7 +38,11 @@ describe("reader features at boot", function()
                 end })
             end
         end
-        return boot
+        -- Started in a book: with ReaderUI loaded, only a reader's instance applies the rows on the spot.
+        return function(plugin)
+            plugin.ui = { document = {} }
+            return boot(plugin)
+        end
     end
 
     before_each(function()

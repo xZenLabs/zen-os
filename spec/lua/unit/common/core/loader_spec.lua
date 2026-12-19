@@ -118,6 +118,53 @@ describe("feature loader", function()
         assert.same({ "lazy", "boot" }, log)
     end)
 
+    describe("with ReaderUI loaded before any book (Rakuyomi)", function()
+        local READERUI = "apps/reader/readerui"
+        local OnRequire, ReaderUI, manifest
+
+        before_each(function()
+            OnRequire = require("common/core/on_require")
+            ReaderUI = { showReader = function() log[#log + 1] = "show" end }
+            ZenSpec.replace(READERUI, ReaderUI)
+            manifest = {
+                -- Like the opening banner: wraps showReader from a ReaderUI callback.
+                { id = "banner_row", file = feature("banner_row", function()
+                    OnRequire.whenLoaded(READERUI, function()
+                        local show = ReaderUI.showReader
+                        ReaderUI.showReader = function(...)
+                            log[#log + 1] = "banner"
+                            return show(...)
+                        end
+                    end)
+                end) },
+                { id = "lazy", file = feature("lazy"), after_require = READERUI },
+            }
+        end)
+
+        after_each(function() OnRequire.release(READERUI) end)
+
+        it("holds its patches for the first showReader, which then goes through their wraps", function()
+            Loader.boot(manifest, plugin)
+            assert.same({ "banner_row" }, log)
+            ReaderUI:showReader()
+            assert.same({ "banner_row", "lazy", "banner", "show" }, log)
+            ReaderUI:showReader()
+            assert.same({ "banner_row", "lazy", "banner", "show", "banner", "show" }, log)
+        end)
+
+        it("releases them for a reader's instance when a book opens without showReader", function()
+            Loader.boot(manifest, plugin)
+            Loader.boot(manifest, { config = plugin.config, ui = { document = {} } })
+            assert.same({ "banner_row", "lazy" }, log)
+        end)
+
+        it("applies them on the spot when the first instance is a reader's", function()
+            plugin.ui = { document = {} }
+            Loader.boot(manifest, plugin)
+            assert.same({ "banner_row", "lazy" }, log)
+        end)
+    end)
+
     it("records tracked rows, and skips a `once` row that is already recorded", function()
         State.runtime_patches = { again = true, once = true }
         Loader.boot({

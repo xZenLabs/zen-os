@@ -17,10 +17,24 @@ local function load_module(name)
     error(("module '%s' not found:%s"):format(name, table.concat(errors)), 2)
 end
 
+local held = {}
+
+local function run_queue(name, queue)
+    for _i, callback in ipairs(queue) do
+        local ok, err = pcall(callback)
+        if not ok then logger.warn("Deferred patch failed", name, err) end
+    end
+end
+
 ---@param name string
 ---@param fn fun(): any
 ---@return any
 function M.whenLoaded(name, fn)
+    if held[name] then
+        local queue = held[name]
+        queue[#queue + 1] = fn
+        return
+    end
     if package.loaded[name] then return fn() end
     local queue = pending[name]
     if not queue then
@@ -31,14 +45,25 @@ function M.whenLoaded(name, fn)
             local module = load_module(name)
             package.loaded[name] = module
             pending[name] = nil
-            for _i, callback in ipairs(queue) do
-                local ok, err = pcall(callback)
-                if not ok then logger.warn("Deferred patch failed", name, err) end
-            end
+            run_queue(name, queue)
             return module
         end
     end
     queue[#queue + 1] = fn
+end
+
+-- Queue patches for a module another plugin already loaded, as if it were not, until release.
+---@param name string
+function M.hold(name)
+    held[name] = held[name] or {}
+end
+
+---@param name string
+function M.release(name)
+    local queue = held[name]
+    if not queue then return end
+    held[name] = nil
+    run_queue(name, queue)
 end
 
 return M

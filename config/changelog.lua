@@ -529,6 +529,7 @@ return {
         "Use less battery while a Bluetooth remote is paired",
         "Stop asking to map buttons when a remote that already has mappings connects",
         "Start up faster: ZenOS loads its files without searching every other plugin first",
+        "Start up faster with Rakuyomi installed: reader features now load with the first book",
         "Open Zen Settings faster on older devices",
         "Move Language and Time and date from About > Device to General (Zen Settings > General)",
         "Move Accent color, Font, Wallpaper, Custom icons and Blur menu background into Appearance (Interface > Appearance)",
