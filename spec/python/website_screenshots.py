@@ -1024,7 +1024,11 @@ def _seed_sidecars(books: Sequence[StagedBook]) -> None:
             "partial_md5_checksum": hashlib.md5(str(book.path).encode()).hexdigest(),
             "summary": {"status": statuses[index]},
         }
-        if book.role != "reader":
+        if book.role == "reader":
+            # ReaderDefaults turns book CSS off once this book is open: a DOM built with it on
+            # goes stale and KOReader's reload prompt covers every reader frame.
+            metadata["copt_embedded_css"] = 0
+        else:
             metadata["bookmarks"] = [{
                 "page": 3 + index,
                 "datetime": "2026-06-17 21:14:00",

@@ -577,8 +577,11 @@ def test_reader_showcase_sidecar_has_no_seeded_bookmark(tmp_path: Path) -> None:
     library_sidecar = library_path.with_suffix(".sdr") / "metadata.epub.lua"
     reader_metadata = reader_sidecar.read_text(encoding="utf-8")
     assert '["bookmarks"]' not in reader_metadata
+    assert '["copt_embedded_css"] = 0' in reader_metadata  # no "Styles have changed" prompt
     assert hashlib.md5(str(reader_path).encode()).hexdigest() in reader_metadata
-    assert '["bookmarks"]' in library_sidecar.read_text(encoding="utf-8")
+    library_metadata = library_sidecar.read_text(encoding="utf-8")
+    assert '["bookmarks"]' in library_metadata
+    assert "copt_embedded_css" not in library_metadata
 
 
 def test_placeholder_texts_fill_the_second_library_page(tmp_path: Path) -> None:
