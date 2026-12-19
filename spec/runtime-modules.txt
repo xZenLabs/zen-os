@@ -297,6 +297,9 @@ modules/library/metadata/vendor/slaxdom.lua|unit
 modules/library/metadata/vendor/slaxml.lua|unit
 modules/library/metadata_editor.lua|unit
 modules/library/metadata_editor/screen.lua|unit
+modules/library/metadata_editor/screen/content.lua|unit
+modules/library/metadata_editor/screen/editing.lua|unit
+modules/library/metadata_editor/screen/header.lua|unit
 modules/library/pages/standalone_page.lua|integration
 modules/library/partial_page_repaint.lua|integration
 modules/library/search.lua|integration
