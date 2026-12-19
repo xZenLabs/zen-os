@@ -5,8 +5,9 @@ local zen_state = require("zen_state")
 
 -- Where each text was last painted, so tests can check that widgets keep apart.
 local painted_text_rects = {}
-do
-    local TextWidget = require("ui/widget/textwidget")
+-- pcall: unit specs load the driver without a screen to build TextWidget on.
+local has_text_widget, TextWidget = pcall(require, "ui/widget/textwidget")
+if has_text_widget then
     local orig_paint = TextWidget.paintTo
     TextWidget.paintTo = function(self, bb, x, y)
         orig_paint(self, bb, x, y)
@@ -16,7 +17,6 @@ do
         end
     end
 end
-
 
 local showcase_originals
 local showcase_timestamp
