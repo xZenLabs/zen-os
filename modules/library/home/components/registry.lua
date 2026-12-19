@@ -6,6 +6,7 @@ local builtin_components = {
     require("modules/library/home/widgets/strip"),
     require("modules/library/home/widgets/quotes"),
     require("modules/library/home/widgets/weather"),
+    require("modules/library/home/widgets/notes"),
 }
 
 local builtin_by_id = {}
