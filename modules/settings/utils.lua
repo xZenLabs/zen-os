@@ -32,12 +32,7 @@ function M.normalize_value(v)
 end
 
 function M.get_plugin_version(plugin)
-    local config = plugin and plugin.config
-    local value = M.first_non_empty(
-        plugin and plugin.version,
-        plugin and plugin._meta and plugin._meta.version,
-        config and config._meta and config._meta.version
-    )
+    local value = M.first_non_empty(plugin and plugin.version)
     if value then
         return value
     end

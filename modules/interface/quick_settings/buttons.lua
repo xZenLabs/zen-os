@@ -337,7 +337,7 @@ return function(ctx)
             end,
         },
         library_home = {
-            icon = resolveConfiguredIcon(LibraryNavigation.defaultTabIcon(zen_plugin), "library"),
+            icon = resolveConfiguredIcon(LibraryNavigation.defaultTabIcon(), "library"),
             label = _("Home"),
             callback = function(touch_menu)
                 local ReaderUI = require("apps/reader/readerui")

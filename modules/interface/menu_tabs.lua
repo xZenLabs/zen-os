@@ -72,7 +72,7 @@ local function flip_lh_rh_icons()
 end
 
 local function library_home_icon()
-    return library_navigation.defaultTabIcon(plugin_ref)
+    return library_navigation.defaultTabIcon()
 end
 
 local function app_launcher_enabled()

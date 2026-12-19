@@ -122,11 +122,11 @@ describe("library navigation", function()
     end)
 
     it("uses the default navbar icon with a Library fallback", function()
-        assert.are.equal("library", Navigation.defaultTabIcon(nil))
-        local plugin = { config = { menu = { library_home_icon = "folder" } } }
-        assert.are.equal("folder", Navigation.defaultTabIcon(plugin))
+        assert.are.equal("library", Navigation.defaultTabIcon())
+        State.navbar_default_tab_icon = function() return "" end
+        assert.are.equal("library", Navigation.defaultTabIcon())
         State.navbar_default_tab_icon = function() return "tab_series" end
-        assert.are.equal("tab_series", Navigation.defaultTabIcon(plugin))
+        assert.are.equal("tab_series", Navigation.defaultTabIcon())
     end)
 
     it("closes reader overlays before rebuilding the library", function()

@@ -42,7 +42,7 @@ return function(ctx)
 
     local custom_defs_signature
     local function install_custom_button_defs()
-        local parts = { LibraryNavigation.defaultTabIcon(zen_plugin) }
+        local parts = { LibraryNavigation.defaultTabIcon() }
         for _i, key in ipairs({ "gyro_label", "zen_settings_label", "launcher_label" }) do
             append_signature(config[key], parts)
         end
@@ -55,7 +55,7 @@ return function(ctx)
         custom_defs_signature = signature
 
         default_icons.library_home = resolveConfiguredIcon(
-            LibraryNavigation.defaultTabIcon(zen_plugin), "library")
+            LibraryNavigation.defaultTabIcon(), "library")
         for i, id in ipairs(builtin_ids) do
             local icon = config[icon_keys[i]]
             button_defs[id].icon = type(icon) == "string" and icon ~= ""

@@ -23,9 +23,6 @@ local function apply_reader_footer_time_format(zen_plugin)
                 or format == "koreader" then
             return format
         end
-        if key == "chapter_time_format" and rf_config.verbose_chapter_time == true then
-            return "full"
-        end
         return fallback
     end
 

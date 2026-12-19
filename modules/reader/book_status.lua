@@ -22,12 +22,7 @@ local function patch_widget(zen_plugin)
     local function library_home_icon()
         local get_default_tab_icon = State.navbar_default_tab_icon
         local icon = type(get_default_tab_icon) == "function" and get_default_tab_icon()
-        if type(icon) ~= "string" or icon == "" then
-            local config = zen_plugin and zen_plugin.config
-            local menu = type(config) == "table" and config.menu
-            icon = type(menu) == "table" and menu.library_home_icon or "library"
-        end
-        return resolve_icon(icon) or resolve_icon("library")
+        return type(icon) == "string" and icon ~= "" and resolve_icon(icon) or resolve_icon("library")
     end
 
     if not BookStatusWidget._zen_status_cache_invalidation

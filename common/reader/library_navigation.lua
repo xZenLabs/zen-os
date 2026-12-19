@@ -41,16 +41,10 @@ function M.restoreEnabled(plugin)
     return Features.enabled(plugin, "restore_library_view")
 end
 
----@param plugin? ZenPlugin
 ---@return string
-function M.defaultTabIcon(plugin)
+function M.defaultTabIcon()
     local get_icon = State.navbar_default_tab_icon
-    if type(get_icon) == "function" then
-        local icon = get_icon()
-        if type(icon) == "string" and icon ~= "" then return icon end
-    end
-    local menu = plugin and plugin.config and plugin.config.menu
-    local icon = type(menu) == "table" and menu.library_home_icon
+    local icon = type(get_icon) == "function" and get_icon()
     return (type(icon) == "string" and icon ~= "") and icon or "library"
 end
 
