@@ -28,6 +28,7 @@ common/core/files.lua|unit
 common/core/gestures.lua|unit
 common/core/i18n.lua|unit
 common/core/loader.lua|unit
+common/core/module_searcher.lua|unit
 common/core/on_require.lua|unit
 common/core/optional_provider.lua|unit
 common/core/package_install.lua|unit

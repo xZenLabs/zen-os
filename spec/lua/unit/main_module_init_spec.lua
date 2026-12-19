@@ -36,6 +36,7 @@ describe("ZenOS module initialization", function()
             },
             ["common/device/hid_keys"] = { rescanSoon = function() rescans = rescans + 1 end },
             ["common/core/brand_migration"] = { detectStartup = function() return {} end },
+            ["common/core/module_searcher"] = { install = noop },
             ["modules/library/integrations/incompatible_plugins_check"] = { apply = function() return false end },
             ["common/core/zen_logger"] = { new = function() return {
                 info = noop, perf = noop, warn = function(...) warnings[#warnings + 1] = { ... } end,

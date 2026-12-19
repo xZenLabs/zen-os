@@ -23,6 +23,7 @@ if _brand_startup.inert then
     return BrandMigrationPlugin
 end
 
+require("common/core/module_searcher").install()
 local ZenLogger = require("common/core/zen_logger")
 local logger = ZenLogger.new("main")
 
