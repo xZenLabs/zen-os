@@ -443,6 +443,22 @@ M.rules = {
             end)
         end,
     },
+    {
+        name = "old-brand",
+        scopes = { [SHIPPED] = true },
+        check = function(file, report)
+            -- Translated text only: ids such as zen_ui_* and ZenUIReady are public surface and stay.
+            file.each("Call", function(node)
+                if not (is_id(node[1], "_") or is_id(node[1], "C_") or is_id(node[1], "N_")) then return end
+                for i = 2, #node do
+                    if node[i].tag == "String" and node[i][1]:find("Zen%s?UI") then
+                        return report(node[i].line, '"Zen UI" is the old name: user-facing text says ZenOS'
+                            .. " or Zen Settings")
+                    end
+                end
+            end)
+        end,
+    },
     { name = "layout", scopes = { [SHIPPED] = true }, check = check_layout },
     { name = "globals", scopes = RUNTIME, check = check_globals },
 }

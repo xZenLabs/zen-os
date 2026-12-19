@@ -214,6 +214,7 @@ ZenOS has no other `__ZEN*` globals of its own (see State).
 | `spec/lua/unit/common/core/optional_provider_spec.lua` | Every provider name `common/` and `config/` use is registered, and names a file |
 | `pcall-require` rule in `./luacheck.sh`, planted | No `pcall(require, …)` of ZenOS's own modules outside rule 7 and allow-lined exceptions |
 | `patches-path` rule in `./luacheck.sh`, planted | No module path through a `patches/` folder, which the layout no longer has |
+| `old-brand` rule in `./luacheck.sh`, planted | No translated string calls the app or its settings "Zen UI"; the `zen_ui` ids above stay (Public surface) |
 | `layout` rule in `./luacheck.sh` | The three kinds: every feature has a manifest row, every folder is parts, a listed group or a listed library, support files have no row, and this page's table matches the lint's lists |
 | `spec/lua/unit/feature_order_spec.lua` | The order features are required and applied in, and the applied set |
 | `spec/lua/unit/common/core/loader_spec.lua` | What each manifest field means |

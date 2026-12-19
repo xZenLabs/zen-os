@@ -145,6 +145,7 @@ The convention lint reports each problem as `path:line: [rule] message`.
 | `layering` | `common/` and `config/` name no `modules/` path: move the shared code down, or call it through a name in `modules/providers.lua` ([ARCHITECTURE.md](ARCHITECTURE.md) > Layering) |
 | `pcall-require` | ZenOS's own modules are required plainly. `pcall(require, …)` stays only in the handlers [ARCHITECTURE.md](ARCHITECTURE.md) rule 7 names, and where an allow line gives the reason |
 | `patches-path` | No module path through a `patches/` folder: the code lives in `common/`, `config/` and `modules/` |
+| `old-brand` | Translated text (`_()`, `C_()`, `N_()`) never says "Zen UI": the app is ZenOS and its settings are Zen Settings. Ids such as `zen_ui_*` and `ZenUIReady` are public surface and stay |
 
 Runtime code (`_meta.lua`, `main.lua`, `common/`, `config/`, `modules/`) and the test driver plugin get every rule. `spec/lua` and `tools/` get only the loop-variable part of `gettext-shadow`. Vendored files are skipped.
 
