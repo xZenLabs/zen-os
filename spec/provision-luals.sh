@@ -5,7 +5,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
-CACHE="${ZEN_UI_LUALS_CACHE:-$ROOT/spec/.cache/luals}"
+CACHE="$ROOT/spec/.cache/luals" # where CI's cache step restores it
 
 case "$(uname -s)-$(uname -m)" in
   Darwin-arm64) platform=darwin-arm64 ;;
