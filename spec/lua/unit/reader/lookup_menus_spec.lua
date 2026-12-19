@@ -21,7 +21,7 @@ describe("reader lookup menus", function()
         ZenSpec.replace("ui/widget/iconwidget", {
             init = function(self) self.file = self.file or "resources/icons/icon-not-found.svg" end,
         })
-        require("common/ui/icons/icon_packs").bootstrap()
+        require("common/ui/icons/icon_packs").initialize({ features = {}, custom_icons = {} })
         ZenSpec.replace("ui/event", {
             new = function(_, name, ...)
                 return { handler = "on" .. name, args = { ... }, name = name }

@@ -105,12 +105,6 @@ function M.text(glyph, text, item)
     return M.decorate(item, glyph)
 end
 
-function M.textFunc(glyph, text_func, item)
-    item = item or {}
-    item.text_func = text_func
-    return M.decorate(item, glyph)
-end
-
 function M.getWidth(item)
     return item and item.icon_width or DEFAULT_WIDTH
 end

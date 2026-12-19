@@ -8,17 +8,12 @@ describe("settings utilities", function()
         Utils = require("modules/settings/utils")
     end)
 
-    it("normalizes values and reads and writes nested paths", function()
+    it("normalizes values", function()
         assert.are.equal("42", Utils.normalize_value(42))
         assert.are.equal("value", Utils.normalize_value("  value  "))
         assert.is_nil(Utils.normalize_value("   "))
         assert.is_nil(Utils.normalize_value({}))
         assert.are.equal("first", Utils.first_non_empty("", nil, "first", "second"))
-
-        local config = {}
-        Utils.set_path(config, { "reader", "clock", "enabled" }, true)
-        assert.is_true(Utils.get_path(config, { "reader", "clock", "enabled" }))
-        assert.is_nil(Utils.get_path(config, { "reader", "missing" }))
     end)
 
     it("toggles a feature and invokes the supplied apply callback", function()

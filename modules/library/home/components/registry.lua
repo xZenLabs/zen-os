@@ -115,15 +115,6 @@ function M.sizeUnits(component, module_cfg)
     return math.min(M.CAPACITY_UNITS, units)
 end
 
-function M.sizeLabel(component, module_cfg)
-    local class = M.sizeClass(component)
-    local label = class and class:upper() or tostring(M.baseSizeUnits(component))
-    if M.sizeUnits(component, module_cfg) ~= M.baseSizeUnits(component) then
-        label = label .. " × 2"
-    end
-    return label
-end
-
 function M.totalUnits(enabled, modules)
     local total = 0
     enabled = type(enabled) == "table" and enabled or {}

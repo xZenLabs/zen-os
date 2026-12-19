@@ -13,15 +13,6 @@ function M.itemOrderKey(item)
     return key or item.text
 end
 
-function M.hasRearrangedItems(original, current)
-    if type(original) ~= "table" or type(current) ~= "table" then return false end
-    if #original ~= #current then return true end
-    for i, item in ipairs(current) do
-        if M.itemOrderKey(item) ~= M.itemOrderKey(original[i]) then return true end
-    end
-    return false
-end
-
 function M.rootTapAction(item, toggle_tap)
     if type(item) ~= "table" then return nil end
     if item.checked_func and toggle_tap then return "toggle" end

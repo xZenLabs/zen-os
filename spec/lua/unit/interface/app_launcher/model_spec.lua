@@ -111,9 +111,6 @@ describe("app launcher model", function()
         local folder = { id = "folder", type = "folder", label = "Folder", children = {} }
         local entries = { first, second, folder }
 
-        assert.is_true(Model.move_by(entries, "second", -1))
-        assert.are.equal(second, entries[1])
-        assert.is_false(Model.move_by(entries, "second", -1))
         assert.is_true(Model.move_to_folder(entries, "first", "folder"))
         assert.are.same({ first }, folder.children)
         assert.is_false(Model.move_to_folder(entries, "folder", "folder"))
@@ -617,17 +614,4 @@ describe("app launcher action filter", function()
         assert.is_false(Filter.is_reader_entry(Dispatcher, nil))
     end)
 
-    it("removes reader dispatcher sections in place", function()
-        local Filter = require("modules/interface/app_launcher/action_filter")
-        local items = {
-            { text = "Reader" },
-            { text = "Keep" },
-            { text = "Fixed layout documents (pdf, djvu, pics…)" },
-            { text = "Reflowable documents (epub, fb2, txt…)" },
-        }
-
-        assert.are.equal(items, Filter.filter_dispatch_menu(items))
-        assert.are.same({ { text = "Keep" } }, items)
-        assert.are.equal("invalid", Filter.filter_dispatch_menu("invalid"))
-    end)
 end)

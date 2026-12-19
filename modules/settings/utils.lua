@@ -36,26 +36,6 @@ function M.normalize_value(v)
     return v
 end
 
-function M.get_path(tbl, path)
-    local node = tbl
-    for _i, key in ipairs(path) do
-        node = node and node[key]
-    end
-    return node
-end
-
-function M.set_path(tbl, path, value)
-    local node = tbl
-    for i = 1, #path - 1 do
-        local key = path[i]
-        if type(node[key]) ~= "table" then
-            node[key] = {}
-        end
-        node = node[key]
-    end
-    node[path[#path]] = value
-end
-
 -- ---------------------------------------------------------------------------
 -- Version / device detection
 -- ---------------------------------------------------------------------------

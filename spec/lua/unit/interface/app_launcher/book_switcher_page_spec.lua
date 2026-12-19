@@ -62,20 +62,25 @@ describe("app launcher book switcher page", function()
     end)
 
     it("places the optional page from page order and honors reader-only visibility", function()
-        local Page = require("modules/interface/app_launcher/book_switcher_page")
+        local Plan = require("modules/interface/app_launcher/page_plan")
+        local function position(cfg, library_context)
+            for index, page in ipairs(Plan.build(2, cfg, library_context)) do
+                if page.kind == "book_switcher" then return index end
+            end
+        end
         local cfg = {
             show_book_switcher = true,
             page_order = { "buttons", "book_switcher", "book_details" },
         }
 
-        assert.are.equal(3, Page.pagePosition(cfg, false, 2))
+        assert.are.equal(3, position(cfg, false))
         cfg.page_order = { "book_switcher", "buttons", "book_details" }
-        assert.are.equal(1, Page.pagePosition(cfg, false, 2))
+        assert.are.equal(1, position(cfg, false))
         cfg.book_switcher_reader_only = true
-        assert.is_nil(Page.pagePosition(cfg, true, 2))
-        assert.are.equal(1, Page.pagePosition(cfg, false, 2))
+        assert.is_nil(position(cfg, true))
+        assert.are.equal(1, position(cfg, false))
         cfg.show_book_switcher = false
-        assert.is_nil(Page.pagePosition(cfg, false, 2))
+        assert.is_nil(position(cfg, false))
     end)
 
     it("drops the removed book details page from launcher plans a book details launcher page", function()

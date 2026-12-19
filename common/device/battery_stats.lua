@@ -538,18 +538,6 @@ function M.stop()
     wake_pending, wake_charge_event = false, false
 end
 
---- Samples in the log and the time of the first one.
-function M.logInfo()
-    if not settings then return 0, nil end
-    local events = settings:readSetting("events") or {}
-    local count = (history.samples or 0) + #events
-    local first = history.first_time
-    if events[1] and (not first or events[1].time < first) then first = events[1].time end
-    local curve = settings:readSetting("curve")
-    if type(curve) == "table" and curve[1] and (not first or curve[1][1] < first) then first = curve[1][1] end
-    return count, first
-end
-
 function M.reset()
     if not settings then return false end
     UIManager:unschedule(bt_timer)

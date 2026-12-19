@@ -1148,13 +1148,6 @@ function M.closeActive()
     return true
 end
 
-function M.searchActive(query)
-    if not active_page or active_page._closed then return false end
-    active_page.title_bar:setQuery(query)
-    active_page:_onSearchChanged(query)
-    return true
-end
-
 function M.claimArrangeRoute()
     if restoring_arrange_resume then
         local resume = restoring_arrange_resume

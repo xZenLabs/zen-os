@@ -403,13 +403,4 @@ function M.mount_body(menu, body_widget)
     if menu.content_group then menu.content_group:resetLayout() end
 end
 
-function M.remove_overlay_icons(menu)
-    if not menu or not menu.title_bar then return end
-    local tb = menu.title_bar
-    remove_from_overlap(tb, tb.left_button)
-    remove_from_overlap(tb, tb.right_button)
-    tb.has_left_icon = false
-    tb.has_right_icon = false
-end
-
 return M

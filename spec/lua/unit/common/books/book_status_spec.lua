@@ -143,14 +143,6 @@ describe("book status", function()
         assert.is_false(BookStatus.acknowledgeNewVersion(doc))
     end)
 
-    it("uses safe defaults for missing book information", function()
-        local BookStatus = require("common/books/book_status")
-        assert.are.equal("new", BookStatus.getEffectiveStatusFromInfo(nil))
-        assert.are.equal("reading", BookStatus.getEffectiveStatusFromInfo({
-            percent_finished = 0.25,
-        }))
-    end)
-
     it("reuses authoritative sidecar status until explicitly invalidated", function()
         local opens = 0
         local booklist_reads = 0

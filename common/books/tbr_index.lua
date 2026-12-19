@@ -1069,13 +1069,6 @@ function M.refreshPath(path, doc_settings, candidate)
     return changed
 end
 
-function M.removePath(path)
-    if type(path) ~= "string" or path == "" then return end
-    delete_status_row(path)
-    inventory = nil
-    clear_results(true)
-end
-
 function M.getCount(options)
     local all = build_result(options)
     count_result_key = result_key(
@@ -1143,10 +1136,6 @@ end
 function M.isAuditComplete()
     return inventory ~= nil and inventory.complete == true
         and reconciled_scope == configured_scope().key
-end
-
-function M.isPreparing()
-    return audit ~= nil
 end
 
 function M.invalidateStatusCache()

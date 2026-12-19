@@ -295,39 +295,6 @@ function M.clearWhiteBackgrounds(widget, max_depth)
     walk(widget, 0)
 end
 
--- Render the image cover-fit into a freshly allocated blitbuffer of size w x h.
--- Caller owns the returned bb and must free it. Returns nil on failure.
-function M.renderToBuffer(path, w, h)
-    if not ImageWidget or not file_exists(path) or w <= 0 or h <= 0 then
-        return nil
-    end
-    local out
-    local ok = pcall(function()
-        out = Blitbuffer.new(w, h, Screen.bb:getType())
-        out:fill(Blitbuffer.COLOR_WHITE)
-        local img_w, img_h = native_size(path)
-        if not img_w then error("no native size") end
-        local scale = math.max(w / img_w, h / img_h)
-        local iw = ImageWidget:new{
-            file = path,
-            width = w,
-            height = h,
-            scale_factor = scale,
-            center_x_ratio = 0.5,
-            center_y_ratio = 0.5,
-            file_do_cache = false,
-            alpha = true,
-        }
-        iw:paintTo(out, 0, 0)
-        iw:free()
-    end)
-    if not ok or not out then
-        if out then pcall(function() out:free() end) end
-        return nil
-    end
-    return out
-end
-
 -- True when a library background image is configured. Home/standalone widget
 -- tiles use this to switch their opaque fill to nil (transparent) so the
 -- background painted behind the page shows through.

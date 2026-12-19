@@ -66,20 +66,4 @@ function M.has_registered_action(Dispatcher, actions)
     return not settings_list and has_action
 end
 
-function M.filter_dispatch_menu(items)
-    if type(items) ~= "table" then return items end
-    local hidden_sections = {
-        [_("Reader")] = true,
-        [_("Reflowable documents (epub, fb2, txt…)")] = true,
-        [_("Fixed layout documents (pdf, djvu, pics…)")] = true,
-    }
-    for i = #items, 1, -1 do
-        local item = items[i]
-        if type(item) == "table" and hidden_sections[item.text] then
-            table.remove(items, i)
-        end
-    end
-    return items
-end
-
 return M

@@ -15,14 +15,6 @@ local function launcher_config(config)
     return type(config) == "table" and config or {}
 end
 
-function M.pagePosition(config, library_context, button_page_count)
-    if not M.isEnabled(config, library_context) then return nil end
-    local plan = PagePlan.build(button_page_count, config, library_context)
-    for index, page in ipairs(plan) do
-        if page.kind == "book_switcher" then return index end
-    end
-end
-
 function M.rendererOptions(config)
     config = type(config) == "table" and config or {}
     local features = type(config.features) == "table" and config.features or {}

@@ -236,9 +236,4 @@ function M.delete(kind, name)
     return M.saveStore(kind, store)
 end
 
-function M.removeAll()
-    root_ready = false
-    return BrandMigration.removeSettings({ settings_dir = settings_parent, lfs = lfs })
-end
-
 return M

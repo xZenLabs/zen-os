@@ -20,7 +20,6 @@
 local InputContainer = require("ui/widget/container/inputcontainer")
 local Blitbuffer     = require("ffi/blitbuffer")
 local Device         = require("device")
-local Font           = require("ui/font")
 local Geom           = require("ui/geometry")
 local IconWidget     = require("ui/widget/iconwidget")
 local TextWidget     = require("ui/widget/textwidget")
@@ -822,16 +821,6 @@ function ZenTocWidget:paintTo(bb, x, y)
             bb:invertRect(footer_x, scrollbar_top, pager.CHEV_W, L.scrollbar_h)
         end
     end
-end
-
--- ---------------------------------------------------------------------------
--- Helper: get line-height of a font face for vertical centring
--- ---------------------------------------------------------------------------
-function ZenTocWidget:_textH(face_name, size)
-    local tw = TextWidget:new{ text = "Wg", face = Font:getFace(face_name, size), padding = 0 }
-    local h  = tw:getSize().h
-    tw:free()
-    return h
 end
 
 -- ---------------------------------------------------------------------------

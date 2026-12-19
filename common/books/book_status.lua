@@ -436,13 +436,6 @@ function M.migrateLegacyMarker(file_path, status, doc_settings)
     return status, true
 end
 
-function M.getEffectiveStatusFromInfo(book_info)
-    if type(book_info) ~= "table" then
-        return "new"
-    end
-    return M.getEffectiveStatus(book_info.status, book_info.percent_finished)
-end
-
 local function getBookListInfo(file_path)
     local ok_bl, BookList = pcall(require, "ui/widget/booklist")
     if ok_bl and type(BookList) == "table" and type(BookList.getBookInfo) == "function" then

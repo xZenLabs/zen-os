@@ -444,7 +444,8 @@ describe("TBR path inventory", function()
         local connection = require("lua-ljsqlite3/init").open(database_path)
         assert.are.equal("complete", connection:exec("SELECT status FROM zen_doc_status_cache")[1][1])
         connection:close()
-        Index.removePath("/books/a.epub")
+        attrs["/books/a.epub"] = nil
+        Index.refreshPath("/books/a.epub") -- gone from disk: its row is dropped
 
         Index.close()
         connection = require("lua-ljsqlite3/init").open(database_path)

@@ -167,12 +167,4 @@ function M.settingsItems(goals, save)
     return items
 end
 
-function M.metricFor(goals, period)
-    goals = M.normalize(goals)
-    if (period == "monthly" or period == "yearly") and goals.metrics[period] == "books" then
-        return "books"
-    end
-    return goals.metrics[period] == "time" and "time" or "pages"
-end
-
 return M

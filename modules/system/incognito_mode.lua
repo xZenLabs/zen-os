@@ -247,10 +247,6 @@ local function after_disable(plugin)
     reset_statistics(stats, now_ts)
 end
 
-function M.getTimeoutMinutes(plugin)
-    return timeout_minutes(plugin)
-end
-
 function M.setTimeoutMinutes(plugin, minutes)
     plugin_ref = plugin or plugin_ref
     local config = get_incognito_config(plugin_ref)

@@ -646,11 +646,6 @@ function M.initialize(config)
     return result
 end
 
-function M.bootstrap()
-    build_resolved_map({ features = { custom_icons_enabled = false }, custom_icons = {} })
-    install_icon_hook()
-end
-
 local function resolve_uncached(name, plugin_icons_dir)
     local path = resolve_local_icon(plugin_icons_dir, name)
     if path then return path end

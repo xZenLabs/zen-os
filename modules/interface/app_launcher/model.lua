@@ -284,15 +284,6 @@ function M.find_by_id(entries, id)
     end
 end
 
-function M.move_by(entries, id, dir)
-    local list, index = M.find_by_id(entries, id)
-    if not list then return false end
-    local target = index + dir
-    if target < 1 or target > #list then return false end
-    list[index], list[target] = list[target], list[index]
-    return true
-end
-
 function M.remove_by_id(entries, id)
     local list, index = M.find_by_id(entries, id)
     if not list then return false end
