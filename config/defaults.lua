@@ -13,6 +13,7 @@ local defaults = {
     accent_night_opacity = 100,
     ---@class ZenConfig.Meta
     ---@field schema_version? integer set by config/migrations once all steps ran
+    ---@field installed_plugins? table<string, true> nil until the first plugin scan
     _meta = {
         files_per_page_defaulted = false,
         screensaver_backup_created = false,
@@ -39,8 +40,15 @@ local defaults = {
         reader_vertical_margins_migrated = false,
         reader_status_bar_space_migrated = false,
         home_strip_titles_seeded = false,
+        zenos_brand_migration_v1 = false,
+        dict_other_items_migrated = false,
+        end_book_appearance_default_migrated = false,
+        end_book_stats_font_migrated = false,
+        end_book_defaults_v2_migrated = false,
+        navbar_bw_fill_solid_migrated = false,
     },
     ---@class ZenConfig.ReaderPins
+    ---@field font_size? number nil: relative_font_size applies
     reader_pins = {
         side = "right",
         use_book_font = true,
@@ -411,7 +419,11 @@ local defaults = {
         show_plugin_actions = false,
     },
     ---@class ZenConfig.ReaderControls
-    reader_controls = { entries = {}, next_id = 0 },
+    ---@field show_page_chevrons? boolean nil: on for devices without touch
+    reader_controls = {
+        entries = {}, next_id = 0, buttons_initialized = false, annotations_merged = false, contrast_split = false,
+        menu_buttons_added = false, book_switcher_added = false, book_info_actions = false,
+    },
     ---@class ZenConfig.ReaderBottomSwipe
     ---@field mode? string nil: derived from the page_browser and reader_bottom_menu features
     reader_bottom_swipe = { entries = {}, next_id = 0 },
@@ -445,6 +457,7 @@ local defaults = {
     },
     ---@class ZenConfig.ReaderFooter
     ---@field verbose_chapter_time? boolean legacy, removed by config/migrations
+    ---@field last_status_bar_mode? integer nil: KOReader's saved footer mode
     reader_footer = {
         status_bar_enabled = true,
         chapter_time_format = "number",
@@ -453,6 +466,7 @@ local defaults = {
         tap_hide = "both",
     },
     ---@class ZenConfig.PageBrowser
+    ---@field last_tab? string nil: the first tab
     page_browser = {
         tab_order = { "browser", "aa", "bookmarks", "highlights", "toc", "annotations", "pins", "book_details",
             "book_switcher" },
@@ -576,6 +590,7 @@ local defaults = {
         magnify_ui                = false,
     },
     ---@class ZenConfig.Incognito
+    ---@field timeout_at? number nil: no timeout running
     incognito = {
         timeout_minutes = 0,
     },

@@ -153,9 +153,22 @@ describe("config manager folder-path migration", function()
         assert.is_false(config.highlight_lookup.choose_color)
         local defaults = require("config/defaults")
         for _i, key in ipairs({ "end_book_action_migrated", "end_book_default_applied",
-                "reader_vertical_margins_migrated", "reader_status_bar_space_migrated", "home_strip_titles_seeded" }) do
+                "reader_vertical_margins_migrated", "reader_status_bar_space_migrated", "home_strip_titles_seeded",
+                "zenos_brand_migration_v1", "dict_other_items_migrated", "end_book_appearance_default_migrated",
+                "end_book_stats_font_migrated", "end_book_defaults_v2_migrated", "navbar_bw_fill_solid_migrated" }) do
             assert.is_false(defaults._meta[key], key)
         end
+        for _i, key in ipairs({ "buttons_initialized", "annotations_merged", "contrast_split", "menu_buttons_added",
+                "book_switcher_added", "book_info_actions" }) do
+            assert.is_false(defaults.reader_controls[key], key)
+        end
+        -- nil has its own meaning for these, so they stay without a default.
+        assert.is_nil(defaults.page_browser.last_tab)
+        assert.is_nil(defaults.incognito.timeout_at)
+        assert.is_nil(defaults.reader_footer.last_status_bar_mode)
+        assert.is_nil(defaults.reader_pins.font_size)
+        assert.is_nil(defaults.reader_controls.show_page_chevrons)
+        assert.is_nil(defaults._meta.installed_plugins)
     end)
 
     it("moves book info fields from the launcher store into reader controls once", function()
