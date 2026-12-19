@@ -38,7 +38,8 @@ local SCANS = {
     ["modules/system/opds/cover_cache.lua"] = { kind = "not_books", why = "its cache folder" },
     ["modules/onboarding/pages.lua"] = { kind = "not_books", why = "quickstart images" },
     ["common/ui/icons/icon_utils.lua"] = { kind = "not_books", why = "SVG icon folders" },
-    ["modules/library/metadata/epub.lua"] = { kind = "not_books", why = "an EPUB's unpacked contents" },
+    ["modules/library/metadata/epub/files.lua"] = { kind = "not_books", why = "copies a hash sidecar folder" },
+    ["modules/library/metadata/epub/sidecar.lua"] = { kind = "not_books", why = "fingerprints a hash sidecar folder" },
     ["modules/library/browser/item_table_cache.lua"] = {
         kind = "not_books", why = "folder dates for sorting folders, and the listing cache's signature" },
     ["modules/library/context_menu.lua"] = {

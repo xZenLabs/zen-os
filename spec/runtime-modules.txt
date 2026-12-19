@@ -275,6 +275,11 @@ modules/library/integrations/rakuyomi.lua|integration
 modules/library/library_background.lua|integration
 modules/library/menu_single_page_scroll_guard.lua|integration
 modules/library/metadata/epub.lua|unit
+modules/library/metadata/epub/archive.lua|unit
+modules/library/metadata/epub/files.lua|unit
+modules/library/metadata/epub/opf.lua|unit
+modules/library/metadata/epub/sidecar.lua|unit
+modules/library/metadata/epub/transaction.lua|unit
 modules/library/metadata/google_books.lua|unit
 modules/library/metadata/hardcover.lua|unit
 modules/library/metadata/http.lua|unit
