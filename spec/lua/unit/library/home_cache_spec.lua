@@ -197,38 +197,25 @@ describe("home data and book caches", function()
         package.loaded["common/data/db_connection"] = original_db_connection
     end)
 
-    -- The one place that knows how home.lua holds the internals these tests drive.
-    local function home_internals(Home)
-        local function upvalue(fn, wanted)
-            for i = 1, 80 do
-                local name, value = debug.getupvalue(fn, i)
-                if not name then break end
-                if name == wanted then return value, i end
-            end
-            error(wanted .. " upvalue not found")
-        end
-        local build_home_content = upvalue(Home.showHomeView, "build_home_content")
-        local menu_index = select(2, upvalue(Home.isActiveOnTop, "_home_menu"))
-        return {
-            build_home_content = build_home_content,
-            wrap_home_focus_target = upvalue(build_home_content, "wrap_home_focus_target"),
-            request_home_repaint = upvalue(Home.showHomeView, "request_home_repaint"),
-            refresh_home_clock_widgets = upvalue(Home.showHomeView, "refresh_home_clock_widgets"),
-            install_home_key_handlers = upvalue(Home.showHomeView, "install_home_key_handlers"),
-            set_home_menu = function(menu) debug.setupvalue(Home.isActiveOnTop, menu_index, menu) end,
-        }
-    end
-
-    -- Home's API as it registers with the memory policy on require, plus its internals.
+    -- Home's API as it registers with the memory policy on require, plus the internals its parts share.
     local function load_home()
         local MemoryPolicy = require("common/data/memory_policy")
-        local register = MemoryPolicy.registerHomeCache
-        local Home
+        local CACHE = "modules/library/home/cache"
+        local register, build_cache = MemoryPolicy.registerHomeCache, require(CACHE)
+        local Home, ctx
         MemoryPolicy.registerHomeCache = function(api) Home = api; return register(api) end
+        package.loaded[CACHE] = function(shared) ctx = shared; return build_cache(shared) end
         local ok, err = pcall(require, "modules/library/home")
-        MemoryPolicy.registerHomeCache = register
+        MemoryPolicy.registerHomeCache, package.loaded[CACHE] = register, build_cache
         assert(ok, err)
-        return Home, home_internals(Home)
+        return Home, {
+            build_home_content = ctx.build_home_content,
+            wrap_home_focus_target = ctx.wrap_home_focus_target,
+            request_home_repaint = ctx.request_home_repaint,
+            refresh_home_clock_widgets = ctx.refresh_home_clock_widgets,
+            install_home_key_handlers = ctx.install_home_key_handlers,
+            set_home_menu = function(menu) ctx.home_menu = menu end,
+        }
     end
 
     it("refreshes date-dependent Home once per day but allows explicit refreshes", function()

@@ -1,0 +1,536 @@
+-- M.showHomeView: building, retaining and resuming the Home page.
+return function(ctx)
+    local book_status = require("common/books/book_status")
+    local constants = require("common/core/constants")
+    local MemoryPolicy = require("common/data/memory_policy")
+    local StandalonePage = require("modules/library/pages/standalone_page")
+    local WidgetResources = require("common/ui/widget_resources")
+    local UIManager = require("ui/uimanager")
+    local now = require("common/core/zen_logger").now
+    local State = require("common/core/state")
+    local HOME_WAKE_STATUS_KEYS = { "battery" }
+    local HOME_CLOCK_MINUTE_FORMAT, M = ctx.HOME_CLOCK_MINUTE_FORMAT, ctx.M
+    local build_data_provider, build_home_content = ctx.build_data_provider, ctx.build_home_content
+    local collect_stats_fields, copy_home_strip_state = ctx.collect_stats_fields, ctx.copy_home_strip_state
+    local ensure_home_cfg, home_dataset_signature = ctx.ensure_home_cfg, ctx.home_dataset_signature
+    local home_is_on_top, home_stats_stale = ctx.home_is_on_top, ctx.home_stats_stale
+    local install_home_key_handlers = ctx.install_home_key_handlers
+    local invalidate_home_book_cache = ctx.invalidate_home_book_cache
+    local invalidate_home_dataset_path, load_zen_config = ctx.invalidate_home_dataset_path, ctx.load_zen_config
+    local logger, new_home_dataset = ctx.logger, ctx.new_home_dataset
+    local refresh_home_clock_widgets = ctx.refresh_home_clock_widgets
+    local refresh_shared_state, request_home_repaint = ctx.refresh_shared_state, ctx.request_home_repaint
+    local resolve_rows, stats_fields_key = ctx.resolve_rows, ctx.stats_fields_key
+
+    local function rows_have_clock_refreshers(rows, dcfg)
+        local modules = type(dcfg) == "table" and type(dcfg.modules) == "table" and dcfg.modules or {}
+        for _i, comp in ipairs(rows or {}) do
+            if comp.id == "datetime" then
+                return true
+            end
+            if comp.id == "featured" then
+                local mcfg = modules[comp.id]
+                if type(mcfg) == "table" and mcfg.show_status_bar == true then
+                    return true
+                end
+            end
+        end
+        return false
+    end
+
+    -- Stats (today/streak/week) and the daily quote both depend on the current
+    -- date and go stale after a wakeup that crossed midnight.
+    local function rows_have_date_dependent(rows)
+        for _i, comp in ipairs(rows or {}) do
+            if comp.id == "stats_triplet" or comp.id == "reading_goals"
+                    or comp.id == "quotes" then
+                return true
+            end
+        end
+        return false
+    end
+
+    local function rows_have_component(rows, component_id)
+        for _i, comp in ipairs(rows or {}) do
+            if comp.id == component_id then return true end
+        end
+        return false
+    end
+
+    local function home_shell_is_compatible(menu, dcfg)
+        if not (menu and type(dcfg) == "table") then return false end
+        local show_status_bar = dcfg.show_status_bar ~= false
+        if menu._zen_home_show_status_bar ~= show_status_bar then return false end
+        if not show_status_bar then
+            local has_clock_refreshers = rows_have_clock_refreshers(resolve_rows(dcfg), dcfg)
+            if menu._zen_home_has_clock_refreshers ~= has_clock_refreshers then return false end
+        end
+        return true
+    end
+
+    local function consume_last_read_file()
+        local last_read_file = State.last_read_file
+        if not last_read_file then return false end
+        State.last_read_file = nil
+        -- Reader close already primed status + TBR from the flushed in-memory settings.
+        local primed = type(book_status.takePrimed) == "function"
+            and book_status.takePrimed(last_read_file)
+        invalidate_home_book_cache(last_read_file, primed)
+        invalidate_home_dataset_path(last_read_file, true)
+        -- The targeted invalidation covers the closed book; don't let its status bump drop the dataset.
+        if ctx.home_dataset_cache then ctx.home_dataset_cache.signature = home_dataset_signature() end
+        if not primed then
+            pcall(function()
+                require("common/books/tbr_index").refreshPath(last_read_file)
+            end)
+        end
+        return true
+    end
+
+    function M.showHomeView(injectNavbar, initial_refresh_type)
+        M.setCoverCacheBudget(MemoryPolicy.homeByteBudget())
+        if ctx.home_menu and not ctx.home_menu._zen_home_closing then
+            if not ctx.home_menu._zen_home_parked then return ctx.home_menu, false end
+            local parked = ctx.home_menu
+            parked._zen_home_parked = nil
+            if parked._zen_home_clock_tick then
+                require("common/core/clock_timer").bind(parked, parked._zen_home_clock_tick)
+            end
+            UIManager:show(parked)
+            if M.resumeActive(initial_refresh_type) then return ctx.home_menu, false end
+            M.closeAll()
+        end
+        refresh_shared_state()
+        ctx.home_inject_navbar = injectNavbar
+        consume_last_read_file()
+        local cfg = load_zen_config()
+        if type(cfg) ~= "table" then return end
+        local dcfg = ensure_home_cfg()
+        local show_status_bar = dcfg.show_status_bar ~= false
+        local Screen = require("device").screen
+
+        local menu = StandalonePage.create_menu{
+            name = "home",
+            title = " ",
+            no_title = not show_status_bar,
+            block_filemanager_horizontal_swipe = true,
+        }
+        StandalonePage.prepare_shell(menu)
+        menu._zen_home_strip_runtime = copy_home_strip_state(dcfg.strip_memory)
+
+        local createStatusRow = ctx.zen_shared and ctx.zen_shared.createStatusRow
+        local createStatusRowCustomBack = ctx.zen_shared and ctx.zen_shared.createStatusRowCustomBack
+        local repaintTitleBar = ctx.zen_shared and ctx.zen_shared.repaintTitleBar
+        if show_status_bar then
+            StandalonePage.apply_status_row(menu, {
+                createStatusRow = createStatusRow,
+                createStatusRowCustomBack = createStatusRowCustomBack,
+                repaintTitleBar = repaintTitleBar,
+            })
+        end
+        menu._zen_home_show_status_bar = show_status_bar
+        menu._zen_home_screen_width = Screen:getWidth()
+        menu._zen_home_screen_height = Screen:getHeight()
+
+        local rows = resolve_rows(dcfg)
+        menu._zen_home_has_strip = rows_have_component(rows, "strip")
+        local data_provider = build_data_provider(cfg, dcfg, ctx.home_strip_page_state)
+        local function remember_strip_pages()
+            if data_provider and type(data_provider.getStripPageState) == "function" then
+                ctx.home_strip_page_state = data_provider:getStripPageState()
+            end
+        end
+        local has_clock_refreshers = rows_have_clock_refreshers(rows, dcfg)
+        local has_date_dependent = rows_have_date_dependent(rows)
+        menu._zen_home_has_clock_refreshers = has_clock_refreshers
+
+        local function rebuild(refresh_stats, refresh_type)
+            local started_at = os.clock()
+            local stats_started_at = started_at
+            if data_provider and type(data_provider.resetPerformanceStats) == "function" then
+                data_provider:resetPerformanceStats()
+            end
+            if data_provider then
+                if type(data_provider.prepareStats) == "function" then
+                    data_provider:prepareStats(rows, refresh_stats == true)
+                elseif refresh_stats and type(data_provider.refreshStats) == "function" then
+                    data_provider:refreshStats(rows)
+                end
+            end
+            local stats_ms = (os.clock() - stats_started_at) * 1000
+            menu._zen_home_component_ms = {}
+            local build_started_at = os.clock()
+            local content = build_home_content(menu, cfg, dcfg, rows, data_provider)
+            local build_ms = (os.clock() - build_started_at) * 1000
+            local mount_started_at = os.clock()
+            StandalonePage.mount_body(menu, content)
+            local mount_ms = (os.clock() - mount_started_at) * 1000
+            menu._zen_home_built_day = os.date("%Y-%j")
+            menu._zen_home_clock_minute = os.date(HOME_CLOCK_MINUTE_FORMAT)
+            menu._zen_home_needs_rebuild = nil
+            menu._zen_home_cover_rows_stale = nil
+            menu._zen_home_refresh_stats = nil
+            menu._zen_home_reload_config = nil
+            request_home_repaint(menu, refresh_type or "ui")
+            local perf = data_provider and data_provider.getPerformanceStats
+                and data_provider:getPerformanceStats() or {}
+            local component_times = {}
+            for _i, comp in ipairs(rows) do
+                component_times[#component_times + 1] = tostring(comp.id) .. ":"
+                    .. tostring(menu._zen_home_component_ms[comp.id] or 0)
+            end
+            local book_cache = string.format("%d/%d",
+                perf.book_cache_hits or 0, perf.book_cache_misses or 0)
+            local quote_ms = string.format("select:%.1f,annotation:%.1f,layout:%.1f",
+                perf.quote_select_ms or 0,
+                perf.quote_annotation_ms or 0,
+                perf.quote_layout_ms or 0)
+            local quote_cache = string.format(
+                "annotation:%d/%d,sidecar:%d/%d,layout:%d/%d",
+                perf.quote_annotation_cache_hits or 0,
+                perf.quote_annotation_cache_misses or 0,
+                perf.quote_sidecar_cache_hits or 0,
+                perf.quote_sidecar_cache_misses or 0,
+                perf.quote_layout_cache_hits or 0,
+                perf.quote_layout_cache_misses or 0)
+            local quote_work = string.format("books:%d,writes:%d,probes:%d",
+                perf.quote_annotation_books or 0,
+                perf.quote_state_writes or 0,
+                perf.quote_layout_probes or 0)
+            local home_ms = string.format("stats:%.1f,build:%.1f,mount:%.1f",
+                stats_ms, build_ms, mount_ms)
+            logger.perf("Home content rebuild completed", (os.clock() - started_at) * 1000,
+                "rows=", #rows,
+                "book_cache_hm=", book_cache,
+                "book_lookup_ms=", perf.book_lookup_ms or 0,
+                "quote_ms=", quote_ms,
+                "quote_cache_hm=", quote_cache,
+                "quote_work=", quote_work,
+                "home_ms=", home_ms,
+                "component_ms=", table.concat(component_times, ","),
+                "dataset_generation=", perf.dataset_generation or 0)
+        end
+
+        function menu:_zen_home_refresh_clock_widgets(suppress_repaint, item_keys)
+            refresh_home_clock_widgets(self, suppress_repaint, item_keys)
+        end
+
+        local function refresh_home_clock_widgets_if_top()
+            if menu._zen_home_closing or not rawequal(ctx.home_menu, menu) then return end
+            if not home_is_on_top(menu) then return end
+            if menu._zen_home_refresh_clock_widgets then
+                menu:_zen_home_refresh_clock_widgets()
+            end
+        end
+
+        if show_status_bar then
+            local status_refresh = menu._zen_status_refresh
+            menu._zen_status_refresh = function(self, ...)
+                local target = type(self) == "table" and self or menu
+                if status_refresh then
+                    status_refresh(target, ...)
+                end
+                if target and target._zen_home_refresh_clock_widgets then
+                    target:_zen_home_refresh_clock_widgets(...)
+                end
+            end
+        else
+            menu._zen_status_refresh = nil
+        end
+        if not show_status_bar and has_clock_refreshers then
+            -- Featured embedded status bar drives its own minute heartbeat via this
+            -- bind. Flag it so the FileManager dispatcher skips clock-tick refreshes
+            -- (avoids a double refresh) while still serving event-driven refreshes
+            -- like Wi-Fi toggle / TouchMenu close.
+            menu._zen_status_clock_bound = true
+            menu._zen_home_clock_tick = function(target)
+                if target and target._zen_home_refresh_clock_widgets then
+                    target:_zen_home_refresh_clock_widgets(
+                        false, constants.FILEMANAGER_MINUTE_STATUS_ITEMS)
+                end
+            end
+            pcall(function()
+                require("common/core/clock_timer").bind(menu, menu._zen_home_clock_tick)
+            end)
+        end
+
+        local resume_refreshes_clock = not show_status_bar and has_clock_refreshers
+        -- After wake: rebuild only on day rollover (stats, daily quote), else repaint the
+        -- clock only if its minute moved. The second pass catches a late RTC sync.
+        local function refresh_home_after_wake()
+            if menu._zen_home_closing or not rawequal(ctx.home_menu, menu) then return end
+            if not home_is_on_top(menu) then return end
+            if has_date_dependent and menu._zen_home_built_day ~= os.date("%Y-%j") then
+                if menu._home_rebuild then menu:_home_rebuild(true) end
+            elseif resume_refreshes_clock and menu._zen_home_refresh_clock_widgets then
+                local minute_unchanged =
+                    menu._zen_home_clock_minute == os.date(HOME_CLOCK_MINUTE_FORMAT)
+                menu:_zen_home_refresh_clock_widgets(false,
+                    minute_unchanged and HOME_WAKE_STATUS_KEYS or nil)
+            end
+        end
+        local orig_onResume = menu.onResume
+        function menu:onResume(...)
+            local result
+            if orig_onResume then
+                result = orig_onResume(self, ...)
+            end
+            if resume_refreshes_clock or has_date_dependent then
+                UIManager:scheduleIn(0.5, refresh_home_after_wake)
+                UIManager:scheduleIn(1.5, refresh_home_after_wake)
+            end
+            return result
+        end
+
+        if not show_status_bar and has_clock_refreshers then
+            -- Charging events arrive in pairs during USB negotiation (NotCharging ->
+            -- Charging) within a few seconds. Debounce into one refresh 1.5 s after
+            -- the last event so an embedded featured status bar shows the charging
+            -- indicator without waiting for the next minute clock tick.
+            local charging_refresh_timer = nil
+            local function scheduleChargingRefresh()
+                if charging_refresh_timer then
+                    UIManager:unschedule(charging_refresh_timer)
+                end
+                charging_refresh_timer = function()
+                    charging_refresh_timer = nil
+                    refresh_home_clock_widgets_if_top()
+                end
+                UIManager:scheduleIn(1.5, charging_refresh_timer)
+            end
+
+            local function hookCharging(event_name)
+                local orig = menu[event_name]
+                menu[event_name] = function(self, ...)
+                    local result
+                    if orig then result = orig(self, ...) end
+                    scheduleChargingRefresh()
+                    return result
+                end
+            end
+            hookCharging("onCharging")
+            hookCharging("onNotCharging")
+
+            -- Wifi state changes: refresh so an embedded featured status bar updates
+            -- its wifi indicator without waiting for the next minute clock tick.
+            local function hookNetwork(event_name)
+                local orig = menu[event_name]
+                menu[event_name] = function(self, ...)
+                    local result
+                    if orig then result = orig(self, ...) end
+                    refresh_home_clock_widgets_if_top()
+                    return result
+                end
+            end
+            hookNetwork("onNetworkConnected")
+            hookNetwork("onNetworkDisconnected")
+
+            local orig_onSuspend = menu.onSuspend
+            function menu:onSuspend(...)
+                if charging_refresh_timer then
+                    UIManager:unschedule(charging_refresh_timer)
+                    charging_refresh_timer = nil
+                end
+                if orig_onSuspend then return orig_onSuspend(self, ...) end
+            end
+        end
+
+        function menu:_home_rebuild(refresh_stats, reload_config, refresh_type)
+            if self._zen_home_closing then return false end
+            if self._zen_home_suspended == true or not home_is_on_top(self) then
+                self._zen_home_needs_rebuild = true
+                if refresh_stats == true then self._zen_home_refresh_stats = true end
+                if reload_config == true then self._zen_home_reload_config = true end
+                return false
+            end
+            refresh_shared_state()
+            if reload_config == true then
+                remember_strip_pages()
+                local next_cfg = load_zen_config()
+                if type(next_cfg) == "table" then
+                    cfg = next_cfg
+                    dcfg = ensure_home_cfg()
+                    self._zen_home_strip_runtime = copy_home_strip_state(dcfg.strip_memory)
+                    ctx.home_dataset_cache = new_home_dataset()
+                    data_provider = build_data_provider(cfg, dcfg, ctx.home_strip_page_state)
+                end
+            end
+            rows = resolve_rows(dcfg)
+            self._zen_home_has_strip = rows_have_component(rows, "strip")
+            has_clock_refreshers = rows_have_clock_refreshers(rows, dcfg)
+            has_date_dependent = rows_have_date_dependent(rows)
+            self._zen_home_has_clock_refreshers = has_clock_refreshers
+            rebuild(refresh_stats == true, refresh_type)
+            return true
+        end
+
+        function menu:_zen_home_resume(refresh_type)
+            if self._zen_home_closing then return false, "closing" end
+            if not home_is_on_top(self) then return false, "not_top" end
+            if self._zen_home_screen_width ~= Screen:getWidth()
+                    or self._zen_home_screen_height ~= Screen:getHeight() then
+                return false, "geometry_changed"
+            end
+
+            local reload_config = self._zen_home_reload_config == true
+            if reload_config then
+                local next_cfg = load_zen_config()
+                if type(next_cfg) ~= "table" then return false, "config_unavailable" end
+                local next_dcfg = ensure_home_cfg()
+                if not home_shell_is_compatible(self, next_dcfg) then
+                    return false, "layout_changed"
+                end
+            end
+
+            local started_at = now()
+            local hidden_started_at = self._zen_home_suspended_at
+            local was_suspended = self._zen_home_suspended == true
+            local reasons = {}
+            local day_changed = has_date_dependent
+                and self._zen_home_built_day ~= os.date("%Y-%j")
+            local last_read_changed = consume_last_read_file()
+            local dataset_expired = data_provider ~= nil
+                and type(data_provider.isDatasetStale) == "function"
+                and data_provider:isDatasetStale()
+            local stats_expired = stats_fields_key(collect_stats_fields(rows, dcfg)) ~= ""
+                and (home_stats_stale(ctx.home_stats_cache) or home_stats_stale(ctx.home_goal_stats_cache))
+            local quote_refresh = was_suspended
+                and rows_have_component(rows, "quotes")
+                and type(dcfg.quotes) == "table"
+                and dcfg.quotes.rotation == "refresh"
+
+            local covers_stale = self._zen_home_cover_rows_stale == true
+            if reload_config then reasons[#reasons + 1] = "config" end
+            if covers_stale then reasons[#reasons + 1] = "covers" end
+            if self._zen_home_needs_rebuild == true then reasons[#reasons + 1] = "stale" end
+            if last_read_changed then reasons[#reasons + 1] = "last_read" end
+            if dataset_expired then reasons[#reasons + 1] = "dataset" end
+            if stats_expired then reasons[#reasons + 1] = "stats" end
+            if day_changed then reasons[#reasons + 1] = "day" end
+            if quote_refresh then reasons[#reasons + 1] = "quote" end
+
+            if dataset_expired and not reload_config then
+                remember_strip_pages()
+                ctx.home_dataset_cache = new_home_dataset()
+                data_provider = build_data_provider(cfg, dcfg, ctx.home_strip_page_state)
+            end
+            if (day_changed or quote_refresh) and data_provider
+                    and type(data_provider.clearQuote) == "function" then
+                data_provider:clearQuote()
+            end
+
+            local needs_rebuild = reload_config
+                or self._zen_home_needs_rebuild == true
+                or last_read_changed or covers_stale or dataset_expired or stats_expired
+                or day_changed or quote_refresh
+            local refresh_stats = reload_config
+                or self._zen_home_refresh_stats == true
+                or stats_expired or day_changed
+            self._zen_home_suspended = nil
+            self._zen_home_suspended_at = nil
+
+            local rebuilt = false
+            local full_rebuild = reload_config or self._zen_home_needs_rebuild == true
+                or dataset_expired or day_changed or quote_refresh
+            if needs_rebuild and not full_rebuild and type(self._zen_home_rebuild_rows) == "function" then
+                -- Only the closed book (and maybe stats) changed: keep the built page.
+                local ids = { featured = true, strip = true }
+                if stats_expired then
+                    ids.stats_triplet, ids.reading_goals = true, true
+                    if data_provider and type(data_provider.prepareStats) == "function" then
+                        data_provider:prepareStats(rows, true)
+                    end
+                end
+                if self._zen_home_rebuild_rows(ids) then
+                    reasons[#reasons + 1] = "rows"
+                    self._zen_home_cover_rows_stale = nil
+                    self._zen_home_refresh_stats = nil
+                    request_home_repaint(self, refresh_type or "ui")
+                    needs_rebuild = false
+                    rebuilt = true
+                end
+            end
+            if needs_rebuild then
+                rebuilt = self:_home_rebuild(refresh_stats, reload_config, refresh_type) == true
+            end
+            if self._zen_status_refresh then
+                self:_zen_status_refresh(true)
+            elseif has_clock_refreshers and self._zen_home_refresh_clock_widgets then
+                self:_zen_home_refresh_clock_widgets(true)
+            end
+            if not rebuilt then request_home_repaint(self, refresh_type or "ui") end
+
+            logger.measure("Home retained view resumed", (now() - started_at) * 1000,
+                "rebuilt=", tostring(rebuilt),
+                "reason=", #reasons > 0 and table.concat(reasons, ",") or "reused",
+                "hidden_ms=", hidden_started_at
+                    and math.floor((now() - hidden_started_at) * 1000 + 0.5) or 0)
+            return true, rebuilt and "rebuilt" or "reused"
+        end
+
+        function menu:_zen_home_reset_strip_pages()
+            if self._zen_home_closing or not data_provider
+                    or type(data_provider.resetStripPages) ~= "function" then
+                return false
+            end
+            if not data_provider:resetStripPages() then return false end
+            remember_strip_pages()
+            self:_home_rebuild()
+            return true
+        end
+
+        menu.close_callback = function()
+            if menu._zen_home_closing then return end
+            menu._zen_home_closing = true
+            if rawequal(ctx.home_menu, menu) then
+                ctx.home_menu = nil
+            end
+            UIManager:close(menu)
+        end
+        menu._zen_library_bg_reopen = function()
+            return M.showHomeView(ctx.home_inject_navbar) ~= nil
+        end
+
+        local orig_onCloseWidget = menu.onCloseWidget
+        function menu:onCloseWidget(...)
+            remember_strip_pages()
+            self._zen_home_closing = true
+            self._zen_home_strip_cover_listeners = {}
+            if rawequal(ctx.home_menu, self) then
+                ctx.home_menu = nil
+            end
+            if data_provider and type(data_provider.cancelTBRIndexAudit) == "function" then
+                data_provider:cancelTBRIndexAudit()
+            end
+            pcall(function()
+                require("common/core/clock_timer").unbind(self)
+            end)
+            if self.item_group and type(self.item_group.free) == "function" then
+                WidgetResources.free(self.item_group)
+                while #self.item_group > 0 do table.remove(self.item_group) end
+            end
+            if orig_onCloseWidget then
+                return orig_onCloseWidget(self, ...)
+            end
+        end
+
+        ctx.home_menu = menu
+
+        if injectNavbar then
+            injectNavbar(menu, "home")
+        end
+        install_home_key_handlers(menu)
+
+        UIManager:show(menu)
+        UIManager:nextTick(function()
+            if menu._zen_home_closing then return end -- replaced/closed before first build
+            rebuild(true, initial_refresh_type)
+            if menu._zen_status_refresh then
+                menu:_zen_status_refresh()
+            end
+        end)
+        return menu, true
+    end
+
+    ctx.rows_have_date_dependent, ctx.home_shell_is_compatible = rows_have_date_dependent, home_shell_is_compatible
+end

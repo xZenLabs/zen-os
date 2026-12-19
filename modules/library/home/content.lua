@@ -1,0 +1,626 @@
+-- Home's rows: their heights, and the content widget built from them.
+return function(ctx)
+    local Scale = require("common/ui/scale")
+    local OptionalProvider = require("common/core/optional_provider")
+    local BookSources = require("common/books/book_sources")
+    local Registry = require("modules/library/home/components/registry")
+    local SharedState = require("common/core/shared_state")
+    local WidgetResources = require("common/ui/widget_resources")
+    local State = require("common/core/state")
+    local Background = require("common/ui/background")
+    local M, RAKUYOMI_PROVIDER, find_home_focus_index = ctx.M, ctx.RAKUYOMI_PROVIDER, ctx.find_home_focus_index
+    local home_frame_bg, invalidate_home_book_cache = ctx.home_frame_bg, ctx.invalidate_home_book_cache
+    local invalidate_home_dataset_path, logger = ctx.invalidate_home_dataset_path, ctx.logger
+    local register_home_focus_target = ctx.register_home_focus_target
+    local request_home_repaint, save_home_strip_state = ctx.request_home_repaint, ctx.save_home_strip_state
+    local set_home_focus, sort_home_focus_targets = ctx.set_home_focus, ctx.sort_home_focus_targets
+    local wrap_home_focus_target = ctx.wrap_home_focus_target
+
+    local function compute_row_heights(rows, body_h, row_gap, capacity, width, modules, config, data)
+        local specs = {}
+        local row_count = #rows
+        local goal_periods = config and config.goals and config.goals.periods
+        if type(goal_periods) == "table" and #goal_periods >= 3 then
+            local layout_rows = {}
+            for i, comp in ipairs(rows) do
+                layout_rows[i] = comp.id == "reading_goals"
+                    and setmetatable({ size = { units = 1 + 0.1 * (#goal_periods - 1) } },
+                        { __index = comp }) or comp
+            end
+            rows = layout_rows
+        end
+        local unit_counts = Registry.layoutUnits and Registry.layoutUnits(rows, capacity) or {}
+        if #unit_counts == 0 then
+            for _i, comp in ipairs(rows) do
+                unit_counts[#unit_counts + 1] = tonumber(comp._home_units) or 2
+            end
+        end
+        local max_heights = {}
+        modules = type(modules) == "table" and modules or {}
+        for i, comp in ipairs(rows) do
+            if type(comp.preferredHeight) == "function" then
+                local ok, preferred = pcall(comp.preferredHeight, {
+                    width = width,
+                    module_cfg = modules[comp.id],
+                    config = config,
+                    data = data,
+                    is_last_row = i == row_count,
+                    row_count = row_count,
+                })
+                if ok and tonumber(preferred) then max_heights[i] = preferred end
+            end
+        end
+        if row_count >= 3 then
+            local has_flexible_middle = false
+            for i = 2, row_count - 1 do
+                if not max_heights[i] then has_flexible_middle = true; break end
+            end
+            if not has_flexible_middle then
+                -- Keep one middle row flexible so capped outer rows do not leave trailing space.
+                max_heights[math.floor((row_count + 1) / 2)] = nil
+            end
+        end
+        local has_flexible_row = false
+        for i = 1, row_count do
+            if not max_heights[i] then has_flexible_row = true; break end
+        end
+        if not has_flexible_row then
+            for i, comp in ipairs(rows) do
+                if comp.id == "stats_triplet" then
+                    max_heights[i] = nil
+                    break
+                end
+            end
+        end
+        local heights = Registry.gridHeights(
+            unit_counts, body_h, row_gap, capacity, max_heights)
+        for i, height in ipairs(heights) do
+            specs[i] = { units = unit_counts[i], h = height }
+        end
+        return specs
+    end
+
+    M.computeRowHeights = compute_row_heights
+
+    local function build_home_content(menu, zen_config, dcfg, rows, data_provider)
+        local Device = require("device")
+        local Screen = Device.screen
+        local Geom = require("ui/geometry")
+        local HorizontalGroup = require("ui/widget/horizontalgroup")
+        local HorizontalSpan = require("ui/widget/horizontalspan")
+        local VerticalGroup = require("ui/widget/verticalgroup")
+        local VerticalSpan = require("ui/widget/verticalspan")
+        local FrameContainer = require("ui/widget/container/framecontainer")
+        local InputContainer = require("ui/widget/container/inputcontainer")
+        local Font = require("ui/font")
+        local GestureRange = require("ui/gesturerange")
+        local prev_focus_key = menu._zen_home_focus_key
+        menu._zen_home_focus_targets = {}
+        menu._zen_home_focus_seq = 0
+        menu._zen_home_focus_index = nil
+        menu._zen_home_focus_id = nil
+        local strip_cover_listeners = {}
+        menu._zen_home_strip_cover_listeners = strip_cover_listeners
+        function menu:_zen_home_notify_strip_cover(path)
+            local listeners = self._zen_home_strip_cover_listeners or {}
+            for _i, listener in ipairs(listeners) do
+                if type(listener) == "function" then pcall(listener, path) end
+            end
+        end
+
+        local function register_strip_cover_listener(listener)
+            if type(listener) ~= "function" then return function() end end
+            strip_cover_listeners[#strip_cover_listeners + 1] = listener
+            local registered = true
+            return function()
+                if not registered then return end
+                registered = false
+                for i = #strip_cover_listeners, 1, -1 do
+                    if strip_cover_listeners[i] == listener then
+                        table.remove(strip_cover_listeners, i)
+                        break
+                    end
+                end
+            end
+        end
+
+        local function register_strip_page_handler(handler)
+            if type(handler) ~= "function" then return function() end end
+            menu._zen_home_strip_page_handler = handler
+            return function()
+                if rawequal(menu._zen_home_strip_page_handler, handler) then
+                    menu._zen_home_strip_page_handler = nil
+                end
+            end
+        end
+
+        local show_status_bar = dcfg.show_status_bar ~= false
+        local tb = menu.title_bar
+        local tb_h = show_status_bar and tb and tb:getSize().h or 0
+        local menu_h = menu.height or (menu.inner_dimen and menu.inner_dimen.h or menu.dimen.h)
+        local body_h = menu_h - tb_h
+        local navbar_h = tonumber(State.navbar_height) or 0
+        local hard_body_h = Screen:getHeight() - tb_h - navbar_h
+        if hard_body_h < 1 then hard_body_h = Screen:getHeight() - tb_h end
+        if body_h < 1 then body_h = hard_body_h end
+        if body_h > hard_body_h then body_h = hard_body_h end
+        local body_w = menu.inner_dimen and menu.inner_dimen.w or Screen:getWidth()
+        local side_pad = math.max(2, math.min(Screen:scaleBySize(8), math.floor(body_w * 0.025)))
+        if side_pad * 2 >= body_w then
+            side_pad = math.max(0, math.floor(body_w * 0.04))
+        end
+        local content_w = math.max(1, body_w - side_pad * 2)
+        local right_pad = math.max(0, body_w - content_w - side_pad)
+        local standard_gap = math.max(4, Screen:scaleBySize(8))
+        local capacity = type(Registry.capacityUnits) == "function"
+            and Registry.capacityUnits(Screen:getWidth(), Screen:getHeight())
+            or tonumber(Registry.CAPACITY_UNITS) or 10
+        local max_page_pad = math.max(0, math.floor((body_h - capacity) / 2))
+        local page_pad = math.min(math.max(3, Screen:scaleBySize(4)), max_page_pad)
+        local layout_h = math.max(1, body_h - page_pad * 2)
+        local max_grid_gap = capacity > 1
+            and math.max(0, math.floor((layout_h - capacity) / (capacity - 1))) or 0
+        local row_gap = math.min(standard_gap, max_grid_gap)
+        local row_heights = compute_row_heights(
+            rows, layout_h, row_gap, capacity, content_w, dcfg.modules, dcfg, data_provider)
+        menu._zen_home_page_padding = page_pad
+        menu._zen_home_row_gap = row_gap
+        menu._zen_home_capacity_units = capacity
+
+        local face_title = Font:getFace("smallinfofont", Scale.font(24))
+        local face_value = Font:getFace("smallinfofont", Scale.font(20))
+        local face_label = Font:getFace("smallinfofont", Scale.font(16))
+        local FileManager = require("apps/filemanager/filemanager")
+        local filemanagerutil = require("apps/filemanager/filemanagerutil")
+
+        -- Deleted outside KOReader (USB, a sync tool): drop it from Home instead of failing.
+        local function drop_if_missing(path)
+            if require("libs/libkoreader-lfs").attributes(path, "mode") == "file"
+                    or BookSources.owns(path) then
+                return false
+            end
+            M.sourcesChanged({ path })
+            return true
+        end
+
+        local function open_book(path)
+            if not path then return end
+            State.library_source_tab = "home"
+            if OptionalProvider.call(RAKUYOMI_PROVIDER, "resumeRecentSeries", path) then return end
+            local fm = FileManager.instance
+            if BookSources.open(path, fm) then return end
+            if drop_if_missing(path) then return end
+            if filemanagerutil.openFile then
+                filemanagerutil.openFile(fm, path)
+            elseif fm and type(fm.openFile) == "function" then
+                fm:openFile(path)
+            end
+        end
+
+        local function show_book_context_menu(path, source, component_id)
+            if type(path) ~= "string" or path == "" then return false end
+            local is_history = source == "recently_read"
+            if BookSources.showContextMenu(nil, {
+                file = path, path = path,
+                _zen_is_history = is_history,
+                _zen_history_path = is_history and path or nil,
+            }, M.rebuildActive) then
+                return true
+            end
+            local fm = FileManager.instance
+            local fc = fm and fm.file_chooser
+            if not (fc and type(fc.showFileDialog) == "function") then return false end
+            local is_rakuyomi = OptionalProvider.call(RAKUYOMI_PROVIDER, "loadRecentDetails", path) == true
+            if not is_rakuyomi and drop_if_missing(path) then return true end
+            local explicit_collection
+            local index = require("common/books/tbr_index")
+            if source == "to_be_read" and index.isExplicit(path) then
+                explicit_collection = index.collectionName()
+            end
+            fc:showFileDialog({
+                path = path,
+                is_file = true,
+                _zen_home_context = true,
+                _zen_disable_select = true,
+                _zen_rakuyomi_book = is_rakuyomi,
+                _zen_hide_edit = is_rakuyomi,
+                _zen_is_history = is_history and not is_rakuyomi,
+                _zen_collection_name = explicit_collection,
+                _zen_widget_settings = dcfg.edit_mode == true and function()
+                    return require("modules/settings/sections/library_settings/home_settings")
+                        .openWidgetSettings(component_id, ctx.zen_plugin)
+                end or nil,
+                _zen_after_status_change = function(changed_path)
+                    invalidate_home_book_cache(changed_path)
+                    invalidate_home_dataset_path(changed_path, false)
+                    M.rebuildActive()
+                end,
+            })
+            return true
+        end
+
+        local function open_widget_settings(id)
+            if dcfg.edit_mode ~= true then return false end
+            return require("modules/settings/sections/library_settings/home_settings")
+                .openWidgetSettings(id, ctx.zen_plugin)
+        end
+
+        local function add_widget_settings_hold(widget, id, width, height)
+            if dcfg.edit_mode ~= true then return widget end
+            local tap = InputContainer:new{
+                dimen = Geom:new{ w = width, h = height },
+                ges_events = {
+                    HoldWidgetSettings = {
+                        GestureRange:new{ ges = "hold", range = Geom:new{
+                            x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight(),
+                        } },
+                    },
+                },
+            }
+            tap.onHoldWidgetSettings = function(tap_self, _arg, ges)
+                if not (tap_self.dimen and ges and ges.pos and tap_self.dimen:contains(ges.pos)) then
+                    return false
+                end
+                return open_widget_settings(id)
+            end
+            tap[1] = widget
+            return tap
+        end
+
+        local function shift_strip(source_key, count, order_key, direction, component_id, _two_rows, refresh)
+            if type(source_key) == "table" and data_provider
+                    and type(data_provider.shiftStripItems) == "function" then
+                return data_provider:shiftStripItems(
+                    source_key, count, order_key, direction, component_id, refresh)
+            end
+            if not (data_provider and type(data_provider.shiftStrip) == "function") then return false end
+            return data_provider:shiftStrip(source_key, count, order_key, direction, component_id, refresh)
+        end
+
+        local function clear_strip_focus_targets(component_id)
+            local targets = menu._zen_home_focus_targets
+            if type(targets) ~= "table" then return end
+            for i = #targets, 1, -1 do
+                if targets[i].component_id == component_id then
+                    table.remove(targets, i)
+                end
+            end
+        end
+
+        local function prepare_home_focus_target(target, widget, component_id, row_focus_base)
+            if not target then return widget end
+            target.component_id = component_id
+            target.row_order = tonumber(target.row_order)
+                or row_focus_base + (tonumber(target.subrow) or 1)
+            target.col = tonumber(target.col) or 1
+            target.key = target.key
+                or (component_id .. ":" .. tostring(target.row_order) .. ":" .. tostring(target.col))
+            return wrap_home_focus_target(menu, target, widget, true)
+        end
+
+        local function activate_strip_focus_targets(component_id, targets)
+            clear_strip_focus_targets(component_id)
+            for _i, target in ipairs(targets or {}) do
+                register_home_focus_target(menu, target)
+            end
+        end
+
+        local function refresh_strip(dimen)
+            sort_home_focus_targets(menu)
+            local restore_i = find_home_focus_index(menu, menu._zen_home_focus_key)
+            if restore_i then
+                set_home_focus(menu, restore_i)
+            else
+                menu._zen_home_focus_index = nil
+                menu._zen_home_focus_id = nil
+            end
+            request_home_repaint(menu, function()
+                return "ui", dimen, menu.dithered
+            end)
+        end
+
+        local top_tap_zone_h = math.max(1, math.floor(Screen:getHeight() * 0.07))
+        local function open_top_menu(ges)
+            if not (ges and ges.pos and ges.pos.y < top_tap_zone_h) then return false end
+            local fm = FileManager.instance
+            local fm_menu = fm and fm.menu
+            if fm_menu and fm_menu.activation_menu ~= "swipe" then
+                fm_menu:onShowMenu(fm_menu:_getTabIndexFromLocation(ges))
+                return true
+            end
+            return false
+        end
+
+        local children = { align = "left" }
+        local used_h = 0
+        local top_pad = page_pad
+        -- Per-row state lets _zen_home_rebuild_rows swap single rows in place.
+        local row_states = {}
+        menu._zen_home_clock_refreshers = {}
+        if top_pad > 0 then
+            table.insert(children, VerticalSpan:new{ width = top_pad })
+            used_h = used_h + top_pad
+        end
+
+        local function build_row(i)
+            local comp, state = rows[i], row_states[i]
+            local row_y, h = state.row_y, state.h
+            local content_bounds
+            local module_cfg = type(dcfg.modules) == "table" and dcfg.modules[comp.id] or nil
+            local row_focus_base = i * 10
+            local row_focus_actions = {}
+            local content_h = h
+            if content_h < 1 then content_h = 1 end
+            local row_ctx = {
+                width = content_w,
+                height = content_h,
+                menu = menu,
+                config = dcfg,
+                zen_config = zen_config,
+                data = data_provider,
+                openBook = open_book,
+                showBookMenu = function(path, source)
+                    return show_book_context_menu(path, source, comp.id)
+                end,
+                showStripGroupMenu = function(book)
+                    if type(book) ~= "table" then return false end
+                    local group_view = ctx.zen_shared and ctx.zen_shared.group_view
+                        or SharedState.get(ctx.zen_plugin, "group_view")
+                    if not (group_view and type(group_view.showGroupContextMenu) == "function") then
+                        return false
+                    end
+                    return group_view.showGroupContextMenu(
+                        book.group_label or "", book.group_files or {}, book.group_kind,
+                        nil, { hide_actions = true })
+                end,
+                rememberStripState = function(strip_state)
+                    return save_home_strip_state(dcfg, strip_state)
+                end,
+                editMode = dcfg.edit_mode == true,
+                openWidgetSettings = function()
+                    return open_widget_settings(comp.id)
+                end,
+                shiftStrip = shift_strip,
+                openTopMenu = open_top_menu,
+                buildStatusRow = ctx.zen_shared and ctx.zen_shared.buildStatusRow,
+                statusRowRefreshRegions = ctx.zen_shared and ctx.zen_shared.statusRowRefreshRegions,
+                registerClockRefresh = function(refresh, widget, keys)
+                    if type(refresh) == "function" then
+                        table.insert(menu._zen_home_clock_refreshers, {
+                            refresh = refresh,
+                            widget = widget,
+                            keys = keys,
+                            component_id = comp.id,
+                        })
+                    end
+                end,
+                setWidgetActions = function(actions)
+                    row_focus_actions = type(actions) == "table" and actions or {}
+                end,
+                setContentBounds = function(bounds)
+                    if type(bounds) == "table"
+                            and type(bounds.set_shift) == "function" then
+                        content_bounds = bounds
+                    end
+                end,
+                registerHomeFocusTarget = function(target, widget)
+                    if not target then return widget end
+                    target.component_id = comp.id
+                    target.row_order = tonumber(target.row_order) or row_focus_base + (tonumber(target.subrow) or 1)
+                    target.col = tonumber(target.col) or 1
+                    target.key = target.key or (comp.id .. ":" .. tostring(target.row_order) .. ":" .. tostring(target.col))
+                    return wrap_home_focus_target(menu, target, widget)
+                end,
+                prepareHomeFocusTarget = function(target, widget)
+                    return prepare_home_focus_target(target, widget, comp.id, row_focus_base)
+                end,
+                activateStripFocusTargets = function(targets)
+                    activate_strip_focus_targets(comp.id, targets)
+                end,
+                clearStripFocusTargets = clear_strip_focus_targets,
+                registerStripPageHandler = register_strip_page_handler,
+                refreshStrip = refresh_strip,
+                -- Repaints only this row (or dimen) after a component swapped its own content.
+                refreshRow = function(dimen)
+                    refresh_strip(dimen or (state.frame and state.frame.dimen))
+                end,
+                registerStripCoverListener = register_strip_cover_listener,
+                face_title = face_title,
+                face_value = face_value,
+                face_label = face_label,
+                component_id = comp.id,
+                module_cfg = module_cfg,
+                row_gap_above = i > 1 and row_gap or 0,
+                row_space_below = math.max(0, body_h - row_y - h),
+                is_first_row = i == 1,
+                is_last_row = i == #rows,
+            }
+            local component_started_at = os.clock()
+            local ok_widget, widget = pcall(comp.build, row_ctx)
+            menu._zen_home_component_ms = menu._zen_home_component_ms or {}
+            menu._zen_home_component_ms[comp.id] =
+                math.floor((os.clock() - component_started_at) * 10000 + 0.5) / 10
+            if not (ok_widget and widget) then
+                logger.warn("failed to build component:", comp.id, widget)
+                return nil
+            end
+            local final_widget = widget
+            if comp.id ~= "featured" and comp.id ~= "strip"
+                    and comp.id ~= "quotes" and comp.id ~= "reading_goals" then
+                final_widget = add_widget_settings_hold(final_widget, comp.id, content_w, h)
+            end
+            final_widget = wrap_home_focus_target(menu, {
+                key = "widget:" .. tostring(comp.id),
+                component_id = comp.id,
+                row_order = row_focus_base,
+                col = 0,
+                width = content_w,
+                height = h,
+                content_bounds = content_bounds,
+                activate = row_focus_actions.activate,
+                context = row_focus_actions.context,
+            }, final_widget)
+            if content_bounds then
+                content_bounds.row_index = i
+                content_bounds.row_y = row_y
+                if content_bounds.lock_shift ~= true then
+                    content_bounds.min_shift = (content_bounds.min_shift or 0) - row_y
+                    content_bounds.max_shift = (content_bounds.max_shift or 0)
+                        + math.max(0, body_h - row_y - h)
+                else
+                    content_bounds.min_shift = tonumber(content_bounds.min_shift) or 0
+                    content_bounds.max_shift = content_bounds.min_shift
+                end
+            end
+            return final_widget, content_bounds
+        end
+
+        for i, comp in ipairs(rows) do
+            local h = row_heights[i] and row_heights[i].h or 120
+            local state = { comp = comp, row_y = used_h, h = h }
+            row_states[i] = state
+            local widget, bounds = build_row(i)
+            if widget then
+                state.frame = FrameContainer:new{
+                    width = content_w,
+                    height = h,
+                    padding = 0,
+                    bordersize = 0,
+                    background = home_frame_bg(),
+                    widget,
+                }
+                state.bounds = bounds
+                table.insert(children, state.frame)
+                used_h = used_h + h
+            end
+            if row_gap > 0 and i < #rows then
+                table.insert(children, VerticalSpan:new{ width = row_gap })
+                used_h = used_h + row_gap
+            end
+        end
+
+        local function layout_visual_runs()
+            menu._zen_home_visual_gaps = {}
+            menu._zen_home_bottom_visual_inset = nil
+            local top_visual_inset = page_pad
+            local first = row_states[1] and row_states[1].bounds
+            if first then
+                top_visual_inset = math.max(0, (first.row_y or 0) + (first.top or 0))
+            end
+            menu._zen_home_top_visual_inset = top_visual_inset
+            local run = {}
+            local function apply_visual_run(anchor_bottom)
+                if #run > 1 then
+                    local full_page = anchor_bottom
+                        and run[1].row_index == 1
+                        and run[#run].row_index == #rows
+                    local spacing_options
+                    if full_page then
+                        local edge_pad = math.max(page_pad, row_gap * 2)
+                        spacing_options = {
+                            top = edge_pad,
+                            bottom = body_h - edge_pad,
+                        }
+                    elseif anchor_bottom then
+                        local bottom_anchor_offset = math.max(
+                            0, tonumber(run[#run].bottom_anchor_offset) or 0)
+                        spacing_options = {
+                            bottom = body_h - top_visual_inset - bottom_anchor_offset,
+                        }
+                    end
+                    local shifts = Registry.equalSpacingShifts(run, spacing_options)
+                    for i, shift in ipairs(shifts) do
+                        run[i].shift = shift
+                        run[i].set_shift(shift)
+                    end
+                    if #shifts == #run then
+                        for i = 1, #run - 1 do
+                            menu._zen_home_visual_gaps[#menu._zen_home_visual_gaps + 1] =
+                                run[i + 1].row_y + run[i + 1].top + shifts[i + 1]
+                                - run[i].row_y - run[i].bottom - shifts[i]
+                        end
+                        if full_page then
+                            menu._zen_home_top_visual_inset = run[1].row_y + run[1].top
+                                + shifts[1]
+                        end
+                        if anchor_bottom then
+                            local last = run[#run]
+                            menu._zen_home_bottom_visual_inset = body_h
+                                - last.row_y - last.bottom - shifts[#shifts]
+                        end
+                    end
+                end
+                run = {}
+            end
+            for i = 1, #rows do
+                local bounds = row_states[i] and row_states[i].bounds
+                if bounds then
+                    run[#run + 1] = bounds
+                else
+                    apply_visual_run(false)
+                end
+            end
+            apply_visual_run(true)
+        end
+        layout_visual_runs()
+
+        -- Rebuild only rows whose component id is in `ids`; shell, navbar and other rows stay.
+        function menu._zen_home_rebuild_rows(ids)
+            for i, state in ipairs(row_states) do
+                local id = state.comp.id
+                if ids[id] and state.frame then
+                    for _j, list in ipairs({ menu._zen_home_focus_targets, menu._zen_home_clock_refreshers }) do
+                        for k = #list, 1, -1 do
+                            if list[k].component_id == id then table.remove(list, k) end
+                        end
+                    end
+                    local widget, bounds = build_row(i)
+                    if not widget or (bounds == nil) ~= (state.bounds == nil) then
+                        if widget then WidgetResources.free(widget) end
+                        return false
+                    end
+                    WidgetResources.free(state.frame[1])
+                    state.frame[1] = widget
+                    state.bounds = bounds
+                end
+            end
+            layout_visual_runs()
+            sort_home_focus_targets(menu)
+            local restore_i = find_home_focus_index(menu, menu._zen_home_focus_key)
+            if restore_i then
+                set_home_focus(menu, restore_i)
+            else
+                menu._zen_home_focus_index = nil
+                menu._zen_home_focus_id = nil
+            end
+            return true
+        end
+
+        if used_h < body_h then
+            table.insert(children, VerticalSpan:new{ width = body_h - used_h })
+        end
+
+        sort_home_focus_targets(menu)
+        local restore_i = find_home_focus_index(menu, prev_focus_key)
+        if restore_i then
+            set_home_focus(menu, restore_i)
+        end
+
+        -- Row backgrounds would erase neighboring content shifted across row boundaries.
+        Background.clearWhiteBackgrounds(children)
+        return HorizontalGroup:new{
+            HorizontalSpan:new{ width = side_pad },
+            FrameContainer:new{
+                width = content_w,
+                height = body_h,
+                padding = 0,
+                bordersize = 0,
+                background = home_frame_bg(),
+                VerticalGroup:new(children),
+            },
+            HorizontalSpan:new{ width = right_pad },
+        }
+    end
+
+    ctx.build_home_content = build_home_content
+end
