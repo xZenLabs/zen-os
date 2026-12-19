@@ -124,7 +124,7 @@ describe("annotation viewer model", function()
             hist = { { file = "other" }, { file = "alias" }, { file = "current" },
                 { file = "missing" }, { file = "broken" } } })
         ZenSpec.replace("ffi/util", { realpath = function(file) return file == "alias" and "other" or file end })
-        ZenSpec.replace("ui/uimanager", { nextTick = function(_self, cb) queue[#queue + 1] = cb end })
+        ZenSpec.fake("ui/uimanager", { nextTick = function(_self, cb) queue[#queue + 1] = cb end })
         ZenSpec.unload("modules/reader/annotations/annotations")
         Model = require("modules/reader/annotations/annotations")
         local session = Model.new({ document = { file = "current" }, annotation = { annotations = {} },
@@ -167,7 +167,7 @@ describe("annotation viewer model", function()
         local queued, cancelled
         ZenSpec.replace("readhistory", { reload = function() end, hist = {} })
         ZenSpec.replace("ffi/util", { realpath = function(file) return file end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             nextTick = function(_self, callback) queued = callback end,
             unschedule = function(_self, callback) cancelled = callback end,
         })
@@ -188,7 +188,7 @@ describe("annotation viewer model", function()
         ZenSpec.replace("libs/libkoreader-lfs", { attributes = function() return "file" end })
         ZenSpec.replace("readhistory", { reload = function() end, hist = { { file = "first" }, { file = "second" } } })
         ZenSpec.replace("ffi/util", { realpath = function(file) return file end })
-        ZenSpec.replace("ui/uimanager", { nextTick = function(_self, callback) callback() end })
+        ZenSpec.fake("ui/uimanager", { nextTick = function(_self, callback) callback() end })
         ZenSpec.unload("modules/reader/annotations/annotations")
         Model = require("modules/reader/annotations/annotations")
         local session = Model.new()

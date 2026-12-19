@@ -42,7 +42,7 @@ describe("page browser widget", function()
     end
 
     local function install_fakes()
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("common/core/zen_logger", { new = function()
             local noop = function() end
             return { dbg = noop, warn = noop, err = noop, info = noop, perf = noop }
@@ -54,13 +54,10 @@ describe("page browser widget", function()
             to_s = function(t) return t / 1000000 end,
         })
         env.screen_bb = recording_bb()
-        ZenSpec.replace("device", { screen = {
-            getWidth = function() return 600 end,
-            getHeight = function() return 800 end,
-            scaleBySize = function(_self, value) return value end,
+        ZenSpec.fake("device", { screen = {
             bb = env.screen_bb,
         } })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             _window_stack = {},
             show = function(self, widget)
                 env.shown[#env.shown + 1] = widget

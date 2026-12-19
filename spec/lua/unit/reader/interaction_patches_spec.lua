@@ -7,7 +7,7 @@ describe("reader interaction patches", function()
     -- status_on_open defers index and sidecar work to the next tick.
     local function apply_status_on_open()
         local ticks = {}
-        ZenSpec.replace("ui/uimanager", { nextTick = function(_, fn, ...)
+        ZenSpec.fake("ui/uimanager", { nextTick = function(_, fn, ...)
             local args = { n = select("#", ...), ... }
             ticks[#ticks + 1] = function() fn(unpack(args, 1, args.n)) end
         end })
@@ -31,7 +31,7 @@ describe("reader interaction patches", function()
                 return spec
             end,
         })
-        ZenSpec.replace("ui/uimanager", { setDirty = function() end })
+        ZenSpec.fake("ui/uimanager")
     end
 
     before_each(function()
@@ -62,12 +62,7 @@ describe("reader interaction patches", function()
             end,
         }
         ZenSpec.replace("apps/reader/modules/readerhighlight", ReaderHighlight)
-        ZenSpec.replace("device", {
-            screen = {
-                getWidth = function() return 600 end,
-                getHeight = function() return 800 end,
-            },
-        })
+        ZenSpec.fake("device")
         apply_patch("modules/reader/margin_hold_guard")
 
         local highlight = {
@@ -94,12 +89,7 @@ describe("reader interaction patches", function()
             end,
         }
         ZenSpec.replace("apps/reader/modules/readerhighlight", ReaderHighlight)
-        ZenSpec.replace("device", {
-            screen = {
-                getWidth = function() return 600 end,
-                getHeight = function() return 800 end,
-            },
-        })
+        ZenSpec.fake("device")
         apply_patch("modules/reader/margin_hold_guard")
 
         local highlight = {
@@ -229,7 +219,7 @@ describe("reader interaction patches", function()
         local saved_defaults = package.loaded["common/reader/defaults"]
         local saved_presets = package.loaded["config/preset_store"]
         local saved_device = package.loaded["device"]
-        ZenSpec.replace("device", { hasColorScreen = function() return false end })
+        ZenSpec.fake("device")
         ZenSpec.unload("common/reader/defaults")
         local preset_name = "(ZenOS) Chapter Time + %"
         ZenSpec.replace("config/preset_store", { getActivePreset = function() return preset_name end })
@@ -286,7 +276,7 @@ describe("reader interaction patches", function()
         local saved_defaults = package.loaded["common/reader/defaults"]
         local saved_presets = package.loaded["config/preset_store"]
         local saved_device = package.loaded["device"]
-        ZenSpec.replace("device", { hasColorScreen = function() return false end })
+        ZenSpec.fake("device")
         ZenSpec.unload("common/reader/defaults")
         ZenSpec.replace("config/preset_store", { getActivePreset = function() return "(ZenOS) Pages and %" end })
         local ReaderUI = { onReaderReady = function() end }
@@ -682,15 +672,13 @@ describe("reader interaction patches", function()
                 self.bookmark_menu = { menu }
             end,
         }
-        ZenSpec.replace("device", {
-            screen = { scaleBySize = function(_self, value) return value end },
+        ZenSpec.fake("device", {
             hasDPad = function() return true end,
-            hasKeyboard = function() return false end,
         })
         ZenSpec.replace("ui/event", {
             new = function(_self, name) return { name = name } end,
         })
-        ZenSpec.replace("ui/uimanager", { setDirty = function() end })
+        ZenSpec.fake("ui/uimanager")
         ZenSpec.replace("apps/reader/modules/readerbookmark", ReaderBookmark)
         apply_patch("modules/reader/bookmarks")
 

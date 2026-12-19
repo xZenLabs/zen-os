@@ -1,7 +1,7 @@
 describe("highlight submenu items", function()
     local Items
     before_each(function()
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.unload("modules/reader/selection/highlight_menu_items")
         Items = require("modules/reader/selection/highlight_menu_items")
     end)
@@ -79,7 +79,7 @@ describe("highlight submenu items", function()
     end)
 
     it("shrinks icon rows while retaining label sizes and text-only plugin actions", function()
-        ZenSpec.replace("device", { screen = { scaleBySize = function(_self, size) return size * 2 end } })
+        ZenSpec.fake("device", { screen = { scaleBySize = function(_self, size) return size * 2 end } })
         local buttons = {{ { icon = "/pin.svg" },
             { text = "Remove pin", icon = "/pin_remove.svg", icon_width = 40, icon_height = 40, font_size = 16 },
             { text = "Plugin", height = 60 } }}

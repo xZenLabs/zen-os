@@ -67,7 +67,7 @@ describe("opening banner", function()
 
         ZenSpec.replace("apps/reader/readerui", ReaderUI)
         ZenSpec.replace("apps/reader/modules/readerhighlight", ReaderHighlight)
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_, widget)
                 shown[#shown + 1] = widget
                 if widget.onShow then widget:onShow() end
@@ -103,13 +103,9 @@ describe("opening banner", function()
                 end
                 return false
             end,
-            forceRePaint = function() end,
         })
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             screen = {
-                getWidth = function() return 600 end,
-                getHeight = function() return 800 end,
-                scaleBySize = function(_, value) return value end,
                 isColorScreen = function() return is_color == true end,
             },
             setIgnoreInput = function() end,
@@ -122,15 +118,11 @@ describe("opening banner", function()
         ZenSpec.replace("ui/geometry", { new = function(_, value) return value end })
         ZenSpec.replace("ui/widget/textwidget", TextWidget)
         ZenSpec.replace("ui/widget/widget", Widget)
-        ZenSpec.replace("common/core/zen_logger", {
-            new = function()
-                return { info = function() end, warn = function() end, err = function() end, perf = function() end }
-            end,
-        })
+        ZenSpec.fake("common/core/zen_logger")
         ZenSpec.replace("common/ui/book_open_tap", {
             willOpen = function() return true end,
         })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("listmenu", { _updateItemsBuildUI = build_list_items })
         ZenSpec.replace("mosaicmenu", { _updateItemsBuildUI = build_mosaic_items })
         ZenSpec.replace("common/books/cover_utils", {

@@ -15,7 +15,7 @@ describe("reader themes", function()
         force_repaints = 0
         ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings() })
         _G.G_reader_settings.has = function(self, key) return self.data[key] ~= nil end
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             _refresh_stack = {},
             _refresh = function(self, refresh_type)
                 if refresh_type == "partial" and promote_partial then refresh_type = "full" end
@@ -28,9 +28,7 @@ describe("reader themes", function()
             nextTick = function(_, callback) next_tick_callback = callback end,
             forceRePaint = function() force_repaints = force_repaints + 1 end,
         })
-        ZenSpec.replace("device", {
-            isKindle = function() return false end,
-            hasColorScreen = function() return false end,
+        ZenSpec.fake("device", {
             screen = {
                 night_mode = false,
                 refreshPartialImp = function() end,

@@ -38,7 +38,7 @@ describe("night mode highlights", function()
         }
         ZenSpec.replace("apps/reader/modules/readerview", ReaderView)
         ZenSpec.replace("apps/reader/modules/readerhighlight", ReaderHighlight)
-        ZenSpec.replace("device", { screen = screen })
+        ZenSpec.fake("device", { screen = screen })
         ZenSpec.replace("ui/widget/buttonselector", {
             init = function(self)
                 self.by_id = {}

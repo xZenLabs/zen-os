@@ -46,10 +46,7 @@ describe("reader features at boot", function()
         ZenSpec.replace(LOGGER, { new = function()
             return { warn = function(...) warnings[#warnings + 1] = { ... } end }
         end })
-        ZenSpec.replace("device", {
-            isKindle = function() return false end,
-            hasColorScreen = function() return false end,
-        })
+        ZenSpec.fake("device")
     end)
 
     after_each(function()
@@ -93,7 +90,7 @@ describe("reader features at boot", function()
 
     it("loads themes on colour Kindles with the flag off, for their refresh handling", function()
         local boot = prepare()
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             isKindle = function() return true end,
             hasColorScreen = function() return true end,
         })

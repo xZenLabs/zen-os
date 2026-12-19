@@ -46,7 +46,7 @@ describe("end of book", function()
         end })
         ZenSpec.replace("apps/reader/modules/readerstatus", status)
         ZenSpec.replace("modules/library/integrations/rakuyomi", { onEndOfBook = function() return false end })
-        ZenSpec.replace("ui/uimanager", { getTopmostVisibleWidget = function() return top end })
+        ZenSpec.fake("ui/uimanager", { getTopmostVisibleWidget = function() return top end })
         ZenSpec.replace("ui/quickstart", { quickstart_filename = "/quickstart.epub" })
         ZenSpec.replace("modules/settings/sections/library_settings/home_settings", {
             buildTextStyleItems = function(_config, _key, _label, _defaults, save)
@@ -244,7 +244,7 @@ describe("end of book", function()
                 return "file"
             end
         end
-        ZenSpec.replace("device", { screen = { scaleBySize = function(_self, size) return size end } })
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/geometry", { new = function(_self, opts) return opts end })
         local widget = { new = function(_self, opts)
             opts.image = {}
@@ -1283,7 +1283,7 @@ describe("end of book", function()
             opts.onShowKeyboard = function() keyboard = true end
             return opts
         end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_self, opts) dialog = opts end,
             close = function(_self, opts) closed = opts end,
         })
@@ -1327,7 +1327,7 @@ describe("end of book", function()
         _G.G_defaults = ZenSpec.memorySettings({ DGENERIC_ICON_SIZE = 32 })
         ZenSpec.replace("common/ui/zen_arrange_list", { show = function(opts) arrange = opts end })
         ZenSpec.replace("ui/widget/spinwidget", { new = function(_self, opts) return opts end })
-        ZenSpec.replace("ui/uimanager", { show = function(_self, opts) spin = opts end })
+        ZenSpec.fake("ui/uimanager", { show = function(_self, opts) spin = opts end })
         ZenSpec.replace("modules/reader/end_book/data", {
             featuredConfig = function() return require("common/core/utils").deepcopy(plugin.config.end_book.modules.featured) end,
             stripConfig = function() return {} end,
@@ -1365,7 +1365,7 @@ describe("end of book", function()
         _G.G_defaults = ZenSpec.memorySettings({ DGENERIC_ICON_SIZE = 32 })
         ZenSpec.replace("common/ui/zen_arrange_list", { show = function(opts) arrange = opts end })
         ZenSpec.replace("ui/widget/infomessage", { new = function(_self, opts) return opts end })
-        ZenSpec.replace("ui/uimanager", { show = function(_self, opts) message = opts.text end })
+        ZenSpec.fake("ui/uimanager", { show = function(_self, opts) message = opts.text end })
         local utils = require("common/core/utils")
         plugin.config.end_book = utils.deepcopy(require("config/defaults").end_book)
         local Data = require("modules/reader/end_book/data")
@@ -1468,7 +1468,7 @@ describe("end of book", function()
         local arrange, message
         ZenSpec.replace("common/ui/zen_arrange_list", { show = function(opts) arrange = opts end })
         ZenSpec.replace("ui/widget/infomessage", { new = function(_self, opts) return opts end })
-        ZenSpec.replace("ui/uimanager", { show = function(_self, opts) message = opts end })
+        ZenSpec.fake("ui/uimanager", { show = function(_self, opts) message = opts end })
         plugin.config.end_book = {
             modules = { strip = { two_rows = true } }, rows = { order = { "featured", "strip", "quotes" },
                 enabled = { featured = true, strip = true, quotes = false } },

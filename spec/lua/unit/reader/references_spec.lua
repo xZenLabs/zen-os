@@ -10,8 +10,8 @@ describe("reader references", function()
         _G.G_reader_settings = ZenSpec.memorySettings()
         saved = {}
         for _i, name in ipairs(names) do saved[name] = package.loaded[name] end
-        ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("device", { screen = { scaleBySize = function(_self, size) return size end } })
+        ZenSpec.fake("gettext")
+        ZenSpec.fake("device")
         ZenSpec.replace("common/core/utils", {
             htmlFontRoot = function(path) return "root:" .. path, path end,
         })
@@ -249,8 +249,7 @@ describe("reader references", function()
 
     it("pins directly from one inline icon while preserving annotations", function()
         local shown, closed
-        ZenSpec.replace("ui/uimanager", { show = function(_self, dialog) shown = dialog end,
-            close = function() end })
+        ZenSpec.fake("ui/uimanager", { show = function(_self, dialog) shown = dialog end })
         ZenSpec.replace("ui/widget/buttondialog", { new = function(_self, spec) return spec end })
         local buttons = {{ { text = "Existing" } }}
         local close = function() closed = true end
@@ -296,9 +295,8 @@ describe("reader references", function()
 
     it("matches the scaled bookmark size and paints transparently to its left only while pinned", function()
         local painted, freed, size = {}, 0, 10
-        ZenSpec.replace("device", { screen = { getWidth = function() return 600 end,
-            getHeight = function() return 800 end, scaleBySize = function(_self, value) return value end } })
-        ZenSpec.replace("ui/uimanager", { setDirty = function() end })
+        ZenSpec.fake("device")
+        ZenSpec.fake("ui/uimanager")
         ui.view = { dogear = { icon = { getSize = function() return { w = 20, h = 20 } end } } }
         ZenSpec.replace("ui/widget/iconwidget", { new = function(_self, spec)
             assert.matches("/icons/pin.svg$", spec.file)
@@ -329,7 +327,7 @@ describe("reader references", function()
     end)
 
     it("uses the book line spacing and the shorter font-size label", function()
-        ZenSpec.replace("device", { screen = { scaleBySize = function(_self, size) return size end } })
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/uimanager", {})
         ZenSpec.unload("modules/reader/references/pin_settings")
         local settings = { relative_font_size = 0, use_book_font = false, justify = true }
@@ -362,7 +360,7 @@ describe("reader references", function()
     end)
 
     it("keeps publisher indentation and spacing on regular and final pages", function()
-        ZenSpec.replace("device", { screen = { scaleBySize = function(_self, size) return size end } })
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/uimanager", {})
         ZenSpec.unload("modules/reader/references/pin_settings")
         local PinSettings = require("modules/reader/references/pin_settings")
@@ -402,7 +400,7 @@ describe("reader references", function()
     end)
 
     it("uses the book font height for preview line spacing", function()
-        ZenSpec.replace("device", { screen = { scaleBySize = function(_self, size) return size end } })
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/uimanager", {})
         ZenSpec.replace("document/credocument", { engineInit = function()
             return { getFontFaceFilenameAndFaceIndex = function() return "/book.ttf", 2 end }
@@ -428,7 +426,7 @@ describe("reader references", function()
     end)
 
     it("defaults pins to the right and saves either side for text and fixed-page books", function()
-        ZenSpec.replace("device", { screen = {} })
+        ZenSpec.fake("device", { screen = {} })
         ZenSpec.replace("ui/uimanager", {})
         ZenSpec.unload("modules/reader/references/pin_settings")
         local settings = { side = require("config/defaults").reader_pins.side }
@@ -461,7 +459,7 @@ describe("reader references", function()
 
     local function image_menu(image, disposable)
         local shown, opened = {}, 0
-        ZenSpec.replace("ui/uimanager", { show = function(_self, widget) shown[#shown + 1] = widget end })
+        ZenSpec.fake("ui/uimanager", { show = function(_self, widget) shown[#shown + 1] = widget end })
         ZenSpec.replace("ui/widget/buttondialog", {
             new = function(_self, spec) return spec end, onCloseWidget = function() end,
         })
@@ -582,7 +580,7 @@ describe("reader references", function()
     it("restores the last opened pin across reopening, repagination and earlier pin removal", function()
         local shown
         ZenSpec.replace("modules/reader/references/drawer", { new = function(_self, spec) return spec end })
-        ZenSpec.replace("ui/uimanager", { show = function(_self, dialog) shown = dialog end })
+        ZenSpec.fake("ui/uimanager", { show = function(_self, dialog) shown = dialog end })
         References.setPin(ui, 4)
         References.setPin(ui, 9)
         References.setPin(ui, 12)
@@ -622,7 +620,7 @@ describe("reader references", function()
     it("remembers fixed-page pins including native locations", function()
         local shown
         ZenSpec.replace("modules/reader/references/drawer", { new = function(_self, spec) return spec end })
-        ZenSpec.replace("ui/uimanager", { show = function(_self, dialog) shown = dialog end })
+        ZenSpec.fake("ui/uimanager", { show = function(_self, dialog) shown = dialog end })
         ui.rolling, ui.paging = nil, {}
         ui.doc_settings:saveSetting("zen_pinned_pages", { 4, {{ page = 9 }} })
         References.openPinned(ui, 2)
@@ -639,8 +637,8 @@ describe("reader references", function()
         ui.doc_settings:saveSetting("zen_pinned_pages", { "xp:9", "xp:12" })
         ui.doc_settings:saveSetting("zen_last_pinned_page", "xp:12")
         ZenSpec.replace("modules/reader/references/drawer", { new = function() error("render failed") end })
-        ZenSpec.replace("common/core/zen_logger", { new = function() return { warn = function() end } end })
-        ZenSpec.replace("ui/uimanager", { show = function(_self, dialog) shown = dialog end })
+        ZenSpec.fake("common/core/zen_logger")
+        ZenSpec.fake("ui/uimanager", { show = function(_self, dialog) shown = dialog end })
         ZenSpec.replace("ui/widget/infomessage", { new = function(_self, spec) return spec end })
         assert.is_false(References.openPinned(ui, 1))
         assert.equals("Unable to open reference preview.", shown.text)
@@ -666,7 +664,7 @@ describe("native footnote adapter", function()
         saved_settings = G_reader_settings
         _G.G_reader_settings = ZenSpec.memorySettings()
         G_reader_settings.isFalse = function(self, key) return self:readSetting(key) == false end
-        ZenSpec.replace("device", { screen = { scaleByDPI = function(_self, value) return 2 * value end } })
+        ZenSpec.fake("device", { screen = { scaleByDPI = function(_self, value) return 2 * value end } })
         enabled, ui = true, {}
         Footnote = { new = function(_self, spec) return spec end }
         ReaderLink = { onReadSettings = function() return "native settings" end,
@@ -705,10 +703,9 @@ describe("native footnote adapter", function()
         end }
         ZenSpec.replace("apps/reader/modules/readerrolling", ReaderRolling)
         scheduled = {}
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             scheduleIn = function(_self, delay, callback) scheduled[callback] = delay end,
             unschedule = function(_self, callback) scheduled[callback] = nil end,
-            setDirty = function() end,
         })
         ZenSpec.unload("modules/reader/references")
         ZenSpec.applyFeature("modules/reader/references")

@@ -98,15 +98,8 @@ describe("book details", function()
             isFalse = function(_self, key) return key == "flash_ui" and not flash_ui end,
         }
 
-        ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("device", {
-            screen = {
-                getWidth = function() return 600 end,
-                getHeight = function() return 800 end,
-                scaleBySize = function(_self, value) return value end,
-            },
-            hasKeys = function() return false end,
-        })
+        ZenSpec.fake("gettext")
+        ZenSpec.fake("device")
         ZenSpec.replace("datastorage", { getDataDir = function() return "/koreader" end })
         ZenSpec.replace("ffi/blitbuffer", {
             COLOR_BLACK = "black",
@@ -119,9 +112,8 @@ describe("book details", function()
             end,
         })
         ZenSpec.replace("ui/geometry", { new = function(_self, values) return values end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             close = function() close_calls = close_calls + 1 end,
-            setDirty = function() end,
             forceRePaint = function() repaints = repaints + 1 end,
         })
         ZenSpec.unload("common/ui/button_feedback")

@@ -21,7 +21,7 @@ describe("full-size page-browser preview", function()
         ZenSpec.replace("ui/widget/widget", Widget)
         ZenSpec.replace("ui/geometry", { new = function(_self, values) return values end })
         ZenSpec.replace("ui/size", { border = { thick = 3 } })
-        ZenSpec.replace("device", { screen = { bb = { getType = function() return "screen type" end } } })
+        ZenSpec.fake("device", { screen = { bb = { getType = function() return "screen type" end } } })
         ZenSpec.replace("ffi/blitbuffer", {
             COLOR_WHITE = "white", COLOR_BLACK = "black",
             new = function(width, height, kind)

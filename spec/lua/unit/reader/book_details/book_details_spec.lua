@@ -29,19 +29,15 @@ describe("reader book details", function()
         home_tag_result = true
         saved_shared_state = package.loaded["common/core/shared_state"] or false
         saved_dispatch_action = package.loaded["common/core/dispatch"] or false
-        ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("device", {
-            screen = {
-                getHeight = function() return 800 end,
-            },
-        })
+        ZenSpec.fake("gettext")
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/font", {
             sizemap = { cfont = 20 },
             getFace = function(_self, name, size)
                 return { name = name, size = size }
             end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_, widget) shown = widget end,
         })
         ZenSpec.replace("common/books/cover_utils", {

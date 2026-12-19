@@ -41,7 +41,7 @@ describe("reader bar refresh", function()
         }
         ZenSpec.replace("apps/reader/modules/readerview", ReaderView)
         ZenSpec.replace("ui/uimanager", UIManager)
-        ZenSpec.replace("device", { screen = {
+        ZenSpec.fake("device", { screen = {
             bb = screen_bb,
             getWidth = function() return W end,
             getHeight = function() return H end,

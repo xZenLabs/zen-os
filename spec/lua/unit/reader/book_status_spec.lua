@@ -228,12 +228,12 @@ describe("reader book status", function()
         ZenSpec.replace("libs/libkoreader-lfs", {
             currentdir = function() return "/koreader" end,
         })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ui/size", {
             padding = { default = 8 },
             span = { vertical_default = 4 },
         })
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             screen = {
                 getScreenMode = function() return screen_mode end,
                 getWidth = function() return screen_width end,
@@ -243,7 +243,7 @@ describe("reader book status", function()
             input = { group = { PgFwd = { "PgFwd" } } },
             hasKeys = function() return true end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             close = function() closed = closed + 1 end,
             scheduleIn = function(_, _, callback) callback() end,
             getTopmostVisibleWidget = function() return top_widget end,

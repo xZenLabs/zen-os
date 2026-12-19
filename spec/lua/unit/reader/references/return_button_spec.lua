@@ -20,11 +20,8 @@ describe("temporary reader return button", function()
         Widget.new = Widget.extend
         ZenSpec.replace("ui/widget/widget", Widget)
         ZenSpec.replace("ui/size", { radius = { window = 7 } })
-        ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("device", { hasColorScreen = function() return true end,
-            screen = { bb = {}, getWidth = function() return 600 end,
-            getHeight = function() return 800 end,
-            scaleBySize = function(_self, size) return size end } })
+        ZenSpec.fake("gettext")
+        ZenSpec.fake("device", { hasColorScreen = function() return true end, screen = { bb = {} } })
         ZenSpec.replace("common/core/plugin_root", ZenSpec.root)
         ZenSpec.replace("common/ui/icons/icon_utils", { resolveLocalIcon = function(dir, name) return dir .. name .. ".svg" end,
         })
@@ -52,7 +49,7 @@ describe("temporary reader return button", function()
         end })
         ZenSpec.replace("ffi/util", { template = function(text, value) return (text:gsub("%%1", tostring(value))) end })
         ZenSpec.replace("ui/geometry", { new = function(_self, values) return values end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             nextTick = function(_self, callback) queued[#queued + 1] = callback end,
             scheduleIn = function(_self, delay, callback) timers[callback] = delay end,
             unschedule = function(_self, callback) timers[callback] = nil end,

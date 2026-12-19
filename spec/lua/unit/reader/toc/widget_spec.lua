@@ -60,15 +60,12 @@ describe("Zen TOC hardware focus", function()
             if text == "No table of contents available." then return "Translated empty TOC" end
             return text
         end)
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             screen = {
-                getWidth = function() return 600 end,
                 getHeight = function() return 260 end,
-                scaleBySize = function(_self, value) return value end,
             },
             hasKeys = function() return true end,
             hasDPad = function() return true end,
-            hasKeyboard = function() return false end,
             input = {
                 group = { Back = "Back", PgBack = "PgBack", PgFwd = "PgFwd" },
             },
@@ -120,7 +117,7 @@ describe("Zen TOC hardware focus", function()
                 return values
             end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             close = function(_self, widget, mode, region)
                 close_calls = close_calls + 1
                 close_request = { widget = widget, mode = mode, region = region }

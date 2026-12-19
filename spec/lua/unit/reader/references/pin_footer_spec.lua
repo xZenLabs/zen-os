@@ -13,14 +13,14 @@ describe("bottom status-bar pin control", function()
         _G.G_reader_settings = { nilOrTrue = function() return true end }
         color_screen, pins = true, { "pin" }
         screen = { scaleBySize = function(_self, value) return value end, getHeight = function() return 800 end }
-        ZenSpec.replace("device", { screen = screen, hasColorScreen = function() return color_screen end })
+        ZenSpec.fake("device", { screen = screen, hasColorScreen = function() return color_screen end })
         ZenSpec.replace("ui/size", { radius = { window = 7 } })
         ZenSpec.replace("ui/font", { getFace = function(_self, name, size)
             return { realname = name, orig_size = size, size = screen:scaleBySize(size) }
         end })
         ZenSpec.replace("ui/geometry", { new = function(_self, values) return values end })
         ZenSpec.replace("ui/uimanager", {})
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ffi/blitbuffer", { COLOR_BLACK = "black" })
         ZenSpec.replace("common/core/plugin_root", ZenSpec.root)
         ZenSpec.replace("common/ui/icons/icon_utils", { resolveLocalIcon = function(dir, name) return dir .. name .. ".svg" end,

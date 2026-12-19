@@ -10,7 +10,7 @@ describe("reader footer patches", function()
         ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings() }) -- writes stay in this test
         saved_modules = nil
         _G.ZEN_SPEC_PLUGIN = nil
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ffi/util", {
             template = function(text, ...)
                 local values = { ... }
@@ -373,14 +373,14 @@ describe("reader footer patches", function()
         }
         ZenSpec.replace("apps/reader/modules/readerfooter", ReaderFooter)
         ZenSpec.replace("apps/reader/readerui", {})
-        ZenSpec.replace("device", { screen = {} })
+        ZenSpec.fake("device", { screen = {} })
         for _i, name in ipairs({
             "ffi/blitbuffer", "ui/bidi", "ui/geometry", "ui/uimanager",
             "ui/widget/container/leftcontainer", "ui/widget/textwidget",
         }) do
             ZenSpec.replace(name, {})
         end
-        ZenSpec.replace("ui/uimanager", { scheduleIn = function() end })
+        ZenSpec.fake("ui/uimanager")
         _G.ZEN_SPEC_PLUGIN = { config = { features = {} } }
         apply_patch("modules/reader/footer/layout")
         local footer = setmetatable({
@@ -447,13 +447,13 @@ describe("reader footer patches", function()
         }
         ZenSpec.replace("apps/reader/modules/readerfooter", ReaderFooter)
         ZenSpec.replace("apps/reader/readerui", {})
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             screen = { scaleBySize = function(_self, value) return value * 2 end },
         })
         ZenSpec.replace("ffi/blitbuffer", { COLOR_GRAY_5 = 5 })
         ZenSpec.replace("ui/bidi", {})
         ZenSpec.replace("ui/geometry", {})
-        ZenSpec.replace("ui/uimanager", { scheduleIn = function() end })
+        ZenSpec.fake("ui/uimanager")
         ZenSpec.replace("ui/widget/container/leftcontainer", {})
         ZenSpec.replace("ui/widget/textwidget", {})
         ZenSpec.unload("common/reader/status_bar")
@@ -565,9 +565,9 @@ describe("reader footer patches", function()
         ZenSpec.replace("apps/reader/modules/readerfooter", ReaderFooter)
         ZenSpec.replace("apps/reader/readerui", {})
         ZenSpec.replace("common/reader/status_bar", { isMarginAlignmentEnabled = function() return false end })
-        ZenSpec.replace("device", { screen = { scaleBySize = function(_self, value) return value end } })
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/bidi", { mirroredUILayout = function() return false end })
-        ZenSpec.replace("ui/uimanager", { scheduleIn = function() end })
+        ZenSpec.fake("ui/uimanager")
         ZenSpec.replace("ui/widget/container/leftcontainer", {})
         ZenSpec.replace("ui/widget/textwidget", {})
         _G.ZEN_SPEC_PLUGIN = { config = { features = {} } }
@@ -669,7 +669,7 @@ describe("reader footer patches", function()
         local preset_module = "common/reader/footer_presets"
         saved_modules[preset_module] = package.loaded[preset_module] or false
         ZenSpec.unload(preset_module)
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         apply_patch("modules/reader/footer/layout")
         return ReaderFooter
     end
@@ -1013,16 +1013,13 @@ describe("reader footer patches", function()
         ZenSpec.replace("common/ui/zen_arrange_list", {
             show = function(options) arrange_options = options end,
         })
-        ZenSpec.replace("device", {
-            screen = { scaleBySize = function(_self, value) return value end },
-        })
+        ZenSpec.fake("device")
         ZenSpec.replace("ffi/blitbuffer", { COLOR_GRAY_5 = 5 })
         ZenSpec.replace("ui/bidi", { wrap = function(text) return text end })
         ZenSpec.replace("ui/geometry", {})
         ZenSpec.replace("ui/widget/container/leftcontainer", {})
         ZenSpec.replace("ui/widget/textwidget", {})
-        ZenSpec.replace("ui/uimanager", {
-            scheduleIn = function() end,
+        ZenSpec.fake("ui/uimanager", {
             setDirty = function() dirty = true end,
         })
 

@@ -17,8 +17,8 @@ describe("reader lookup menus", function()
             suppressReaderTaps = function(highlight) highlight.suppressed = (highlight.suppressed or 0) + 1 end,
         })
         ZenSpec.replace("common/core/zen_logger", { new = logger_stub })
-        ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("device", { screen = { scaleBySize = function(_self, size) return size end } })
+        ZenSpec.fake("gettext")
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/widget/iconwidget", {
             init = function(self) self.file = self.file or "resources/icons/icon-not-found.svg" end,
         })
@@ -28,10 +28,9 @@ describe("reader lookup menus", function()
                 return { handler = "on" .. name, args = { ... }, name = name }
             end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_, widget) shown = widget end,
             scheduleIn = function(_, _, callback) callback() end,
-            setDirty = function() end,
             nextTick = function(_, callback) callback() end,
         })
         ZenSpec.replace("ui/widget/infomessage", {
@@ -372,9 +371,8 @@ describe("reader lookup menus", function()
             screen_height, keyboard_height = 800, 300
             ZenSpec.replace("apps/reader/modules/readerhighlight", {})
             ZenSpec.replace("ui/widget/buttondialog", {})
-            ZenSpec.replace("device", { screen = {
-                getWidth = function() return 600 end, getHeight = function() return screen_height end,
-                scaleBySize = function(_self, size) return size end,
+            ZenSpec.fake("device", { screen = {
+                getHeight = function() return screen_height end,
             } })
             ZenSpec.replace("common/core/date_format", { formatISODate = function(value)
                 assert.are.equal("2026-10-18 12:01:00", value)

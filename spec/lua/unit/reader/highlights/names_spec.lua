@@ -116,7 +116,7 @@ describe("reader highlight names", function()
         local original_reader_settings = G_reader_settings
         local original_device = package.loaded["device"]
         local screen = { night_mode = false }
-        ZenSpec.replace("device", { screen = screen })
+        ZenSpec.fake("device", { screen = screen })
         _G.G_reader_settings = {
             isTrue = function(_self, key) return key == "night_mode" end,
         }
@@ -175,7 +175,7 @@ describe("reader highlight names", function()
     it("keeps configured colors accurate in legacy night-mode menus", function()
         local Blitbuffer = require("ffi/blitbuffer")
         local original_device = package.loaded["device"]
-        ZenSpec.replace("device", { screen = { night_mode = true } })
+        ZenSpec.fake("device", { screen = { night_mode = true } })
         local ReaderHighlight = {
             highlight_colors = { { "Red", "red" } },
             getHighlightColor = function(_self, color_name)

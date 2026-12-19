@@ -33,7 +33,7 @@ describe("CBZ page-turn refresh", function()
         }, { __index = ReaderView })
         ZenSpec.replace("apps/reader/modules/readerview", ReaderView)
         ZenSpec.replace("apps/reader/modules/readerpaging", { onGotoViewRel = function() end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             setDirty = function(_self, widget, mode)
                 assert.are.equal(view.dialog, widget)
                 assert.are.equal("full", mode)
@@ -86,7 +86,7 @@ describe("CBZ page-turn refresh", function()
         }
         ZenSpec.replace("apps/reader/modules/readerview", ReaderView)
         ZenSpec.replace("apps/reader/modules/readerpaging", ReaderPaging)
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             setDirty = function(_self, _widget, mode)
                 assert.are.equal("full", mode)
                 refreshes = refreshes + 1

@@ -19,8 +19,8 @@ describe("embedded page-browser lists", function()
         _G.G_reader_settings = ZenSpec.memorySettings()
         _G.ZEN_SPEC_PLUGIN = { config = { page_browser = { toc_font_size = 22, bookmarks_font_size = 24 } } }
         font_scopes, updates, closes, focus_rebuilds = 0, 0, 0, 0
-        ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("device", { screen = { scaleBySize = function(_self, value) return value end } })
+        ZenSpec.fake("gettext")
+        ZenSpec.fake("device")
         ZenSpec.replace("common/reader/font", { getInfo = function() return { size = 18 } end })
         ZenSpec.replace("common/ui/zen_title_style", { getTitleFace = function() return "title face" end })
         ZenSpec.replace("common/ui/fonts/library_font", {
@@ -251,7 +251,7 @@ describe("embedded page-browser lists", function()
         })
         ZenSpec.replace("ui/widget/container/centercontainer", { new = function(_self, spec) return spec end })
         ZenSpec.replace("ui/geometry", { new = function(_self, spec) return spec end })
-        ZenSpec.replace("ui/uimanager", { setDirty = function(_self, widget, mode)
+        ZenSpec.fake("ui/uimanager", { setDirty = function(_self, widget, mode)
             assert.are.equal(browser, widget)
             assert.are.equal("ui", mode)
             paints = (paints or 0) + 1

@@ -32,13 +32,7 @@ describe("page browser entry", function()
         end })
         ZenSpec.replace("ui/bidi", { mirroredUILayout = function() return false end })
         ZenSpec.replace("ui/widget/pagebrowserwidget", PageBrowserWidget)
-        ZenSpec.replace("device", {
-            screen = {
-                getWidth = function() return 600 end,
-                getHeight = function() return 800 end,
-                scaleBySize = function(_, value) return value end,
-            },
-        })
+        ZenSpec.fake("device")
     end
 
     local function install_android_thumbnail_dependencies()
@@ -102,14 +96,11 @@ describe("page browser entry", function()
                 return { name = name, args = { ... } }
             end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_, widget) shown = widget end,
-            scheduleIn = function() end,
             nextTick = function(_self, callback) callback() end,
-            setDirty = function() end,
-            unschedule = function() end,
         })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("apps/reader/modules/readersearch", {})
         ZenSpec.replace("ui/widget/inputdialog", { onTap = function() end })
         ZenSpec.replace("apps/reader/readerui", {})
@@ -429,13 +420,11 @@ describe("page browser entry", function()
         ZenSpec.replace("apps/reader/modules/readerconfig", ReaderConfig)
 
         local scheduled, tour_args
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_, widget) shown = widget end,
             scheduleIn = function(_, delay, callback)
                 scheduled = { delay = delay, callback = callback }
             end,
-            setDirty = function() end,
-            unschedule = function() end,
         })
         ZenSpec.replace("modules/onboarding/tours/reader_tour", {
             start = function(...) tour_args = { ... } end,
@@ -490,19 +479,10 @@ describe("page browser entry", function()
             new = function(_, spec) return { ui = spec.ui, zen_page_browser = true } end,
         }
         install_widget_dependencies(PageBrowserWidget)
-        ZenSpec.replace("device", {
-            screen = {
-                getWidth = function() return 600 end,
-                getHeight = function() return 800 end,
-                scaleBySize = function(_, value) return value end,
-            },
-            isTouchDevice = function() return false end,
-            hasDPad = function() return false end,
-            hasFewKeys = function() return false end,
-        })
+        ZenSpec.fake("device")
         ZenSpec.replace("apps/reader/modules/readermenu", ReaderMenu)
         ZenSpec.replace("apps/reader/modules/readerconfig", ReaderConfig)
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_, widget) shown = widget end,
             scheduleIn = function(_, delay, callback)
                 scheduled_delay, scheduled_fn = delay, callback
@@ -510,7 +490,6 @@ describe("page browser entry", function()
             unschedule = function(_, callback)
                 if scheduled_fn == callback then scheduled_fn = nil end
             end,
-            setDirty = function() end,
         })
         _G.ZEN_SPEC_PLUGIN = { config = { features = { page_browser = true } } }
         ZenSpec.applyFeature("modules/reader/page_browser")
@@ -554,16 +533,9 @@ describe("page browser entry", function()
             new = function(_, spec) return { ui = spec.ui } end,
         }
         install_widget_dependencies(PageBrowserWidget)
-        ZenSpec.replace("device", {
-            screen = {
-                getWidth = function() return 600 end,
-                getHeight = function() return 800 end,
-                scaleBySize = function(_, value) return value end,
-            },
+        ZenSpec.fake("device", {
             isTouchDevice = function() return true end,
-            hasDPad = function() return false end,
             hasKeyboard = function() return true end,
-            hasFewKeys = function() return false end,
         })
         ZenSpec.replace("apps/reader/modules/readermenu", ReaderMenu)
         ZenSpec.replace("apps/reader/modules/readerconfig", ReaderConfig)
@@ -1848,27 +1820,17 @@ describe("page browser entry", function()
             end,
         }
         local closes, shown_dialog = 0, nil
-        ZenSpec.replace("device", {
-            screen = {
-                getWidth = function() return 600 end,
-                getHeight = function() return 800 end,
-                scaleBySize = function(_, value) return value end,
-            },
-            isTouchDevice = function() return false end,
-        })
+        ZenSpec.fake("device")
         ZenSpec.replace("apps/reader/modules/readersearch", ReaderSearch)
         ZenSpec.replace("apps/reader/modules/readermenu", { initGesListener = function() end })
         ZenSpec.replace("apps/reader/modules/readerconfig", { onSwipeShowConfigMenu = function() end })
         ZenSpec.replace("ui/widget/inputdialog", InputDialog)
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             close = function(_, closed)
                 expect(closed == dialog)
                 closes = closes + 1
             end,
             show = function(_, widget) shown_dialog = widget end,
-            scheduleIn = function() end,
-            setDirty = function() end,
-            unschedule = function() end,
         })
         ZenSpec.replace("common/ui/icons/icon_utils", {
             resolveIcon = function(_, name) return "/icons/" .. name .. ".svg" end,
@@ -1940,12 +1902,8 @@ describe("page browser entry", function()
                 return spec
             end,
         })
-        ZenSpec.replace("ui/uimanager", {
-            show = function() end,
+        ZenSpec.fake("ui/uimanager", {
             isWidgetShown = function(_, widget) return widget == menu end,
-            scheduleIn = function() end,
-            setDirty = function() end,
-            unschedule = function() end,
         })
         ZenSpec.replace("common/ui/zen_modal_close", { installDialog = function() end })
         _G.ZEN_SPEC_PLUGIN = { config = { features = { page_browser = false } } }
@@ -1994,24 +1952,15 @@ describe("page browser entry", function()
                 self.result_menu = menu
             end,
         }
-        ZenSpec.replace("device", {
-            screen = {
-                getWidth = function() return 600 end,
-                getHeight = function() return 800 end,
-            },
-            isTouchDevice = function() return false end,
+        ZenSpec.fake("device", {
             hasDPad = function() return true end,
-            hasKeyboard = function() return false end,
         })
         ZenSpec.replace("apps/reader/modules/readersearch", ReaderSearch)
         ZenSpec.replace("apps/reader/modules/readermenu", { initGesListener = function() end })
         ZenSpec.replace("apps/reader/modules/readerconfig", { onSwipeShowConfigMenu = function() end })
         ZenSpec.replace("ui/widget/inputdialog", { onTap = function() end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             isWidgetShown = function(_, shown_menu) return shown_menu == menu end,
-            setDirty = function() end,
-            scheduleIn = function() end,
-            unschedule = function() end,
         })
         _G.ZEN_SPEC_PLUGIN = { config = { features = { page_browser = false } } }
         ZenSpec.applyFeature("modules/reader/page_browser")

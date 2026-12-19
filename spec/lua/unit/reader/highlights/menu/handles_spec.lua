@@ -63,10 +63,11 @@ describe("highlight handles", function()
         end
         ZenSpec.replace("util", { tableDeepCopy = copy, cleanupSelectedText = function(text) return text end })
         ZenSpec.replace("ui/bidi", { mirroredUILayout = function() return false end })
-        ZenSpec.replace("device", { isTouchDevice = function() return true end, screen = {
-            scaleBySize = function(_self, n) return n end, isColorEnabled = function() return false end } })
+        ZenSpec.fake("device", { isTouchDevice = function() return true end, screen = {
+            isColorEnabled = function() return false end,
+        } })
         ZenSpec.replace("common/ui/accent", { color = function() return require("ffi/blitbuffer").COLOR_BLACK end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             setDirty = function(_self, _widget, mode, region) dirty[#dirty + 1] = { mode = mode, region = region } end,
             scheduleIn = function(_self, delay, callback) tasks[callback] = delay end,
             unschedule = function(_self, callback) tasks[callback] = nil end,
