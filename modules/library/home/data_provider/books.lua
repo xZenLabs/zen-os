@@ -223,43 +223,13 @@ return function(pctx, ctx)
         return compact
     end
 
-    -- cover_dims ({ w, h }): final cover size; skips decoding a cover RenderCache already holds.
-    local function get_book(path, need_time_left, metadata_only, cover_dims)
-        if dataset.rakuyomi_recent and dataset.rakuyomi_recent[path] then
-            local book = OptionalProvider.call(RAKUYOMI_PROVIDER,
-                "getRecentBook", dataset.rakuyomi_recent[path], metadata_only)
-            if type(book) == "table" then return book end
-        end
-        if not path or is_tmpfs_chapter(path) then return nil end
-        local started_at = os.clock()
-        local load_cover = not metadata_only
-        if load_cover and type(cover_dims) == "table" and type(RenderCache.hasReusable) == "function"
-                and RenderCache:hasReusable(path, cover_dims.w, cover_dims.h) then
-            load_cover = false
-        end
-        local cache_key = get_home_book_cache_key(path, cfg)
-        local cached = ctx.home_book_cache[cache_key]
-        if cached and (metadata_only or cached._zen_full_status
-                and (not load_cover or cached._zen_cover_loaded ~= false)) then
-            pctx.book_cache_hits = pctx.book_cache_hits + 1
-            if need_time_left then populate_time_left(cached) end
-            pctx.book_lookup_ms = pctx.book_lookup_ms + (os.clock() - started_at) * 1000
-            return clone_cached_book(cached, false, load_cover)
-        elseif cached then
-            remove_home_book_cache_entry(cache_key)
-            for i = #ctx.home_book_cache_order, 1, -1 do
-                if ctx.home_book_cache_order[i] == cache_key then
-                    table.remove(ctx.home_book_cache_order, i)
-                end
-            end
-        end
-        pctx.book_cache_misses = pctx.book_cache_misses + 1
+    -- BookInfoManager metadata with Rakuyomi's overrides, and the cover; queues cover extraction when due.
+    local function read_book_info(path, load_cover, metadata_only)
         local ok_bim, BookInfoManager = pcall(require, "bookinfomanager")
         local cover_bb, title, authors, series, series_index, pages, description
         local book_info
         local has_real_cover = false
         local cover_pending = false
-        local cover_loaded = load_cover
         if ok_bim and BookInfoManager then
             local bi
             if not load_cover and type(DecodeCache.getFreshMetadata) == "function" then
@@ -330,6 +300,15 @@ return function(pctx, ctx)
                 queue_cover_upgrade(path, "full")
             end
         end
+        return {
+            cover_bb = cover_bb, title = title, authors = authors, series = series, series_index = series_index,
+            pages = pages, description = description, book_info = book_info,
+            has_real_cover = has_real_cover, cover_pending = cover_pending,
+        }
+    end
+
+    -- Status and progress: the status scan's compact data for metadata-only lookups, the sidecar otherwise.
+    local function read_status(path, metadata_only, book_info, pages)
         local time_left_pages = pages
 
         local pct = nil
@@ -386,6 +365,21 @@ return function(pctx, ctx)
                 status = full_status.status
             end
         end
+        return {
+            pages = pages, time_left_pages = time_left_pages, pct = pct, status = status,
+            current_page = current_page, stable_pages = stable_pages, stable_current_page = stable_current_page,
+            stable_current_label = stable_current_label, stable_last_label = stable_last_label,
+            doc_settings = doc_settings, status_data = status_data, full_status = full_status,
+            partial_md5_checksum = partial_md5_checksum,
+        }
+    end
+
+    -- Progress, current page and stable page labels from the sidecar, else from the known percentage.
+    local function read_progress(st)
+        local pct, status, time_left_pages, pages = st.pct, st.status, st.time_left_pages, st.pages
+        local current_page, partial_md5_checksum, doc_settings = st.current_page, st.partial_md5_checksum, st.doc_settings
+        local stable_pages, stable_current_page = st.stable_pages, st.stable_current_page
+        local stable_current_label, stable_last_label = st.stable_current_label, st.stable_last_label
         if doc_settings then
             pct = doc_settings:readSetting("percent_finished")
             local summary = doc_settings:readSetting("summary")
@@ -424,6 +418,55 @@ return function(pctx, ctx)
                 if current_page > total_pages then current_page = total_pages end
             end
         end
+        st.pct, st.status, st.time_left_pages, st.pages = pct, status, time_left_pages, pages
+        st.current_page, st.partial_md5_checksum = current_page, partial_md5_checksum
+        st.stable_pages, st.stable_current_page = stable_pages, stable_current_page
+        st.stable_current_label, st.stable_last_label = stable_current_label, stable_last_label
+    end
+
+    -- cover_dims ({ w, h }): final cover size; skips decoding a cover RenderCache already holds.
+    local function get_book(path, need_time_left, metadata_only, cover_dims)
+        if dataset.rakuyomi_recent and dataset.rakuyomi_recent[path] then
+            local book = OptionalProvider.call(RAKUYOMI_PROVIDER,
+                "getRecentBook", dataset.rakuyomi_recent[path], metadata_only)
+            if type(book) == "table" then return book end
+        end
+        if not path or is_tmpfs_chapter(path) then return nil end
+        local started_at = os.clock()
+        local load_cover = not metadata_only
+        if load_cover and type(cover_dims) == "table" and type(RenderCache.hasReusable) == "function"
+                and RenderCache:hasReusable(path, cover_dims.w, cover_dims.h) then
+            load_cover = false
+        end
+        local cache_key = get_home_book_cache_key(path, cfg)
+        local cached = ctx.home_book_cache[cache_key]
+        if cached and (metadata_only or cached._zen_full_status
+                and (not load_cover or cached._zen_cover_loaded ~= false)) then
+            pctx.book_cache_hits = pctx.book_cache_hits + 1
+            if need_time_left then populate_time_left(cached) end
+            pctx.book_lookup_ms = pctx.book_lookup_ms + (os.clock() - started_at) * 1000
+            return clone_cached_book(cached, false, load_cover)
+        elseif cached then
+            remove_home_book_cache_entry(cache_key)
+            for i = #ctx.home_book_cache_order, 1, -1 do
+                if ctx.home_book_cache_order[i] == cache_key then
+                    table.remove(ctx.home_book_cache_order, i)
+                end
+            end
+        end
+        pctx.book_cache_misses = pctx.book_cache_misses + 1
+        local cover_loaded = load_cover
+        local info = read_book_info(path, load_cover, metadata_only)
+        local st = read_status(path, metadata_only, info.book_info, info.pages)
+        read_progress(st)
+        local cover_bb, title, authors, series = info.cover_bb, info.title, info.authors, info.series
+        local series_index, description, book_info = info.series_index, info.description, info.book_info
+        local has_real_cover, cover_pending = info.has_real_cover, info.cover_pending
+        local pages, time_left_pages, pct, status = st.pages, st.time_left_pages, st.pct, st.status
+        local current_page, doc_settings, status_data = st.current_page, st.doc_settings, st.status_data
+        local full_status, partial_md5_checksum, stable_pages = st.full_status, st.partial_md5_checksum, st.stable_pages
+        local stable_current_page, stable_current_label = st.stable_current_page, st.stable_current_label
+        local stable_last_label = st.stable_last_label
         pages = stable_pages or utils.getStablePageCount(
             path, pages or time_left_pages, {
                 doc_settings = doc_settings,
