@@ -957,10 +957,9 @@ local function count_pending_covers(widget, seen, depth)
 end
 
 local function active_home_menu()
-    local apply_home = require("modules/library/home").apply
-    local register_home_api = find_upvalue(apply_home, "register_home_api")
-    local Home = find_upvalue(register_home_api, "M")
-    local menu = Home and find_upvalue(Home.hasActive, "_home_menu") or nil
+    local plugin = get_zen_plugin()
+    local Home = plugin and require("common/core/shared_state").get(plugin, "home")
+    local menu = Home and Home.getActiveWidgets()[1] or nil
     return Home, menu
 end
 
@@ -3869,14 +3868,8 @@ function Driver:handleCommand(command)
             and "modules/settings/sections/stats_settings"
             or "modules/settings/sections/library_settings/home_settings"
         local ok_call, opened = pcall(function()
-            local plugin = params.page == "stats" and nil
-                or require("modules/library/home").apply
-            local register_home_api = type(plugin) == "function"
-                and find_upvalue(plugin, "register_home_api") or nil
             return require(module_name).openWidgetSettings(
-                params.id,
-                register_home_api and find_upvalue(register_home_api, "_zen_plugin") or nil
-            )
+                params.id, params.page ~= "stats" and get_zen_plugin() or nil)
         end)
         return {
             ok = ok_call and opened == true,
