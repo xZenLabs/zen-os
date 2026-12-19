@@ -229,6 +229,32 @@ describe("Reader defaults", function()
         assert.is_nil(document_calls.font_face)
     end)
 
+    it("leaves a book with its CSS on to the deferred seeding, and reopens it quietly", function()
+        local css_calls, reloads = 0, {}
+        local reader = {
+            document = {
+                configurable = { embedded_css = 1 },
+                setEmbeddedStyleSheet = function() css_calls = css_calls + 1 end,
+            },
+            rolling = {},
+            reloadDocument = function(_self, after_close, seamless)
+                reloads[#reloads + 1] = { after_close = after_close, seamless = seamless }
+            end,
+        }
+        ZenSpec.replace("apps/reader/readerui", { instance = reader })
+        local ReaderDefaults = require("common/reader/defaults")
+
+        assert.is_false(ReaderDefaults.apply(ZenSpec.memorySettings(), {}))
+        assert.are.equal(0, css_calls)
+        assert.are.equal(1, reader.document.configurable.embedded_css)
+
+        ReaderDefaults.reopenActiveReader()
+        assert.are.same({ { seamless = true } }, reloads)
+        reader.tearing_down = true
+        ReaderDefaults.reopenActiveReader()
+        assert.are.equal(1, #reloads)
+    end)
+
     it("applies deferred EPUB defaults without replacing customized status bars", function()
         local custom_footer = {
             time = true,

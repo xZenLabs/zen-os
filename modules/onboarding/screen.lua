@@ -792,6 +792,9 @@ function QuickstartScreen:onClose()
     if self.on_close then
         self.on_close()
     end
+    for _i, page in ipairs(self.pages or {}) do
+        if page.after_close then UIManager:nextTick(page.after_close) end
+    end
 end
 
 return QuickstartScreen

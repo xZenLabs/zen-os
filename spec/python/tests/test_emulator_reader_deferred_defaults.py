@@ -104,3 +104,44 @@ def test_deferred_defaults_reach_a_read_book_without_reload_prompt() -> None:
         assert {key: final.get(key) for key in expected} == expected, final
         assert '["reader_defaults_apply_on_next_open"] = false' in (
             home / "settings" / "ZenOS" / "config.lua").read_text(encoding="utf-8")
+
+
+def test_quickstart_defaults_reopen_a_book_with_its_css_without_reload_prompt() -> None:
+    with tempfile.TemporaryDirectory(prefix="zen-ui-qs-defaults-") as temporary:
+        root = Path(temporary).resolve()
+        home = root / "home"
+        library = root / "library"
+        (home / "settings" / "ZenOS").mkdir(parents=True)
+        library.mkdir()
+        book = library / "book.epub"
+        shutil.copyfile(EPUB_LIBRARY_FIXTURES / "wasteland123456789011.epub", book)
+
+        _session(home, library, book, "", False, lambda driver: None)
+        assert _sidecar(book).get("copt_embedded_css") == "1"
+
+        def check(driver: ZenDriver) -> None:
+            assert driver.command("open_quickstart").get("ok") is True
+            for action, params in (("page", {"title": "Reader"}), ("choose", {"id": "zen"}), ("next", {})):
+                assert driver.command("quickstart", action=action, **params).get("ok") is True
+            # KOReader checks the DOM 0.1s after a rerender.
+            time.sleep(2)
+            assert RELOAD_PROMPT not in json.dumps(driver.visible_ui())
+            assert driver.command("quickstart", action="close").get("ok") is True
+
+            deadline = time.monotonic() + 30
+            state: dict[str, object] = {}
+            while time.monotonic() < deadline and state.get("embedded_css") != 0:
+                time.sleep(0.2)
+                try:
+                    state = driver.reader_state().get("reader", {})
+                except OSError:
+                    state = {}
+            assert state.get("open") is True and state.get("embedded_css") == 0, state
+            assert state.get("dom_stale") is False, state
+            assert state.get("reader_defaults_pending") is False, state
+            assert driver.command("goto_reader_page", page=3).get("ok") is True
+            time.sleep(2)
+            assert RELOAD_PROMPT not in json.dumps(driver.visible_ui())
+
+        _session(home, library, book, "", False, check)
+        assert _sidecar(book).get("copt_embedded_css") == "0"

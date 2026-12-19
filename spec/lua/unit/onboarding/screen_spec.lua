@@ -116,6 +116,22 @@ describe("Quickstart embedded color picker", function()
         assert.are.equal(1, closed)
     end)
 
+    it("runs page after_close hooks on the tick after the guide closes", function()
+        local ticks, order = {}, {}
+        package.loaded["ui/uimanager"].nextTick = function(_self, callback) ticks[#ticks + 1] = callback end
+        local widget = screen()
+        widget.pages[2].after_close = function() order[#order + 1] = "after_close" end
+        widget.on_close = function() order[#order + 1] = "on_close" end
+        paint(widget)
+
+        widget:onClose()
+
+        assert.are.same({ "on_close" }, order)
+        assert.are.equal(1, #ticks)
+        ticks[1]()
+        assert.are.same({ "on_close", "after_close" }, order)
+    end)
+
     it("embeds a page-built widget and steps it with the arrow keys", function()
         local steps, built = {}, nil
         local widget = Screen:new{ pages = { {

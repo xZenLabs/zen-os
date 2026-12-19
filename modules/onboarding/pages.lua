@@ -688,6 +688,7 @@ function M.build_install_pages(ctx)
     local function save_zen_config()
         ConfigManager.save(config)
     end
+    local reopen_reader = false
 
     local function save_and_apply(feature)
         save_zen_config()
@@ -900,6 +901,7 @@ function M.build_install_pages(ctx)
             },
             on_apply = function(sel)
                 if type(config._meta) ~= "table" then config._meta = {} end
+                reopen_reader = false
                 if sel["keep"] then
                     config._meta.reader_defaults_apply_on_next_open = false
                     save_zen_config()
@@ -907,7 +909,12 @@ function M.build_install_pages(ctx)
                 end
                 local applied = ReaderDefaults.apply(G_reader_settings, config)
                 config._meta.reader_defaults_apply_on_next_open = applied ~= true
+                reopen_reader = applied ~= true
                 save_and_apply("reader_top_status_bar")
+            end,
+            -- A book behind the guide kept its styles: reopened, it takes the deferred defaults.
+            after_close = function()
+                if reopen_reader then ReaderDefaults.reopenActiveReader() end
             end,
         },
 

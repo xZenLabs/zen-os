@@ -86,6 +86,8 @@ function M.start(plugin)
         return false
     end
 
+    -- A reader reloaded since the guide closed: its menu is gone, the new instance runs the tour.
+    if plugin.ui and plugin.ui.tearing_down then return false end
     local menu = plugin.ui and plugin.ui.menu
     if not (menu and type(menu.onShowMenu) == "function") then return false end
     if type(menu.tab_item_table) ~= "table" and type(menu.setUpdateItemTable) == "function" then

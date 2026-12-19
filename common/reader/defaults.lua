@@ -160,6 +160,10 @@ local function apply_to_active_reader(preset, use_bundled_fonts, reader, preserv
         return true
     end
     if not reader.rolling then return false end
+    -- Book CSS shapes the DOM: changed live, KOReader offers a reload. Left to seedDeferred instead.
+    if configurable.embedded_css ~= nil and configurable.embedded_css ~= CRE_DEFAULTS.copt_embedded_css then
+        return false
+    end
 
     local values, font_face = cre_values(preserve_status_bars)
     for key, value in pairs(values) do
@@ -309,6 +313,15 @@ function M.seedDeferred(doc_settings)
     if FontLanguage.supportsBundledFonts() then
         ensure_reader_font_registered()
         doc_settings:saveSetting("font_face", font_face)
+    end
+end
+
+-- Reopens the open book without the opening message, so deferred defaults seed it before it renders.
+function M.reopenActiveReader()
+    local ok, ReaderUI = pcall(require, "apps/reader/readerui")
+    local reader = ok and ReaderUI and ReaderUI.instance
+    if reader and reader.document and not reader.tearing_down then
+        reader:reloadDocument(nil, true)
     end
 end
 

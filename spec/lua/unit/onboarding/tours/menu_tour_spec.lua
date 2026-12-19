@@ -363,6 +363,16 @@ describe("Quickstart menu tour", function()
         assert.are.equal(0.5, scheduled[1].delay)
     end)
 
+    it("leaves the tour pending for a reader torn down by a reload", function()
+        plugin.ui.tearing_down = true
+
+        assert.is_false(require("modules/onboarding/tours/menu_tour").start(plugin))
+
+        assert.is_nil(menu.show_calls)
+        assert.are.equal(0, #shown)
+        assert.is_true(plugin.config._meta.quickstart_menu_tour_pending)
+    end)
+
     it("does nothing unless the pending marker is exactly true", function()
         plugin.config._meta.quickstart_menu_tour_pending = nil
 

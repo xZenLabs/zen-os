@@ -4,6 +4,7 @@ describe("Quickstart pages", function()
     local reader_apply_result
     local color_screen, saved_configs, navbar_refreshes, home_rebuilds
     local auto_result, auto_configs, font_saves, original_defaults, zen_font
+    local reopened
 
     local module_names = {
         "bookinfomanager",
@@ -56,10 +57,12 @@ describe("Quickstart pages", function()
         })
         ZenSpec.replace("common/core/plugin_root", "/plugins/zenos.koplugin")
         reader_apply_result = nil
+        reopened = 0
         zen_font = "Readerly R"
         ZenSpec.replace("common/reader/defaults", {
             apply = function() return reader_apply_result end,
             font = function() return zen_font, 23 end,
+            reopenActiveReader = function() reopened = reopened + 1 end,
         })
         ZenSpec.fake("common/core/zen_logger")
         ZenSpec.replace("config/manager", {
@@ -200,6 +203,21 @@ describe("Quickstart pages", function()
         page.on_apply({ zen = true })
 
         assert.is_false(config._meta.reader_defaults_apply_on_next_open)
+    end)
+
+    it("reopens the book behind the guide once it closes only when its defaults were deferred", function()
+        reader_apply_result = false
+        local page = reader_page(true)
+        page.on_apply({ zen = true })
+        page.after_close()
+        assert.are.equal(1, reopened)
+
+        reader_apply_result = true
+        page.on_apply({ zen = true })
+        page.after_close()
+        page.on_apply({ keep = true })
+        page.after_close()
+        assert.are.equal(1, reopened)
     end)
 
     it("cancels a deferred application when existing Reader settings are kept", function()

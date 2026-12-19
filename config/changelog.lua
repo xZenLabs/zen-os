@@ -560,5 +560,6 @@ return {
         "Fix: a tap bringing back a top status bar with a larger font refreshing only part of it",
         "Fix: highlight handles staying black under reader themes",
         "Fix: tag buttons in the Home strip doing nothing with the navbar off",
+        'Fix: "Styles have changed" prompt when choosing ZenOS reader defaults in the setup guide with a book open',
     },
 }

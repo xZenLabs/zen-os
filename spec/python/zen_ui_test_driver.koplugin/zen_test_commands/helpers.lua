@@ -822,10 +822,16 @@ local function ensure_reader_status_fonts(preset_key)
     if not (plugin and type(plugin.path) == "string" and type(plugin.config) == "table") then
         return false, "ZenOS plugin unavailable"
     end
-    local applied = require("common/reader/defaults").apply(G_reader_settings, plugin.config)
-    if applied ~= true then return false, "reader defaults unavailable" end
     local ReaderUI = require("apps/reader/readerui")
     local reader = ReaderUI.instance
+    -- Shots want every default live: drop the book's CSS here, which apply leaves to a reopen.
+    local document = reader and reader.rolling and reader.document
+    if document and document.configurable then
+        document.configurable.embedded_css = 0
+        document:setEmbeddedStyleSheet(0)
+    end
+    local applied = require("common/reader/defaults").apply(G_reader_settings, plugin.config)
+    if applied ~= true then return false, "reader defaults unavailable" end
     local footer = reader and reader.view and reader.view.footer
     if not footer then return false, "reader footer unavailable" end
     local expected = require("common/ui/fonts/library_font_path").resolve("fonts/hyperreadable/Hyperreadable-SemiBold.ttf")
