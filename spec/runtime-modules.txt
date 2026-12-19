@@ -184,9 +184,15 @@ modules/interface/reader_controls.lua|unit
 modules/interface/reader_controls/book_info.lua|unit
 modules/interface/reader_controls/book_info_card.lua|unit
 modules/interface/reader_controls/buttons.lua|unit
+modules/interface/reader_controls/content.lua|unit
+modules/interface/reader_controls/controls.lua|unit
 modules/interface/reader_controls/details.lua|unit
 modules/interface/reader_controls/menus.lua|unit
+modules/interface/reader_controls/pages.lua|unit
 modules/interface/reader_controls/profiles.lua|unit
+modules/interface/reader_controls/rows.lua|unit
+modules/interface/reader_controls/tabs.lua|unit
+modules/interface/reader_controls/widgets.lua|unit
 modules/interface/top_menu_swipe_zones.lua|integration
 modules/interface/touch_menu/button_label_width.lua|unit
 modules/interface/touch_menu/panel.lua|integration
