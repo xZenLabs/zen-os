@@ -326,12 +326,16 @@ run_test_suite() {
   local jobs="${ZEN_UI_PYTEST_JOBS:-8}" reports=() pids=() i status
   # CI shards across runners instead.
   if [[ -n "${CI:-}${ZEN_UI_PYTEST_SHARD:-}" ]]; then jobs=1; fi
-  run_lua || lua_status=$?
+  # CI runs the Lua specs and lint once, in their own job.
+  if [[ "${ZEN_UI_SKIP_LUA:-0}" != 1 ]]; then
+    run_lua || lua_status=$?
+    reports=("Lua/Busted" "$ARTIFACTS/lua/junit.xml")
+  fi
   mkdir -p "$ARTIFACTS/python"
   rm -f "$ARTIFACTS"/python/junit.xml "$ARTIFACTS"/python/junit-[0-9]*.xml "$ARTIFACTS"/python/shard-*.log
   if [[ "$jobs" -le 1 ]]; then
     ZEN_UI_RUN_EMULATOR=1 run_python "$runtime" || python_status=$?
-    reports=("Python/pytest" "$ARTIFACTS/python/junit.xml")
+    reports+=("Python/pytest" "$ARTIFACTS/python/junit.xml")
   else
     ensure_python >/dev/null
     for ((i = 1; i <= jobs; i++)); do
@@ -350,9 +354,7 @@ run_test_suite() {
       fi
     done
   fi
-  report_test_results \
-    "Lua/Busted" "$ARTIFACTS/lua/junit.xml" \
-    "${reports[@]}"
+  report_test_results "${reports[@]}"
   if [[ "$lua_status" -ne 0 ]]; then return "$lua_status"; fi
   return "$python_status"
 }
