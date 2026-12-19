@@ -234,8 +234,7 @@ return function(H)
             HomePresets.normalizeLayoutGrid(dcfg)
         end
 
-        dcfg.rows = Registry.normalizeRows(dcfg.rows, DEFAULT_ORDER, DEFAULT_ENABLED)
-        Pages.normalize(dcfg, DEFAULT_ORDER)
+        Pages.normalize(dcfg, DEFAULT_ORDER, DEFAULT_ENABLED)
 
         if dcfg.show_status_bar == nil then dcfg.show_status_bar = true end
         dcfg.edit_mode = dcfg.edit_mode ~= false

@@ -18,21 +18,32 @@ require(PARTS .. "config")(H)
 local ensure_cfg, ensure_featured_text_style = H.ensure_cfg, H.ensure_featured_text_style
 local font_label, chooser_default_font = H.font_label, H.chooser_default_font
 local DEFAULT_ORDER, DEFAULT_ENABLED = H.DEFAULT_ORDER, H.DEFAULT_ENABLED
-local open_widget_settings
+local open_widget_settings, show_pages
 
-function M.openWidgetSettings(id, plugin)
-    if type(open_widget_settings) ~= "function"
-            and plugin and type(plugin.config) == "table" then
+local function ensure_built(plugin)
+    if type(open_widget_settings) ~= "function" and plugin and type(plugin.config) == "table" then
         M.build({
             plugin = plugin,
             config = plugin.config,
             settings_apply = require("modules/settings/apply"),
         })
     end
+end
+
+function M.openWidgetSettings(id, plugin)
+    ensure_built(plugin)
     if type(open_widget_settings) == "function" then
         return open_widget_settings(id, plugin)
     end
     return false
+end
+
+-- Home > Pages on its own.
+function M.showPages(plugin)
+    ensure_built(plugin)
+    if type(show_pages) ~= "function" then return false end
+    show_pages()
+    return true
 end
 
 function M.buildTextStyleItems(mcfg, key, label, defaults, save)
@@ -225,9 +236,10 @@ function M.build(ctx)
         return home and home.shownPage and home.shownPage() or 1
     end
 
-    local function used_home_units()
-        if ctx.used_widget_units then return ctx.used_widget_units(pctx.rows().enabled, pctx.dcfg.modules) end
-        return Registry.totalUnits(pctx.rows().enabled, pctx.dcfg.modules)
+    local function used_home_units(rows)
+        local enabled = (rows or pctx.rows()).enabled
+        if ctx.used_widget_units then return ctx.used_widget_units(enabled, pctx.dcfg.modules) end
+        return Registry.totalUnits(enabled, pctx.dcfg.modules)
     end
 
     local function enabled_widget_count()
@@ -258,9 +270,10 @@ function M.build(ctx)
 
     local function toggle_strip_rows(module_id, mcfg)
         local enable_two_rows = mcfg.two_rows ~= true
-        if not ctx.widget_config then pctx.page = Pages.pageOf(pctx.dcfg, module_id) or pctx.page end
-        if enable_two_rows and pctx.rows().enabled[module_id] == true then
-            local used = used_home_units()
+        local page = not ctx.widget_config and Pages.pageOf(pctx.dcfg, module_id)
+        local rows = page and Pages.rows(pctx.dcfg, page) or pctx.rows()
+        if enable_two_rows and rows.enabled[module_id] == true then
+            local used = used_home_units(rows)
             local current_units = component_units(module_id, mcfg)
             local next_units = component_units(module_id, { two_rows = true })
             if used - current_units + next_units > capacity_units then
@@ -355,7 +368,7 @@ function M.build(ctx)
     end
 
     local function arrange_search_items()
-        pctx.dcfg.rows = Registry.normalizeRows(pctx.dcfg.rows, DEFAULT_ORDER, DEFAULT_ENABLED)
+        Pages.normalize(pctx.dcfg, DEFAULT_ORDER, DEFAULT_ENABLED)
         local items = {}
         for _i, id in ipairs(pctx.dcfg.rows.order) do
             if widget_ids_with_settings[id] then
@@ -418,6 +431,11 @@ function M.build(ctx)
     pctx.build_home_widget_items = build_home_widget_items
 
     if ctx.widget_id then return build_widget_settings_items(ctx.widget_id) end
+
+    show_pages = function()
+        pctx.dcfg = ensure_cfg(config)
+        pctx.show_pages()
+    end
 
     open_widget_settings = function(id, owning_plugin)
         pctx.dcfg = ensure_cfg(config) -- Reload settings instead of saving an older Home snapshot.

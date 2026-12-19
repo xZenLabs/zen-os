@@ -540,6 +540,12 @@ return {
             arrange_count = arrange_count,
         }
     end,
+    open_home_pages = function(params)
+        local ok_call, opened = pcall(function()
+            return require("modules/settings/sections/home_settings").showPages(get_zen_plugin())
+        end)
+        return { ok = ok_call and opened == true, error = ok_call and nil or tostring(opened) }
+    end,
     open_widget_settings = function(params)
         if type(params.id) ~= "string" then return unknown() end
         local module_name = params.page == "stats"

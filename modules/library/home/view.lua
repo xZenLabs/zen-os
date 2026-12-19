@@ -34,6 +34,14 @@ return function(ctx)
         return false
     end
 
+    -- Any page's: the minute tick and its hooks are bound once, whichever page shows.
+    local function pages_have_clock_refreshers(dcfg)
+        for i = 1, Pages.count(dcfg) do
+            if rows_have_clock_refreshers(resolve_rows(dcfg, i), dcfg) then return true end
+        end
+        return false
+    end
+
     -- Stats, goals and the daily quote go stale after a wakeup that crossed midnight.
     local function rows_have_date_dependent(rows)
         for _i, comp in ipairs(rows or {}) do
@@ -54,7 +62,7 @@ return function(ctx)
         local show_status_bar = dcfg.show_status_bar ~= false
         if menu._zen_home_show_status_bar ~= show_status_bar then return false end
         if not show_status_bar then
-            local has_clock_refreshers = rows_have_clock_refreshers(resolve_rows(dcfg), dcfg)
+            local has_clock_refreshers = pages_have_clock_refreshers(dcfg)
             if menu._zen_home_has_clock_refreshers ~= has_clock_refreshers then return false end
         end
         return true
@@ -156,7 +164,7 @@ return function(ctx)
                 ctx.home_strip_page_state = data_provider:getStripPageState()
             end
         end
-        local has_clock_refreshers = rows_have_clock_refreshers(rows, dcfg)
+        local has_clock_refreshers = pages_have_clock_refreshers(dcfg)
         local has_date_dependent = rows_have_date_dependent(rows)
         menu._zen_home_has_clock_refreshers = has_clock_refreshers
 
@@ -374,7 +382,7 @@ return function(ctx)
             end
             rows = resolve_rows(dcfg)
             self._zen_home_has_strip = rows_have_component(rows, "strip")
-            has_clock_refreshers = rows_have_clock_refreshers(rows, dcfg)
+            has_clock_refreshers = pages_have_clock_refreshers(dcfg)
             has_date_dependent = rows_have_date_dependent(rows)
             self._zen_home_has_clock_refreshers = has_clock_refreshers
             rebuild(refresh_stats == true, refresh_type)

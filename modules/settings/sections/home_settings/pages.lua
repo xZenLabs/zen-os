@@ -1,4 +1,4 @@
--- Home settings part: the Pages arrange list (add, rename, reorder, remove; tap opens a page's widgets).
+-- Home settings part: the Pages arrange list (add, reorder; per page its widgets, rename, remove).
 return function(pctx, ctx)
     local _ = require("gettext")
     local T = require("ffi/util").template
@@ -34,43 +34,48 @@ return function(pctx, ctx)
         local function build_sort_items()
             sort_items = {}
             for i = 1, Pages.count(pctx.dcfg) do
-                local page = i
-                sort_items[#sort_items + 1] = {
-                    text_func = function() return Pages.title(pctx.dcfg, page) end,
-                    orig_item = page,
-                    callback = function() pctx.arrange_widgets(page) end,
-                    sub_item_table_func = function()
-                        return {
-                            {
-                                text = _("Rename"),
-                                keep_menu_open = true,
-                                callback = function(touchmenu_instance)
-                                    ask_title(_("Page name"), Pages.title(pctx.dcfg, page), function(text)
-                                        if not pctx.dcfg.pages then pctx.dcfg.pages = { {} } end
-                                        pctx.dcfg.pages[page].title = text
-                                        save(touchmenu_instance)
-                                    end)
-                                end,
-                            },
-                            {
-                                text = _("Remove"),
-                                enabled_func = function() return Pages.count(pctx.dcfg) > 1 end,
-                                callback = function(touchmenu_instance)
-                                    local ConfirmBox = require("ui/widget/confirmbox")
-                                    UIManager:show(ConfirmBox:new{
-                                        text = T(_("Remove page %1? Its widgets are turned off."),
-                                            Pages.title(pctx.dcfg, page)),
-                                        ok_text = _("Remove"),
-                                        ok_callback = function()
-                                            if Pages.remove(pctx.dcfg, page) then pctx.save_home("reinit") end
-                                            if touchmenu_instance then touchmenu_instance:backToUpperMenu() end
-                                        end,
-                                    })
-                                end,
-                            },
-                        }
-                    end,
-                }
+                -- orig_item is renumbered after a reorder, so rows read it rather than keep `i`.
+                local item = { orig_item = i }
+                item.text_func = function() return Pages.title(pctx.dcfg, item.orig_item) end
+                item.sub_item_table_func = function()
+                    return {
+                        {
+                            text = _("Widgets") .. " \u{25B8}",
+                            keep_menu_open = true,
+                            callback = function() pctx.arrange_widgets(item.orig_item) end,
+                        },
+                        {
+                            text = _("Rename"),
+                            keep_menu_open = true,
+                            callback = function(touchmenu_instance)
+                                local page = item.orig_item
+                                ask_title(_("Page name"), Pages.title(pctx.dcfg, page), function(text)
+                                    if not pctx.dcfg.pages then pctx.dcfg.pages = { {} } end
+                                    pctx.dcfg.pages[page].title = text
+                                    save(touchmenu_instance)
+                                end)
+                            end,
+                        },
+                        {
+                            text = _("Remove"),
+                            enabled_func = function() return Pages.count(pctx.dcfg) > 1 end,
+                            callback = function(touchmenu_instance)
+                                local page = item.orig_item
+                                local ConfirmBox = require("ui/widget/confirmbox")
+                                UIManager:show(ConfirmBox:new{
+                                    text = T(_("Remove page %1? Its widgets are turned off."),
+                                        Pages.title(pctx.dcfg, page)),
+                                    ok_text = _("Remove"),
+                                    ok_callback = function()
+                                        if Pages.remove(pctx.dcfg, page) then pctx.save_home("reinit") end
+                                        if touchmenu_instance then touchmenu_instance:backToUpperMenu() end
+                                    end,
+                                })
+                            end,
+                        },
+                    }
+                end
+                sort_items[#sort_items + 1] = item
             end
             return sort_items
         end
@@ -99,6 +104,7 @@ return function(pctx, ctx)
                 end
                 if not moved then return end
                 Pages.reorder(pctx.dcfg, order)
+                for i, item in ipairs(sort_items) do item.orig_item = i end
                 pctx.save_home("reinit")
             end,
         }

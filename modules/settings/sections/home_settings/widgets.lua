@@ -25,7 +25,8 @@ return function(pctx, ctx)
     local function toggle_widget_enabled(cid)
         local rows = pctx.rows()
         if rows.enabled[cid] == true then
-            if enabled_widget_count() <= 1 and Registry.get(cid) then
+            if (ctx.widget_config or Pages.count(pctx.dcfg) == 1)
+                    and enabled_widget_count() <= 1 and Registry.get(cid) then
                 return false
             end
             rows.enabled[cid] = false
@@ -49,10 +50,12 @@ return function(pctx, ctx)
     -- `page` defaults to the one Home shows.
     local function arrange_widgets(page)
         local ZenArrangeList = require("common/ui/zen_arrange_list")
-        pctx.page = Pages.clamp(pctx.dcfg, page or pctx.shown_page())
-        if pctx.page == 1 then
+        if ctx.widget_config then
             pctx.dcfg.rows = Registry.normalizeRows(pctx.dcfg.rows, DEFAULT_ORDER, DEFAULT_ENABLED)
+        else
+            Pages.normalize(pctx.dcfg, DEFAULT_ORDER, DEFAULT_ENABLED)
         end
+        pctx.page = Pages.clamp(pctx.dcfg, page or pctx.shown_page())
         local rows = pctx.rows()
         local order = rows.order
         local sort_items = {}

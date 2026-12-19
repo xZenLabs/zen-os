@@ -881,6 +881,70 @@ def test_home_tags_drill_from_tag_folders_into_books(
             stop(process)
 
 
+def _arrange(driver: ZenDriver, title: str) -> dict[str, object]:
+    deadline = time.monotonic() + 5
+    state: dict[str, object] = {}
+    while time.monotonic() < deadline:
+        response = driver.command("arrange_page_state")
+        state = response.get("arrange", {}) if response.get("ok") else {}
+        if state.get("title") == title:
+            return state
+        time.sleep(0.1)
+    raise AssertionError(f"arrange page {title!r} not shown: {state}")
+
+
+def test_home_pages_add_move_a_widget_and_remove() -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-ui-home-pages-settings-") as temporary:
+        root = Path(temporary)
+        ko_home = root / "home"
+        ko_home.mkdir()
+        build_library(root / "library")
+        _seed_home_settings(ko_home)
+        socket_path = root / "driver.sock"
+        process = launch(runtime, ko_home, socket_path, root / "library")
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+            assert driver.command("activate_navbar_tab", id="home")["ok"] is True
+            _wait_for_home(driver)
+
+            assert driver.command("open_home_pages")["ok"] is True
+            assert _arrange(driver, "Pages")["labels"] == ["Home"]
+            assert driver.command("arrange_page_action")["ok"] is True
+            assert driver.command("native_settings_input", text="Reading", button="Save")["ok"] is True
+            pages = _arrange(driver, "Pages")
+            deadline = time.monotonic() + 5
+            while pages["labels"] != ["Home", "Reading"] and time.monotonic() < deadline:
+                time.sleep(0.1)
+                pages = _arrange(driver, "Pages")
+            assert pages["labels"] == ["Home", "Reading"], pages
+
+            assert driver.command("arrange_page_select", index=2)["ok"] is True
+            assert _arrange(driver, "Reading")["labels"][0] == "Widgets"
+            assert driver.command("arrange_page_select", index=1)["ok"] is True
+            widgets = _arrange(driver, "Widgets: Reading")
+            quotes = widgets["labels"].index("Quotes (on Home)") + 1
+            assert widgets["checked"][quotes - 1] is False
+            assert driver.command("arrange_page_select", index=quotes, toggle=True)["ok"] is True
+            widgets = _arrange(driver, "Widgets: Reading")
+            assert widgets["checked"][quotes - 1] is True
+            assert widgets["labels"][quotes - 1] == "Quotes"
+            for _attempt in range(3):
+                if not driver.command("arrange_page_state").get("ok"):
+                    break
+                driver.command("close_arrange_page")
+
+            home = _wait_for_home(driver, required_texts={"Home", "Reading"}, minimum_widget_count=4)
+            assert "quotes" not in home["widget_ids"]
+            tab = _painted_home_texts(driver, {"Reading"})["Reading"]
+            # Beside the tabs the top strip still opens the menu.
+            beside = driver.command("send_gesture", ges="tap", x=4, y=tab["y"] + tab["h"] // 2)
+            assert beside["menu_open"] is True, beside
+        finally:
+            stop(process)
+
+
 def test_home_edit_mode_reopens_widget_settings_after_close() -> None:
     runtime = Path(os.environ["KOREADER_DIR"])
     with tempfile.TemporaryDirectory(prefix="zen-ui-home-edit-") as temporary:

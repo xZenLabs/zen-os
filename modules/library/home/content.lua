@@ -154,8 +154,8 @@ return function(ctx)
         end
         local content_w = math.max(1, body_w - side_pad * 2)
         local right_pad = math.max(0, body_w - content_w - side_pad)
-        -- Page tabs over the widgets; a tap outside a tab falls through.
-        local page_tabs
+        -- Page tabs over the widgets; beside a tab a tap opens the menu as the top strip does.
+        local page_tabs, open_top_menu
         if menu._zen_home_tabs then
             local ZenTabBar = require("common/ui/zen_tab_bar")
             local items = {}
@@ -175,7 +175,7 @@ return function(ctx)
                         return true
                     end
                 end
-                return false
+                return open_top_menu(ges)
             end
             body_h = math.max(1, body_h - tabs_dimen.h)
         end
@@ -366,7 +366,7 @@ return function(ctx)
         end
 
         local top_tap_zone_h = math.max(1, math.floor(Screen:getHeight() * 0.07))
-        local function open_top_menu(ges)
+        open_top_menu = function(ges)
             if not (ges and ges.pos and ges.pos.y < top_tap_zone_h) then return false end
             local fm = FileManager.instance
             local fm_menu = fm and fm.menu

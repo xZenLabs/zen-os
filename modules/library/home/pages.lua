@@ -49,11 +49,15 @@ function M.pageOf(dcfg, id)
     end
 end
 
--- Well-formed pages; a widget on more than one page stays on the first.
+-- Well-formed pages; a widget on more than one page stays on the first. A sole page with no
+-- widget gets `default_enabled`; with several pages an empty page stays empty.
 ---@param dcfg table
 ---@param default_order string[]
-function M.normalize(dcfg, default_order)
-    if type(dcfg.pages) ~= "table" or #dcfg.pages < 2 then
+---@param default_enabled table<string, boolean>?
+function M.normalize(dcfg, default_order, default_enabled)
+    local several = type(dcfg.pages) == "table" and #dcfg.pages > 1
+    dcfg.rows = Registry.normalizeRows(dcfg.rows, default_order, not several and default_enabled or {})
+    if not several then
         dcfg.pages = type(dcfg.pages) == "table" and type(dcfg.pages[1]) == "table"
             and { { title = dcfg.pages[1].title } } or nil
         return

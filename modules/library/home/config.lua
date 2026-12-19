@@ -210,8 +210,7 @@ return function(ctx)
             HomePresets.normalizeLayoutGrid(dcfg)
         end
 
-        dcfg.rows = Registry.normalizeRows(dcfg.rows, DEFAULT_ROW_ORDER, DEFAULT_ROW_ENABLED)
-        Pages.normalize(dcfg, DEFAULT_ROW_ORDER)
+        Pages.normalize(dcfg, DEFAULT_ROW_ORDER, DEFAULT_ROW_ENABLED)
 
         if dcfg.show_status_bar == nil then dcfg.show_status_bar = true end
         dcfg.edit_mode = dcfg.edit_mode ~= false
@@ -289,7 +288,7 @@ return function(ctx)
             try_push(comp.id)
         end
 
-        if #out == 0 and selected_count == 0 and page == 1 then
+        if #out == 0 and selected_count == 0 and Pages.count(dcfg) == 1 then
             for _i, id in ipairs(DEFAULT_ROW_ORDER) do
                 if DEFAULT_ROW_ENABLED[id] then
                     local comp = Registry.get(id)

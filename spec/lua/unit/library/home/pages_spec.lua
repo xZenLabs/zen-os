@@ -47,6 +47,22 @@ describe("home pages", function()
         assert.equals(1, Pages.pageOf(dcfg, "featured"))
     end)
 
+    it("leaves an empty first page empty instead of taking the defaults back from other pages", function()
+        local dcfg = home()
+        Pages.add(dcfg, "Empty", ORDER)
+        Pages.reorder(dcfg, { 2, 1 })
+        Pages.normalize(dcfg, ORDER, { datetime = true, featured = true })
+        assert.is_false(dcfg.rows.enabled.datetime)
+        assert.equals(2, Pages.pageOf(dcfg, "datetime"))
+        assert.equals(2, Pages.pageOf(dcfg, "featured"))
+    end)
+
+    it("gives a sole page with no widget the defaults", function()
+        local dcfg = { rows = { order = ORDER, enabled = {} } }
+        Pages.normalize(dcfg, ORDER, { quotes = true })
+        assert.is_true(dcfg.rows.enabled.quotes)
+    end)
+
     it("moves the rows of the new first page into rows when reordering or removing", function()
         local dcfg = home()
         Pages.add(dcfg, "Two", ORDER)
