@@ -142,6 +142,10 @@ What follows from that, and is pinned by tests:
 - **A failure is contained.** A row whose file fails to load, or whose `apply` or condition throws, is logged with its traceback and left out of the applied set, and the rows after it still run. `main.lua` then names the failed rows in one notice: those of the boot as the first instance starts, those of a deferred batch as the reader it loaded for starts.
 - **Two entries are `on_demand`.** They have a row so that every file at an area root or in a group is accounted for, and the loader passes over them. `main.lua` runs the incompatible-plugin check itself, before the other ZenOS modules load. The stats page is opened by the navbar and by its settings section, and has no `apply`.
 
+Rakuyomi, when installed, loads ReaderUI's module while it starts, so on those devices the rows that wait for the reader are applied during start-up. This was seen on a device; the spec's Rakuyomi case does not model it.
+
+ZenOS finds its own modules through `common/core/module_searcher`, which `main.lua` installs as the second `package.loaders` entry: a `require` of a `common/`, `config/` or `modules/` path opens that file directly. After start-up KOReader appends every plugin folder to `package.path`, and without the searcher each later require would try all of them first (about 6 ms a module on a Kindle).
+
 `spec/lua/unit/feature_order_spec.lua` records the resulting timeline for 29 situations (default and all-on configs, started in a book, switches turned on at runtime, Kobo, colour Kindle, Rakuyomi installed, and more). Moving a row changes behaviour: do it on purpose, and update the recorded timeline in the same commit.
 
 ## Zen Settings sections
