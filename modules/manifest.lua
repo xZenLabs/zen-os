@@ -56,6 +56,17 @@ local function is_kobo_mtk()
     return is_kobo() and Device.isMTK and Device:isMTK()
 end
 
+---@class ZenManifestRow
+---@field id string
+---@field file? string
+---@field run? fun(plugin: ZenPlugin)
+---@field when? "feature"|"on_demand"|fun(plugin: ZenPlugin): any
+---@field after_require? string
+---@field track? true|"once"
+---@field toggle? true
+---@field safe? true
+
+---@type ZenManifestRow[]
 return {
     -- Library and Home.
     { id = "book_sources_metadata", run = function()

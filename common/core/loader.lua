@@ -4,6 +4,9 @@ local OnRequire = require("common/core/on_require")
 local logger = require("common/core/zen_logger").new("common/core/loader")
 local State = require("common/core/state")
 
+---@class ZenFeature what a manifest row's file returns
+---@field apply fun(plugin: ZenPlugin)
+
 local M = {}
 local booted = false
 local failed = {} -- ids of the rows boot could not apply, since the last takeFailures
@@ -65,6 +68,9 @@ end
 -- Once per process: KOReader builds a plugin instance per FileManager and per ReaderUI, and a
 -- feature patches classes, so the first instance is the one features keep.
 -- safe_only: only the rows marked `safe`, after repeated crashes (ARCHITECTURE.md > Recovery).
+---@param manifest ZenManifestRow[]
+---@param plugin ZenPlugin
+---@param safe_only? boolean
 function M.boot(manifest, plugin, safe_only)
     if booted then return end
     booted = true
@@ -89,6 +95,7 @@ function M.boot(manifest, plugin, safe_only)
 end
 
 -- Ids of the rows that failed since the last call, at boot or in a deferred batch; nil when none.
+---@return string[]?
 function M.takeFailures()
     if not failed[1] then return nil end
     local ids = failed
@@ -98,6 +105,10 @@ end
 
 -- A settings switch turned `id` on. False when the feature could not be applied on the spot,
 -- which leaves a restart as the way to get it.
+---@param manifest ZenManifestRow[]
+---@param plugin ZenPlugin
+---@param id string
+---@return boolean
 function M.ensure(manifest, plugin, id)
     if applied()[id] then return true end
     for _i, row in ipairs(manifest) do
