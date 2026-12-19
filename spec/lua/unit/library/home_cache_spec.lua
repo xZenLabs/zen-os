@@ -862,7 +862,7 @@ describe("home data and book caches", function()
             partial_md5_checksum = "abc", pagemap_use_page_labels = true,
             pagemap_current_page_label = "xii", pagemap_last_page_label = "250",
         }
-        local doc = { readSetting = function(_, key) return settings[key] end }
+        local doc = { readSetting = function(_self, key) return settings[key] end }
         require("docsettings").open = function()
             doc_open_count = doc_open_count + 1
             return doc
