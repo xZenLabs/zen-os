@@ -17,6 +17,7 @@ local TruncatedTextMessage = require("common/ui/truncated_text_message")
 local Gestures = require("common/core/gestures")
 local TopMenu = require("modules/system/menu_top_swipe")
 local State = require("common/core/state")
+local logger = require("common/core/zen_logger").new("settings")
 
 local M = {}
 local active_page
@@ -207,6 +208,7 @@ function ZenSettingsPage:_resolveSubItems(item)
     if type(item.sub_item_table_func) == "function" then
         local ok, items = pcall(item.sub_item_table_func, self)
         if ok and type(items) == "table" then return visible_items(items) end
+        if not ok then logger.warn("submenu failed to build:", item_text(item), items) end
         return nil
     end
     return type(item.sub_item_table) == "table"
@@ -668,7 +670,7 @@ function ZenSettingsPage:backToUpperMenu(no_close)
         local was_root = parent == self._root_items
         parent = parent.refresh_func() or parent
         -- Keep back-to-root and search on the rebuilt tree.
-        if was_root then self._root_items = parent end
+        if was_root then self._root_items, self._search_index = parent, nil end
     end
     parent._zen_title = parent._zen_title or parent_title
     self.item_table = parent
@@ -859,8 +861,8 @@ function ZenSettingsPage:_buildSearchIndex()
                     for i = 2, #levels do crumbs[#crumbs + 1] = levels[i].title end
                     local breadcrumb = table.concat(crumbs, " › ")
                     local help_text = item.help_text
-                    -- ponytail: Dynamic children stay unindexed; add search-only providers where needed.
-                    local sub_items = type(item.sub_item_table_func) ~= "function"
+                    -- Dynamic children stay unindexed, except Zen Settings' own sections, built on entry.
+                    local sub_items = (item._zen_settings_section or type(item.sub_item_table_func) ~= "function")
                         and self:_resolveSubItems(item) or nil
                     index[#index + 1] = {
                         item = item,

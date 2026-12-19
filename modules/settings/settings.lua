@@ -6,16 +6,7 @@ local updater        = require("modules/settings/zen_updater")
 local icons          = require("common/ui/icons/inline_icon_map")
 local plugin_root    = require("common/core/plugin_root")
 local IconItem       = require("common/ui/icon_menu_item")
-local utils          = require("modules/settings/utils")
-
-local lib_section      = require("modules/settings/sections/library_settings")
-local home_section = require("modules/settings/sections/library_settings/home_settings")
-local interface_section = require("modules/settings/sections/interface_settings")
-local reader_section   = require("modules/settings/sections/reader_settings")
-local extras_section   = require("modules/settings/sections/extras_settings")
-local general_section  = require("modules/settings/sections/general_settings")
-local about_section    = require("modules/settings/sections/about_settings")
-local shutdown         = require("common/core/shutdown")
+local shutdown       = require("common/core/shutdown")
 
 local M = {}
 
@@ -48,40 +39,54 @@ function M.build(plugin)
         settings_apply = settings_apply,
     }
 
-    local filebrowser_items    = lib_section.build(ctx)
-    local home_item       = home_section.build(ctx)
-    local reader_items         = reader_section.build(ctx)
-    local extras_items      = extras_section.build(ctx)
-    local about_items     = about_section.build(ctx)
-    local general_items   = general_section.build(ctx, extras_items)
-
-    extras_items = utils.order_items_by_text(extras_items, {
-        _("Install ZenPM"),
-        _("Open ZenPM"),
-        _("Zen OPDS"),
-        _("Zen Search"),
-        _("Zen Keyboard"),
-        _("Stats"),
-        _("Rakuyomi"),
-    })
-
-    home_item.text = _("Home")
-    IconItem.decorate(home_item, icons.settings_home)
-    local interface_item = interface_section.build(ctx, extras_items)
-
-    local library_item = IconItem.decorate({
-        text = _("Library"),
-        sub_item_table = filebrowser_items,
-        _zen_settings_root = "library",
-    }, icons.settings_library)
+    -- Sections load and build on first entry (or the first search), and again after each return to
+    -- the root, which used to rebuild the whole tree.
+    local built = {}
+    local function memo(key, build)
+        return function()
+            if built[key] == nil then built[key] = build() end
+            return built[key]
+        end
+    end
+    -- General and Interface take rows out of Extras, so the three build together, in this order.
+    local shared = memo("shared", function()
+        local extras_items = require("modules/settings/sections/extras_settings").build(ctx)
+        local general_items = require("modules/settings/sections/general_settings").build(ctx, extras_items)
+        extras_items = require("modules/settings/utils").order_items_by_text(extras_items, {
+            _("Install ZenPM"),
+            _("Open ZenPM"),
+            _("Zen OPDS"),
+            _("Zen Search"),
+            _("Zen Keyboard"),
+            _("Stats"),
+            _("Rakuyomi"),
+        })
+        local interface_item = require("modules/settings/sections/interface_settings").build(ctx, extras_items)
+        return { general = general_items, extras = extras_items, interface = interface_item.sub_item_table }
+    end)
+    local home = memo("home", function() return require("modules/settings/sections/library_settings/home_settings").build(ctx) end)
+    local function lazy(item, glyph, build)
+        item.sub_item_table_func = build
+        item._zen_settings_section = true -- the search index builds it
+        return IconItem.decorate(item, glyph)
+    end
 
     local root_items = {
-        home_item,
-        library_item,
-        IconItem.decorate({ text = _("Reader"), sub_item_table = reader_items }, icons.settings_reader),
-        interface_item,
-        IconItem.decorate({ text = _("General"), sub_item_table = general_items }, icons.settings),
-        IconItem.decorate({ text = _("Extras"), sub_item_table = extras_items }, icons.fav_add),
+        lazy({
+            text = _("Home"),
+            _zen_search_items_func = function(page)
+                local search_items = home()._zen_search_items_func
+                return search_items and search_items(page)
+            end,
+        }, icons.settings_home, function() return home().sub_item_table end),
+        lazy({ text = _("Library"), _zen_settings_root = "library" }, icons.settings_library,
+            memo("library", function() return require("modules/settings/sections/library_settings").build(ctx) end)),
+        lazy({ text = _("Reader") }, icons.settings_reader,
+            memo("reader", function() return require("modules/settings/sections/reader_settings").build(ctx) end)),
+        lazy({ text = _("Interface"), _zen_settings_root = "interface" }, icons.settings_global,
+            function() return shared().interface end),
+        lazy({ text = _("General") }, icons.settings, function() return shared().general end),
+        lazy({ text = _("Extras") }, icons.fav_add, function() return shared().extras end),
         {
             text = _("KOReader"),
             icon_file = plugin_root .. "/icons/koreader.png",
@@ -108,17 +113,19 @@ function M.build(plugin)
                 return items
             end,
         },
-        IconItem.decorate({ text = _("About"), sub_item_table = about_items }, icons.settings_about),
+        lazy({ text = _("About") }, icons.settings_about,
+            memo("about", function() return require("modules/settings/sections/about_settings").build(ctx) end)),
     }
 
     root_items._zen_header_action_func = function()
         return updater.build_update_available_action(plugin)
     end
 
-    -- fires when navigating back from a submenu (e.g. About after manual check).
+    -- Back at the root (e.g. About after a manual check): sections rebuild on their next entry.
     root_items.needs_refresh = true
     root_items.refresh_func  = function()
-        return M.build(plugin).sub_item_table
+        built = {}
+        return root_items
     end
 
     return {

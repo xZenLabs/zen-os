@@ -1177,6 +1177,57 @@ describe("Zen settings page", function()
         assert.are.equal("Native child", settings.item_table[1].text)
     end)
 
+    it("searches sections built on entry as if they were built up front", function()
+        local function tree(lazy)
+            local builds = 0
+            local function section(text, children)
+                local item = { text = text }
+                local function build()
+                    builds = builds + 1
+                    return children()
+                end
+                if lazy then
+                    item.sub_item_table_func, item._zen_settings_section = build, true
+                else
+                    item.sub_item_table = build()
+                end
+                return item
+            end
+            local items = {
+                section("Library", function()
+                    return { { text = "Items per page" }, { text = "Covers", sub_item_table = { { text = "Cover size" } } } }
+                end),
+                section("Reader", function()
+                    return { { text = "Page turns", help_text = "Covers taps and swipes" },
+                        { text = "Hidden", show_func = function() return false end } }
+                end),
+                { text = "KOReader", sub_item_table_func = function() return { { text = "Native page" } } end },
+            }
+            return items, function() return builds end
+        end
+        local function results(settings, query)
+            local found = {}
+            for _i, row in ipairs(settings:_searchResults(query)) do
+                found[#found + 1] = row.text .. " | " .. row._zen_settings_breadcrumb .. " | " .. tostring(row._zen_has_submenu)
+            end
+            return found
+        end
+        local eager = make_page((tree(false)))
+        local lazy_items, builds = tree(true)
+        local lazy = make_page(lazy_items)
+        assert.are.equal(0, builds())
+
+        for _i, query in ipairs({ "cover", "page", "hidden", "reader", "library", "native" }) do
+            assert.are.same(results(eager, query), results(lazy, query), query)
+        end
+        assert.are.equal(2, builds()) -- once each, on the first search
+
+        lazy:_onSearchChanged("cover size")
+        lazy:onMenuSelect(lazy.item_table[1])
+        assert.are.equal("Covers", lazy.title_bar.title)
+        assert.are.equal("Cover size", lazy.item_table[1].text)
+    end)
+
     it("indexes static labels without evaluating dynamic font labels", function()
         local label_calls = 0
         local font = {
