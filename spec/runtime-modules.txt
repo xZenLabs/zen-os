@@ -138,6 +138,10 @@ config/google_books_key.lua|unit
 config/hardcover_token.lua|unit
 config/manager.lua|unit
 config/migrations.lua|unit
+config/migrations/changed_defaults.lua|unit
+config/migrations/folders.lua|unit
+config/migrations/legacy_keys.lua|unit
+config/migrations/stores.lua|unit
 config/preset_store.lua|unit
 config/screensaver_presets.lua|unit
 main.lua|integration
@@ -215,6 +219,9 @@ modules/library/browser/folder_sort.lua|integration
 modules/library/browser/hide_underline.lua|integration
 modules/library/browser/hide_up_folder.lua|integration
 modules/library/browser/item_table_cache.lua|integration
+modules/library/browser/item_table_cache/persist.lua|integration
+modules/library/browser/item_table_cache/signatures.lua|integration
+modules/library/browser/item_table_cache/sorting.lua|integration
 modules/library/browser/list_item_layout.lua|integration
 modules/library/browser/show_hidden.lua|integration
 modules/library/cache_bookinfo_get_doc_props.lua|integration
@@ -233,6 +240,9 @@ modules/library/context_menu/folder_cover_picker.lua|unit
 modules/library/cover_art/corner_banner.lua|unit
 modules/library/cover_art/cover_common.lua|integration
 modules/library/cover_art/folder_cover.lua|unit
+modules/library/cover_art/folder_cover/decorations.lua|unit
+modules/library/cover_art/folder_cover/descriptor.lua|unit
+modules/library/cover_art/folder_cover/label.lua|unit
 modules/library/covers/cover_decode_cache.lua|integration
 modules/library/covers/cover_preload.lua|integration
 modules/library/covers/cover_preload/extraction.lua|integration
@@ -479,6 +489,10 @@ modules/settings/zen_icon_picker.lua|unit
 modules/settings/zen_slider_dialog.lua|unit
 modules/settings/zen_support.lua|unit
 modules/settings/zen_updater.lua|integration
+modules/settings/zen_updater/install.lua|integration
+modules/settings/zen_updater/network.lua|integration
+modules/settings/zen_updater/releases.lua|integration
+modules/settings/zen_updater/state.lua|integration
 modules/settings/zenpm_installer.lua|integration
 modules/system/cloud_storage_home.lua|integration
 modules/system/frontlight_bar.lua|unit
