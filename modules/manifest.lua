@@ -1,21 +1,6 @@
 -- Every feature, in the order it loads. Order is behaviour: features wrap the same KOReader
 -- methods, so a row's position decides who wraps whom (ARCHITECTURE.md > Load order).
---
--- Row fields:
---   id             unique name; a flagged feature's key in config.features, and its name in the
---                  applied set
---   file           module returning { apply = function(plugin) ... end }
---   run            instead of file: function(plugin), setup that is not a feature but has to
---                  happen at this position
---   when           nil: always | "feature": config.features[id] is true | function(plugin) |
---                  "on_demand": never applied by the loader, its caller runs it
---   after_require  apply when KOReader first loads this module, or at once if it already has;
---                  `when` is then read at that moment, not at boot
---   track          record the feature in the applied set; "once" also skips it when settings
---                  applied it first
---   toggle         settings apply it on the spot when its switch turns on
---   safe           also loads in safe mode, after repeated crashes (ARCHITECTURE.md > Recovery says
---                  which rows and why)
+-- Row fields (id, file or run, when, after_require, track, toggle, safe): ARCHITECTURE.md > Load order.
 local Features = require("common/core/features")
 
 local READERUI = "apps/reader/readerui"

@@ -224,7 +224,7 @@ function ZenUI:init()
     end
 end
 
--- addToMainMenu is a no-op; tab injection is done via the FileManagerMenu patch.
+-- addToMainMenu is a no-op: modules/interface/menu_tabs adds the tabs to FileManagerMenu and ReaderMenu.
 function ZenUI:addToMainMenu(menu_items) -- luacheck: ignore
 end
 
