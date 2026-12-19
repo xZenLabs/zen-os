@@ -20,10 +20,10 @@ describe("filebrowser flat view compatibility patch", function()
         }
         unsafe_home = false
         reader_data = { show_flat_view = true }
-        _G.G_reader_settings = {
+        ZenSpec.stub(_G, { G_reader_settings = {
             isTrue = function(_, key) return reader_data[key] == true end,
             saveSetting = function(_, key, value) reader_data[key] = value end,
-        }
+        } })
 
         FileChooser = {
             getPathList = function(_, _path, _collate, dirs, files)

@@ -3,7 +3,7 @@ describe("cover utility policy", function()
     local config
 
     before_each(function()
-        _G.G_reader_settings = ZenSpec.memorySettings()
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings() })
         config = { uniform_cover_ratio = "2:3" }
         ZenSpec.pluginConfig({ get = function() return config end })
         ZenSpec.replace("ffi/blitbuffer", {})
@@ -98,7 +98,7 @@ describe("cover utility policy", function()
     end)
 
     it("maps configured folder cover modes to cover counts and gallery behavior", function()
-        _G.ZEN_SPEC_PLUGIN = { config = { browser_folder_cover = { cover_mode = "gallery" } } }
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = { config = { browser_folder_cover = { cover_mode = "gallery" } } } })
         assert.are.same({ "gallery", 4, true }, { CoverUtils.getMode() })
         _G.ZEN_SPEC_PLUGIN.config.browser_folder_cover.cover_mode = "stack"
         assert.are.same({ "stack", 4, true }, { CoverUtils.getMode() })
@@ -109,7 +109,7 @@ describe("cover utility policy", function()
     end)
 
     it("defaults folder previews to the first cover image", function()
-        _G.ZEN_SPEC_PLUGIN = { config = { browser_folder_cover = {} } }
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = { config = { browser_folder_cover = {} } } })
 
         assert.are.equal("normal",
             require("config/defaults").browser_folder_cover.cover_mode)
@@ -284,9 +284,9 @@ describe("cover utility policy", function()
             has_cover = false,
             title = "Generated",
         }
-        _G.ZEN_SPEC_PLUGIN = {
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = {
             config = { browser_folder_cover = { cover_mode = "gallery" } },
-        }
+        } })
         ZenSpec.replace("common/data/cover_decode_cache", {
             getFreshMetadata = function(_self, path)
                 return path == "/generated.epub" and metadata or nil
@@ -320,9 +320,9 @@ describe("cover utility policy", function()
             cover_h = 180,
         }
         local cache_request
-        _G.ZEN_SPEC_PLUGIN = {
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = {
             config = { browser_folder_cover = { cover_mode = "gallery" } },
-        }
+        } })
         ZenSpec.replace("common/data/cover_decode_cache", {
             getFreshMetadata = function() return metadata end,
         })
@@ -356,9 +356,9 @@ describe("cover utility policy", function()
             cover_h = 180,
         }
         local cache_request
-        _G.ZEN_SPEC_PLUGIN = {
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = {
             config = { browser_folder_cover = { cover_mode = "normal" } },
-        }
+        } })
         ZenSpec.replace("common/data/cover_decode_cache", {
             getFreshMetadata = function() return metadata end,
         })
@@ -388,9 +388,9 @@ describe("cover utility policy", function()
 
     it("reuses a cached normal folder preview after decoded metadata is evicted", function()
         local cache_request
-        _G.ZEN_SPEC_PLUGIN = {
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = {
             config = { browser_folder_cover = { cover_mode = "normal" } },
-        }
+        } })
         ZenSpec.replace("common/data/cover_decode_cache", {
             getFreshMetadata = function() end,
         })
@@ -431,9 +431,9 @@ describe("cover utility policy", function()
         }
         local lookups = 0
         local render_requests = {}
-        _G.ZEN_SPEC_PLUGIN = {
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = {
             config = { browser_folder_cover = { cover_mode = "gallery" } },
-        }
+        } })
         ZenSpec.replace("common/data/cover_decode_cache", {
             getFreshMetadata = function(_self, path) return metadata[path] end,
         })
@@ -470,9 +470,9 @@ describe("cover utility policy", function()
     it("reuses a cached generated preview without creating one in the initial pass", function()
         local metadata = { cover_fetched = "Y", has_cover = false, title = "Generated" }
         local validation_calls = 0
-        _G.ZEN_SPEC_PLUGIN = {
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = {
             config = { browser_folder_cover = { cover_mode = "gallery" } },
-        }
+        } })
         ZenSpec.replace("common/data/cover_decode_cache", {
             getFreshMetadata = function() return metadata end,
         })
@@ -511,9 +511,9 @@ describe("cover utility policy", function()
         local real_cover = { free = function() end }
         local requested_cover
         local validated_specs
-        _G.ZEN_SPEC_PLUGIN = {
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = {
             config = { browser_folder_cover = { cover_mode = "gallery" } },
-        }
+        } })
         ZenSpec.replace("common/data/cover_decode_cache", {
             getFreshMetadata = function() return metadata end,
         })
@@ -585,9 +585,9 @@ describe("cover utility policy", function()
             getBookInfo = function(_self, path) return info[path] end,
             isCachedCoverInvalid = function(bookinfo) return bookinfo.stale == true end,
         })
-        _G.ZEN_SPEC_PLUGIN = {
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = {
             config = { browser_folder_cover = { cover_mode = "gallery" } },
-        }
+        } })
         local stale_metadata = { title = "Stale", authors = "Author" }
         CoverUtils.genCover = function(path, _width, _height, _no_fallback, metadata)
             generated[#generated + 1] = { path = path, metadata = metadata }
@@ -818,9 +818,9 @@ describe("cover utility policy", function()
         end
 
         for _i, mode in ipairs({ "gallery", "stack" }) do
-            _G.ZEN_SPEC_PLUGIN = {
+            ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = {
                 config = { browser_folder_cover = { cover_mode = mode } },
-            }
+            } })
             local widget = CoverUtils.makeCover("/folder", nil, {
                 is_folder = true,
                 max_w = 200,
@@ -835,7 +835,7 @@ describe("cover utility policy", function()
     end)
 
     it("does not fill unused custom cover slots from books", function()
-        _G.ZEN_SPEC_PLUGIN = { config = { browser_folder_cover = { cover_mode = "gallery" } } }
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = { config = { browser_folder_cover = { cover_mode = "gallery" } } } })
         local custom = { data = {}, w = 100, h = 150 }
         CoverUtils.loadExplicitCovers = function()
             return { custom }, true

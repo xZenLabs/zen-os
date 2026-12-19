@@ -317,11 +317,11 @@ describe("OPDS header", function()
         })
         ZenSpec.unload("modules/system/opds")
         ZenSpec.unload("modules/system/opds/browser")
-        _G.G_reader_settings = ZenSpec.memorySettings()
-        _G.ZEN_SPEC_PLUGIN = {
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings() })
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = {
             config = { opds = {} },
             saveConfig = function() saved = saved + 1 end,
-        }
+        } })
         ZenSpec.unload(COVERS)
         local build_covers = require(COVERS)
         ZenSpec.replace(COVERS, function(ctx)

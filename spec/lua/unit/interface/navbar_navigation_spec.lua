@@ -331,9 +331,9 @@ describe("file browser navbar navigation", function()
                 }
             end,
         })
-        _G.G_reader_settings = ZenSpec.memorySettings()
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings() })
         ZenSpec.pluginConfig()
-        _G.ZEN_SPEC_PLUGIN = {
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = {
             config = {
                 features = { navbar = true, restore_library_view = false },
                 navbar = {
@@ -357,7 +357,7 @@ describe("file browser navbar navigation", function()
                     label_size = 17,
                 },
             },
-        }
+        } })
         ZenSpec.unload("modules/interface/navbar")
         ZenSpec.applyFeature("modules/interface/navbar")
     end)

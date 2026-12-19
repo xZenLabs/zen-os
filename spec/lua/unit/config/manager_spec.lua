@@ -10,7 +10,7 @@ describe("config manager folder-path migration", function()
     local launcher_store
 
     local function reload_manager(language)
-        _G.G_reader_settings = ZenSpec.memorySettings(language and { language = language } or {})
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings(language and { language = language } or {}) })
         ZenSpec.unload("config/defaults")
         ZenSpec.unload("config/migrations")
         ZenSpec.unload("config/manager")
@@ -899,10 +899,10 @@ describe("config manager folder-path migration", function()
         settings_file.data = {
             reader_page_browser = { layout = "single" },
         }
-        _G.G_reader_settings = ZenSpec.memorySettings({
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings({
             substring_search = false,
             zen_page_browser_layout = "grid",
-        })
+        }) })
 
         local config = Manager.load()
 
@@ -914,7 +914,7 @@ describe("config manager folder-path migration", function()
     end)
 
     it("moves Zen-owned globals into the dedicated config", function()
-        _G.G_reader_settings = ZenSpec.memorySettings({
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings({
             uniform_cover_ratio = "3:4",
             opds_default_url = "https://catalog.example",
             zen_series_display_mode = "mosaic_text",
@@ -923,7 +923,7 @@ describe("config manager folder-path migration", function()
             zen_tags_global_reverse = true,
             zen_series_detail_collate_Saga = "title",
             zen_series_detail_reverse_Saga = true,
-        })
+        }) })
 
         local config = Manager.load()
 
@@ -969,9 +969,9 @@ describe("config manager folder-path migration", function()
         local VERSION = require("config/migrations").VERSION
 
         local function legacy_globals()
-            _G.G_reader_settings = ZenSpec.memorySettings({
+            ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings({
                 zen_tags_global_collate = "access", uniform_cover_ratio = "3:4",
-            })
+            }) })
         end
 
         it("run once for a config stamped 1, which every older release saved", function()

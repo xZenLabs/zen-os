@@ -337,12 +337,12 @@ describe("Zen renderer", function()
             scaleValue = function(value) return value end,
         })
         ZenSpec.replace("ui/widget/filechooser", { _updateItemsBuildUI = stock_builder })
-        _G.G_reader_settings = {
+        ZenSpec.stub(_G, { G_reader_settings = {
             readSetting = function() return "2:3" end,
-        }
-        _G.ZEN_SPEC_PLUGIN = {
+        } })
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = {
             config = { features = { browser_cover_mosaic_uniform = true } },
-        }
+        } })
         ZenSpec.unload("modules/library/zen_renderer")
     end)
 

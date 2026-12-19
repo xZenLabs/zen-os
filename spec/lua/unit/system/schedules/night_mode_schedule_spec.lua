@@ -32,7 +32,7 @@ describe("night mode schedule", function()
         rawset(os, "time", function(t) return t and real_time(t) or clock end)
         rawset(os, "date", function(fmt, t) return real_date(fmt, t or clock) end)
         scheduled = {}
-        _G.G_reader_settings = ZenSpec.memorySettings()
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings() })
         State.night_schedule = nil
         State.brightness_schedule = {
             apply_mode_value = function()
@@ -60,7 +60,7 @@ describe("night mode schedule", function()
                 reader_themes = { dark_mode = "dark_warm_gray" },
             },
         }
-        _G.ZEN_SPEC_PLUGIN = plugin
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = plugin })
         ui_manager = {
             setDirty = function() end,
             scheduleIn = function(_self, secs, fn) scheduled[fn] = secs end,

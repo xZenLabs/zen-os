@@ -102,6 +102,7 @@ describe("reader top status bar refresh", function()
     end
 
     before_each(function()
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings() }) -- writes stay in this test
         saved_modules = {}
         for _i, name in ipairs(dependencies) do
             saved_modules[name] = package.loaded[name] or false

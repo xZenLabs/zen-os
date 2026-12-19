@@ -46,7 +46,7 @@ describe("filebrowser CoverBrowser availability check", function()
 
     it("shows a dismissible warning when CoverBrowser is unavailable", function()
         package.preload.covermenu = function() error("disabled") end
-        _G.G_reader_settings = ZenSpec.memorySettings()
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings() })
         ZenSpec.applyFeature("modules/library/integrations/coverbrowser_check")
         scheduled.callback()
 
@@ -60,7 +60,7 @@ describe("filebrowser CoverBrowser availability check", function()
         package.preload.covermenu = function() error("disabled") end
         local disabled = { coverbrowser = true, statistics = true }
         local flushed = 0
-        _G.G_reader_settings = ZenSpec.memorySettings({ plugins_disabled = disabled })
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings({ plugins_disabled = disabled }) })
         _G.G_reader_settings.flush = function() flushed = flushed + 1 end
         ZenSpec.applyFeature("modules/library/integrations/coverbrowser_check")
         scheduled.callback()

@@ -1,6 +1,4 @@
 describe("icon menu item fonts", function()
-    local saved_modules
-    local saved_icon_item
     local dependencies = {
         "ffi/blitbuffer",
         "ui/widget/container/bottomcontainer",
@@ -31,27 +29,11 @@ describe("icon menu item fonts", function()
     }
 
     before_each(function()
-        saved_modules = {}
-        saved_icon_item = package.loaded["common/ui/icon_menu_item"] or false
-        for _i, name in ipairs(dependencies) do
-            saved_modules[name] = package.loaded[name] or false
-            ZenSpec.replace(name, {})
-        end
+        for _i, name in ipairs(dependencies) do ZenSpec.replace(name, {}) end
         package.loaded.device.screen = {
             scaleBySize = function(_self, value) return value end,
         }
         ZenSpec.unload("common/ui/icon_menu_item")
-    end)
-
-    after_each(function()
-        if saved_icon_item == false then
-            package.loaded["common/ui/icon_menu_item"] = nil
-        else
-            package.loaded["common/ui/icon_menu_item"] = saved_icon_item
-        end
-        for name, original in pairs(saved_modules) do
-            package.loaded[name] = original == false and nil or original
-        end
     end)
 
     it("uses a native menu row's requested font face", function()

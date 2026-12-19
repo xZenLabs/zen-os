@@ -13,7 +13,7 @@ describe("reader themes", function()
         next_tick_callback = nil
         promote_partial = false
         force_repaints = 0
-        _G.G_reader_settings = ZenSpec.memorySettings()
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings() })
         _G.G_reader_settings.has = function(self, key) return self.data[key] ~= nil end
         ZenSpec.replace("ui/uimanager", {
             _refresh_stack = {},
@@ -335,7 +335,7 @@ describe("reader themes", function()
                 reader_themes = { dark_mode = "dark_graphite", light_mode = "light_tan" },
             },
         }
-        _G.ZEN_SPEC_PLUGIN = plugin
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = plugin })
         ZenSpec.replace("document/credocument", {})
         ZenSpec.replace("apps/reader/modules/readertypeset", {})
         ZenSpec.replace("apps/reader/modules/readerfooter", {})
@@ -397,7 +397,7 @@ describe("reader themes", function()
                 reader_themes = { dark_mode = "dark_graphite", light_mode = "light_tan" },
             },
         }
-        _G.ZEN_SPEC_PLUGIN = plugin
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = plugin })
         ZenSpec.replace("document/credocument", {})
         ZenSpec.replace("apps/reader/modules/readertypeset", {})
         ZenSpec.replace("apps/reader/modules/readerfooter", {})
@@ -498,7 +498,7 @@ describe("reader themes", function()
                 },
             },
         }
-        _G.ZEN_SPEC_PLUGIN = plugin
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = plugin })
         ZenSpec.replace("document/credocument", CreDocument)
         ZenSpec.replace("apps/reader/modules/readertypeset", ReaderTypeset)
         ZenSpec.replace("apps/reader/modules/readerfooter", ReaderFooter)

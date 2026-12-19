@@ -10,7 +10,7 @@ describe("Advanced settings", function()
                 return item
             end,
         })
-        _G.G_reader_settings = ZenSpec.memorySettings()
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings() })
         ZenSpec.replace("gettext", function(text) return text end)
         ZenSpec.replace("ui/uimanager", {
             show = function() end,

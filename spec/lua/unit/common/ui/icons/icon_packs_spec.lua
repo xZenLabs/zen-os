@@ -608,7 +608,7 @@ describe("ZenOS icon packs", function()
         ZenSpec.unload("ui/widget/iconwidget")
         ZenSpec.unload("ui/widget/imagewidget")
         ZenSpec.unload("ui/renderimage")
-        _G.G_defaults = ZenSpec.memorySettings({ DGENERIC_ICON_SIZE = 2 })
+        ZenSpec.stub(_G, { G_defaults = ZenSpec.memorySettings({ DGENERIC_ICON_SIZE = 2 }) })
         local IconWidget = require("ui/widget/iconwidget")
         local svg = [[<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
             <rect width="1" height="1" fill="#204060"/></svg>]]

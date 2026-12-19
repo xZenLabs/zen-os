@@ -4,11 +4,11 @@ describe("startup alert userpatch", function()
 
     it("seeds missing color-screen first-run settings", function()
         local values = {}
-        _G.G_reader_settings = {
+        ZenSpec.stub(_G, { G_reader_settings = {
             has = function(_, key) return values[key] ~= nil end,
             saveSetting = function(_, key, value) values[key] = value end,
             makeTrue = function(_, key) values[key] = true end,
-        }
+        } })
         ZenSpec.replace("device", { hasColorScreen = function() return true end })
 
         dofile(patch)
@@ -22,11 +22,11 @@ describe("startup alert userpatch", function()
             quickstart_shown_version = 42,
             color_rendering = false,
         }
-        _G.G_reader_settings = {
+        ZenSpec.stub(_G, { G_reader_settings = {
             has = function(_, key) return values[key] ~= nil end,
             saveSetting = function(_, key, value) values[key] = value end,
             makeTrue = function(_, key) values[key] = true end,
-        }
+        } })
         ZenSpec.replace("device", { hasColorScreen = function() return true end })
 
         dofile(patch)
@@ -37,11 +37,11 @@ describe("startup alert userpatch", function()
 
     it("does not enable color rendering on grayscale screens", function()
         local values = {}
-        _G.G_reader_settings = {
+        ZenSpec.stub(_G, { G_reader_settings = {
             has = function(_, key) return values[key] ~= nil end,
             saveSetting = function(_, key, value) values[key] = value end,
             makeTrue = function(_, key) values[key] = true end,
-        }
+        } })
         ZenSpec.replace("device", { hasColorScreen = function() return false end })
 
         dofile(patch)

@@ -362,7 +362,7 @@ describe("page browser widget", function()
         }
         plugin = { saves = 0, config = { features = {}, page_browser = {} } }
         function plugin:saveConfig() self.saves = self.saves + 1 end
-        _G.G_reader_settings = ZenSpec.memorySettings()
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings() })
         install_fakes()
         build()
     end)

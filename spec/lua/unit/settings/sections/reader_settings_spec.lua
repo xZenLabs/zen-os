@@ -18,7 +18,7 @@ describe("reader settings", function()
         dialog_input = nil
         reader_store = { settings = { footer = { existing = true } } }
         highlight_names_plugin = nil
-        _G.G_reader_settings = ZenSpec.memorySettings()
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings() })
         _G.G_reader_settings.has = function(self, key) return self.data[key] ~= nil end
         _G.G_reader_settings.nilOrTrue = function(self, key)
             return self.data[key] == nil or self.data[key] == true
@@ -170,8 +170,8 @@ describe("reader settings", function()
             _G.G_reader_settings, _G.G_defaults = saved_settings, saved_defaults
             ZenSpec.replace("modules/reader/references/pin_settings", pin_settings)
         end)
-        _G.G_reader_settings = ZenSpec.memorySettings{ copt_font_size = 24 }
-        _G.G_defaults = ZenSpec.memorySettings{ DCREREADER_CONFIG_DEFAULT_FONT_SIZE = 22 }
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings{ copt_font_size = 24 } })
+        ZenSpec.stub(_G, { G_defaults = ZenSpec.memorySettings{ DCREREADER_CONFIG_DEFAULT_FONT_SIZE = 22 } })
         ZenSpec.replace("apps/reader/readerui", {})
         ZenSpec.unload("modules/reader/references/pin_settings")
         local config = { features = {}, reader_pins = {
@@ -219,7 +219,7 @@ describe("reader settings", function()
             _G.G_reader_settings = saved_settings
             ZenSpec.replace("apps/reader/modules/readerlink", reader_link)
         end)
-        _G.G_reader_settings = ZenSpec.memorySettings{ copt_font_size = 26 }
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings{ copt_font_size = 26 } })
         ZenSpec.replace("apps/reader/readerui", {})
         local native_item = { text = "Show footnotes in popup", callback = function()
             G_reader_settings:saveSetting("footnote_link_in_popup", true)
@@ -497,7 +497,7 @@ describe("reader settings", function()
 
     it("adds, deletes and resets highlight color slots", function()
         local original_settings, ReaderUI = G_reader_settings, { instance = nil }
-        _G.G_reader_settings = ZenSpec.memorySettings()
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings() })
         ZenSpec.replace("apps/reader/readerui", ReaderUI)
         local config = {
             features = {}, reader_themes = {},
@@ -594,7 +594,7 @@ describe("reader settings", function()
 
         before_each(function()
             original_settings = G_reader_settings
-            _G.G_reader_settings = ZenSpec.memorySettings()
+            ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings() })
             ReaderUI = { instance = nil }
             -- reader_settings captured device.screen at load; mutate it in place
             screen = package.loaded["device"].screen

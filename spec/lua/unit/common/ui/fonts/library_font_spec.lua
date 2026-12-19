@@ -1,5 +1,4 @@
 describe("library font", function()
-    local saved_modules
     local cfg
     local calls
     local warnings
@@ -10,19 +9,6 @@ describe("library font", function()
     local saved_configs
 
     before_each(function()
-        saved_modules = {}
-        for _i, name in ipairs({
-            "ui/font",
-            "common/core/zen_logger",
-            "common/core/plugin_root",
-            "common/ui/fonts/library_font_path",
-            "config/defaults",
-            "config/manager",
-            "common/ui/fonts/library_font",
-        }) do
-            saved_modules[name] = package.loaded[name] or false
-        end
-
         cfg = { font_face = "Custom-Regular.ttf", font_size = 18 }
         calls = {}
         warnings = {}
@@ -31,7 +17,7 @@ describe("library font", function()
         resolved_default_font = plugin_root .. "/" .. default_font
         default_font_missing = false
         saved_configs = {}
-        rawset(_G, "__ZEN_UI_LIBRARY_FONT_CFG", cfg)
+        ZenSpec.stub(_G, { __ZEN_UI_LIBRARY_FONT_CFG = cfg })
         ZenSpec.replace("common/core/plugin_root", plugin_root)
         ZenSpec.replace("config/defaults", {
             library_font = { font_face = default_font, font_size = 18 },
@@ -65,13 +51,6 @@ describe("library font", function()
             end,
         })
         ZenSpec.unload("common/ui/fonts/library_font")
-    end)
-
-    after_each(function()
-        rawset(_G, "__ZEN_UI_LIBRARY_FONT_CFG", nil)
-        for name, original in pairs(saved_modules) do
-            package.loaded[name] = original == false and nil or original
-        end
     end)
 
     it("uses and caches a loadable custom font", function()

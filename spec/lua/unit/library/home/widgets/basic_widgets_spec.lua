@@ -111,7 +111,7 @@ describe("home basic widgets", function()
 
     before_each(function()
         setup_widget_dependencies()
-        _G.G_reader_settings = ZenSpec.memorySettings()
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings() })
     end)
 
     after_each(function()
@@ -120,7 +120,7 @@ describe("home basic widgets", function()
     end)
 
     it("renders a 24-hour clock and English long date and registers refresh", function()
-        _G.G_reader_settings = ZenSpec.memorySettings({ language = "en_US" })
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings({ language = "en_US" }) })
         date_stub = stub(os, "date")
         date_stub.on_call_with("%H:%M").returns("21:07")
         date_stub.on_call_with("*t").returns({ wday = 2, year = 2026, month = 1, day = 8 })
@@ -170,7 +170,7 @@ describe("home basic widgets", function()
     end)
 
     it("honors the twelve-hour clock setting and removes its leading zero", function()
-        _G.G_reader_settings = ZenSpec.memorySettings({ twelve_hour_clock = true })
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings({ twelve_hour_clock = true }) })
         date_stub = stub(os, "date")
         date_stub.on_call_with("%I:%M").returns("09:05")
         date_stub.on_call_with("*t").returns({ wday = 2, year = 2026, month = 1, day = 8 })
@@ -198,7 +198,7 @@ describe("home basic widgets", function()
     end)
 
     it("uses translated day-first grammar for Spanish dates", function()
-        _G.G_reader_settings = ZenSpec.memorySettings({ language = "es" })
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings({ language = "es" }) })
         ZenSpec.replace("gettext", function(text)
             if text == "%1, %2 %3" then return "%1, %3 de %2" end
             return text

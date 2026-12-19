@@ -7,6 +7,7 @@ describe("reader footer patches", function()
     end
 
     before_each(function()
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings() }) -- writes stay in this test
         saved_modules = nil
         _G.ZEN_SPEC_PLUGIN = nil
         ZenSpec.replace("gettext", function(text) return text end)

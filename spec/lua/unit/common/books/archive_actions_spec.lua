@@ -20,11 +20,11 @@ describe("archive actions", function()
         archive_path = "/archive"
         source_in_archive = false
         kindle_book = false
-        _G.G_reader_settings = {
+        ZenSpec.stub(_G, { G_reader_settings = {
             readSetting = function(_, key)
                 if key == "home_dir" then return "/library/" end
             end,
-        }
+        } })
 
         ZenSpec.replace("datastorage", {
             getSettingsDir = function() return "/settings" end,
@@ -107,7 +107,6 @@ describe("archive actions", function()
     end)
 
     after_each(function()
-        _G.G_reader_settings = nil
         State.archive_listing_dirty = nil
         State.refresh_settings = nil
     end)

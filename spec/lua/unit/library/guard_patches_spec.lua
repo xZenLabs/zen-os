@@ -11,7 +11,7 @@ describe("file browser guard patches", function()
     before_each(function()
         original_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
         original_memory_policy = package.loaded["common/data/memory_policy"]
-        _G.G_reader_settings = ZenSpec.memorySettings()
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings() })
     end)
 
     after_each(function()
@@ -40,9 +40,9 @@ describe("file browser guard patches", function()
             getHomeDir = function() return "/library" end,
             normPath = function(path) return path end,
         })
-        _G.ZEN_SPEC_PLUGIN = {
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = {
             config = { developer = { show_hidden_outside_home = true } },
-        }
+        } })
 
         apply_patch("modules/library/browser/show_hidden")
         local chooser = { name = "filemanager", path = "/library" }
@@ -68,9 +68,9 @@ describe("file browser guard patches", function()
             getHomeDir = function() return "/library" end,
             normPath = function(path) return path end,
         })
-        _G.ZEN_SPEC_PLUGIN = {
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = {
             config = { developer = { show_hidden_outside_home = true } },
-        }
+        } })
 
         apply_patch("modules/library/browser/show_hidden")
         FileChooser.getList({ name = "move_chooser" }, "/mnt/usb")
@@ -490,12 +490,12 @@ describe("file browser guard patches", function()
             isHomeRoot = function(path) return path == "/library" end,
             isHomeLocked = function() return home_locked end,
         })
-        _G.ZEN_SPEC_PLUGIN = {
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = {
             config = {
                 features = { browser_hide_up_folder = true },
                 browser_hide_up_folder = { hide_up_folder = true },
             },
-        }
+        } })
 
         apply_patch("modules/library/browser/hide_up_folder")
         local folder_up_calls = 0
@@ -536,12 +536,12 @@ describe("file browser guard patches", function()
             isHomeRoot = function() return true end,
             isHomeLocked = function() return true end,
         })
-        _G.ZEN_SPEC_PLUGIN = {
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = {
             config = {
                 features = { browser_hide_up_folder = false },
                 browser_hide_up_folder = { hide_up_folder = false },
             },
-        }
+        } })
 
         apply_patch("modules/library/browser/hide_up_folder")
         local button = { setIcon = function(self, icon) self.icon = icon end }
@@ -574,12 +574,12 @@ describe("file browser guard patches", function()
             isHomeRoot = function() return false end,
             isHomeLocked = function() return false end,
         })
-        _G.ZEN_SPEC_PLUGIN = {
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = {
             config = {
                 features = { browser_hide_up_folder = false },
                 browser_hide_up_folder = { hide_up_folder = false },
             },
-        }
+        } })
 
         apply_patch("modules/library/browser/hide_up_folder")
         local button = { setIcon = function(self, icon) self.icon = icon end }
@@ -643,9 +643,9 @@ describe("file browser guard patches", function()
             onMovableTouch = stock_touch,
         }
         ZenSpec.replace("ui/widget/container/movablecontainer", MovableContainer)
-        _G.ZEN_SPEC_PLUGIN = {
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = {
             config = { developer = { allow_modal_drag = true } },
-        }
+        } })
 
         apply_patch("modules/library/disable_modal_drag")
         assert.is_true(MovableContainer.init == stock_init)
@@ -683,7 +683,7 @@ describe("file browser guard patches", function()
                 registered = callback
             end,
         })
-        _G.ZEN_SPEC_PLUGIN = { config = {} }
+        ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = { config = {} } })
 
         apply_patch("modules/library/browser/hide_underline")
         assert.is_true(shared.hide_underline_active)

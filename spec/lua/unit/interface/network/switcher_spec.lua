@@ -67,6 +67,7 @@ describe("network switcher", function()
     }
 
     before_each(function()
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings() }) -- writes stay in this test
         original_modules = {}
         for _i, name in ipairs(module_names) do
             original_modules[name] = package.loaded[name]

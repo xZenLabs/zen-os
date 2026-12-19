@@ -15,10 +15,10 @@ describe("library navigation", function()
         }) do
             State[name] = nil
         end
-        _G.G_reader_settings = ZenSpec.memorySettings({
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings({
             allow_commaneer_filemanager = true,
             home_dir = "/library",
-        })
+        }) })
         ZenSpec.replace("ui/event", {
             new = function(_, name) return { name = name } end,
         })
@@ -291,9 +291,9 @@ describe("library navigation", function()
     end)
 
     it("uses KOReader's Android home when no explicit home is stored", function()
-        _G.G_reader_settings = ZenSpec.memorySettings({
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings({
             allow_commaneer_filemanager = true,
-        })
+        }) })
         local ui = reader("/storage/emulated/0/Book.epub")
 
         Navigation.showFromReader(ui, {

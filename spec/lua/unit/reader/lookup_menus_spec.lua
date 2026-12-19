@@ -6,6 +6,7 @@ describe("reader lookup menus", function()
     end
 
     before_each(function()
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings() }) -- writes stay in this test
         shown = nil
         _G.ZEN_SPEC_PLUGIN = nil
         ZenSpec.replace("apps/reader/readerui", { handleEvent = function() return "reader" end })

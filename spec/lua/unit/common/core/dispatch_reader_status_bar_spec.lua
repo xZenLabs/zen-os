@@ -4,7 +4,7 @@ describe("reader status bar dispatcher actions", function()
     local plugin
 
     before_each(function()
-        _G.G_reader_settings = ZenSpec.memorySettings({ reader_footer_mode = 3 })
+        ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings({ reader_footer_mode = 3 }) })
         footer = {
             mode = 3,
             mode_list = { off = 0, page_progress = 1 },
