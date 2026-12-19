@@ -1,4 +1,4 @@
--- ZenLabs credit and donation links, shown as a scannable QR card.
+-- ZenLabs credit and donation links; show() is the shared scannable QR card.
 local Blitbuffer = require("ffi/blitbuffer")
 local CenterContainer = require("ui/widget/container/centercontainer")
 local Device = require("device")
@@ -62,6 +62,8 @@ function QRCard:init()
         dimen = Screen:getSize(),
         FrameContainer:new{
             background = Blitbuffer.COLOR_WHITE,
+            radius = Size.radius.window,
+            bordersize = Size.border.window,
             padding = Size.padding.fullscreen * 3, -- quiet zone for phone scanners
             group,
         },

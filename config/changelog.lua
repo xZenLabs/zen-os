@@ -522,6 +522,7 @@ return {
         "Optionally split the top swipe down so each half opens Controls or Launcher, and turn off swipe right to go back (Interface > Gestures)",
         "Add ZenLabs creator credit (Zen Settings > About)",
         "Add Support ZenOS donation QR code (Zen Settings > About)",
+        "Round the corners of QR code popups and show the address under the Hardcover token QR code",
         "Show the charging bolt inside the battery icon",
         "Logs show where a feature broke when it fails to start, for bug reports",
         "Show a notice naming any ZenOS features that failed to start",

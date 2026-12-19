@@ -111,15 +111,7 @@ function M.build(ctx)
     })
     hardcover_items[#hardcover_items + 1] = {
         text = _("Show Hardcover token-page QR code"),
-        callback = function()
-            local Device = require("device")
-            local QRMessage = require("ui/widget/qrmessage")
-            UIManager:show(QRMessage:new{
-                text = TOKEN_URL,
-                width = Device.screen:getWidth(),
-                height = Device.screen:getHeight(),
-            })
-        end,
+        callback = function() require("modules/settings/zen_support").show(TOKEN_URL) end,
     }
     hardcover_items[#hardcover_items + 1] = {
         text = _("Open Hardcover token page"),
