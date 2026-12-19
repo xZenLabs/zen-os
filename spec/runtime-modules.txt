@@ -368,6 +368,13 @@ modules/system/menu_top_swipe.lua|integration
 modules/system/night_mode_reconcile.lua|integration
 modules/system/opds.lua|integration
 modules/system/opds/browser.lua|integration
+modules/system/opds/browser/catalog.lua|integration
+modules/system/opds/browser/covers.lua|integration
+modules/system/opds/browser/download_dialog.lua|integration
+modules/system/opds/browser/downloads.lua|integration
+modules/system/opds/browser/header.lua|integration
+modules/system/opds/browser/items.lua|integration
+modules/system/opds/browser/menus.lua|integration
 modules/system/opds/cover_cache.lua|unit
 modules/system/schedules/before_suspend.lua|integration
 modules/system/schedules/brightness_schedule.lua|integration

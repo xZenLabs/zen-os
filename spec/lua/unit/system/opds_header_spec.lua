@@ -7,6 +7,7 @@ describe("OPDS header", function()
     local network_toasts
     local cover_bytes, cleared_scope
     local originals = {}
+    local COVERS = "modules/system/opds/browser/covers"
     local replaced = {
         "opdsbrowser", "ui/bidi", "ffi/blitbuffer",
         "ui/widget/container/centercontainer", "ui/font",
@@ -26,33 +27,12 @@ describe("OPDS header", function()
         "ui/widget/buttondialog", "ui/widget/confirmbox", "ui/widget/container/leftcontainer",
         "ui/widget/notification", "opdspse", "ui/widget/textviewer", "socket.url", "util",
         "ui/widget/iconwidget", "common/ui/glyph_icons",
-        "common/ui/fonts/library_font",
+        "common/ui/fonts/library_font", COVERS,
     }
 
     local stock_update_catalog -- a test's own stock OPDSBrowser.updateCatalog, else the default stub
 
-    -- The patch's cover queue and item classes, the one place reached through upvalues.
-    local function internals()
-        local function get_upvalue(fn, target)
-            for index = 1, 60 do
-                local name, value = debug.getupvalue(fn, index)
-                if not name then break end
-                if name == target then return value end
-            end
-        end
-        local start_cover_queue = get_upvalue(Browser.updateItems, "start_cover_queue")
-        local OPDSMosaicItem = get_upvalue(Browser.updateItems, "OPDSMosaicItem")
-        return {
-            start_cover_queue = start_cover_queue,
-            fetch_bytes = get_upvalue(start_cover_queue, "fetch_bytes"),
-            cover_cache = get_upvalue(start_cover_queue, "_cover_cache"),
-            warm_next_page = get_upvalue(Browser.updateItems, "warm_next_page"),
-            prune_cover_cache = get_upvalue(Browser.updateItems, "prune_cover_cache"),
-            OPDSItem = get_upvalue(Browser.updateItems, "OPDSItem"),
-            OPDSMosaicItem = OPDSMosaicItem,
-            build_cover_widget = get_upvalue(OPDSMosaicItem.init, "build_cover_widget"),
-        }
-    end
+    local patch -- the browser patch's shared table, as its parts see it
 
     local function widget_class()
         local class = {}
@@ -342,6 +322,12 @@ describe("OPDS header", function()
             config = { opds = {} },
             saveConfig = function() saved = saved + 1 end,
         }
+        ZenSpec.unload(COVERS)
+        local build_covers = require(COVERS)
+        package.loaded[COVERS] = function(ctx)
+            patch = ctx
+            return build_covers(ctx)
+        end
         require("modules/system/opds/browser")(_G.ZEN_SPEC_PLUGIN) -- a part of the opds feature: a plain function
     end)
 
@@ -578,7 +564,7 @@ describe("OPDS header", function()
     end)
 
     it("reuses persisted covers after closing and decodes them at the requested size", function()
-        local start_cover_queue = internals().start_cover_queue
+        local start_cover_queue = patch.start_cover_queue
         local entry = { cover_url = "https://example.test/cached.jpg" }
         local updated = 0
         local item = { entry = entry, cover_w = 80, cover_h = 120,
@@ -610,8 +596,8 @@ describe("OPDS header", function()
     end)
 
     it("warms exactly the next local page without repainting it", function()
-        local warm_next_page = internals().warm_next_page
-        local start_cover_queue = internals().start_cover_queue
+        local warm_next_page = patch.warm_next_page
+        local start_cover_queue = patch.start_cover_queue
         local browser = { page = 1, perpage = 2, _zen_cover_size = { w = 80, h = 120 }, item_table = {} }
         for index = 1, 6 do browser.item_table[index] = { cover_url = "https://example.test/" .. index } end
         local queue, keep = {}, {}
@@ -632,8 +618,8 @@ describe("OPDS header", function()
     end)
 
     it("prefetches one remote feed and its next-page covers without changing the visible catalog", function()
-        local warm_next_page = internals().warm_next_page
-        local start_cover_queue = internals().start_cover_queue
+        local warm_next_page = patch.warm_next_page
+        local start_cover_queue = patch.start_cover_queue
         local browser = setmetatable({
             page = 1, perpage = 2, _zen_cover_size = { w = 80, h = 120 },
             catalog_title = "Visible", search_url = "/visible-search", facet_groups = { visible = {} },
@@ -670,8 +656,8 @@ describe("OPDS header", function()
 
     it("does not start background prefetching while offline", function()
         NetworkMgr.connected = false
-        local warm_next_page = internals().warm_next_page
-        local start_cover_queue = internals().start_cover_queue
+        local warm_next_page = patch.warm_next_page
+        local start_cover_queue = patch.start_cover_queue
         local browser = { page = 1, perpage = 2, _zen_cover_size = { w = 80, h = 120 },
             item_table = { {}, {}, hrefs = { next = "/next" } } }
         local queue = {}
@@ -724,7 +710,7 @@ describe("OPDS header", function()
     end)
 
     it("keeps credentials on their origin, including redirects, and fetches fresh feeds", function()
-        local fetch_bytes = internals().fetch_bytes
+        local fetch_bytes = patch.fetch_bytes
         local requests, redirects = {}, true
         local function sink(chunks)
             return function(bytes) if bytes then chunks[#chunks + 1] = bytes end; return 1 end
@@ -1061,7 +1047,7 @@ describe("OPDS header", function()
         end
         local entry = { title = "Title", author = "Author", mandatory = "3" }
 
-        local row = internals().OPDSItem:new{
+        local row = patch.OPDSItem:new{
             entry = entry, cover_w = 40, cover_h = 60, item_w = 400, item_h = 64,
         }
         row:init()
@@ -1069,7 +1055,7 @@ describe("OPDS header", function()
 
         sizes = {}
         package.loaded["ui/bidi"].auto = function(value) return value end
-        local cell = internals().OPDSMosaicItem:new{
+        local cell = patch.OPDSMosaicItem:new{
             entry = entry, cover_w = 100, cover_h = 150, cell_w = 140, cell_h = 200,
             strip_h = 20, show_title = true, show_author = true,
         }
@@ -1084,7 +1070,7 @@ describe("OPDS header", function()
             for _i, child in ipairs(widget) do texts(child, found) end
             return found
         end
-        local OPDSItem = internals().OPDSItem
+        local OPDSItem = patch.OPDSItem
         local function row_texts(item_h)
             local row = OPDSItem:new{
                 entry = { title = "Title", author = "Author", mandatory = "3" },
@@ -1102,8 +1088,8 @@ describe("OPDS header", function()
 
     it("paints a top-right circle and finished check only for downloaded covers in both layouts", function()
         local classes = {
-            internals().OPDSItem,
-            internals().OPDSMosaicItem,
+            patch.OPDSItem,
+            patch.OPDSMosaicItem,
         }
         for _i, class in ipairs(classes) do
             for _j, rounded in ipairs({ false, true }) do
@@ -1321,9 +1307,9 @@ describe("OPDS header", function()
     end)
 
     it("loads covers through a subprocess and keeps only the visible page cache", function()
-        local start_cover_queue = internals().start_cover_queue
-        local prune_cover_cache = internals().prune_cover_cache
-        local cover_cache = internals().cover_cache
+        local start_cover_queue = patch.start_cover_queue
+        local prune_cover_cache = patch.prune_cover_cache
+        local cover_cache = patch.cover_cache
         local updated = 0
         local entry = { cover_url = "https://example.test/current.jpg" }
 
@@ -1359,7 +1345,7 @@ describe("OPDS header", function()
 
     it("leaves header taps available while a slow cover is downloading", function()
         process_done, pipe_size = false, 0
-        local start_cover_queue = internals().start_cover_queue
+        local start_cover_queue = patch.start_cover_queue
         local updated = 0
         local entry = { cover_url = "https://example.test/slow.jpg" }
         local browser = setmetatable({
@@ -1398,8 +1384,8 @@ describe("OPDS header", function()
 
     it("cancels pending covers on close without repainting stale widgets", function()
         process_done, pipe_size = false, 0
-        local start_cover_queue = internals().start_cover_queue
-        local cover_cache = internals().cover_cache
+        local start_cover_queue = patch.start_cover_queue
+        local cover_cache = patch.cover_cache
         local updated = 0
         local entry = { cover_url = "https://example.test/cancelled.jpg" }
         local browser = setmetatable({ item_table = { entry } }, { __index = Browser })
@@ -1426,7 +1412,7 @@ describe("OPDS header", function()
     end)
 
     it("can cancel before the first cover worker starts", function()
-        local start_cover_queue = internals().start_cover_queue
+        local start_cover_queue = patch.start_cover_queue
         local halt = start_cover_queue({{
             entry = { cover_url = "https://example.test/not-started.jpg" },
         }})
@@ -1437,7 +1423,7 @@ describe("OPDS header", function()
     end)
 
     it("reads a large cover from a real background process after a slow fetch", function()
-        local start_cover_queue = internals().start_cover_queue
+        local start_cover_queue = patch.start_cover_queue
         local worker_util = package.loaded["ffi/util"]
         for name in pairs(worker_util) do worker_util[name] = native_util[name] end
         worker_util.writeToFD = native_util.writeToFD
@@ -1482,8 +1468,8 @@ describe("OPDS header", function()
     end)
 
     it("skips failed workers and empty responses without holding standby", function()
-        local start_cover_queue = internals().start_cover_queue
-        local cover_cache = internals().cover_cache
+        local start_cover_queue = patch.start_cover_queue
+        local cover_cache = patch.cover_cache
         local updated = 0
         for _i, failure in ipairs({ "fork", "http" }) do
             spawn_failed = failure == "fork"
@@ -1516,8 +1502,8 @@ describe("OPDS header", function()
     end)
 
     it("draws a title and author placeholder for books without a usable cover", function()
-        local build_cover_widget = internals().build_cover_widget
-        local cover_cache = internals().cover_cache
+        local build_cover_widget = patch.build_cover_widget
+        local cover_cache = patch.cover_cache
         local function content(widget) return widget[1][1] end
 
         local missing = content(build_cover_widget({ title = "Book", author = "Author" }, 82, 122))
