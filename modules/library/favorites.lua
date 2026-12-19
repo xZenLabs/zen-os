@@ -33,14 +33,8 @@ local function apply_favorites(zen_plugin)
         return hide == true or hide == nil
     end
 
-    -- Hook Menu:init() so the favorites BookList TitleBar is created with the
-    -- same minimal height as the filebrowser TitleBar (status_bar + hide_browser_bar
-    -- case).  This makes others_height equal in both views so the first cover
-    -- row appears at the same Y position — covers "line up" when switching tabs.
-    --
-    -- favorites is applied after navbar in FEATURES, so our wrapper
-    -- is the outermost hook.  We temporarily patch TitleBar.new exactly the
-    -- same way status_bar.lua does for FileManager.setupLayout.
+    -- Give the favorites TitleBar the file browser's minimal height so covers line up across tabs; TitleBar.new is
+    -- patched as status_bar.lua does. Applied after navbar (modules/manifest.lua), so this wraps navbar's Menu.init.
     local orig_menu_init = Menu.init
     function Menu:init()
         if self.name == "collections" and is_enabled() and should_match_statusbar_height() then
@@ -74,12 +68,8 @@ local function apply_favorites(zen_plugin)
     local function clean_nav(menu, show_back)
         if not menu then return end
 
-        -- === Fix partial-row left-alignment ===
-        -- CoverBrowser sets _do_center_partial_rows = true on the FIRST call to
-        -- updateItemTable (inside its _coverbrowser_overridden setup block), which
-        -- runs before this function.  Setting the flag false here and rebuilding
-        -- items ensures the first *painted* frame is left-aligned.  Subsequent
-        -- renders are handled by the updateItemTable hook below.
+        -- CoverBrowser sets _do_center_partial_rows on the first updateItemTable, before this runs: clear it and
+        -- rebuild so the first painted frame is left-aligned; the updateItemTable hook below covers later renders.
         menu._do_center_partial_rows = false
         -- Clear onReturn before updateItems so updatePageInfo won't show the
         -- page_return_arrow (stale coll_list ref on FileManagerCollection can
@@ -90,25 +80,20 @@ local function apply_favorites(zen_plugin)
         local UIManager = require("ui/uimanager")
         menu:updateItems(1, true)
 
-        -- === Permanently suppress the back-arrow button ===
-        -- Must come AFTER updateItems() — updatePageInfo() (called by updateItems)
-        -- runs page_return_arrow:showHide(onReturn ~= nil) which would re-show the
-        -- arrow on every scroll if we only called hide().
-        -- Fix: override show/showHide on the instance so it can never be made
-        -- visible again, and zero its dimen so taps pass through it.
+        -- After updateItems(): updatePageInfo() re-shows the arrow on every scroll via showHide(), so neuter show and
+        -- showHide on the instance and zero its dimen so taps pass through.
         local arrow = menu.page_return_arrow
         if arrow then
             local Geom = require("ui/geometry")
             arrow:hide()
-            arrow.show     = function() end  -- neutered: show() is a permanent no-op
-            arrow.showHide = function() end  -- neutered: showHide() is a permanent no-op
+            arrow.show     = function() end
+            arrow.showHide = function() end
             arrow.dimen    = Geom:new{ w = 0, h = 0 }
         end
 
         local tb = menu.title_bar
         if not tb then return end
 
-        -- === Title-bar content ===
         local createStatusRow = get_shared("createStatusRow")
         local createStatusRowCustomBack = get_shared("createStatusRowCustomBack")
 
@@ -192,11 +177,8 @@ local function apply_favorites(zen_plugin)
     function FileManagerCollection:onShowColl(collection_name)
         orig_onShowColl(self, collection_name)
         if not is_enabled() then return end
-        -- Only apply favorites customisations when actually viewing the favorites
-        -- collection.  Named collections are handled exclusively by collections.lua.
-        -- Calling clean_nav here for named collections would interfere with
-        -- collections.lua's own clean_nav (which runs after us in the wrapper chain)
-        -- and cause the title/swipe overrides to be applied twice with wrong content.
+        -- Only the favorites collection: named collections belong to collections.lua, whose clean_nav runs after us
+        -- and would get the title and swipe overrides twice.
         local ok, ReadCollection = pcall(require, "readcollection")
         local resolved_name = collection_name or (ok and ReadCollection.default_collection_name)
         local is_favorites_coll = not ok

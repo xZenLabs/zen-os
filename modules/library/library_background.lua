@@ -1,4 +1,3 @@
--- modules/library/library_background.lua
 -- Paints the configured library background image behind the file browser.
 -- The hook lives on FileManager because FileChooser and its root frame are
 -- rebuilt during navigation and menu refreshes.

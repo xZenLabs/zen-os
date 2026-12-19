@@ -366,7 +366,7 @@ local function apply_browser_list_item_layout(zen_plugin)
             local file_deleted = self.entry.dim and not is_selected(self.entry)
             local fgcolor = file_deleted and Blitbuffer.COLOR_DARK_GRAY or Blitbuffer.COLOR_BLACK
 
-            -- ── Cover image (left zone) ──────────────────────────────────────
+            -- Cover image (left zone).
             local wleft
 
             if self.do_cover_image then
@@ -422,7 +422,6 @@ local function apply_browser_list_item_layout(zen_plugin)
                 self._has_cover_image = true
             end
 
-            -- ── Metadata ─────────────────────────────────────────────────────
             local book_info = self.menu.getBookInfo(filepath)
             self.been_opened = book_info.been_opened
 
@@ -450,7 +449,7 @@ local function apply_browser_list_item_layout(zen_plugin)
                 series_str = series_index and string.format("#%.4g – %s", series_index, series) or series
             end
 
-            -- ── Progress / right widget ───────────────────────────────────────
+            -- Progress / right widget.
             local status_data = book_status.getFileStatusData(filepath, book_info)
             local percent_finished = status_data.percent_finished
             -- Reuse the status lookup's sidecar; avoids a DocSettings parse per row per redraw.
@@ -487,8 +486,7 @@ local function apply_browser_list_item_layout(zen_plugin)
 
             if not show.read_status then status_label, progress_str = nil, nil end
 
-            -- ── Book tags (Calibre keywords field from bookinfo DB) ──────────
-            -- Only show tags in "list with metadata" mode, not filename-only modes.
+            -- Book tags (Calibre keywords), only in "list with metadata" mode.
             local tags_str
             if show.tags and not self.do_filename_only
                 and not bookinfo.ignore_meta and bookinfo.keywords
@@ -500,7 +498,6 @@ local function apply_browser_list_item_layout(zen_plugin)
                     :gsub("^,%s*", ""):gsub(",%s*$", "")
             end
 
-            -- ── Layout constants ─────────────────────────────────────────────
             local pad_left  = self.do_cover_image and Screen:scaleBySize(6) or Screen:scaleBySize(10)
             local pad_right = Screen:scaleBySize(10)
             local fs_title   = _fontSize(18, 21)
@@ -517,7 +514,7 @@ local function apply_browser_list_item_layout(zen_plugin)
 
             local left_offset = self.do_cover_image and (cover_zone_w + pad_left) or pad_left
 
-            -- ── Step 1: compute right-column natural widths ───────────────────
+            -- Step 1: natural widths of the right column.
             local status_nat_w, pages_nat_w = 0, 0
             local fs_pages = math.max(7, fs_right - 2)
             local pages_str
@@ -579,7 +576,7 @@ local function apply_browser_list_item_layout(zen_plugin)
             end
             if wright_filetype then wright_filetype:setMaxWidth(math.max(1, wright_w)) end
 
-            -- ── Step 2: build right-column widgets with clamped width ─────────
+            -- Step 2: right-column widgets at the clamped width.
             local wright_status, wright_pages
             if status_label and wright_w > 0 then
                 local lead, lead_w = nil, lead_nat_w
@@ -620,7 +617,6 @@ local function apply_browser_list_item_layout(zen_plugin)
 
             local main_w = math.max(1, self.width - left_offset - wright_w - 2 * pad_right)
 
-            -- ── Text stack (title / authors / series) ────────────────────────
             local function make_text_line(text, bold_flag)
                 return TextBoxWidget:new{
                     text = text,
@@ -731,7 +727,6 @@ local function apply_browser_list_item_layout(zen_plugin)
                 },
             }
 
-            -- ── Assemble full row ─────────────────────────────────────────────
             local row_dimen = { w = self.width, h = dimen_h }
             local widget = OverlapGroup:new{
                 dimen = row_dimen,
@@ -771,7 +766,7 @@ local function apply_browser_list_item_layout(zen_plugin)
                 })
             end
 
-            -- ── Favorite star overlay (top-right corner, absolute) ─────────
+            -- Favorite star, top-right corner.
             local favorites = ReadCollection.default_collection_name or "favorites"
             if self.menu.name ~= "collections"
                 and ReadCollection:isFileInCollection(filepath, favorites) then
@@ -794,7 +789,6 @@ local function apply_browser_list_item_layout(zen_plugin)
                 })
             end
 
-            -- ── Commit to underline container ────────────────────────────────
             if self._underline_container[1] then
                 self._underline_container[1]:free()
             end
@@ -862,13 +856,8 @@ local function apply_browser_list_item_layout(zen_plugin)
         ListMenuItem._zen_bll_patched = true
     end
 
-    -- ── Remove list separator lines ────────────────────────────────────────
-    -- CoverMenu.updateItems calls _updateItemsBuildUI which inserts shared
-    -- LineWidgets before the first item and after each item.
-    -- We always strip the first and last LineWidgets (top/bottom borders).
-    -- When hide_list_borders is enabled we remove ALL LineWidgets.
-    -- Patched on the CoverMenu prototype (not _updateItemsBuildUI) so that
-    -- get_upvalue() chains used by other patches remain intact.
+    -- CoverMenu's _updateItemsBuildUI inserts shared LineWidgets around items: always strip the first and last,
+    -- all with hide_list_borders. Wrapped on the CoverMenu prototype so get_upvalue() chains elsewhere stay intact.
 
     local function isHideAllBorders()
         local p = _plugin_ref
@@ -878,8 +867,6 @@ local function apply_browser_list_item_layout(zen_plugin)
             and p.config.browser_list_item_layout.hide_list_borders == true
     end
 
-    -- Strip LineWidgets from item_group.  Always removes first/last;
-    -- removes all when hide_list_borders config is enabled.
     local function stripListBorders(menu)
         local ig = menu.item_group
         if not ig or #ig == 0 then return end
@@ -929,12 +916,8 @@ local function apply_browser_list_item_layout(zen_plugin)
     FileManager.setupLayout = function(self)
         orig_fm_setupLayout(self)
         patchListMenu()
-        -- Set (or re-set) an instance wrapper that calls FileChooser.updateItems at
-        -- dispatch time rather than capturing it at wrap time.  CoverBrowser swaps
-        -- FileChooser.updateItems on every classic<->cover mode toggle, so a static
-        -- capture would stay stale and call CoverMenu.updateItems (which expects
-        -- self:_updateItemsBuildUI()) on a classic-mode instance where that method
-        -- is nil, crashing KOReader.
+        -- Instance wrapper that looks FileChooser.updateItems up at call time: CoverBrowser swaps it on every
+        -- classic<->cover toggle, and a stale CoverMenu.updateItems on a classic instance crashes KOReader.
         local fc = self.file_chooser
         if fc and fc.updateItems then
             if fc._zen_strip_list_borders_fn ~= fc.updateItems then

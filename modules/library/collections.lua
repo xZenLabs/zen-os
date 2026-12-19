@@ -86,9 +86,7 @@ local function apply_collections(zen_plugin)
 
     local apply_button_group_font = require("common/ui/library_button_font")
 
-    ---------------------------------------------------------------------------
-    -- Display mode setup
-    ---------------------------------------------------------------------------
+    -- Display mode.
     local _coll_display_mode_override = nil
     local get_collection_files_in_cover_order
 
@@ -228,9 +226,7 @@ local function apply_collections(zen_plugin)
         return #files > 0 and files or nil
     end
 
-    ---------------------------------------------------------------------------
-    -- Shared per-collection sort submenu
-    ---------------------------------------------------------------------------
+    -- Per-collection sort submenu, shared.
     local function show_coll_sort_submenu(coll_name, close_parent, on_sort_applied)
         local ReadCollection = require("readcollection")
         local ButtonDialog   = require("ui/widget/buttondialog")
@@ -318,9 +314,7 @@ local function apply_collections(zen_plugin)
         UIManager_ss:show(sort_dialog)
     end
 
-    ---------------------------------------------------------------------------
-    -- Context menus
-    ---------------------------------------------------------------------------
+    -- Context menus.
     local function show_coll_item_menu(fm_coll, item, coll_list)
         if not item then return false end
         local ReadCollection = require("readcollection")
@@ -667,15 +661,10 @@ local function apply_collections(zen_plugin)
         },
     })
 
-    ---------------------------------------------------------------------------
-    -- Flags set during show calls
-    ---------------------------------------------------------------------------
+    -- Flags set during show calls.
     local _patching_coll_list  = false
     local _patching_named_coll = false
 
-    ---------------------------------------------------------------------------
-    -- Menu:init hook
-    ---------------------------------------------------------------------------
     local orig_menu_init = Menu.init
     function Menu:init()
         local is_coll_menu = _patching_coll_list or _patching_named_coll
@@ -713,9 +702,6 @@ local function apply_collections(zen_plugin)
         end
     end
 
-    ---------------------------------------------------------------------------
-    -- Shared: icon removal helper
-    ---------------------------------------------------------------------------
     local function remove_from_overlap(group, widget)
         if not widget then return end
         for i = #group, 1, -1 do
@@ -726,9 +712,6 @@ local function apply_collections(zen_plugin)
         end
     end
 
-    ---------------------------------------------------------------------------
-    -- clean_nav (unchanged)
-    ---------------------------------------------------------------------------
     local function clean_nav(menu, collection_name, raw_coll_name, fm_coll)
         if not menu then return end
         Background.applyToMenu(menu)
@@ -848,9 +831,6 @@ local function apply_collections(zen_plugin)
         end
     end
 
-    ---------------------------------------------------------------------------
-    -- clean_nav_list (unchanged)
-    ---------------------------------------------------------------------------
     local function clean_nav_list(menu, fm_coll)
         if not menu then return end
         Background.applyToMenu(menu)
@@ -936,9 +916,6 @@ local function apply_collections(zen_plugin)
         end
     end
 
-    ---------------------------------------------------------------------------
-    -- Hook onShowColl
-    ---------------------------------------------------------------------------
     local orig_onShowColl = FileManagerCollection.onShowColl
     function FileManagerCollection:onShowColl(collection_name)
         local ok, ReadCollection = pcall(require, "readcollection")
@@ -1002,9 +979,7 @@ local function apply_collections(zen_plugin)
         clean_nav(self.booklist_menu, display_name, collection_name, self)
     end
 
-    ---------------------------------------------------------------------------
-    -- Prevent partial-row centering
-    ---------------------------------------------------------------------------
+    -- Prevent partial-row centering.
     local orig_updateCollListItemTable = FileManagerCollection.updateCollListItemTable
     function FileManagerCollection:updateCollListItemTable(...)
         if is_enabled() and self.coll_list then
@@ -1013,9 +988,6 @@ local function apply_collections(zen_plugin)
         return orig_updateCollListItemTable(self, ...)
     end
 
-    ---------------------------------------------------------------------------
-    -- Hook onShowCollList
-    ---------------------------------------------------------------------------
     local orig_onShowCollList = FileManagerCollection.onShowCollList
     function FileManagerCollection:onShowCollList(file_or_selected_collections, caller_callback, no_dialog)
         local is_browse = file_or_selected_collections == nil
@@ -1035,9 +1007,7 @@ local function apply_collections(zen_plugin)
         return result
     end
 
-    ---------------------------------------------------------------------------
-    -- Collections search patch (unchanged)
-    ---------------------------------------------------------------------------
+    -- Collections search.
     local _orig_searchCollections = FileManagerCollection.searchCollections
     if _orig_searchCollections then
         local util_lower = require("util").stringLower

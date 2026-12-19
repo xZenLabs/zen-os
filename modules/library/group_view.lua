@@ -306,10 +306,7 @@ local function should_show_up_folder()
     return type(cfg) == "table" and cfg.hide_up_folder == false
 end
 
--------------------------------------------------------------------------------
--- setup_display_mode: mirror fi CoverMenu/MosaicMenu/ListMenu onto menu
--- Returns "mosaic", "list", or "classic"
--------------------------------------------------------------------------------
+-- Mirrors the file browser's CoverMenu/MosaicMenu/ListMenu onto menu; returns "mosaic", "list" or "classic".
 local function setup_display_mode(menu, is_group_view, tab_id, group_name)
     local ok_bim, BookInfoManager = pcall(require, "bookinfomanager")
     if not ok_bim then
@@ -402,9 +399,8 @@ end
 
 M.setupDisplayMode = setup_display_mode
 
--- clean_nav: suppress back arrow, inject status bar row, set display mode
--- back_callback: optional function for the status bar back chevron
--------------------------------------------------------------------------------
+-- Suppresses the back arrow, injects the status bar row, sets the display mode. back_callback: optional,
+-- for the status bar back chevron.
 local function clean_nav(menu, tab_label, back_callback)
     if not menu then return end
 
@@ -424,11 +420,6 @@ local function clean_nav(menu, tab_label, back_callback)
     })
 end
 
--------------------------------------------------------------------------------
--- build_group_item_table: convert db_bookinfo groups to Menu item_table entries
--- data_type: "authors" or "series"
--- groups: output of db_bookinfo.getGroupedByAuthor() / getGroupedBySeries()
--------------------------------------------------------------------------------
 local function group_empty_message(data_type)
     local _ = require("gettext")
     return ({
@@ -504,7 +495,6 @@ local function build_group_item_table(groups, data_type)
         })
     end
 
-    -- Apply reverse sort if enabled.
     if (data_type == "authors" or data_type == "series"
             or data_type == "languages" or data_type == "tags")
             and get_group_reverse(data_type) and #items > 0 then
@@ -548,10 +538,7 @@ end
 -- Forward declaration so showDisplayModeDialog can reference showGroupView.
 local showGroupView
 
--------------------------------------------------------------------------------
--- showDisplayModeDialog: show display mode selection dialog
--- menu: optional Menu instance to refresh after mode change
--------------------------------------------------------------------------------
+-- menu: optional, refreshed after a mode change.
 local function showDisplayModeDialog(menu, tab_id, group_name)
     local _ = require("gettext")
     local ButtonDialog = require("ui/widget/buttondialog")
@@ -636,11 +623,7 @@ local function showDisplayModeDialog(menu, tab_id, group_name)
 end
 
 
--------------------------------------------------------------------------------
--- showGroupSortDialog: show sort dialog for a group view
--- tab_id: "authors" | "series" | "languages" | "tags"
--- menu: the Menu instance to refresh after sort change
--------------------------------------------------------------------------------
+-- tab_id: authors, series, languages or tags; menu is refreshed after a sort change.
 local function showGroupSortDialog(tab_id, menu)
     local _ = require("gettext")
     local ButtonDialog = require("ui/widget/buttondialog")
@@ -733,10 +716,6 @@ local function showGroupSortDialog(tab_id, menu)
     UIManager:show(sort_dialog)
 end
 
--------------------------------------------------------------------------------
--- sortDetailFiles: sort files array by collate field and reverse flag
--- Returns sorted array of file paths
--------------------------------------------------------------------------------
 local function sortDetailFiles(files, collate, reverse)
     if not files or #files == 0 then return files end
 
@@ -749,7 +728,6 @@ local function sortDetailFiles(files, collate, reverse)
         meta_map = require("common/data/db_bookinfo").getLightMetadata()
     end
 
-    -- Build sortable array with metadata
     local items = {}
     local normalize_path = paths.normPath
     local history = collate == "access" and HistoryIndex.load(normalize_path) or nil
@@ -776,7 +754,6 @@ local function sortDetailFiles(files, collate, reverse)
             doc_props = collate == "title_natural" and { display_title = sort_key } or nil })
     end
 
-    -- Sort by key
     if collate ~= "title_natural" then
         local title_key = key_cache(title_sort.sortKey)
         table.sort(items, function(a, b)
@@ -808,7 +785,6 @@ local function sortDetailFiles(files, collate, reverse)
         end)
     end
 
-    -- Extract sorted paths
     local sorted = {}
     for _i, item in ipairs(items) do
         table.insert(sorted, item.path)
@@ -864,13 +840,6 @@ local function apply_status_filter(files, tab_id)
     return filtered
 end
 
--------------------------------------------------------------------------------
--- showDetailSortDialog: show sort options dialog for detail view
--- group_name: the author or series name
--- tab_id: "authors" | "series"
--- menu: the Menu instance to refresh after sort change
--- files: list of file paths
--------------------------------------------------------------------------------
 local showDetailView
 local function showDetailSortDialog(group_name, tab_id, menu, files, reload_files)
     local _ = require("gettext")
@@ -933,7 +902,6 @@ local function showDetailSortDialog(group_name, tab_id, menu, files, reload_file
     local sort_dialog
     local sort_buttons = {}
 
-    -- Add collate field options
     for _i, opt in ipairs(SORT_OPTIONS) do
         local is_active = cur_collate == opt.key
         table.insert(sort_buttons, {{
@@ -1058,10 +1026,8 @@ local function sources_changed()
     end)
 end
 
--------------------------------------------------------------------------------
--- Refresh library data after deletion, or redraw after a status change.
--- One-shot wrapper: restores the original after first call or on next refresh.
--------------------------------------------------------------------------------
+-- Refresh library data after a delete, or redraw after a status change. One-shot: restores the original
+-- after the first call or on the next refresh.
 local function show_file_dialog_with_refresh(fc, menu_self, item)
     local orig = fc.refreshPath
     fc.refreshPath = function(self2, ...)
@@ -1129,10 +1095,7 @@ local function show_select_mode_menu()
     return false
 end
 
--------------------------------------------------------------------------------
--- showDetailView: book list for one author/series group
--- Called from onMenuSelect on the group list menu
--------------------------------------------------------------------------------
+-- Book list for one group, opened from the group list's onMenuSelect.
 showDetailView = function(group_item, injectNavbar, tab_id, navbar_tab_id, opener)
     local _ = require("gettext")
     local UIManager = require("ui/uimanager")
@@ -1158,9 +1121,7 @@ showDetailView = function(group_item, injectNavbar, tab_id, navbar_tab_id, opene
         end
     end
 
-    -- Get sort settings for this group
-    -- Series defaults to series_index; tags fall back to the global tags sort setting;
-    -- authors default to title.
+    -- Series default to series_index, tags to the global tags sort, authors to title.
     local default_collate
     if tab_id == "series" then
         default_collate = "series_index"
@@ -1274,7 +1235,6 @@ showDetailView = function(group_item, injectNavbar, tab_id, navbar_tab_id, opene
     }
     StandalonePage.prepare_shell(detail_menu)
 
-    -- Install this group's display mode (mosaic/list/classic)
     local mode_type = setup_display_mode(detail_menu, false, tab_id, group_name)
     if mode_type == "classic" or not mode_type then
         local Menu_class = require("ui/widget/menu")
@@ -1447,12 +1407,6 @@ showDetailView = function(group_item, injectNavbar, tab_id, navbar_tab_id, opene
     return detail_menu, true
 end
 
--------------------------------------------------------------------------------
--- showGroupView: shared group-list menu builder for authors and series
--- tab_id: "authors" | "series"
--- injectNavbar: the injectStandaloneNavbar function from navbar.lua
--- groups: pre-loaded data from db_bookinfo
--------------------------------------------------------------------------------
 function M.showGroupContextMenu(group_name, files, tab_id, menu, options)
     if show_select_mode_menu() then return true end
     if type(group_name) ~= "string" or type(files) ~= "table" then return false end
@@ -1697,9 +1651,7 @@ showGroupView = function(tab_id, injectNavbar, groups)
     return menu, true
 end
 
--------------------------------------------------------------------------------
--- Public API called by navbar.lua tab callbacks
--------------------------------------------------------------------------------
+-- Public API for the navbar's tab callbacks.
 function M.showAuthorsView(injectNavbar)
     if _authors_menu then return _authors_menu, false end
     refresh_shared_state()
@@ -1749,9 +1701,7 @@ function M.showStatusView(status, label, injectNavbar, navbar_tab_id)
     }, injectNavbar, "status", navbar_tab_id)
 end
 
--------------------------------------------------------------------------------
--- M.showTBRView: flat view of the To Be Read collection plus optional new books
--------------------------------------------------------------------------------
+-- Flat view of the To Be Read collection plus optional new books.
 function M.showTBRView(injectNavbar)
     local _          = require("gettext")
     local UIManager  = require("ui/uimanager")

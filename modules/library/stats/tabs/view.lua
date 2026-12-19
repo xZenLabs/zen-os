@@ -1,10 +1,5 @@
--- Stats tabs: Overview, Books and Calendar.
---
--- The body of the Stats page (navbar "Stats"). A ZenTabBar switches between
--- three pages that are painted by hand from the table built by data.lua. The
--- layout is designed on a 1264 px wide grid and scaled to the body; the page
--- is painted into an offscreen buffer and centred when the body is wider than
--- the grid allows.
+-- Stats page body (navbar Stats): a ZenTabBar over Overview, Books and Calendar, hand-painted from data.lua's
+-- table on a 1264 px design grid, scaled, drawn offscreen and centred when the body is wider.
 
 local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
@@ -196,8 +191,6 @@ function StatsTabsView:card(bb, x, y, w, h, title)
     self:rbox(bb, x, y + SECTION_H, w, h - SECTION_H, 3, 20)
 end
 
--- ---- tabs ------------------------------------------------------------------
-
 function StatsTabsView:tabs(bb)
     local bar = ZenTabBar:new{
         items = { { text = _("Overview") }, { text = _("Books") }, { text = _("Calendar") } },
@@ -217,8 +210,6 @@ function StatsTabsView:tabs(bb)
     end
     bar:free()
 end
-
--- ---- page 1: overview ------------------------------------------------------
 
 function StatsTabsView:page1(bb)
     local S = self.S
@@ -318,7 +309,7 @@ function StatsTabsView:page1(bb)
     self:vdiv(bb, v2, ry + 18, row_h - 36)
 end
 
--- ---- page 2: books -----------------------------------------------------------
+-- Page 2: books.
 
 function StatsTabsView:cover(bb, item, x, y, w, h)
     local entry = self.covers[item.id]
@@ -486,7 +477,7 @@ function StatsTabsView:page2(bb)
         { align = "center", fg = MID })
 end
 
--- ---- page 3: calendar --------------------------------------------------------
+-- Page 3: calendar.
 
 --- One dot per full hour, a half dot for a started hour.
 function StatsTabsView:hourDots(bb, x, y, w, sec)
@@ -642,8 +633,6 @@ function StatsTabsView:page3(bb)
     end
 end
 
--- ---- skeleton ---------------------------------------------------------------
-
 --- While the statistics load: the page's sections, with bars where the numbers will be.
 function StatsTabsView:skeleton(bb)
     local sections = ({
@@ -670,7 +659,7 @@ function StatsTabsView:skeleton(bb)
     end
 end
 
--- ---- painting / events -------------------------------------------------------
+-- Painting and events.
 
 function StatsTabsView:getSize()
     return self.dimen

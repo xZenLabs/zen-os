@@ -1,15 +1,8 @@
 local State = require("common/core/state")
 local function apply_browser_folder_sort()
-    --[[
-        Per-folder sort overrides stored in zen_ui_config.folder_sort.
-        Temporarily swaps self.collate and reverse_collate for the overridden path.
-
-        Public API (used by context_menu.lua via State.folder_sort):
-          FolderSort.get(path)                  → { collate = "title", reverse = false } or nil
-          FolderSort.getActive(path)            → same, or nil where listings ignore it (home)
-          FolderSort.set(path, collate, reverse) → save override
-          FolderSort.clear(path)                → remove override
-    ]]
+    -- Per-folder sort overrides in config.folder_sort: swaps self.collate and reverse_collate for the path.
+    -- API, as State.folder_sort for context_menu: get(path) -> { collate, reverse } or nil, getActive(path)
+    -- (nil where listings ignore it: home), set(path, collate, reverse), clear(path).
 
     local FileChooser = require("ui/widget/filechooser")
     local ConfigManager = require("config/manager")
@@ -100,13 +93,10 @@ local function apply_browser_folder_sort()
         save_config(cfg)
     end
 
-    -- Expose API on a well-known global to avoid a cross-module require cycle.
+    -- Shared through State, not required, to avoid a require cycle.
     State.folder_sort = M
 
-    -- Wrap getCollate() and getSortingFunction() to inject per-folder overrides.
-    -- genItemTable() calls getCollate() for the collate object and reads
-    -- reverse_collate from G_reader_settings directly (not self.reverse_collate),
-    -- so we must intercept getSortingFunction to substitute the override's reverse.
+    -- Wrap getCollate() to inject per-folder overrides.
 
     local orig_getCollate = FileChooser.getCollate
 

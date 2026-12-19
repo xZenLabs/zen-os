@@ -95,7 +95,6 @@ local function apply_search(zen_plugin)
         local search_dialog
 
         local function _doSearch()
-            -- 强制清除缓存
             FileManagerFileSearcher.search_hash = nil
             FileManagerFileSearcher.search_results = nil
             local search_str = search_dialog:getInputText()
@@ -240,12 +239,10 @@ local function apply_search(zen_plugin)
 
         -- Filename matching
         if is_substring_enabled() then
-            -- Substring matching
             if string.find(normalize_for_search(str_lower(filename)), norm_search, 1, true) then
                 return true
             end
         else
-            -- Whole-word matching
             if find_whole_word(normalize_for_search(str_lower(filename)), norm_search) then
                 return true
             end
@@ -371,11 +368,8 @@ local function apply_search(zen_plugin)
         return result
     end
 
-    -- Patch InputDialog.onTap at the class level: when the keyboard is visible
-    -- and the tap lands outside BOTH the keyboard and the dialog frame, close
-    -- both (keyboard + dialog). Stock behavior only closes the keyboard.
-    -- Instance-level overrides (e.g. on the Zen file search dialog) take
-    -- precedence, so this only affects dialogs that don't override onTap.
+    -- Class-level InputDialog.onTap: a tap outside both keyboard and dialog closes both (stock closes only the
+    -- keyboard). Instance overrides, such as the Zen search dialog's, take precedence.
     local orig_InputDialog_onTap = InputDialog.onTap
     InputDialog.onTap = function(self, arg, ges)
         if self.deny_keyboard_hiding then return end

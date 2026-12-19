@@ -486,11 +486,8 @@ local function home_cover_specs()
     return { max_cover_w = math.floor(short_side / 3), max_cover_h = math.floor(long_side / 3) }
 end
 
--- cover_sizetag stores the native (original) image dimensions, e.g. "600x900".
--- cover_w/cover_h are the actual cached bitmap size after scaling to fit whatever
--- spec was used at extraction time. To decide whether a larger home-screen spec
--- would produce a bigger result: compute what getCachedCoverSize would yield at
--- our spec, then compare that against what is currently cached.
+-- cover_sizetag holds the native size, cover_w/cover_h the cached bitmap's: compare what getCachedCoverSize
+-- would give at our spec with what is cached.
 local function home_cover_too_small(bi, specs)
     if not bi.cover_w or not bi.cover_h then return true end
     local img_w, img_h = tostring(bi.cover_sizetag or ""):match("(%d+)x(%d+)")
@@ -511,13 +508,8 @@ end
 local _pending_cover_upgrade_paths = {}
 local _cover_upgrade_scheduled = false
 local _cover_upgrade_consumers = {}
--- Paths currently being processed by an extractInBackground() subprocess we
--- launched. A book mid-extraction still reads as "invalid" from the DB (its
--- row isn't written until its turn in the batch completes), so a rebuild that
--- runs while a batch is still in flight must not re-queue books already in
--- that batch -- extractInBackground() unconditionally kills any previous
--- subprocess before starting a new one, so requeuing one slow book partway
--- through a batch was terminating the whole batch and orphaning the rest.
+-- Paths in our running extractInBackground() batch: their rows read "invalid" until their turn, and requeuing
+-- one kills the whole subprocess (it always kills the previous one), orphaning the rest of the batch.
 local _inflight_cover_upgrade_paths = {}
 
 local function active_cover_menu()
@@ -533,11 +525,8 @@ local function active_cover_menu()
     end
 end
 
--- Takes everything queued in _pending_cover_upgrade_paths and launches a
--- single extractInBackground() batch at each path's requested cover size, then
--- polls until each path's extraction completes (or the subprocess dies),
--- invalidating that book's home-cache entry and notifying the consumers as
--- results land.
+-- One extractInBackground() batch for everything queued, at each path's requested size; polls until each lands
+-- (or the subprocess dies), invalidating its home-cache entry and notifying consumers.
 local function flush_cover_upgrade_queue()
     _cover_upgrade_scheduled = false
     local pending = _pending_cover_upgrade_paths
@@ -598,11 +587,8 @@ local function flush_cover_upgrade_queue()
     end
     local needs_full_rebuild = false
 
-    -- Poll per-path completion (mirrors covermenu.lua's items_update_action)
-    -- rather than waiting for the whole subprocess to exit: a single batch can
-    -- contain several books, and if one of them crashes the subprocess, the
-    -- books already extracted before the crash must still get picked up
-    -- instead of being stuck waiting on the ones that never finished.
+    -- Poll per path (as covermenu.lua's items_update_action does), not for the subprocess exit: one crashing book
+    -- must not strand the books extracted before it.
     local function poll()
         local is_still_extracting = OptionalProvider.call(BookInfoManager, "isExtractingInBackground", BookInfoManager)
         for path in pairs(waiting) do
@@ -4286,13 +4272,8 @@ function M.invalidateLibraryCache()
     invalidate_home_library_dataset()
 end
 
--- A book source reported a change (BookSources.changed, statusChanged or
--- historyChanged), or books were deleted. Cached details of paths are dropped now; Home is
--- refreshed on the next tick (one refresh for any number of reports), or
--- when it's next shown. Refreshing only rebuilds what changed: nothing
--- when a caller already rebuilt Home itself. The history is always read
--- again: it lists the sources' books, and only those a source still owns.
--- Without paths, any book may have changed.
+-- A book source reported a change or books were deleted: those paths' cached details go now (none: any book).
+-- Home refreshes on the next tick, once for any number of reports, rebuilding only what changed; history is reread.
 local sources_refresh_scheduled = false
 function M.sourcesChanged(paths)
     local any_path = false

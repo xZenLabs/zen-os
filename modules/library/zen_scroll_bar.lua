@@ -169,10 +169,7 @@ local function apply_zen_scroll_bar(plugin)
             pager.paint(bb, x + bar_x, paint_y, bar_w, foot_h, menu.page or 1, menu.page_num or 1)
         end
 
-        -- Register touch zones for the page-number footer.
-        -- screen_zone uses ratio_x/y/w/h (fractions of screen dimensions),
-        -- as required by InputContainer:registerTouchZones.
-        -- Pre-compute ratios shared across zones.
+        -- Touch zones for the page-number footer; screen_zone takes screen ratios, as registerTouchZones requires.
         local chev_hit_w  = pager.getChevronHitWidth(bar_w)
         local rz_left_x   = (menu_x + bar_x) / scr_w
         local rz_right_x  = (menu_x + bar_x + bar_w - chev_hit_w) / scr_w

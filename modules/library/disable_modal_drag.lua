@@ -1,9 +1,5 @@
 local function apply_disable_modal_drag(plugin)
-    --[[
-        Prevents every MovableContainer from being dragged.
-        Sets unmovable=true on init (suppresses ges_events) and no-ops
-        all onMovable* methods at the class level (for direct-call widgets).
-    ]]
+    -- Prevents every MovableContainer from being dragged.
     local MovableContainer = require("ui/widget/container/movablecontainer")
     local developer = plugin and plugin.config and plugin.config.developer
     if type(developer) == "table" and developer.allow_modal_drag == true then return end

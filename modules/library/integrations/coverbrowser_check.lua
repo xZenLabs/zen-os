@@ -1,4 +1,3 @@
--- coverbrowser_check.lua
 -- Show a one-time alert per session if KOReader's CoverBrowser plugin is not enabled.
 
 local function apply_coverbrowser_check()

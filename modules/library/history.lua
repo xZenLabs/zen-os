@@ -153,7 +153,7 @@ local function apply_history(zen_plugin)
             end
         end
 
-        -- === Fix partial-row left-alignment ===
+        -- Left-align partial rows.
         menu._do_center_partial_rows = false
         menu:updateItems(1, true)
 
@@ -180,7 +180,7 @@ local function apply_history(zen_plugin)
             end
         end
 
-        -- === Permanently suppress the back-arrow button ===
+        -- Permanently suppress the back-arrow button.
         local arrow = menu.page_return_arrow
         if arrow then
             local Geom = require("ui/geometry")
@@ -193,7 +193,6 @@ local function apply_history(zen_plugin)
         local tb = menu.title_bar
         if not tb then return end
 
-        -- === Title-bar content ===
         local createStatusRow = get_shared("createStatusRow")
 
         if createStatusRow and tb.title_group and #tb.title_group >= 2 then
@@ -226,7 +225,6 @@ local function apply_history(zen_plugin)
                 end
             end
 
-            -- Initial paint
             if repaintTitleBar then repaintTitleBar(tb) end
         else
             -- Fallback when status_bar is not active: swap hamburger → history icon.
@@ -248,7 +246,7 @@ local function apply_history(zen_plugin)
     function FileManagerHistory:onShowHist(search_info)
         SettingsTransition.close()
         if is_enabled() then
-            -- Sync display mode from zen_ui_config to BIM before CoverBrowser reads it
+            -- Sync the display mode from the config to BIM before CoverBrowser reads it.
             local mode = get_hist_display_mode()
             if mode then
                 local cb = self.ui and self.ui.coverbrowser

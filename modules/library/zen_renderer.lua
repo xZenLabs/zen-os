@@ -15,8 +15,8 @@ local function apply_zen_renderer(plugin_ref)
         end
     end
 
-    -- Keep this name as an upvalue: Zen's existing mosaic patches continue to
-    -- decorate CoverBrowser folder/group tiles without touching book tiles.
+    -- Keep this name as an upvalue: Zen's other mosaic features keep decorating CoverBrowser folder and group
+    -- tiles without touching book tiles.
     local MosaicMenuItem = get_upvalue(stock_builder, "MosaicMenuItem")
     if not MosaicMenuItem then return end
 

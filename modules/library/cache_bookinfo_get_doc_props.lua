@@ -1,4 +1,3 @@
--- File:         cache_bookinfo_get_doc_props.lua
 -- Description:  Don't modify this to use `BookInfoManager:extractBookInfo`—it's extremely slow,
 --               causes the app to freeze, and it won't cache data in many cases (87% of test cases fail).
 -- Author:       Tachibana Shin <tachibshin@duck.com>
@@ -158,7 +157,6 @@ local function apply_cache_bookinfo_get_doc_props()
             local cached_props = getPropsFromCache(cache_key)
             if cached_props then
                 book_props = cached_props
-                -- print("Hit SQLite cache for: " .. file)
             end
         end
 

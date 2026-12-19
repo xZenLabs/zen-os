@@ -1,4 +1,3 @@
--- zen_ui: status_on_open patch
 -- Marks new, on-hold, and explicit TBR books as reading when opened.
 -- A book source's book (common/books/book_sources) is opened by its source when
 -- the source handles it, wherever ZenOS opens it from.
@@ -19,8 +18,7 @@ local function apply_status_on_open()
         local BookList = require("ui/widget/booklist")
         local book_status = require("common/books/book_status")
 
-        -- Safely open doc settings for this file, without creating sidecar files unnecessarily yet?
-        -- Well, if it's being opened, it will create one anyway.
+        -- Opening the book creates its sidecar anyway.
         local doc_settings = DocSettings:open(file)
         local summary = doc_settings:readSetting("summary") or {}
         local acknowledged = book_status.acknowledgeNewVersion(doc_settings)

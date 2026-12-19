@@ -1,11 +1,6 @@
 local function apply_browser_show_hidden(zen_plugin)
-    -- When "show hidden outside home" is enabled, automatically enforce:
-    --   • at or below home dir  → show_hidden = false, show_unsupported = false
-    --   • outside home dir      → show_hidden = true, show_unsupported = true
-    --
-    -- Hook point: FileChooser:getList(), which is where lfs.dir is called and
-    -- dot-files are filtered via the class-level field FileChooser.show_hidden.
-    -- genItemTable only receives pre-filtered lists, so hooking it is too late.
+    -- With "show hidden outside home" on: hidden and unsupported files off at or below home, on outside it. Hooked
+    -- at FileChooser:getList(), where dot-files are filtered; genItemTable only gets filtered lists, too late.
 
     local FileChooser = require("ui/widget/filechooser")
     local paths       = require("common/core/paths")

@@ -1,11 +1,5 @@
--- Auto-switch to classic display mode when browsing outside home_dir.
--- Restores the user's preferred mode instantly when returning to home_dir so
--- there is no classic-mode flash.
---
--- changeToPath() calls refreshPath() (which renders items) BEFORE it fires
--- the PathChanged event.  Both the enter-home and leave-home mode switches are
--- handled inside the changeToPath wrapper so the mode is correct BEFORE
--- refreshPath() renders anything, avoiding a double-render flash/lag.
+-- Classic display mode outside home_dir, the preferred mode back on return. changeToPath() renders through
+-- refreshPath() before PathChanged, so both switches happen in its wrapper, avoiding a double-render flash.
 local State = require("common/core/state")
 local function apply_browser_display_mode_by_path()
     local FileManager = require("apps/filemanager/filemanager")
@@ -48,7 +42,7 @@ local function apply_browser_display_mode_by_path()
     local _switching = false
     local _active_home_mode = nil
 
-    -- ── Suppress refreshFileManagerInstance, call setDisplayMode, restore ──
+    -- Suppress refreshFileManagerInstance, call setDisplayMode, restore.
     local function apply_mode(cb, mode, file_chooser)
         local orig_refresh = cb.refreshFileManagerInstance
         cb.refreshFileManagerInstance = function() end
@@ -134,7 +128,7 @@ local function apply_browser_display_mode_by_path()
             local override = in_home and not paths.isPrimaryHomeRoot(resolved) and M.get(resolved) or nil
 
             if saved and in_home then
-                -- ── Entering home_dir: restore preferred mode BEFORE refreshPath ──
+                -- Entering home_dir: restore the preferred mode before refreshPath.
                 State.preferred_display_mode = nil
                 if cb and type(cb.setDisplayMode) == "function" then
                     local target_mode = override or saved
@@ -146,7 +140,7 @@ local function apply_browser_display_mode_by_path()
                 end
 
             elseif not in_home then
-                -- ── Leaving home_dir: switch to classic BEFORE refreshPath ──
+                -- Leaving home_dir: switch to classic before refreshPath.
                 if ok_bim then
                     if current_mode ~= nil then  -- non-nil means a cover mode is active
                         if not saved then
@@ -175,7 +169,7 @@ local function apply_browser_display_mode_by_path()
         return orig_changeToPath(self, path, ...)
     end
 
-    -- ── onPathChanged: only needed for the title-bar update (no mode logic) ──
+    -- onPathChanged: only the title-bar update, no mode logic.
     local orig_onPathChanged = FileManager.onPathChanged
 
     function FileManager:onPathChanged(path)

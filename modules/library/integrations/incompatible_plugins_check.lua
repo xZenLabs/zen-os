@@ -1,9 +1,5 @@
--- incompatible_plugins_check.lua
--- Detects incompatible plugins and user patches.
--- Three categories:
---   MANUAL_BLOCK  -- ZenOS cannot auto-fix these. User is informed and init is halted.
---   AUTO_DISABLE  -- ZenOS disables plugins/patches and prompts restart.
---   USER_CHOICE   -- Kindle HID Passthrough: the user keeps it or Bluetooth in ZenOS, asked once.
+-- Detects incompatible plugins and user patches: MANUAL_BLOCK (user informed, init halts), AUTO_DISABLE
+-- (disabled, restart prompted), USER_CHOICE (Kindle HID Passthrough or ZenOS Bluetooth, asked once).
 
 -- Returns the plugin directory for an already-loaded sentinel module.
 local function get_dir_from_loaded(sentinel)

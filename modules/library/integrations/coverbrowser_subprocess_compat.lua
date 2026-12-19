@@ -1,4 +1,3 @@
--- coverbrowser_subprocess_compat.lua
 -- Guard CoverBrowser cover extraction on KOReader builds where DrawContext
 -- does not expose setIsolateSMask (older/newer API mismatch).
 

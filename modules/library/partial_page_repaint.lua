@@ -1,17 +1,7 @@
 local Features = require("common/core/features")
 local function apply_partial_page_repaint(zen_plugin)
-    -- On e-ink displays, navigating to a page whose item count is less than
-    -- `perpage` leaves ghost images from the previous page in the now-empty
-    -- item slots.  A full-waveform e-ink refresh clears them.
-    --
-    -- When coverbrowser is active it replaces FileChooser.updateItems with
-    -- CoverMenu.updateItems at the class level, bypassing Menu.updateItems
-    -- entirely.  We therefore hook both entry points:
-    --   1. FileChooser.updateItems  – classic mode (and as a backstop)
-    --   2. CoverMenu.updateItems    – mosaic / detailed-list mode
-    --
-    -- A shared `pending` flag prevents a double repaint if both hooks happen
-    -- to fire in the same update cycle.
+    -- A page with fewer items than perpage leaves e-ink ghosts in the empty slots; a full refresh clears them.
+    -- CoverBrowser swaps FileChooser.updateItems for CoverMenu's, so both are hooked; `pending` stops a double repaint.
 
     local FileChooser = require("ui/widget/filechooser")
     local UIManager   = require("ui/uimanager")

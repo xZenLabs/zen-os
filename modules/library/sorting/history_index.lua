@@ -1,4 +1,4 @@
--- Normalized ReadHistory helpers shared by library sorting patches.
+-- Normalized ReadHistory helpers shared by library sorting.
 local M = {}
 
 local function parent_path(path)

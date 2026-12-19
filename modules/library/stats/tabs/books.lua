@@ -1,8 +1,5 @@
--- Reads book information for the statistics. Which books are finished or
--- being read comes from the ZenOS status index (common/books/tbr_index, kept in the
--- DocPropsCache database); only those books' sidecars are opened, for page
--- counts and the md5 that links them to the statistics database. Parsed
--- sidecars are cached per path + mtime + size.
+-- Book records for the statistics: finished and reading books come from the status index (tbr_index); only
+-- their sidecars are opened, for page counts and the md5 linking them to statistics. Cached per path+mtime+size.
 
 local logger = require("common/core/zen_logger").new("stats_books")
 
@@ -182,11 +179,8 @@ function M.scan()
     return out
 end
 
--- ---- page estimate for books that were never opened --------------------
--- Books only marked as finished have no page count in their sidecar. Their
--- size is estimated from the uncompressed size of the XHTML files in the EPUB,
--- calibrated with the user's own opened books (same font, margins, page
--- length). The text sizes are cached per file in the settings folder.
+-- Never-opened books marked finished have no page count: estimate from the EPUB's uncompressed XHTML size,
+-- calibrated with the user's opened books; text sizes are cached per file in the settings folder.
 
 local FALLBACK_BYTES_PER_PAGE = 2700
 
@@ -300,12 +294,8 @@ function M.estimatePages(records)
 end
 
 
--- ---- omnibus volumes ------------------------------------------------------
--- An omnibus (several novels in one file) is split into its works so that
--- every novel counts as a book of its own. The structure comes from the
--- top level of the table of contents; the size of each entry from the
--- uncompressed size of the spine files. Only a book whose title names a
--- collection is split: the parts of one long novel look the same in the TOC.
+-- An omnibus is split into its works (top-level TOC, sized by spine bytes) so each novel counts as a book;
+-- only titles naming a collection are split, as one long novel's parts look the same in the TOC.
 
 local OMNI_VERSION = 1
 local OMNI_MIN_WORK = 150      -- standard pages: a work of its own

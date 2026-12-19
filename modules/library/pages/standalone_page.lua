@@ -96,13 +96,8 @@ local function is_pagination_gesture(menu, ges)
     return false
 end
 
--- broadcastEvent dispatches to *every* window-stack widget directly, including
--- FileManager.instance (which sits beneath the standalone page). Forwarding
--- broadcast events to FM as well would dispatch them twice -- harmless for most
--- handlers, but breaks toggles that flip state (e.g. ToggleGSensor's
--- flipNilOrFalse, which double-flips to a no-op). sendEvent does NOT call FM's
--- handleEvent down-stack, so its events still need forwarding. Track when we're
--- inside a broadcast so the forwarder can skip it.
+-- broadcastEvent already reaches FileManager.instance below; forwarding it too dispatches twice and breaks
+-- toggles (ToggleGSensor double-flips). sendEvent stops at the top widget, so only it is forwarded.
 local in_broadcast = false
 local function install_broadcast_guard()
     if State.broadcast_guard_patched then return end

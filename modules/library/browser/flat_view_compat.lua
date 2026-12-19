@@ -8,15 +8,12 @@ local function apply_browser_flat_view_compat()
     if FileChooser._zen_flat_view_compat_patched then return end
     FileChooser._zen_flat_view_compat_patched = true
 
-    -- local has_native_flat_view = FileChooser.show_flat_view ~= nil
-
     local function is_in_home(path)
         if type(path) ~= "string" then return false end
         return paths.isInHomeDir(ffiUtil.realpath(path) or path)
     end
 
-    -- Temporarily prefer ZenOS's scanner over KOReader's native flat view.
-    -- if has_native_flat_view then return end
+    -- ZenOS's scanner is preferred over KOReader's native flat view, even where that exists.
 
     local function zen_flat_view_enabled()
         local config = ConfigManager.get()
@@ -59,11 +56,8 @@ local function apply_browser_flat_view_compat()
         return present
     end
 
-    -- Library sources' books (e.g. a catalog's books not downloaded yet),
-    -- from BookSources.booksWithoutFile(folders, present), listed as
-    -- KOReader lists files: through the browser's filters, as items or,
-    -- when only counting, true. present may be a function giving it, asked
-    -- only when there are books to check.
+    -- Library sources' books (BookSources.booksWithoutFile), listed as KOReader lists files: through the browser's
+    -- filters, as items or, when only counting, true. present may be a function, asked only when there are books.
     local function add_source_books(self, collate, files, folders, present)
         local BookSources = require("common/books/book_sources")
         local lazy = type(present) == "function" and present or nil

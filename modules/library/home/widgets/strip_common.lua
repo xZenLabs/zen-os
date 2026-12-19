@@ -169,7 +169,7 @@ local function set_opening_banner_cover(cover)
     if type(set_cover) == "function" then set_cover(cover) end
 end
 
--- ── Strip badge helpers ───────────────────────────────────────────────────────
+-- Strip badge helpers.
 
 local function get_zen_config(plugin)
     if plugin and type(plugin.config) == "table" then
@@ -225,18 +225,9 @@ local function paintPill(bb, bx, by, bw, bh, color)
     end
 end
 
--- Page dots under the covers: one dot per page, the current page black, the
--- others dark gray — the Library pager's "dots" style. The strip reserves a
--- band for them below the covers (metrics.dots_h) as soon as the indicator
--- is enabled, so the row keeps one height on every source and the dots
--- always have room; they are painted only when the source has more than one
--- page. Their space stays in the reported bounds even when hidden, so Home's
--- spacing pass keeps the strip in place. module_cfg.show_page_indicator = false
--- drops the band. Page buttons and swipes page as before.
--- HOME_STRIP_MAX_BOOKS (40) at the smallest page size (2, two rows) is 20 pages.
--- common/ui/zen_pager is not required from here: it sizes itself with Screen
--- and loads icons at module load, which the widget specs cannot host. Its
--- dot constants and pill formula are mirrored instead (paint_dot below).
+-- Page dots in the Library pager's "dots" style, in a band (metrics.dots_h) kept whenever the indicator is on.
+-- zen_pager is mirrored (paint_dot), not required: at load it reads Screen and icons, which widget specs lack.
+-- 20 dots: HOME_STRIP_MAX_BOOKS (40) at the smallest page size (2).
 local MAX_PAGE_DOTS = 20
 
 local function page_info_for(ctx, module_cfg, source, count)

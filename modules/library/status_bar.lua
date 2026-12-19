@@ -42,8 +42,6 @@ local function apply_status_bar(zen_plugin)
         return true
     end
 
-    -- === Persistent config ===
-
     -- Separator values (bar-specific spacing; labels live in common/core/constants.lua)
     local SEP_VALUES = {
         dot             = "  \xC2\xB7  ",
@@ -122,7 +120,6 @@ local function apply_status_bar(zen_plugin)
                 config.right_order  = migrated_right
             end
         end
-        -- Merge scalar defaults
         for k, v in pairs(config_default) do
             if config[k] == nil then
                 logger.dbg("merging default for nil key:", k,
@@ -177,8 +174,6 @@ local function apply_status_bar(zen_plugin)
         return SEP_VALUES[config.separator_key] or "  \xC2\xB7  "
     end
 
-    -- === Layout constants ===
-
     local function isUIMagnified()
         local ft = zen_plugin.config and zen_plugin.config.features
         local lc = zen_plugin.config and zen_plugin.config.lockdown
@@ -195,12 +190,8 @@ local function apply_status_bar(zen_plugin)
         return library_font.getFace(base)
     end
 
-    -- Returns a bold TextWidget that shrinks font size before truncating.
-    -- Tries each step in `shrink_steps` pt below the base face; applies
-    -- max_width (with ellipsis) only when even the smallest size is still too wide.
-    -- The center title only changes on path changes; memoize it so the
-    -- per-minute tick and focus-move rebuilds don't re-probe font sizes for an
-    -- identical string (each probe is a Harfbuzz shape of the full title).
+    -- Bold TextWidget that shrinks through shrink_steps before truncating. Memoized: the title changes only
+    -- with the path, and each probe is a Harfbuzz shape of the full title.
     local _fit_text_key = nil
     local _fit_text_widget = nil
     local function fitTextWidget(text, max_width)
@@ -239,12 +230,8 @@ local function apply_status_bar(zen_plugin)
     end
     local h_padding = Screen:scaleBySize(10)
 
-    -- Builds the far-left back chevron. KOReader's Button flattens its icon
-    -- against an opaque white tile at render time (IconWidget alpha=false), which
-    -- leaves a white box around the chevron when a library background is showing.
-    -- Force the icon to keep its alpha channel and drop the frame's white fill so
-    -- the background paints through.
-    -- Each visible row needs its own callback, including nested library views.
+    -- KOReader's Button flattens its icon onto an opaque white tile (alpha=false); keep alpha and drop the white
+    -- fill so a library background shows through. Each visible row, nested views too, needs its own callback.
     local function makeBackButton(icon_size, callback)
         local Button = require("ui/widget/button")
         local back_widget = Button:new{
@@ -266,12 +253,9 @@ local function apply_status_bar(zen_plugin)
         return back_widget
     end
 
-    -- Disk free space cache
     -- RAM usage cache
     local cached_ram_text = nil
     local cached_ram_time = 0
-
-    -- === Color definitions ===
 
     local colors = {
         wifi_on = Blitbuffer.ColorRGB32(0x33, 0x99, 0xFF, 0xFF),     -- blue
@@ -285,7 +269,7 @@ local function apply_status_bar(zen_plugin)
         battery_low = Blitbuffer.ColorRGB32(0xDD, 0x33, 0x33, 0xFF),    -- red
     }
 
-    -- === Data fetching functions (return icon, label, color) ===
+    -- Data fetchers return icon, label, color.
 
     local function getDeviceName()
         if config.custom_text and config.custom_text ~= "" then
@@ -397,8 +381,6 @@ local function apply_status_bar(zen_plugin)
         return (text ~= "") and text or nil, nil, nil
     end
 
-    -- === Item registry ===
-
     local item_fetchers = {
         bluetooth   = getBluetoothInfo,
         incognito   = getIncognitoInfo,
@@ -412,11 +394,7 @@ local function apply_status_bar(zen_plugin)
         custom_text = getCustomTextInfo,
     }
 
-    -- === Build the status row ===
-
-    -- Converts an ordered list of item keys into a HorizontalGroup widget.
-    -- Module-level so it can be used by both createStatusRow and buildStatusRow.
-    -- face: optional Font face override; falls back to getBarFont().
+    -- Item keys, in order, as a HorizontalGroup; face defaults to getBarFont().
     local function _buildGroup(order, face, bold_override)
         local group     = HorizontalGroup:new{}
         local item_regions = {}
@@ -646,10 +624,7 @@ local function apply_status_bar(zen_plugin)
         local right_w = h_padding
             + (right_content and right_content:getSize().w or 0)
 
-        -- Center max_width: ensure the centered text never overlaps left or right.
-        -- The text is centered on screen, so it can extend at most
-        -- (screen_w/2 - side_w) on each side. Take the tighter of the two sides,
-        -- then double it for the full available span.
+        -- Centered text can extend (screen_w/2 - side_w) each way: take the tighter side, doubled.
         local left_w = left_group:getSize().w
         local half_avail = math.floor(screen_w / 2) - math.max(left_w, right_w)
         local center_max_w = math.max(1, half_avail * 2)
@@ -773,14 +748,8 @@ local function apply_status_bar(zen_plugin)
         end
     end
 
-    -- Builds a pure item row (no file-browser navigation) suitable for embedding in other panels.
-    -- width: desired row width in pixels (e.g. the panel's inner_width).
-    -- opts:  optional table with:
-    --   padding   (number)  edge inset in pixels; defaults to h_padding
-    --   font_name (string)  Font sizemap key, e.g. "x_smallinfofont"; defaults to "xx_smallinfofont"
-    --   font_size_delta (number) adjusts the resolved font size
-    --   bold_text (boolean) overrides the global status-bar bold setting
-    --   show_bottom_border (boolean) defaults to false for embedded rows
+    -- Item row without file-browser navigation, for other panels. opts: padding (default h_padding), font_name
+    -- (sizemap key, default xx_smallinfofont), font_size_delta, bold_text, show_bottom_border (default false).
     local function buildStatusRow(width, opts)
         opts = opts or {}
         local edge_pad = opts.padding ~= nil and opts.padding or h_padding
@@ -999,10 +968,8 @@ local function apply_status_bar(zen_plugin)
         end
     end
 
-    -- Builds a status row identical to createStatusRow but with a custom back
-    -- button that always shows and calls back_callback when tapped.  Used by
-    -- collections.lua for named-collection views so the chevron goes back to
-    -- the collections list rather than navigating the filesystem.
+    -- createStatusRow with a back button that always shows and calls back_callback: collections use it to go
+    -- back to the list instead of up the filesystem.
     local function createStatusRowCustomBack(back_callback, title)
         local CenterContainer = require("ui/widget/container/centercontainer")
         local icon_size = Screen:scaleBySize(isUIMagnified() and 35 or 28)
@@ -1102,11 +1069,8 @@ local function apply_status_bar(zen_plugin)
         return vg, back_widget
     end
 
-    -- Safe repaint for a titlebar widget: clears the requested regions first,
-    -- then repaints the widget tree, then flushes to the e-ink display.
-    -- Avoids overlap artifacts (VerticalGroup/OverlapGroup don't clear their
-    -- background) and avoids the dithered-widget freeze (never marks the
-    -- parent menu dirty).
+    -- Clears the regions, repaints the tree, then flushes: VerticalGroup/OverlapGroup don't clear their
+    -- background, and marking the parent menu dirty freezes dithered widgets.
     local function repaintTitleBar(tb, regions, status_row)
         if not tb or not tb.dimen then return end
         regions = regions or { tb.dimen }
@@ -1127,10 +1091,8 @@ local function apply_status_bar(zen_plugin)
         else
             UIManager:widgetRepaint(tb, tb.dimen.x, tb.dimen.y)
         end
-        -- CoverBrowser paints library/group pages dithered (show_parent.dithered).
-        -- A non-dithered "ui" refresh of this region renders whiter than the
-        -- surrounding dithered page, leaving a brighter box. Honor the top
-        -- widget's dithering hint so the region matches.
+        -- CoverBrowser pages paint dithered; a plain "ui" refresh here renders a brighter box, so honor the top
+        -- widget's dithering hint.
         local top_widget = topmost_non_toast_widget()
         local refresh_dither = top_widget and top_widget.dithered or nil
         for _i, region in ipairs(regions) do
@@ -1138,8 +1100,7 @@ local function apply_status_bar(zen_plugin)
         end
     end
 
-    -- Expose for cross-patch use. Stored on the plugin table so it is naturally
-    -- scoped to when this feature is active and cleaned up on plugin reload.
+    -- Shared with other features through SharedState, per plugin instance.
     if type(zen_plugin) == "table" then
         local status_bar_api = {
             createStatusRow = createStatusRow,
@@ -1166,8 +1127,6 @@ local function apply_status_bar(zen_plugin)
         }, register_status_bar_api)
         register_status_bar_api(zen_plugin)
     end
-
-    -- === Replace title content and reposition buttons ===
 
     -- Intercept taps in the back button zone before FileChooser consumes them.
     -- The hitbox in the OverlapGroup only works within the title bar's gesture area;
@@ -1295,8 +1254,6 @@ local function apply_status_bar(zen_plugin)
             repaintTitleBar(tb, regions, regions and status_row or nil)
         end
     end
-
-    -- === Hooks ===
 
     -- Holds the current autoRefresh callback so resume can rebind it after
     -- pausing the shared heartbeat during suspend.
@@ -1458,10 +1415,8 @@ local function apply_status_bar(zen_plugin)
 
             -- Disable page_info_text to prevent ghost search dialog when tapping title area
             if config.hide_browser_bar and fm.file_chooser then
-                -- Completely hide page_info by collapsing its dimensions
                 if fm.file_chooser.page_info then
                     fm.file_chooser.page_info.dimen = Geom:new{w = 0, h = 0}
-                    -- Make it ignore all input
                     fm.file_chooser.page_info.handleEvent = function() return false end
                 end
                 -- Also disable the text button itself as extra safety
@@ -1487,11 +1442,8 @@ local function apply_status_bar(zen_plugin)
             orig_onPathChanged(self, path)
         end
         if is_enabled() then
-            -- Run synchronously so the titlebar update is included in the same
-            -- paint cycle as updateItems' refresh.  Deferring to nextTick caused
-            -- a second e-ink refresh (visible flash) and could leave ghost
-            -- artifacts on the right edge when the two partial "ui" repaints
-            -- didn't fully overlap.
+            -- Synchronous, so the titlebar joins updateItems' paint: nextTick meant a second e-ink refresh (flash)
+            -- and ghosts on the right edge where the two partial repaints did not overlap.
             self:_updateStatusBar()
         end
     end
@@ -1514,10 +1466,8 @@ local function apply_status_bar(zen_plugin)
     chainHook("onBluetoothStateChanged", { "bluetooth" })
     chainHook("onTimeFormatChanged", { "time" })
 
-    -- Charging events arrive in pairs during USB negotiation (NotCharging -> Charging)
-    -- within a few seconds of each other.  A synchronous rebuild per-event causes
-    -- multiple stacked e-ink partial refreshes and makes the device feel frozen.
-    -- Debounce: coalesce all charging events into one refresh 1.5 s after the last one.
+    -- Charging events come in pairs during USB negotiation; a rebuild per event stacks partial refreshes,
+    -- so coalesce them into one refresh 1.5 s after the last.
     local _charging_refresh_timer = nil
     local function scheduleChargingRefresh(fm)
         if _charging_refresh_timer then
@@ -1543,7 +1493,7 @@ local function apply_status_bar(zen_plugin)
         hookCharging("onNotCharging")
     end
 
-    -- ZenUI pauses/resumes the shared heartbeat for both FM and reader.
+    -- main.lua pauses the shared heartbeat on suspend.
     local orig_onSuspend = FileManager.onSuspend
     FileManager.onSuspend = function(self)
         if orig_onSuspend then orig_onSuspend(self) end
@@ -1554,9 +1504,8 @@ local function apply_status_bar(zen_plugin)
         end
     end
 
-    -- Refresh the filebrowser status bar whenever any TouchMenu closes
-    -- (e.g. after changing settings, toggling night mode, etc.)
-    -- Guard: skip if a fullscreen overlay (e.g. QuickstartScreen) is now on top.
+    -- Refresh the bar whenever a TouchMenu closes (settings, night mode, ...); refreshVisibleStatusBar
+    -- skips it under a fullscreen overlay.
     local TouchMenu = require("ui/widget/touchmenu")
     local orig_tm_close = TouchMenu.onCloseWidget
     TouchMenu.onCloseWidget = function(self_tm)

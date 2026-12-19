@@ -1,9 +1,5 @@
--- Statistics computation. No UI and no KOReader dependencies except through
--- the two adapters handed in by the caller:
---   fetch(sql)  -> array of rows (each an array of column values)
---   fetch(sql, on_row) -> calls on_row(row) per row instead; the row table is reused
---   books_meta  -> array of sidecar records (see books.lua)
--- This keeps the maths testable outside of KOReader.
+-- Statistics maths, testable outside KOReader. fetch(sql) returns rows (arrays of values), or calls on_row(row)
+-- per row with one reused table; books_meta is books.lua's sidecar records.
 
 local Data = {}
 
@@ -71,7 +67,7 @@ function Data.compute(fetch, meta, now, legacy, shift)
         books = {}, by_id = {},
     }
 
-    -- ---- books table ----------------------------------------------------
+    -- Books table.
     for _i, r in ipairs(fetch("select id, title, authors, pages, md5 from book")) do
         local b = {
             id = r[1], title = r[2] or "", authors = (r[3] or ""):gsub("\n", ", "),
@@ -81,7 +77,7 @@ function Data.compute(fetch, meta, now, legacy, shift)
         S.by_id[b.id] = b
     end
 
-    -- ---- sidecar records -> DB books -------------------------------------
+    -- Sidecar records -> DB books.
     local by_md5, by_title = {}, {}
     for _i, b in ipairs(S.books) do
         if b.md5 and b.md5 ~= "" then by_md5[b.md5] = b end
@@ -109,9 +105,7 @@ function Data.compute(fetch, meta, now, legacy, shift)
         b.std = m and (m.std_pages or m.est_std) or nil
     end
 
-    -- ---- omnibus volumes: every work counts as a book of its own ---------
-    -- The sidecar record is replaced by one record per work; its reading rows
-    -- are assigned by their position in the book (see the rows below).
+    -- Omnibus volumes: one record per work replaces the sidecar's; reading rows go by position in the book.
     local omni_by_id = {}
     do
         local expanded = {}
@@ -187,7 +181,7 @@ function Data.compute(fetch, meta, now, legacy, shift)
         return info.parts[k].id
     end
 
-    -- ---- reading rows ---------------------------------------------------
+    -- Reading rows.
     -- Streamed in time order, so a date is made per day instead of per row and nothing is
     -- held per row. groups: { id_book, total_pages, day, distinct pages } of each day.
     local groups = {}
@@ -247,7 +241,7 @@ function Data.compute(fetch, meta, now, legacy, shift)
     end)
     closeSession()
 
-    -- ---- books read before the statistics (zen_stats_legacy.lua) ----------
+    -- Books read before the statistics (zen_stats_legacy.lua).
     -- Estimated time and pages, spread evenly over the reading days.
     S.legacy_books = 0
     local by_file = {}
@@ -321,11 +315,8 @@ function Data.compute(fetch, meta, now, legacy, shift)
         if not S.first_ym or mk < S.first_ym then S.first_ym = mk end
     end
 
-    -- ---- pages, in standard pages ----------------------------------------
-    -- page_stat_data keeps the screen page and the screen page count of each
-    -- reading row; screen pages depend on font and margins. Each group is
-    -- converted with the book's standard page count. Books without one use
-    -- the median ratio of the other books.
+    -- Pages, in standard pages: each group's screen pages (font and margin dependent) convert with the book's
+    -- standard page count, or the other books' median ratio.
     local ratios = {}
     for _i, r in ipairs(groups) do
         local b = S.by_id[r[1]]
@@ -377,7 +368,7 @@ function Data.compute(fetch, meta, now, legacy, shift)
         end
     end
 
-    -- ---- reading days per book (at least five minutes that day) -------
+    -- Reading days per book (at least five minutes that day).
     for _dk, day in pairs(S.days) do
         for id, sec in pairs(day.books) do
             local b = S.by_id[id]
@@ -385,7 +376,7 @@ function Data.compute(fetch, meta, now, legacy, shift)
         end
     end
 
-    -- ---- finished books, legacy books -----------------------------------
+    -- Finished books, legacy books.
     S.finished_total, S.legacy_count, S.legacy_pages, S.legacy_missing = 0, 0, 0, 0
     S.legacy_estimated = 0
     local fin_n, fin_days, fin_time = 0, 0, 0
@@ -433,7 +424,7 @@ function Data.compute(fetch, meta, now, legacy, shift)
     S.fin_avg_sec = fin_n > 0 and fin_time / fin_n or nil
     S.fin_with_stats = fin_n
 
-    -- ---- currently reading ----------------------------------------------
+    -- Currently reading.
     local reading = {}
     for _i, m in ipairs(meta) do
         local b = m.book
@@ -456,7 +447,7 @@ function Data.compute(fetch, meta, now, legacy, shift)
     S.reading = reading
     S.reading_count = #reading
 
-    -- ---- recently finished -----------------------------------------------
+    -- Recently finished.
     -- One row per omnibus: the last finished work, or the whole volume once
     -- all of its works are finished.
     local recent, seen_group = {}, {}
@@ -500,7 +491,7 @@ function Data.compute(fetch, meta, now, legacy, shift)
         if i <= 2 or (now - r.last) <= RECENT_DAYS * DAY then S.recent[#S.recent + 1] = r end
     end
 
-    -- ---- weekday averages, last 3 months (92 days) -----------------------
+    -- Weekday averages, last 3 months (92 days).
     local wd_sum, wd_n = {}, {}
     for i = 1, 7 do wd_sum[i], wd_n[i] = 0, 0 end
     for back = 0, 92 do
@@ -514,7 +505,7 @@ function Data.compute(fetch, meta, now, legacy, shift)
     S.weekday = {}
     for i = 1, 7 do S.weekday[i] = wd_n[i] > 0 and wd_sum[i] / wd_n[i] or 0 end
 
-    -- ---- derived figures for page 1 -------------------------------------
+    -- Derived figures for page 1.
     local cur = S.months[S.ym] or { sec = 0, pages = 0, sessions = 0, days = 0 }
     S.cur_month = cur
     S.daily_pages = cur.pages / math.max(1, S.day)

@@ -65,7 +65,7 @@ local function apply_browser_hide_underline(zen_plugin)
         end
     end
 
-    -- Export shared utilities for other patches (e.g. collections classic mode)
+    -- Shared with other features (e.g. collections classic mode).
     if zen_plugin then
         require("common/core/shared_state").register(zen_plugin, {
             hide_underline_active = true,

@@ -1,8 +1,6 @@
 local function apply_context_menu(zen_plugin)
-    --[[
-        Replaces the long-hold file/folder context menu with a minimal layout.
-        Always active; delegates to stock KOReader outside themed directories.
-    ]]
+    -- Replaces the long-hold file/folder context menu with a minimal layout. Always active; delegates to stock
+    -- KOReader outside themed directories.
 
     local BD           = require("ui/bidi")
     local ButtonDialog = require("ui/widget/buttondialog")

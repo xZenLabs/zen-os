@@ -346,14 +346,8 @@ local function apply_browser_item_table_cache(plugin)
     -- change without the folder's timestamp changing.
     local BookSources = require("common/books/book_sources")
 
-    -- exists: true when the caller knows the path is there (a listed folder).
-    -- realpath() of a missing file fails, leaving the path as given, but on a
-    -- Kobo any look-up of a missing name in a big FAT folder takes about 1 ms
-    -- when it isn't cached: thousands of a library source's books would
-    -- cost seconds a listing. Those aren't library files by the source's
-    -- word, so nothing is looked up; other paths are checked with a stat
-    -- first (fast once cached, which realpath() of a missing file isn't),
-    -- e.g. history entries for deleted books.
+    -- exists: the caller knows the path is there (a listed folder). On a Kobo a missing name in a big FAT folder
+    -- costs ~1 ms uncached, so a source's books skip the look-up; other paths stat first (fast once cached).
     local function canonical_path(path, exists)
         if not path then return nil end
         if exists == nil then
@@ -367,12 +361,8 @@ local function apply_browser_item_table_cache(plugin)
         return paths.normPath((real or path):gsub("/$", ""))
     end
 
-    -- Rebuilds the index only when ReadHistory actually changed.  The
-    -- KOReader reload() re-parses history.lua and rebuilds the table on every
-    -- file change; in-place mutations (clearMissing, removeItem, _reduce)
-    -- change the length or the head/tail entry.  Rebuilding the index walks
-    -- every history entry through realpath(), so the steady state must not
-    -- pay for it on each listing refresh.
+    -- Rebuild the index only when ReadHistory changed: reload() rebuilds the table on every file change, in-place
+    -- mutations change its length or ends, and a rebuild walks every entry through realpath().
     local _history_index_memo = nil
     local function history_time_map()
         local ReadHistory = package.loaded["readhistory"]
@@ -612,11 +602,8 @@ local function apply_browser_item_table_cache(plugin)
         return tostring(lfs.attributes(path, "modification") or 0)
     end
 
-    -- Timestamps are whole seconds, and FAT32 (Kobo and most e-readers) keeps
-    -- them in 2 s steps, so a folder changed just after a scan can keep the
-    -- timestamp the scan saw. Treat a folder whose timestamp falls in that
-    -- window as changed. Timestamps later than the scan's end were already
-    -- there (e.g. a computer with a fast clock) and do not count.
+    -- Timestamps are whole seconds and FAT32 keeps 2 s steps, so a folder changed just after a scan can keep the
+    -- scan's timestamp: one in that window counts as changed. Later ones (a fast-clocked computer) do not.
     local function changed_near_scan(modification, value)
         local started = value and value.scanned_at
         if type(started) ~= "number" or type(modification) ~= "number" then return false end
@@ -625,13 +612,8 @@ local function apply_browser_item_table_cache(plugin)
             and (type(finished) ~= "number" or modification <= finished + 1)
     end
 
-    -- Calibre rewrites its book list (metadata.calibre or .metadata.calibre)
-    -- in the library root after every book it sends, metadata update and
-    -- deletion, whether over wireless or from the computer over USB. Folder
-    -- timestamps miss some of these: an overwritten book leaves its folder
-    -- untouched, and nested Author/ folders can sit below the child-folder
-    -- check. Listings in or above a Calibre library therefore also record
-    -- the book list's signature.
+    -- Calibre rewrites metadata.calibre in the library root after every send, update and delete. Folder timestamps
+    -- miss some (overwritten books, deep Author/ folders): listings in or above a Calibre library record its signature.
     local CALIBRE_METADATA_FILES = { "metadata.calibre", ".metadata.calibre" }
 
     local function strip_trailing_slashes(path)
@@ -727,12 +709,8 @@ local function apply_browser_item_table_cache(plugin)
         return true
     end
 
-    -- Validates the cached listing's child directories against the current
-    -- filesystem.  Each validation is one lfs.attributes per child directory;
-    -- consecutive lookups of the same value (refresh, focus moves, path
-    -- re-reads) skip the scan for CHILD_VALIDATION_TTL_S, and the freshly
-    -- scanned map is kept on the value so callers that repopulate the cache
-    -- (history re-order, disk restore) do not scan a second time.
+    -- Validates the cached listing's child directories (one lfs.attributes each). Repeat lookups skip the scan for
+    -- CHILD_VALIDATION_TTL_S, and the scanned map stays on the value so repopulating callers don't scan again.
     local CHILD_VALIDATION_TTL_S = 5
     local function validate_children(value, path)
         if type(path) == "string"
@@ -1186,7 +1164,7 @@ local function apply_browser_item_table_cache(plugin)
         return result, detail
     end
 
-    -- ---- book source changes (BookSources.onChanged) ----------------------
+    -- Book source changes (BookSources.onChanged).
 
     -- The folder a path is in ("/" for one at the root), or nil (a source's
     -- own path, such as "cloud:123").
@@ -1204,11 +1182,8 @@ local function apply_browser_item_table_cache(plugin)
         return dir:sub(1, #folder + 1) == folder .. "/"
     end
 
-    -- The file browser is redrawn on the next tick (once for any number of
-    -- reports) when its listing is out of date: it shows a folder the
-    -- changed books are in (or one above them), its listing's key changed
-    -- (the sources' books in it, or a status filter), or, after a status or
-    -- history change, it lists sources' books or is sorted by last read.
+    -- Redraw the browser on the next tick (once per tick) when its listing is out of date: it shows a changed book's
+    -- folder or one above, its key changed, or (status/history change) it lists source books or sorts by last read.
     if type(BookSources.onChanged) == "function" then
         local pending_refresh -- { dirs = { ... }, status = bool }, until the next tick
         BookSources.onChanged(function(changed_paths, kind)
