@@ -215,6 +215,7 @@ The tests run on a KOReader emulator build: set `KOREADER_DIR`, or keep a built 
 | `config/` | Defaults, saved settings, migrations, and the in-app changelog |
 | `icons/`, `fonts/`, `locales/` | Assets and translations |
 | `spec/` | Lua specs, emulator tests, and fixtures |
+| `tools/` | Lint, type check, and translation scripts |
 | `docs/` | The guides on the website |
 
 ### Home widget API
