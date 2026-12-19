@@ -281,6 +281,11 @@ return function(pctx, ctx)
                             end,
                         }
                     end
+                    -- Fixed slot in the selection menu, so a toggle that can't be arranged.
+                    sort_items[#sort_items + 1] = Items.toggle{
+                        text = _("Wikipedia"), arrange_pinned_last = true,
+                        cfg = settings, key = "show_wikipedia", on_change = save_config,
+                    }
                     require("common/ui/zen_arrange_list").show{
                         title = _("Highlight menu"), plugin = plugin, item_table = sort_items,
                         callback = function()
@@ -323,15 +328,17 @@ return function(pctx, ctx)
         return items
     end
 
-    -- Wikipedia and companion plugin buttons, toggled per menu; AI Dictionary only adds highlight actions.
-    local function with_plugin_items(items, cfg, ai_dictionary)
-        items[#items + 1] = Items.toggle{
-            text = _("Show Wikipedia"),
-            cfg = cfg, key = "show_wikipedia", on_change = save_config,
-        }
+    -- Companion plugin buttons, toggled per menu. Highlight keeps Wikipedia in Menu items; AI Dictionary only adds highlight actions.
+    local function with_plugin_items(items, cfg, highlight)
+        if not highlight then
+            items[#items + 1] = Items.toggle{
+                text = _("Show Wikipedia"),
+                cfg = cfg, key = "show_wikipedia", on_change = save_config,
+            }
+        end
         items[#items + 1] = make_plugin_item(cfg, "xray", "show_xray", _("Show X-Ray"))
         items[#items + 1] = make_plugin_item(cfg, "koassistant", "show_koassistant", _("Show KOAssistant"))
-        if ai_dictionary then
+        if highlight then
             -- Slot is the folder name on newer KOReader, the plugin's own name on older.
             items[#items + 1] = make_plugin_item(cfg, { "AI_Dictionary", "benedict" }, "show_aidictionary",
                 _("Show AI Dictionary"))

@@ -332,8 +332,8 @@ def test_highlight_menu_arrange_settings_persist() -> None:
                 assert driver.command("settings_page_select", label=label)["ok"]
             arrange = driver.command("arrange_page_state")["arrange"]
             assert arrange["labels"] == ["Style", "Color", "Note", "Extend start", "Contract start",
-                                         "Contract end", "Extend end", "Delete", "More"]
-            assert arrange["checked"] == [True] * 3 + [False] * 4 + [True] * 2
+                                         "Contract end", "Extend end", "Delete", "More", "Wikipedia"]
+            assert arrange["checked"] == [True] * 3 + [False] * 4 + [True] * 2 + [False]
             assert driver.command("arrange_page_select", index=1, toggle=True)["ok"]
             assert driver.command("arrange_page_select", index=4, toggle=True)["ok"]
             assert driver.command("arrange_page_drag", **{"from": 3, "to": 1})["ok"]

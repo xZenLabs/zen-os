@@ -915,7 +915,13 @@ describe("reader settings", function()
         assert.is_false(config.dict_quick_lookup.show_xray)
         -- Each menu keeps its own toggle.
         assert.is_true(highlight_rows["Show X-Ray"].checked_func())
-        highlight_rows["Show Wikipedia"].callback()
+        -- Highlight's Wikipedia toggle lives in Menu items, pinned after the arrangeable buttons.
+        assert.is_nil(highlight_rows["Show Wikipedia"])
+        highlight_rows["Menu items"].callback()
+        local wikipedia = arrange_opts.item_table[#arrange_opts.item_table]
+        assert.are.equal("Wikipedia", wikipedia.text)
+        assert.is_true(wikipedia.arrange_pinned_last)
+        wikipedia.callback()
         assert.is_true(config.highlight_lookup.show_wikipedia)
         assert.is_false(by_text["Show Wikipedia"].checked_func())
         assert.are.equal(2, saved)
