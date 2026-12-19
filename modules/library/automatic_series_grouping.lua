@@ -403,7 +403,7 @@ local function apply_automatic_series_grouping(zen_plugin)
                     if not found then complete = false end
                     local series_name = doc_props and doc_props.series
                     if type(series_name) == "string" and series_name ~= "" and series_name ~= NO_SERIES then
-                        ---@diagnostic disable-next-line: need-check-nil
+                        ---@diagnostic disable-next-line: need-check-nil -- series_name came from doc_props
                         item._series_index = tonumber(doc_props.series_index) or 0
 
                         if not series_map[series_name] then

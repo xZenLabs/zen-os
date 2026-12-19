@@ -460,10 +460,11 @@ function M.show_value_picker(title, value, callback, min, max)
 end
 
 --- Build a simple checked toggle item for a named feature flag.
--- @param feature   string key in config.features
--- @param enable_text  display text for the item
--- @param config    plugin config table
--- @param save_and_apply  function(feature) that saves + re-applies
+---@param feature string key in config.features
+---@param enable_text string
+---@param config ZenConfig
+---@param save_and_apply fun(feature: string) saves and re-applies
+---@return ZenSettingsItem
 function M.make_enable_feature_item(feature, enable_text, config, save_and_apply)
     return {
         text = enable_text,

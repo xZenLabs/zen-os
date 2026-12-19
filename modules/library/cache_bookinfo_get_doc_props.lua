@@ -119,7 +119,7 @@ local function apply_cache_bookinfo_get_doc_props()
     ---@param no_open_document boolean
     ---@return table
     function BookInfo:getDocProps(file, book_props, no_open_document)
-        ---@original
+        -- KOReader's original code:
         if self.ui.coverbrowser then
             book_props = self.ui.coverbrowser.getDocProps(file)
 
@@ -152,7 +152,7 @@ local function apply_cache_bookinfo_get_doc_props()
                 book_props = DocSettings.openSettingsFile(custom_metadata_file):readSetting("doc_props")
             end
         end
-        ---@/original
+        -- end of the original
 
         local cache_key = nil
         if not book_props then
@@ -164,7 +164,7 @@ local function apply_cache_bookinfo_get_doc_props()
         end
 
         if not book_props and not no_open_document then
-            ---@original
+            -- KOReader's original code:
             local has = DocumentRegistry:hasProvider(file)
             local document = has and DocumentRegistry:openDocument(file)
 
@@ -186,7 +186,7 @@ local function apply_cache_bookinfo_get_doc_props()
                 end
                 document:close()
             end
-            ---@/original
+            -- end of the original
 
             if cache_key then
                 savePropsToCache(cache_key, book_props or {})
