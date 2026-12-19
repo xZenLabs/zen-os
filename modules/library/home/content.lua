@@ -376,6 +376,10 @@ return function(ctx)
                 rememberStripState = function(strip_state)
                     return save_home_strip_state(dcfg, strip_state)
                 end,
+                -- Folder and tag buttons need the plugin, which external items should not get.
+                executeControl = function(entry)
+                    return require("common/ui/nav_button_model").execute(entry, ctx.zen_plugin)
+                end,
                 editMode = dcfg.edit_mode == true,
                 openWidgetSettings = function()
                     return open_widget_settings(comp.id)

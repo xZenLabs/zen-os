@@ -540,6 +540,30 @@ describe("home strip widget", function()
         assert.are.equal(full_bounds.max_shift, single_bounds.max_shift)
     end)
 
+    it("runs control buttons through Home's executeControl", function()
+        local StripControls = require("modules/library/home/widgets/strip_controls")
+        local build, options = StripControls.build, nil
+        ZenSpec.stub(StripControls, { build = function(opts)
+            options = opts
+            return build(opts)
+        end })
+        local executed = {}
+        require("modules/library/home/widgets/strip").build({
+            width = 600,
+            height = 300,
+            component_id = "strip",
+            module_cfg = { count = 4, controls = { enabled = true, order = {}, show_buttons = {} } },
+            data = { getBooksForStrip = function() return {} end },
+            executeControl = function(entry)
+                executed[#executed + 1] = entry
+                return true
+            end,
+        })
+        local entry = { id = "tag_1", type = "tag", tag = "Fantasy" }
+        assert.is_true(options.on_action(entry))
+        assert.are.same({ entry }, executed)
+    end)
+
     it("extends strip-control hit targets past their outer edges", function()
         fx.touch_device = true
         local activated = {}

@@ -559,5 +559,6 @@ return {
         "Fix: selection underline showing in the folder opened after archiving a book with the underline hidden",
         "Fix: a tap bringing back a top status bar with a larger font refreshing only part of it",
         "Fix: highlight handles staying black under reader themes",
+        "Fix: tag buttons in the Home strip doing nothing with the navbar off",
     },
 }

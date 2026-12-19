@@ -754,7 +754,7 @@ function M.build_strip(ctx, source_key)
                     return type(shift_strip_page) == "function"
                         and shift_strip_page(direction) or false
                 end
-                return ButtonModel.execute(entry)
+                return (ctx.executeControl or ButtonModel.execute)(entry)
             end,
             on_hold = ctx.editMode == true and function()
                 return type(ctx.openWidgetSettings) == "function"
