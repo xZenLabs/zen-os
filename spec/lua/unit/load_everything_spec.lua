@@ -11,6 +11,7 @@ local NOT_OURS = {
     ["modules/ui/feed_view"] = "QuickRSS plugin module",
     ["modules/ui/article_item"] = "QuickRSS plugin module",
     ["modules/vos"] = "Visual Overhaul Suite sentinel in the incompatible-plugins list",
+    ["common/icon_packs"] = "pre-5.0 alias ZenPM reads from package.loaded",
 }
 
 local function runtime_files()

@@ -745,4 +745,7 @@ function M._resetForTests()
     Archiver = nil
 end
 
+-- ZenPM reads this module from package.loaded by its pre-5.0 name.
+package.loaded["common/icon_packs"] = M
+
 return M

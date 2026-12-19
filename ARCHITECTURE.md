@@ -191,6 +191,7 @@ Other plugins and user patches rely on these. They keep their names and their me
 - Dispatcher action ids, which start with `zen_ui_`, and the menu tab id `zen_ui`.
 - The keys in `config.features`, and the ids of Home widgets.
 - `loaded_plugins.zen_ui` in KOReader's plugin loader, an alias of the plugin instance.
+- Module names ZenPM reads from `package.loaded`: `common/icon_packs` (an alias set by `common/ui/icons/icon_packs.lua`), `common/ui/accent` and `common/ui/button_feedback`.
 
 ZenOS has no other `__ZEN*` globals of its own (see State).
 

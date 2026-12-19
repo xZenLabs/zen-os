@@ -124,6 +124,10 @@ describe("ZenOS icon packs", function()
         IconPacks._resetForTests()
     end)
 
+    it("stays reachable under the name ZenPM reads from package.loaded", function()
+        assert.are.equal(IconPacks, package.loaded["common/icon_packs"])
+    end)
+
     it("creates and scans only the icons/zen folder", function()
         local outside = icons_root .. "/outside"
         make_dir(outside)
