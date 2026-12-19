@@ -557,5 +557,6 @@ return {
         "Fix: page number format and Hold to skip in safe mode differing from the defaults",
         "Fix: Zen Settings left in English in a Bluetooth message in Spanish, French, Romanian and Russian",
         "Fix: selection underline showing in the folder opened after archiving a book with the underline hidden",
+        "Fix: a tap bringing back a top status bar with a larger font refreshing only part of it",
     },
 }

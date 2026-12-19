@@ -137,13 +137,14 @@ function M.resetTopBarTapHidden()
 end
 
 ---@param view table
-function M.toggleTopBar(view)
+---@param cfg? ZenConfig.ReaderTopStatusBar
+function M.toggleTopBar(view, cfg)
     G_reader_settings:flipNilOrFalse(TOP_TAP_HIDDEN)
     local dimen = view._zen_header_dimen
     if not dimen then -- Hidden since open: refresh the header band, not the whole screen.
         dimen = require("ui/geometry"):new{
             x = 0, y = 0, w = require("device").screen:getWidth(),
-            h = M.getHeaderHeight(nil, true), -- default header size: no config reached this tap before 5.0.0
+            h = M.getHeaderHeight(cfg, true),
         }
     end
     require("ui/uimanager"):setDirty(view.dialog, "ui", dimen)

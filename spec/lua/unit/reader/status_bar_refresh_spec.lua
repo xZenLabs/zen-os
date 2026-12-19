@@ -1394,6 +1394,12 @@ describe("reader top status bar refresh", function()
         view._zen_header_dimen = { x = 0, y = 0, w = 600, h = 25 }
         StatusBar.toggleTopBar(view)
         assert.are.equal(view._zen_header_dimen, dirty_calls[2].region)
+        -- The band follows the configured header, not the default one.
+        view._zen_header_dimen = nil
+        local cfg = { font_size = 30, show_bottom_border = true }
+        StatusBar.toggleTopBar(view, cfg)
+        assert.are.equal(StatusBar.getHeaderHeight(cfg, true), dirty_calls[3].region.h)
+        assert.is_true(dirty_calls[3].region.h > 20)
     end)
 
     it("filters hidden-flow chapter marks once per flow and ToC", function()

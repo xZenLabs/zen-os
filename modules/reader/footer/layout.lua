@@ -185,7 +185,7 @@ local function apply_reader_footer(zen_plugin)
                 return orig_TapFooter(self, ges)
             end
             if target == "top" then
-                ReaderStatusBar.toggleTopBar(self.view)
+                ReaderStatusBar.toggleTopBar(self.view, zen_plugin and zen_plugin.config.reader_top_status_bar)
                 return true
             end
             local fcfg = zen_plugin and zen_plugin.config and zen_plugin.config.reader_footer
