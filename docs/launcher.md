@@ -10,15 +10,10 @@ order: 47
 
 ![Launcher](/images/zen_os/launcher.webp)
 
-![Book switcher in Reader Launcher](/images/zen_os/reader_launcher_book_switcher.webp)
-
-![Book details in Reader Launcher](/images/zen_os/reader_launcher_book_details.webp)
-
-Launcher is a tab in the top menu with pages for your current book, recent books, and your own shortcut buttons.
+Launcher is a tab in the top menu with a page of recent books and pages of your own shortcut buttons. In a book, the current book's details and the book switcher are also in [Reader controls](/zen-os/docs/reader#reader-controls).
 
 ## Pages
 
-- **Book details**: progress, time left, and today's reading for the current book (reader only).
 - **Book switcher**: recent books, so you can hop between them fast.
 - **Buttons**: your shortcuts.
 
