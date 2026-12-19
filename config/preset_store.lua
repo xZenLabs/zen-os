@@ -12,6 +12,7 @@ local ROOT_DIR = settings_migration.root
 local LuaSettings = require("luasettings")
 local util = require("util")
 
+---@class ZenPresetStore
 local M = {}
 local _store_cache = {} -- kind -> { mtime, size, data }; avoids re-parsing on hot reads
 
@@ -96,20 +97,28 @@ local function read_store(kind)
     return data, valid
 end
 
+---@return string
 function M.rootDir()
     return ensure_root_dir()
 end
 
+---@param kind string
+---@return string?
 function M.kindPath(kind)
     return kind_path(kind)
 end
 
+---@param kind string
+---@return table
 function M.loadStore(kind)
     local data = read_store(kind)
     if not data then return empty_store() end
     return util.tableDeepCopy(data)
 end
 
+---@param kind string
+---@param data table
+---@return boolean
 function M.saveStore(kind, data)
     local settings = open_store(kind)
     if not settings then return false end
@@ -120,12 +129,17 @@ function M.saveStore(kind, data)
 end
 
 -- Private copy of the settings only; presets stay in the shared parse.
+---@param kind string
+---@return table
 function M.getSettings(kind)
     local data = read_store(kind)
     return data and util.tableDeepCopy(data.settings) or {}
 end
 
 -- initial_settings may be a table or a function building it on demand.
+---@param kind string
+---@param initial_settings? table|fun(): table
+---@return boolean
 function M.ensureStore(kind, initial_settings)
     local path = kind_path(kind)
     if not path then return false end
@@ -166,23 +180,33 @@ local function put_preset(store, name, preset)
     store.presets[name] = copy
 end
 
+---@param kind string
+---@param settings_data table
+---@return boolean
 function M.saveSettings(kind, settings_data)
     local store = M.loadStore(kind)
     put_settings(kind, store, settings_data)
     return M.saveStore(kind, store)
 end
 
+---@param kind string
+---@return string?
 function M.getActivePreset(kind)
     local data = read_store(kind)
     return data and data.active_preset
 end
 
+---@param kind string
+---@param name? string
+---@return boolean
 function M.setActivePreset(kind, name)
     local store = M.loadStore(kind)
     store.active_preset = type(name) == "string" and name ~= "" and name or nil
     return M.saveStore(kind, store)
 end
 
+---@param kind string
+---@return table[]
 function M.list(kind)
     local store = M.loadStore(kind)
     local out = {}
@@ -200,6 +224,9 @@ function M.list(kind)
     return out
 end
 
+---@param kind string
+---@param name string
+---@return table?
 function M.find(kind, name)
     if type(name) ~= "string" then return nil end
     local preset = M.loadStore(kind).presets[name]
@@ -209,6 +236,10 @@ function M.find(kind, name)
     end
 end
 
+---@param kind string
+---@param name string
+---@param preset table
+---@return boolean
 function M.save(kind, name, preset)
     if type(preset) ~= "table" then return false end
     name = tostring(name or ""):match("^%s*(.-)%s*$") or ""
@@ -220,6 +251,9 @@ function M.save(kind, name, preset)
 end
 
 -- save, saveSettings and setActivePreset for one preset, in one write.
+---@param kind string
+---@param preset table
+---@return boolean
 function M.saveActive(kind, preset)
     local store = M.loadStore(kind)
     put_preset(store, preset.name, preset)
@@ -228,6 +262,9 @@ function M.saveActive(kind, preset)
     return M.saveStore(kind, store)
 end
 
+---@param kind string
+---@param name string
+---@return boolean
 function M.delete(kind, name)
     if type(name) ~= "string" then return false end
     local store = M.loadStore(kind)

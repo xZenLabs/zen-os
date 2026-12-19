@@ -12,6 +12,7 @@ local logger = require("common/core/zen_logger").new("config/migrations")
 
 local HYPERREADABLE_LIBRARY_FONT = LibraryFontPath.BUNDLED_DEFAULT
 
+---@class ZenConfigMigrations
 local M = {}
 -- The newest step's version. Every saved config carried 1 before anything read it, so 2 is the first.
 M.VERSION = 2
@@ -1157,8 +1158,15 @@ local LOADED = {
 
 -- Steps that belong to a feature, handed over by main.lua before config loads: config/ never
 -- requires modules/. They run after config's own, `stored` ones before the merge as above.
+---@class ZenConfigStep
+---@field id string
+---@field stored? boolean run on the table as saved, before the defaults merge
+---@field version? number
+---@field run fun(cfg: table, ctx: { reader: fun(): table }): boolean?
+
 local registered = { stored = {}, loaded = {} }
 
+---@param steps ZenConfigStep[]
 function M.register(steps)
     for _i, step in ipairs(steps) do
         local list = step.stored and registered.stored or registered.loaded
@@ -1171,6 +1179,8 @@ function M.register(steps)
 end
 
 -- The stamp as saved, before the defaults merge: missing or not a number counts as 0.
+---@param stored table?
+---@return number
 function M.stamp(stored)
     local meta = type(stored) == "table" and rawget(stored, "_meta")
     local stamp = type(meta) == "table" and meta.schema_version
@@ -1180,6 +1190,8 @@ end
 -- Runs the steps around the defaults merge: stored(table) before it, loaded(cfg) after, then
 -- finish(cfg) stamps the config. A one-time step that throws is logged and skipped, and leaves
 -- the stamp where it was, so the next start runs it again.
+---@param stamp number
+---@return ZenConfigMigrationChain
 function M.start(stamp)
     local reader_store, failed
     local ctx = {
@@ -1208,6 +1220,11 @@ function M.start(stamp)
         end
         return changed
     end
+    ---@class ZenConfigMigrationChain
+    ---@field pending boolean
+    ---@field stored fun(stored: table): boolean
+    ---@field loaded fun(cfg: ZenConfig): boolean
+    ---@field finish fun(cfg: ZenConfig): boolean
     return {
         pending = stamp < M.VERSION,
         stored = function(stored)

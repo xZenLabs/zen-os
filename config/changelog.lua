@@ -1,6 +1,8 @@
 local icons = require("common/ui/icons/inline_icon_map")
 -- Post-update "What's New" bullet lists, keyed by version string; a version without one shows no changelog.
 
+---@class ZenChangelog
+---@field [string] string[]
 return {
     ["1.0.2"] = {
         "Automatically disable incompatible plugins",

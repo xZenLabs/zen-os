@@ -21,6 +21,7 @@ local _zen_settings_file = nil  -- cached LuaSettings instance
 local _current_config    = nil  -- in-memory cache for M.get()
 local _recovery          = nil  -- { kept = path, restored = bool } once a damaged config.lua was set aside
 
+---@class ZenConfigManager
 local M = {}
 
 local function get_settings_path()
@@ -142,10 +143,12 @@ end
 -- A feature's own load steps, before the first load (config/migrations).
 M.register = Migrations.register
 
+---@return ZenConfig? nil before load
 function M.get()
     return _current_config
 end
 
+---@return string
 function M.settingsPath()
     return get_settings_path()
 end
@@ -186,6 +189,7 @@ end
 
 -- A throw here would make KOReader skip the whole plugin: start on reset defaults instead,
 -- keeping the file that may have caused it.
+---@return ZenConfig
 function M.load()
     local ok, cfg = xpcall(load_config, debug.traceback)
     if ok then return cfg end
@@ -201,12 +205,17 @@ function M.load()
 end
 
 -- Once: where a damaged config.lua went and whether its .old stood in, for the start-up notice.
+---@return { kept: string, restored: boolean }?
 function M.takeRecovery()
     local recovery = _recovery
     _recovery = nil
     return recovery
 end
 
+---@param config ZenConfig
+---@param verify? boolean
+---@return true?
+---@return string?
 function M.save(config, verify)
     local f = open_zen_file()
     f.data = config
@@ -232,12 +241,15 @@ function M.save(config, verify)
         if result == false then return nil, "settings flush failed" end
         return true
     end)
-    if not ok then return nil, saved end
+    if not ok then return nil, saved --[[@as string]] end -- pcall's error, not the closure's return
     if not saved then return nil, err end
     _current_config = config
     return true
 end
 
+---@param from_path string
+---@param to_path string
+---@return boolean
 function M.movePathSettings(from_path, to_path)
     if type(from_path) ~= "string" or type(to_path) ~= "string" then return false end
 
@@ -310,6 +322,7 @@ M.moveFolderPathSettings = M.movePathSettings
 
 -- Kept for deletePluginSettings: identifies the legacy G_reader_settings key
 -- so it can be cleaned up alongside the dedicated file.
+---@return string
 function M.key()
     return LEGACY_KEY
 end

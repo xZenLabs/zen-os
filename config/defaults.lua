@@ -4,6 +4,7 @@ local library_font_default = FontLanguage.supportsBundledFonts()
     and LibraryFontPath.BUNDLED_DEFAULT or "default"
 
 ---@class ZenConfig
+---@field menu? { library_home_icon?: string } never written: readers fall back to "library"
 local defaults = {
     accent_enabled = true,
     accent_color = "#000000",
@@ -12,6 +13,7 @@ local defaults = {
     accent_night_color = "#000000",
     accent_night_opacity = 100,
     ---@class ZenConfig.Meta
+    ---@field schema_version? integer set by config/migrations once all steps ran
     _meta = {
         files_per_page_defaulted = false,
         screensaver_backup_created = false,
@@ -43,6 +45,9 @@ local defaults = {
         minimap = true,
     },
     ---@class ZenConfig.Updater
+    ---@field latest_version? string legacy, cleared at start
+    ---@field update_dl_url? string legacy, cleared at start
+    ---@field update_sha256? string legacy, cleared at start
     updater = {
         just_updated_version = "",
         last_update_check = 0,
@@ -77,6 +82,8 @@ local defaults = {
         },
     },
     ---@class ZenConfig.Rakuyomi
+    ---@field recent_series? table
+    ---@field return_to_chapter_list_on_reader_exit? boolean legacy, still read as a fallback
     rakuyomi = {
         exclude_from_home = false,
         open_on_manga_exit = false,
@@ -316,6 +323,8 @@ local defaults = {
         },
     },
     ---@class ZenConfig.BrowserCoverBadges
+    ---@field badge_font_size? number nil: sized from the tile
+    ---@field badge_color? table nil: the accent colour
     browser_cover_badges = {
         show_mosaic_progress = true,
         show_native_progress_bar = false,
@@ -398,6 +407,7 @@ local defaults = {
     ---@class ZenConfig.ReaderControls
     reader_controls = { entries = {}, next_id = 0 },
     ---@class ZenConfig.ReaderBottomSwipe
+    ---@field mode? string nil: derived from the page_browser and reader_bottom_menu features
     reader_bottom_swipe = { entries = {}, next_id = 0 },
 
     ---@class ZenConfig.ReaderTopStatusBar
@@ -428,6 +438,7 @@ local defaults = {
         custom = {},
     },
     ---@class ZenConfig.ReaderFooter
+    ---@field verbose_chapter_time? boolean legacy, removed by config/migrations
     reader_footer = {
         status_bar_enabled = true,
         chapter_time_format = "number",

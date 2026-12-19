@@ -10,6 +10,8 @@ local function restrict_file(path)
     return nil, "could not restrict credential file permissions"
 end
 
+---@param value string?
+---@return string?
 local function clean(value)
     value = tostring(value or ""):match("^%s*(.-)%s*$") or ""
     if value == "" or #value > MAX_LENGTH or value:find("%s") then return nil end
@@ -82,13 +84,20 @@ local function write_atomic(path, content)
     return true
 end
 
+---@param file_name string
+---@param invalid_error string
+---@return ZenCredentialFile
 return function(file_name, invalid_error)
+    ---@class ZenCredentialFile
     local M = {}
 
+    ---@return string
     function M.path()
         return require("config/preset_store").rootDir() .. "/" .. file_name
     end
 
+    ---@return boolean? false when it already existed
+    ---@return string?
     function M.ensureFile()
         local path = M.path()
         local perms = require("libs/libkoreader-lfs").attributes(path, "permissions")
@@ -115,6 +124,7 @@ return function(file_name, invalid_error)
         return true
     end
 
+    ---@return string
     function M.get()
         local file = io.open(M.path(), "rb")
         if not file then
@@ -126,12 +136,17 @@ return function(file_name, invalid_error)
         return clean(value) or ""
     end
 
+    ---@param value string?
+    ---@return true?
+    ---@return string?
     function M.save(value)
         value = clean(value)
         if not value then return nil, invalid_error end
         return write_atomic(M.path(), value .. "\n")
     end
 
+    ---@return true?
+    ---@return string?
     function M.clear()
         local path = M.path()
         local file = io.open(path, "rb")

@@ -1,6 +1,8 @@
 -- Built-in sleep screen presets shipped with ZenOS.
 -- icons_dir is resolved at runtime so paths work on any device.
 
+---@param icons_dir string ending with /
+---@return table[]
 local function get(icons_dir)
     local icon_utils = require("common/ui/icons/icon_utils")
     local zen_cover_svg = icon_utils.resolveLocalIcon(icons_dir, "zen_cover")
@@ -50,4 +52,5 @@ local function get(icons_dir)
     }
 end
 
+---@class ZenScreensaverPresets
 return { get = get }
