@@ -32,6 +32,7 @@ describe("ZenPM installer asset selection", function()
         ZenSpec.replace("pluginloader", { getPluginInstance = function() return nil end })
         ZenSpec.replace("device", {})
         ZenSpec.unload("modules/settings/zenpm_installer")
+        ZenSpec.unload("common/core/package_install") -- binds the stub logger when it loads
         Installer = require("modules/settings/zenpm_installer")
     end)
 
@@ -49,6 +50,7 @@ describe("ZenPM installer asset selection", function()
         package.loaded["common/ui/settings_transition"] = original_settings_transition
         package.loaded["ui/event"] = original_event
         ZenSpec.unload("modules/settings/zenpm_installer")
+        ZenSpec.unload("common/core/package_install") -- binds the stub logger when it loads
     end)
 
     local function begin_download()

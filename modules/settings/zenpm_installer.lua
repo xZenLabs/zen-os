@@ -1,12 +1,13 @@
 -- Installs the ZenPM KOReader plugin from its signed GitHub release asset.
 
 local _ = require("gettext")
-local Archiver = require("ffi/archiver")
 local json = require("json")
 local logger = require("common/core/zen_logger").new("zenpm_installer")
 local PLUGIN_ROOT = require("common/core/plugin_root")
 
 local M = {}
+
+local function Install() return require("common/core/package_install") end
 
 local RELEASE_URL = "https://api.github.com/repos/xZenLabs/zen-pm/releases/latest"
 local RELEASE_REPO_PATH = "/xzenlabs/zen-pm"
@@ -40,25 +41,8 @@ function M.detect_assets()
     )
 end
 
-local function parse_url(url)
-    if type(url) ~= "string" then return nil end
-    local scheme, host, path = url:match("^(https?)://([^/%?#]+)([^#]*)$")
-    if not scheme or not host then return nil end
-    return scheme:lower(), host:lower(), path == "" and "/" or path
-end
-
-local function resolve_redirect_url(base_url, location)
-    if type(location) ~= "string" or location == "" then return nil end
-    if location:match("^https?://") then return location end
-    local scheme, host, path = parse_url(base_url)
-    if not scheme or not host or not path then return nil end
-    if location:sub(1, 1) == "/" then return scheme .. "://" .. host .. location end
-    local parent = path:match("^(.*)/") or "/"
-    return scheme .. "://" .. host .. parent .. location
-end
-
 local function is_release_url(url)
-    local scheme, host, path = parse_url(url)
+    local scheme, host, path = Install().parse_url(url)
     if scheme ~= "https" or host ~= "api.github.com" then return false end
     path = path:match("^[^%?#]+") or path
     return path == "/repos/xZenLabs/zen-pm/releases/latest"
@@ -66,7 +50,7 @@ local function is_release_url(url)
 end
 
 function M.is_valid_asset_url(url, asset_name)
-    local scheme, host, path = parse_url(url)
+    local scheme, host, path = Install().parse_url(url)
     if scheme ~= "https" or not DOWNLOAD_HOSTS[host] then return false end
     if host ~= "github.com" then return true end
     path = (path:match("^[^%?#]+") or path):lower()
@@ -85,12 +69,12 @@ local function get_release()
         local body = {}
         local _body, code, headers = https.request{
             url = url,
-            headers = { ["User-Agent"] = "zenos.koplugin" },
+            headers = { ["User-Agent"] = Install().USER_AGENT },
             redirect = false,
             sink = ltn12.sink.table(body),
         }
         if (code == 301 or code == 302 or code == 307 or code == 308) and headers and headers.location then
-            local next_url = resolve_redirect_url(url, headers.location)
+            local next_url = Install().resolve_redirect(url, headers.location)
             return request(next_url, depth + 1)
         end
         if code ~= 200 then return nil, "GitHub returned HTTP " .. tostring(code) .. "." end
@@ -131,161 +115,42 @@ local function release_asset(release, name_prefix)
     end
 end
 
-local function compute_sha256(path)
-    local ok_sha, sha2 = pcall(require, "ffi/sha2")
-    if not ok_sha or not sha2 or not sha2.sha256 then return nil end
-    local f = io.open(path, "rb")
-    if not f then return nil end
-    local append = sha2.sha256()
-    while true do
-        local chunk = f:read(64 * 1024)
-        if not chunk then break end
-        append(chunk)
-    end
-    f:close()
-    local ok, digest = pcall(append)
-    return ok and type(digest) == "string" and digest:lower() or nil
-end
-
+-- Install's refusals in ZenPM's words; a failed transfer shows its HTTP status.
 local function download(asset, destination)
-    local ok_https, https = pcall(require, "ssl.https")
-    local ok_ltn, ltn12 = pcall(require, "ltn12")
-    if not ok_https or not ok_ltn then return false, "HTTPS support is unavailable." end
-
-    local url = asset.url
-    for _i = 1, 5 do
-        if not M.is_valid_asset_url(url, asset.name) then return false, "Untrusted download URL." end
-        local _body, code, headers = https.request{
-            url = url,
-            method = "HEAD",
-            headers = { ["User-Agent"] = "zenos.koplugin" },
-            sink = ltn12.sink.null(),
-        }
-        if (code == 301 or code == 302 or code == 307 or code == 308) and headers and headers.location then
-            url = resolve_redirect_url(url, headers.location)
-        else
-            break
-        end
-    end
-    if not M.is_valid_asset_url(url, asset.name) then return false, "Untrusted download URL." end
-
-    local f, err = io.open(destination, "wb")
-    if not f then return false, err end
-    local _body, code = https.request{
-        url = url,
-        headers = { ["User-Agent"] = "zenos.koplugin" },
-        sink = ltn12.sink.file(f),
-    }
-    pcall(f.close, f)
-    if code ~= 200 then
-        os.remove(destination)
-        return false, "GitHub returned HTTP " .. tostring(code) .. "."
-    end
-    if compute_sha256(destination) ~= asset.sha256 then
-        os.remove(destination)
+    local done, failure, reason, write_err = Install().download(asset.url, destination, asset.sha256,
+        function(url) return M.is_valid_asset_url(url, asset.name) end)
+    if done then return true end
+    if failure then return false, "GitHub returned HTTP " .. tostring(failure) .. "." end
+    if reason == "ssl.https not available" then return false, "HTTPS support is unavailable." end
+    if reason == "write" then return false, write_err end
+    if reason == "sha256 mismatch" or reason == "sha256 tool unavailable" then
         return false, "Checksum verification failed."
     end
-    return true
+    return false, "Untrusted download URL."
 end
 
-local function shell_ok(command)
-    local result, how, code = os.execute(command) -- lint: allow shell-out install swap: rm -rf, mv, mkdir -p and test on whole trees
-    return result == true or result == 0 or (result ~= nil and how == "exit" and code == 0)
-end
-
-local function path_exists(path)
-    return shell_ok(string.format("test -e %q", path))
-end
-
-local function remove_tree(path)
-    return shell_ok(string.format("rm -rf %q", path))
-end
-
-local function move_path(source, destination)
-    return shell_ok(string.format("mv %q %q", source, destination))
-end
-
-local function valid_zip(zip_path)
-    local reader = Archiver.Reader:new()
-    if not reader:open(zip_path) then return false end
-    local saw_root = false
-    for entry in reader:iterate() do
-        local path = entry.path or ""
-        if path == "" or path:sub(1, 1) == "/" or path:sub(1, 1) == "\\" then
-            reader:close()
-            return false
-        end
-        for part in path:gmatch("[^/\\]+") do
-            if part == ".." then reader:close(); return false end
-        end
-        if path == "zenpm.koplugin" or path:sub(1, #"zenpm.koplugin/") == "zenpm.koplugin/" then
-            saw_root = true
-        else
-            reader:close()
-            return false
-        end
-    end
-    local err = reader.err
-    reader:close()
-    return saw_root and not err
-end
-
-local function extract_zip(zip_path, destination)
-    local reader = Archiver.Reader:new()
-    if not reader:open(zip_path) then return false end
-    for entry in reader:iterate() do
-        if (entry.mode ~= "file" and entry.mode ~= "directory")
-            or not reader:extractToPath(entry.path, destination .. "/" .. entry.path) then
-            reader:close()
-            return false
-        end
-    end
-    local err = reader.err
-    reader:close()
-    return not err
-end
-
-local function valid_plugin_tree(path)
-    return path_exists(path .. "/_meta.lua") and path_exists(path .. "/main.lua")
-end
+local INSTALL_FAILURES = {
+    restore = "Could not back up the existing ZenPM plugin.",
+    backup = "Could not back up the existing ZenPM plugin.",
+    activate = "Could not activate ZenPM.",
+    rollback = "Could not activate ZenPM.",
+    invalid = "Could not activate ZenPM.",
+}
 
 local function install_asset(asset, plugins_dir, zip_path)
-    local stage_dir = plugins_dir .. "/.zenpm_install_stage"
-    local staged = stage_dir .. "/zenpm.koplugin"
-    local active = plugins_dir .. "/zenpm.koplugin"
-    local backup = plugins_dir .. "/zenpm.koplugin.backup"
-
     logger.info("install start asset=", asset.name, " plugins_dir=", plugins_dir)
-    remove_tree(stage_dir)
-    remove_tree(backup)
-    if not valid_zip(zip_path) then
+    local Installer = Install()
+    if not Installer.validate_zip(zip_path, "zenpm.koplugin") then
         logger.warn("package validation failed asset=", asset.name)
         os.remove(zip_path)
         return false, "Invalid ZenPM package."
     end
-    if not shell_ok(string.format("mkdir -p %q", stage_dir)) or not extract_zip(zip_path, stage_dir)
-        or not valid_plugin_tree(staged) then
-        logger.warn("staged package validation failed")
-        remove_tree(stage_dir)
-        os.remove(zip_path)
-        return false, "Could not unpack ZenPM."
+    local ok, step = Installer.install(zip_path, plugins_dir, "zenpm.koplugin", ".zenpm_install_stage",
+        { allow_fresh = true })
+    if not ok then
+        logger.warn("install failed step=", step)
+        return false, INSTALL_FAILURES[step] or "Could not unpack ZenPM."
     end
-    if path_exists(active) and not move_path(active, backup) then
-        logger.warn("existing plugin backup failed path=", active)
-        remove_tree(stage_dir)
-        os.remove(zip_path)
-        return false, "Could not back up the existing ZenPM plugin."
-    end
-    if not move_path(staged, active) then
-        logger.warn("staged plugin activation failed path=", active)
-        if path_exists(backup) then move_path(backup, active) end
-        remove_tree(stage_dir)
-        os.remove(zip_path)
-        return false, "Could not activate ZenPM."
-    end
-    remove_tree(stage_dir)
-    remove_tree(backup)
-    os.remove(zip_path)
     logger.info("install completed asset=", asset.name)
     return true
 end

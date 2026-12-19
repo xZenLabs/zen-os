@@ -3,7 +3,6 @@
 -- matching plugin asset, unpacks it in-place, and prompts for a KOReader restart.
 
 local _ = require("gettext")
-local Archiver = require("ffi/archiver")
 local ffiutil = require("ffi/util")
 local json = require("json")
 local logger = require("common/core/zen_logger").new("zen_updater")
@@ -41,9 +40,11 @@ local CURRENT_PLUGIN_NAME = PLUGIN_ROOT:gsub("/+$", ""):match("([^/]+)$")
 local RELEASE_ASSET_NAME = CURRENT_PLUGIN_NAME == LEGACY_PLUGIN_NAME
     and (LEGACY_PLUGIN_NAME .. ".zip")
     or (CANONICAL_PLUGIN_NAME .. ".zip")
-local USER_AGENT = CANONICAL_PLUGIN_NAME
 
 local M = {}
+
+-- Shared install steps; loaded on first use, not with the updater at boot.
+local function Install() return require("common/core/package_install") end
 
 M._has_update       = false
 M._latest_ver       = nil   -- latest version string without leading "v"
@@ -111,15 +112,6 @@ local function entries_between(entries, from, to)
     return between
 end
 
-local function shell_result_ok(rc, how, code)
-    if rc == true then
-        return true
-    elseif type(rc) == "number" then
-        return rc == 0
-    end
-    return rc ~= nil and how == "exit" and code == 0
-end
-
 --- Read the current plugin version from _meta.lua.
 local function get_current_version()
     local ok, meta = pcall(dofile, PLUGIN_ROOT .. "/_meta.lua")
@@ -129,29 +121,17 @@ local function get_current_version()
     return "0.0.0"
 end
 
-local function parse_url(url)
-    if type(url) ~= "string" then return nil end
-    local scheme, host, path = url:match("^(https?)://([^/%?#]+)([^#]*)$")
-    if not scheme or not host then return nil end
-    if path == "" then path = "/" end
-    return scheme:lower(), host:lower(), path
-end
-
-local function is_valid_sha256_digest(sha)
-    return type(sha) == "string" and sha:match("^[0-9a-fA-F]+$") ~= nil and #sha == 64
-end
-
 local function parse_sha256_digest(digest)
     if type(digest) ~= "string" then return nil end
     local sha = digest:match("^sha256:([0-9a-fA-F]+)$")
         or digest:match("^([0-9a-fA-F]+)$")
-    if not is_valid_sha256_digest(sha) then return nil end
+    if not Install().is_sha256(sha) then return nil end
     return sha:lower()
 end
 
 --- Validate release asset origin URL before use.
 local function is_valid_asset_url(url)
-    local scheme, host, path = parse_url(url)
+    local scheme, host, path = Install().parse_url(url)
     if not scheme or scheme ~= "https" then return false end
     if not TRUSTED_DL_HOSTS[host] then return false end
     if not path then return false end
@@ -168,7 +148,7 @@ local function is_valid_asset_url(url)
 end
 
 local function parse_release_api_url(url)
-    local scheme, host, path = parse_url(url)
+    local scheme, host, path = Install().parse_url(url)
     if scheme ~= "https" or host ~= "api.github.com" or not path then return nil, false end
     local api_path = path:match("^([^%?#]+)") or path
     local owner, repo, release_id = api_path:match("^/repos/([^/]+)/([^/]+)/releases/?(%d*)$")
@@ -179,19 +159,6 @@ local function parse_release_api_url(url)
         return nil, true
     end
     return nil, false
-end
-
-local function resolve_redirect_url(base_url, location)
-    if type(location) ~= "string" or location == "" then return nil end
-    if location:match("^https?://") then return location end
-    local scheme, host, base_path = parse_url(base_url)
-    if not scheme or not host or not base_path then return nil end
-    if location:sub(1, 1) == "/" then
-        return string.format("%s://%s%s", scheme, host, location)
-    end
-    local base_dir = base_path:match("^(.*)/") or "/"
-    if base_dir == "" then base_dir = "/" end
-    return string.format("%s://%s%s%s", scheme, host, base_dir, location)
 end
 
 --- Get plugin asset metadata from a decoded release object.
@@ -449,7 +416,7 @@ local function https_get(url, depth)
     local ok_req, req_err = pcall(function()
         local _body, code, headers, status = https.request{
             url     = url,
-            headers = { ["User-Agent"] = USER_AGENT },
+            headers = { ["User-Agent"] = Install().USER_AGENT },
             redirect = false,
             sink    = ltn12.sink.table(body),
         }
@@ -458,7 +425,7 @@ local function https_get(url, depth)
             "elapsed_ms=", time.to_ms(time.now() - started))
         if (code == 301 or code == 302 or code == 307 or code == 308)
             and headers and headers.location then
-            local next_url = resolve_redirect_url(url, headers.location)
+            local next_url = Install().resolve_redirect(url, headers.location)
             local is_next_release_list = select(2, parse_release_api_url(next_url))
             if not is_next_release_list then
                 logger.warn("rejected releases API redirect", tostring(headers.location))
@@ -536,125 +503,6 @@ local function network_failure_text(failure)
         return _("No internet connection.") .. "\n" .. _("Wi-Fi is connected, but the internet is not reachable.")
     end
     return _("Could not reach update server.") .. "\n" .. _("Try again later.")
-end
-
-local function read_sha_from_command(cmd)
-    local pipe = io.popen(cmd) -- lint: allow shell-out sha256 of the download: shasum, sha256sum or openssl
-    if not pipe then return nil end
-    local out = pipe:read("*a") or ""
-    pcall(pipe.close, pipe)
-    for token in out:gmatch("([0-9a-fA-F]+)") do
-        if #token == 64 then
-            return token:lower()
-        end
-    end
-    return nil
-end
-
--- Pure-Lua SHA-256 via KOReader's bundled ffi/sha2 (no external tools needed).
-local function compute_sha256_native(path)
-    local ok_sha, sha2 = pcall(require, "ffi/sha2")
-    if not ok_sha or not sha2 or not sha2.sha256 then return nil end
-    local f = io.open(path, "rb")
-    if not f then return nil end
-    local append = sha2.sha256()
-    while true do
-        local chunk = f:read(64 * 1024)
-        if not chunk then break end
-        append(chunk)
-    end
-    f:close()
-    local ok_digest, digest = pcall(append)
-    if not ok_digest or type(digest) ~= "string" then return nil end
-    return digest:lower()
-end
-
-local function compute_sha256(path)
-    local native = compute_sha256_native(path)
-    if native then return native end
-    local q = string.format("%q", path)
-    return read_sha_from_command("shasum -a 256 " .. q .. " 2>/dev/null")
-        or read_sha_from_command("sha256sum " .. q .. " 2>/dev/null")
-        or read_sha_from_command("openssl dgst -sha256 " .. q .. " 2>/dev/null")
-end
-
---- Download a file via HTTPS to dest_path, following up to 5 redirects.
---- Returns true on success. A failed transfer returns false + the HTTP status or
---- LuaSocket error; anything else returns false, nil + a reason ("write" when
---- dest_path cannot be created, otherwise why the download was rejected).
-local function https_download(url, dest_path, expected_sha256)
-    if not is_valid_asset_url(url) then
-        return false, nil, "untrusted origin url"
-    end
-    if not is_valid_sha256_digest(expected_sha256) then
-        return false, nil, "missing sha256 digest"
-    end
-
-    local ok_ssl, https = pcall(require, "ssl.https")
-    local ok_ltn, ltn12 = pcall(require, "ltn12")
-    if not ok_ssl or not ok_ltn then
-        return false, nil, "ssl.https not available"
-    end
-
-    -- Resolve any redirect chain via HEAD requests (avoids writing partial data).
-    local resolved_url = url
-    for _attempt = 1, 5 do
-        if not is_valid_asset_url(resolved_url) then
-            return false, nil, "untrusted redirect origin"
-        end
-        local _body, r_code, r_headers = https.request{
-            url     = resolved_url,
-            method  = "HEAD",
-            headers = { ["User-Agent"] = USER_AGENT },
-            sink    = ltn12.sink.null(),
-        }
-        if (r_code == 301 or r_code == 302 or r_code == 307 or r_code == 308)
-            and r_headers and r_headers.location then
-            local next_url = resolve_redirect_url(resolved_url, r_headers.location)
-            if not next_url or not is_valid_asset_url(next_url) then
-                return false, nil, "untrusted redirect origin"
-            end
-            resolved_url = next_url
-        else
-            break
-        end
-    end
-
-    if not is_valid_asset_url(resolved_url) then
-        return false, nil, "untrusted download origin"
-    end
-
-    -- Perform the actual download.
-    local f, ferr = io.open(dest_path, "wb")
-    if not f then
-        logger.warn("download target not writable:", ferr)
-        return false, nil, "write"
-    end
-
-    local _body, dl_code = https.request{
-        url     = resolved_url,
-        headers = { ["User-Agent"] = USER_AGENT },
-        sink    = ltn12.sink.file(f),
-    }
-    -- ltn12.sink.file closes f on EOF; pcall guards against double-close.
-    pcall(f.close, f)
-
-    if dl_code ~= 200 then
-        os.remove(dest_path)
-        return false, dl_code or "no response"
-    end
-
-    local actual_sha256 = compute_sha256(dest_path)
-    if not actual_sha256 then
-        os.remove(dest_path)
-        return false, nil, "sha256 tool unavailable"
-    end
-    if actual_sha256 ~= expected_sha256:lower() then
-        os.remove(dest_path)
-        return false, nil, "sha256 mismatch"
-    end
-
-    return true
 end
 
 -- ---------------------------------------------------------------------------
@@ -790,7 +638,7 @@ local function do_network_check(attempts)
     local channel_entries = filter_entries_for_channel(entries, channel)
     local selected
     for _i, entry in ipairs(channel_entries) do
-        if is_valid_sha256_digest(entry.sha256) then
+        if Install().is_sha256(entry.sha256) then
             selected = entry
             break
         end
@@ -1132,217 +980,38 @@ function M.latest_version()
     return M._latest_ver
 end
 
-local function run_shell_ok(cmd, label)
-    logger.dbg("shell start", label or "", cmd)
-    local rc, how, code = os.execute(cmd) -- lint: allow shell-out update swap: rm -rf, mv, mkdir -p and test on whole trees
-    local ok = shell_result_ok(rc, how, code)
-    logger.dbg("shell done", label or "", "ok=", tostring(ok), "rc=", tostring(rc), "how=", tostring(how), "code=", tostring(code))
-    return ok
-end
-
-local function path_exists(path)
-    return run_shell_ok(string.format("test -e %q", path))
-end
-
-local function path_is_dir(path)
-    return run_shell_ok(string.format("test -d %q", path))
-end
-
-local function path_is_readable_file(path)
-    return run_shell_ok(string.format("test -r %q", path))
-end
-
-local function get_file_size_bytes(path)
-    local f = io.open(path, "rb")
-    if not f then return nil end
-    local size = tonumber(f:seek("end"))
-    f:close()
-    return size
-end
-
-local function collect_zip_entries(zip_path)
-    local reader = Archiver.Reader:new()
-    if not reader:open(zip_path) then
-        logger.warn("archive open failed:", tostring(reader.err))
-        return nil
-    end
-
-    local entries = {}
-    for entry in reader:iterate() do
-        entries[#entries + 1] = entry.path
-    end
-    local read_error = reader.err
-    reader:close()
-
-    if read_error then
-        logger.warn("archive listing failed:", tostring(read_error))
-        return nil
-    end
-    if #entries == 0 then
-        logger.warn("archive contains no entries")
-        return nil
-    end
-
-    logger.dbg("zip list parsed method=ffi_archiver entry_count=", #entries)
-    return entries
-end
-
-local function check_zip_integrity(zip_path)
-    logger.dbg(
-        "check_zip_integrity zip_path=",
-        zip_path,
-        "exists=",
-        tostring(path_exists(zip_path)),
-        "size_bytes=",
-        tostring(get_file_size_bytes(zip_path))
-    )
-
-    local entries = collect_zip_entries(zip_path)
-    if entries then
-        logger.dbg("zip integrity ffi/archiver passed")
-        return true
-    end
-    logger.warn("zip integrity ffi/archiver failed")
-    return false
-end
-
-local function is_unsafe_zip_entry(entry)
-    if entry == "" or entry:sub(1, 1) == "/" or entry:sub(1, 1) == "\\" then
-        return true
-    end
-    for component in entry:gmatch("[^/\\]+") do
-        if component == ".." then
-            return true
-        end
-    end
-    return false
-end
-
-local function validate_zip_layout(zip_path, plugin_name)
-    logger.dbg("validate_zip_layout zip=", zip_path, "plugin_name=", plugin_name)
-    local entries = collect_zip_entries(zip_path)
-    if not entries then
-        logger.warn("validate_zip_layout failed to list zip entries")
-        return false, "zip list failed"
-    end
-
-    local prefix = plugin_name .. "/"
-    local saw_prefix = false
-    local entry_count = #entries
-    local sample_entries = {}
-    for _i, entry in ipairs(entries) do
-        if #sample_entries < 8 then
-            sample_entries[#sample_entries + 1] = entry
-        end
-        if is_unsafe_zip_entry(entry) then
-            logger.warn("validate_zip_layout unsafe entry:", entry)
-            return false, "unsafe zip entry path"
-        end
-        if entry == plugin_name or entry:sub(1, #prefix) == prefix then
-            saw_prefix = true
-        else
-            logger.warn("validate_zip_layout unexpected root entry:", entry)
-            return false, "unexpected zip root"
-        end
-    end
-
-    if not saw_prefix then
-        logger.warn(
-            "validate_zip_layout missing plugin root expected=",
-            plugin_name,
-            "entry_count=",
-            entry_count,
-            "sample=",
-            table.concat(sample_entries, " | ")
-        )
-        return false, "zip missing plugin root"
-    end
-    logger.dbg(
-        "validate_zip_layout ok expected=",
-        plugin_name,
-        "entry_count=",
-        entry_count,
-        "sample=",
-        table.concat(sample_entries, " | ")
-    )
-    return true
-end
-
-local function extract_zip_with_archiver(zip_path, destination)
-    local reader = Archiver.Reader:new()
-    if not reader:open(zip_path) then
-        return false, reader.err or "archive open failed"
-    end
-
-    local extracted = 0
-    for entry in reader:iterate() do
-        if entry.mode ~= "file" and entry.mode ~= "directory" then
-            reader:close()
-            return false, "unsupported archive entry type: " .. tostring(entry.mode)
-        end
-        if not reader:extractToPath(entry.path, destination .. "/" .. entry.path) then
-            local extract_error = reader.err or ("failed to extract " .. entry.path)
-            reader:close()
-            return false, extract_error
-        end
-        extracted = extracted + 1
-    end
-
-    local read_error = reader.err
-    reader:close()
-    if read_error then
-        return false, read_error
-    end
-    if extracted == 0 then
-        return false, "archive contains no entries"
-    end
-    return true
-end
-
-local function validate_plugin_tree(root)
-    logger.dbg("validate_plugin_tree root=", root)
-    if not path_is_dir(root) then
-        logger.warn("validate_plugin_tree missing dir:", root)
-        return false, "plugin folder missing"
-    end
-    -- Frozen: installed copies run this check on every future package, whatever its layout.
-    for _i, rel in ipairs({ "_meta.lua", "main.lua" }) do
-        if not path_is_readable_file(root .. "/" .. rel) then
-            logger.warn("validate_plugin_tree missing required file:", root .. "/" .. rel)
-            return false, "missing " .. rel
-        end
-    end
-    logger.dbg("validate_plugin_tree ok root=", root)
-    return true
-end
-
-local function prepare_plugins_dir_writable(plugins_dir)
-    logger.dbg("prepare_plugins_dir_writable dir=", plugins_dir)
-    local probe = plugins_dir .. "/.zenos_update_write_probe"
-    local f = io.open(probe, "wb")
-    if not f then
-        logger.warn("plugins dir write probe open failed path=", probe)
-        return false
-    end
-    f:write("ok")
-    f:close()
-    os.remove(probe)
-    logger.dbg("prepare_plugins_dir_writable ok")
-    return true
-end
-
-local function safe_remove_tree(path)
-    return run_shell_ok(string.format("rm -rf %q", path), "remove_tree")
-end
-
-local function safe_rename(src, dst)
-    return run_shell_ok(string.format("mv %q %q", src, dst), "rename")
-end
-
 --- End a busy ZenScreen on a message the user dismisses.
 local function show_result(screen, subtitle)
     screen._on_button_action = nil
     screen:update{ subtitle = subtitle, button = _("OK"), dismissable = true }
+end
+
+-- One user-facing line per install step that can fail (common/core/package_install).
+local function install_failure(step)
+    return ({
+        restore = _("Update failed: could not restore previous plugin backup."),
+        stage = _("Update failed: could not prepare staging area."),
+        unpack = _("Update failed: could not unpack update package."),
+        staged = _("Update failed: staged plugin validation failed."),
+        active = _("Update failed: active plugin folder not found."),
+        backup = _("Update failed: could not create backup."),
+        activate = _("Update failed: could not activate new version."),
+        invalid = _("Update failed: new version is invalid."),
+        rollback = _("Update failed and rollback failed."),
+    })[step]
+end
+
+local function plugins_dir_writable(plugins_dir)
+    local probe = plugins_dir .. "/.zenos_update_write_probe"
+    local file = io.open(probe, "wb")
+    if not file then
+        logger.warn("plugins dir write probe open failed path=", probe)
+        return false
+    end
+    file:write("ok")
+    file:close()
+    os.remove(probe)
+    return true
 end
 
 --- Download, unpack, and reboot using an existing ZenScreen for all UI feedback.
@@ -1350,7 +1019,9 @@ end
 local function _do_install(screen, plugin_root, plugins_dir)
     local UIManager = require("ui/uimanager")
     local Trapper   = require("ui/trapper")
-    local restart   = require("common/core/restart") -- loaded now: after the swap the new tree may not have it
+    -- Bound now: after the swap the new tree may not have them.
+    local restart   = require("common/core/restart")
+    local Installer = Install()
     local ok_nm, NetworkMgr = pcall(require, "ui/network/manager")
 
     local function has_network()
@@ -1368,35 +1039,12 @@ local function _do_install(screen, plugin_root, plugins_dir)
         logger.warn("install abort invalid dl url:", tostring(M._dl_url))
         return fail_with(_("No update asset found."))
     end
-    if not is_valid_sha256_digest(M._latest_sha256) then
+    if not Installer.is_sha256(M._latest_sha256) then
         return fail_with(_("Update failed: missing checksum."))
     end
 
     local zip_path = plugins_dir .. "/zenos_update.zip"
     local plugin_name = plugin_root:match("([^/]+)$") or CURRENT_PLUGIN_NAME
-    local active_dir = plugins_dir .. "/" .. plugin_name
-    local backup_dir = plugins_dir .. "/" .. plugin_name .. ".backup"
-    local stage_parent = plugins_dir .. "/.zenos_update_stage"
-    local staged_dir = stage_parent .. "/" .. plugin_name
-    logger.dbg(
-        "install paths active=", active_dir,
-        " backup=", backup_dir,
-        " stage_parent=", stage_parent,
-        " staged=", staged_dir,
-        " zip=", zip_path
-    )
-
-    local function rollback_active_from_backup()
-        logger.warn("rollback start from backup")
-        -- Remove partial active tree before restoring backup.
-        if path_exists(active_dir) then
-            logger.dbg("rollback removing partial active:", active_dir)
-            safe_remove_tree(active_dir)
-        end
-        local ok_restore = safe_rename(backup_dir, active_dir)
-        logger.warn("rollback done ok=", tostring(ok_restore))
-        return ok_restore
-    end
 
     -- Trapper:wrap() runs the function as a coroutine so UIManager stays alive.
     Trapper:wrap(function()
@@ -1420,7 +1068,7 @@ local function _do_install(screen, plugin_root, plugins_dir)
 
         local completed, ok, err = dismissable_or_in_process(Trapper, function()
             local done, failure, reason = retrying(DOWNLOAD_ATTEMPTS, "FILE", function()
-                return https_download(M._dl_url, zip_path, M._latest_sha256)
+                return Installer.download(M._dl_url, zip_path, M._latest_sha256, is_valid_asset_url)
             end)
             if done then return true end
             logger.warn("download failed failure=", tostring(failure), "reason=", tostring(reason))
@@ -1449,125 +1097,30 @@ local function _do_install(screen, plugin_root, plugins_dir)
 
         if not ok then return fail_with(err) end
 
-        logger.dbg(
-            "download artifact ready zip=",
-            zip_path,
-            "exists=",
-            tostring(path_exists(zip_path)),
-            "size_bytes=",
-            tostring(get_file_size_bytes(zip_path))
-        )
-
         -- Preflight checks before touching the active plugin folder.
-        logger.dbg("preflight start")
-        if not prepare_plugins_dir_writable(plugins_dir) then
+        if not plugins_dir_writable(plugins_dir) then
             os.remove(zip_path)
             fail_with(_("Update failed: plugin directory is not writable."))
             return
         end
 
-        if not check_zip_integrity(zip_path) then
-            os.remove(zip_path)
-            fail_with(_("Update failed: corrupted update package."))
-            return
-        end
-
-        local zip_ok, zip_reason = validate_zip_layout(zip_path, plugin_name)
+        local zip_ok, zip_reason = Installer.validate_zip(zip_path, plugin_name)
         if not zip_ok then
             os.remove(zip_path)
-            logger.warn("rejected update zip layout:", tostring(zip_reason))
-            fail_with(_("Update failed: invalid package layout."))
+            if zip_reason == "zip list failed" then
+                fail_with(_("Update failed: corrupted update package."))
+            else
+                logger.warn("rejected update zip layout:", tostring(zip_reason))
+                fail_with(_("Update failed: invalid package layout."))
+            end
             return
         end
-        logger.dbg("preflight checks passed")
 
         screen:update{ subtitle = _("Installing") .. "...", button = false }
         UIManager:forceRePaint()
-        logger.dbg("install staging begin")
 
-        -- Clean stale leftovers from previous interrupted updates.
-        safe_remove_tree(stage_parent)
-
-        if not path_exists(active_dir) and path_exists(backup_dir) then
-            logger.warn("active folder missing; restoring from backup before update")
-            if not safe_rename(backup_dir, active_dir) then
-                os.remove(zip_path)
-                fail_with(_("Update failed: could not restore previous plugin backup."))
-                return
-            end
-        end
-
-        safe_remove_tree(backup_dir)
-
-        if not run_shell_ok(string.format("mkdir -p %q", stage_parent), "mkdir_stage_parent") then
-            os.remove(zip_path)
-            fail_with(_("Update failed: could not prepare staging area."))
-            return
-        end
-
-        local unpack_ok, unpack_reason = extract_zip_with_archiver(zip_path, stage_parent)
-        if not unpack_ok then
-            logger.warn("ffi/archiver extraction failed:", tostring(unpack_reason))
-            safe_remove_tree(stage_parent)
-            os.remove(zip_path)
-            fail_with(_("Update failed: could not unpack update package."))
-            return
-        end
-
-        local staged_ok, staged_reason = validate_plugin_tree(staged_dir)
-        if not staged_ok then
-            logger.warn("staged validation failed:", tostring(staged_reason))
-            safe_remove_tree(stage_parent)
-            os.remove(zip_path)
-            fail_with(_("Update failed: staged plugin validation failed."))
-            return
-        end
-
-        if not path_exists(active_dir) then
-            logger.warn("install active dir missing before backup rename:", active_dir)
-            safe_remove_tree(stage_parent)
-            os.remove(zip_path)
-            fail_with(_("Update failed: active plugin folder not found."))
-            return
-        end
-
-        logger.dbg("swap start moving active to backup")
-        if not safe_rename(active_dir, backup_dir) then
-            safe_remove_tree(stage_parent)
-            os.remove(zip_path)
-            fail_with(_("Update failed: could not create backup."))
-            return
-        end
-
-        logger.dbg("swap activating staged plugin")
-        if not safe_rename(staged_dir, active_dir) then
-            logger.warn("activation rename failed, attempting rollback")
-            safe_remove_tree(stage_parent)
-            os.remove(zip_path)
-            if rollback_active_from_backup() then
-                fail_with(_("Update failed: could not activate new version."))
-            else
-                fail_with(_("Update failed and rollback failed."))
-            end
-            return
-        end
-
-        safe_remove_tree(stage_parent)
-
-        local active_ok, active_reason = validate_plugin_tree(active_dir)
-        if not active_ok then
-            logger.warn("post-swap validation failed:", tostring(active_reason))
-            os.remove(zip_path)
-            if rollback_active_from_backup() then
-                fail_with(_("Update failed: new version is invalid."))
-            else
-                fail_with(_("Update failed and rollback failed."))
-            end
-            return
-        end
-
-        safe_remove_tree(backup_dir)
-        os.remove(zip_path)
+        local installed, step = Installer.install(zip_path, plugins_dir, plugin_name, ".zenos_update_stage")
+        if not installed then return fail_with(install_failure(step)) end
         logger.info("install transaction completed successfully")
 
         local installed_version = M._latest_ver or ""

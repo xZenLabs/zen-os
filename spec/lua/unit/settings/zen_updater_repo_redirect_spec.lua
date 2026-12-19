@@ -159,6 +159,7 @@ describe("updater repository redirects", function()
         })
         release_https = package.loaded["ssl.https"]
         ZenSpec.unload("modules/settings/zen_updater")
+        ZenSpec.unload("common/core/package_install") -- binds the stub logger when it loads
     end)
 
     after_each(function()
@@ -179,6 +180,7 @@ describe("updater repository redirects", function()
         package.loaded["ui/otamanager"] = original_ota_manager
         package.loaded["modules/settings/sections/updates_settings"] = original_updates_settings
         ZenSpec.unload("modules/settings/zen_updater")
+        ZenSpec.unload("common/core/package_install")
         ZenSpec.unload("config/manager")
     end)
 
