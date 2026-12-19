@@ -272,6 +272,9 @@ modules/library/home/widgets/reading_goals.lua|integration
 modules/library/home/widgets/stats_triplet.lua|integration
 modules/library/home/widgets/strip.lua|integration
 modules/library/home/widgets/strip_common.lua|integration
+modules/library/home/widgets/strip_common/frame.lua|integration
+modules/library/home/widgets/strip_common/layout.lua|integration
+modules/library/home/widgets/strip_common/paint.lua|integration
 modules/library/home/widgets/strip_controls.lua|integration
 modules/library/integrations/coverbrowser_check.lua|integration
 modules/library/integrations/coverbrowser_subprocess_compat.lua|integration
