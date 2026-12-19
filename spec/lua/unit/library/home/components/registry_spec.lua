@@ -181,7 +181,7 @@ describe("home component registry", function()
         assert.are.equal(16, Registry.capacityUnits(2340, 1080))
         assert.are.equal(20, Registry.capacityUnits(100, 1000))
         assert.are.equal(10, Registry.capacityUnits(0, 1000))
-        ZenSpec.replace("device", { screen = {
+        ZenSpec.fake("device", { screen = {
             getWidth = function() return 2340 end,
             getHeight = function() return 1080 end,
         } })

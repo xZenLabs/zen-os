@@ -62,7 +62,7 @@ describe("empty library shortcut", function()
         ZenSpec.replace("ui/font", { getFace = function() return {} end })
         ZenSpec.replace("ui/size", { padding = { large = 10 } })
         ZenSpec.replace("common/core/paths", { isHomeRoot = function(path) return path == "/library" end })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("common/ui/zen_button", {
             paintFilled = function() painted = "filled" end,
             paintOutlined = function() painted = "outlined" end,

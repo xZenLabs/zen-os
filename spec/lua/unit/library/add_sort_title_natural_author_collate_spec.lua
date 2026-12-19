@@ -36,7 +36,7 @@ describe("filebrowser author collates", function()
             },
         }
         ZenSpec.replace("ui/widget/booklist", BookList)
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.unload("modules/library/add_sort_title_natural")
         ZenSpec.applyFeature("modules/library/add_sort_title_natural")
     end)

@@ -94,12 +94,8 @@ describe("automatic series grouping patch", function()
             mirroredUILayout = function() return false end,
             ltr = function(value) return value end,
         })
-        ZenSpec.replace("device", { home_dir = "/library" })
-        ZenSpec.replace("common/core/zen_logger", {
-            new = function()
-                return { info = function() end, warn = function() end }
-            end,
-        })
+        ZenSpec.fake("device", { home_dir = "/library" })
+        ZenSpec.fake("common/core/zen_logger")
         ZenSpec.replace("util", {
             splitFilePathName = function(path)
                 return assert(path:match("^(.*)/([^/]+)$"))

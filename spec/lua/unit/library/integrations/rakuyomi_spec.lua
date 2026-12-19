@@ -493,7 +493,7 @@ describe("Rakuyomi recent Home series", function()
             return "Ch. " .. value.chapter_num .. ' "' .. value.title .. '"'
         end)
         ZenSpec.replace("MangaReader", {})
-        ZenSpec.replace("ui/uimanager", { nextTick = function(_self, callback) queued[#queued + 1] = callback end })
+        ZenSpec.fake("ui/uimanager", { nextTick = function(_self, callback) queued[#queued + 1] = callback end })
         ZenSpec.replace("common/core/shared_state", { get = function(_plugin, key)
             assert.equals("home", key)
             return { invalidateBookCache = function(path, history_changed)
@@ -1063,7 +1063,7 @@ describe("Rakuyomi chapter end", function()
             return next_chapter
         end)
         ZenSpec.replace("ErrorDialog", { show = function(_self, message) errors[#errors + 1] = message end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             nextTick = function(_self, callback) queued[#queued + 1] = callback end,
             show = function(_self, widget) shown[#shown + 1] = widget end,
         })
@@ -1345,7 +1345,7 @@ describe("Rakuyomi RAM chapter transitions", function()
                 return { chapter_id = "current", manga_id = { source_id = "source", manga_id = "series" } }
             end
         end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             nextTick = function(_self, callback) queued[#queued + 1] = callback end,
             show = function(_self, widget) shown[#shown + 1] = widget end,
             close = function(_self, widget) closed[#closed + 1] = widget end,

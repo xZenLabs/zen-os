@@ -43,15 +43,13 @@ describe("Rakuyomi reader return", function()
             onClose = function() end,
         })
         ZenSpec.replace("ui/geometry", {})
-        ZenSpec.replace("device", { screen = {} })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("device", { screen = {} })
+        ZenSpec.fake("ui/uimanager", {
             _window_stack = {},
             nextTick = function(_self, callback) callback() end,
         })
-        ZenSpec.replace("common/core/zen_logger", {
-            new = function() return { warn = function() end } end,
-        })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("common/core/zen_logger")
+        ZenSpec.fake("gettext")
         _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { restore_library_view = return_enabled },

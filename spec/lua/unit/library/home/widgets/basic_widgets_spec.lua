@@ -49,9 +49,8 @@ describe("home basic widgets", function()
             COLOR_GRAY_3 = "gray",
             COLOR_WHITE = "white",
         })
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             screen = {
-                scaleBySize = function(_, value) return value end,
                 getWidth = function() return 800 end,
                 getHeight = function() return 600 end,
             },
@@ -88,7 +87,7 @@ describe("home basic widgets", function()
                 return require("ui/font"):getFace(face == "default" and "smallinfofont" or face, size)
             end,
         })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ui/gesturerange", widget_class("gesture"))
         ZenSpec.unload("common/ui/widget_resources")
         ZenSpec.unload("common/core/date_format")

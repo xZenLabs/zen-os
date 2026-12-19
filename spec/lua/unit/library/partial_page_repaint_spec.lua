@@ -36,9 +36,8 @@ describe("partial page repaint", function()
         local CoverMenu = { updateItems = function() end }
         ZenSpec.replace("ui/widget/filechooser", FileChooser)
         ZenSpec.replace("covermenu", CoverMenu)
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             nextTick = function(_self, callback) scheduled[#scheduled + 1] = callback end,
-            setDirty = function() end,
             forceRePaint = function() repaint_calls = repaint_calls + 1 end,
         })
         plugin.config.features.partial_page_repaint = false
@@ -83,7 +82,7 @@ describe("partial page repaint", function()
         local FileChooser = { updateItems = function() end }
         ZenSpec.replace("ui/widget/filechooser", FileChooser)
         ZenSpec.replace("covermenu", {})
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             nextTick = function(_self, callback) scheduled[#scheduled + 1] = callback end,
             setDirty = function() dirty_calls = dirty_calls + 1 end,
             forceRePaint = function() error("superseded page repainted") end,
@@ -121,7 +120,7 @@ describe("partial page repaint", function()
         ZenSpec.replace("common/ui/background", {
             library_active = function() return true end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             nextTick = function(_self, callback) scheduled[#scheduled + 1] = callback end,
             setDirty = function(_self, widget, mode)
                 assert.is_nil(widget)
@@ -168,7 +167,7 @@ describe("partial page repaint", function()
         local FileChooser = { updateItems = function() end }
         ZenSpec.replace("ui/widget/filechooser", FileChooser)
         ZenSpec.replace("covermenu", {})
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             nextTick = function(_self, callback) scheduled[#scheduled + 1] = callback end,
         })
         ZenSpec.unload("modules/library/partial_page_repaint")

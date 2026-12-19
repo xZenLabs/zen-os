@@ -29,9 +29,8 @@ describe("home data and book caches", function()
 
         ZenSpec.replace("config/manager", { get = function() return {} end })
         ZenSpec.replace("ffi/blitbuffer", { COLOR_WHITE = "white", COLOR_BLACK = "black" })
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             screen = {
-                getWidth = function() return 600 end,
                 getHeight = function() return 900 end,
             },
         })
@@ -45,9 +44,8 @@ describe("home data and book caches", function()
                 },
             },
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             nextTick = function(_self, callback) callback() end,
-            scheduleIn = function() end,
         })
         ZenSpec.replace("modules/library/home/quotes", {})
         ZenSpec.replace("modules/library/home/presets", {
@@ -492,9 +490,8 @@ describe("home data and book caches", function()
         ZenSpec.replace("ui/geometry", {
             new = function(_self, values) return values end,
         })
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             screen = {
-                getWidth = function() return 600 end,
                 getHeight = function() return 900 end,
                 bb = {
                     paintRect = function(_self, x, y, w, h, color)
@@ -1838,9 +1835,8 @@ describe("home data and book caches", function()
         ZenSpec.replace("common/data/db_bookinfo", {
             getTBRIndexCandidates = function() return {} end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             nextTick = function(_self, fn) fn() end,
-            scheduleIn = function() end,
         })
         ZenSpec.unload("modules/library/home")
 
@@ -1905,9 +1901,8 @@ describe("home data and book caches", function()
         ZenSpec.replace("common/data/db_bookinfo", {
             getTBRIndexCandidates = function() return {} end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             nextTick = function(_, fn) fn() end,
-            scheduleIn = function() end,
         })
         ZenSpec.unload("modules/library/home")
 

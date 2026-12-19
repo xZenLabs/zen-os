@@ -41,9 +41,7 @@ describe("home cover rendering", function()
                 return { blitFrom = function() end, free = function() end }
             end,
         })
-        ZenSpec.replace("device", {
-            screen = { scaleBySize = function(_, value) return value end },
-        })
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/geometry", { new = function(_, values) return values end })
         for _i, name in ipairs({
             "ui/widget/container/centercontainer", "ui/widget/container/framecontainer",

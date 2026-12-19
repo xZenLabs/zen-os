@@ -21,7 +21,7 @@ describe("filebrowser CoverBrowser availability check", function()
         ZenSpec.replace("ui/widget/buttondialog", {
             new = function(_, options) return options end,
         })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("modules/settings/apply", {
             prompt_restart = function() restart_prompts = restart_prompts + 1 end,
         })

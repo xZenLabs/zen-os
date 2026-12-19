@@ -159,7 +159,7 @@ describe("metadata service", function()
             end,
         })
         ZenSpec.replace("ui/event", { new = function(_self, name) return name end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             broadcastEvent = function(_self, event) events[#events + 1] = event end,
         })
 
@@ -205,7 +205,7 @@ describe("metadata service", function()
             end,
         })
         ZenSpec.replace("ui/event", { new = function(_self, name) return name end })
-        ZenSpec.replace("ui/uimanager", { broadcastEvent = function() end })
+        ZenSpec.fake("ui/uimanager")
 
         local book = test_root .. "/book.epub"
         local handle = assert(io.open(book, "wb"))
@@ -243,7 +243,7 @@ describe("metadata service", function()
             end,
         })
         ZenSpec.replace("ui/event", { new = function(_self, name) return name end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             broadcastEvent = function(_self, event) events[#events + 1] = event end,
         })
 
@@ -288,7 +288,7 @@ describe("metadata service", function()
             end,
         })
         ZenSpec.replace("ui/event", { new = function(_self, name) return name end })
-        ZenSpec.replace("ui/uimanager", { broadcastEvent = function() end })
+        ZenSpec.fake("ui/uimanager")
         local actual_ffiutil = require("ffi/util")
         local synced = {}
         ZenSpec.replace("ffi/util", {
@@ -322,7 +322,7 @@ describe("metadata service", function()
             getBookInfo = function() return { title = "Original" } end,
         })
         ZenSpec.replace("ui/event", { new = function(_self, name) return name end })
-        ZenSpec.replace("ui/uimanager", { broadcastEvent = function() end })
+        ZenSpec.fake("ui/uimanager")
 
         assert.is_true(Service.save("/books/book.pdf", { title = "Changed" }))
         assert.is_nil(rawget(_G, "zen_metadata_injected"))
@@ -398,7 +398,7 @@ describe("metadata service", function()
             deleteBookInfo = function() end,
         })
         ZenSpec.replace("ui/event", { new = function(_self, name) return name end })
-        ZenSpec.replace("ui/uimanager", { broadcastEvent = function() end })
+        ZenSpec.fake("ui/uimanager")
 
         assert.is_true(Service.save("/books/book.epub", {
             title = "Changed",
@@ -457,7 +457,7 @@ describe("metadata service", function()
         })
         ZenSpec.replace("bookinfomanager", { deleteBookInfo = function() end })
         ZenSpec.replace("ui/event", { new = function(_self, name) return name end })
-        ZenSpec.replace("ui/uimanager", { broadcastEvent = function() end })
+        ZenSpec.fake("ui/uimanager")
 
         local old_dir = DocSettings:getSidecarDir(file, "hash")
         assert.is_true(Service.save(file, { title = "Changed", language = "en" }))
@@ -492,7 +492,7 @@ describe("metadata service", function()
         })
         ZenSpec.replace("bookinfomanager", { deleteBookInfo = function() end })
         ZenSpec.replace("ui/event", { new = function(_self, name) return name end })
-        ZenSpec.replace("ui/uimanager", { broadcastEvent = function() end })
+        ZenSpec.fake("ui/uimanager")
 
         assert.is_true(Service.save("/books/book.epub", {
             title = "New embedded",
@@ -538,7 +538,7 @@ describe("metadata service", function()
         })
         ZenSpec.replace("bookinfomanager", { deleteBookInfo = function() end })
         ZenSpec.replace("ui/event", { new = function(_self, name) return name end })
-        ZenSpec.replace("ui/uimanager", { broadcastEvent = function() end })
+        ZenSpec.fake("ui/uimanager")
 
         assert.is_true(Service.save("/books/book.epub", {
             title = "Changed",
@@ -578,7 +578,7 @@ describe("metadata service", function()
         })
         ZenSpec.replace("bookinfomanager", { deleteBookInfo = function() end })
         ZenSpec.replace("ui/event", { new = function(_self, name) return name end })
-        ZenSpec.replace("ui/uimanager", { broadcastEvent = function() end })
+        ZenSpec.fake("ui/uimanager")
 
         assert.is_true(Service.save("/books/book.epub", {
             title = "Changed",
@@ -622,7 +622,7 @@ describe("metadata service", function()
         })
         ZenSpec.replace("bookinfomanager", { deleteBookInfo = function() end })
         ZenSpec.replace("ui/event", { new = function(_self, name) return name end })
-        ZenSpec.replace("ui/uimanager", { broadcastEvent = function() end })
+        ZenSpec.fake("ui/uimanager")
 
         assert.is_true(Service.restore("/books/book.epub"))
         assert.is_true(restore_options.sidecar_snapshot.props.title.present)
@@ -635,7 +635,7 @@ describe("metadata service", function()
 
     it("rebuilds missing book details before refreshing the library", function()
         local extracted
-        ZenSpec.replace("device", { screen = { getHeight = function() return 800 end } })
+        ZenSpec.fake("device")
         ZenSpec.replace("common/books/cover_utils", { getRatio = function() return 2 / 3 end })
         ZenSpec.replace("bookinfomanager", {
             getBookInfo = function() return nil end,

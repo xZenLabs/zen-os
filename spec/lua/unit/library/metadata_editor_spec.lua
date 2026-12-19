@@ -76,7 +76,7 @@ describe("metadata editor from Book Details", function()
             moveEpubBackup = function() return true, false end,
         }
 
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("apps/filemanager/filemanagerbookinfo", BookInfo)
         ZenSpec.replace("modules/library/metadata_editor/screen", Editor)
         ZenSpec.replace("modules/library/metadata/service", Service)
@@ -123,10 +123,8 @@ describe("metadata editor from Book Details", function()
                 return { free = function() end }
             end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_self, widget) messages[#messages + 1] = widget.text end,
-            close = function() end,
-            forceRePaint = function() end,
             nextTick = function(_self, callback) callback() end,
         })
         ZenSpec.unload("modules/library/metadata_editor")
@@ -406,7 +404,7 @@ describe("metadata editor Hardcover controller", function()
         }
 
         BookInfo = {}
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("apps/filemanager/filemanagerbookinfo", BookInfo)
         ZenSpec.replace("modules/library/metadata_editor/screen", {
             show = function(options)
@@ -438,10 +436,9 @@ describe("metadata editor Hardcover controller", function()
         ZenSpec.replace("ui/widget/confirmbox", {
             new = function(_self, options) return options end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_self, widget) shown_widgets[#shown_widgets + 1] = widget end,
             close = function(_self, widget) widget.closed = true end,
-            forceRePaint = function() end,
             nextTick = function(_self, callback) callback() end,
             scheduleIn = function(_self, _delay, callback)
                 scheduled_callbacks[#scheduled_callbacks + 1] = callback
@@ -1218,13 +1215,8 @@ describe("metadata editor Hardcover merge", function()
             COLOR_DARK_GRAY = 2,
             COLOR_LIGHT_GRAY = 3,
         })
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             isTouchDevice = function() return true end,
-            screen = {
-                getWidth = function() return 600 end,
-                getHeight = function() return 800 end,
-                scaleBySize = function(_self, value) return value end,
-            },
         })
         ZenSpec.replace("ui/font", { getFace = function() return {} end })
         ZenSpec.replace("ui/geometry", { new = function(_self, value) return value end })
@@ -1271,7 +1263,7 @@ describe("metadata editor Hardcover merge", function()
         }) do
             ZenSpec.replace(name, widget_stub())
         end
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             setDirty = function(_self, widget) widget.dirtied = true end,
         })
         ZenSpec.replace("ffi/util", {
@@ -1324,7 +1316,7 @@ describe("metadata editor Hardcover merge", function()
                 return frame
             end,
         })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("common/ui/icon_menu_item", {
             getSettingsFontSize = function() return 20 end,
             getSettingsRowHeight = function() return 60 end,

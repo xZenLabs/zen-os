@@ -99,7 +99,7 @@ describe("background provider paint routing", function()
             paintTo = function() end,
         }
         ZenSpec.replace("apps/filemanager/filemanager", FileManager)
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             screen = {
                 getWidth = function() return 800 end,
                 getHeight = function() return 600 end,
@@ -173,16 +173,14 @@ describe("background provider paint routing", function()
             end,
         }
         ZenSpec.replace("apps/filemanager/filemanager", FileManager)
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             screen = {
                 getWidth = function() return 800 end,
                 getHeight = function() return 600 end,
             },
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             _window_stack = {},
-            close = function() end,
-            setDirty = function() end,
         })
         ZenSpec.replace("common/ui/background", {
             library_path = function() return "__thematic__" end,
@@ -223,9 +221,7 @@ describe("background provider paint routing", function()
         ZenSpec.replace("ui/geometry", {})
         ZenSpec.replace("common/core/clock_timer", {})
         ZenSpec.replace("common/ui/widget_resources", {})
-        ZenSpec.replace("ui/uimanager", {
-            broadcastEvent = function() end,
-        })
+        ZenSpec.fake("ui/uimanager")
         ZenSpec.replace("common/ui/background", {
             library_path = function() return "__thematic__" end,
             clearWhiteBackgrounds = function() end,

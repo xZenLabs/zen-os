@@ -188,8 +188,8 @@ describe("file browser guard patches", function()
             _zen_kindle_virtual_folder_filter_patched = true,
         })
         ZenSpec.replace("modules/interface/app_launcher/plugin_scan", {})
-        ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("ui/uimanager", { nextTick = function() end })
+        ZenSpec.fake("gettext")
+        ZenSpec.fake("ui/uimanager")
         ZenSpec.unload("modules/library/integrations/kindle_library")
         ZenSpec.applyFeature("modules/library/integrations/kindle_library", { config = {} })
 
@@ -355,17 +355,15 @@ describe("file browser guard patches", function()
         ZenSpec.replace("common/core/shared_state", {
             get = function(_, key) return key end,
         })
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             isTouchDevice = function() return true end,
-            screen = { getWidth = function() return 600 end, getHeight = function() return 800 end },
         })
         ZenSpec.replace("ui/geometry", { new = function(_, spec) return spec end })
         ZenSpec.replace("ui/gesturerange", { new = function(_, spec) return spec end })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ui/widget/buttondialog", { new = function(_, spec) return spec end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_, widget) shown = widget end,
-            close = function() end,
         })
         ZenSpec.replace("common/ui/icons/inline_icon_map", { delete = "delete-icon" })
         ZenSpec.replace("common/ui/fonts/library_font", {

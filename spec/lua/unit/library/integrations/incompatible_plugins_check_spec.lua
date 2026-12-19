@@ -142,7 +142,7 @@ describe("incompatible plugin and patch check", function()
         ZenSpec.replace("datastorage", {
             getDataDir = function() return data_dir end,
         })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ui/widget/confirmbox", {
             new = function(_, spec) return spec end,
         })

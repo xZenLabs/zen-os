@@ -543,9 +543,7 @@ describe("Hardcover metadata HTTPS transport", function()
         certificate_name = "api.hardcover.app"
         tls_options = nil
         response_chunk = nil
-        ZenSpec.replace("device", {
-            isAndroid = function() return false end,
-        })
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/network/manager", {
             isConnected = function() return true end,
         })
@@ -653,7 +651,7 @@ describe("Hardcover metadata HTTPS transport", function()
 
     it("avoids Android JNI connectivity checks for metadata and cover requests", function()
         local network_checks = 0
-        ZenSpec.replace("device", { isAndroid = function() return true end })
+        ZenSpec.fake("device", { isAndroid = function() return true end })
         ZenSpec.replace("ui/network/manager", {
             isConnected = function()
                 network_checks = network_checks + 1

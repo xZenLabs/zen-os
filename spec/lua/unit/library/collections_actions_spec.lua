@@ -55,12 +55,8 @@ describe("ZenOS collection actions", function()
         }
         collection_manager = setmetatable({}, { __index = FileManagerCollection })
 
-        ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("common/core/zen_logger", {
-            new = function()
-                return { dbg = function() end }
-            end,
-        })
+        ZenSpec.fake("gettext")
+        ZenSpec.fake("common/core/zen_logger")
         ZenSpec.replace("common/ui/icons/inline_icon_map", {
             rename = "rename",
             delete = "delete",
@@ -122,15 +118,13 @@ describe("ZenOS collection actions", function()
         ZenSpec.replace("ui/widget/buttondialog", {
             new = function(_self, spec) return spec end,
         })
-        ZenSpec.replace("ui/uimanager", {
-            close = function() end,
+        ZenSpec.fake("ui/uimanager", {
             show = function(_self, widget) shown_dialog = widget end,
-            setDirty = function() end,
         })
         ZenSpec.replace("ui/widget/booklist", {
             collates = SortFixtures.collates(collection_fixture.metadata),
         })
-        ZenSpec.replace("device", { isTouchDevice = function() return false end })
+        ZenSpec.fake("device")
 
         _G.ZEN_SPEC_PLUGIN = { config = { features = { collections = true } } }
         ZenSpec.unload("modules/library/collections")

@@ -51,12 +51,11 @@ describe("file browser search", function()
                 return dialog
             end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             close = function(_, widget)
                 closed = widget
                 close_count = close_count + 1
             end,
-            show = function() end,
         })
         ZenSpec.replace("common/core/paths", {
             getHomeDir = function() return "/library" end,
@@ -74,7 +73,7 @@ describe("file browser search", function()
                 return close_button
             end,
         })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("util", { stringLower = string.lower })
         ZenSpec.replace("document/documentregistry", { hasProvider = function() return false end })
 

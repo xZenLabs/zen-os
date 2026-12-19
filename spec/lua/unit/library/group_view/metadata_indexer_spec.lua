@@ -32,7 +32,7 @@ describe("metadata indexer", function()
         tasks, inventory, indexed, batches = {}, {}, {}, {}
         extracting, extraction_indexes, refreshes, wanted = false, true, 0, true
 
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             scheduleIn = function(_, _delay, task) tasks[#tasks + 1] = task end,
         })
         ZenSpec.replace("common/core/paths", {

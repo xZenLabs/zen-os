@@ -42,7 +42,7 @@ describe("filebrowser flat view compatibility patch", function()
             hasUnsafeFlatViewHomeRoot = function() return unsafe_home end,
         })
         ZenSpec.replace("config/manager", { get = function() return config end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             scheduleIn = function(_, delay, callback)
                 table.insert(scheduled, { delay = delay, callback = callback })
             end,

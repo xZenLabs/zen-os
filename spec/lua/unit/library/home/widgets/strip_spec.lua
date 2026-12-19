@@ -91,9 +91,8 @@ describe("home strip widget", function()
             ZenSpec.replace(name, widget_class(name))
         end
         ZenSpec.replace("ui/gesturerange", widget_class("gesture"))
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             screen = {
-                scaleBySize = function(_, value) return value end,
                 getWidth = function() return screen_width end,
                 getHeight = function() return screen_height end,
             },
@@ -215,8 +214,8 @@ describe("home strip widget", function()
             getProfile = function() return { pressure = "normal" } end,
             canPreload = function() return true end,
         })
-        ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("gettext")
+        ZenSpec.fake("ui/uimanager", {
             scheduleIn = function(_, delay, callback)
                 scheduled[#scheduled + 1] = callback
                 scheduled_delays[#scheduled_delays + 1] = delay
@@ -229,7 +228,6 @@ describe("home strip widget", function()
                     end
                 end
             end,
-            setDirty = function() end,
         })
         ZenSpec.unload("common/ui/widget_resources")
         ZenSpec.unload("modules/library/home/widgets/strip_controls")

@@ -148,7 +148,7 @@ describe("file browser item-table cache", function()
         }) do
             ZenSpec.replace(name, {})
         end
-        ZenSpec.replace("device", { screen = { scaleBySize = function(_, value) return value end } })
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/widget/filechooser", FileChooser)
         ZenSpec.replace("ui/size", { line = { medium = 1 } })
         ZenSpec.replace("ffi/util", { realpath = function(path) return path end })
@@ -218,7 +218,7 @@ describe("file browser item-table cache", function()
             end,
         })
         ZenSpec.replace("common/ui/fonts/library_font", {})
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("apps/filemanager/filemanager", { setupLayout = function() end })
         ZenSpec.replace("luasettings", {
             open = function() return persisted_store end,
@@ -226,7 +226,7 @@ describe("file browser item-table cache", function()
         ZenSpec.replace("config/preset_store", {
             rootDir = function() return "/settings/ZenOS" end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             scheduleIn = function(_self, _delay, callback)
                 scheduled[#scheduled + 1] = callback
             end,

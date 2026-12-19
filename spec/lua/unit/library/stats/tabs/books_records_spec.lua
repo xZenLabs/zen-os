@@ -3,9 +3,7 @@ describe("statistics book records", function()
 
     before_each(function()
         real_sources = package.loaded["common/books/book_sources"]
-        ZenSpec.replace("common/core/zen_logger", {
-            new = function() return { warn = function() end, info = function() end } end,
-        })
+        ZenSpec.fake("common/core/zen_logger")
         ZenSpec.replace("common/books/tbr_index", {
             getByStatuses = function(statuses)
                 if statuses.tbr then return {} end

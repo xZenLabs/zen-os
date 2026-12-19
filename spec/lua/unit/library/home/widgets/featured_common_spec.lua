@@ -98,13 +98,11 @@ describe("home featured widget", function()
             end,
         })
         ZenSpec.replace("ui/gesturerange", widget_class("gesture"))
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             screen = {
-                scaleBySize = function(_, value) return value end,
                 getWidth = function() return 800 end,
                 getHeight = function() return 600 end,
             },
-            isTouchDevice = function() return false end,
         })
         ZenSpec.replace("ui/font", {
             getFace = function(_, name, size) return { name = name, size = size or 12 } end,
@@ -165,7 +163,7 @@ describe("home featured widget", function()
                 return cover, 90, 135
             end,
         })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.unload("common/ui/widget_resources")
         ZenSpec.unload("common/ui/book_progress")
         ZenSpec.unload("modules/library/home/widgets/featured")

@@ -239,9 +239,7 @@ describe("shared folder cover provider", function()
             getBaseSize = function() return 16 end,
             scaleValue = function(value) return value end,
         })
-        ZenSpec.replace("device", {
-            screen = { scaleBySize = function(_self, value) return value end },
-        })
+        ZenSpec.fake("device")
         ZenSpec.unload("modules/library/cover_art/folder_cover")
 
         local config = {
@@ -1018,7 +1016,7 @@ describe("shared folder cover provider", function()
     end)
 
     it("keeps mosaic spine lines short and separated from the cover", function()
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             screen = { scaleBySize = function(_self, value) return math.floor(value + 0.5) end },
         })
         ZenSpec.replace("ffi/blitbuffer", { COLOR_GRAY_4 = 4, COLOR_BLACK = 0 })
@@ -1045,7 +1043,7 @@ describe("shared folder cover provider", function()
     end)
 
     it("moves spines left when the mosaic has no room above", function()
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             screen = { scaleBySize = function(_self, value) return math.floor(value + 0.5) end },
         })
         ZenSpec.replace("ffi/blitbuffer", { COLOR_GRAY_4 = 4, COLOR_BLACK = 0 })
@@ -1072,7 +1070,7 @@ describe("shared folder cover provider", function()
     end)
 
     it("matches mosaic spine proportions in list view", function()
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             screen = { scaleBySize = function(_self, value) return math.floor(value + 0.5) end },
         })
         ZenSpec.replace("ffi/blitbuffer", { COLOR_GRAY_4 = 4, COLOR_BLACK = 0 })
@@ -1099,7 +1097,7 @@ describe("shared folder cover provider", function()
     end)
 
     it("rounds spine line ends when supported by the blitbuffer", function()
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             screen = { scaleBySize = function(_self, value) return math.floor(value + 0.5) end },
         })
         ZenSpec.replace("ffi/blitbuffer", { COLOR_GRAY_4 = 4, COLOR_BLACK = 0 })
@@ -1154,7 +1152,7 @@ describe("shared folder cover provider", function()
     end)
 
     it("resizes cached folder count fonts with the badge size", function()
-        ZenSpec.replace("device", { screen = { scaleBySize = function(_self, value) return value end } })
+        ZenSpec.fake("device")
         ZenSpec.replace("ffi/blitbuffer", { COLOR_BLACK = "black", COLOR_WHITE = "white" })
         ZenSpec.replace("ui/font", { getFace = function(_self, _name, size) return { size = size } end })
         ZenSpec.replace("ui/widget/textwidget", { new = function(_self, values)
@@ -1188,7 +1186,7 @@ describe("shared folder cover provider", function()
     end)
 
     it("keeps a shrunk folder count badge cached between paints", function()
-        ZenSpec.replace("device", { screen = { scaleBySize = function(_self, value) return value end } })
+        ZenSpec.fake("device")
         ZenSpec.replace("ffi/blitbuffer", { COLOR_BLACK = "black", COLOR_WHITE = "white" })
         ZenSpec.replace("ui/font", { getFace = function(_self, _name, size) return { size = size } end })
         local builds = 0
@@ -1224,7 +1222,7 @@ describe("shared folder cover provider", function()
     end)
 
     it("refits the folder count badge when the badge size changes", function()
-        ZenSpec.replace("device", { screen = { scaleBySize = function(_self, value) return value end } })
+        ZenSpec.fake("device")
         ZenSpec.replace("ffi/blitbuffer", { COLOR_BLACK = "black", COLOR_WHITE = "white" })
         ZenSpec.replace("ui/font", { getFace = function(_self, _name, size) return { size = size } end })
         ZenSpec.replace("ui/widget/textwidget", { new = function(_self, values)
@@ -1263,7 +1261,7 @@ describe("shared folder cover provider", function()
     end)
 
     it("shrinks a count below the default floor when the badge still cannot hold it", function()
-        ZenSpec.replace("device", { screen = { scaleBySize = function(_self, value) return value end } })
+        ZenSpec.fake("device")
         ZenSpec.replace("ffi/blitbuffer", { COLOR_BLACK = "black", COLOR_WHITE = "white" })
         ZenSpec.replace("ui/font", { getFace = function(_self, _name, size) return { size = size } end })
         ZenSpec.replace("ui/widget/textwidget", { new = function(_self, values)

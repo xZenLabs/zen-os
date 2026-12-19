@@ -36,11 +36,10 @@ describe("full-screen folder cover picker", function()
         decorated = {}
         zen_paints = {}
 
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             screen = {
                 getWidth = function() return screen_w end,
                 getHeight = function() return screen_h end,
-                scaleBySize = function(_self, value) return value end,
             },
         })
         ZenSpec.replace("ffi/blitbuffer", {
@@ -257,7 +256,7 @@ describe("full-screen folder cover picker", function()
             return false
         end
         ZenSpec.replace("ui/widget/menu", Menu)
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_self, widget, mode)
                 shown[#shown + 1] = { widget = widget, mode = mode }
             end,

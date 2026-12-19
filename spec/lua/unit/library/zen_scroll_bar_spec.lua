@@ -76,23 +76,17 @@ describe("Zen scroll bar", function()
                 page_turns[#page_turns + 1] = { "next", self.page }
             end,
         }
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ffi/blitbuffer", { COLOR_WHITE = "white" })
-        ZenSpec.replace("device", {
-            screen = {
-                getWidth = function() return 600 end,
-                getHeight = function() return 800 end,
-            },
-        })
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/geometry", { new = function(_self, values) return values end })
         ZenSpec.replace("ui/widget/menu", Menu)
         ZenSpec.replace("ui/size", {
             line = { thin = 1 },
             padding = { small = 4, large = 10 },
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_self, widget) shown = widget end,
-            close = function() end,
         })
         ZenSpec.replace("common/ui/zen_pager", {
             CHEV_W = 40,

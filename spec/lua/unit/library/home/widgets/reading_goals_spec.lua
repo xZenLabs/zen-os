@@ -1,7 +1,7 @@
 describe("reading goals settings", function()
     before_each(function()
-        ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("ui/uimanager", { show = function() end })
+        ZenSpec.fake("gettext")
+        ZenSpec.fake("ui/uimanager")
         ZenSpec.unload("common/books/reading_goals")
     end)
 
@@ -61,7 +61,7 @@ describe("reading goals settings", function()
 
     it("refreshes every target label after changing its value", function()
         local shown
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_self, widget) shown = widget end,
         })
         ZenSpec.replace("ui/widget/spinwidget", {
@@ -122,7 +122,7 @@ describe("reading goals widget", function()
     before_each(function()
         created = {}
         shown = nil
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("common/ui/background", { tile_bg = function(color) return color end })
         ZenSpec.replace("ffi/blitbuffer", {
             COLOR_GRAY_3 = "gray3", COLOR_GRAY_5 = "gray5",
@@ -146,8 +146,7 @@ describe("reading goals widget", function()
                 }
             end,
         })
-        ZenSpec.replace("device", { screen = {
-            scaleBySize = function(_, value) return value end,
+        ZenSpec.fake("device", { screen = {
             getWidth = function() return 800 end,
             getHeight = function() return 600 end,
         } })
@@ -162,7 +161,7 @@ describe("reading goals widget", function()
             end,
             addToFocusLayout = function() end,
         })
-        ZenSpec.replace("ui/uimanager", { show = function(_self, widget) shown = widget end })
+        ZenSpec.fake("ui/uimanager", { show = function(_self, widget) shown = widget end })
         for _i, name in ipairs({
             "ui/widget/horizontalgroup", "ui/widget/horizontalspan", "ui/widget/textwidget",
             "ui/widget/container/framecontainer", "ui/widget/container/centercontainer",

@@ -93,7 +93,7 @@ describe("file browser group views", function()
             end,
         }
 
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("config/manager", {
             load = function() return config end,
             save = function(cfg) config = cfg end,
@@ -218,7 +218,7 @@ describe("file browser group views", function()
                 self.update_count = self.update_count + 1
             end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_, widget) table.insert(shown, widget) end,
             isWidgetShown = function(_, widget) return widget._test_shown ~= false end,
             close = function(_, widget)
@@ -234,10 +234,7 @@ describe("file browser group views", function()
                 return spec
             end,
         })
-        ZenSpec.replace("device", {
-            isTouchDevice = function() return false end,
-            screen = { getWidth = function() return 600 end, getHeight = function() return 800 end },
-        })
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/gesturerange", {
             new = function(_, spec) return spec end,
         })
