@@ -1,4 +1,6 @@
 local Background = require("common/ui/background")
+local ChartInk = require("common/ui/chart_ink")
+local Pill = require("common/ui/pill")
 local Scale = require("common/ui/scale")
 local Blitbuffer = require("ffi/blitbuffer")
 local Geom = require("ui/geometry")
@@ -37,32 +39,6 @@ local function text_ink_bounds(widget)
     return baseline - metrics.y_top, baseline + metrics.y_bottom
 end
 
-local function paint_pill(bb, x, y, w, h, color)
-    if w <= 0 or h <= 0 then return end
-    if h <= 1 then
-        bb:paintRect(x, y, w, h, color)
-        return
-    end
-    local r = math.floor(h / 2)
-    if w <= h then
-        local cx = x + math.floor(w / 2)
-        for row = 0, h - 1 do
-            local dy = row - r + 0.5
-            local half = math.floor(math.sqrt(math.max(0, r * r - dy * dy)) + 0.5)
-            local x0 = math.max(x, cx - half)
-            local rw = math.min(w, half * 2)
-            if rw > 0 then bb:paintRect(x0, y + row, rw, 1, color) end
-        end
-        return
-    end
-    for row = 0, h - 1 do
-        local dy = row - r + 0.5
-        local inset = math.floor(r - math.sqrt(math.max(0, r * r - dy * dy)) + 0.5)
-        local rw = w - inset * 2
-        if rw > 0 then bb:paintRect(x + inset, y + row, rw, 1, color) end
-    end
-end
-
 local function bar_height(line_h)
     return math.max(Scale.px(6), math.min(Scale.px(12), math.floor(line_h * 0.65)))
 end
@@ -85,9 +61,9 @@ local function progress_bar(width, current, target, bar_h)
             return false
         end,
         paintTo = function(_self, bb, x, y)
-            paint_pill(bb, x, y, bar_w, bar_h, Blitbuffer.COLOR_LIGHT_GRAY)
+            Pill.paint(bb, x, y, bar_w, bar_h, Blitbuffer.COLOR_LIGHT_GRAY)
             if fill_w > 0 then
-                paint_pill(bb, x, y, fill_w, bar_h, Blitbuffer.COLOR_GRAY_5)
+                ChartInk.pill(bb, x, y, fill_w, bar_h, ChartInk.tint(1) or Blitbuffer.COLOR_GRAY_5)
             end
         end,
     }

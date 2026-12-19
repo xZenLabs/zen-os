@@ -83,6 +83,7 @@ common/ui/badges.lua|unit
 common/ui/battery_icon.lua|unit
 common/ui/book_open_tap.lua|unit
 common/ui/book_progress.lua|unit
+common/ui/chart_ink.lua|unit
 common/ui/button_feedback.lua|unit
 common/ui/button_labels.lua|unit
 common/ui/color_text_widget.lua|unit

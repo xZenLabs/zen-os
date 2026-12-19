@@ -1,6 +1,7 @@
 -- Reading activity: today's reading per hour and this week's per day as small bar charts, each
 -- with its pages and time at the right.
 local Background = require("common/ui/background")
+local ChartInk = require("common/ui/chart_ink")
 local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
 local Font = require("ui/font")
@@ -218,6 +219,10 @@ function M.paint(ctx, cfg, data, stats)
         end
     end
 
+    -- Accent bars with the current one in full and the rest lighter, else grays.
+    local bar_ink, now_ink = ChartInk.tint(0.55) or BAR, ChartInk.tint(1) or NOW_BAR
+    local rounded = ChartInk.roundedBars()
+
     local function paint_chart(bb, x, y, row)
         local fit = row.fit
         local cx, cy, cw, ch = x, y + fit.chart_y, fit.chart_w, fit.chart_h
@@ -232,13 +237,14 @@ function M.paint(ctx, cfg, data, stats)
             local bw = row.week and math.max(1, math.floor(slot * 0.6)) or math.max(1, slot - math.max(1, S(1)))
             local bx = x0 + math.floor((slot - bw) / 2)
             local bh = v > 0 and max > 0 and math.max(S(2), math.floor((ch - 1) * v / max)) or 0
+            local r = rounded and math.min(math.floor(bw / 2), S(6)) or 0
             if v < 0 then
                 dashed_box(bb, bx, cy, bw, ch, EDGE)
             elseif row.week and k == row.today_index then
-                if bh > 0 then bb:paintRect(bx, cy + ch - bh, bw, bh, NOW_BAR) end
-                bb:paintBorder(bx, cy, bw, ch, math.max(1, S(1)), NOW_BAR, 0)
+                ChartInk.fill(bb, bx, cy + ch - bh, bw, bh, now_ink, r) -- rounded at the foot too, inside its outline
+                ChartInk.border(bb, bx, cy, bw, ch, math.max(1, S(1)), now_ink, r)
             elseif bh > 0 then
-                bb:paintRect(bx, cy + ch - bh, bw, bh, k == row.now_index and NOW_BAR or BAR)
+                ChartInk.fill(bb, bx, cy + ch - bh, bw, bh, k == row.now_index and now_ink or bar_ink, r, true)
             end
         end
         if row.tick_labels then

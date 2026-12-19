@@ -123,8 +123,23 @@ describe("home heatmap widget", function()
             assert.equals("2026-07-01", q.start_date)
             assert.equals(14, q.weeks)
             assert.equals("2025-11-01", Heatmap.spanFor("quarter", { year = 2026, month = 1, day = 5 }, 2).start_date)
-            assert.equals(365, Heatmap.spanFor("year", { year = 2026, month = 9 }, 2).days)
             assert.equals(30, Heatmap.spanFor("month", { year = 2026, month = 9 }, 2).days)
+        end)
+        it("ends the year with this week and trims it to its last weeks", function()
+            -- Monday Sep 14 2026, Monday week start: 53 weeks back to Monday Sep 15 2025.
+            local year = Heatmap.spanFor("year", { year = 2026, month = 9, day = 14, wday = 2 }, 2)
+            assert.equals(53, year.weeks)
+            assert.equals(0, year.first_col)
+            assert.equals("2025-09-15", year.start_date)
+            assert.equals("Oct", year.months[1].label)
+            assert.equals(12, #year.months) -- Oct 2025 to Sep 2026
+            local q = Heatmap.trimSpan(year, 13)
+            assert.equals(13, q.weeks)
+            assert.equals(91, q.days)
+            assert.equals("2026-06-22", q.start_date)
+            assert.equals("Jul", q.months[1].label)
+            assert.equals(year.last_ts, q.last_ts)
+            assert.equals(year, Heatmap.trimSpan(year, 60))
         end)
         it("maps a weekday to its column from the week start", function()
             assert.equals(0, Heatmap.weekdayCol(2, 2))
@@ -134,8 +149,8 @@ describe("home heatmap widget", function()
     end)
 
     describe("layout", function()
-        -- 2026 with a Monday week start: Jan 1 is a Thursday, 53 week columns.
-        local YEAR = { first_col = 3, days = 365, weeks = 53, months = {}, start_ts = 0, start_date = "2026-01-01" }
+        -- The 53 weeks to Monday Sep 14 2026, Monday week start.
+        local YEAR = Heatmap.trailingSpan({ year = 2026, month = 9, day = 14, wday = 2 }, 2, 53)
         local MONTH = { first_col = 1, days = 30, weeks = 5, months = {}, start_ts = 0, start_date = "2026-09-01" }
         local Q = { first_col = 2, days = 92, weeks = 14, months = {}, start_ts = 0, start_date = "2026-07-01" }
         local function cfg(t)
@@ -147,7 +162,7 @@ describe("home heatmap widget", function()
         local TEXTS = { mid_value = "49m", mid_label = "read today", mid_icon = false,
             right_value = "34", right_label = "day streak", right_icon = true }
 
-        it("reserves a left block for the letters and the track in the year graph", function()
+        it("spreads the year's latest weeks across the row beside the letters and the track", function()
             local m = Heatmap.layout(1000, nil, cfg{}, YEAR)
             -- one 6 px letter; block = 6 + 5 + 36 + 6 + 1 + 6
             assert.equals(6, m.letter_w)
@@ -155,6 +170,14 @@ describe("home heatmap widget", function()
             assert.equals(988 - 60, m.grid_w)
             assert.equals(36, m.track_w)
             assert.is_true(m.labels and m.fits)
+            -- 32 px cells, 4 px gaps: 25 weeks, the last one flush right.
+            assert.equals(32, m.cell)
+            assert.equals(25, m.span.weeks)
+            assert.equals(m.grid_w - m.cell, m.col_span)
+            -- A shorter row takes smaller cells and more weeks, up to the whole span.
+            local short = Heatmap.layout(1000, 120, cfg{}, YEAR)
+            assert.is_true(short.cell < m.cell and short.span.weeks > m.span.weeks)
+            assert.equals(53, Heatmap.layout(1000, 80, cfg{}, YEAR).span.weeks)
             local off = Heatmap.layout(1000, nil, cfg{ typical_week = false }, YEAR)
             assert.equals(11, off.left_w)
             assert.equals(0, off.track_w)
@@ -218,10 +241,10 @@ describe("home heatmap widget", function()
             local wide = Heatmap.fitCell(1000, 150, cfg{ range = "quarter" }, spans, texts_for)
             assert.is_true(wide.fits and wide.stats and wide.typical)
             -- Too narrow for the year with its track: the track goes first.
-            local four = Heatmap.fitCell(360, 70, cfg{}, spans, texts_for)
+            local four = Heatmap.fitCell(120, 70, cfg{}, spans, texts_for)
             assert.equals("year", four.range)
             assert.is_false(four.typical)
-            local three = Heatmap.fitCell(280, 70, cfg{}, spans, texts_for)
+            local three = Heatmap.fitCell(80, 70, cfg{}, spans, texts_for)
             assert.is_true(three.fits)
             assert.are_not.equal("year", three.range)
             local narrow = Heatmap.fitCell(300, 150, cfg{ range = "quarter" }, spans, texts_for)
@@ -262,7 +285,8 @@ describe("home heatmap widget", function()
             local track_x = 6 + 6 + 5
             local shades = {}
             for _i, r in ipairs(only(bb, "rect")) do
-                if r[2] == track_x and r[5] == 14 then shades[r[6]] = (shades[r[6]] or 0) + 1 end
+                -- A rounded fill's middle band starts at the track's left edge.
+                if r[2] == track_x and r[5] > 1 then shades[r[6]] = (shades[r[6]] or 0) + 1 end
             end
             assert.equals(5, shades.gray_5)
             assert.equals(2, shades.black)
@@ -321,7 +345,7 @@ describe("home heatmap widget", function()
             local seen = {}
             for _i, c in ipairs(only(bb, "text")) do seen[c[4]] = true end
             assert.is_nil(seen["49m"])
-            assert.is_true(seen["Jan"] and seen["Sep"])
+            assert.is_true(seen["Jul"] and seen["Sep"])
             assert.equals(7, letters(bb))
         end)
         it("holds its row when the year graph centres itself and frees its text", function()
@@ -358,7 +382,7 @@ describe("home heatmap widget", function()
         it("normalises its settings and asks Home for the stats it shows", function()
             local cfg = Heatmap.defaults({ range = "decade", stat_left = "bogus", stat_right = "none", shading = "x" })
             assert.are.same({ range = "year", typical_week = true, month_labels = true, shading = "relative",
-                stat_left = "today_duration", stat_right = "none", header = true, color = "rose" }, cfg)
+                stat_left = "today_duration", stat_right = "none", header = true }, cfg)
             assert.are.same({ "today_duration", "streak" },
                 Heatmap.stats_fields({ stat_left = "best_streak", stat_right = "streak" }))
             assert.is_true(#Heatmap.settings({ cfg = cfg, save = function() end }) >= 5)
@@ -383,7 +407,7 @@ describe("home heatmap widget", function()
     end)
 
     describe("bounds", function()
-        -- A plain day, a six-week month (Aug 2026 from Monday) and a 54-column year (2028 from Sunday).
+        -- A plain day, a six-week month (Aug 2026 from Monday) and a year's end (2028 from Sunday).
         local DATES = {
             { { year = 2026, month = 12, day = 19, wday = 7 }, 2 },
             { { year = 2026, month = 8, day = 30, wday = 1 }, 2 },
@@ -397,9 +421,9 @@ describe("home heatmap widget", function()
             { range = "month", typical_week = false, stat_left = "none", stat_right = "none" },
         }
 
-        it("covers a six-week month and a 54-column year", function()
+        it("covers a six-week month and a 53-week year", function()
             assert.equals(6, Heatmap.spanFor("month", DATES[2][1], 2).weeks)
-            assert.equals(54, Heatmap.spanFor("year", DATES[3][1], 1).weeks)
+            assert.equals(53, Heatmap.spanFor("year", DATES[3][1], 1).weeks)
         end)
 
         -- Below the emulator's 64 / 134 px a unit, with a column gap off each width; at 0.7 units it

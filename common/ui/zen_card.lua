@@ -46,20 +46,23 @@ function M.cornerCut(r, j)
     return math.ceil(r - math.sqrt(r * r - (r - j) * (r - j)))
 end
 
--- Calls fill(x, y, w, h) over a rounded rect: the middle band, then each corner row.
+-- Calls fill(x, y, w, h) over a rounded rect: the middle band, then each corner row. With
+-- top_only the bottom corners stay square.
 ---@param x integer
 ---@param y integer
 ---@param w integer
 ---@param h integer
 ---@param r integer
 ---@param fill fun(x: integer, y: integer, w: integer, h: integer)
-function M.eachRoundedRow(x, y, w, h, r, fill)
-    r = math.max(0, math.min(r, math.floor(math.min(w, h) / 2)))
-    if h - r * 2 > 0 then fill(x, y + r, w, h - r * 2) end
+---@param top_only? boolean
+function M.eachRoundedRow(x, y, w, h, r, fill, top_only)
+    local ends = top_only and 1 or 2
+    r = math.max(0, math.min(r, math.floor(w / 2), math.floor(h / ends)))
+    if h - r * ends > 0 then fill(x, y + r, w, h - r * ends) end
     for j = 0, r - 1 do
         local cut = M.cornerCut(r, j)
         fill(x + cut, y + j, w - cut * 2, 1)
-        fill(x + cut, y + h - 1 - j, w - cut * 2, 1)
+        if not top_only then fill(x + cut, y + h - 1 - j, w - cut * 2, 1) end
     end
 end
 

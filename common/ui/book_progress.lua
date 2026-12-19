@@ -1,4 +1,5 @@
 local Blitbuffer = require("ffi/blitbuffer")
+local ChartInk = require("common/ui/chart_ink")
 local Geom = require("ui/geometry")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
 local HorizontalSpan = require("ui/widget/horizontalspan")
@@ -20,8 +21,9 @@ end
 ---@param ratio number?
 ---@param width number?
 ---@param height number?
+---@param fill? ZenBlitbuffer the filled part's colour, gray by default
 ---@return table
-function M.bar(ratio, width, height)
+function M.bar(ratio, width, height, fill)
     ratio = clamp_ratio(ratio) or 0
     width = math.max(1, math.floor(tonumber(width) or 1))
     height = math.max(1, math.floor(tonumber(height) or 1))
@@ -34,8 +36,8 @@ function M.bar(ratio, width, height)
         paintTo = function(_self, bb, x, y)
             Pill.paint(bb, x, y, width, height, Blitbuffer.COLOR_LIGHT_GRAY)
             if fill_w > 0 then
-                Pill.paint(bb, x, y, math.min(width, math.max(fill_w, height)),
-                    height, Blitbuffer.COLOR_GRAY_5)
+                ChartInk.pill(bb, x, y, math.min(width, math.max(fill_w, height)),
+                    height, fill or Blitbuffer.COLOR_GRAY_5)
             end
         end,
     }
@@ -76,7 +78,7 @@ function M.build(opts)
         align = "center",
         left,
         HorizontalSpan:new{ width = gap },
-        M.bar(ratio, bar_w, bar_h),
+        M.bar(ratio, bar_w, bar_h, opts.fill),
         HorizontalSpan:new{ width = gap },
         right,
     }

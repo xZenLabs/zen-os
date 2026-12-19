@@ -28,6 +28,7 @@
 -- SOFTWARE.
 
 local Background = require("common/ui/background")
+local ChartInk = require("common/ui/chart_ink")
 local Blitbuffer = require("ffi/blitbuffer")
 local DateFormat = require("common/core/date_format")
 local Device = require("device")
@@ -62,12 +63,7 @@ local TEXT_MUTED = Blitbuffer.COLOR_GRAY_3
 local FILLS = { [1] = FILL_LIGHT, [2] = FILL_MID, [3] = FILL_BIG }
 local FILL_EMPTY = Blitbuffer.COLOR_GRAY_E or FILL_EDGE
 
--- Colour screens: each level blends the colour over white by its share.
-M.COLORS = {
-    rose = { 0xB4, 0x5C, 0x68 }, green = { 0x3A, 0x8F, 0x55 }, blue = { 0x3F, 0x6F, 0xB8 },
-    purple = { 0x7A, 0x5C, 0xB0 }, orange = { 0xD0, 0x7A, 0x30 },
-}
-local LEVEL_SHARE = { 0.3, 0.6, 1 }
+local LEVEL_SHARE = { 0.3, 0.6, 1 } -- with an accent, each level blends it over white by its share
 local HEADER_FACE = 12
 
 local AVERAGE_WEEKS = 12
@@ -77,6 +73,8 @@ local MONTH_FACE = 7  -- month labels; the row letters never outgrow them
 local LETTER_FACE = 11 -- the calendar's column letters, as the stat captions
 local TRACK_MAX = 36
 local SEP_CLEAR = 12
+local YEAR_CELL_MAX = 32
+local YEAR_WEEKS, YEAR_MIN_WEEKS = 53, 13
 
 local WDAYS = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" }
 local MONTHS_SHORT = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
@@ -150,55 +148,66 @@ function M.weekdayCol(wday, start)
     return (wday - start) % 7
 end
 
--- Calendar shape of whole months: the first day's column, length, weeks spanned and where each
--- month starts. Month numbers outside 1..12 roll over.
-function M.spanShape(year, month_from, month_to, start)
-    local first_ts = os.time{ year = year, month = month_from, day = 1, hour = 12 }
-    local last_ts = os.time{ year = year, month = month_to + 1, day = 0, hour = 12 }
+local function noon(year, month, day)
+    return os.time{ year = year, month = month, day = day, hour = 12 }
+end
+
+local function days_between(from_ts, to_ts)
+    return math.floor((to_ts - from_ts) / 86400 + 0.5)
+end
+
+-- Calendar shape of the days first_ts..last_ts (noons): the first day's column, length, weeks
+-- spanned and where each month starting inside it starts.
+local function span_between(first_ts, last_ts, start)
     local first = os.date("*t", first_ts)
-    local days = math.floor((last_ts - first_ts) / 86400 + 0.5) + 1
+    local days = days_between(first_ts, last_ts) + 1
     local first_col = M.weekdayCol(first.wday, start)
     local months = {}
-    for month = month_from, month_to do
-        local ts = os.time{ year = year, month = month, day = 1, hour = 12 }
+    local month = first.month + (first.day == 1 and 0 or 1)
+    local ts = noon(first.year, month, 1)
+    while ts <= last_ts do
         local short = MONTHS_SHORT[os.date("*t", ts).month]
-        months[#months + 1] = {
-            day = math.floor((ts - first_ts) / 86400 + 0.5) + 1,
-            label = datetime.shortMonthTranslation[short] or short,
-        }
+        months[#months + 1] = { day = days_between(first_ts, ts) + 1,
+            label = datetime.shortMonthTranslation[short] or short }
+        month = month + 1
+        ts = noon(first.year, month, 1)
     end
     return { first_col = first_col, days = days, weeks = math.ceil((first_col + days) / 7),
-        start_ts = first_ts, start_date = os.date("%Y-%m-%d", first_ts), months = months }
+        start_ts = first_ts, last_ts = last_ts, week_start = start,
+        start_date = os.date("%Y-%m-%d", first_ts), months = months }
+end
+
+-- Whole months month_from..month_to; month numbers outside 1..12 roll over.
+function M.spanShape(year, month_from, month_to, start)
+    return span_between(noon(year, month_from, 1), noon(year, month_to + 1, 0), start)
+end
+
+-- The last `weeks` whole weeks, ending with this one.
+function M.trailingSpan(now, start, weeks)
+    local first = now.day - M.weekdayCol(now.wday, start) - 7 * (weeks - 1)
+    return span_between(noon(now.year, now.month, first), noon(now.year, now.month, first + 7 * weeks - 1), start)
+end
+
+-- The last `weeks` weeks of a span that starts on the week start.
+function M.trimSpan(span, weeks)
+    if weeks >= span.weeks then return span end
+    local first = os.date("*t", span.start_ts)
+    return span_between(noon(first.year, first.month, first.day + 7 * (span.weeks - weeks)), span.last_ts,
+        span.week_start)
 end
 
 function M.spanFor(range, now, start)
     if range == "quarter" then return M.spanShape(now.year, now.month - 2, now.month, start) end
     if range == "month" then return M.spanShape(now.year, now.month, now.month, start) end
-    return M.spanShape(now.year, 1, 12, start)
+    return M.trailingSpan(now, start, YEAR_WEEKS)
 end
 
--- Level fills and the empty-day fill: grays, or the chosen colour on a colour screen.
-local function level_fills(cfg)
-    local rgb = require("common/ui/accent").isSupported() and M.COLORS[cfg.color]
-    if not rgb then return FILLS, FILL_EMPTY end
+-- Level fills: shades of the accent, else grays.
+local function level_fills()
+    if not ChartInk.tint(1) then return FILLS end
     local fills = {}
-    for level, share in ipairs(LEVEL_SHARE) do
-        local function mix(c) return math.floor(255 - (255 - c) * share + 0.5) end
-        fills[level] = Blitbuffer.ColorRGB32(mix(rgb[1]), mix(rgb[2]), mix(rgb[3]), 0xFF)
-    end
-    return fills, Blitbuffer.ColorRGB32(0xE6, 0xE6, 0xE6, 0xFF)
-end
-
--- A filled rect, rounded by r, in a gray or an RGB colour.
-local function fill_rect(bb, x, y, w, h, color, r)
-    local rgb = Blitbuffer.isColor8 and not Blitbuffer.isColor8(color)
-    if r > 0 and bb.paintRoundedRect then
-        if rgb then bb:paintRoundedRectRGB32(x, y, w, h, color, r) else bb:paintRoundedRect(x, y, w, h, color, r) end
-    elseif rgb then
-        bb:paintRectRGB32(x, y, w, h, color)
-    else
-        bb:paintRect(x, y, w, h, color)
-    end
+    for level, share in ipairs(LEVEL_SHARE) do fills[level] = ChartInk.tint(share) end
+    return fills
 end
 
 local function cell_radius(w, h)
@@ -280,54 +289,48 @@ local function month_labels_h(m, cfg, cell_max, gap, by_h)
     return labels_h
 end
 
--- Year: week columns with letters and track at the left. A short row shrinks the cells under the
--- labels to S(3), drops the labels only below that, then shrinks to S(4) and closes the gaps.
+-- Year: the most recent weeks that fit, spread edge to edge, letters and track at the left. Cells
+-- take the row's height up to YEAR_CELL_MAX, small enough for a quarter across; a row too short
+-- for the labels drops them.
 local function layout_year(m, cfg, avail_h)
-    local cols = m.span.weeks
-    local labels_wanted = cfg.month_labels ~= false
-    m.gap = S(2)
     m.left_w = left_block_w(m)
     local graph_w = m.inner_w - m.left_w
-    local by_w = math.floor((graph_w - (cols - 1) * m.gap) / cols)
-    local cell_max = math.max(S(4), math.min(S(8), by_w))
-    local function by_h(labels_h)
-        return math.floor((avail_h - labels_h - 6 * m.gap) / 7)
+    local function gap_for(cell) return math.max(S(2), math.min(S(4), math.floor(cell / 6))) end
+    local function weeks_at(cell)
+        local gap = gap_for(cell)
+        return math.floor((graph_w + gap) / (cell + gap))
     end
-    local labels_h = month_labels_h(m, cfg, cell_max, m.gap, by_h)
-    local function solve(lh, floor)
-        m.gap = S(2)
-        local room = by_h(lh)
-        if room >= cell_max then
-            return math.max(cell_max, math.min(S(14), by_w, room))
+    local function fit(labels_h)
+        local cell = math.min(S(YEAR_CELL_MAX), math.floor((avail_h - labels_h) / 7))
+        while cell > S(3) and (cell * 7 + gap_for(cell) * 6 + labels_h > avail_h or weeks_at(cell) < YEAR_MIN_WEEKS) do
+            cell = cell - 1
         end
-        if room < floor then
-            m.gap = S(1)
-            room = by_h(lh)
-        end
-        return math.max(floor, math.min(cell_max, room))
+        return math.max(1, cell)
     end
-    m.cell = solve(labels_h, m.labels and S(3) or S(4))
-    if m.labels and m.cell * 7 + m.gap * 6 + labels_h > avail_h then
+    m.labels = cfg.month_labels ~= false
+    local labels_h = m.labels and S(3) + m.month_label_h or 0
+    m.cell = fit(labels_h)
+    if m.labels and m.cell * 7 + gap_for(m.cell) * 6 + labels_h > avail_h then
         m.labels, labels_h = false, 0
-        m.cell = solve(0, S(4))
+        m.cell = fit(0)
     end
-    m.cell_w = m.cell
-    m.grid_w = m.cell_w * cols + m.gap * (cols - 1)
+    m.gap, m.cell_w = gap_for(m.cell), m.cell
+    local weeks = weeks_at(m.cell)
+    m.fits_w = weeks >= YEAR_MIN_WEEKS
+    m.span = M.trimSpan(m.span, math.max(1, weeks))
+    m.col_span = graph_w - m.cell
+    m.grid_w = m.span.weeks > 1 and graph_w or m.cell
     m.grid_h = m.cell * 7 + m.gap * 6
-    -- Integer cells leave up to a column of slack: spread the columns across instead.
-    if m.cell_w >= S(6) and m.grid_w < graph_w and graph_w - m.grid_w <= cols * S(2) then
-        m.col_span = graph_w - m.cell_w
-        m.grid_w = graph_w
-    end
     m.track_w = track_width(m, m.cell, m.gap)
     m.row_face = row_face_for(m.cell + m.gap)
     m.used_w = m.left_w + m.grid_w
-    m.block_x = math.max(0, math.floor((m.inner_w - m.used_w) / 2))
+    m.block_x = 0
     local block_h = m.grid_h + labels_h
     m.content_h = m.pad_y + block_h + m.pad_b
-    m.complete = m.cell >= cell_max and (m.labels or not labels_wanted)
-    if m.complete and avail_h < math.huge then
-        m.block_y = math.max(0, math.floor((avail_h - block_h) / 2))
+    m.complete = true
+    -- Centred when the cap or the width, not the height, set the cell.
+    if avail_h < math.huge and m.cell < math.floor((avail_h - labels_h - 6 * m.gap) / 7) then
+        m.block_y = math.floor((avail_h - block_h) / 2)
     end
 end
 
@@ -566,7 +569,7 @@ end
 function M.paint(ctx, cfg, activity, stats, now, start)
     local width, height = ctx.width, ctx.height
     local shading = cfg.shading == "absolute" and "absolute" or "relative"
-    local fills, empty_fill = level_fills(cfg)
+    local fills = level_fills()
     local days = activity.days
     local today_col = M.weekdayCol(now.wday, start)
     local shares, weekday_minutes = M.weekdayShares(days, today_col)
@@ -676,7 +679,7 @@ function M.paint(ctx, cfg, activity, stats, now, start)
             if level < 0 then
                 bb:paintBorder(x, y, w, m.cell, 1, FILL_EDGE, r)
             else
-                fill_rect(bb, x, y, w, m.cell, level == 0 and empty_fill or fills[level], r)
+                ChartInk.fill(bb, x, y, w, m.cell, level == 0 and FILL_EMPTY or fills[level], r)
                 if k == today_offset then
                     if m.gap >= 3 and x - o >= box.x and y - o >= box.y
                             and x + w + o <= box.x + box.w and y + m.cell + o <= box.y + box.h then
@@ -703,9 +706,9 @@ function M.paint(ctx, cfg, activity, stats, now, start)
             local lbl = row_labels[col]
             paint_text(bb, lbl, ox + m.letter_w - lbl.w, y + math.floor((m.cell - lbl.h) / 2), box)
             if m.typical then
-                bb:paintBorder(tx, y, m.track_w, m.cell, 1, FILL_EDGE, 0)
-                local fill = math.floor(m.track_w * shares[col] + 0.5)
-                if fill > 0 then fill_rect(bb, tx, y, fill, m.cell, track_fill[col], 0) end
+                local r = cell_radius(m.track_w, m.cell)
+                bb:paintBorder(tx, y, m.track_w, m.cell, 1, FILL_EDGE, r)
+                ChartInk.fill(bb, tx, y, math.floor(m.track_w * shares[col] + 0.5), m.cell, track_fill[col], r)
             end
         end
         if m.typical then
@@ -723,9 +726,10 @@ function M.paint(ctx, cfg, activity, stats, now, start)
             local lbl = day_labels[col]
             lbl.widget:paintTo(bb, x + math.floor((m.cell - lbl.w) / 2), y)
             if m.typical then
-                bb:paintBorder(x, ty, m.cell, m.track_h, 1, FILL_EDGE, 0)
+                local r = cell_radius(m.cell, m.track_h)
                 local fill = math.floor(m.track_h * shares[col] + 0.5)
-                if fill > 0 then fill_rect(bb, x, ty + m.track_h - fill, m.cell, fill, track_fill[col], 0) end
+                bb:paintBorder(x, ty, m.cell, m.track_h, 1, FILL_EDGE, r)
+                ChartInk.fill(bb, x, ty + m.track_h - fill, m.cell, fill, track_fill[col], r)
             end
         end
         if m.typical then
@@ -820,7 +824,6 @@ function M.defaults(mcfg)
     mcfg.month_labels = mcfg.month_labels ~= false
     mcfg.shading = mcfg.shading == "absolute" and "absolute" or "relative"
     mcfg.header = mcfg.header ~= false
-    mcfg.color = (M.COLORS[mcfg.color] or mcfg.color == "gray") and mcfg.color or "rose"
     for key, default in pairs({ stat_left = "today_duration", stat_right = "streak" }) do
         if not (M.FIELDS[mcfg[key]] or mcfg[key] == "none") then mcfg[key] = default end
     end
@@ -872,18 +875,15 @@ function M.settings(item)
     }
     local stat_options = {}
     for _i, id in ipairs(STAT_ORDER) do stat_options[#stat_options + 1] = { id, stat_names[id] } end
-    local color_options = { { "gray", _("Gray") }, { "rose", _("Rose") }, { "green", _("Green") },
-        { "blue", _("Blue") }, { "purple", _("Purple") }, { "orange", _("Orange") } }
-    local color_item = choice(_("Color:"), "color", color_options)
-    color_item.enabled_func = function() return require("common/ui/accent").isSupported() end
-    color_item.help_text = _("Colors show on color screens; other screens use grays.")
+    local range_item = choice(_("Range:"), "range",
+        { { "year", _("Year") }, { "quarter", _("3 months") }, { "month", _("Month") } })
+    range_item.help_text = _("Year shows as many recent weeks as fit across, up to a year: a shorter widget fits more.")
     return {
         Items.toggle{
             text = _("Header with streak and best"), cfg = cfg, key = "header", default_on = true,
             keep_menu_open = true, on_change = save,
         },
-        color_item,
-        choice(_("Range:"), "range", { { "year", _("Year") }, { "quarter", _("3 months") }, { "month", _("Month") } }),
+        range_item,
         Items.toggle{
             text = _("Typical week"), cfg = cfg, key = "typical_week", default_on = true,
             keep_menu_open = true, on_change = save,

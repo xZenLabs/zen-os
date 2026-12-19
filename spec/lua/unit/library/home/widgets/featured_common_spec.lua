@@ -845,7 +845,7 @@ describe("home featured widget", function()
         assert.is_true(has_text("45 / 120"))
         assert.spy(progress_bar).was_called_with(0.25,
             progress_bar_width("25%", "45 / 120"),
-            progress_bar_height("25%", "45 / 120"))
+            progress_bar_height("25%", "45 / 120"), nil) -- no accent: the gray fill
     end)
 
     it("hides the complete progress row when disabled", function()

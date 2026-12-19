@@ -21,6 +21,7 @@ local zen_utils = require("common/core/utils")
 local WidgetResources = require("common/ui/widget_resources")
 local BookOpenTap = require("common/ui/book_open_tap")
 local BookProgress = require("common/ui/book_progress")
+local ChartInk = require("common/ui/chart_ink")
 local cover_common = require("modules/library/cover_art/cover_common")
 local HomePresets = require("modules/library/home/presets")
 local library_font = require("common/ui/fonts/library_font")
@@ -334,9 +335,10 @@ local function measure_progress(layout, ctx)
                 gap = math.max(4, math.floor(progress_w * 0.02)),
                 left_text = left_progress_text,
                 right_text = right_progress_text,
+                fill = ChartInk.tint(1),
             }
         end
-        return BookProgress.bar(progress_percent, progress_w, progress_h)
+        return BookProgress.bar(progress_percent, progress_w, progress_h, ChartInk.tint(1))
     end
 
     layout.build_status_widget, layout.status_widget, layout.status_h = build_status_widget, status_widget, status_h
