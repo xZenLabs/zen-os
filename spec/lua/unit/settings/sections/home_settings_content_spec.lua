@@ -164,6 +164,8 @@ describe("Home widget content settings", function()
             get = function(id) return { id = id, label = id, size = 2 } end,
             totalUnits = function() return 4 end,
             sizeUnits = function() return 2 end,
+            widths = function() return { 6 } end,
+            itemWidth = function() return 6 end,
         })
         ZenSpec.replace("modules/library/home/widgets/strip_common", {
             max_books_for_width = function(_width, two_rows)

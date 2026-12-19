@@ -255,7 +255,8 @@ return function(ctx)
     -- A Home item: its widget definition under the item's id, with `type` naming the widget.
     local function resolve_item(id, comp, module_cfg)
         local units = Registry.sizeUnits and Registry.sizeUnits(comp, module_cfg) or 2
-        return setmetatable({ id = id, type = comp.id, _home_units = units }, { __index = comp })
+        return setmetatable({ id = id, type = comp.id, _home_units = units,
+            _home_w = Registry.itemWidth(comp, module_cfg) }, { __index = comp })
     end
 
     -- The items of a page, by default the one Home shows.

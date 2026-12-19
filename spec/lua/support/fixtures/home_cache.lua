@@ -68,6 +68,7 @@ return function()
             list = function() return {} end,
             baseSizeUnits = function() return 2 end,
             minUnits = function() return 1 end,
+            itemWidth = function() return 6 end,
             setRefreshCallback = function() end,
         })
         ZenSpec.replace("modules/library/pages/standalone_page", {})

@@ -23,6 +23,14 @@ describe("home layout packing", function()
         return out
     end
 
+    it("takes a widget's width from its settings, full when unset or not one it lays out at", function()
+        assert.equals(3, Registry.itemWidth(Registry.get("featured"), { width = 3 }))
+        assert.equals(6, Registry.itemWidth(Registry.get("featured"), { width = 2 }))
+        assert.equals(6, Registry.itemWidth(Registry.get("strip"), { width = 3 }))
+        assert.equals(6, Registry.itemWidth(Registry.get("quotes"), nil))
+        assert.equals(2, Registry.itemWidth({ id = "x", widths = { 2, 6 } }, { width = 2 }))
+    end)
+
     it("fills rows left to right and starts a new row when an item does not fit", function()
         local rows = Layout.pack({
             item("a"), item("b", 3), item("c", 2), item("d", 4), item("e", 3),

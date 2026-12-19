@@ -76,6 +76,34 @@ local MIN_LAYOUT_UNITS = {
     strip = 1.5,
 }
 
+-- Widths in sixths a widget lays out at, unless it declares its own `widths`; full width always.
+local LAYOUT_WIDTHS = {
+    datetime = { 2, 3, 4, 6 },
+    featured = { 3, 4, 6 },
+    quotes = { 3, 4, 6 },
+    reading_goals = { 3, 4, 6 },
+    stats_triplet = { 3, 4, 6 },
+    strip = { 6 },
+}
+
+---@param component table
+---@return integer[]
+function M.widths(component)
+    return component.widths or LAYOUT_WIDTHS[component.type or component.id] or { 3, 4, 6 }
+end
+
+-- A widget's width from its settings, full when unset or not one it lays out at.
+---@param component table
+---@param module_cfg table?
+---@return integer
+function M.itemWidth(component, module_cfg)
+    local w = tonumber(type(module_cfg) == "table" and module_cfg.width)
+    for _i, allowed in ipairs(M.widths(component)) do
+        if allowed == w then return w end
+    end
+    return 6
+end
+
 local function layout_growth(component)
     if component.growth ~= nil then return component.growth or nil end
     return LAYOUT_GROWTH[component.type or component.id]

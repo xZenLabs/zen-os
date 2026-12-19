@@ -425,6 +425,7 @@ function M.build(ctx)
     local function build_home_widget_items(id)
         local items = build_widget_settings_items(id) or {}
         if #items > 0 then items[#items].separator = true end
+        items[#items + 1] = pctx.build_width_item(id)
         items[#items + 1] = pctx.build_box_item(id)
         return items
     end

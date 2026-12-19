@@ -110,6 +110,7 @@ describe("home data and book caches", function()
             gridHeights = function() return { 400, 484 } end,
             baseSizeUnits = function() return 2 end,
             minUnits = function() return 1 end,
+            itemWidth = function() return 6 end,
             equalSpacingShifts = function() return { 60, 0 } end,
             setRefreshCallback = function() end,
         })
