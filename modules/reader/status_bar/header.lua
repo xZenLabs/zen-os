@@ -137,21 +137,11 @@ return function(ctx)
         end
     end
 
-    -- Builds the header from config, reusing the view's cached widgets (which own them) while texts, colors
-    -- and layout inputs are unchanged. Returns header, widgets, height, width, slot regions, item values; or nil.
-    local function buildHeader(doc_ctx)
-        local screen_width = Screen:getWidth()
-        local cfg = zen_plugin and zen_plugin.config and zen_plugin.config.reader_top_status_bar
-        local face = ReaderStatusBar.getHeaderFace(cfg)
-        header_bold = type(cfg) == "table" and cfg.bold == true
-        local fgcolor = header_text_color()
-
-        local top_pad = Size.padding.small
-        local h_pad   = Size.span.horizontal_default
-        local align_margins = ReaderStatusBar.isMarginAlignmentEnabled(zen_plugin)
+    -- Footer padding from the screen edges (or the reader margins), widened on the right to clear a visible
+    -- dogear, including custom dogear sizing and right offsets from companion plugins.
+    local function headerPads(doc_ctx, screen_width, h_pad)
         local document = doc_ctx and doc_ctx.ui and doc_ctx.ui.document
         local left_pad, right_pad = ReaderStatusBar.getHorizontalMargins(document, h_pad, zen_plugin)
-        -- Include custom dogear sizing and right offsets from companion plugins.
         local dogear = doc_ctx and doc_ctx.dogear_visible and doc_ctx.dogear
         local dogear_icon = dogear and dogear.icon
         local dogear_dimen = dogear_icon and dogear_icon.dimen
@@ -163,61 +153,54 @@ return function(ctx)
             and dogear_x + dogear_width > screen_width / 2
         local right_inset = dogear_is_right and screen_width - dogear_x or dogear_width or 0
         right_inset = math.ceil(math.max(0, math.min(screen_width, right_inset)))
-        right_pad = math.max(right_pad, right_inset > 0 and right_inset + h_pad or 0)
+        return left_pad, math.max(right_pad, right_inset > 0 and right_inset + h_pad or 0)
+    end
 
-        local orders = getSlotOrders(cfg)
-        local left_order, center_order, right_order = orders.left, orders.center, orders.right
-
+    -- Per-slot separator: only active when *_show_separator == true (default off).
+    local function slotSeparators(cfg)
         local sep_key = (type(cfg) == "table" and cfg.separator_key) or "small-space"
         local sep_val = sep_key == "custom"
             and ((type(cfg) == "table" and cfg.custom_separator) or "  ")
             or (SEP_VALUES[sep_key] or " ")
-
-        -- Per-slot separator: only active when *_show_separator == true (default off).
         local function slot_sep(slot)
             if type(cfg) == "table" and cfg[slot .. "_show_separator"] == true then
                 return sep_val
             end
             return SEP_VALUES["small-space"]
         end
+        local seps = {}
+        for _i, slot in ipairs(SLOTS) do seps[slot] = slot_sep(slot) end
+        return seps
+    end
 
-        local left_sep = slot_sep("left")
-        local center_sep = slot_sep("center")
-        local right_sep = slot_sep("right")
-
-        local left_texts = collectItemTexts(left_order, doc_ctx)
-        local center_texts = collectItemTexts(center_order, doc_ctx)
-        local right_texts = collectItemTexts(right_order, doc_ctx)
+    -- The cache signature (layout inputs, then each slot's painted entries) and the tracked configured items'
+    -- values, false while hidden.
+    local function headerSignature(sig, orders, texts)
         local values = {}
-        local sig = { screen_width, left_pad, right_pad, top_pad, tostring(align_margins), tostring(face),
-            tostring(header_bold), colorKey(fgcolor), tostring(Screen.night_mode), left_sep, center_sep, right_sep }
         for _i, slot in ipairs(SLOTS) do
             for _j, key in ipairs(orders[slot]) do
                 if TRACKED_SET[key] then values[key] = false end
             end
         end
-        for _i, texts in ipairs({ left_texts, center_texts, right_texts }) do
+        for _i, slot in ipairs(SLOTS) do
             sig[#sig + 1] = "|"
-            for _j, entry in ipairs(texts) do
+            for _j, entry in ipairs(texts[slot]) do
                 if TRACKED_SET[entry.key] then values[entry.key] = entryValue(entry) end
                 sig[#sig + 1] = entry.file or entry.text
                 sig[#sig + 1] = entry.file and entry.size or tostring(entry.color)
             end
         end
-        sig = table.concat(sig, "\1")
-        local cache = doc_ctx and doc_ctx._zen_header_cache
-        if cache and cache.sig == sig then
-            return cache.header, cache.widgets, cache.height, screen_width, cache.slots, values
-        end
-        freeHeaderCache(doc_ctx)
+        return table.concat(sig, "\1"), values
+    end
 
-        local left_ws, left_nat = buildSlotWidgets(left_texts, face, left_sep, fgcolor)
-        local center_ws, center_nat = buildSlotWidgets(center_texts, face, center_sep, fgcolor)
-        local right_ws, right_nat = buildSlotWidgets(right_texts, face, right_sep, fgcolor)
-
-        local left_has = #left_texts > 0
-        local center_has = #center_texts > 0
-        local right_has = #right_texts > 0
+    -- Zone widths and content caps. A center slot is centered on the screen (or between the reader margins) and
+    -- the sides share the rest; without one, the sides keep their natural widths when both fit, else halve the
+    -- space, and a lone side takes all of it.
+    local function slotWidths(screen_width, left_pad, right_pad, align_margins, texts, natural)
+        local left_has = #texts.left > 0
+        local center_has = #texts.center > 0
+        local right_has = #texts.right > 0
+        local left_nat, center_nat, right_nat = natural.left, natural.center, natural.right
 
         local left_cap = 0
         local center_cap = 0
@@ -262,31 +245,14 @@ return function(ctx)
                 right_w = screen_width
             end
         end
+        return {
+            left_cap = left_cap, center_cap = center_cap, right_cap = right_cap,
+            left_w = left_w, center_w = center_w, right_w = right_w, middle_w = middle_w,
+        }
+    end
 
-        local left_grp, center_grp, right_grp
-        left_grp, left_ws = fitSlotWidgets(left_texts, left_ws, left_nat, face, left_sep, fgcolor, left_cap)
-        center_grp, center_ws = fitSlotWidgets(center_texts, center_ws, center_nat, face, center_sep, fgcolor, center_cap)
-        right_grp, right_ws = fitSlotWidgets(right_texts, right_ws, right_nat, face, right_sep, fgcolor, right_cap)
-
-        local all_widgets = {}
-        for _i, ws in ipairs({ left_ws, center_ws, right_ws }) do
-            for _j, w in ipairs(ws) do all_widgets[#all_widgets + 1] = w end
-        end
-
-        if not left_grp and not center_grp and not right_grp then
-            DBG("buildHeader: all groups nil, doc_ctx=", doc_ctx and "present" or "nil",
-                "left_order=", #left_order, "center_order=", #(center_order or {}), "right_order=", #right_order)
-            freeWidgets(all_widgets)
-            return nil, {}, 0, screen_width
-        end
-
-        local row_h = 0
-        local function upd(w)
-            if w then local s = w:getSize(); if s and s.h > row_h then row_h = s.h end end
-        end
-        upd(left_grp); upd(center_grp); upd(right_grp)
-        local header_h = row_h + top_pad
-
+    -- Lays the fitted groups out in their zones: left | center | right, or left | gap | right without a center.
+    local function assembleHeader(groups, zones, left_pad, right_pad, top_pad, header_h)
         local function padded(grp)
             if not grp then return nil end
             local vg = VerticalGroup:new{}
@@ -296,76 +262,53 @@ return function(ctx)
         end
 
         local header = HorizontalGroup:new{}
-
-        if center_grp then
-            -- 3-zone layout: left | center | right
-            if left_grp then
-                table.insert(header, LeftContainer:new{
-                    dimen = Geom:new{ w = left_w, h = header_h },
-                    HorizontalGroup:new{
-                        HorizontalSpan:new{ width = left_pad },
-                        padded(left_grp),
-                    },
-                })
-            else
-                table.insert(header, HorizontalSpan:new{ width = left_w })
-            end
-            table.insert(header, CenterContainer:new{
-                dimen = Geom:new{ w = center_w, h = header_h },
-                padded(center_grp),
+        if groups.left then
+            table.insert(header, LeftContainer:new{
+                dimen = Geom:new{ w = zones.left_w, h = header_h },
+                HorizontalGroup:new{
+                    HorizontalSpan:new{ width = left_pad },
+                    padded(groups.left),
+                },
             })
-            if right_grp then
-                table.insert(header, RightContainer:new{
-                    dimen = Geom:new{ w = right_w, h = header_h },
-                    HorizontalGroup:new{
-                        padded(right_grp),
-                        HorizontalSpan:new{ width = right_pad },
-                    },
-                })
-            else
-                table.insert(header, HorizontalSpan:new{ width = right_w })
-            end
         else
-            -- 2-zone layout: left | right with adaptive middle gap.
-            if left_grp then
-                table.insert(header, LeftContainer:new{
-                    dimen = Geom:new{ w = left_w, h = header_h },
-                    HorizontalGroup:new{
-                        HorizontalSpan:new{ width = left_pad },
-                        padded(left_grp),
-                    },
-                })
-            else
-                table.insert(header, HorizontalSpan:new{ width = left_w })
-            end
-            if middle_w > 0 then
-                table.insert(header, HorizontalSpan:new{ width = middle_w })
-            end
-            if right_grp then
-                table.insert(header, RightContainer:new{
-                    dimen = Geom:new{ w = right_w, h = header_h },
-                    HorizontalGroup:new{
-                        padded(right_grp),
-                        HorizontalSpan:new{ width = right_pad },
-                    },
-                })
-            else
-                table.insert(header, HorizontalSpan:new{ width = right_w })
-            end
+            table.insert(header, HorizontalSpan:new{ width = zones.left_w })
         end
+        if groups.center then
+            table.insert(header, CenterContainer:new{
+                dimen = Geom:new{ w = zones.center_w, h = header_h },
+                padded(groups.center),
+            })
+        elseif zones.middle_w > 0 then
+            table.insert(header, HorizontalSpan:new{ width = zones.middle_w })
+        end
+        if groups.right then
+            table.insert(header, RightContainer:new{
+                dimen = Geom:new{ w = zones.right_w, h = header_h },
+                HorizontalGroup:new{
+                    padded(groups.right),
+                    HorizontalSpan:new{ width = right_pad },
+                },
+            })
+        else
+            table.insert(header, HorizontalSpan:new{ width = zones.right_w })
+        end
+        return header
+    end
 
+    -- Header-relative bounds of each painted slot, for slot-scoped refreshes.
+    local function slotRegions(groups, zones, screen_width, left_pad, right_pad, header_h)
         local slot_regions = {}
-        if left_grp then
-            local left_content_w = math.min(screen_width, left_pad + left_grp:getSize().w)
+        if groups.left then
+            local left_content_w = math.min(screen_width, left_pad + groups.left:getSize().w)
             slot_regions.left = Geom:new{ x = 0, y = 0, w = left_content_w, h = header_h }
         end
-        if center_grp then
+        if groups.center then
             slot_regions.center = Geom:new{
-                x = left_w, y = 0, w = center_w, h = header_h,
+                x = zones.left_w, y = 0, w = zones.center_w, h = header_h,
             }
         end
-        if right_grp then
-            local right_content_w = math.min(screen_width, right_grp:getSize().w + right_pad)
+        if groups.right then
+            local right_content_w = math.min(screen_width, groups.right:getSize().w + right_pad)
             slot_regions.right = Geom:new{
                 x = screen_width - right_content_w,
                 y = 0,
@@ -373,6 +316,65 @@ return function(ctx)
                 h = header_h,
             }
         end
+        return slot_regions
+    end
+
+    -- Builds the header from config, reusing the view's cached widgets (which own them) while texts, colors
+    -- and layout inputs are unchanged. Returns header, widgets, height, width, slot regions, item values; or nil.
+    local function buildHeader(doc_ctx)
+        local screen_width = Screen:getWidth()
+        local cfg = zen_plugin and zen_plugin.config and zen_plugin.config.reader_top_status_bar
+        local face = ReaderStatusBar.getHeaderFace(cfg)
+        header_bold = type(cfg) == "table" and cfg.bold == true
+        local fgcolor = header_text_color()
+
+        local top_pad = Size.padding.small
+        local h_pad   = Size.span.horizontal_default
+        local align_margins = ReaderStatusBar.isMarginAlignmentEnabled(zen_plugin)
+        local left_pad, right_pad = headerPads(doc_ctx, screen_width, h_pad)
+
+        local orders = getSlotOrders(cfg)
+        local seps = slotSeparators(cfg)
+        local texts = {}
+        for _i, slot in ipairs(SLOTS) do texts[slot] = collectItemTexts(orders[slot], doc_ctx) end
+        local sig, values = headerSignature({ screen_width, left_pad, right_pad, top_pad, tostring(align_margins),
+            tostring(face), tostring(header_bold), colorKey(fgcolor), tostring(Screen.night_mode),
+            seps.left, seps.center, seps.right }, orders, texts)
+        local cache = doc_ctx and doc_ctx._zen_header_cache
+        if cache and cache.sig == sig then
+            return cache.header, cache.widgets, cache.height, screen_width, cache.slots, values
+        end
+        freeHeaderCache(doc_ctx)
+
+        local widgets, natural = {}, {}
+        for _i, slot in ipairs(SLOTS) do
+            widgets[slot], natural[slot] = buildSlotWidgets(texts[slot], face, seps[slot], fgcolor)
+        end
+        local zones = slotWidths(screen_width, left_pad, right_pad, align_margins, texts, natural)
+        local groups, all_widgets = {}, {}
+        for _i, slot in ipairs(SLOTS) do
+            groups[slot], widgets[slot] = fitSlotWidgets(texts[slot], widgets[slot], natural[slot], face, seps[slot],
+                fgcolor, zones[slot .. "_cap"])
+        end
+        for _i, slot in ipairs(SLOTS) do
+            for _j, w in ipairs(widgets[slot]) do all_widgets[#all_widgets + 1] = w end
+        end
+
+        if not (groups.left or groups.center or groups.right) then
+            DBG("buildHeader: all groups nil, doc_ctx=", doc_ctx and "present" or "nil",
+                "left_order=", #orders.left, "center_order=", #(orders.center or {}), "right_order=", #orders.right)
+            freeWidgets(all_widgets)
+            return nil, {}, 0, screen_width
+        end
+
+        local row_h = 0
+        for _i, slot in ipairs(SLOTS) do
+            local size = groups[slot] and groups[slot]:getSize()
+            if size and size.h > row_h then row_h = size.h end
+        end
+        local header_h = row_h + top_pad
+        local header = assembleHeader(groups, zones, left_pad, right_pad, top_pad, header_h)
+        local slot_regions = slotRegions(groups, zones, screen_width, left_pad, right_pad, header_h)
 
         if doc_ctx then
             doc_ctx._zen_header_cache = {
