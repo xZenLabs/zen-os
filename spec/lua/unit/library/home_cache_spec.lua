@@ -38,6 +38,24 @@ describe("home data and book caches", function()
         assert.are.equal(2, fx.history_reload_count)
     end)
 
+    it("keeps the history it is building when a book source changes mid-build", function()
+        local Home = fx.load_home()
+        local BookSources = require("common/books/book_sources")
+        local merge = BookSources.mergeHistory
+        -- A source's first registration notifies Home, which drops the cached history.
+        ZenSpec.stub(BookSources, {
+            mergeHistory = function(hist)
+                Home.sourcesChanged()
+                return merge(hist)
+            end,
+        })
+        local provider = Home.newDataProvider({ browser_cover_badges = {} }, {
+            rows = { order = { "strip_recent" }, enabled = { strip_recent = true }, max_rows = 1 },
+            modules = { strip_recent = {} },
+        })
+        assert.are.equal(1, #provider:getBooksForStrip("recently_read", 4, "default", "strip_recent"))
+    end)
+
     it("normalizes Android history paths before validating the file", function()
         fx.history_items[1].file = "/sdcard/alpha.epub"
         ZenSpec.replace("libs/libkoreader-lfs", {

@@ -84,10 +84,12 @@ return function(pctx, ctx)
         if dataset.history then
             return dataset.history
         end
-        dataset.history = {}
+        -- Local, so a source change clearing the cache mid-build cannot drop the list.
+        local history = {}
+        dataset.history = history
         local ok_rh, ReadHistory = pcall(require, "readhistory")
         if not ok_rh or not ReadHistory then
-            return dataset.history
+            return history
         end
 
         if type(ReadHistory.reload) == "function" then
@@ -118,11 +120,11 @@ return function(pctx, ctx)
             local raw_path = entry and entry.file
             local path = type(raw_path) == "string" and LibraryPaths.normPath(raw_path) or nil
             while recent[recent_index] and (entry.time or 0) <= recent[recent_index].time do
-                table.insert(dataset.history, recent[recent_index].file)
+                table.insert(history, recent[recent_index].file)
                 recent_index = recent_index + 1
-                if #dataset.history >= HOME_STRIP_MAX_BOOKS then break end
+                if #history >= HOME_STRIP_MAX_BOOKS then break end
             end
-            if #dataset.history >= HOME_STRIP_MAX_BOOKS then break end
+            if #history >= HOME_STRIP_MAX_BOOKS then break end
             local in_library = path ~= nil and LibraryPaths.isInHomeDir(path)
             local is_file = path ~= nil and lfs.attributes(path, "mode") == "file"
             -- Books from a book source (Kindle, a plugin's catalog) may have no
@@ -139,16 +141,16 @@ return function(pctx, ctx)
                 and (is_source or in_library or is_rakuyomi)
                 and not dataset.rakuyomi_recent[path]
                 and not ((#recent > 0 or exclude_rakuyomi) and is_rakuyomi) then
-                table.insert(dataset.history, path)
-                if #dataset.history >= HOME_STRIP_MAX_BOOKS then break end
+                table.insert(history, path)
+                if #history >= HOME_STRIP_MAX_BOOKS then break end
             end
         end
-        while recent[recent_index] and #dataset.history < HOME_STRIP_MAX_BOOKS do
-            table.insert(dataset.history, recent[recent_index].file)
+        while recent[recent_index] and #history < HOME_STRIP_MAX_BOOKS do
+            table.insert(history, recent[recent_index].file)
             recent_index = recent_index + 1
         end
 
-        return dataset.history
+        return history
     end
 
     local function populate_time_left(book)
