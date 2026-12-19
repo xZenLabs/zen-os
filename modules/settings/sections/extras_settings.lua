@@ -182,6 +182,7 @@ function M.build(ctx)
             require("common/books/reading_wrapped").show()
         end,
     })
+    table.insert(items, require("modules/settings/sections/extras_settings/lockdown")(ctx))
     return items
 end
 

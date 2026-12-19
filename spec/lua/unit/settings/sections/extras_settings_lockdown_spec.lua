@@ -2,17 +2,17 @@ describe("Lockdown mode settings", function()
     before_each(function()
         ZenSpec.fake("gettext")
         ZenSpec.replace("common/ui/icons/inline_icon_map", { settings_lockdown = "lockdown-icon" })
-        ZenSpec.unload("modules/settings/sections/interface_settings/lockdown")
+        ZenSpec.unload("modules/settings/sections/extras_settings/lockdown")
     end)
 
     after_each(function()
-        ZenSpec.unload("modules/settings/sections/interface_settings/lockdown")
+        ZenSpec.unload("modules/settings/sections/extras_settings/lockdown")
     end)
 
     it("lists every lock in one menu and saves each under its own key", function()
         local saves = 0
         local config = {}
-        local row = require("modules/settings/sections/interface_settings/lockdown")({
+        local row = require("modules/settings/sections/extras_settings/lockdown")({
             config = config,
             plugin = { saveConfig = function() saves = saves + 1 end },
         })

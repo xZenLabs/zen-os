@@ -8,7 +8,7 @@ order: 45
 
 <!-- Documentation current through ZenOS v5.0.0. -->
 
-How ZenOS looks and how you get around. [Controls](/zen-os/docs/controls), [Launcher](/zen-os/docs/launcher), [Navbar](/zen-os/docs/navbar), [Zen Mode](/zen-os/docs/zen-mode), and [Lockdown Mode](/zen-os/docs/lockdown-mode) have their own pages.
+How ZenOS looks and how you get around. [Controls](/zen-os/docs/controls), [Launcher](/zen-os/docs/launcher), [Navbar](/zen-os/docs/navbar), and [Zen Mode](/zen-os/docs/zen-mode) have their own pages.
 
 ## Status bar
 

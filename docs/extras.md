@@ -47,3 +47,7 @@ Makes the OPDS catalog look like your Library: covers, mosaic or list view, roun
 Your reading year as a set of slides: time read, books, top book and author, and more. It shows once on its own each December when you've read enough that year, and you can open it any time.
 
 **Where:** Zen Settings > Extras > Reading Wrapped
+
+## Lockdown Mode
+
+Restricts the Library, Controls, and reader. See [Lockdown Mode](/zen-os/docs/lockdown-mode).

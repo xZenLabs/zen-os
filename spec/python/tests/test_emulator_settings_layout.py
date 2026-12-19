@@ -28,8 +28,7 @@ MOVED = {
                              "Blur menu background"),
     "Zen Search": ("Interface", "Zen Search", ["Interface", "Zen Search"], None),
     "Zen Keyboard": ("Interface", "Interface", ["Interface"], "Zen Keyboard"),
-    "Lockdown mode": ("Interface", "Lockdown mode", ["Interface", "Lockdown mode"], None),
-    "Disable Zen Settings": ("Interface › Lockdown mode", "Lockdown mode", ["Interface", "Lockdown mode"],
+    "Disable Zen Settings": ("Extras › Lockdown mode", "Lockdown mode", ["Extras", "Lockdown mode"],
                              "Disable Zen Settings"),
     "Page Browser": ("Reader › Navigation", "Page Browser", ["Reader", "Navigation", "Page Browser"], None),
     "Show chapter page counts": ("Reader › Navigation", "Navigation", ["Reader", "Navigation"],
@@ -43,7 +42,7 @@ MOVED = {
 
 # Where those rows were in 4.5.0: search must find none of them there.
 OLD_PLACES = {
-    "About › Device", "General › Color", "Extras", "Extras › Lockdown mode", "Extras › Lockdown mode › Controls",
+    "About › Device", "General › Color", "Extras", "Extras › Lockdown mode › Controls",
     "Reader", "Reader › Table of contents", "Library › Folders › Series",
     "Interface › Navbar › Styling › Active tab › Underline",
 }
@@ -233,7 +232,7 @@ def test_v450_config_shows_the_same_state_in_the_new_places() -> None:
             rows = _rows(driver, "Interface")
             assert not rows["Zen Search"]["checked"] and not rows["Zen Keyboard"]["checked"]
             assert not _rows(driver, "Interface", "Zen Search")["Match whole words"]["checked"]
-            rows = _rows(driver, "Interface", "Lockdown mode")
+            rows = _rows(driver, "Extras", "Lockdown mode")
             assert len(rows) == 7 and all(row["checked"] for row in rows.values())
             assert _rows(driver, "Interface", "Navbar", "Styling", "Active tab")["Underline above icon"]["checked"]
 

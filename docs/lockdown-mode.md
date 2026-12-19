@@ -1,9 +1,9 @@
 ---
 title: Lockdown Mode
-category: Interface
+category: Extras
 summary: Restrict library, Controls, and reader interactions for a controlled reading setup.
-settingsPath: Zen Settings > Interface > Lockdown mode
-order: 49.5
+settingsPath: Zen Settings > Extras > Lockdown mode
+order: 65
 ---
 
 <!-- Documentation current through ZenOS v5.0.0. -->
@@ -24,4 +24,4 @@ Toggle it with the **Lockdown** button in Controls or the `ZenOS: Toggle Lockdow
 - **Disable multi-word selection**
 - **Disable word search on hold**
 
-**Where:** Zen Settings > Interface > Lockdown mode
+**Where:** Zen Settings > Extras > Lockdown mode
