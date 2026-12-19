@@ -528,7 +528,22 @@ local function refresh()
     end
 end
 
--- build(ctx) receives width, height, is_first_row, and module_cfg.
+-- The public part of what build(ctx) receives; built-in widgets get more.
+---@class ZenHomeItemContext
+---@field width integer
+---@field height integer
+---@field is_first_row boolean
+---@field module_cfg table
+
+---@class ZenHomeItemOptions
+---@field label? string defaults to the id
+---@field size? "xs"|"s"|"m"|"l"|"xl"|number|{ class?: string, units?: number, preferred_pct?: number, preferred?: number }
+
+-- __ZENOS_REGISTER_HOME_ITEM. False for bad arguments or a built-in id; the same id again replaces it.
+---@param id string
+---@param build fun(ctx: ZenHomeItemContext): table? a KOReader widget sized to ctx
+---@param opts? ZenHomeItemOptions
+---@return boolean
 function M.register(id, build, opts)
     if type(id) ~= "string" or id == "" or type(build) ~= "function"
             or builtin_by_id[id] then
@@ -546,6 +561,7 @@ function M.register(id, build, opts)
     return true
 end
 
+---@param id string
 function M.unregister(id)
     if external_by_id[id] == nil then return end
     external_by_id[id] = nil

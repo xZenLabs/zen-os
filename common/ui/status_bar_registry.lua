@@ -28,7 +28,15 @@ function M.get(key)
     return get_registry()[key]
 end
 
--- fetch returns icon[, label][, color]; nil icon still renders a non-empty label.
+---@class ZenStatusItemOptions
+---@field side? "left"|"center"|"right" defaults to "right"
+---@field label? string defaults to the key
+
+-- __ZENOS_REGISTER_STATUS_ITEM. fetch returns icon[, label][, color]; a nil icon still shows a non-empty label.
+---@param key string
+---@param fetch fun(): string?, string?, any
+---@param opts? ZenStatusItemOptions
+---@return boolean
 function M.register(key, fetch, opts)
     if type(key) ~= "string" or key == "" or type(fetch) ~= "function" then
         return false
@@ -47,6 +55,7 @@ function M.register(key, fetch, opts)
     return true
 end
 
+---@param key string
 function M.unregister(key)
     get_registry()[key] = nil
     refresh()
