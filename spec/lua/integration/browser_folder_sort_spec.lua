@@ -30,7 +30,7 @@ describe("browser folder sort patch", function()
             end,
         }
         ZenSpec.replace("ui/widget/filechooser", FileChooser)
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("config/manager", {
             get = function() return config end,
             load = function() return config end,

@@ -67,9 +67,7 @@ expose("statistics reading day cutoff", function()
                 }
             end,
         })
-        ZenSpec.replace("common/core/zen_logger", {
-            new = function() return { warn = function() end, info = function() end } end,
-        })
+        ZenSpec.fake("common/core/zen_logger")
         ZenSpec.replace("pluginloader", { getPluginInstance = function() return stats_plugin end })
         week_settings = {}
         ZenSpec.replace("config/preset_store", { getSettings = function() return week_settings end })

@@ -19,7 +19,7 @@ describe("Double-tap book opening", function()
             ms = function(value) return value / 1000 end,
             to_s = function(value) return value end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             scheduleIn = function(_self, delay, callback) scheduled[callback] = delay end,
             unschedule = function(_self, callback) scheduled[callback] = nil end,
         })

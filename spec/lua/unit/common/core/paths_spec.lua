@@ -28,7 +28,7 @@ describe("paths", function()
 
     it("falls back to KOReader's normalized device home", function()
         ZenSpec.stub(_G, { G_reader_settings = ZenSpec.memorySettings() })
-        ZenSpec.replace("device", { home_dir = "/sdcard/" })
+        ZenSpec.fake("device", { home_dir = "/sdcard/" })
 
         assert.is_nil(Paths.getConfiguredHomeDir())
         assert.are.equal("/storage/emulated/0", Paths.getHomeDir())

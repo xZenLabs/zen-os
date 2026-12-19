@@ -61,7 +61,7 @@ describe("Wrapped screen", function()
             return { ratio_x = 0.25, ratio_y = 0.125, ratio_w = 0.75, ratio_h = 0.875 },
                 { ratio_x = 0, ratio_y = 0.125, ratio_w = 0.25, ratio_h = 0.875 }
         end })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ffi/blitbuffer", {
             COLOR_WHITE = "white", COLOR_BLACK = "black", COLOR_LIGHT_GRAY = "light_gray", COLOR_DARK_GRAY = "dark_gray",
             new = function()
@@ -69,17 +69,13 @@ describe("Wrapped screen", function()
                 return { blitFrom = function() end, free = function() end }
             end,
         })
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             screen = {
-                getWidth = function() return 600 end,
-                getHeight = function() return 800 end,
-                scaleBySize = function(_self, size) return size end,
                 night_mode = false,
             },
             hasKeys = function() return true end,
             hasDPad = function() return true end,
             isTouchDevice = function() return true end,
-            hasColorScreen = function() return false end,
             input = { inhibitInputUntil = function(_self, value)
                 assert.is_true(value)
                 input_drops = input_drops + 1

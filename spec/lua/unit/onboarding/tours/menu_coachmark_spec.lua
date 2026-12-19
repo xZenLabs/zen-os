@@ -110,12 +110,7 @@ describe("Quickstart menu coachmark", function()
             COLOR_WHITE = "white",
             COLOR_BLACK = "black",
         })
-        ZenSpec.replace("device", {
-            screen = {
-                getWidth = function() return 600 end,
-                getHeight = function() return 800 end,
-                scaleBySize = function(_self, value) return value end,
-            },
+        ZenSpec.fake("device", {
             input = {
                 group = {
                     Any = {
@@ -180,7 +175,7 @@ describe("Quickstart menu coachmark", function()
                 return values
             end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             close = function(_self, widget)
                 close_calls = close_calls + 1
                 widget:onCloseWidget()

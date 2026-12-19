@@ -53,14 +53,13 @@ describe("Quickstart menu tour", function()
             gettext_inputs[#gettext_inputs + 1] = text
             return text
         end)
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             scheduleIn = function(_self, delay, callback)
                 scheduled[#scheduled + 1] = { delay = delay, callback = callback }
             end,
             show = function(_self, widget)
                 shown[#shown + 1] = widget
             end,
-            forceRePaint = function() end,
         })
 
         local Coachmark = {}

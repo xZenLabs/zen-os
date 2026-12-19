@@ -602,7 +602,7 @@ describe("ZenOS icon packs", function()
             scaleByDPI = function(_self, size) return size end,
             scaleBySize = function(_self, size) return size end,
         }
-        ZenSpec.replace("device", { screen = screen })
+        ZenSpec.fake("device", { screen = screen })
         ZenSpec.replace("ui/uimanager", {})
         ZenSpec.replace("document/documentregistry", { isImageFile = function() return true end })
         ZenSpec.unload("ui/widget/iconwidget")

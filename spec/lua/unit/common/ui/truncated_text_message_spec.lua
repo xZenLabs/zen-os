@@ -21,7 +21,7 @@ describe("truncated text message", function()
             end,
         })
         ZenSpec.replace("ui/size", { padding = { small = 4 } })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_self, message) shown = message end,
         })
         ZenSpec.unload("common/ui/truncated_text_message")

@@ -21,7 +21,7 @@ describe("restart notice", function()
             tickAfterNext = function(self, callback) self.restart_callback = callback end,
             broadcastEvent = function(self, event) self.events[#self.events + 1] = event end,
         }
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ui/event", { new = function(_, name) return { name = name } end })
         ZenSpec.replace("ui/uimanager", UIManager)
         ZenSpec.replace("ui/widget/infomessage", { new = function(_, props) return props end })

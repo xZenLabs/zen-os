@@ -21,9 +21,7 @@ describe("database connection", function()
                 return { path = path }
             end,
         })
-        ZenSpec.replace("common/core/zen_logger", {
-            new = function() return { warn = function() end } end,
-        })
+        ZenSpec.fake("common/core/zen_logger")
     end)
 
     it("prefers the data database and falls back to settings", function()

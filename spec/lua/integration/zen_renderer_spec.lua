@@ -81,11 +81,7 @@ describe("Zen renderer", function()
             end,
             isCachedCoverInvalid = function() return false end,
         })
-        ZenSpec.replace("device", {
-            screen = {
-                scaleBySize = function(_self, value) return value end,
-            },
-        })
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/font", { getFace = function() return {} end })
         ZenSpec.replace("ui/bidi", {
             mirroredUILayout = function() return false end,
@@ -216,7 +212,7 @@ describe("Zen renderer", function()
                 cover_paint_order[#cover_paint_order + 1] = label
             end,
         })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("common/books/book_status", {
             getFileStatusData = function()
                 return { effective_status = resolved_status, sidecar_checked = true }
@@ -555,9 +551,7 @@ describe("Zen renderer", function()
             values.init = function() end
             return values
         end
-        ZenSpec.replace("device", { screen = {
-            scaleBySize = function(_self, value) return value end,
-        } })
+        ZenSpec.fake("device")
         ZenSpec.unload("modules/library/browser/list_item_layout")
         ZenSpec.applyFeature("modules/library/browser/list_item_layout")
         return ListMenuItem

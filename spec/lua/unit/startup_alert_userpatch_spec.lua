@@ -9,7 +9,7 @@ describe("startup alert userpatch", function()
             saveSetting = function(_, key, value) values[key] = value end,
             makeTrue = function(_, key) values[key] = true end,
         } })
-        ZenSpec.replace("device", { hasColorScreen = function() return true end })
+        ZenSpec.fake("device", { hasColorScreen = function() return true end })
 
         dofile(patch)
 
@@ -27,7 +27,7 @@ describe("startup alert userpatch", function()
             saveSetting = function(_, key, value) values[key] = value end,
             makeTrue = function(_, key) values[key] = true end,
         } })
-        ZenSpec.replace("device", { hasColorScreen = function() return true end })
+        ZenSpec.fake("device", { hasColorScreen = function() return true end })
 
         dofile(patch)
 
@@ -42,7 +42,7 @@ describe("startup alert userpatch", function()
             saveSetting = function(_, key, value) values[key] = value end,
             makeTrue = function(_, key) values[key] = true end,
         } })
-        ZenSpec.replace("device", { hasColorScreen = function() return false end })
+        ZenSpec.fake("device")
 
         dofile(patch)
 

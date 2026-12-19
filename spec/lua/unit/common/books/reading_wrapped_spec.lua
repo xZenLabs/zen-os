@@ -81,7 +81,7 @@ describe("Reading Wrapped", function()
             if fmt == "*t" then return { day = ts % 100 } end
             return original_date(fmt, ts)
         end)
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ffi/util", { template = function(text, ...)
             local args = { ... }
             return (text:gsub("%%(%d)", function(n) return tostring(args[tonumber(n)]) end))
@@ -118,9 +118,7 @@ describe("Reading Wrapped", function()
             scaled[#scaled + 1] = { bb.path, w, h, free_orig }
             return { path = bb.path, scaled = true }
         end })
-        ZenSpec.replace("device", { screen = {
-            getWidth = function() return 600 end, getHeight = function() return 800 end,
-        } })
+        ZenSpec.fake("device")
         ZenSpec.replace("config/manager", { get = function() return { features = { browser_cover_rounded_corners = true } } end })
         ZenSpec.replace("common/ui/wrapped_screen", { new = function(_self, spec) return spec end })
         ZenSpec.unload("common/books/reading_wrapped")
@@ -137,7 +135,7 @@ describe("Reading Wrapped", function()
     local function plugin(shown_for)
         local p = { config = { _meta = { wrapped_shown_for = shown_for } }, saves = 0 }
         function p:saveConfig() self.saves = self.saves + 1 end
-        ZenSpec.replace("ui/uimanager", { show = function(_self, w) shown, saves_at_show = w, p.saves end })
+        ZenSpec.fake("ui/uimanager", { show = function(_self, w) shown, saves_at_show = w, p.saves end })
         return p
     end
 

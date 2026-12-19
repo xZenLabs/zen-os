@@ -6,8 +6,8 @@ describe("battery icon", function()
     before_each(function()
         saved_device = package.loaded["device"]
         capacity, charging, charged = 73, false, false
-        ZenSpec.replace("device", {
-            screen = { night_mode = false, scaleBySize = function(_, v) return v end },
+        ZenSpec.fake("device", {
+            screen = { night_mode = false },
             hasBattery = function() return true end,
             getPowerDevice = function()
                 return {

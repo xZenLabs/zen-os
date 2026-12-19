@@ -13,7 +13,7 @@ describe("theme preview", function()
             saved_modules[name] = package.loaded[name]
             ZenSpec.unload(name)
         end
-        ZenSpec.replace("device", { screen = { scaleBySize = function(_, size) return size end } })
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/size", { border = { thin = 1 } })
         ZenSpec.replace("ui/widget/container/centercontainer", widget())
         ZenSpec.replace("ui/widget/container/framecontainer", widget())

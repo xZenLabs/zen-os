@@ -19,7 +19,7 @@ describe("reader status bar dispatcher actions", function()
         ZenSpec.replace("apps/reader/readerui", {
             instance = { view = { footer = footer } },
         })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.unload("common/core/dispatch")
         Dispatch = require("common/core/dispatch")
         plugin = {

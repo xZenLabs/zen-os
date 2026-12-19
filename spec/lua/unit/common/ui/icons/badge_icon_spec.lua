@@ -22,7 +22,7 @@ describe("badge icons", function()
         -- real ones.
         loaded = {}
         for name, module in pairs(package.loaded) do loaded[name] = module end
-        ZenSpec.replace("device", { screen = { scaleBySize = function(_self, size) return size end } })
+        ZenSpec.fake("device")
         ZenSpec.replace("common/core/zen_logger", {
             now = function() return 0 end,
             new = function()

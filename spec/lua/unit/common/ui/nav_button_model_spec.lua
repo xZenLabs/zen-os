@@ -8,7 +8,7 @@ describe("navigation button model", function()
         original_open_tab = State.navbar_open_tab
         calls = {}
         kindle_available = false
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("common/ui/library_destination", {
             folderLabel = function(path) return path:match("([^/]+)$") or path end,
         })

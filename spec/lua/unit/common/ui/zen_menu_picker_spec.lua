@@ -105,7 +105,7 @@ describe("Zen menu picker", function()
         image_widgets = {}
         flashed = nil
 
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("common/ui/button_feedback", {
             flashButton = function(region) flashed = region end,
         })
@@ -118,11 +118,10 @@ describe("Zen menu picker", function()
                 return direction
             end,
         })
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             screen = {
                 getWidth = function() return screen_w end,
                 getHeight = function() return screen_h end,
-                scaleBySize = function(_, value) return value end,
             },
             input = { group = { Back = { "Back" }, PgBack = { "PgBack" }, PgFwd = { "PgFwd" } } },
             hasKeys = function() return true end,
@@ -149,12 +148,10 @@ describe("Zen menu picker", function()
             padding = { default = 10, large = 20, small = 4 },
             span = { vertical_default = 4 },
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_, widget) shown = widget end,
             close = function() closed = closed + 1 end,
-            forceRePaint = function() end,
             nextTick = function(_, callback) callback() end,
-            setDirty = function() end,
         })
         ZenSpec.replace("ui/widget/infomessage", {
             new = function(_self, options)

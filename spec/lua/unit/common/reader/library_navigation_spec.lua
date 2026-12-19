@@ -22,11 +22,11 @@ describe("library navigation", function()
         ZenSpec.replace("ui/event", {
             new = function(_, name) return { name = name } end,
         })
-        ZenSpec.replace("device", { home_dir = "/sdcard" })
+        ZenSpec.fake("device", { home_dir = "/sdcard" })
         ZenSpec.replace("config/manager", { get = function() return {} end })
         ZenSpec.replace("MangaReader", { is_showing = false })
         ZenSpec.replace("apps/filemanager/filemanager", {})
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             scheduleIn = function(_self, _delay, callback) callback() end,
         })
         ZenSpec.replace("common/core/utils", {

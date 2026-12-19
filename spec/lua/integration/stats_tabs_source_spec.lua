@@ -22,7 +22,7 @@ expose("stats tabs source", function()
             end,
         })
         ZenSpec.replace("common/data/db_stats", { dayShift = function() return shift end })
-        ZenSpec.replace("common/core/zen_logger", { new = function() return { warn = function() end } end })
+        ZenSpec.fake("common/core/zen_logger")
         ZenSpec.replace("datastorage", { getSettingsDir = function() return "/nowhere" end })
         ZenSpec.replace("modules/library/stats/tabs/books", {
             scan = function() return meta end, estimatePages = function() end, detectOmnibus = function() end,

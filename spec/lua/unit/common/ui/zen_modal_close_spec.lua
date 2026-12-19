@@ -3,10 +3,8 @@ describe("Zen modal close button", function()
 
     before_each(function()
         old_button = nil
-        ZenSpec.replace("device", {
-            isTouchDevice = function() return false end,
+        ZenSpec.fake("device", {
             hasDPad = function() return true end,
-            hasKeyboard = function() return false end,
         })
         ZenSpec.replace("common/core/plugin_root", "/zen-ui")
         ZenSpec.replace("common/ui/icons/icon_utils", {

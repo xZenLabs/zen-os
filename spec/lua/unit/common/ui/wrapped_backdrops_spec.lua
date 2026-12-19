@@ -8,7 +8,7 @@ describe("Wrapped backdrops", function()
         saved = {}
         for _i, name in ipairs(names) do saved[name] = package.loaded[name] or false end
         ZenSpec.replace("ffi/blitbuffer", { COLOR_GRAY_E = "light", COLOR_GRAY_D = "mid" })
-        ZenSpec.replace("device", { screen = { scaleBySize = function(_self, size) return size end } })
+        ZenSpec.fake("device")
         ZenSpec.unload("common/ui/wrapped_backdrops")
         Backdrops = require("common/ui/wrapped_backdrops")
     end)

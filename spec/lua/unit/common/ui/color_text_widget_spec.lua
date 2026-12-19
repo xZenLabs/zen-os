@@ -17,7 +17,7 @@ describe("bar color text", function()
         end
         Blitbuffer = require("ffi/blitbuffer")
         Screen = { isColorScreen = function() return true end }
-        ZenSpec.replace("device", { screen = Screen })
+        ZenSpec.fake("device", { screen = Screen })
         ZenSpec.replace("ui/widget/textwidget", {
             extend = function(self, values)
                 return setmetatable(values, { __index = self })

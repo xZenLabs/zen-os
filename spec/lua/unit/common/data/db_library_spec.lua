@@ -16,9 +16,7 @@ describe("library statistics", function()
         open_calls = 0
         mtime = 1000
 
-        ZenSpec.replace("common/core/zen_logger", {
-            new = function() return { info = function() end, warn = function() end } end,
-        })
+        ZenSpec.fake("common/core/zen_logger")
         ZenSpec.replace("common/core/paths", {
             getHomeDir = function() return "/books" end,
             isInHomeDir = function() return true end,

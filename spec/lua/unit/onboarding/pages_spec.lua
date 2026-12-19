@@ -61,9 +61,7 @@ describe("Quickstart pages", function()
             apply = function() return reader_apply_result end,
             font = function() return zen_font, 23 end,
         })
-        ZenSpec.replace("common/core/zen_logger", {
-            new = function() return { warn = function() end } end,
-        })
+        ZenSpec.fake("common/core/zen_logger")
         ZenSpec.replace("config/manager", {
             save = function(config) saved_configs[#saved_configs + 1] = config end,
         })
@@ -71,7 +69,7 @@ describe("Quickstart pages", function()
         ZenSpec.replace("config/screensaver_presets", {
             get = function() return {} end,
         })
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             screen = { isColorScreen = function() return color_screen end },
         })
         ZenSpec.unload("common/ui/accent")
@@ -80,10 +78,8 @@ describe("Quickstart pages", function()
                 return { rebuildActive = function() home_rebuilds = home_rebuilds + 1 end }
             end,
         })
-        ZenSpec.replace("ui/uimanager", {
-            setDirty = function() end,
-        })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("ui/uimanager")
+        ZenSpec.fake("gettext")
         ZenSpec.replace("modules/settings/apply", {
             apply_feature_toggle = function() end,
             refresh_navbar_on_menu_close = function() navbar_refreshes = navbar_refreshes + 1 end,

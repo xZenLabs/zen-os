@@ -58,15 +58,11 @@ describe("color picker opacity", function()
         })
         ZenSpec.replace("ui/geometry", { new = function(_self, values) return values end })
         ZenSpec.replace("ui/font", { getFace = function() return {} end })
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             screen = {
                 bb = { getPixel = function() return Blitbuffer.COLOR_WHITE end },
-                getWidth = function() return 600 end,
-                getHeight = function() return 800 end,
-                scaleBySize = function(_self, value) return value end,
             },
             isTouchDevice = function() return true end,
-            hasKeys = function() return false end,
         })
         ZenSpec.replace("ui/size", {
             padding = { large = 10, default = 5, button = 4 },
@@ -74,10 +70,10 @@ describe("color picker opacity", function()
             radius = { button = 3 },
             item = { height_large = 40 },
         })
-        ZenSpec.replace("ui/uimanager", { setDirty = function() end, close = function() end })
+        ZenSpec.fake("ui/uimanager")
         ZenSpec.replace("common/ui/zen_button", {})
         ZenSpec.replace("common/reader/themes", { colorToHsv = function() return 240, 1, 1 end })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         _G.G_reader_settings = ZenSpec.memorySettings()
         Picker = require("common/ui/color_wheel_widget")
     end)

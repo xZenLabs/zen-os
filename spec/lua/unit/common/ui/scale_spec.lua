@@ -3,7 +3,7 @@ describe("UI scale conversions", function()
     local saved_device
 
     local function stub_device(factor)
-        ZenSpec.replace("device", { screen = {
+        ZenSpec.fake("device", { screen = {
             scaleBySize = function(_, value) return math.ceil(value * factor) end,
         } })
     end

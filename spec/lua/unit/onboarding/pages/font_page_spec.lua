@@ -35,14 +35,13 @@ describe("Quickstart font page", function()
             "ui/widget/horizontalgroup", "ui/widget/horizontalspan", "ui/widget/textwidget",
             "ui/widget/verticalgroup", "ui/widget/verticalspan" }) do ZenSpec.replace(name, Widget) end
         ZenSpec.replace("ui/geometry", { new = function(_self, values) return values end })
-        ZenSpec.replace("device", { screen = { scaleBySize = function(_self, value) return value end } })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("device")
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ui/font", { getFace = function() return {} end })
         ZenSpec.replace("common/ui/accent", { isEnabled = function() return false end, color = function() end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             setDirty = function() dirty = dirty + 1 end,
             scheduleIn = function(_self, _delay, callback) scheduled[#scheduled + 1] = callback end,
-            unschedule = function() end,
             show = function(_self, widget) shown[#shown + 1] = widget end,
             close = function(_self, widget) closed[#closed + 1] = widget end,
         })

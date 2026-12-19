@@ -28,22 +28,13 @@ describe("Quickstart embedded color picker", function()
             "ui/widget/container/inputcontainer", "ui/widget/textboxwidget", "ui/widget/textwidget",
             "ui/widget/iconwidget", "ui/widget/imagewidget",
         }) do ZenSpec.replace(name, Widget) end
-        ZenSpec.replace("device", {
-            screen = {
-                getWidth = function() return 600 end,
-                getHeight = function() return 800 end,
-                scaleBySize = function(_self, value) return value end,
-            },
-            hasKeys = function() return false end,
-        })
+        ZenSpec.fake("device")
         ZenSpec.replace("device/input", {})
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ui/font", { getFace = function() return {} end })
         ZenSpec.replace("ui/geometry", { new = function(_self, values) return values end })
-        ZenSpec.replace("ui/uimanager", {
-            setDirty = function() end,
+        ZenSpec.fake("ui/uimanager", {
             close = function() closed = closed + 1 end,
-            scheduleIn = function() end,
         })
         ZenSpec.replace("common/ui/zen_button", {
             paintFilled = function(_bb, x, y, w, h, text)

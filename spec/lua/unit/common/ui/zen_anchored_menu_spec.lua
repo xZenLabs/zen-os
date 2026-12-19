@@ -7,10 +7,7 @@ describe("Zen anchored menus", function()
     before_each(function()
         original = {}
         for _i, name in ipairs(modules) do original[name] = package.loaded[name] end
-        ZenSpec.replace("device", { screen = {
-            getWidth = function() return 600 end, getHeight = function() return 800 end,
-            scaleBySize = function(_self, size) return size end,
-        } })
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/geometry", { new = function(_self, options) return options end })
         ZenSpec.replace("ui/widget/container/scrollablecontainer", {
             getScrollbarWidth = function() return 6 end,

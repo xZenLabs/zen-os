@@ -12,10 +12,9 @@ describe("Quickstart reader tour", function()
         shown = {}
         opens = {}
 
-        ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("gettext")
+        ZenSpec.fake("ui/uimanager", {
             show = function(_self, widget) shown[#shown + 1] = widget end,
-            scheduleIn = function() end,
         })
         ZenSpec.replace("modules/onboarding/tours/menu_coachmark", {
             new = function(_self, spec) return spec end,

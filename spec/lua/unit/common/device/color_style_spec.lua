@@ -47,7 +47,7 @@ describe("Color style", function()
         for _i, name in ipairs({ "factory", "vivid" }) do write(name, "table") end
         write("param", path("factory") .. "\n")
         dirty, exits = {}, 0
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             setDirty = function(_self, ...) dirty[#dirty + 1] = { n = select("#", ...), ... } end,
         })
         kindle_device()

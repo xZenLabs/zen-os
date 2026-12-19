@@ -31,9 +31,7 @@ describe("glyph icons", function()
                 end,
             })
         end
-        ZenSpec.replace("device", {
-            screen = { scaleBySize = function(_self, value) return value end },
-        })
+        ZenSpec.fake("device")
         ZenSpec.replace("common/core/plugin_root", "/zen")
         ZenSpec.replace("common/ui/icons/icon_utils", {})
         ZenSpec.unload("common/ui/glyph_icons")

@@ -194,7 +194,7 @@ describe("ZenOS legacy main lifecycle", function()
         ZenSpec.replace("ui/event", {
             new = function(_self, name) return { name = name } end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_self, widget) shown = widget end,
             tickAfterNext = function(_self, callback) scheduled = callback end,
             broadcastEvent = function(_self, event) restarted = event end,
@@ -284,7 +284,7 @@ describe("ZenOS legacy main lifecycle", function()
         ZenSpec.replace("ui/widget/infomessage", {
             new = function(_self, attributes) return attributes end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_self, widget) shown = widget end,
             tickAfterNext = function(_self, callback) scheduled = callback end,
         })

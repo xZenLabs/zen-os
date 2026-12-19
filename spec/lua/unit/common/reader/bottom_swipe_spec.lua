@@ -66,7 +66,7 @@ describe("reader bottom swipe", function()
         local executed, scope, closed = {}, nil, 0
         local original_controls = State.quick_settings
         finally(function() State.quick_settings = original_controls end)
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             nextTick = function(_self, callback) callback() end,
             show = function() error("unexpected unavailable action") end,
         })

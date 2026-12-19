@@ -37,23 +37,18 @@ describe("stats day popup page buttons", function()
         for i = 1, 8 do
             books[i] = { title = "Book " .. i, duration = 600, pages = 10 }
         end
-        ZenSpec.replace("device", {
-            screen = {
-                getWidth = function() return 600 end,
-                getHeight = function() return 800 end,
-                scaleBySize = function(_self, value) return value end,
-            },
+        ZenSpec.fake("device", {
             input = { group = { PgBack = { "LPgBack" }, PgFwd = { "LPgFwd" } } },
             hasKeys = function() return true end,
             isTouchDevice = function() return true end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_self, dialog) shown_dialog = dialog end,
             setDirty = function(_self, parent) dirty_parent = parent end,
         })
         ZenSpec.replace("ui/bidi", { mirroredUILayout = function() return false end })
         ZenSpec.replace("ui/font", { getFace = function() return {} end })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("datetime", { secondsToDate = function() return "Today" end })
         ZenSpec.replace("ffi/blitbuffer", { COLOR_BLACK = 0, COLOR_WHITE = 1 })
         ZenSpec.replace("optmath", { round = function(value) return math.floor(value + 0.5) end })

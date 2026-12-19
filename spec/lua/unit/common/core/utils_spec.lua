@@ -90,7 +90,7 @@ describe("common utils badge font sizing", function()
     local saved_device
 
     local function stub_device(scale)
-        ZenSpec.replace("device", { screen = {
+        ZenSpec.fake("device", { screen = {
             scaleBySize = function(_, value) return value * scale end,
         } })
     end

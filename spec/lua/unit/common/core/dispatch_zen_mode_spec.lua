@@ -12,8 +12,8 @@ describe("Zen mode dispatcher action", function()
     before_each(function()
         saved_modules = {}
         for _i, name in ipairs(dependencies) do saved_modules[name] = package.loaded[name] end
-        ZenSpec.replace("gettext", function(text) return text end)
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("gettext")
+        ZenSpec.fake("ui/uimanager", {
             show = function(_self, message) _G.__ZEN_UI_TEST_MESSAGE = message end,
         })
         ZenSpec.replace("ui/widget/infomessage", {

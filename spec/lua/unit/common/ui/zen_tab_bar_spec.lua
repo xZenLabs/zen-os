@@ -25,7 +25,7 @@ describe("shared Reader controls", function()
         for _i, name in ipairs({ "ui/geometry", "ui/gesturerange", "ui/widget/button", "ui/widget/container/inputcontainer",
             "ui/widget/container/framecontainer", "ui/widget/container/centercontainer", "ui/widget/horizontalgroup",
             "ui/widget/iconwidget", "ui/widget/linewidget", "ui/widget/textwidget" }) do ZenSpec.replace(name, Widget) end
-        ZenSpec.replace("device", { screen = { scaleBySize = function(_self, value) return value end } })
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/font", { getFace = function() return {} end })
         ZenSpec.replace("ffi/blitbuffer", { COLOR_BLACK = "black", COLOR_WHITE = "white", COLOR_DARK_GRAY = "gray",
             isColor8 = function() return true end })
@@ -39,7 +39,7 @@ describe("shared Reader controls", function()
             paintFilled = function(...) painted = { ... }; painted.style = "filled" end,
             paintOutlined = function(...) painted = { ... }; painted.style = "outlined" end,
         })
-        ZenSpec.replace("ui/uimanager", { setDirty = function() focused = true end })
+        ZenSpec.fake("ui/uimanager", { setDirty = function() focused = true end })
     end)
     after_each(function()
         for _i, name in ipairs(modules) do package.loaded[name] = originals[name] end

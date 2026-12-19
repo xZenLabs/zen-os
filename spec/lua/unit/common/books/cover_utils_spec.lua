@@ -11,7 +11,7 @@ describe("cover utility policy", function()
         ZenSpec.replace("ui/widget/textboxwidget", {})
         ZenSpec.replace("ui/rendertext", {})
         ZenSpec.replace("ui/bidi", { directory = function(text) return text end })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("common/data/cover_decode_cache", {
             getFreshMetadata = function() end,
         })
@@ -692,7 +692,7 @@ describe("cover utility policy", function()
                 }
             end,
         })
-        ZenSpec.replace("device", { screen = {
+        ZenSpec.fake("device", { screen = {
             isColorScreen = function() return true end,
             isColorEnabled = function() return false end,
         } })
@@ -786,7 +786,7 @@ describe("cover utility policy", function()
         assert.are.equal(5, mask_blits)
         assert.are.equal("No books found", text_configs[5].text)
 
-        ZenSpec.replace("device", { screen = {
+        ZenSpec.fake("device", { screen = {
             isColorScreen = function() return true end,
             isColorEnabled = function() return true end,
         } })

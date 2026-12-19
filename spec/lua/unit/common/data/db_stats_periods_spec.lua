@@ -93,9 +93,7 @@ expose("statistics period and streak equivalence", function()
                 }
             end,
         })
-        ZenSpec.replace("common/core/zen_logger", {
-            new = function() return { warn = function() end, info = function() end } end,
-        })
+        ZenSpec.fake("common/core/zen_logger")
         ZenSpec.replace("pluginloader", { getPluginInstance = function() return { settings = stats_settings } end })
         ZenSpec.replace("config/preset_store", { getSettings = function() return { week_start_day = 2 } end })
         require("stats_db").dayStore()

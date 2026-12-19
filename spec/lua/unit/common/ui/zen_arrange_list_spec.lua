@@ -100,10 +100,7 @@ describe("Zen arrange list settings resume", function()
 
         ZenSpec.replace("ffi/blitbuffer", {})
         ZenSpec.replace("ui/bidi", {})
-        ZenSpec.replace("device", {
-            hasDPad = function() return false end,
-            isTouchDevice = function() return false end,
-        })
+        ZenSpec.fake("device")
         ZenSpec.replace("ui/event", { new = function(_self, event) return event end })
         ZenSpec.replace("ui/widget/container/bottomcontainer", {})
         ZenSpec.replace("ui/widget/container/centercontainer", {})
@@ -127,7 +124,7 @@ describe("Zen arrange list settings resume", function()
         ZenSpec.replace("ui/widget/textwidget", {})
         ZenSpec.replace("ui/uimanager", UIManager)
         ZenSpec.replace("ui/widget/verticalgroup", {})
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("common/ui/icon_menu_item", {})
         ZenSpec.replace("common/ui/button_feedback", { flash = function() end })
         ZenSpec.replace("common/ui/truncated_text_message", { show = function() end })

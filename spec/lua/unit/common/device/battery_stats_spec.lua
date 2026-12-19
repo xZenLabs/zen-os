@@ -37,7 +37,7 @@ describe("battery stats", function()
         assert.is_true(require("libs/libkoreader-lfs").mkdir(settings_path))
         log_path, history_path = settings_path .. "/battery.lua", settings_path .. "/battery_history"
         rawset(os, "time", function() return now end)
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             hasBattery = function() return true end,
             getPowerDevice = function()
                 return {
@@ -60,11 +60,10 @@ describe("battery stats", function()
             end,
         })
         ZenSpec.replace("config/preset_store", { rootDir = function() return settings_path end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             scheduleIn = function(_, delay, callback)
                 scheduled[#scheduled + 1] = { delay = delay, callback = callback }
             end,
-            unschedule = function() end,
         })
         ZenSpec.unload("common/device/battery_stats")
         BatteryStats = require("common/device/battery_stats")
@@ -560,7 +559,7 @@ describe("battery stats", function()
 
     it("keeps samples if history cannot be opened, written, flushed, synced, or closed", function()
         local original_open = io.open
-        ZenSpec.replace("common/core/zen_logger", { new = function() return { warn = function() end } end })
+        ZenSpec.fake("common/core/zen_logger")
         BatteryStats.start()
         for i = 2, 512 do
             now = now + 1800

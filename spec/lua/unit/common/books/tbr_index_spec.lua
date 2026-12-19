@@ -121,7 +121,7 @@ describe("TBR path inventory", function()
         end
 
         ZenSpec.replace("datastorage", { getSettingsDir = function() return test_dir end })
-        ZenSpec.replace("device", { canUseWAL = function() return true end })
+        ZenSpec.fake("device", { canUseWAL = function() return true end })
         ZenSpec.replace("config/manager", {
             get = function() return config end,
             save = function(value) config = value end,
@@ -211,13 +211,12 @@ describe("TBR path inventory", function()
             end,
         })
         ZenSpec.replace("common/books/title_sort", { sortKey = function(value) return value:lower() end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             nextTick = function(_self, fn) scheduled[#scheduled + 1] = fn end,
             scheduleIn = function(_self, delay, fn)
                 scheduled_delays[#scheduled_delays + 1] = delay
                 scheduled[#scheduled + 1] = fn
             end,
-            unschedule = function() end,
         })
         ZenSpec.replace("common/ui/zen_arrange_list", {
             show = function(options) arrange_options = options end,
@@ -1031,7 +1030,7 @@ describe("shared document cache", function()
         infos = {}
         use_wal = true
         ZenSpec.replace("datastorage", { getSettingsDir = function() return directory end })
-        ZenSpec.replace("device", { canUseWAL = function() return use_wal end })
+        ZenSpec.fake("device", { canUseWAL = function() return use_wal end })
         ZenSpec.replace("libs/libkoreader-lfs", host_lfs)
         ZenSpec.replace("common/core/zen_logger", {
             new = function()

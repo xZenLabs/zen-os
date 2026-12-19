@@ -7,7 +7,7 @@ describe("clock timer", function()
     before_each(function()
         scheduled = {}
         unscheduled = {}
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             scheduleIn = function(_, delay, callback)
                 scheduled[#scheduled + 1] = { delay = delay, callback = callback }
             end,
@@ -15,11 +15,7 @@ describe("clock timer", function()
                 unscheduled[#unscheduled + 1] = callback
             end,
         })
-        ZenSpec.replace("common/core/zen_logger", {
-            new = function()
-                return { warn = function() end }
-            end,
-        })
+        ZenSpec.fake("common/core/zen_logger")
         date_stub = stub(os, "date").returns({ sec = 42 })
         ZenSpec.unload("common/core/clock_timer")
         ClockTimer = require("common/core/clock_timer")

@@ -55,11 +55,9 @@ describe("archive actions", function()
                 }
             end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             show = function(_, widget) shown[#shown + 1] = widget end,
-            close = function() end,
             nextTick = function(_, fn) fn() end,
-            setDirty = function() end,
         })
         ZenSpec.replace("ui/widget/pathchooser", {
             new = function(_, options) return options end,

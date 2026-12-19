@@ -26,7 +26,7 @@ describe("config manager folder-path migration", function()
     before_each(function()
         saved_device = package.loaded.device
         saved_footer_presets = package.loaded["common/reader/footer_presets"]
-        ZenSpec.replace("device", { hasColorScreen = function() return false end })
+        ZenSpec.replace("device", { hasColorScreen = function() return false end }) -- no screen: migrations keep saved colours
         ZenSpec.unload("common/reader/footer_presets")
         settings_file = { data = {}, flush = function() end }
         written_settings = nil
@@ -705,7 +705,7 @@ describe("config manager folder-path migration", function()
     end)
 
     it("forces the navbar active tab solid black once on monochrome screens", function()
-        ZenSpec.replace("device", { screen = { isColorScreen = function() return false end } })
+        ZenSpec.fake("device", { screen = { isColorScreen = function() return false end } })
         settings_file.data = { navbar = {
             filled_background_opacity = 40,
             filled_background_color = { 128, 128, 128 },
@@ -728,7 +728,7 @@ describe("config manager folder-path migration", function()
     end)
 
     it("keeps navbar fill opacity on color screens", function()
-        ZenSpec.replace("device", { screen = { isColorScreen = function() return true end } })
+        ZenSpec.fake("device", { screen = { isColorScreen = function() return true end } })
         settings_file.data = { navbar = { filled_background_opacity = 60 } }
 
         assert.are.equal(60, Manager.load().navbar.filled_background_opacity)

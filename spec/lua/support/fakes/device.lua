@@ -1,5 +1,6 @@
--- A 600x800 touch screen that answers false to every capability question (is*, has*, can*, ...).
--- The spec's own fields win; a `screen` table it passes keeps the default screen behind it.
+-- A device that answers false to every capability question (is*, has*, can*, ...) with a 600x800
+-- screen. The spec's own fields win; a `screen` table it passes keeps the default screen behind it.
+-- The screen answers nothing it is not given: code tells old KOReader screens by missing methods.
 local function no() return false end
 local PREDICATE = { "^is%u", "^has%u", "^can%u", "^should%u", "^needs%u" }
 
@@ -15,7 +16,7 @@ local function predicates(defaults)
     }
 end
 
-local screen_meta = predicates({
+local screen_meta = { __index = {
     getWidth = function() return 600 end,
     getHeight = function() return 800 end,
     getSize = function(self) return { w = self:getWidth(), h = self:getHeight() } end,
@@ -24,7 +25,7 @@ local screen_meta = predicates({
     scaleByDPI = function(_self, size) return size end,
     getRotationMode = function() return 0 end,
     getScreenMode = function() return "portrait" end,
-})
+} }
 
 local function with_meta(fields, meta)
     if getmetatable(fields) == nil then setmetatable(fields, meta) end

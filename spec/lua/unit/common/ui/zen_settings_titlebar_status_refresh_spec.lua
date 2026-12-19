@@ -61,8 +61,8 @@ describe("settings title bar", function()
                 return prototype
             end,
         })
-        ZenSpec.replace("device", { screen = {} })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("device", { screen = {} })
+        ZenSpec.fake("ui/uimanager", {
             scheduleIn = function(_self, delay, callback)
                 scheduled[#scheduled + 1] = { delay = delay, callback = callback }
             end,
@@ -72,7 +72,7 @@ describe("settings title bar", function()
         })
         ZenSpec.replace("common/core/clock_timer", { unbind = function() end })
         ZenSpec.replace("common/ui/button_feedback", { flash = function() end })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.unload("ui/geometry")
         ZenSpec.unload("ui/gesturerange")
         ZenSpec.unload("apps/filemanager/filemanager")

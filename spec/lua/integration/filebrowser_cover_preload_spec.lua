@@ -143,7 +143,7 @@ describe("filebrowser cover preloading", function()
         ZenSpec.replace("mosaicmenu", {
             _zen_mosaic_item_class = mosaic_item,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             _window_stack = {},
             nextTick = function(_self, fn)
                 fn()

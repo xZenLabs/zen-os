@@ -40,11 +40,7 @@ describe("Zen pager positioning", function()
         })
         ZenSpec.replace("ui/rendertext", {})
         ZenSpec.replace("ui/uimanager", {})
-        ZenSpec.replace("device", {
-            screen = {
-                scaleBySize = function(_self, value) return value end,
-            },
-        })
+        ZenSpec.fake("device")
         ZenSpec.replace("common/ui/fonts/library_font", {})
         ZenSpec.unload("common/ui/button_feedback")
         ZenSpec.unload("common/ui/zen_pager")

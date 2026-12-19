@@ -20,15 +20,14 @@ describe("HID button mappings", function()
         originals = {}
         for _i, name in ipairs(names) do originals[name] = package.loaded[name] or false end
         config, ticks, executed, saved, activity = { hid_keys = {} }, {}, {}, 0, {}
-        ZenSpec.replace("device", { input = {
+        ZenSpec.fake("device", { input = {
             event_map = { [193] = "LPgFwd" },
             registerEventAdjustHook = function(_self, fn) hook = fn end,
             open = function() end, close = function() end,
         } })
         ZenSpec.replace("libs/libkoreader-lfs", { attributes = function() return nil end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             nextTick = function(_self, fn) ticks[#ticks + 1] = fn end,
-            scheduleIn = function() end, unschedule = function() end,
             event_hook = { execute = function(_self, name) activity[#activity + 1] = name end },
         })
         ZenSpec.replace("config/manager", {
@@ -42,9 +41,7 @@ describe("HID button mappings", function()
                 return actions.zen_ui_show_book_switcher and "ZenOS: Book switcher" or "Next page"
             end,
         })
-        ZenSpec.replace("common/core/zen_logger", {
-            new = function() return { dbg = function() end, info = function() end, warn = function() end } end,
-        })
+        ZenSpec.fake("common/core/zen_logger")
         bluetooth = { reads = 0 } -- on: the radio; cached: what the facade last read
         ZenSpec.replace("modules/interface/bluetooth/bluetooth", {
             getCachedState = function() return bluetooth.cached end,

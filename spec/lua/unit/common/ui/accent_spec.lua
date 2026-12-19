@@ -18,7 +18,7 @@ describe("interface accent", function()
             isColorScreen = function() return true end,
             scaleBySize = function(_self, size) return size end,
         }
-        ZenSpec.replace("device", { screen = screen })
+        ZenSpec.fake("device", { screen = screen })
         ZenSpec.replace("ui/uimanager", {})
         ZenSpec.pluginConfig()
         ZenSpec.unload("common/ui/accent")

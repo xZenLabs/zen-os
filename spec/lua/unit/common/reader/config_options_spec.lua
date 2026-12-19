@@ -59,8 +59,8 @@ describe("reader controls settings", function()
     it("keeps touch detection active during native slider previews and restores input hooks", function()
         local device, uimanager = package.loaded.device, package.loaded["ui/uimanager"]
         local input, flash_guarded = {}, 0
-        ZenSpec.replace("device", { input = input })
-        ZenSpec.replace("ui/uimanager", { avoidFlashOnNextRepaint = function() flash_guarded = flash_guarded + 1 end })
+        ZenSpec.fake("device", { input = input })
+        ZenSpec.fake("ui/uimanager", { avoidFlashOnNextRepaint = function() flash_guarded = flash_guarded + 1 end })
         local resets = 0
         input.inhibitInput = function() resets = resets + 1 end
         input.inhibitInputUntil = input.inhibitInput

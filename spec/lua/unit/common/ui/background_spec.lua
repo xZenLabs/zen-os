@@ -4,14 +4,10 @@ describe("library background cleanup", function()
     before_each(function()
         ZenSpec.pluginConfig()
         original_plugin = rawget(_G, "ZEN_SPEC_PLUGIN")
-        ZenSpec.replace("device", { screen = {} })
+        ZenSpec.fake("device", { screen = {} })
         ZenSpec.replace("ffi/blitbuffer", { COLOR_WHITE = "white" })
-        ZenSpec.replace("common/core/zen_logger", {
-            new = function()
-                return { warn = function() end }
-            end,
-        })
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("common/core/zen_logger")
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ui/widget/imagewidget", {})
         ZenSpec.replace("libs/libkoreader-lfs", {})
         ZenSpec.unload("common/ui/background")
@@ -42,7 +38,7 @@ describe("library background cleanup", function()
         local buffers = {}
         local file_checks = 0
         local widget_frees = 0
-        ZenSpec.replace("device", { screen = screen })
+        ZenSpec.fake("device", { screen = screen })
         ZenSpec.replace("libs/libkoreader-lfs", {
             attributes = function()
                 file_checks = file_checks + 1
@@ -166,9 +162,8 @@ describe("library background cleanup", function()
         ZenSpec.replace("ui/widget/notification", {
             new = function(_self, opts) return opts end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             nextTick = function(_self, callback) scheduled[#scheduled + 1] = callback end,
-            show = function() end,
         })
         ZenSpec.unload("common/ui/background")
 
@@ -236,7 +231,7 @@ describe("library background cleanup", function()
         ZenSpec.replace("ui/widget/notification", {
             new = function(_self, opts) return opts end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             nextTick = function(_self, callback) scheduled[#scheduled + 1] = callback end,
             show = function() notices = notices + 1 end,
         })
@@ -300,7 +295,7 @@ describe("library background cleanup", function()
                 return opts
             end,
         })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             nextTick = function(_self, callback) scheduled[#scheduled + 1] = callback end,
             show = function(_self, widget) shown = widget end,
             setDirty = function(_self, widget, refresh)

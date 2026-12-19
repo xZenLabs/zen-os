@@ -74,22 +74,18 @@ describe("Zen screen", function()
         text_widgets = {}
         color_screen = false
 
-        ZenSpec.replace("gettext", function(text) return text end)
+        ZenSpec.fake("gettext")
         ZenSpec.replace("ffi/blitbuffer", {
             COLOR_WHITE = "white",
             COLOR_BLACK = "black",
             COLOR_LIGHT_GRAY = "light_gray",
         })
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             screen = {
-                getWidth = function() return 600 end,
-                getHeight = function() return 800 end,
-                scaleBySize = function(_self, size) return size end,
                 night_mode = false,
             },
             hasKeys = function() return true end,
             hasDPad = function() return true end,
-            isTouchDevice = function() return false end,
             hasColorScreen = function() return color_screen end,
         })
         ZenSpec.replace("device/input", {
@@ -99,9 +95,8 @@ describe("Zen screen", function()
             return { name = name, size = size }
         end })
         ZenSpec.replace("ui/geometry", { new = function(_self, values) return values end })
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             close = function() closed = closed + 1 end,
-            scheduleIn = function() end,
             setDirty = function(_self, _widget, mode, region)
                 if type(mode) == "function" then mode, region = mode() end
                 dirty_modes[#dirty_modes + 1] = mode
@@ -157,11 +152,7 @@ describe("Zen screen", function()
             HEADER_HEIGHT = 58,
             getTitleFace = function() return { name = "settings_title" } end,
         })
-        ZenSpec.replace("common/core/zen_logger", {
-            new = function()
-                return { info = function() end }
-            end,
-        })
+        ZenSpec.fake("common/core/zen_logger")
         ZenSpec.unload("common/ui/zen_screen")
         ZenScreen = require("common/ui/zen_screen")
     end)

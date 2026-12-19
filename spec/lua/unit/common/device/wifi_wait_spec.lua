@@ -23,7 +23,7 @@ describe("Wi-Fi wait", function()
         function mgr.isConnected(self) return self.connected end
         function mgr.runWhenConnected(_self, callback) prompts[#prompts + 1] = callback end
         ZenSpec.replace("ui/network/manager", mgr)
-        ZenSpec.replace("ui/uimanager", {
+        ZenSpec.fake("ui/uimanager", {
             scheduleIn = function(_self, delay, callback)
                 scheduled[#scheduled + 1] = { delay = delay, callback = callback }
             end,

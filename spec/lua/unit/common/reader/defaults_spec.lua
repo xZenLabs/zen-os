@@ -21,7 +21,7 @@ describe("Reader defaults", function()
         end
         preset_settings = nil
         active_preset = nil
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             hasColorScreen = function() return true end,
         })
         ZenSpec.replace("common/core/plugin_root", "/plugins/zenos.koplugin")
@@ -123,9 +123,7 @@ describe("Reader defaults", function()
     end)
 
     it("keeps the preset bottom margin on monochrome screens", function()
-        ZenSpec.replace("device", {
-            hasColorScreen = function() return false end,
-        })
+        ZenSpec.fake("device")
         ZenSpec.unload("common/reader/footer_presets")
         local settings = ZenSpec.memorySettings()
 
@@ -373,7 +371,7 @@ describe("Reader defaults", function()
             saveSettings = function() saved = true end,
         }
         ZenSpec.replace("apps/reader/readerui", { instance = reader })
-        ZenSpec.replace("device", {
+        ZenSpec.fake("device", {
             hasColorScreen = function() return true end,
             screen = { scaleBySize = function(_self, value) return value * 2 end },
         })
@@ -416,9 +414,7 @@ describe("Reader defaults", function()
             assert.is_false(preset.footer.reclaim_height)
         end
 
-        ZenSpec.replace("device", {
-            hasColorScreen = function() return false end,
-        })
+        ZenSpec.fake("device")
         ZenSpec.unload("common/reader/footer_presets")
         local monochrome_presets = require("common/reader/footer_presets")
         for _i, preset in ipairs(monochrome_presets) do
