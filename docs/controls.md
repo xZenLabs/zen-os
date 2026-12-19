@@ -6,7 +6,7 @@ settingsPath: Zen Settings > Interface > Controls
 order: 46
 ---
 
-<!-- Documentation current through ZenOS v4.3.0. -->
+<!-- Documentation current through ZenOS v5.0.0. -->
 
 ![Controls panel](/images/zen_os/quicksettings.webp)
 
@@ -43,7 +43,7 @@ Mark a button as a **Reader action** and turn on **Hide reader actions in librar
 ## Other settings
 
 - **Show labels** under buttons.
-- **Show brightness / warmth slider**, or combine them with **Unified brightness/warmth slider**.
+- **Sliders**: show **Off**, **Brightness**, **Warmth**, **Both**, or one **Unified** slider for both. Warmth choices show only on devices with warmth.
 - **Show Zen Settings / Home / Launcher in Controls** moves those buttons in here.
 - **Flip LH/RH icon** mirrors the Controls and Library/Home icons.
 - **Reset to defaults** restores built-ins. Your custom buttons are kept, just turned off.

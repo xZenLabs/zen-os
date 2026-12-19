@@ -1206,9 +1206,49 @@ function M.build(ctx)
         return items
     end
 
-    local can_unify_light = Device:hasFrontlight() and Device:hasNaturalLight()
-    local function unifiedLightEnabled()
-        return can_unify_light and config.quick_settings.unified_light_slider ~= false
+    local has_warmth = Device:hasNaturalLight()
+    local can_unify_light = Device:hasFrontlight() and has_warmth
+    -- One choice over the three saved keys, read as the panel does: Unified overrides the other two.
+    local slider_choices = {
+        { text = _("Off"), frontlight = false, warmth = false },
+        { text = _("Brightness"), frontlight = true, warmth = false },
+        { text = _("Warmth"), frontlight = false, warmth = true },
+        { text = _("Both"), frontlight = true, warmth = true },
+    }
+    local unified_choice = { text = _("Unified") }
+    local function currentSliders()
+        local qs = config.quick_settings
+        if can_unify_light and qs.unified_light_slider ~= false then return unified_choice end
+        local frontlight, warmth = qs.show_frontlight == true, has_warmth and qs.show_warmth == true
+        for _i, choice in ipairs(slider_choices) do
+            if choice.frontlight == frontlight and choice.warmth == warmth then return choice end
+        end
+    end
+    local slider_items = {}
+    for _i, choice in ipairs(slider_choices) do
+        if has_warmth or not choice.warmth then
+            slider_items[#slider_items + 1] = {
+                text = choice.text,
+                radio = true,
+                checked_func = function() return currentSliders() == choice end,
+                callback = function()
+                    local qs = config.quick_settings
+                    qs.show_frontlight, qs.show_warmth, qs.unified_light_slider = choice.frontlight, choice.warmth, false
+                    save_and_apply_quick_settings()
+                end,
+            }
+        end
+    end
+    if can_unify_light then
+        slider_items[#slider_items + 1] = {
+            text = unified_choice.text,
+            radio = true,
+            checked_func = function() return currentSliders() == unified_choice end,
+            callback = function()
+                config.quick_settings.unified_light_slider = true
+                save_and_apply_quick_settings()
+            end,
+        }
     end
 
     return {
@@ -1238,36 +1278,9 @@ function M.build(ctx)
                 end,
             }, icons.keywords),
             IconItem.decorate({
-                text = _("Show brightness slider"),
-                enabled_func = function() return not unifiedLightEnabled() end,
-                checked_func = function()
-                    return unifiedLightEnabled() or config.quick_settings.show_frontlight == true
-                end,
-                callback = function()
-                    config.quick_settings.show_frontlight = config.quick_settings.show_frontlight ~= true
-                    save_and_apply_quick_settings()
-                end,
-            }, icons.schedule_brightness),
-            IconItem.decorate({
-                text = _("Show warmth slider"),
-                enabled_func = function() return not unifiedLightEnabled() end,
-                checked_func = function()
-                    return unifiedLightEnabled() or config.quick_settings.show_warmth == true
-                end,
-                callback = function()
-                    config.quick_settings.show_warmth = config.quick_settings.show_warmth ~= true
-                    save_and_apply_quick_settings()
-                end,
-            }, icons.schedule_warmth),
-            IconItem.decorate({
-                text = _("Unified brightness/warmth slider"),
-                show_func = function() return can_unify_light end,
-                checked_func = unifiedLightEnabled,
-                callback = function()
-                    config.quick_settings.unified_light_slider =
-                        config.quick_settings.unified_light_slider == false
-                    save_and_apply_quick_settings()
-                end,
+                text_func = function() return _("Sliders") .. ": " .. currentSliders().text end,
+                sub_title = _("Sliders"),
+                sub_item_table = slider_items,
             }, icons.schedule_brightness),
             IconItem.decorate({
                 text = _("Flip LH/RH icon"),

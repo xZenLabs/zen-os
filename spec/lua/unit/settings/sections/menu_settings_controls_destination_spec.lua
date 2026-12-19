@@ -579,7 +579,19 @@ describe("Controls destination settings", function()
         assert.are.equal(1, saves)
     end)
 
-    it("toggles unified controls directly and restores them on reset", function()
+    local function sliders_row(section)
+        for _i, item in ipairs(section.sub_item_table) do
+            if item.sub_title == "Sliders" then return item end
+        end
+    end
+
+    local function choice_labels(row)
+        local labels = {}
+        for _i, item in ipairs(row.sub_item_table) do labels[#labels + 1] = item.text end
+        return labels
+    end
+
+    it("picks the sliders in one choice over the saved keys and restores them on reset", function()
         local device = require("device")
         device.hasFrontlight = function() return true end
         device.hasNaturalLight = function() return true end
@@ -597,52 +609,58 @@ describe("Controls destination settings", function()
                 saves = saves + 1
             end,
         })
-        local setting, brightness, warmth, reset
+        local reset
         for _i, item in ipairs(section.sub_item_table) do
-            if item.text == "Unified brightness/warmth slider" then setting = item end
-            if item.text == "Show brightness slider" then brightness = item end
-            if item.text == "Show warmth slider" then warmth = item end
+            assert.are_not.equal("Show brightness slider", item.text)
+            assert.are_not.equal("Show warmth slider", item.text)
+            assert.are_not.equal("Unified brightness/warmth slider", item.text)
             if item.text == "Reset to defaults" then reset = item end
         end
-        assert.is_table(setting)
-        assert.is_nil(setting.sub_item_table)
-        assert.is_true(setting.show_func())
-        assert.is_true(setting.checked_func())
-        assert.is_false(brightness.enabled_func())
-        assert.is_false(warmth.enabled_func())
-        assert.is_true(brightness.checked_func())
-        assert.is_true(warmth.checked_func())
-        setting.callback()
-        assert.is_false(setting.checked_func())
-        assert.is_true(brightness.enabled_func())
-        assert.is_true(warmth.enabled_func())
-        assert.is_false(brightness.checked_func())
-        assert.is_false(warmth.checked_func())
-        assert.are.equal(1, saves)
+        local row = sliders_row(section)
+        assert.are.same({ "Off", "Brightness", "Warmth", "Both", "Unified" }, choice_labels(row))
+        local off, brightness, warmth, both, unified = unpack(row.sub_item_table)
+        for _i, item in ipairs(row.sub_item_table) do assert.is_true(item.radio) end
+        -- Unified wins while it is saved on, whatever the other two say.
+        assert.are.equal("Sliders: Unified", row.text_func())
+        assert.is_true(unified.checked_func())
+        assert.is_false(off.checked_func())
+        warmth.callback()
+        assert.are.same({ false, true, false }, { config.quick_settings.show_frontlight,
+            config.quick_settings.show_warmth, config.quick_settings.unified_light_slider })
+        assert.are.equal("Sliders: Warmth", row.text_func())
+        both.callback()
+        assert.is_true(both.checked_func())
+        brightness.callback()
+        assert.are.equal("Sliders: Brightness", row.text_func())
+        off.callback()
+        assert.is_true(off.checked_func())
+        unified.callback()
+        assert.is_true(config.quick_settings.unified_light_slider)
+        assert.are.equal("Sliders: Unified", row.text_func())
+        assert.are.equal(5, saves)
 
+        off.callback()
         reset.callback()
         shown_widget.ok_callback()
-        assert.is_true(setting.checked_func())
-        assert.is_false(brightness.enabled_func())
-        assert.is_false(warmth.enabled_func())
-        assert.are.equal(2, saves)
+        assert.is_true(unified.checked_func())
+        assert.are.equal(7, saves)
     end)
 
-    it("hides unified controls on brightness-only devices", function()
+    it("offers only Off and Brightness on brightness-only devices", function()
         local device = require("device")
         device.hasFrontlight = function() return true end
         device.hasNaturalLight = function() return false end
+        config.quick_settings.show_frontlight = true
+        config.quick_settings.show_warmth = true
         local section = require("modules/settings/sections/menu_settings").build({
             config = config,
             plugin = {},
             save_and_apply = function() end,
         })
-        local setting, brightness
-        for _i, item in ipairs(section.sub_item_table) do
-            if item.text == "Unified brightness/warmth slider" then setting = item end
-            if item.text == "Show brightness slider" then brightness = item end
-        end
-        assert.is_false(setting.show_func())
-        assert.is_true(brightness.enabled_func())
+        local row = sliders_row(section)
+        assert.are.same({ "Off", "Brightness" }, choice_labels(row))
+        -- A saved warmth or unified slider has nothing to show here.
+        assert.is_true(row.sub_item_table[2].checked_func())
+        assert.are.equal("Sliders: Brightness", row.text_func())
     end)
 end)
