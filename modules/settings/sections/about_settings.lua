@@ -45,7 +45,7 @@ function M.build(ctx)
     })
 
     table.insert(items, {
-        icon_glyph = icons.authors,
+        icon_glyph = icons.settings_zenlabs,
         -- Translators: %1 is the ZenOS creator and team (Anthony @ ZenLabs); keep it unchanged.
         text = T(_("Created by %1"), "Anthony @ ZenLabs"),
         callback = function()

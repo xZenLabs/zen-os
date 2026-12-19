@@ -141,6 +141,7 @@ return {
     settings_setup    = "\u{E84C}",
     settings_bug      = "\u{E7E3}",
     settings_donate   = "\u{E9D0}",
+    settings_zenlabs  = "\u{E873}",
     settings_advanced = "\u{E20F}",
 
     -- misc

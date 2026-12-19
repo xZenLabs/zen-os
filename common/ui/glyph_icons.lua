@@ -68,7 +68,7 @@ M.SVG = {
     settings_setup = "settings_clipboard_play_outline", settings_sleep = "settings_sleep",
     settings_stats = "settings_chart_line", settings_status = "settings_drag_horizontal_variant",
     settings_storage = "settings_harddisk", settings_subfolders = "settings_file_tree",
-    settings_underline = "settings_format_underline", skip_forward = "skip_right",
+    settings_underline = "settings_format_underline", settings_zenlabs = "settings_code_tags", skip_forward = "skip_right",
     sort = "settings_sort_variant", sort_asc = "settings_sort_alphabetical_ascending",
     sort_desc = "settings_sort_alphabetical_descending",
     sort_numeric = "settings_sort_numeric_variant", status = "settings_book",

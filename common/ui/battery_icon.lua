@@ -63,13 +63,16 @@ end
 function BatteryIcon:init()
     if self.level == nil then self.level, self.charging = BatteryIcon.readState() end
     self.level = self.level or 0
-    local h = math.max(6, round((self.face and self.face.size or require("device").screen:scaleBySize(14)) * 0.6))
+    local size = self.face and self.face.size or require("device").screen:scaleBySize(14)
+    -- Widths scale off u, height a bit more, so the icon grows taller without widening its slot.
+    local u = size * 0.6
+    local h = math.max(6, round(size * 0.7))
     self._h = h
-    self._border = math.max(1, round(h / 9))
-    self._body_w = round(h * 1.9)
+    self._border = math.max(1, round(u / 9))
+    self._body_w = round(u * 1.9)
     self._nub_w = math.max(2, self._border * 2)
-    self._pad = math.max(1, round(h * 0.2))
-    self._gap = self._pad + (self.label_after and math.max(1, round(h * 0.25)) or 0)
+    self._pad = math.max(1, round(u * 0.2))
+    self._gap = self._pad + (self.label_after and math.max(1, round(u * 0.25)) or 0)
     if self.charging then
         -- Full battery height: the tips cut through the top and bottom walls.
         self._bolt_h = h

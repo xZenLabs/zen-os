@@ -120,7 +120,7 @@ describe("About settings", function()
             config = {}, plugin = {},
         })
         local credit, support = items[2], items[6]
-        assert.are.equal("authors", credit.icon_glyph)
+        assert.are.equal("settings_zenlabs", credit.icon_glyph)
         assert.are.equal("settings_donate", support.icon_glyph)
         assert.is_true(credit.keep_menu_open)
         assert.is_true(support.keep_menu_open)
