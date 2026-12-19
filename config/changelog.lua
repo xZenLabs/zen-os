@@ -549,7 +549,7 @@ return {
         "Move the highlight menu's Wikipedia toggle into its buttons list (Reader > Highlight > Menu items)",
         "Add Weather widget (Home > Widgets)",
         "Add Notes widget with tick-box to-dos (Home > Widgets)",
-        "Add Reading heatmap widget (Home > Widgets)",
+        "Add Reading heatmap widget with colors and a streak and best header (Home > Widgets)",
         "Add Reading activity widget with today by hour and this week by day (Home > Widgets)",
         "Add a box with an optional background color around any Home widget (Home > Widgets > a widget > Box)",
         "Ask before opening Reading Wrapped, with View or Later",

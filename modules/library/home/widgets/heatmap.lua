@@ -40,6 +40,7 @@ local TextWidget = require("ui/widget/textwidget")
 local WidgetResources = require("common/ui/widget_resources")
 local datetime = require("datetime")
 local icon_utils = require("common/ui/icons/icon_utils")
+local T = require("ffi/util").template
 local _ = require("gettext")
 
 local M = {
@@ -59,6 +60,15 @@ local FILL_MID = Blitbuffer.COLOR_GRAY_5
 local FILL_BIG = Blitbuffer.COLOR_BLACK
 local TEXT_MUTED = Blitbuffer.COLOR_GRAY_3
 local FILLS = { [1] = FILL_LIGHT, [2] = FILL_MID, [3] = FILL_BIG }
+local FILL_EMPTY = Blitbuffer.COLOR_GRAY_E or FILL_EDGE
+
+-- Colour screens: each level blends the colour over white by its share.
+M.COLORS = {
+    rose = { 0xB4, 0x5C, 0x68 }, green = { 0x3A, 0x8F, 0x55 }, blue = { 0x3F, 0x6F, 0xB8 },
+    purple = { 0x7A, 0x5C, 0xB0 }, orange = { 0xD0, 0x7A, 0x30 },
+}
+local LEVEL_SHARE = { 0.3, 0.6, 1 }
+local HEADER_FACE = 12
 
 local AVERAGE_WEEKS = 12
 local VALUE_SIZE = 18 -- Reading stats' automatic maximum
@@ -167,13 +177,32 @@ function M.spanFor(range, now, start)
     return M.spanShape(now.year, 1, 12, start)
 end
 
--- Empty cells are outlined, not filled, so a wallpaper shows through.
-local function paint_cell(bb, x, y, w, h, level)
-    if level == 0 then
-        bb:paintBorder(x, y, w, h, 1, FILL_EDGE, 0)
-    else
-        bb:paintRect(x, y, w, h, FILLS[level])
+-- Level fills and the empty-day fill: grays, or the chosen colour on a colour screen.
+local function level_fills(cfg)
+    local rgb = require("common/ui/accent").isSupported() and M.COLORS[cfg.color]
+    if not rgb then return FILLS, FILL_EMPTY end
+    local fills = {}
+    for level, share in ipairs(LEVEL_SHARE) do
+        local function mix(c) return math.floor(255 - (255 - c) * share + 0.5) end
+        fills[level] = Blitbuffer.ColorRGB32(mix(rgb[1]), mix(rgb[2]), mix(rgb[3]), 0xFF)
     end
+    return fills, Blitbuffer.ColorRGB32(0xE6, 0xE6, 0xE6, 0xFF)
+end
+
+-- A filled rect, rounded by r, in a gray or an RGB colour.
+local function fill_rect(bb, x, y, w, h, color, r)
+    local rgb = Blitbuffer.isColor8 and not Blitbuffer.isColor8(color)
+    if r > 0 and bb.paintRoundedRect then
+        if rgb then bb:paintRoundedRectRGB32(x, y, w, h, color, r) else bb:paintRoundedRect(x, y, w, h, color, r) end
+    elseif rgb then
+        bb:paintRectRGB32(x, y, w, h, color)
+    else
+        bb:paintRect(x, y, w, h, color)
+    end
+end
+
+local function cell_radius(w, h)
+    return math.floor(math.min(w, h) / 4)
 end
 
 -- Width and height of `str` in `f`, cached per face.
@@ -253,7 +282,6 @@ end
 
 -- Year: week columns with letters and track at the left. A short row shrinks the cells under the
 -- labels to S(3), drops the labels only below that, then shrinks to S(4) and closes the gaps.
--- Height-bound cells widen up to 2:1.
 local function layout_year(m, cfg, avail_h)
     local cols = m.span.weeks
     local labels_wanted = cfg.month_labels ~= false
@@ -283,7 +311,7 @@ local function layout_year(m, cfg, avail_h)
         m.labels, labels_h = false, 0
         m.cell = solve(0, S(4))
     end
-    m.cell_w = m.cell < math.min(S(14), by_w) and math.min(m.cell * 2, by_w) or m.cell
+    m.cell_w = m.cell
     m.grid_w = m.cell_w * cols + m.gap * (cols - 1)
     m.grid_h = m.cell * 7 + m.gap * 6
     -- Integer cells leave up to a column of slack: spread the columns across instead.
@@ -336,7 +364,7 @@ local function layout_quarter(m, cfg, avail_h)
         m.labels, labels_h = false, 0
         fit_block(m, avail_h, cell_max, S(4), graph_h)
     end
-    m.cell_w = math.max(m.cell, math.min(m.cell * 2, cell_max))
+    m.cell_w = m.cell
     m.grid_w = m.cell_w * cols + m.gap * (cols - 1)
     m.grid_h = m.cell * 7 + m.gap * 6
     m.track_w = track_width(m, m.cell_w, m.gap)
@@ -536,19 +564,43 @@ end
 function M.paint(ctx, cfg, activity, stats, now, start)
     local width, height = ctx.width, ctx.height
     local shading = cfg.shading == "absolute" and "absolute" or "relative"
+    local fills, empty_fill = level_fills(cfg)
     local days = activity.days
     local today_col = M.weekdayCol(now.wday, start)
     local shares, weekday_minutes = M.weekdayShares(days, today_col)
     -- A track takes the shade its weekday's average earns in the grid.
     local track_fill = {}
     for col = 0, 6 do
-        track_fill[col] = FILLS[math.max(1, M.classify(weekday_minutes[col], activity.avg_28, shading))]
+        track_fill[col] = fills[math.max(1, M.classify(weekday_minutes[col], activity.avg_28, shading))]
     end
     local spans = {}
     for range in pairs(RANGE_STEPS) do spans[range] = M.spanFor(range, now, start) end
-    local m = M.fitCell(width, height, cfg, spans, function(span)
-        return stat_texts(cfg, stats or {}, activity, span)
-    end)
+    local resources = {}
+    local function text(str, f, bold, color)
+        local w = TextWidget:new{ text = str, face = f, bold = bold, fgcolor = color or TEXT_MUTED }
+        resources[#resources + 1] = w
+        local size = w:getSize()
+        return { widget = w, w = size.w or 0, h = size.h or 0 }
+    end
+    local function texts_for(span) return stat_texts(cfg, stats or {}, activity, span) end
+    -- Title left, streak and best right; dropped when the graph would not fit under it.
+    local header
+    if cfg.header ~= false then
+        local right = text(T(_("Streak %1 · Best %2"), (stats or {}).streak or 0, activity.best_streak or 0),
+            face(HEADER_FACE), true, Blitbuffer.COLOR_BLACK)
+        local left = text(_("Reading heatmap"), face(HEADER_FACE), true)
+        local inner_w = width - S(6) * 2
+        if right.w <= inner_w then
+            header = { right = right, left = left.w + S(12) + right.w <= inner_w and left or nil,
+                h = math.max(left.h, right.h) + S(4) }
+        end
+    end
+    local m = M.fitCell(width, height - (header and header.h or 0), cfg, spans, texts_for)
+    if header and not m.fits then
+        header = nil
+        m = M.fitCell(width, height, cfg, spans, texts_for)
+    end
+    local head_h = header and header.h or 0
     local span = m.span
     local texts = m.stats and stat_texts(cfg, stats or {}, activity, span) or {}
     local today_noon = os.time{ year = now.year, month = now.month, day = now.day, hour = 12 }
@@ -562,13 +614,6 @@ function M.paint(ctx, cfg, activity, stats, now, start)
         levels[k] = back < 0 and -1 or M.classify(entry and entry.minutes or 0, activity.avg_28, shading)
     end
 
-    local resources = {}
-    local function text(str, f, bold, color)
-        local w = TextWidget:new{ text = str, face = f, bold = bold, fgcolor = color or TEXT_MUTED }
-        resources[#resources + 1] = w
-        local size = w:getSize()
-        return { widget = w, w = size.w or 0, h = size.h or 0 }
-    end
     -- A value with its caption beneath, spaced as stat_h counts them.
     local function stat(role)
         local value = text(texts[role .. "_value"], m.value_face, true, Blitbuffer.COLOR_BLACK)
@@ -605,7 +650,7 @@ function M.paint(ctx, cfg, activity, stats, now, start)
 
     -- A block that centred itself (block_y) holds its row; other slack is Home's to slide.
     local held = m.block_y > 0
-    local top = held and 0 or math.max(0, math.floor((height - m.content_h) / 2))
+    local top = held and 0 or math.max(0, math.floor((height - head_h - m.content_h) / 2))
     local shift = { value = 0 }
     local cell_w = m.cell_w or m.cell
     local function col_x(col)
@@ -625,16 +670,17 @@ function M.paint(ctx, cfg, activity, stats, now, start)
             local x, y, w = gx + col_x(week), gy + day * step, cell_w
             if weeks_down then x, y, w = gx + day * step, gy + week * step, m.cell end
             local level = levels[k]
+            local r = cell_radius(w, m.cell)
             if level < 0 then
-                bb:paintBorder(x, y, w, m.cell, 1, FILL_EDGE, 0)
+                bb:paintBorder(x, y, w, m.cell, 1, FILL_EDGE, r)
             else
-                paint_cell(bb, x, y, w, m.cell, level)
+                fill_rect(bb, x, y, w, m.cell, level == 0 and empty_fill or fills[level], r)
                 if k == today_offset then
                     if m.gap >= 3 and x - o >= box.x and y - o >= box.y
                             and x + w + o <= box.x + box.w and y + m.cell + o <= box.y + box.h then
-                        bb:paintBorder(x - o, y - o, w + 2 * o, m.cell + 2 * o, ring, Blitbuffer.COLOR_BLACK, 0)
+                        bb:paintBorder(x - o, y - o, w + 2 * o, m.cell + 2 * o, ring, Blitbuffer.COLOR_BLACK, r + o)
                     else
-                        bb:paintBorder(x, y, w, m.cell, 1, Blitbuffer.COLOR_BLACK, 0)
+                        bb:paintBorder(x, y, w, m.cell, 1, Blitbuffer.COLOR_BLACK, r)
                     end
                 end
             end
@@ -657,7 +703,7 @@ function M.paint(ctx, cfg, activity, stats, now, start)
             if m.typical then
                 bb:paintBorder(tx, y, m.track_w, m.cell, 1, FILL_EDGE, 0)
                 local fill = math.floor(m.track_w * shares[col] + 0.5)
-                if fill > 0 then bb:paintRect(tx, y, fill, m.cell, track_fill[col]) end
+                if fill > 0 then fill_rect(bb, tx, y, fill, m.cell, track_fill[col], 0) end
             end
         end
         if m.typical then
@@ -677,7 +723,7 @@ function M.paint(ctx, cfg, activity, stats, now, start)
             if m.typical then
                 bb:paintBorder(x, ty, m.cell, m.track_h, 1, FILL_EDGE, 0)
                 local fill = math.floor(m.track_h * shares[col] + 0.5)
-                if fill > 0 then bb:paintRect(x, ty + m.track_h - fill, m.cell, fill, track_fill[col]) end
+                if fill > 0 then fill_rect(bb, x, ty + m.track_h - fill, m.cell, fill, track_fill[col], 0) end
             end
         end
         if m.typical then
@@ -716,8 +762,13 @@ function M.paint(ctx, cfg, activity, stats, now, start)
         paintTo = function(_self, bb, x, y)
             if not m.fits then return end
             local box = { x = x, y = y, w = width, h = height }
+            if header then
+                local hy = y + top + shift.value + S(2)
+                if header.left then header.left.widget:paintTo(bb, x + m.pad_x, hy) end
+                header.right.widget:paintTo(bb, x + width - m.pad_x - header.right.w, hy)
+            end
             local ox = x + m.pad_x + m.block_x
-            local oy = y + top + m.pad_y + m.block_y + shift.value
+            local oy = y + top + head_h + m.pad_y + m.block_y + shift.value
             if m.range == "month" then
                 paint_header(bb, ox, oy)
                 paint_days(bb, ox, oy + m.header_h + S(3), true, box)
@@ -744,9 +795,9 @@ function M.paint(ctx, cfg, activity, stats, now, start)
 
     if type(ctx.setContentBounds) == "function" and m.fits then
         ctx.setContentBounds{
-            top = top, bottom = held and height or top + m.content_h,
+            top = top, bottom = held and height or top + head_h + m.content_h,
             min_shift = held and 0 or -top,
-            max_shift = held and 0 or math.max(0, height - (top + m.content_h)),
+            max_shift = held and 0 or math.max(0, height - (top + head_h + m.content_h)),
             lock_shift = held or nil,
             set_shift = function(v) shift.value = held and 0 or v end,
         }
@@ -766,6 +817,8 @@ function M.defaults(mcfg)
     mcfg.typical_week = mcfg.typical_week ~= false
     mcfg.month_labels = mcfg.month_labels ~= false
     mcfg.shading = mcfg.shading == "absolute" and "absolute" or "relative"
+    mcfg.header = mcfg.header ~= false
+    mcfg.color = (M.COLORS[mcfg.color] or mcfg.color == "gray") and mcfg.color or "rose"
     for key, default in pairs({ stat_left = "today_duration", stat_right = "streak" }) do
         if not (M.FIELDS[mcfg[key]] or mcfg[key] == "none") then mcfg[key] = default end
     end
@@ -774,9 +827,14 @@ end
 
 -- today_duration keys today's cached row; the rest feed the slots.
 function M.stats_fields(mcfg)
-    local fields = { "today_duration" }
+    local fields, seen = {}, {}
+    local function add(id)
+        if not seen[id] then seen[id], fields[#fields + 1] = true, id end
+    end
+    add("today_duration")
+    if mcfg.header ~= false then add("streak") end
     for _i, id in ipairs({ mcfg.stat_left, mcfg.stat_right }) do
-        if HOME_STATS[id] and id ~= "today_duration" then fields[#fields + 1] = id end
+        if HOME_STATS[id] then add(id) end
     end
     return fields
 end
@@ -812,7 +870,17 @@ function M.settings(item)
     }
     local stat_options = {}
     for _i, id in ipairs(STAT_ORDER) do stat_options[#stat_options + 1] = { id, stat_names[id] } end
+    local color_options = { { "gray", _("Gray") }, { "rose", _("Rose") }, { "green", _("Green") },
+        { "blue", _("Blue") }, { "purple", _("Purple") }, { "orange", _("Orange") } }
+    local color_item = choice(_("Color:"), "color", color_options)
+    color_item.enabled_func = function() return require("common/ui/accent").isSupported() end
+    color_item.help_text = _("Colors show on color screens; other screens use grays.")
     return {
+        Items.toggle{
+            text = _("Header with streak and best"), cfg = cfg, key = "header", default_on = true,
+            keep_menu_open = true, on_change = save,
+        },
+        color_item,
         choice(_("Range:"), "range", { { "year", _("Year") }, { "quarter", _("3 months") }, { "month", _("Month") } }),
         Items.toggle{
             text = _("Typical week"), cfg = cfg, key = "typical_week", default_on = true,
