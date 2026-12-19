@@ -422,10 +422,9 @@ describe("Zen settings page", function()
         local first = ctx.PageModule.show(plugin)
         assert.is_true(first:openPath({
             { key = "text", value = "Reader" },
-            { key = "text", value = "Highlight / Lookup" },
             { key = "text", value = "Highlight" },
         }))
-        first:onMenuSelect(first.item_table[1])
+        first:onMenuSelect(first.item_table[2])
         assert.is_false(first._closed)
         assert.are.equal("Highlight", first.title_bar.title)
         assert.are.equal("Menu items", route.opener.text)
@@ -435,8 +434,6 @@ describe("Zen settings page", function()
         assert.is_false(restored._closed)
         assert.are.equal("Highlight", restored.title_bar.title)
         assert.are.equal(restored, route.deferred_parent)
-        restored:backToUpperMenu()
-        assert.are.equal("Highlight / Lookup", restored.title_bar.title)
         restored:backToUpperMenu()
         assert.are.equal("Reader", restored.title_bar.title)
         assert.is_false(restored._closed)

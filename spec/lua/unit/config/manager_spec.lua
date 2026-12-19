@@ -154,7 +154,8 @@ describe("config manager folder-path migration", function()
         local defaults = require("config/defaults")
         for _i, key in ipairs({ "end_book_action_migrated", "end_book_default_applied",
                 "reader_vertical_margins_migrated", "reader_status_bar_space_migrated", "home_strip_titles_seeded",
-                "zenos_brand_migration_v1", "dict_other_items_migrated", "end_book_appearance_default_migrated",
+                "zenos_brand_migration_v1", "dict_other_items_migrated", "dict_plugin_items_migrated",
+                "end_book_appearance_default_migrated",
                 "end_book_stats_font_migrated", "end_book_defaults_v2_migrated", "navbar_bw_fill_solid_migrated" }) do
             assert.is_false(defaults._meta[key], key)
         end
@@ -833,6 +834,24 @@ describe("config manager folder-path migration", function()
         assert.is_false(config.highlight_lookup.show_xray)
         assert.is_false(config.highlight_lookup.show_koassistant)
         assert.is_false(config.highlight_lookup.show_ai_assistant)
+    end)
+
+    it("copies the highlight menu's plugin toggles to the dictionary once", function()
+        settings_file.data = {
+            _meta = { lookup_plugin_items_default_migrated = true },
+            highlight_lookup = { show_wikipedia = true, show_xray = false },
+        }
+        local config = Manager.load()
+        assert.is_true(config.dict_quick_lookup.show_wikipedia)
+        assert.is_false(config.dict_quick_lookup.show_xray)
+        assert.is_true(config.dict_quick_lookup.show_koassistant)
+        assert.is_true(config._meta.dict_plugin_items_migrated)
+
+        config.dict_quick_lookup.show_xray = true
+        Manager.save(config)
+        config = Manager.load()
+        assert.is_true(config.dict_quick_lookup.show_xray)
+        assert.is_false(config.highlight_lookup.show_xray)
     end)
 
     it("carries the shared other-items toggle over to the dictionary once", function()

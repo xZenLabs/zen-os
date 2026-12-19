@@ -116,10 +116,10 @@ def test_reader_settings_hierarchy_icons_and_bottom_swipe(configured):
                 select("Navigation")
 
             open_reader()
-            assert state()["labels"] == ["Appearance", "Highlight / Lookup", "Navigation",
+            assert state()["labels"] == ["Appearance", "Highlight", "Lookup", "Navigation",
                                           "Footnotes and pinned pages", "Annotation viewer", "End of book"]
             assert [item.get("icon_glyph") for item in state()["items"]] == [
-                "\uead7", "\uea48", "\ue7be", None, None, "\ue7c0",
+                "\uead7", "\ueaec", "\uea48", "\ue7be", None, None, "\ue7c0",
             ]
             select("Navigation")
             assert state()["labels"] == ["Bottom swipe gesture", "Page Browser", "Reader controls",

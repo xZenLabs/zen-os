@@ -328,7 +328,7 @@ def test_highlight_menu_arrange_settings_persist() -> None:
             driver = ZenDriver(socket)
             assert driver.open_book(book)["ok"]
             assert driver.command("open_settings_page")["ok"]
-            for label in ("Reader", "Highlight / Lookup", "Highlight", "Show labels", "Menu items"):
+            for label in ("Reader", "Highlight", "Show labels", "Menu items"):
                 assert driver.command("settings_page_select", label=label)["ok"]
             arrange = driver.command("arrange_page_state")["arrange"]
             assert arrange["labels"] == ["Style", "Color", "Note", "Extend start", "Contract start",
@@ -450,8 +450,8 @@ def test_highlight_menu_icons_and_settings_shortcut(use_pack: bool, show_labels:
             assert state["count"] == 1 and state["note"] == "Preserved note"
             settings = _wait_command(driver, "settings_page_state", lambda result:
                                      result.get("settings", {}).get("title") == "Highlight")["settings"]
-            assert settings["labels"][:2] == ["Menu items", "Show labels"]
-            assert settings["items"][0]["submenu"]
+            assert settings["labels"][:3] == ["Zen highlight menu", "Menu items", "Show labels"]
+            assert settings["items"][1]["submenu"]
             assert driver.command("settings_page_select", label="Menu items")["ok"]
             assert driver.command("arrange_page_state")["arrange"]["labels"][:3] == ["Style", "Color", "Note"]
         finally:

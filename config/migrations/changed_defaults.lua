@@ -99,6 +99,19 @@ return function(ctx)
             changed = true
         end
 
+        if cfg._meta.dict_plugin_items_migrated ~= true then
+            -- Lookup used to share the highlight menu's plugin toggles.
+            local hl = type(cfg.highlight_lookup) == "table" and cfg.highlight_lookup
+            if hl then
+                if type(cfg.dict_quick_lookup) ~= "table" then cfg.dict_quick_lookup = {} end
+                for _i, key in ipairs({ "show_wikipedia", "show_xray", "show_koassistant", "show_ai_assistant" }) do
+                    if hl[key] ~= nil then cfg.dict_quick_lookup[key] = hl[key] end
+                end
+            end
+            cfg._meta.dict_plugin_items_migrated = true
+            changed = true
+        end
+
         local end_book = type(cfg.end_book) == "table" and cfg.end_book or nil
         local end_modules = end_book and type(end_book.modules) == "table" and end_book.modules
         if cfg._meta.end_book_appearance_default_migrated ~= true and end_modules then

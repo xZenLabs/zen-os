@@ -32,7 +32,8 @@ function M.build(ctx)
 
     table.insert(appearance_items, require(PARTS .. "top_status_bar")(pctx, ctx))
     table.insert(appearance_items, require(PARTS .. "themes")(pctx, ctx))
-    table.insert(items, pctx.highlight_lookup_item())
+    table.insert(items, pctx.highlight_item())
+    table.insert(items, pctx.lookup_item())
     table.insert(items, IconItem.decorate({
         text = _("Navigation"),
         sub_item_table = navigation_items,

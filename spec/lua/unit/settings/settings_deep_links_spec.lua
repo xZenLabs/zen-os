@@ -13,7 +13,7 @@ local OPEN = {
         path = { text("Reader"), text("Navigation"), text("Page Browser") } },
     { file = "modules/reader/annotations/viewer.lua", path = { text("Reader"), text("Annotation viewer") } },
     { file = "modules/reader/highlights/menu.lua",
-        path = { text("Reader"), text("Highlight / Lookup"), text("Highlight") } },
+        path = { text("Reader"), text("Highlight") } },
     { file = "modules/interface/app_launcher.lua",
         path = { root("interface"), root("launcher"), { key = "_zen_launcher_buttons", value = true } } },
     { file = "modules/library/metadata_editor/providers.lua",

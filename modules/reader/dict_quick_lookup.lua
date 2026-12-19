@@ -172,14 +172,14 @@ local function apply(plugin)
     local function show_wikipedia()
         local cfg = _plugin_ref
             and _plugin_ref.config
-            and _plugin_ref.config.highlight_lookup
+            and _plugin_ref.config.dict_quick_lookup
         return type(cfg) == "table" and cfg.show_wikipedia == true
     end
 
     local function show_ai_assistant()
         local cfg = _plugin_ref
             and _plugin_ref.config
-            and _plugin_ref.config.highlight_lookup
+            and _plugin_ref.config.dict_quick_lookup
         return type(cfg) == "table" and cfg.show_ai_assistant ~= false
     end
 

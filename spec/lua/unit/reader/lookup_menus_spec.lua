@@ -523,8 +523,7 @@ describe("reader lookup menus", function()
         end })
         dialog_spec.buttons[1][5].callback()
         assert.are.equal(_G.ZEN_SPEC_PLUGIN, opened.plugin)
-        assert.same({ { key = "text", value = "Reader" }, { key = "text", value = "Highlight / Lookup" },
-            { key = "text", value = "Highlight" } }, opened.path)
+        assert.same({ { key = "text", value = "Reader" }, { key = "text", value = "Highlight" } }, opened.path)
         assert.are.equal(2, calls.closed)
     end)
 
@@ -862,8 +861,7 @@ describe("reader lookup menus", function()
         _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { dict_quick_lookup = true },
-                highlight_lookup = { show_wikipedia = true },
-                dict_quick_lookup = { allow_unknown_items = true },
+                dict_quick_lookup = { allow_unknown_items = true, show_wikipedia = true },
             },
         }
         ZenSpec.applyFeature("modules/reader/dict_quick_lookup")
@@ -970,7 +968,7 @@ describe("reader lookup menus", function()
         _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { dict_quick_lookup = true },
-                highlight_lookup = { show_koassistant = false },
+                dict_quick_lookup = { show_koassistant = false },
             },
         }
         ZenSpec.applyFeature("modules/reader/dict_quick_lookup")
@@ -979,17 +977,17 @@ describe("reader lookup menus", function()
         assert.are.equal("xray_lookup", result[2][1].id)
         assert.are.equal(2, #result)
 
-        _G.ZEN_SPEC_PLUGIN.config.highlight_lookup.show_xray = false
-        _G.ZEN_SPEC_PLUGIN.config.highlight_lookup.show_koassistant = true
+        _G.ZEN_SPEC_PLUGIN.config.dict_quick_lookup.show_xray = false
+        _G.ZEN_SPEC_PLUGIN.config.dict_quick_lookup.show_koassistant = true
         result = DictQuickLookup.buildButtonLayout({ highlight = {} })
         assert.are.equal("koassistant_dict_01_explain", result[2][1].id)
         assert.are.equal(2, #result)
 
-        _G.ZEN_SPEC_PLUGIN.config.highlight_lookup.allow_unknown_items = true
+        _G.ZEN_SPEC_PLUGIN.config.highlight_lookup = { allow_unknown_items = true }
         result = DictQuickLookup.buildButtonLayout({ highlight = {} })
         assert.are.equal(2, #result)
 
-        _G.ZEN_SPEC_PLUGIN.config.dict_quick_lookup = { allow_unknown_items = true }
+        _G.ZEN_SPEC_PLUGIN.config.dict_quick_lookup.allow_unknown_items = true
         result = DictQuickLookup.buildButtonLayout({ highlight = {} })
         assert.are.equal("third_party", result[3][1].id)
     end)
@@ -1017,7 +1015,7 @@ describe("reader lookup menus", function()
         _G.ZEN_SPEC_PLUGIN = {
             config = {
                 features = { dict_quick_lookup = true },
-                highlight_lookup = { show_koassistant = false },
+                dict_quick_lookup = { show_koassistant = false },
             },
         }
         ZenSpec.applyFeature("modules/reader/dict_quick_lookup")
@@ -1041,8 +1039,8 @@ describe("reader lookup menus", function()
         assert.are.equal("X-Ray", lookup.final_buttons[2][1].text)
         assert.are.equal(2, #lookup.final_buttons)
 
-        _G.ZEN_SPEC_PLUGIN.config.highlight_lookup.show_xray = false
-        _G.ZEN_SPEC_PLUGIN.config.highlight_lookup.show_koassistant = true
+        _G.ZEN_SPEC_PLUGIN.config.dict_quick_lookup.show_xray = false
+        _G.ZEN_SPEC_PLUGIN.config.dict_quick_lookup.show_koassistant = true
         DictQuickLookup.init(lookup)
         assert.are.equal("Explain (KOA)", lookup.final_buttons[2][1].text)
         assert.are.equal(2, #lookup.final_buttons)

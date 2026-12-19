@@ -23,7 +23,6 @@ local KNOWN = {
         ["Reader > Appearance > Top status bar > Center items"] = true,
         ["Reader > Appearance > Top status bar > Left items"] = true,
         ["Reader > Appearance > Top status bar > Right items"] = true,
-        ["Reader > Highlight / Lookup > Highlight > Colors"] = true, -- each colour's rows
     },
 }
 

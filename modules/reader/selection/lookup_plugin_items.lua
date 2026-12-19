@@ -56,9 +56,9 @@ function M.settingForDictButton(button)
     end
 end
 
--- Recognized plugins share highlight_lookup toggles; other items follow the menu's own section.
+-- Recognized plugins and other items follow the menu's own section.
 function M.shouldShow(config, setting, section)
-    local settings = type(config) == "table" and config[setting and "highlight_lookup" or section]
+    local settings = type(config) == "table" and config[section]
     if type(settings) ~= "table" then return false end
     if setting then return settings[setting] ~= false end
     return settings.allow_unknown_items == true

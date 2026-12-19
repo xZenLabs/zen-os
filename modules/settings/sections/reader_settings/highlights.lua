@@ -1,4 +1,4 @@
--- Reader settings part: highlight menu, highlight colours and the Highlight / Lookup row.
+-- Reader settings part: the Highlight and Lookup rows, with highlight colours.
 return function(pctx, ctx)
     local _ = require("gettext")
     local T = require("ffi/util").template
@@ -31,12 +31,12 @@ return function(pctx, ctx)
             and loader.loaded_plugins[slot] ~= nil
     end
 
-    local function make_lookup_plugin_item(slot, setting, text, help_text)
+    local function make_plugin_item(cfg, slot, setting, text, help_text)
         return Items.toggle{
             text = text,
             help_text = help_text,
             show_func = function() return hasPlugin(slot) end,
-            cfg = lookup_cfg, key = setting, default_on = true, on_change = save_config,
+            cfg = cfg, key = setting, default_on = true, on_change = save_config,
         }
     end
 
@@ -322,68 +322,59 @@ return function(pctx, ctx)
         return items
     end
 
-    function pctx.highlight_lookup_item()
+    -- Wikipedia and companion plugin buttons, toggled per menu; AI Dictionary only adds highlight actions.
+    local function with_plugin_items(items, cfg, ai_dictionary)
+        items[#items + 1] = Items.toggle{
+            text = _("Show Wikipedia"),
+            cfg = cfg, key = "show_wikipedia", on_change = save_config,
+        }
+        items[#items + 1] = make_plugin_item(cfg, "xray", "show_xray", _("Show X-Ray"))
+        items[#items + 1] = make_plugin_item(cfg, "koassistant", "show_koassistant", _("Show KOAssistant"))
+        if ai_dictionary then
+            -- Slot is the folder name on newer KOReader, the plugin's own name on older.
+            items[#items + 1] = make_plugin_item(cfg, { "AI_Dictionary", "benedict" }, "show_aidictionary",
+                _("Show AI Dictionary"))
+        end
+        items[#items + 1] = make_plugin_item(cfg, "assistant", "show_ai_assistant", _("Show AI assistant"),
+            _("Show a button for the Assistant plugin, if installed."))
+        return items
+    end
+
+    function pctx.highlight_item()
+        return {
+            icon_glyph = icons.edit,
+            text = _("Highlight"),
+            sub_item_table_func = function()
+                local items = make_highlight_items()
+                table.insert(items, 1, make_enable_feature_item("highlight_lookup", _("Zen highlight menu")))
+                return with_plugin_items(items, lookup_cfg, true)
+            end,
+        }
+    end
+
+    function pctx.lookup_item()
+        local dict_cfg = Items.field(config, "dict_quick_lookup")
         return {
             icon_glyph = icons.search,
-            text = _("Highlight / Lookup"),
-            sub_item_table = {
+            text = _("Lookup"),
+            sub_item_table = with_plugin_items({
                 make_enable_feature_item("dict_quick_lookup", _("Zen quick lookup")),
-                make_enable_feature_item("highlight_lookup", _("Zen highlight menu")),
-                {
-                    text = _("Highlight"),
-                    sub_item_table_func = make_highlight_items,
-                },
-                {
-                    text = _("Lookup"),
-                    sub_item_table = {{
-                        text = _("Show labels"),
-                        checked_func = function()
-                            return type(config.dict_quick_lookup) == "table" and config.dict_quick_lookup.show_labels == true
-                        end,
-                        callback = function()
-                            config.dict_quick_lookup = config.dict_quick_lookup or {}
-                            config.dict_quick_lookup.show_labels = config.dict_quick_lookup.show_labels ~= true
-                            plugin:saveConfig()
-                        end,
-                    }, {
-                        text = _("Dock to bottom"),
-                        checked_func = function()
-                            return type(config.dict_quick_lookup) ~= "table" or config.dict_quick_lookup.bottom_sheet ~= false
-                        end,
-                        callback = function()
-                            config.dict_quick_lookup = config.dict_quick_lookup or {}
-                            config.dict_quick_lookup.bottom_sheet = config.dict_quick_lookup.bottom_sheet == false
-                            plugin:saveConfig()
-                        end,
-                    }, {
-                        text = _("Swipe gesture to close"),
-                        help_text = _("Swipe down on the title or buttons, or sideways when there is only one dictionary result, to close the popup."),
-                        checked_func = function()
-                            return type(config.dict_quick_lookup) == "table" and config.dict_quick_lookup.swipe_to_close == true
-                        end,
-                        callback = function()
-                            config.dict_quick_lookup = config.dict_quick_lookup or {}
-                            config.dict_quick_lookup.swipe_to_close = config.dict_quick_lookup.swipe_to_close ~= true
-                            plugin:saveConfig()
-                        end,
-                    }, make_other_items_item("dict_quick_lookup",
-                        _("Show other KOReader quick lookup options alongside Zen buttons."))},
+                Items.toggle{
+                    text = _("Show labels"),
+                    cfg = dict_cfg, key = "show_labels", on_change = save_config,
                 },
                 Items.toggle{
-                    text = _("Show Wikipedia"),
-                    cfg = lookup_cfg, key = "show_wikipedia", on_change = save_config,
+                    text = _("Dock to bottom"),
+                    cfg = dict_cfg, key = "bottom_sheet", default_on = true, on_change = save_config,
                 },
-                make_lookup_plugin_item("xray", "show_xray", _("Show X-Ray")),
-                make_lookup_plugin_item("koassistant", "show_koassistant", _("Show KOAssistant")),
-                -- Slot is the folder name on newer KOReader, the plugin's own name on older.
-                make_lookup_plugin_item({ "AI_Dictionary", "benedict" }, "show_aidictionary", _("Show AI Dictionary")),
-                make_lookup_plugin_item(
-                    "assistant",
-                    "show_ai_assistant",
-                    _("Show AI assistant"),
-                    _("Show a button for the Assistant plugin, if installed.")
-                ),
-            },
+                Items.toggle{
+                    text = _("Swipe gesture to close"),
+                    help_text = _("Swipe down on the title or buttons, or sideways when there is only one dictionary result, to close the popup."),
+                    cfg = dict_cfg, key = "swipe_to_close", on_change = save_config,
+                },
+                make_other_items_item("dict_quick_lookup",
+                    _("Show other KOReader quick lookup options alongside Zen buttons.")),
+            }, dict_cfg),
         }
     end
 

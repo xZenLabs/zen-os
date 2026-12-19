@@ -43,6 +43,7 @@ local defaults = {
         home_strip_titles_seeded = false,
         zenos_brand_migration_v1 = false,
         dict_other_items_migrated = false,
+        dict_plugin_items_migrated = false,
         end_book_appearance_default_migrated = false,
         end_book_stats_font_migrated = false,
         end_book_defaults_v2_migrated = false,
@@ -503,7 +504,16 @@ local defaults = {
         show_aidictionary   = true,
     },
     ---@class ZenConfig.DictQuickLookup
-    dict_quick_lookup = { show_labels = false, bottom_sheet = true, swipe_to_close = false, allow_unknown_items = false },
+    dict_quick_lookup = {
+        show_labels         = false,
+        bottom_sheet        = true,
+        swipe_to_close      = false,
+        allow_unknown_items = false,
+        show_wikipedia      = false,
+        show_xray           = true,
+        show_koassistant    = true,
+        show_ai_assistant   = true,
+    },
 
     ---@class ZenConfig.NightModeSchedule
     night_mode_schedule = {

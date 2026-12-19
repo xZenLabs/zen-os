@@ -282,7 +282,6 @@ local function apply(plugin)
                     self:onClose()
                     require("modules/settings/page").show(_plugin_ref, {
                         path = { { key = "text", value = _("Reader") },
-                            { key = "text", value = _("Highlight / Lookup") },
                             { key = "text", value = _("Highlight") } },
                     })
                 end,

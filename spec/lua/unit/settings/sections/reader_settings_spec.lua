@@ -107,9 +107,9 @@ describe("reader settings", function()
             for _i, item in ipairs(list) do texts[#texts + 1] = item.text end
             return texts
         end
-        assert.are.same({ "Appearance", "Highlight / Lookup", "Navigation", "Footnotes and pinned pages",
+        assert.are.same({ "Appearance", "Highlight", "Lookup", "Navigation", "Footnotes and pinned pages",
             "Annotation viewer", "End of book" }, labels(items))
-        local navigation = items[3].sub_item_table
+        local navigation = items[4].sub_item_table
         assert.are.same({ "Bottom swipe gesture", "Page Browser", "Reader controls", "Show chapter page counts",
             "Restore library location on exit" }, labels(navigation))
         local page_counts = navigation[4]
@@ -361,7 +361,7 @@ describe("reader settings", function()
         assert.are.equal(2, refreshed)
     end)
 
-    it("edits and resets highlight names and colors from Highlight / Lookup", function()
+    it("edits and resets highlight names and colors from Highlight", function()
         local saved, updates = 0, 0
         local config = {
             features = {
@@ -384,17 +384,18 @@ describe("reader settings", function()
             plugin = plugin,
             save_and_apply = function() end,
         })
-        local lookup
-        for _i, item in ipairs(items) do
-            if item.text == "Highlight / Lookup" then lookup = item end
-        end
-        local highlights = lookup.sub_item_table[3].sub_item_table_func()
+        local by_text = {}
+        for _i, item in ipairs(items) do by_text[item.text] = item end
+        local highlights = by_text["Highlight"].sub_item_table_func()
+        assert.are.equal("Zen highlight menu", table.remove(highlights, 1).text)
         assert.is_true(highlights[1]._zen_settings_submenu)
-        assert.are.equal(6, #highlights)
         assert.are.equal("Menu items", highlights[1].text)
         assert.are.equal("Show labels", highlights[2].text)
         assert.is_false(highlights[2].checked_func())
-        local other, lookup_other = highlights[3], lookup.sub_item_table[4].sub_item_table[4]
+        local lookups = by_text["Lookup"].sub_item_table
+        assert.are.same({ "Zen quick lookup", "Show labels", "Dock to bottom", "Swipe gesture to close",
+            "Show other items" }, { lookups[1].text, lookups[2].text, lookups[3].text, lookups[4].text, lookups[5].text })
+        local other, lookup_other = highlights[3], lookups[5]
         assert.are.equal("Show other items", other.text)
         assert.are.equal("Show other items", lookup_other.text)
         assert.is_false(other.checked_func())
@@ -437,7 +438,6 @@ describe("reader settings", function()
         local name, color = red.sub_item_table[1], red.sub_item_table[2]
         local touchmenu = { item_table = colors, updateItems = function() updates = updates + 1 end }
 
-        assert.are.equal("Highlight", lookup.sub_item_table[3].text)
         assert.is_false(reset.enabled_func())
         assert.are.equal("Red", red.text_func())
         assert.are.equal("Name: Red", name.text_func())
@@ -481,7 +481,7 @@ describe("reader settings", function()
         assert.are.equal(4, saved)
         assert.are.equal(4, updates)
 
-        local lookup_labels = lookup.sub_item_table[4].sub_item_table[1]
+        local lookup_labels = lookups[2]
         assert.is_false(lookup_labels.checked_func())
         highlights[2].callback()
         assert.is_true(config.highlight_lookup.show_labels)
@@ -853,49 +853,56 @@ describe("reader settings", function()
         ZenSpec.replace("pluginloader", { loaded_plugins = { koassistant = {} } })
 
         local saved = 0
-        local items = ReaderSettings.build({
-            config = {
-                features = {
-                    reader_themes = false,
-                    reader_top_status_bar = false,
-                    dict_quick_lookup = true,
-                    highlight_lookup = true,
-                    reader_bottom_menu = false,
-                    page_browser = false,
-                    restore_library_view = false,
-                },
-                highlight_lookup = {},
-                reader_themes = { dark_mode = "dark_warm_gray", light_mode = "default" },
+        local config = {
+            features = {
+                reader_themes = false,
+                reader_top_status_bar = false,
+                dict_quick_lookup = true,
+                highlight_lookup = true,
+                reader_bottom_menu = false,
+                page_browser = false,
+                restore_library_view = false,
             },
+            highlight_lookup = {},
+            dict_quick_lookup = {},
+            reader_themes = { dark_mode = "dark_warm_gray", light_mode = "default" },
+        }
+        local items = ReaderSettings.build({
+            config = config,
             plugin = { saveConfig = function() saved = saved + 1 end },
             save_and_apply = function() end,
         })
 
-        local lookup
-        for _i, item in ipairs(items) do
-            if item.text == "Highlight / Lookup" then lookup = item end
-        end
-        local by_text = {}
-        for _i, item in ipairs(lookup.sub_item_table) do
-            by_text[item.text] = item
-        end
+        local menus = {}
+        for _i, item in ipairs(items) do menus[item.text] = item end
+        local by_text, highlight_rows = {}, {}
+        for _i, item in ipairs(menus["Lookup"].sub_item_table) do by_text[item.text] = item end
+        for _i, item in ipairs(menus["Highlight"].sub_item_table_func()) do highlight_rows[item.text] = item end
 
         assert.is_true(by_text["Show X-Ray"].show_func())
         assert.is_true(by_text["Show KOAssistant"].show_func())
         assert.is_false(by_text["Show AI assistant"].show_func())
         assert.is_true(by_text["Show X-Ray"].checked_func())
 
-        -- AI Dictionary loads under its folder name or, on older KOReader, its own name.
+        -- AI Dictionary loads under its folder name or, on older KOReader, its own name; highlight menu only.
+        assert.is_nil(by_text["Show AI Dictionary"])
+        local ai_dictionary = highlight_rows["Show AI Dictionary"]
         local loaded = package.loaded["pluginloader"].loaded_plugins
-        assert.is_false(by_text["Show AI Dictionary"].show_func())
+        assert.is_false(ai_dictionary.show_func())
         loaded.benedict = {}
-        assert.is_true(by_text["Show AI Dictionary"].show_func())
+        assert.is_true(ai_dictionary.show_func())
         loaded.benedict, loaded.AI_Dictionary = nil, {}
-        assert.is_true(by_text["Show AI Dictionary"].show_func())
+        assert.is_true(ai_dictionary.show_func())
 
         by_text["Show X-Ray"].callback()
         assert.is_false(by_text["Show X-Ray"].checked_func())
-        assert.are.equal(1, saved)
+        assert.is_false(config.dict_quick_lookup.show_xray)
+        -- Each menu keeps its own toggle.
+        assert.is_true(highlight_rows["Show X-Ray"].checked_func())
+        highlight_rows["Show Wikipedia"].callback()
+        assert.is_true(config.highlight_lookup.show_wikipedia)
+        assert.is_false(by_text["Show Wikipedia"].checked_func())
+        assert.are.equal(2, saved)
     end)
 
     it("shows footer presets as radio choices with the save action last", function()
