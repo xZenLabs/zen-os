@@ -196,6 +196,10 @@ python3 tools/translation_utils.py --list-missing
 python3 tools/translation_utils.py --update-po --locale en
 ```
 
+Rewording a label orphans its translations. Before you change the string, carry
+them over with `python3 tools/translation_utils.py --rename "Old label" "New label"`;
+it never overwrites an existing translation of the new label and lists any conflict.
+
 Use `--locale <locale>` for a scoped catalog update, or see
 `python3 tools/translation_utils.py --help` for synchronization and maintenance
 commands.

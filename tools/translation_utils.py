@@ -14,6 +14,8 @@ Flags:
     --list-untranslated Print msgids present in .po but with empty msgstr and exit
     --locale LOCALE Only process one locale (e.g. zh_CN)
     --show-dead     Show msgids in .po files not found in any Lua source
+    --rename OLD NEW    Copy each translation of OLD to NEW (run before rewording a label);
+                        an existing translation of NEW is kept and reported as a conflict
 """
 
 import argparse
@@ -618,6 +620,44 @@ def sync_catalogs(po_files: list[str], lua_strings: dict[str, list[tuple[str, in
         raise RuntimeError("catalogs were synchronized, but " + ". Also, ".join(problems))
 
 
+def _set_msgstr(block: str, msgstr: str) -> str:
+    lines = block.split("\n")
+    start = next(i for i, line in enumerate(lines) if line.startswith("msgstr "))
+    end = start + 1
+    while end < len(lines) and lines[end].startswith('"'):
+        end += 1
+    return "\n".join(lines[:start] + [f'msgstr "{msgid_to_po_line(msgstr)}"'] + lines[end:])
+
+
+def rename_msgid(po_path: str, old: str, new: str) -> tuple[str, str]:
+    """Copy old's msgstr to new in one catalog, editing only that entry; old stays until --sync drops it.
+    Returns (status, detail): carried, added, same, untranslated or conflict (new's msgstr is kept)."""
+    with open(po_path, encoding="utf-8") as f:
+        content = f.read()
+    blocks = re.split(r"\n\n+", content.rstrip("\n"))
+    ids = [next(iter(parse_po_text(block)), None) for block in blocks]
+    old_str = parse_po_text(blocks[ids.index(old)])[old] if old in ids else ""
+    if not old_str:
+        return "untranslated", ""
+    if new in ids:
+        index = ids.index(new)
+        new_str = parse_po_text(blocks[index])[new]
+        if new_str:
+            return ("same", "") if new_str == old_str else ("conflict", new_str)
+        blocks[index] = _set_msgstr(blocks[index], old_str)
+        status = "carried"
+    else:
+        # The old entry's comments travel with it; --sync refreshes the source refs.
+        comments = [line for line in blocks[ids.index(old)].split("\n") if line.startswith("#")]
+        entry = "\n".join(comments + [f'msgid "{msgid_to_po_line(new)}"', f'msgstr "{msgid_to_po_line(old_str)}"'])
+        index = next((i for i, msgid in enumerate(ids) if msgid and msgid.lower() > new.lower()), len(blocks))
+        blocks.insert(index, entry)
+        status = "added"
+    with open(po_path, "w", encoding="utf-8") as f:
+        f.write("\n\n".join(blocks) + "\n")
+    return status, ""
+
+
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
@@ -632,7 +672,32 @@ def main() -> None:
     parser.add_argument("--list-untranslated", action="store_true", help="Print msgids present in .po but with empty msgstr and exit")
     parser.add_argument("--locale", metavar="LOCALE", help="Only process this locale (e.g. zh_CN)")
     parser.add_argument("--show-dead", action="store_true", help="Show msgids in .po but not in Lua source")
+    parser.add_argument("--rename", nargs=2, metavar=("OLD", "NEW"),
+                        help="Copy each catalog's translation of OLD to NEW before a label changes; never overwrites NEW")
     args = parser.parse_args()
+
+    if args.rename:
+        if any((args.sync, args.update_po, args.remove_dead, args.alphabetize,
+                args.list_missing, args.list_untranslated, args.show_dead)):
+            parser.error("--rename cannot be combined with other action flags")
+        old, new = args.rename
+        if old == new:
+            parser.error("--rename needs two different msgids")
+        po_files = sorted(f for f in os.listdir(LOCALES_DIR) if f.endswith(".po"))
+        if args.locale:
+            po_files = [f for f in po_files if f == f"{args.locale}.po"]
+        conflicts = 0
+        for po_file in po_files:
+            if po_file == "en.po":
+                print("[en]  skipped: English mirrors the source, --sync adds the new msgid")
+                continue
+            status, kept = rename_msgid(os.path.join(LOCALES_DIR, po_file), old, new)
+            if status == "conflict":
+                conflicts += 1
+                print(f"[{po_file[:-3]}]  conflict: kept {kept!r} for the new msgid", file=sys.stderr)
+            else:
+                print(f"[{po_file[:-3]}]  {status}")
+        sys.exit(1 if conflicts else 0)
 
     if args.sync and any((
         args.update_po,

@@ -367,6 +367,87 @@ class TranslationUtilsTest(unittest.TestCase):
             self.assertEqual({"Storage": "Tárhely", "Yearly": "Éves", "New": "Új"},
                 translation_utils.parse_po(str(root / "hu.po")))
 
+    def _rename_catalogs(self, root):
+        header = 'msgid ""\nmsgstr ""\n"Language: {}\\n"\n\n'
+        entry = translation_utils.format_entry
+        catalogs = {
+            # New msgid absent: copied in alphabetical place, with the old entry's comments.
+            "de": entry("Alpha", "Alpha-de") + "\n" + entry("Controls", "Steuerung", context="Lockdown group.",
+                sources=[("global.lua", 9, "", "menu")]) + "\n" + entry("Zulu", "Zulu-de"),
+            # New msgid present but empty: filled.
+            "fr": entry("Controls", "Commandes") + "\n" + entry("Controls lock", ""),
+            # New msgid already translated differently: kept and reported.
+            "it": entry("Controls", "Controlli") + "\n" + entry("Controls lock", "Blocco"),
+            # Nothing to carry.
+            "nl": entry("Controls", "") + "\n" + entry("Other", ""),
+            # English mirrors the source: the CLI leaves it to --sync.
+            "en": entry("Controls", "Controls"),
+        }
+        for locale, body in catalogs.items():
+            (root / f"{locale}.po").write_text(header.format(locale) + body, encoding="utf-8")
+
+    def test_rename_carries_translations_without_overwriting_or_touching_other_entries(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._rename_catalogs(root)
+            untouched = (root / "de.po").read_text(encoding="utf-8")
+            results = {locale: translation_utils.rename_msgid(str(root / f"{locale}.po"), "Controls", "Controls lock")
+                for locale in ("de", "fr", "it", "nl")}
+            self.assertEqual({"de": ("added", ""), "fr": ("carried", ""), "it": ("conflict", "Blocco"),
+                "nl": ("untranslated", "")}, results)
+
+            de = (root / "de.po").read_text(encoding="utf-8")
+            self.assertEqual({"Alpha": "Alpha-de", "Controls": "Steuerung", "Controls lock": "Steuerung",
+                "Zulu": "Zulu-de"}, translation_utils.parse_po(str(root / "de.po")))
+            self.assertLess(de.index('msgid "Controls"'), de.index('msgid "Controls lock"'))
+            self.assertLess(de.index('msgid "Controls lock"'), de.index('msgid "Zulu"'))
+            self.assertEqual(2, de.count("#. Context: Lockdown group."))
+            # Only the new entry was added: removing it gives back the original file.
+            added = translation_utils.format_entry("Controls lock", "Steuerung", context="Lockdown group.",
+                sources=[("global.lua", 9, "", "menu")])
+            self.assertEqual(untouched, de.replace(added + "\n", "", 1))
+
+            self.assertEqual({"Controls": "Commandes", "Controls lock": "Commandes"},
+                translation_utils.parse_po(str(root / "fr.po")))
+            self.assertEqual({"Controls": "Controlli", "Controls lock": "Blocco"},
+                translation_utils.parse_po(str(root / "it.po")))
+            self.assertEqual({"Controls": "", "Other": ""}, translation_utils.parse_po(str(root / "nl.po")))
+
+            # A second run changes nothing.
+            before = {locale: (root / f"{locale}.po").read_text(encoding="utf-8") for locale in ("de", "fr", "it", "nl")}
+            self.assertEqual(("same", ""), translation_utils.rename_msgid(str(root / "de.po"), "Controls", "Controls lock"))
+            self.assertEqual(("conflict", "Blocco"),
+                translation_utils.rename_msgid(str(root / "it.po"), "Controls", "Controls lock"))
+            for locale, content in before.items():
+                self.assertEqual(content, (root / f"{locale}.po").read_text(encoding="utf-8"))
+
+    def test_rename_cli_reports_conflicts_and_never_translates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._rename_catalogs(root)
+            out, err = io.StringIO(), io.StringIO()
+            with patch.object(translation_utils, "LOCALES_DIR", str(root)), \
+                    patch.object(translation_utils, "translate_strings", side_effect=AssertionError("no sync")), \
+                    patch("urllib.request.urlopen", side_effect=AssertionError("no network")), \
+                    patch.object(sys, "argv", ["translation_utils.py", "--rename", "Controls", "Controls lock"]), \
+                    patch("sys.stdout", new=out), patch("sys.stderr", new=err), \
+                    self.assertRaises(SystemExit) as exit_info:
+                translation_utils.main()
+            self.assertEqual(1, exit_info.exception.code)
+            self.assertIn("[it]  conflict: kept 'Blocco'", err.getvalue())
+            self.assertIn("[de]  added", out.getvalue())
+            self.assertIn("[fr]  carried", out.getvalue())
+            self.assertIn("[en]  skipped", out.getvalue())
+            self.assertEqual({"Controls": "Controls"}, translation_utils.parse_po(str(root / "en.po")))
+
+            with patch.object(translation_utils, "LOCALES_DIR", str(root)), \
+                    patch.object(sys, "argv", ["translation_utils.py", "--rename", "Controls", "Controls lock",
+                        "--locale", "fr"]), \
+                    patch("sys.stdout", new=io.StringIO()), \
+                    self.assertRaises(SystemExit) as exit_info:
+                translation_utils.main()
+            self.assertEqual(0, exit_info.exception.code)
+
 
 if __name__ == "__main__":
     unittest.main()
