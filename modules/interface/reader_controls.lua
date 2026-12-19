@@ -349,20 +349,9 @@ return { apply = function(plugin)
         return false
     end
 
-    local function build_panel(tm)
-        local ui = tm.ui or reader()
-        if not ui then return VerticalGroup:new{} end
-        local state = tm._reader_controls_state
-        if not state then
-            state = { page = 1, button_page = 1, include_theme = true }
-            tm._reader_controls_state = state
-        end
-        local embedded = tm._reader_controls_embedded
-        local w, pad = tm.item_width, Screen:scaleBySize(embedded and 12 or 8)
-        local refs = { buttons = {}, sliders = {}, headings = {}, layout_rows = {}, swipe_zones = {},
-            footer_top_margin = VerticalSpan:new{ width = 0 } }
-        tm._zen_panel_refs = refs
-        local panel = VerticalGroup:new{ align = "left" }
+    -- Row controls: tracked buttons, icons, icon buttons and setting buttons.
+    local function panel_controls(p)
+        local tm, state, embedded, pad, refs = p.tm, p.state, p.embedded, p.pad, p.refs
         local function track(widget, callback, hold, layout)
             refs.buttons[#refs.buttons + 1] = { widget = widget, callback = callback, hold_callback = hold }
             layout[#layout + 1] = widget
@@ -462,181 +451,179 @@ return { apply = function(plugin)
             return FrameContainer:new{ bordersize = 0, padding = 0, padding_left = pad, padding_right = pad,
                 padding_top = pad_v, padding_bottom = pad_v, widget }
         end
-        local entries = tm._reader_controls_embedded and {} or Buttons.visible(plugin.config, Settings.group(ui))
-        local direct = { toc = true, bookmarks = true, search = true, vocabulary = true,
-            page_browser = true, koreader_menu = true }
-        local sections, first_section = {}
-        for _i, entry in ipairs(entries) do
-            if entry.type == "reader_control" and not direct[entry.control] then
-                sections[entry.control] = true
-                first_section = first_section or entry.control
-            end
+        p.track, p.control_icon, p.icon_button, p.button = track, control_icon, icon_button, button
+    end
+
+    -- Bottom tab bar of Controls and Launcher entries, paged when they do not fit.
+    local function build_bottom_tabs(p, entries, direct)
+        local tm, state, w, pad, refs, track, control_icon = p.tm, p.state, p.w, p.pad, p.refs, p.track, p.control_icon
+        local header_widgets = p.header_widgets
+        local show_chevrons = Buttons.ensure(plugin.config).show_page_chevrons
+        local inner_w = w - pad * 2
+        local cols = math.max(1, math.floor(inner_w / Screen:scaleBySize(64)))
+        local arrows = show_chevrons and #entries > cols
+        if arrows then cols = math.max(1, math.floor((inner_w - Screen:scaleBySize(112)) / Screen:scaleBySize(64))) end
+        local pages = math.max(1, math.ceil(#entries / cols))
+        state.button_page = math.max(1, math.min(state.button_page, pages))
+        local function header_move(delta)
+            state.button_page = (state.button_page - 1 + delta) % pages + 1
+            tm:updateItems(1)
         end
-        if not sections[state.section] and not tm._reader_controls_embedded then state.section = first_section end
-        local header_widgets = {}
-        if not tm._reader_controls_embedded then
-            local show_chevrons = Buttons.ensure(plugin.config).show_page_chevrons
-            local inner_w = w - pad * 2
-            local cols = math.max(1, math.floor(inner_w / Screen:scaleBySize(64)))
-            local arrows = show_chevrons and #entries > cols
-            if arrows then cols = math.max(1, math.floor((inner_w - Screen:scaleBySize(112)) / Screen:scaleBySize(64))) end
-            local pages = math.max(1, math.ceil(#entries / cols))
-            state.button_page = math.max(1, math.min(state.button_page, pages))
-            local function header_move(delta)
-                state.button_page = (state.button_page - 1 + delta) % pages + 1
-                tm:updateItems(1)
-            end
-            local icons, visible_entries, header_layout = {}, {}, {}
-            if arrows then icons[1] = icon_utils.resolveLocalIcon(stock_icons, "chevron.left") end
-            for i = (state.button_page - 1) * cols + 1, math.min(#entries, state.button_page * cols) do
-                local entry = entries[i]
-                icons[#icons + 1] = control_icon(Buttons.icon(entry) or "lightning")
-                visible_entries[#visible_entries + 1] = entry
-            end
-            if arrows then icons[#icons + 1] = icon_utils.resolveLocalIcon(stock_icons, "chevron.right") end
-            local tab_bar
-            if #icons > 0 then
-                tab_bar = getmetatable(tm.bar):new{
-                    width = tm.width, icons = icons, show_parent = tm,
-                    menu = { layout = {}, switchMenuTab = function() end },
-                }
-                local icon_group = tab_bar.bar_icon_group
-                for i = #icon_group, 1, -1 do icon_group[i] = nil end
-                tab_bar.icon_seps[#icons] = nil
-                local separator_width = tab_bar.icon_seps[1] and tab_bar.icon_seps[1]:getSize().w or 0
-                local available = tm.width - separator_width * (#icons - 1)
-                for i, cell in ipairs(tab_bar.icon_widgets) do
-                    local start = math.floor(available * (i - 1) / #icons)
-                    local width = math.floor(available * i / #icons) - start
-                    local padding = (width - cell.image:getSize().w) / 2
-                    cell.padding_left, cell.padding_right = math.floor(padding), math.ceil(padding)
-                    cell:update()
-                    cell.horizontal_group:resetLayout()
-                    cell.button:resetLayout()
-                    icon_group[#icon_group + 1] = cell
-                    if i < #icons then icon_group[#icon_group + 1] = tab_bar.icon_seps[i] end
-                    start = start + separator_width * (i - 1)
-                    cell.callback = function()
-                        local x = BD.mirroredUILayout() and tm.width - start - width or start
-                        tab_bar.bar_sep.empty_segments = {{ s = x, e = x + width }}
-                        for j, separator in ipairs(tab_bar.icon_seps) do
-                            separator.style = (j == i - 1 or j == i) and "solid" or "none"
-                        end
+        local icons, visible_entries, header_layout = {}, {}, {}
+        if arrows then icons[1] = icon_utils.resolveLocalIcon(stock_icons, "chevron.left") end
+        for i = (state.button_page - 1) * cols + 1, math.min(#entries, state.button_page * cols) do
+            local entry = entries[i]
+            icons[#icons + 1] = control_icon(Buttons.icon(entry) or "lightning")
+            visible_entries[#visible_entries + 1] = entry
+        end
+        if arrows then icons[#icons + 1] = icon_utils.resolveLocalIcon(stock_icons, "chevron.right") end
+        local tab_bar
+        if #icons > 0 then
+            tab_bar = getmetatable(tm.bar):new{
+                width = tm.width, icons = icons, show_parent = tm,
+                menu = { layout = {}, switchMenuTab = function() end },
+            }
+            local icon_group = tab_bar.bar_icon_group
+            for i = #icon_group, 1, -1 do icon_group[i] = nil end
+            tab_bar.icon_seps[#icons] = nil
+            local separator_width = tab_bar.icon_seps[1] and tab_bar.icon_seps[1]:getSize().w or 0
+            local available = tm.width - separator_width * (#icons - 1)
+            for i, cell in ipairs(tab_bar.icon_widgets) do
+                local start = math.floor(available * (i - 1) / #icons)
+                local width = math.floor(available * i / #icons) - start
+                local padding = (width - cell.image:getSize().w) / 2
+                cell.padding_left, cell.padding_right = math.floor(padding), math.ceil(padding)
+                cell:update()
+                cell.horizontal_group:resetLayout()
+                cell.button:resetLayout()
+                icon_group[#icon_group + 1] = cell
+                if i < #icons then icon_group[#icon_group + 1] = tab_bar.icon_seps[i] end
+                start = start + separator_width * (i - 1)
+                cell.callback = function()
+                    local x = BD.mirroredUILayout() and tm.width - start - width or start
+                    tab_bar.bar_sep.empty_segments = {{ s = x, e = x + width }}
+                    for j, separator in ipairs(tab_bar.icon_seps) do
+                        separator.style = (j == i - 1 or j == i) and "solid" or "none"
                     end
                 end
-                icon_group:resetLayout()
-                local group = tab_bar[1][1]
-                -- Bottom tabs open into the panel above them.
-                group[1], group[2] = group[2], group[1]
-                group:resetLayout()
-                tab_bar.bar_sep.empty_segments = nil
-                for _i, separator in ipairs(tab_bar.icon_seps) do separator.style = "none" end
-                refs.tab_bar = tab_bar
             end
-            local function page_arrow(index, delta)
-                local cell = tab_bar.icon_widgets[index]
-                cell.callback = function() header_move(delta) end
-                cell._reader_button_page = delta < 0 and "previous" or "next"
-                track(cell, cell.callback, nil, header_layout)
-            end
-            if arrows then page_arrow(1, -1) end
-            for i, entry in ipairs(visible_entries) do
-                local cell = tab_bar.icon_widgets[i + (arrows and 1 or 0)]
-                local select = cell.callback
-                local function activate()
-                    select()
-                    if entry.type ~= "reader_control" then
-                        require("modules/interface/app_launcher/entry_action")(entry, tm, plugin, "reader")
-                    elseif direct[entry.control] then direct_action(tm, entry.control)
-                    else state.section = entry.control; state.page = 1; tm:updateItems(1) end
-                end
-                if entry.control ~= nil and state.section == entry.control then select() end
-                cell.callback, cell.text = activate, entry.label
-                cell.dimen = cell.dimen or cell:getSize():copy()
-                cell.image.dimen = cell.image.dimen or cell.image:getSize():copy()
-                cell._reader_control_id = entry.control or entry.id
-                track(cell, activate, entry.type == "plugin" and function()
-                    return require("modules/interface/app_launcher/plugin_scan").hold(entry.plugin, tm)
-                end or nil, header_layout)
-            end
-            if arrows then page_arrow(#icons, 1) end
-            for _i, widget in ipairs(header_layout) do header_widgets[widget] = true end
-            refs.bottom_tabs = tab_bar or VerticalSpan:new{ width = 0 }
-            refs.swipe_zones[#refs.swipe_zones + 1] = { widget = refs.bottom_tabs, move = header_move }
-            refs.tab_layout = header_layout
-            refs.button_page, refs.button_pages = state.button_page, pages
+            icon_group:resetLayout()
+            local group = tab_bar[1][1]
+            -- Bottom tabs open into the panel above them.
+            group[1], group[2] = group[2], group[1]
+            group:resetLayout()
+            tab_bar.bar_sep.empty_segments = nil
+            for _i, separator in ipairs(tab_bar.icon_seps) do separator.style = "none" end
+            refs.tab_bar = tab_bar
         end
-        local height = math.min(tm.height or Screen:getHeight(), Screen:getHeight())
-        local footer_padding = tm._reader_controls_embedded and (tm.padding_bottom or 0) or 0
-        local function size(widget) return widget and widget:getSize().h or 0 end
-        local section_layout, section_gap, pager_height = {}, 0, Screen:scaleBySize(40)
-        if tm._reader_controls_embedded then
-            local group = Settings.group(ui)
-            refs.section_order = group == "copt" and { "font", "page", "themes" }
-                or { "contrast", "page", "document" }
-            if not util.arrayContains(refs.section_order, state.section) then state.section = refs.section_order[1] end
-            state.section_pages = state.section_pages or {}
-            refs.select_section = function(section)
-                if section == state.section or not util.arrayContains(refs.section_order, section) then return end
-                state.section_pages[state.section] = state.page
-                state.section, state.page = section, state.section_pages[section] or 1
-                tm:updateItems(1)
-            end
-            local names = { font = _("Font"), contrast = _("Contrast"),
-                page = group == "copt" and _("Layout") or _("Page"), document = _("Document"), themes = _("Themes") }
-            local items, selected = {}, 1
-            for i, section in ipairs(refs.section_order) do
-                if section == state.section then selected = i end
-                items[i] = { text = names[section], callback = function() refs.select_section(section) end }
-            end
-            refs.section_tabs = ZenTabBar:new{ items = items, selected = selected,
-                max_width = w - pad * 2, cell_height = Screen:scaleBySize(32), font_size = 18,
-                padding_h = Screen:scaleBySize(8), focusable = true }
-            for i, cell in ipairs(refs.section_tabs.cells) do
-                cell._reader_section = refs.section_order[i]
-                track(cell, cell.callback, nil, section_layout)
-                header_widgets[cell] = true
-            end
-            section_gap, pager_height = Screen:scaleBySize(4), Screen:scaleBySize(32)
+        local function page_arrow(index, delta)
+            local cell = tab_bar.icon_widgets[index]
+            cell.callback = function() header_move(delta) end
+            cell._reader_button_page = delta < 0 and "previous" or "next"
+            track(cell, cell.callback, nil, header_layout)
         end
-        local settings_page = state.section ~= "themes" and state.section ~= "profiles"
-            and state.section ~= "book_info" and state.section ~= "book_switcher"
-        local budget = math.max(Screen:scaleBySize(70), height - size(refs.bottom_tabs) - size(tm.footer)
-            - (embedded and pager_height + size(refs.section_tabs) + section_gap or settings_page and pager_height or 0)
-            - footer_padding - size(refs.footer_top_margin) - panel:getSize().h)
-        if state.section == "book_info" or state.section == "book_switcher" then
-            local opts = {
-                width = w, height = budget, config = plugin.config,
-                launcher_config = require("modules/interface/app_launcher/model").ensure(), ui = ui,
-                book_info = require("modules/interface/reader_controls/book_info").ensure(plugin.config),
-                open_details = function()
-                    launch(tm, function()
-                        require("modules/reader/book_details/book_details").show(ui, { config = plugin.config, plugin = plugin })
-                    end)
-                end,
-            }
-            local details, detail_refs
-            if state.section == "book_switcher" then
-                opts.plugin = plugin
-                opts.close = function() tm:closeMenu() end
-                opts.refresh = function() tm:updateItems(1) end
-                details, detail_refs = require("modules/interface/app_launcher/book_switcher_page").buildReader(opts)
-            else
-                opts.actions = {}
-                for _i, id in ipairs({ "search", "bookmarks", "toc" }) do
-                    opts.actions[#opts.actions + 1] = { id = id, icon = control_icon(Buttons.icon{
-                        type = "reader_control", control = id }), callback = function() direct_action(tm, id) end }
-                end
-                details, detail_refs = require("modules/interface/reader_controls/book_info_card").build(opts)
+        if arrows then page_arrow(1, -1) end
+        for i, entry in ipairs(visible_entries) do
+            local cell = tab_bar.icon_widgets[i + (arrows and 1 or 0)]
+            local select = cell.callback
+            local function activate()
+                select()
+                if entry.type ~= "reader_control" then
+                    require("modules/interface/app_launcher/entry_action")(entry, tm, plugin, "reader")
+                elseif direct[entry.control] then direct_action(tm, entry.control)
+                else state.section = entry.control; state.page = 1; tm:updateItems(1) end
             end
-            panel[#panel + 1] = details
-            for _i, ref in ipairs(detail_refs.buttons) do refs.buttons[#refs.buttons + 1] = ref end
-            for _i, row in ipairs(detail_refs.layout_rows) do refs.layout_rows[#refs.layout_rows + 1] = row end
-            refs.page, refs.page_num = 1, 1
-            panel:resetLayout()
-            return LeftContainer:new{ dimen = Geom:new{ w = w, h = panel:getSize().h }, panel }
+            if entry.control ~= nil and state.section == entry.control then select() end
+            cell.callback, cell.text = activate, entry.label
+            cell.dimen = cell.dimen or cell:getSize():copy()
+            cell.image.dimen = cell.image.dimen or cell.image:getSize():copy()
+            cell._reader_control_id = entry.control or entry.id
+            track(cell, activate, entry.type == "plugin" and function()
+                return require("modules/interface/app_launcher/plugin_scan").hold(entry.plugin, tm)
+            end or nil, header_layout)
         end
-        local descriptors, widgets = content(tm, state, ui), {}
+        if arrows then page_arrow(#icons, 1) end
+        for _i, widget in ipairs(header_layout) do header_widgets[widget] = true end
+        refs.bottom_tabs = tab_bar or VerticalSpan:new{ width = 0 }
+        refs.swipe_zones[#refs.swipe_zones + 1] = { widget = refs.bottom_tabs, move = header_move }
+        refs.tab_layout = header_layout
+        refs.button_page, refs.button_pages = state.button_page, pages
+    end
+
+    -- Section tabs of the embedded panel; returns its section gap and pager height.
+    local function build_section_tabs(p)
+        local tm, ui, state, w, pad, refs, track = p.tm, p.ui, p.state, p.w, p.pad, p.refs, p.track
+        local header_widgets, section_layout = p.header_widgets, p.section_layout
+        local section_gap, pager_height
+        local group = Settings.group(ui)
+        refs.section_order = group == "copt" and { "font", "page", "themes" }
+            or { "contrast", "page", "document" }
+        if not util.arrayContains(refs.section_order, state.section) then state.section = refs.section_order[1] end
+        state.section_pages = state.section_pages or {}
+        refs.select_section = function(section)
+            if section == state.section or not util.arrayContains(refs.section_order, section) then return end
+            state.section_pages[state.section] = state.page
+            state.section, state.page = section, state.section_pages[section] or 1
+            tm:updateItems(1)
+        end
+        local names = { font = _("Font"), contrast = _("Contrast"),
+            page = group == "copt" and _("Layout") or _("Page"), document = _("Document"), themes = _("Themes") }
+        local items, selected = {}, 1
+        for i, section in ipairs(refs.section_order) do
+            if section == state.section then selected = i end
+            items[i] = { text = names[section], callback = function() refs.select_section(section) end }
+        end
+        refs.section_tabs = ZenTabBar:new{ items = items, selected = selected,
+            max_width = w - pad * 2, cell_height = Screen:scaleBySize(32), font_size = 18,
+            padding_h = Screen:scaleBySize(8), focusable = true }
+        for i, cell in ipairs(refs.section_tabs.cells) do
+            cell._reader_section = refs.section_order[i]
+            track(cell, cell.callback, nil, section_layout)
+            header_widgets[cell] = true
+        end
+        section_gap, pager_height = Screen:scaleBySize(4), Screen:scaleBySize(32)
+        return section_gap, pager_height
+    end
+
+    -- Book info card or book switcher in place of the settings rows.
+    local function build_book_page(p)
+        local tm, ui, state, w, budget, refs, panel = p.tm, p.ui, p.state, p.w, p.budget, p.refs, p.panel
+        local control_icon = p.control_icon
+        local opts = {
+            width = w, height = budget, config = plugin.config,
+            launcher_config = require("modules/interface/app_launcher/model").ensure(), ui = ui,
+            book_info = require("modules/interface/reader_controls/book_info").ensure(plugin.config),
+            open_details = function()
+                launch(tm, function()
+                    require("modules/reader/book_details/book_details").show(ui, { config = plugin.config, plugin = plugin })
+                end)
+            end,
+        }
+        local details, detail_refs
+        if state.section == "book_switcher" then
+            opts.plugin = plugin
+            opts.close = function() tm:closeMenu() end
+            opts.refresh = function() tm:updateItems(1) end
+            details, detail_refs = require("modules/interface/app_launcher/book_switcher_page").buildReader(opts)
+        else
+            opts.actions = {}
+            for _i, id in ipairs({ "search", "bookmarks", "toc" }) do
+                opts.actions[#opts.actions + 1] = { id = id, icon = control_icon(Buttons.icon{
+                    type = "reader_control", control = id }), callback = function() direct_action(tm, id) end }
+            end
+            details, detail_refs = require("modules/interface/reader_controls/book_info_card").build(opts)
+        end
+        panel[#panel + 1] = details
+        for _i, ref in ipairs(detail_refs.buttons) do refs.buttons[#refs.buttons + 1] = ref end
+        for _i, row in ipairs(detail_refs.layout_rows) do refs.layout_rows[#refs.layout_rows + 1] = row end
+        refs.page, refs.page_num = 1, 1
+        panel:resetLayout()
+        return LeftContainer:new{ dimen = Geom:new{ w = w, h = panel:getSize().h }, panel }
+    end
+
+    -- Labels and slider values measured across rows, and the column widths they leave.
+    local function measure_rows(p, descriptors)
+        local ui, state, embedded, w, pad = p.ui, p.state, p.embedded, p.w, p.pad
         local side, gap = embedded and Screen:scaleBySize(40) or StepButton.width, Screen:scaleBySize(4)
         local more_width, label_width, value_width = 0, 0, 0
         for _i, row in ipairs(descriptors) do
@@ -685,6 +672,15 @@ return { apply = function(plugin)
         if embedded then label_width = math.min(label_width, math.floor((w - pad * 2) / 3)) end
         local slider_width = available - label_width
         local controls_width = slider_width + side * 2 + gap * 2
+        p.side, p.gap, p.more_width, p.label_width, p.value_width = side, gap, more_width, label_width, value_width
+        p.value_space, p.slider_width, p.controls_width = value_space, slider_width, controls_width
+    end
+
+    -- Builders for a labelled setting row and a tab-selection row.
+    local function row_builders(p)
+        local embedded, w, pad, side, gap, more_width = p.embedded, p.w, p.pad, p.side, p.gap, p.more_width
+        local label_width, value_width, value_space = p.label_width, p.value_width, p.value_space
+        local controls_width, track, icon_button = p.controls_width, p.track, p.icon_button
         local step_insets = {}
         for i, text in ipairs({ "−", "＋" }) do
             local step = StepButton:new{ text = text, width = side }
@@ -765,148 +761,168 @@ return { apply = function(plugin)
             end
             return setting_row(row, controls, layout, embedded)
         end
-        for _i, row in ipairs(descriptors) do
-            local layout, widget = {}
-            if row.slider then
-                local spec = row.slider
-                local label = row.label
-                local slider = ZenSlider:new{ width = slider_width, value = spec.value,
-                    value_min = spec.value_min, value_max = spec.value_max, default_value = spec.default_value,
-                    fractional_value = true }
-                local last, pending, dragging = slider:getValue(), false, false
-                local function commit(preview)
-                    if slider:getValue() == last then return end
-                    last = slider:getValue()
-                    if preview and slider._dragging then
-                        local value = spec.decode(last)
-                        Settings.preview(ui, row.name, value)
-                        row.changed(row.name, value)
-                    else
-                        row.apply(row.name, spec.decode(last), preview)
-                    end
-                end
-                local function preview()
-                    pending = false
-                    commit(true)
-                end
-                local function cancel()
-                    UIManager:unschedule(preview)
-                    pending = false
-                end
-                local function advance_step(delta)
-                    local current = ui.document.configurable[row.name]
-                    local value = spec.advance(current, delta)
-                    if type(value) == "table" and util.tableEquals(value, current) or value == current then return end
-                    row.apply(row.name, value)
-                end
-                slider.on_drag_start = function() dragging = true end
-                slider.on_change = function(value)
-                    row.number:setText(Settings.valueText(ui, spec.option, spec.decode(value), spec.side))
-                    if slider._dragging then
-                        dragging = true
-                        slider.hide_knob = false
-                        if widget and widget.dimen then
-                            slider:paintTo(Screen.bb, slider.dimen.x, slider.dimen.y)
-                            local cell = row.number_box.dimen
-                            Screen.bb:paintRect(cell.x, cell.y, cell.w, cell.h, Blitbuffer.COLOR_WHITE)
-                            row.number_box:paintTo(Screen.bb, cell.x, cell.y)
-                            if widget._focused then
-                                Screen.bb:invertRect(slider.dimen.x, slider.dimen.y, slider.dimen.w, slider.dimen.h)
-                                Screen.bb:invertRect(cell.x, cell.y, cell.w, cell.h)
-                            end
-                            local colored = Accent.isEnabled(plugin.config)
-                            ZenSlider.refreshDrag(slider:dirtyDimen():combine(cell), colored)
-                        end
-                        if not pending then
-                            pending = true
-                            -- CRE previews re-layout the book; throttle them harder than paged docs.
-                            UIManager:scheduleIn(ui.rolling and 0.5 or 0.15, preview)
-                        end
-                    else
-                        UIManager:setDirty(tm, "ui", widget and widget.dimen or slider.dimen)
-                        commit(dragging)
-                    end
-                end
-                slider.on_drag_end = function()
-                    cancel()
-                    commit(true)
-                    dragging = false
-                    UIManager:nextTick(function() if tm._zen_panel_refs == refs then tm:updateItems(1) end end)
-                end
-                local track_row = HorizontalGroup:new{}
-                for _step, delta in ipairs({ -1, 1 }) do
-                    local step = StepButton:new{ text = delta < 0 and "−" or "＋", width = side, height = slider:getSize().h,
-                        padding_v = embedded and 0 or nil,
-                        show_parent = tm,
-                        callback = function() advance_step(delta) end }
-                    step._reader_setting = row.id .. (delta < 0 and "_decrease" or "_increase")
-                    track(step, step.callback, nil, layout)
-                    track_row[#track_row + 1] = step
-                    if delta < 0 then
-                        track_row[#track_row + 1] = HorizontalSpan:new{ width = gap }
-                        track_row[#track_row + 1] = SliderWidget:new{ slider = slider }
-                        track_row[#track_row + 1] = HorizontalSpan:new{ width = gap }
-                    end
-                end
-                if row.more and not embedded then
-                    track_row[#track_row + 1] = icon_button("more_vertical", row.more, layout, label:getSize().h)
-                    layout[#layout]._reader_setting = row.id .. "_more"
-                elseif more_width > 0 and not embedded then
-                    track_row[#track_row + 1] = HorizontalSpan:new{ width = more_width }
-                end
-                local wrapper, label_box = setting_row(row, track_row, layout)
-                widget = SliderRow:new{ slider = slider, step = advance_step, _reader_setting = row.id,
-                    label = row.label, label_box = label_box, number = row.number, number_box = row.number_box, wrapper }
-                track(widget, nil, row.hold, layout)
-                refs.sliders[#refs.sliders + 1] = { slider = slider, cancel = cancel }
-            elseif row.presets then
-                local items, selected = {}, nil
-                for i, value in ipairs(row.presets.values) do
-                    local current = ui.document.configurable[row.name]
-                    if type(value) == "table" and util.tableEquals(value, current) or value == current then selected = i end
-                    local icon = row.presets.item_icons and row.presets.item_icons[i]
-                    items[i] = { text = (row.presets.toggle or row.presets.labels or {})[i]
-                            or Settings.valueText(ui, row.presets, value),
-                        icon = icon and (icon_utils.resolveIcon(stock_icons, icon) or icon_utils.resolveLocalIcon(stock_icons, icon)),
-                        callback = function() row.apply(row.name, value) end }
-                end
-                widget = tab_row(row, items, row.selected or selected, layout, row.presets.item_icons ~= nil)
-            elseif row.toggle ~= nil then
-                local items = {}
-                for i, text in ipairs({ _("Off"), _("On") }) do
-                    local on = i == 2
-                    items[i] = { text = text, callback = function() if on ~= row.toggle then row.callback() end end }
-                end
-                widget = tab_row(row, items, row.toggle and 2 or 1, layout)
-            elseif row.pager then
-                local pager = row.pager
-                local previous = icon_button("chevron.left", pager.previous, layout)
-                local next_button = icon_button("chevron.right", pager.next, layout)
-                widget = HorizontalGroup:new{
-                    previous,
-                    Dots:new{ dimen = Geom:new{ w = w - previous:getSize().w - next_button:getSize().w,
-                        h = Screen:scaleBySize(40) }, page = pager.page, pages = pager.pages },
-                    next_button,
-                }
-            elseif row.heading then
-                widget = FrameContainer:new{ bordersize = 0, padding = 0, padding_left = pad, padding_right = pad,
-                    padding_top = pad / 2, padding_bottom = pad / 2,
-                    TextWidget:new{ text = row.heading, face = Font:getFace("x_smallinfofont"), bold = true } }
-                refs.headings[row.heading] = widget
-            elseif row.pair then
-                widget = HorizontalGroup:new{}
-                for _j, item in ipairs(row.pair) do widget[#widget + 1] = button(item, math.floor(w / 2), layout) end
-                if row.chooser then
-                    widget = InputContainer:new{ widget }
-                    refs.swipe_zones[#refs.swipe_zones + 1] = { widget = widget,
-                        move = function(delta)
-                            local move = state[row.chooser .. "_move"]
-                            if move then move(delta) end
-                        end }
-                end
-            else widget = button(row, state.section == "profiles" and label_width + pad * 2 or w, layout, label_width) end
-            widgets[#widgets + 1] = { widget = widget, layout = layout, height = widget:getSize().h, heading = row.heading }
+        p.setting_row, p.tab_row = setting_row, tab_row
+    end
+
+    -- Slider row with step buttons; previews while dragging, applies on release.
+    local function slider_row(p, row, layout)
+        local tm, ui, embedded, refs, side, gap = p.tm, p.ui, p.embedded, p.refs, p.side, p.gap
+        local more_width, slider_width, track, icon_button = p.more_width, p.slider_width, p.track, p.icon_button
+        local setting_row = p.setting_row
+        local widget
+        local spec = row.slider
+        local label = row.label
+        local slider = ZenSlider:new{ width = slider_width, value = spec.value,
+            value_min = spec.value_min, value_max = spec.value_max, default_value = spec.default_value,
+            fractional_value = true }
+        local last, pending, dragging = slider:getValue(), false, false
+        local function commit(preview)
+            if slider:getValue() == last then return end
+            last = slider:getValue()
+            if preview and slider._dragging then
+                local value = spec.decode(last)
+                Settings.preview(ui, row.name, value)
+                row.changed(row.name, value)
+            else
+                row.apply(row.name, spec.decode(last), preview)
+            end
         end
+        local function preview()
+            pending = false
+            commit(true)
+        end
+        local function cancel()
+            UIManager:unschedule(preview)
+            pending = false
+        end
+        local function advance_step(delta)
+            local current = ui.document.configurable[row.name]
+            local value = spec.advance(current, delta)
+            if type(value) == "table" and util.tableEquals(value, current) or value == current then return end
+            row.apply(row.name, value)
+        end
+        slider.on_drag_start = function() dragging = true end
+        slider.on_change = function(value)
+            row.number:setText(Settings.valueText(ui, spec.option, spec.decode(value), spec.side))
+            if slider._dragging then
+                dragging = true
+                slider.hide_knob = false
+                if widget and widget.dimen then
+                    slider:paintTo(Screen.bb, slider.dimen.x, slider.dimen.y)
+                    local cell = row.number_box.dimen
+                    Screen.bb:paintRect(cell.x, cell.y, cell.w, cell.h, Blitbuffer.COLOR_WHITE)
+                    row.number_box:paintTo(Screen.bb, cell.x, cell.y)
+                    if widget._focused then
+                        Screen.bb:invertRect(slider.dimen.x, slider.dimen.y, slider.dimen.w, slider.dimen.h)
+                        Screen.bb:invertRect(cell.x, cell.y, cell.w, cell.h)
+                    end
+                    local colored = Accent.isEnabled(plugin.config)
+                    ZenSlider.refreshDrag(slider:dirtyDimen():combine(cell), colored)
+                end
+                if not pending then
+                    pending = true
+                    -- CRE previews re-layout the book; throttle them harder than paged docs.
+                    UIManager:scheduleIn(ui.rolling and 0.5 or 0.15, preview)
+                end
+            else
+                UIManager:setDirty(tm, "ui", widget and widget.dimen or slider.dimen)
+                commit(dragging)
+            end
+        end
+        slider.on_drag_end = function()
+            cancel()
+            commit(true)
+            dragging = false
+            UIManager:nextTick(function() if tm._zen_panel_refs == refs then tm:updateItems(1) end end)
+        end
+        local track_row = HorizontalGroup:new{}
+        for _step, delta in ipairs({ -1, 1 }) do
+            local step = StepButton:new{ text = delta < 0 and "−" or "＋", width = side, height = slider:getSize().h,
+                padding_v = embedded and 0 or nil,
+                show_parent = tm,
+                callback = function() advance_step(delta) end }
+            step._reader_setting = row.id .. (delta < 0 and "_decrease" or "_increase")
+            track(step, step.callback, nil, layout)
+            track_row[#track_row + 1] = step
+            if delta < 0 then
+                track_row[#track_row + 1] = HorizontalSpan:new{ width = gap }
+                track_row[#track_row + 1] = SliderWidget:new{ slider = slider }
+                track_row[#track_row + 1] = HorizontalSpan:new{ width = gap }
+            end
+        end
+        if row.more and not embedded then
+            track_row[#track_row + 1] = icon_button("more_vertical", row.more, layout, label:getSize().h)
+            layout[#layout]._reader_setting = row.id .. "_more"
+        elseif more_width > 0 and not embedded then
+            track_row[#track_row + 1] = HorizontalSpan:new{ width = more_width }
+        end
+        local wrapper, label_box = setting_row(row, track_row, layout)
+        widget = SliderRow:new{ slider = slider, step = advance_step, _reader_setting = row.id,
+            label = row.label, label_box = label_box, number = row.number, number_box = row.number_box, wrapper }
+        track(widget, nil, row.hold, layout)
+        refs.sliders[#refs.sliders + 1] = { slider = slider, cancel = cancel }
+        return widget
+    end
+
+    -- The widget for one content row.
+    local function row_widget(p, row, layout)
+        local ui, state, w, pad, refs, label_width = p.ui, p.state, p.w, p.pad, p.refs, p.label_width
+        local tab_row, icon_button, button = p.tab_row, p.icon_button, p.button
+        local widget
+        if row.slider then
+            widget = slider_row(p, row, layout)
+        elseif row.presets then
+            local items, selected = {}, nil
+            for i, value in ipairs(row.presets.values) do
+                local current = ui.document.configurable[row.name]
+                if type(value) == "table" and util.tableEquals(value, current) or value == current then selected = i end
+                local icon = row.presets.item_icons and row.presets.item_icons[i]
+                items[i] = { text = (row.presets.toggle or row.presets.labels or {})[i]
+                        or Settings.valueText(ui, row.presets, value),
+                    icon = icon and (icon_utils.resolveIcon(stock_icons, icon) or icon_utils.resolveLocalIcon(stock_icons, icon)),
+                    callback = function() row.apply(row.name, value) end }
+            end
+            widget = tab_row(row, items, row.selected or selected, layout, row.presets.item_icons ~= nil)
+        elseif row.toggle ~= nil then
+            local items = {}
+            for i, text in ipairs({ _("Off"), _("On") }) do
+                local on = i == 2
+                items[i] = { text = text, callback = function() if on ~= row.toggle then row.callback() end end }
+            end
+            widget = tab_row(row, items, row.toggle and 2 or 1, layout)
+        elseif row.pager then
+            local pager = row.pager
+            local previous = icon_button("chevron.left", pager.previous, layout)
+            local next_button = icon_button("chevron.right", pager.next, layout)
+            widget = HorizontalGroup:new{
+                previous,
+                Dots:new{ dimen = Geom:new{ w = w - previous:getSize().w - next_button:getSize().w,
+                    h = Screen:scaleBySize(40) }, page = pager.page, pages = pager.pages },
+                next_button,
+            }
+        elseif row.heading then
+            widget = FrameContainer:new{ bordersize = 0, padding = 0, padding_left = pad, padding_right = pad,
+                padding_top = pad / 2, padding_bottom = pad / 2,
+                TextWidget:new{ text = row.heading, face = Font:getFace("x_smallinfofont"), bold = true } }
+            refs.headings[row.heading] = widget
+        elseif row.pair then
+            widget = HorizontalGroup:new{}
+            for _j, item in ipairs(row.pair) do widget[#widget + 1] = button(item, math.floor(w / 2), layout) end
+            if row.chooser then
+                widget = InputContainer:new{ widget }
+                refs.swipe_zones[#refs.swipe_zones + 1] = { widget = widget,
+                    move = function(delta)
+                        local move = state[row.chooser .. "_move"]
+                        if move then move(delta) end
+                    end }
+            end
+        else widget = button(row, state.section == "profiles" and label_width + pad * 2 or w, layout, label_width) end
+        return widget
+    end
+
+    -- Rows split into pages that fit the budget; frees the rows of hidden pages.
+    local function paginate(p, widgets)
+        local tm, state, embedded, settings_page, budget = p.tm, p.state, p.embedded, p.settings_page, p.budget
         local divider_h = Screen:scaleBySize(1)
         local divider_padding = tm._reader_controls_embedded and Screen:scaleBySize(1.5) or 0
         local body_pages, used = { {} }, 0
@@ -937,6 +953,15 @@ return { apply = function(plugin)
                 for _i, item in ipairs(page_items) do item.widget:free() end
             end
         end
+        return divider_h, divider_padding, body_pages, visible_items
+    end
+
+    -- The visible page with dividers, pager, section tabs and the refs gestures use.
+    local function fill_panel(p, divider_h, divider_padding, body_pages, visible_items)
+        local tm, state, embedded, w, pad, refs, panel = p.tm, p.state, p.embedded, p.w, p.pad, p.refs, p.panel
+        local header_widgets, icon_button, height = p.header_widgets, p.icon_button, p.height
+        local footer_padding, size, section_layout = p.footer_padding, p.size, p.section_layout
+        local section_gap, pager_height = p.section_gap, p.pager_height
         panel:resetLayout()
         if embedded then
             panel[#panel + 1] = VerticalSpan:new{ width = divider_h + divider_padding }
@@ -1006,6 +1031,67 @@ return { apply = function(plugin)
         panel:resetLayout()
         refs.view, refs.view_page = state.section, state.page -- Content swaps need a color clean refresh.
         return LeftContainer:new{ dimen = Geom:new{ w = w, h = panel:getSize().h }, panel }
+    end
+
+    local function build_panel(tm)
+        local ui = tm.ui or reader()
+        if not ui then return VerticalGroup:new{} end
+        local state = tm._reader_controls_state
+        if not state then
+            state = { page = 1, button_page = 1, include_theme = true }
+            tm._reader_controls_state = state
+        end
+        local embedded = tm._reader_controls_embedded
+        local w, pad = tm.item_width, Screen:scaleBySize(embedded and 12 or 8)
+        local refs = { buttons = {}, sliders = {}, headings = {}, layout_rows = {}, swipe_zones = {},
+            footer_top_margin = VerticalSpan:new{ width = 0 } }
+        tm._zen_panel_refs = refs
+        local panel = VerticalGroup:new{ align = "left" }
+        local p = { tm = tm, ui = ui, state = state, embedded = embedded, w = w, pad = pad, refs = refs, panel = panel }
+        panel_controls(p)
+        local entries = tm._reader_controls_embedded and {} or Buttons.visible(plugin.config, Settings.group(ui))
+        local direct = { toc = true, bookmarks = true, search = true, vocabulary = true,
+            page_browser = true, koreader_menu = true }
+        local sections, first_section = {}
+        for _i, entry in ipairs(entries) do
+            if entry.type == "reader_control" and not direct[entry.control] then
+                sections[entry.control] = true
+                first_section = first_section or entry.control
+            end
+        end
+        if not sections[state.section] and not tm._reader_controls_embedded then state.section = first_section end
+        local header_widgets = {}
+        p.header_widgets = header_widgets
+        if not tm._reader_controls_embedded then
+            build_bottom_tabs(p, entries, direct)
+        end
+        local height = math.min(tm.height or Screen:getHeight(), Screen:getHeight())
+        local footer_padding = tm._reader_controls_embedded and (tm.padding_bottom or 0) or 0
+        local function size(widget) return widget and widget:getSize().h or 0 end
+        local section_layout, section_gap, pager_height = {}, 0, Screen:scaleBySize(40)
+        p.section_layout = section_layout
+        if tm._reader_controls_embedded then
+            section_gap, pager_height = build_section_tabs(p)
+        end
+        local settings_page = state.section ~= "themes" and state.section ~= "profiles"
+            and state.section ~= "book_info" and state.section ~= "book_switcher"
+        local budget = math.max(Screen:scaleBySize(70), height - size(refs.bottom_tabs) - size(tm.footer)
+            - (embedded and pager_height + size(refs.section_tabs) + section_gap or settings_page and pager_height or 0)
+            - footer_padding - size(refs.footer_top_margin) - panel:getSize().h)
+        p.height, p.footer_padding, p.size, p.section_gap = height, footer_padding, size, section_gap
+        p.pager_height, p.settings_page, p.budget = pager_height, settings_page, budget
+        if state.section == "book_info" or state.section == "book_switcher" then
+            return build_book_page(p)
+        end
+        local descriptors, widgets = content(tm, state, ui), {}
+        measure_rows(p, descriptors)
+        row_builders(p)
+        for _i, row in ipairs(descriptors) do
+            local layout = {}
+            local widget = row_widget(p, row, layout)
+            widgets[#widgets + 1] = { widget = widget, layout = layout, height = widget:getSize().h, heading = row.heading }
+        end
+        return fill_panel(p, paginate(p, widgets))
     end
 
     local FocusManager = require("ui/widget/focusmanager")
