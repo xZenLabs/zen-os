@@ -20,13 +20,6 @@ local function apply_browser_display_mode_by_path()
         list_image_filename = true,
     }
 
-    local function normalize_path(path)
-        if not path then return nil end
-        local real_path = ffiUtil.realpath(path) or path
-        real_path = real_path:gsub("/+$", "")
-        return paths.normPath(real_path ~= "" and real_path or "/")
-    end
-
     local function get_config()
         local cfg = ConfigManager.get()
         if type(cfg) ~= "table" then
@@ -76,7 +69,7 @@ local function apply_browser_display_mode_by_path()
     local M = {}
 
     function M.get(path)
-        local key = normalize_path(path)
+        local key = paths.folderKey(path)
         if not key then return nil end
         local m = read_map()
         local mode = m[key]
@@ -84,7 +77,7 @@ local function apply_browser_display_mode_by_path()
     end
 
     function M.set(path, mode)
-        local key = normalize_path(path)
+        local key = paths.folderKey(path)
         if not key or not VALID_MODES[mode] or paths.isPrimaryHomeRoot(key) then return end
         local m, cfg = read_map()
         m[key] = mode
@@ -92,7 +85,7 @@ local function apply_browser_display_mode_by_path()
     end
 
     function M.clear(path)
-        local key = normalize_path(path)
+        local key = paths.folderKey(path)
         if not key then return end
         local m, cfg = read_map()
         if m[key] == nil then return end

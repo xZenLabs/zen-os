@@ -14,6 +14,14 @@ function M.normPath(p)
              :gsub("^/sdcard$",  "/storage/emulated/0"))
 end
 
+-- A folder's real path without trailing slashes, for per-folder settings keys.
+function M.folderKey(path)
+    if type(path) ~= "string" then return nil end
+    local real_path = require("ffi/util").realpath(path) or path
+    real_path = real_path:gsub("/+$", "")
+    return M.normPath(real_path ~= "" and real_path or "/")
+end
+
 local function normalize_dir(d)
     if type(d) ~= "string" or d == "" then return nil end
     return M.normPath(d:gsub("/*$", ""))

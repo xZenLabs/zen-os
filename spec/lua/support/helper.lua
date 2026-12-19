@@ -70,8 +70,11 @@ _G.ZenSpec = {
         -- Partial stubs keep the real pure helpers.
         local keep = name == "common/ui/icons/icon_utils" and { "pluginDir", "stockDir", "PICKER_EXCLUDED" }
             or name == "common/core/utils" and { "trim", "clamp" }
+            or name == "common/core/paths" and { "folderKey" }
         if keep and type(module) == "table" then
             local real = dofile(root .. "/" .. name .. ".lua")
+            -- Kept helpers call the stub's own normPath.
+            real.normPath = rawget(module, "normPath") or real.normPath
             for _i, key in ipairs(keep) do
                 if rawget(module, key) == nil then rawset(module, key, real[key]) end
             end

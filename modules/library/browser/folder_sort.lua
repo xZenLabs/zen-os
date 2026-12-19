@@ -13,19 +13,11 @@ local function apply_browser_folder_sort()
 
     local FileChooser = require("ui/widget/filechooser")
     local ConfigManager = require("config/manager")
-    local ffiUtil     = require("ffi/util")
     local HistoryIndex = require("modules/library/sorting/history_index")
     local paths       = require("common/core/paths")
     local _           = require("gettext")
 
     local NO_METADATA = "\u{FFFF}"
-
-    local function normalize_path(path)
-        if type(path) ~= "string" then return nil end
-        local real_path = ffiUtil.realpath(path) or path
-        real_path = real_path:gsub("/+$", "")
-        return paths.normPath(real_path ~= "" and real_path or "/")
-    end
 
     local function get_config()
         local cfg = ConfigManager.get()
@@ -61,7 +53,7 @@ local function apply_browser_folder_sort()
     end
 
     function M.get(path)
-        local key = normalize_path(path)
+        local key = paths.folderKey(path)
         if not key then return nil end
         return lookup(key, path)
     end
@@ -71,7 +63,7 @@ local function apply_browser_folder_sort()
     local home_memo = {}
     local function normalized_home(home_dir)
         if home_memo.dir ~= home_dir then
-            home_memo.dir, home_memo.key = home_dir, normalize_path(home_dir)
+            home_memo.dir, home_memo.key = home_dir, paths.folderKey(home_dir)
         end
         return home_memo.key
     end
@@ -86,11 +78,11 @@ local function apply_browser_folder_sort()
     end
 
     function M.getActive(path)
-        return active_override(path, normalize_path(path))
+        return active_override(path, paths.folderKey(path))
     end
 
     function M.set(path, collate_id, reverse)
-        local key = normalize_path(path)
+        local key = paths.folderKey(path)
         if not key or not collate_id then return end
         local m, cfg = read_map()
         m[key] = { collate = collate_id, reverse = reverse or false }
@@ -99,7 +91,7 @@ local function apply_browser_folder_sort()
     end
 
     function M.clear(path)
-        local key = normalize_path(path)
+        local key = paths.folderKey(path)
         if not key then return end
         local m, cfg = read_map()
         if m[key] == nil and m[path] == nil then return end
@@ -209,13 +201,13 @@ local function apply_browser_folder_sort()
         if collate_id == "access" and #dirs > 0 then
             local dir_paths = {}
             for index, item in ipairs(dirs) do
-                dir_paths[index] = normalize_path(item.path)
+                dir_paths[index] = paths.folderKey(item.path)
                 item._zen_history_time = nil
             end
-            local history = HistoryIndex.load(normalize_path)
+            local history = HistoryIndex.load(paths.folderKey)
             local times = HistoryIndex.maxDescendantTimes(history, dir_paths)
             for _i, item in ipairs(dirs) do
-                local dir_path = normalize_path(item.path)
+                local dir_path = paths.folderKey(item.path)
                 item._zen_history_time = dir_path and times[dir_path] or nil
                 item.attr.access = item._zen_history_time
                     or item.attr.modification
@@ -245,7 +237,7 @@ local function apply_browser_folder_sort()
 
     FileChooser.genItemTableFromPath = function(self, path, ...)
         -- Never apply a per-folder sort override to the home directory.
-        local override = active_override(path, normalize_path(path))
+        local override = active_override(path, paths.folderKey(path))
 
         if not override then
             return orig_genItemTableFromPath(self, path, ...)

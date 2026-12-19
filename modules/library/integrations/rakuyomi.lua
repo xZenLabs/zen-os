@@ -130,15 +130,9 @@ function M.shouldCloseBeforeActionTab(widget, tab_id)
             or type(tab_id) == "string" and tab_id:sub(1, 3) == "ct_")
 end
 
-local android = pcall(require, "android")
-local is_android = android ~= nil
-
 local function normalize_path(path)
     if type(path) ~= "string" or path == "" then return nil end
-    if is_android then
-        path = path:gsub("^/sdcard/", "/storage/emulated/0/")
-    end
-    return path:gsub("/+$", "")
+    return require("common/core/paths").normPath((path:gsub("/+$", "")))
 end
 
 local function path_is_inside(path, directory)
