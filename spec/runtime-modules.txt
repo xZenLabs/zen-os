@@ -15,6 +15,9 @@ common/books/reading_goals.lua|unit
 common/books/reading_wrapped.lua|unit
 common/books/sort_key.lua|unit
 common/books/tbr_index.lua|unit
+common/books/tbr_index/inventory.lua|unit
+common/books/tbr_index/migrate.lua|unit
+common/books/tbr_index/order.lua|unit
 common/books/title_sort.lua|unit
 common/core/boot.lua|unit
 common/core/brand_migration.lua|unit
@@ -299,6 +302,10 @@ modules/library/integrations/coverbrowser_subprocess_compat.lua|integration
 modules/library/integrations/incompatible_plugins_check.lua|integration
 modules/library/integrations/kindle_library.lua|integration
 modules/library/integrations/rakuyomi.lua|integration
+modules/library/integrations/rakuyomi/covers.lua|integration
+modules/library/integrations/rakuyomi/navigation.lua|integration
+modules/library/integrations/rakuyomi/reader.lua|integration
+modules/library/integrations/rakuyomi/recent.lua|integration
 modules/library/library_background.lua|integration
 modules/library/menu_single_page_scroll_guard.lua|integration
 modules/library/metadata/epub.lua|unit
@@ -317,10 +324,15 @@ modules/library/metadata/service.lua|unit
 modules/library/metadata/vendor/slaxdom.lua|unit
 modules/library/metadata/vendor/slaxml.lua|unit
 modules/library/metadata_editor.lua|unit
+modules/library/metadata_editor/book_details.lua|unit
+modules/library/metadata_editor/covers.lua|unit
+modules/library/metadata_editor/pickers.lua|unit
+modules/library/metadata_editor/providers.lua|unit
 modules/library/metadata_editor/screen.lua|unit
 modules/library/metadata_editor/screen/content.lua|unit
 modules/library/metadata_editor/screen/editing.lua|unit
 modules/library/metadata_editor/screen/header.lua|unit
+modules/library/metadata_editor/search.lua|unit
 modules/library/pages/standalone_page.lua|integration
 modules/library/partial_page_repaint.lua|integration
 modules/library/search.lua|integration
