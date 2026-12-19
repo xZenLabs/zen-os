@@ -5,7 +5,9 @@ local active = false
 
 function M.start(plugin, ui, open_page_browser)
     local meta = plugin and plugin.config and plugin.config._meta
+    -- The menu tour goes first and starts this one when it completes.
     if type(meta) ~= "table" or meta.quickstart_reader_tour_pending ~= true
+            or meta.quickstart_menu_tour_pending == true
             or active or type(open_page_browser) ~= "function" then
         return false
     end

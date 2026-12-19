@@ -52,6 +52,14 @@ describe("Quickstart reader tour", function()
         assert.are.equal(1, #shown)
     end)
 
+    it("waits for the menu tour, which starts it when it completes", function()
+        plugin.config._meta.quickstart_menu_tour_pending = true
+
+        assert.is_false(start())
+        assert.are.equal(0, #shown)
+        assert.is_true(plugin.config._meta.quickstart_reader_tour_pending)
+    end)
+
     it("does not reshow after cancel", function()
         assert.is_true(start())
         shown[1].on_cancel()
