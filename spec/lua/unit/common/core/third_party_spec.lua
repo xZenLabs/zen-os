@@ -32,7 +32,7 @@ describe("third party", function()
         assert(lfs.mkdir(dir))
         assert(lfs.mkdir(dir .. "/patches"))
         assert(lfs.mkdir(dir .. "/plugins"))
-        for _i, name in ipairs({ "t-one", "t-two", "t-stock", "zenos" }) do
+        for _i, name in ipairs({ "t-one", "t-two", "t-stock", "zenos", "zenpm" }) do
             assert(lfs.mkdir(dir .. "/plugins/" .. name .. ".koplugin"))
         end
         for _i, name in ipairs({ "1-early.lua", "2-late.lua", "8-exit.lua", "2-off.lua.disabled", "notes.txt" }) do
@@ -88,8 +88,10 @@ describe("third party", function()
         assert.is_nil(found)
     end)
 
-    it("lists the plugins and start-up patches that are on", function()
+    it("lists the plugins and start-up patches that are on, but not ZenPM", function()
         assert.same({ "patch 1-early.lua", "patch 2-late.lua", "plugin t-one" }, mine(ThirdParty.enabled()))
+        for _i, item in ipairs(ThirdParty.enabled()) do assert.not_equals("zenpm", item.name) end
+        assert.same({ kind = "plugin", name = "zenpm" }, ThirdParty.owner("@" .. dir .. "/plugins/zenpm.koplugin/main.lua"))
         patches_disabled = true
         settings.data.plugins_disable_external = true
         assert.same({}, mine(ThirdParty.enabled()))

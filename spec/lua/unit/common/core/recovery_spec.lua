@@ -27,7 +27,12 @@ describe("recovery", function()
                 quits[#quits + 1] = code or 0
                 return code
             end,
-            run = function(_self, fail) if fail then fail() end return 0 end,
+            _checkTasks = function(_self, fail)
+                if fail then fail() end
+                return nil, 42
+            end,
+            _repaint = function(self) self.painted = true end,
+            run = function() return 0 end,
         }
         PluginLoader = {
             disabled_plugins = disabled,
@@ -146,7 +151,8 @@ describe("recovery", function()
         PluginLoader:createPluginInstance({ name = "coverbrowser", path = "/stock/coverbrowser.koplugin" }, function()
             assert.equals("3\n", read())
         end)
-        local ok, err = pcall(UIManager.run, UIManager, function() error("boom") end)
+        assert.same({ nil, 42 }, { UIManager:_checkTasks() })
+        local ok, err = pcall(UIManager._checkTasks, UIManager, function() error("boom") end)
         assert.is_false(ok)
         assert.matches("boom", err, 1, true)
         assert.matches("stack traceback", err, 1, true)
@@ -161,8 +167,11 @@ describe("recovery", function()
         assert.same({}, UIManager.shown)
         assert.same({ nil, "turned off after a crash loop" },
             { PluginLoader:createPluginInstance({ name = "x", path = "/third/x.koplugin" }) })
-        assert.equals(85, UIManager:run(function() error("its patch is never reached") end))
-        assert.same({ 85 }, quits)
+        assert.equals(85, UIManager:run())
+        UIManager:_checkTasks(function() error("its tasks never run") end)
+        UIManager:_repaint()
+        assert.is_nil(UIManager.painted)
+        assert.same({ 85, 85 }, quits)
         assert.is_nil(read())
         disabled = { { name = "x", fullname = "X Reader" } }
         start()
@@ -181,7 +190,7 @@ describe("recovery", function()
         write("4\npatch 2-bad.lua\n")
         start()
         assert.is_false(Recovery.safe_mode)
-        assert.equals(0, UIManager:run())
+        assert.same({ nil, 42 }, { UIManager:_checkTasks() })
     end)
 
     it("turns off all third-party code when the safe start crashes too, and lists it", function()
@@ -191,7 +200,8 @@ describe("recovery", function()
         assert.is_true(Recovery.safe_mode)
         assert.same({ x = true, ["2-y.lua"] = true }, ThirdParty.off)
         assert.same({}, UIManager.shown)
-        assert.equals(85, UIManager:run())
+        UIManager:_checkTasks()
+        assert.same({ 85 }, quits)
         start()
         assert.is_false(Recovery.safe_mode)
         assert.equals(1, #UIManager.shown)
@@ -203,7 +213,7 @@ describe("recovery", function()
         write("5\n")
         start()
         assert.is_true(Recovery.safe_mode)
-        assert.equals(0, UIManager:run())
+        assert.same({ nil, 42 }, { UIManager:_checkTasks() })
         assert.equals(1, #UIManager.shown)
     end)
 end)

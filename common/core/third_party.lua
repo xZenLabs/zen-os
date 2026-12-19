@@ -8,6 +8,8 @@ local M = {}
 
 -- ZenOS under either name, and the emulator tests' driver.
 local OWN = { zenos = true, zen_ui = true, zen_ui_test_driver = true }
+-- Off only when named: ZenPM is how the user repairs what a loop turned off.
+local KEEP = { zenpm = true }
 -- KOReader 2026.03's stock plugins, for versions without PluginLoader's own list.
 local STOCK = {}
 for name in ([[archiveviewer autodim autostandby autosuspend autoturn autowarmth batterystat bookshortcuts calibre
@@ -25,7 +27,7 @@ local function is_stock(name)
     if not stock then
         stock = STOCK
         local discover = require("pluginloader")._discover
-        for i = 1, math.huge do
+        for i = 1, type(discover) == "function" and math.huge or 0 do
             local key, value = debug.getupvalue(discover, i)
             if not key then break end
             if key == "BUILTIN_PLUGINS" and type(value) == "table" then stock = value break end
@@ -116,7 +118,7 @@ function M.enabled()
     if G_reader_settings:nilOrFalse("plugins_disable_external") then
         local off = disabled_plugins()
         for name in pairs(M.installedPlugins()) do
-            if not OWN[name] and not is_stock(name) and not off[name] then
+            if not OWN[name] and not KEEP[name] and not is_stock(name) and not off[name] then
                 items[#items + 1] = { kind = "plugin", name = name }
             end
         end

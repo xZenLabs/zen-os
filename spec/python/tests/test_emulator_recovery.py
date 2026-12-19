@@ -31,16 +31,25 @@ require("ui/uimanager").run = function()
 end
 """
 
-# A patch whose hook throws out of the UI loop on every start.
-THROW_IN_UI_LOOP = """
-require("ui/uimanager").run = function() error("planted crash") end
+# A patch whose hook throws from the first paint once a file browser or reader is up: a start in a
+# book loads it, and the plugins, inside a pass of the running UI loop.
+THROW_IN_FIRST_PAINT = """
+local UIManager = require("ui/uimanager")
+local repaint = UIManager._repaint
+UIManager._repaint = function(...)
+    for _i, name in ipairs({ "apps/reader/readerui", "apps/filemanager/filemanager" }) do
+        local ui = package.loaded[name]
+        if type(ui) == "table" and ui.instance then error("planted crash") end
+    end
+    return repaint(...)
+end
 """
 
-
-def _crash_starts(runtime: Path, ko_home: Path, socket_path: Path, library: Path, counts: range) -> None:
+def _crash_starts(runtime: Path, ko_home: Path, socket_path: Path, library: Path, counts: range,
+                  initialize: bool = True) -> None:
     for count in counts:
         socket_path.unlink(missing_ok=True)
-        process = launch(runtime, ko_home, socket_path, library, initialize_settings=count == 1)
+        process = launch(runtime, ko_home, socket_path, library, initialize_settings=initialize and count == 1)
         assert process.wait(timeout=60) not in (0, 85), count
 
 
@@ -260,19 +269,30 @@ def test_three_crashed_starts_start_in_safe_mode_and_a_finished_start_leaves_it(
         assert not marker.exists()
 
 
-def test_a_patch_that_keeps_crashing_the_start_is_turned_off_and_named() -> None:
+@pytest.mark.parametrize("in_book", [False, True])
+def test_a_patch_that_keeps_crashing_the_start_is_turned_off_and_named(in_book: bool) -> None:
     runtime = Path(os.environ["KOREADER_DIR"])
     with tempfile.TemporaryDirectory(prefix="zen-recovery-culprit-") as temporary:
         root = Path(temporary)
         ko_home, socket_path, library = root / "home", root / "driver.sock", root / "library"
-        stage_epub_library(library)
+        books = stage_epub_library(library)
+        if in_book:
+            # KOReader opens the last book inside the running UI loop, then loads the plugins.
+            settings = ko_home / "settings" / "ZenOS"
+            settings.mkdir(parents=True)
+            settings.joinpath("config.lua").write_text("return { updater = { update_auto_check = false } }\n",
+                                                        encoding="utf-8")
+            book = str(next(iter(books.values())).resolve())
+            ko_home.joinpath("settings.reader.lua").write_text(
+                f"return {{ home_dir = {str(library.resolve())!r}, start_with = \"last\", lastfile = {book!r} }}\n",
+                encoding="utf-8")
         marker = ko_home / "settings" / "ZenOS" / "unfinished_boots"
         turned_off = ko_home / "settings" / "ZenOS" / "crash_turned_off"
         patch = ko_home / "patches" / "2-zen-recovery-throws.lua"
         patch.parent.mkdir(parents=True)
-        patch.write_text(THROW_IN_UI_LOOP, encoding="utf-8")
+        patch.write_text(THROW_IN_FIRST_PAINT, encoding="utf-8")
 
-        _crash_starts(runtime, ko_home, socket_path, library, range(1, 4))
+        _crash_starts(runtime, ko_home, socket_path, library, range(1, 4), initialize=not in_book)
         assert marker.read_text(encoding="utf-8") == f"3\npatch {patch.name}\n"
         # The fourth start turns it off and restarts in place of the UI loop it hooked.
         _restart_start(runtime, ko_home, socket_path, library)
@@ -289,6 +309,8 @@ def test_a_patch_that_keeps_crashing_the_start_is_turned_off_and_named() -> None
             shown = _notices(driver)
             assert len(shown) == 1 and TURNED_OFF in shown[0] and patch.name in shown[0], shown
             assert not marker.exists() and not turned_off.exists()
+            if in_book:
+                assert driver.command("reader_state")["reader"]["file"] == book
         finally:
             stop(process)
 

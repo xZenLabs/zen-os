@@ -66,8 +66,21 @@ local function finish_boot()
     if shown then os.remove(path(M.TURNED_OFF)) end
 end
 
--- Names the third-party code a start is in when it dies: each plugin's init, and a Lua error
--- thrown out of the UI loop. Only on the start that would make the loop.
+-- A Lua error thrown before the first frame names the innermost third-party frame on its stack.
+local function blame(err)
+    local item = ThirdParty.onStack(2)
+    if item then suspect(item) end -- a rethrow from an outer guard names no one
+    return debug.traceback(err, 2)
+end
+
+local function rethrow(ok, ...)
+    if not ok then error((...), 0) end
+    return ...
+end
+
+-- Names the third-party code a start is in when it dies: each plugin's init, and a Lua error out of
+-- the UI loop's tasks or paint. Only on the start that would make the loop. The loop looks both up on
+-- every pass, so they also catch a start in a book, which loads plugins inside a running pass.
 local function watch(PluginLoader, UIManager)
     local create = PluginLoader.createPluginInstance
     PluginLoader.createPluginInstance = function(self, plugin, ...)
@@ -78,19 +91,18 @@ local function watch(PluginLoader, UIManager)
         suspect(nil)
         return ok, re
     end
-    local run = UIManager.run
-    UIManager.run = function(...)
-        local result = { xpcall(run, function(err)
-            suspect(ThirdParty.onStack(2))
-            return debug.traceback(err, 2)
-        end, ...) }
-        if not result[1] then error(result[2], 0) end
-        return unpack(result, 2)
+    for _i, key in ipairs({ "_checkTasks", "_repaint" }) do
+        local step = UIManager[key]
+        UIManager[key] = function(...)
+            if not marker then return step(...) end
+            return rethrow(xpcall(step, blame, ...))
+        end
     end
 end
 
 -- Turns items off for good. Their patches and plugin files have already run in this process, so
--- their plugins do not start and KOReader restarts in place of its UI loop, which a patch may hook.
+-- their plugins do not start and KOReader restarts without running tasks or painting, which a patch
+-- may hook: in place of the UI loop, or on its next pass for a start in a book, which is inside one.
 local function turn_off(items, likely, PluginLoader, UIManager)
     local done = ThirdParty.turnOff(items)
     if #done == 0 then return false end
@@ -107,6 +119,8 @@ local function turn_off(items, likely, PluginLoader, UIManager)
         return create(self, plugin, ...)
     end
     UIManager.run = function(self) return self:quit(85) end
+    UIManager._checkTasks = function(self) self:quit(85) end -- no window left: the pass ends the loop
+    UIManager._repaint = function() end
     restarting = true
     return true
 end
@@ -166,14 +180,14 @@ function M.notify()
     end
     if lines[1] == "likely" and items[1] then
         notice(T(items[1].kind == "plugin"
-            and _("KOReader crashed while starting several times in a row. The plugin %1 was running when it crashed, so ZenOS turned it off.\nTurn it back on in Tools > More tools > Plugin management once it has been updated.")
-            or _("KOReader crashed while starting several times in a row. The user patch %1 was running when it crashed, so ZenOS turned it off.\nTurn it back on in Tools > More tools > Patch management once it has been fixed."),
+            and _("KOReader crashed while starting several times in a row. The plugin %1 was running when it crashed, so ZenOS turned it off.\nTurn it back on in Zen Settings > General > Advanced > Plugin management once it has been updated.")
+            or _("KOReader crashed while starting several times in a row. The user patch %1 was running when it crashed, so ZenOS turned it off.\nTurn it back on in Zen Settings > General > Advanced > Patch management once it has been fixed."),
             label(items[1])))
         return
     end
     local names = {}
     for _i, item in ipairs(items) do names[#names + 1] = label(item) end
-    notice(T(_("KOReader kept crashing while starting, even in safe mode, so ZenOS turned off these plugins and patches. One of them is the likely cause:\n%1\nTurn them back on one at a time in Tools > More tools > Plugin management and Patch management."),
+    notice(T(_("KOReader kept crashing while starting, even in safe mode, so ZenOS turned off these plugins and patches. One of them is the likely cause:\n%1\nTurn them back on one at a time in Zen Settings > General > Advanced."),
         table.concat(names, "\n")))
 end
 
