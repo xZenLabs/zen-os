@@ -417,6 +417,10 @@ modules/settings/sections/library_settings/home_settings/widgets.lua|integration
 modules/settings/sections/library_settings/metadata_settings.lua|unit
 modules/settings/sections/library_settings/mosaic_layout_dialog.lua|unit
 modules/settings/sections/library_settings/navbar_settings.lua|integration
+modules/settings/sections/library_settings/navbar_settings/arrange.lua|integration
+modules/settings/sections/library_settings/navbar_settings/builtin_tabs.lua|integration
+modules/settings/sections/library_settings/navbar_settings/custom_tabs.lua|integration
+modules/settings/sections/library_settings/navbar_settings/tabs.lua|integration
 modules/settings/sections/library_settings/status_bar_settings.lua|integration
 modules/settings/sections/menu_settings.lua|integration
 modules/settings/sections/reader_controls_settings.lua|unit
