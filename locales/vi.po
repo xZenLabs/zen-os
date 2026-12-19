@@ -5859,6 +5859,12 @@ msgstr "Mở bằng…"
 #. Type: dialog
 #. Context: Nội dung hộp thoại trong trình chỉnh sửa siêu dữ liệu sách.
 #: metadata_editor.lua:96
+msgid "Open Zen Settings > Library > Books > Metadata to configure providers."
+msgstr "Mở Cài đặt Zen > Thư viện > Sách > Siêu dữ liệu để cấu hình các nhà cung cấp."
+
+#. Type: dialog
+#. Context: Nội dung hộp thoại trong trình chỉnh sửa siêu dữ liệu sách.
+#: metadata_editor.lua:96
 msgid "Open Zen Settings > Library > Metadata to configure providers."
 msgstr "Mở Cài đặt Zen > Thư viện > Siêu dữ liệu để cấu hình các nhà cung cấp."
 

@@ -547,7 +547,7 @@ return {
         "Fix: reading statistics not using stable pages or freezing finished books on older KOReader versions",
         "Fix: Kindle restore screen not staying up after exiting on older KOReader versions",
         "Fix: a Reader controls heading left alone at the bottom of a page, apart from its settings",
-        "Fix: Book info editor ignoring Library > Metadata settings and not opening them",
+        "Fix: Book info editor ignoring Library > Books > Metadata settings and not opening them",
         "Fix: reader themes not refreshing the screen after closing a book opened from OPDS",
         "Fix: a message calling Zen Settings by its old name",
     },

@@ -5859,6 +5859,12 @@ msgstr "打开…"
 #. Type: dialog
 #. Context: 书籍元数据编辑器中对话框的正文。
 #: metadata_editor.lua:96
+msgid "Open Zen Settings > Library > Books > Metadata to configure providers."
+msgstr "打开 Zen 设置 > 书库 > 书库 > 元数据以配置提供商。"
+
+#. Type: dialog
+#. Context: 书籍元数据编辑器中对话框的正文。
+#: metadata_editor.lua:96
 msgid "Open Zen Settings > Library > Metadata to configure providers."
 msgstr "打开 Zen 设置 > 书库 > 元数据以配置提供商。"
 

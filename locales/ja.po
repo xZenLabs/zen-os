@@ -5859,6 +5859,12 @@ msgstr "…で開く"
 #. Type: dialog
 #. Context: 書籍メタデータの編集画面で表示するダイアログの本文。
 #: metadata_editor.lua:96
+msgid "Open Zen Settings > Library > Books > Metadata to configure providers."
+msgstr "プロバイダーを設定するには、Zen設定 > ライブラリ > 本 > メタデータを開いてください。"
+
+#. Type: dialog
+#. Context: 書籍メタデータの編集画面で表示するダイアログの本文。
+#: metadata_editor.lua:96
 msgid "Open Zen Settings > Library > Metadata to configure providers."
 msgstr "プロバイダーを設定するには、Zen設定 > ライブラリ > メタデータを開いてください。"
 

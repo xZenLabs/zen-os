@@ -5859,6 +5859,12 @@ msgstr "Deschide cu…"
 #. Type: dialog
 #. Context: Text de dialog în editorul metadatelor cărților.
 #: metadata_editor.lua:96
+msgid "Open Zen Settings > Library > Books > Metadata to configure providers."
+msgstr "Deschide Setări Zen > Bibliotecă > Cărți > Metadate pentru a configura furnizorii."
+
+#. Type: dialog
+#. Context: Text de dialog în editorul metadatelor cărților.
+#: metadata_editor.lua:96
 msgid "Open Zen Settings > Library > Metadata to configure providers."
 msgstr "Deschide Setări Zen > Bibliotecă > Metadate pentru a configura furnizorii."
 

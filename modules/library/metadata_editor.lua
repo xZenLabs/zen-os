@@ -82,13 +82,14 @@ local function build_show_from_book_details(zen_plugin)
     local function open_metadata_settings()
         if not zen_plugin then
             UIManager:show(InfoMessage:new{
-                text = _("Open Zen Settings > Library > Metadata to configure providers."),
+                text = _("Open Zen Settings > Library > Books > Metadata to configure providers."),
             })
             return
         end
         require("modules/settings/page").show(zen_plugin, {
             path = {
                 { key = "_zen_settings_root", value = "library" },
+                { key = "text", value = _("Books") },
                 { key = "_zen_metadata_settings", value = true },
             },
         })

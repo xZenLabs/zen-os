@@ -5864,6 +5864,12 @@ msgstr "Öffnen mit…"
 #. Type: dialog
 #. Context: Text eines Dialogs im Editor für Buchmetadaten.
 #: metadata_editor.lua:96
+msgid "Open Zen Settings > Library > Books > Metadata to configure providers."
+msgstr "Öffnen Sie Zen-Einstellungen > Bibliothek > Bücher > Metadaten, um Anbieter zu konfigurieren."
+
+#. Type: dialog
+#. Context: Text eines Dialogs im Editor für Buchmetadaten.
+#: metadata_editor.lua:96
 msgid "Open Zen Settings > Library > Metadata to configure providers."
 msgstr "Öffnen Sie Zen-Einstellungen > Bibliothek > Metadaten, um Anbieter zu konfigurieren."
 

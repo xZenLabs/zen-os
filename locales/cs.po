@@ -5859,6 +5859,12 @@ msgstr "Otevřít pomocí…"
 #. Type: dialog
 #. Context: Text dialogu v editoru metadat knih.
 #: metadata_editor.lua:96
+msgid "Open Zen Settings > Library > Books > Metadata to configure providers."
+msgstr "Poskytovatele nakonfigurujte otevřením Nastavení Zen > Knihovna > Knihy > Metadata."
+
+#. Type: dialog
+#. Context: Text dialogu v editoru metadat knih.
+#: metadata_editor.lua:96
 msgid "Open Zen Settings > Library > Metadata to configure providers."
 msgstr "Poskytovatele nakonfigurujte otevřením Nastavení Zen > Knihovna > Metadata."
 

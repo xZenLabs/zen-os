@@ -5865,6 +5865,12 @@ msgstr "Obre amb…"
 #. Type: dialog
 #. Context: Dialog text in the book metadata editor.
 #: metadata_editor.lua:96
+msgid "Open Zen Settings > Library > Books > Metadata to configure providers."
+msgstr "Obriu Configuració Zen > Biblioteca > Llibres > Metadades per configurar els proveïdors."
+
+#. Type: dialog
+#. Context: Dialog text in the book metadata editor.
+#: metadata_editor.lua:96
 msgid "Open Zen Settings > Library > Metadata to configure providers."
 msgstr "Obriu Configuració Zen > Biblioteca > Metadades per configurar els proveïdors."
 

@@ -5860,6 +5860,12 @@ msgstr "Ανοιχτό με…"
 #. Type: dialog
 #. Context: Κείμενο παραθύρου διαλόγου στον επεξεργαστή μεταδεδομένων βιβλίων.
 #: metadata_editor.lua:96
+msgid "Open Zen Settings > Library > Books > Metadata to configure providers."
+msgstr "Ανοίξτε τις Ρυθμίσεις Zen > Βιβλιοθήκη > Βιβλία > Μεταδεδομένα για να διαμορφώσετε τους παρόχους."
+
+#. Type: dialog
+#. Context: Κείμενο παραθύρου διαλόγου στον επεξεργαστή μεταδεδομένων βιβλίων.
+#: metadata_editor.lua:96
 msgid "Open Zen Settings > Library > Metadata to configure providers."
 msgstr "Ανοίξτε τις Ρυθμίσεις Zen > Βιβλιοθήκη > Μεταδεδομένα για να διαμορφώσετε τους παρόχους."
 

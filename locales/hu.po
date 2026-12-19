@@ -5859,6 +5859,12 @@ msgstr "Megnyitás ezzel…"
 #. Type: dialog
 #. Context: A párbeszédpanel szövege a könyvek metaadat-szerkesztőjében.
 #: metadata_editor.lua:96
+msgid "Open Zen Settings > Library > Books > Metadata to configure providers."
+msgstr "A szolgáltatók beállításához nyissa meg a Zen beállítások > Könyvtár > Könyvek > Metaadatok menüpontot."
+
+#. Type: dialog
+#. Context: A párbeszédpanel szövege a könyvek metaadat-szerkesztőjében.
+#: metadata_editor.lua:96
 msgid "Open Zen Settings > Library > Metadata to configure providers."
 msgstr "A szolgáltatók beállításához nyissa meg a Zen beállítások > Könyvtár > Metaadatok menüpontot."
 
