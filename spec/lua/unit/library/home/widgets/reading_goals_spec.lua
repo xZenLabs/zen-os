@@ -333,6 +333,45 @@ describe("reading goals widget", function()
         assert.fail("Reading goals did not use its eleven-point default font size")
     end)
 
+    -- Final row widgets in creation order: font probes carry no colour and are left out.
+    local function row_layout()
+        local out = {}
+        for _i, item in ipairs(created) do
+            local kind = item.kind:match("([^/]+)$")
+            if kind == "textwidget" then
+                if item.fgcolor then
+                    out[#out + 1] = table.concat({ kind, item.text, item.face.size, item.max_width }, " ")
+                end
+            elseif kind ~= "gesturerange" then
+                local d = item.dimen or {}
+                out[#out + 1] = table.concat({ kind, tostring(d.w), tostring(d.h), tostring(item.width) }, " ")
+            end
+        end
+        return out
+    end
+
+    it("falls back to the smallest font and the legacy weekly time goal, with targets of at least 1", function()
+        local widget = require("modules/library/home/widgets/reading_goals")
+        local bounds
+        widget.build({
+            width = 300,
+            height = 6,
+            config = { goals = { periods = { "bogus" }, period = "weekly", metric = "time",
+                weekly_time_target_min = 0, weekly_pages_target = -5 } },
+            data = { goal_stats = { week_duration = 600, week_pages = 9 }, stats = { week_pages = 99 } },
+            setContentBounds = function(b) bounds = b end,
+        })
+
+        assert.are.same({
+            "textwidget Weekly 10 38", "textwidget 10 / 1 min (100%) 10 104",
+            "leftcontainer 38 6 nil", "horizontalspan 2 10 2", "centercontainer 138 6 nil",
+            "horizontalspan 2 10 2", "rightcontainer 104 6 nil",
+            "horizontalgroup 20 10 nil", "verticalgroup 20 10 nil", "centercontainer 300 6 nil",
+            "framecontainer 300 6 300", "inputcontainer 300 6 nil",
+        }, row_layout())
+        assert.are.same({ -1, 6, 1, 0 }, { bounds.top, bounds.bottom, bounds.min_shift, bounds.max_shift })
+    end)
+
     it("shows completed books for monthly and yearly goals", function()
         local widget = require("modules/library/home/widgets/reading_goals")
         widget.build({
