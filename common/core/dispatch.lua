@@ -5,11 +5,10 @@ local State = require("common/core/state")
 
 ---@class ZenDispatch
 local M = {}
-local _plugin
 local zen_action_active
 
 local function feature_enabled(key, plugin)
-    return Features.enabled(plugin or _plugin, key)
+    return Features.enabled(plugin, key)
 end
 
 local function save_config(plugin)
@@ -234,8 +233,7 @@ end
 ---@param plugin? ZenPlugin
 ---@return boolean
 local function is_bottom_status_bar_enabled(plugin)
-    local active_plugin = plugin or _plugin
-    local plugin_config = active_plugin and active_plugin.config
+    local plugin_config = plugin and plugin.config
     if type(plugin_config) ~= "table" then return false end
     local reader_footer = plugin_config.reader_footer
     return type(reader_footer) ~= "table" or reader_footer.status_bar_enabled ~= false
@@ -303,18 +301,16 @@ zen_action_active = {
         return feature_enabled("incognito_mode", plugin)
     end,
     zen_ui_toggle_reader_top_status_bar = function(plugin)
-        return is_top_status_bar_enabled(plugin or _plugin)
+        return is_top_status_bar_enabled(plugin)
     end,
     zen_ui_toggle_reader_themes = function(plugin)
-        return feature_enabled("reader_themes", plugin or _plugin)
+        return feature_enabled("reader_themes", plugin)
     end,
     zen_ui_toggle_reader_bottom_status_bar = function(plugin)
-        return is_bottom_status_bar_enabled(plugin or _plugin)
+        return is_bottom_status_bar_enabled(plugin)
     end,
     zen_ui_toggle_reader_status_bars = function(plugin)
-        local active_plugin = plugin or _plugin
-        return is_top_status_bar_enabled(active_plugin)
-            or is_bottom_status_bar_enabled(active_plugin)
+        return is_top_status_bar_enabled(plugin) or is_bottom_status_bar_enabled(plugin)
     end,
 }
 
@@ -830,7 +826,6 @@ end
 
 ---@param target ZenPlugin
 function M.install(target)
-    _plugin = target
     target.onDispatcherRegisterActions = M.onDispatcherRegisterActions
     target.onToggleZenMode = M.onToggleZenMode
     target.onToggleLockdownMode = M.onToggleLockdownMode
