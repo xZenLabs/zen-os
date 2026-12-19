@@ -165,6 +165,9 @@ function M.decorate_cover_frame(frame)
     if (frame.bordersize or 0) > 0 then
         apply_cover_border(frame)
     end
+    for _i, cover in ipairs(frame._zen_cover_frames or {}) do
+        M.decorate_cover_frame(cover)
+    end
     return frame
 end
 

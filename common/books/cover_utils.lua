@@ -20,6 +20,10 @@ end
 -- (ZenOS, KOReader's CoverBrowser, legacy saves).
 CoverUtils.MAX_FILES_PER_PAGE = 12
 
+-- Stack folder covers: at most 3 books, each this share of the preview box.
+CoverUtils.STACK_MAX = 3
+CoverUtils.STACK_SCALE = 0.8
+
 -- Read files_per_page, clamp to MAX, and self-heal the persisted setting
 -- if it was saved too high (e.g. by KOReader's own spinner). Returns the
 -- clamped value, or nil if unset (let ListMenu compute its default).
@@ -66,7 +70,7 @@ function CoverUtils.getMode()
     if mode == "gallery" then
         return "gallery", 4, true
     elseif mode == "stack" then
-        return "stack", 4, true
+        return "stack", CoverUtils.STACK_MAX, true
     elseif mode == "none" then
         return "none", 0, false
     else
@@ -115,7 +119,7 @@ function CoverUtils.getFolderPreviewBounds(mode, max_w, max_h, cover_count, slot
         return math.max(1, cell_w), math.max(1, cell_h)
     end
     if mode == "stack" and (tonumber(cover_count) or 0) > 1 then
-        local book_w = math.max(1, math.floor(portrait_w * 0.72))
+        local book_w = math.max(1, math.floor(portrait_w * CoverUtils.STACK_SCALE))
         local book_h = math.max(1, math.floor(book_w * portrait_h / portrait_w))
         return book_w, book_h
     end

@@ -184,7 +184,8 @@ end
 ---@param mode? string
 ---@return integer
 function M.slotCount(mode)
-    if mode == "gallery" or mode == "stack" then return 4 end
+    if mode == "gallery" then return 4 end
+    if mode == "stack" then return 3 end
     if mode == "none" then return 0 end
     return 1
 end

@@ -101,7 +101,7 @@ describe("cover utility policy", function()
         ZenSpec.stub(_G, { ZEN_SPEC_PLUGIN = { config = { browser_folder_cover = { cover_mode = "gallery" } } } })
         assert.are.same({ "gallery", 4, true }, { CoverUtils.getMode() })
         _G.ZEN_SPEC_PLUGIN.config.browser_folder_cover.cover_mode = "stack"
-        assert.are.same({ "stack", 4, true }, { CoverUtils.getMode() })
+        assert.are.same({ "stack", 3, true }, { CoverUtils.getMode() })
         _G.ZEN_SPEC_PLUGIN.config.browser_folder_cover.cover_mode = "normal"
         assert.are.same({ "normal", 1, false }, { CoverUtils.getMode() })
         _G.ZEN_SPEC_PLUGIN.config.browser_folder_cover.cover_mode = "none"

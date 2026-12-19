@@ -556,6 +556,7 @@ return {
         "Add a width per Home widget, so narrower ones sit side by side (Home > Widgets > a widget > Width)",
         "Ask before opening Reading Wrapped, with View or Later",
         "Home charts and progress bars take the accent color, with rounded bar tops under Rounded cover corners",
+        "Stack folder covers are larger, spread wider and show up to 3 books without a frame (Library > Folders > Covers > Stack)",
         "Fix: 100% progress text overlapping the cover badge border",
         "Fix: night mode schedule overriding a manual toggle after sleep",
         "Fix: books deleted outside KOReader, e.g. over USB, staying on Home",

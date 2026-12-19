@@ -115,7 +115,7 @@ describe("managed folder cover files", function()
     it("uses one slot for normal mode and four for gallery and stack", function()
         assert.are.equal(1, FolderCoverFiles.slotCount("normal"))
         assert.are.equal(4, FolderCoverFiles.slotCount("gallery"))
-        assert.are.equal(4, FolderCoverFiles.slotCount("stack"))
+        assert.are.equal(3, FolderCoverFiles.slotCount("stack"))
         assert.are.equal(0, FolderCoverFiles.slotCount("none"))
     end)
 
@@ -279,18 +279,18 @@ describe("managed folder cover files", function()
 
     it("preserves other slots when saving a higher configured slot", function()
         add_file("/source/first.jpg", 41)
-        add_file("/source/fourth.jpg", 42)
+        add_file("/source/third.jpg", 42)
         config.folder_cover_paths["/library/folder"] = {
             [1] = "/source/first.jpg",
         }
 
         local selected = assert(FolderCoverFiles.set(
-            "/library/folder", "stack", 4, "/source/fourth.jpg"))
+            "/library/folder", "stack", 3, "/source/third.jpg"))
 
-        assert.are.equal("/source/fourth.jpg", selected)
+        assert.are.equal("/source/third.jpg", selected)
         assert.are.same({
             [1] = "/source/first.jpg",
-            [4] = "/source/fourth.jpg",
+            [3] = "/source/third.jpg",
         }, config.folder_cover_paths["/library/folder"])
         assert.are.same({}, mutations)
     end)

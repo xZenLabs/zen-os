@@ -361,38 +361,23 @@ return function(M)
         end
 
         -- Multi-book stack via OverlapGroup: each ImageWidget handles night mode at
-        -- paint time, so the bg (FrameContainer white) and covers update immediately
-        -- on night mode toggle without needing a page turn.
-        local book_width  = math.floor(portrait_w * 0.72)
+        -- paint time, so covers update immediately on night mode toggle.
+        local book_width  = math.floor(portrait_w * CoverUtils.STACK_SCALE)
         local book_height = math.floor(book_width * (portrait_h / portrait_w))
-        local base_x = math.floor((portrait_w - book_width) / 2)
-        local base_y = math.floor((portrait_h - book_height) / 2)
-        local step_x = math.floor(base_x / 2)
-        local step_y = math.floor(base_y / 2)
+        local step_x = math.floor((portrait_w - book_width) / 2)
+        local step_y = math.floor((portrait_h - book_height) / 2)
 
-        local n = math.min(stack_count, 4)
-        local offsets
-        if n == 2 then
-            offsets = { { x = step_x, y = -step_y }, { x = -step_x, y = step_y } }
-        elseif n == 3 then
-            offsets = { { x = step_x, y = -step_y }, { x = 0, y = 0 }, { x = -step_x, y = step_y } }
-        else
-            -- 4 covers: outer pair at ±step, inner pair at ±step/3.
-            local s3x = math.floor(step_x / 3)
-            local s3y = math.floor(step_y / 3)
-            offsets = {
-                { x =  step_x, y = -step_y },
-                { x =  s3x,    y = -s3y    },
-                { x = -s3x,    y =  s3y    },
-                { x = -step_x, y =  step_y },
-            }
-        end
+        local n = math.min(stack_count, CoverUtils.STACK_MAX)
+        -- Front cover bottom-left, the rest fanned up-right across the whole box.
+        local offsets = n == 2
+            and { { x = step_x, y = -step_y }, { x = -step_x, y = step_y } }
+            or { { x = step_x, y = -step_y }, { x = 0, y = 0 }, { x = -step_x, y = step_y } }
 
         -- Insert children back-to-front: index 1 = bottom layer (painted first by OverlapGroup).
         local children = {}
         for i = n, 1, -1 do
             local cover = covers[i]
-            local off = offsets[n - i + 1] or { x = 0, y = 0 }
+            local off = offsets[n - i + 1]
             local image, image_w, image_h = previewCover(
                 cover, book_width, book_height, uniform, ImageWidget)
             local frame_w, frame_h = image_w + 2 * border, image_h + 2 * border
@@ -411,12 +396,12 @@ return function(M)
             })
         end
 
-        return FrameContainer:new{
-            padding = 0,
-            bordersize = border,
+        -- No outer frame: the padding keeps the box size of a bordered cover.
+        local stack = FrameContainer:new{
+            padding = border,
+            bordersize = 0,
             width = dimen.w,
             height = dimen.h,
-            background = Blitbuffer.COLOR_WHITE,
             CenterContainer:new{
                 dimen = { w = portrait_w, h = portrait_h },
                 OverlapGroup:new{
@@ -427,6 +412,8 @@ return function(M)
             },
             overlap_align = "center",
         }
+        stack._zen_cover_frames = children -- each cover gets the cover border decoration
+        return stack
     end
 
     ---@param folder_name string
