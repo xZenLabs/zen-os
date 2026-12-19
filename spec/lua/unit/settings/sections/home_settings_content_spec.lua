@@ -270,16 +270,16 @@ describe("Home widget content settings", function()
             end,
         })
         ZenSpec.replace("apps/filemanager/filemanager", {})
-        ZenSpec.unload("modules/settings/sections/library_settings/home_settings")
+        ZenSpec.unload("modules/settings/sections/home_settings")
 
-        require("modules/settings/sections/library_settings/home_settings").build({
+        require("modules/settings/sections/home_settings").build({
             config = {},
             settings_apply = { refresh_tbr_on_menu_close = function() end },
         })
     end)
 
     it("enables Edit mode by default and preserves an explicit opt-out", function()
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         local section = settings.build({ config = {}, settings_apply = {} })
         local edit_mode = find_item(section.sub_item_table, "Edit mode")
         assert.is_true(edit_mode.checked_func())
@@ -291,7 +291,7 @@ describe("Home widget content settings", function()
     end)
 
     it("shows Featured book settings only for custom content", function()
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         local plugin = { config = {} }
         assert.is_true(settings.openWidgetSettings("featured", plugin))
         assert.are.equal(plugin, arrange_options.plugin)
@@ -315,7 +315,7 @@ describe("Home widget content settings", function()
     end)
 
     it("keeps featured description wrapping disabled by default", function()
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         assert.is_true(settings.openWidgetSettings("featured"))
 
         local styles = find_item(arrange_options.item_table, "Text styles").sub_item_table_func()
@@ -330,7 +330,7 @@ describe("Home widget content settings", function()
     end)
 
     it("keeps the Home and featured top status bars mutually exclusive", function()
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         local section = settings.build({ config = {}, settings_apply = {} })
         local home_status = find_item(section.sub_item_table, "Show top status bar")
 
@@ -348,7 +348,7 @@ describe("Home widget content settings", function()
     end)
 
     it("puts the progress toggle on its settings entry", function()
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         assert.is_true(settings.openWidgetSettings("featured"))
 
         local progress = find_item(arrange_options.item_table, "Progress")
@@ -362,7 +362,7 @@ describe("Home widget content settings", function()
     end)
 
     it("puts featured metadata toggles and description options on their style entries", function()
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         assert.is_true(settings.openWidgetSettings("featured"))
 
         local items = arrange_options.item_table
@@ -395,7 +395,7 @@ describe("Home widget content settings", function()
 
     it("keeps the plugin when Widgets is opened from the settings page", function()
         local plugin = { config = {} }
-        local section = require("modules/settings/sections/library_settings/home_settings").build({
+        local section = require("modules/settings/sections/home_settings").build({
             plugin = plugin,
             config = {},
             settings_apply = {},
@@ -408,7 +408,7 @@ describe("Home widget content settings", function()
 
     it("uses radio buttons to mark the active Home preset", function()
         home_page.active_preset = "Zen Default"
-        local section = require("modules/settings/sections/library_settings/home_settings").build({
+        local section = require("modules/settings/sections/home_settings").build({
             config = {},
             settings_apply = {},
         })
@@ -425,7 +425,7 @@ describe("Home widget content settings", function()
     end)
 
     it("removes widget-title settings and legacy values", function()
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         for _i, id in ipairs({ "featured", "strip", "reading_goals", "stats_triplet", "quotes" }) do
             assert.is_nil(home_page.modules[id].show_module_title)
             assert.is_true(settings.openWidgetSettings(id))
@@ -438,7 +438,7 @@ describe("Home widget content settings", function()
         home_page.font_size_override = true
         home_page.quotes.use_home_font_size = true
 
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         local section = settings.build({ config = {}, settings_apply = {} })
 
         assert.is_nil(home_page.font_size)
@@ -456,7 +456,7 @@ describe("Home widget content settings", function()
         ZenSpec.replace("ui/widget/spinwidget", {
             new = function(_self, values) return values end,
         })
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         assert.is_true(settings.openWidgetSettings("reading_goals"))
 
         find_item(arrange_options.item_table, "Font size: 11").callback()
@@ -466,7 +466,7 @@ describe("Home widget content settings", function()
     end)
 
     it("shows Strip filters and custom books only for their content", function()
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         assert.is_true(settings.openWidgetSettings("strip"))
 
         local items = arrange_options.item_table
@@ -494,7 +494,7 @@ describe("Home widget content settings", function()
         strip.controls.order = { "recent", "favorites" }
         strip.default_source = { kind = "favorites" }
 
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         assert.is_true(settings.openWidgetSettings("strip"))
 
         local items = arrange_options.item_table
@@ -504,7 +504,7 @@ describe("Home widget content settings", function()
     end)
 
     it("toggles Strip controls from the Controls submenu row", function()
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         assert.is_true(settings.openWidgetSettings("strip"))
 
         local controls = find_item(arrange_options.item_table, "Controls")
@@ -521,7 +521,7 @@ describe("Home widget content settings", function()
         strip.controls.order = { "recent", "to_be_read" }
         strip.controls.show_buttons.to_be_read = true
 
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         assert.is_true(settings.openWidgetSettings("strip"))
         local order = find_item(arrange_options.item_table, "Order")
         assert.is_table(order)
@@ -548,7 +548,7 @@ describe("Home widget content settings", function()
         strip.controls.show_buttons.authors = true
         local config = { group_view = { authors_collate = "authors" } }
         local saves = 0
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         settings.build({
             config = config,
             plugin = { saveConfig = function() saves = saves + 1 end },
@@ -578,7 +578,7 @@ describe("Home widget content settings", function()
             getFontNameText = function(file) return file end })
         local defaults = { font_face = "default", font_size = 14, bold = false }
         local config, saves, updates = {}, 0, 0
-        local items = require("modules/settings/sections/library_settings/home_settings").buildTextStyleItems(
+        local items = require("modules/settings/sections/home_settings").buildTextStyleItems(
             config, "label", "Label", defaults, function() saves = saves + 1 end)
         local size, font, bold, reset = items[1], items[2], items[3], items[4]
         assert.equals("Font size: 14", size.text_func())
@@ -607,7 +607,7 @@ describe("Home widget content settings", function()
     end)
 
     it("exposes strip control font face, size, and weight settings", function()
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         assert.is_true(settings.openWidgetSettings("strip"))
 
         local controls = find_item(arrange_options.item_table, "Controls")
@@ -626,7 +626,7 @@ describe("Home widget content settings", function()
         ZenSpec.replace("ui/widget/spinwidget", {
             new = function(_self, values) return values end,
         })
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         assert.is_true(settings.openWidgetSettings("strip"))
 
         local maximum = find_item(arrange_options.item_table, "Max books shown: 4")
@@ -649,7 +649,7 @@ describe("Home widget content settings", function()
         responsive_strip_per_row = 4
         home_page.modules.strip.two_rows = true
         home_page.modules.strip.count = 10
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         assert.is_true(settings.openWidgetSettings("strip"))
 
         local maximum = find_item(arrange_options.item_table, "Max books shown: 10")
@@ -668,7 +668,7 @@ describe("Home widget content settings", function()
         ZenSpec.replace("ui/widget/spinwidget", {
             new = function(_self, values) return values end,
         })
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         assert.is_true(settings.openWidgetSettings("datetime"))
 
         local items = arrange_options.item_table
@@ -692,7 +692,7 @@ describe("Home widget content settings", function()
         ZenSpec.replace("ui/widget/spinwidget", {
             new = function(_self, values) return values end,
         })
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         assert.is_true(settings.openWidgetSettings("stats_triplet"))
 
         local items = arrange_options.item_table
@@ -730,7 +730,7 @@ describe("Home widget content settings", function()
         })
         home_page.quotes.automatic_font_size = true
 
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         assert.is_true(settings.openWidgetSettings("quotes"))
 
         local items = arrange_options.item_table
@@ -750,7 +750,7 @@ describe("Home widget content settings", function()
     it("selects and combines named custom quote files", function()
         quote_files = { "quotes.lua", "wisdom.lua" }
 
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         assert.is_true(settings.openWidgetSettings("quotes"))
 
         local sources = find_item(arrange_options.item_table, "Quote sources")
@@ -777,7 +777,7 @@ describe("Home widget content settings", function()
     it("keeps quotes.lua selected for legacy custom quote settings", function()
         home_page.quotes.sources = { custom = true }
 
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         assert.is_true(settings.openWidgetSettings("quotes"))
 
         local sources = find_item(arrange_options.item_table, "Quote sources")
@@ -787,7 +787,7 @@ describe("Home widget content settings", function()
     end)
 
     it("confirms before deleting a Strip control tab and returns to Tabs", function()
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         home_page.strip_memory = {
             active_id = "favorites",
             source = { kind = "favorites" },
@@ -843,7 +843,7 @@ describe("Home widget content settings", function()
             end,
         }
 
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         assert.is_true(settings.openWidgetSettings("strip"))
         local controls = find_item(arrange_options.item_table, "Controls")
         find_item(controls.sub_item_table_func(), "Tabs").callback({})
@@ -855,7 +855,7 @@ describe("Home widget content settings", function()
     end)
 
     it("adds multiple folder sources and a specific-tag source to Strip controls", function()
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         assert.is_true(settings.openWidgetSettings("strip"))
         local controls_item = find_item(arrange_options.item_table, "Controls")
         find_item(controls_item.sub_item_table_func(), "Tabs").callback({})
@@ -879,7 +879,7 @@ describe("Home widget content settings", function()
     end)
 
     it("adds a status source to Strip controls", function()
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         assert.is_true(settings.openWidgetSettings("strip"))
         local controls_item = find_item(arrange_options.item_table, "Controls")
         find_item(controls_item.sub_item_table_func(), "Tabs").callback({})
@@ -905,7 +905,7 @@ describe("Home widget content settings", function()
     end)
 
     it("preserves the enabled strip when adding Reading after Home settings changed", function()
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         local previous_page = home_page
         previous_page.rows.enabled.strip = false
         home_page = require("common/core/utils").deepcopy(previous_page)
@@ -936,7 +936,7 @@ describe("Home widget content settings", function()
             { id = "other_series", type = "custom_source", label = "Other series", paths = {} },
         } }
         local saves = 0
-        local items = require("modules/settings/sections/library_settings/home_settings").build{
+        local items = require("modules/settings/sections/home_settings").build{
             config = {}, widget_id = "strip", widget_config = editable,
             strip_controls_defaults = defaults, save_widget_config = function() saves = saves + 1 end,
         }
@@ -959,7 +959,7 @@ describe("Home widget content settings", function()
     end)
 
     it("offers Kindle controls only when installed and can hide its folder", function()
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         local config = {}
         local saves, reinits = 0, 0
         settings.build({
@@ -1008,7 +1008,7 @@ describe("Home widget content settings", function()
             font_face = "custom", font_size = 13, bold = true,
         }
 
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         assert.is_true(settings.openWidgetSettings("strip"))
         local controls = find_item(arrange_options.item_table, "Controls")
         local controls_items = controls.sub_item_table_func()
@@ -1051,7 +1051,7 @@ describe("Home widget content settings", function()
         local strip = home_page.modules.strip
         table.insert(strip.controls.order, "to_be_read")
         strip.controls.show_buttons.to_be_read = true
-        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/home_settings")
         assert.is_true(settings.openWidgetSettings("strip"))
         local root_resume = arrange_options.settings_resume
         assert.are.same({ "strip" }, root_resume.path)
@@ -1087,7 +1087,7 @@ describe("Home widget content settings", function()
         config.modules.strip.controls.enabled = true
         local saves = 0
         require("config/preset_store").saveSettings = function() error("changed Home settings") end
-        local Settings = require("modules/settings/sections/library_settings/home_settings")
+        local Settings = require("modules/settings/sections/home_settings")
         local ctx = {
             config = {}, widget_config = config, widget_id = "featured",
             featured_text_style_defaults = require("modules/reader/end_book/data").FEATURED_TEXT_STYLES,

@@ -10,7 +10,7 @@ local icons = require("common/ui/icons/inline_icon_map")
 local Destination = require("common/ui/library_destination")
 local Items = require("modules/settings/items")
 
-local PARTS = "modules/settings/sections/library_settings/home_settings/"
+local PARTS = "modules/settings/sections/home_settings/"
 local M = {}
 local H = {}
 require(PARTS .. "config")(H)

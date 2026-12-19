@@ -77,7 +77,7 @@ describe("settings menu organization", function()
         })
         replace("modules/settings/utils", false)
         for _i, section in ipairs({
-            "library_settings/home_settings", "navbar_settings",
+            "home_settings", "navbar_settings",
             "app_launcher_settings",
         }) do
             replace("modules/settings/sections/" .. section, { build = function() return {} end })

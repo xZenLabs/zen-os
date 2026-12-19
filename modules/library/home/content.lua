@@ -227,7 +227,7 @@ return function(ctx)
                 _zen_is_history = is_history and not is_rakuyomi,
                 _zen_collection_name = explicit_collection,
                 _zen_widget_settings = dcfg.edit_mode == true and function()
-                    return require("modules/settings/sections/library_settings/home_settings")
+                    return require("modules/settings/sections/home_settings")
                         .openWidgetSettings(component_id, ctx.zen_plugin)
                 end or nil,
                 _zen_after_status_change = function(changed_path)
@@ -241,7 +241,7 @@ return function(ctx)
 
         local function open_widget_settings(id)
             if dcfg.edit_mode ~= true then return false end
-            return require("modules/settings/sections/library_settings/home_settings")
+            return require("modules/settings/sections/home_settings")
                 .openWidgetSettings(id, ctx.zen_plugin)
         end
 

@@ -11,7 +11,7 @@ describe("end of book", function()
         "modules/library/home/components/registry", "ui/widget/infomessage",
         "apps/reader/readerui", "modules/library/home", "common/core/shared_state",
         "common/data/db_bookinfo", "common/books/book_status",
-        "modules/settings/sections/library_settings/home_settings", "ui/widget/spinwidget",
+        "modules/settings/sections/home_settings", "ui/widget/spinwidget",
         "device", "ffi/blitbuffer", "ui/widget/focusmanager", "ui/geometry", "ui/gesturerange",
         "ui/widget/container/centercontainer", "ui/widget/container/framecontainer", "ui/widget/container/topcontainer",
         "ui/widget/horizontalgroup", "ui/widget/horizontalspan", "ui/widget/textwidget",
@@ -48,7 +48,7 @@ describe("end of book", function()
         ZenSpec.replace("modules/library/integrations/rakuyomi", { onEndOfBook = function() return false end })
         ZenSpec.fake("ui/uimanager", { getTopmostVisibleWidget = function() return top end })
         ZenSpec.replace("ui/quickstart", { quickstart_filename = "/quickstart.epub" })
-        ZenSpec.replace("modules/settings/sections/library_settings/home_settings", {
+        ZenSpec.replace("modules/settings/sections/home_settings", {
             buildTextStyleItems = function(_config, _key, _label, _defaults, save)
                 return {{ text = "Shared font controls", callback = save }}
             end,
@@ -1332,7 +1332,7 @@ describe("end of book", function()
             featuredConfig = function() return require("common/core/utils").deepcopy(plugin.config.end_book.modules.featured) end,
             stripConfig = function() return {} end,
         })
-        ZenSpec.replace("modules/settings/sections/library_settings/home_settings", { build = function(opts)
+        ZenSpec.replace("modules/settings/sections/home_settings", { build = function(opts)
             return { { text = "Progress", callback = function()
                 opts.widget_config.modules.featured.show_progress = false
                 opts.save_widget_config()
@@ -1371,7 +1371,7 @@ describe("end of book", function()
         local Data = require("modules/reader/end_book/data")
         Data.featuredConfig = function() return utils.deepcopy(plugin.config.end_book.modules.featured) end
         Data.stripConfig = function() return {} end
-        ZenSpec.replace("modules/settings/sections/library_settings/home_settings", { build = function() return {} end })
+        ZenSpec.replace("modules/settings/sections/home_settings", { build = function() return {} end })
         require("modules/settings/sections/end_book_settings").openWidgetSettings("featured", plugin)
         assert.is_true(arrange.item_table[2]._zen_settings_submenu)
         arrange.item_table[2].callback()
@@ -1433,7 +1433,7 @@ describe("end of book", function()
             featuredConfig = function() return {} end,
             stripConfig = function() return require("common/core/utils").deepcopy(plugin.config.end_book.modules.strip) end,
         })
-        ZenSpec.replace("modules/settings/sections/library_settings/home_settings", { build = function(opts)
+        ZenSpec.replace("modules/settings/sections/home_settings", { build = function(opts)
             return { { text = "Controls", callback = function()
                 opts.widget_config.modules.strip.count = 3
                 opts.save_widget_config()
