@@ -34,7 +34,7 @@ describe("raw paint for C-blitted night mode", function()
         local saved = package.loaded["ui/widget/container/framecontainer"]
         local stock = {}
         local Frame = { paintTo = function(self) stock[#stock + 1] = self.background and true or false end }
-        package.loaded["ui/widget/container/framecontainer"] = Frame
+        ZenSpec.replace("ui/widget/container/framecontainer", Frame)
         ZenSpec.applyFeature("modules/system/style/raw_rounded_fill")
         package.loaded["ui/widget/container/framecontainer"] = saved
 

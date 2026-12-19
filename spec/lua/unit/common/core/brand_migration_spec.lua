@@ -104,12 +104,12 @@ describe("ZenOS brand migration", function()
         lfs = require("libs/libkoreader-lfs")
         original_logger = package.loaded.logger
         migration_logs = {}
-        package.loaded.logger = {
+        ZenSpec.replace("logger", {
             dbg = function(...) capture_log("dbg", ...) end,
             info = function(...) capture_log("info", ...) end,
             warn = function(...) capture_log("warn", ...) end,
             err = function(...) capture_log("err", ...) end,
-        }
+        })
         ZenSpec.unload("common/core/brand_migration")
         BrandMigration = require("common/core/brand_migration")
         fake_lua_settings = {
@@ -238,7 +238,7 @@ describe("ZenOS brand migration", function()
             end,
         }, { __index = LuaSettings })
         local saved = package.loaded.luasettings
-        package.loaded.luasettings = counting
+        ZenSpec.replace("luasettings", counting)
         local ok, err = pcall(function()
             local options = migration_options(current_plugin)
             options.lua_settings = nil

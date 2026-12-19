@@ -96,15 +96,15 @@ describe("adaptive memory policy", function()
         local policy = load_with_memory(80, 128)
         local render_budget, decode_budget, home_budget
         local invalidations = 0
-        package.loaded["common/data/cover_render_cache"] = {
+        ZenSpec.replace("common/data/cover_render_cache", {
             setByteBudget = function(_, bytes) render_budget = bytes end,
-        }
-        package.loaded["common/data/cover_decode_cache"] = {
+        })
+        ZenSpec.replace("common/data/cover_decode_cache", {
             setByteBudget = function(_, bytes) decode_budget = bytes end,
-        }
-        package.loaded["common/data/db_bookinfo"] = {
+        })
+        ZenSpec.replace("common/data/db_bookinfo", {
             invalidate = function() invalidations = invalidations + 1 end,
-        }
+        })
         policy.registerHomeCache({
             setCoverCacheBudget = function(bytes) home_budget = bytes end,
         })

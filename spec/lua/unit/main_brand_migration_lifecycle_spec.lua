@@ -120,14 +120,14 @@ describe("ZenOS legacy main lifecycle", function()
             saved_modules[name] = package.loaded[name]
             saved_preloads[name] = package.preload[name]
         end
-        package.loaded.pluginloader = {}
+        ZenSpec.replace("pluginloader", {})
         -- Hide the runtime's real plugins dir from root-conflict probes.
         saved_modules["libs/libkoreader-lfs"] = lfs
         local runtime_plugins = lfs.currentdir() .. "/plugins/"
         local function hidden(path)
             return type(path) == "string" and path:sub(1, #runtime_plugins) == runtime_plugins
         end
-        package.loaded["libs/libkoreader-lfs"] = setmetatable({
+        ZenSpec.replace("libs/libkoreader-lfs", setmetatable({
             attributes = function(path, ...)
                 if hidden(path) then return nil end
                 return lfs.attributes(path, ...)
@@ -136,7 +136,7 @@ describe("ZenOS legacy main lifecycle", function()
                 if hidden(path) then return nil end
                 return lfs.symlinkattributes(path, ...)
             end,
-        }, { __index = lfs })
+        }, { __index = lfs }))
     end)
 
     after_each(function()
@@ -171,34 +171,34 @@ describe("ZenOS legacy main lifecycle", function()
         local shown
         local scheduled
         local restarted
-        package.loaded.datastorage = {
+        ZenSpec.replace("datastorage", {
             getSettingsDir = function()
                 return join(test_root, "settings")
             end,
-        }
-        package.loaded.logger = {
+        })
+        ZenSpec.replace("logger", {
             dbg = function() end,
             info = function() end,
             warn = function() end,
             err = function() end,
-        }
-        package.loaded["ui/widget/container/widgetcontainer"] = {
+        })
+        ZenSpec.replace("ui/widget/container/widgetcontainer", {
             extend = function(self, definition)
                 definition.__index = definition
                 return setmetatable(definition, { __index = self })
             end,
-        }
-        package.loaded["ui/widget/infomessage"] = {
+        })
+        ZenSpec.replace("ui/widget/infomessage", {
             new = function(_self, attributes) return attributes end,
-        }
-        package.loaded["ui/event"] = {
+        })
+        ZenSpec.replace("ui/event", {
             new = function(_self, name) return { name = name } end,
-        }
-        package.loaded["ui/uimanager"] = {
+        })
+        ZenSpec.replace("ui/uimanager", {
             show = function(_self, widget) shown = widget end,
             tickAfterNext = function(_self, callback) scheduled = callback end,
             broadcastEvent = function(_self, event) restarted = event end,
-        }
+        })
 
         local plugin = assert(dofile(join(legacy_plugin, "main.lua")))
 
@@ -247,22 +247,22 @@ describe("ZenOS legacy main lifecycle", function()
             substring_search = true,
         })
         _G.G_reader_settings.flush = function() return true end
-        package.loaded.datastorage = {
+        ZenSpec.replace("datastorage", {
             getSettingsDir = function() return join(test_root, "settings") end,
             getDataDir = function() return data_dir end,
-        }
-        package.loaded.logger = {
+        })
+        ZenSpec.replace("logger", {
             dbg = function() end,
             info = function() end,
             warn = function() end,
             err = function() end,
-        }
-        package.loaded["ui/widget/container/widgetcontainer"] = {
+        })
+        ZenSpec.replace("ui/widget/container/widgetcontainer", {
             extend = function(self, definition)
                 definition.__index = definition
                 return setmetatable(definition, { __index = self })
             end,
-        }
+        })
 
         local plugin = assert(dofile(join(legacy_plugin, "main.lua")))
         assert.is_true(plugin:deletePluginSettings())
@@ -281,13 +281,13 @@ describe("ZenOS legacy main lifecycle", function()
     it("shows a failure notice without scheduling restart after a save failure", function()
         local shown
         local scheduled
-        package.loaded["ui/widget/infomessage"] = {
+        ZenSpec.replace("ui/widget/infomessage", {
             new = function(_self, attributes) return attributes end,
-        }
-        package.loaded["ui/uimanager"] = {
+        })
+        ZenSpec.replace("ui/uimanager", {
             show = function(_self, widget) shown = widget end,
             tickAfterNext = function(_self, callback) scheduled = callback end,
-        }
+        })
 
         require("common/core/brand_migration").notify({
             inert = true,

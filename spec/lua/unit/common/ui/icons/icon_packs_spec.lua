@@ -517,7 +517,7 @@ describe("ZenOS icon packs", function()
         local cleared = 0
         local original = package.loaded["common/ui/icons/badge_icon"]
         finally(function() package.loaded["common/ui/icons/badge_icon"] = original end)
-        package.loaded["common/ui/icons/badge_icon"] = { clear = function() cleared = cleared + 1 end }
+        ZenSpec.replace("common/ui/icons/badge_icon", { clear = function() cleared = cleared + 1 end })
         make_pack("selected", "home", "selected")
         IconPacks.initialize({ features = { custom_icons_enabled = true }, custom_icons = { active_pack = "selected" } })
         assert.are.equal(1, cleared)

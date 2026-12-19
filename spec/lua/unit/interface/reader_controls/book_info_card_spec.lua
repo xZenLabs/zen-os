@@ -1,12 +1,5 @@
 describe("reader controls book info card", function()
-    local originals
-
-    local function replace(name, module)
-        if originals[name] == nil then
-            originals[name] = package.loaded[name] == nil and false or package.loaded[name]
-        end
-        package.loaded[name] = module
-    end
+    local replace = ZenSpec.replace
 
     local function widget_class(kind, created)
         local class = {}
@@ -62,15 +55,11 @@ describe("reader controls book info card", function()
     end
 
     before_each(function()
-        originals = {}
         ZenSpec.unload("modules/interface/reader_controls/book_info_card")
     end)
 
     after_each(function()
         ZenSpec.unload("modules/interface/reader_controls/book_info_card")
-        for name, original in pairs(originals) do
-            package.loaded[name] = original == false and nil or original
-        end
     end)
 
     it("exposes renderer options", function()

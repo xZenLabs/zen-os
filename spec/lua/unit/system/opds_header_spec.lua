@@ -324,10 +324,10 @@ describe("OPDS header", function()
         }
         ZenSpec.unload(COVERS)
         local build_covers = require(COVERS)
-        package.loaded[COVERS] = function(ctx)
+        ZenSpec.replace(COVERS, function(ctx)
             patch = ctx
             return build_covers(ctx)
-        end
+        end)
         require("modules/system/opds/browser")(_G.ZEN_SPEC_PLUGIN) -- a part of the opds feature: a plain function
     end)
 

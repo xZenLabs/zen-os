@@ -27,11 +27,11 @@ describe("reader default sync", function()
         previous_settings, globals = _G.G_reader_settings, ZenSpec.memorySettings({ unrelated = 42 })
         _G.G_reader_settings = globals
         previous_reader_ui, ReaderUI = package.loaded["apps/reader/readerui"], {}
-        package.loaded["apps/reader/readerui"] = ReaderUI
+        ZenSpec.replace("apps/reader/readerui", ReaderUI)
         migrated = {}
         previous_migration = package.loaded["ui/data/settings_migration"]
         SettingsMigration = { migrateSettings = function(_self, config) migrated[#migrated + 1] = config end }
-        package.loaded["ui/data/settings_migration"] = SettingsMigration
+        ZenSpec.replace("ui/data/settings_migration", SettingsMigration)
         DefaultSync.install()
     end)
 

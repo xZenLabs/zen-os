@@ -79,7 +79,6 @@ describe("highlight submenu items", function()
     end)
 
     it("shrinks icon rows while retaining label sizes and text-only plugin actions", function()
-        local device = package.loaded["device"]
         ZenSpec.replace("device", { screen = { scaleBySize = function(_self, size) return size * 2 end } })
         local buttons = {{ { icon = "/pin.svg" },
             { text = "Remove pin", icon = "/pin_remove.svg", icon_width = 40, icon_height = 40, font_size = 16 },
@@ -89,6 +88,5 @@ describe("highlight submenu items", function()
         assert.same({ 56, 40, 40, 16 }, { buttons[1][2].height, buttons[1][2].icon_width,
             buttons[1][2].icon_height, buttons[1][2].font_size })
         assert.equals(60, buttons[1][3].height)
-        package.loaded["device"] = device
     end)
 end)

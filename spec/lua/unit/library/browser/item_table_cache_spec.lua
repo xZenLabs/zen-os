@@ -595,7 +595,7 @@ describe("file browser item-table cache", function()
         it("reads history times again after a history change", function()
             local real = package.loaded["readhistory"]
             finally(function() package.loaded["readhistory"] = real end)
-            package.loaded["readhistory"] = { hist = { { file = "/library/a.epub", time = 1 } } }
+            ZenSpec.replace("readhistory", { hist = { { file = "/library/a.epub", time = 1 } } })
             local HistoryIndex = package.loaded["modules/library/sorting/history_index"]
             local load, loads = HistoryIndex.load, 0
             HistoryIndex.load = function(...) loads = loads + 1 return load(...) end
@@ -615,7 +615,7 @@ describe("file browser item-table cache", function()
         it("reads history times again after a history change with no browser open", function()
             local real = package.loaded["readhistory"]
             finally(function() package.loaded["readhistory"] = real end)
-            package.loaded["readhistory"] = { hist = { { file = "/library/a.epub", time = 1 } } }
+            ZenSpec.replace("readhistory", { hist = { { file = "/library/a.epub", time = 1 } } })
             local HistoryIndex = package.loaded["modules/library/sorting/history_index"]
             local load, loads = HistoryIndex.load, 0
             HistoryIndex.load = function(...) loads = loads + 1 return load(...) end
@@ -1284,7 +1284,7 @@ describe("file browser item-table cache", function()
 
     it("rebuilds a status-filtered listing after a status change", function()
         local revision = 1
-        package.loaded["common/books/book_status"] = { revision = function() return revision end }
+        ZenSpec.replace("common/books/book_status", { revision = function() return revision end })
         local chooser = setmetatable({
             name = "filemanager", show_filter = { status = { reading = true } },
         }, { __index = FileChooser })

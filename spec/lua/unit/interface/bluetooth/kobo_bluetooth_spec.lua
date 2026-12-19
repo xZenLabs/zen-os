@@ -88,7 +88,7 @@ describe("Kobo Bluetooth control", function()
         popen_stub:revert()
         execute_stub:revert()
         for name, module in pairs(saved_modules) do
-            package.loaded[name] = module or nil
+            ZenSpec.replace(name, module or nil)
         end
     end)
 

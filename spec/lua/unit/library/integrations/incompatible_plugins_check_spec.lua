@@ -227,7 +227,7 @@ describe("incompatible plugin and patch check", function()
     end)
 
     it("blocks Project: Title when it self-disables because CoverBrowser is enabled", function()
-        package.loaded["ptutil"] = { loaded = true }
+        ZenSpec.replace("ptutil", { loaded = true })
         ZenSpec.replace("userpatch", { execution_status = {} })
 
         assert.is_true(ZenSpec.applyFeature("modules/library/integrations/incompatible_plugins_check"))
@@ -277,8 +277,8 @@ describe("incompatible plugin and patch check", function()
 
     it("disables Appearance when its settings module is loaded", function()
         local root = assert(os.getenv("ZEN_UI_ROOT"))
-        package.loaded["lib/setting"] = assert(loadfile(
-            root .. "/spec/lua/fixtures/appearance.koplugin/lib/setting.lua"))()
+        ZenSpec.replace("lib/setting", assert(loadfile(
+            root .. "/spec/lua/fixtures/appearance.koplugin/lib/setting.lua"))())
         ZenSpec.replace("userpatch", { execution_status = {} })
 
         assert.is_true(ZenSpec.applyFeature("modules/library/integrations/incompatible_plugins_check"))
@@ -373,7 +373,7 @@ describe("incompatible plugin and patch check", function()
     end)
 
     it("does not mistake another plugin's settings module for Appearance", function()
-        package.loaded["lib/setting"] = { get = function() end }
+        ZenSpec.replace("lib/setting", { get = function() end })
         ZenSpec.replace("userpatch", { execution_status = {} })
 
         assert.is_false(ZenSpec.applyFeature("modules/library/integrations/incompatible_plugins_check"))
@@ -382,7 +382,7 @@ describe("incompatible plugin and patch check", function()
     end)
 
     it("disables auto warmth for light/dark frontlight values", function()
-        package.loaded["suntime"] = { loaded = true }
+        ZenSpec.replace("suntime", { loaded = true })
         local zen_dir = data_dir .. "/ZenOS"
         local config_path = zen_dir .. "/config.lua"
         assert.is_true(lfs.mkdir(zen_dir))
@@ -406,7 +406,7 @@ describe("incompatible plugin and patch check", function()
     end)
 
     it("reads the persisted config before the plugin instance exists", function()
-        package.loaded["suntime"] = { loaded = true }
+        ZenSpec.replace("suntime", { loaded = true })
         local zen_dir = data_dir .. "/ZenOS"
         local config_path = zen_dir .. "/config.lua"
         assert.is_true(lfs.mkdir(zen_dir))
@@ -467,7 +467,7 @@ describe("incompatible plugin and patch check", function()
         end)
 
         it("waits for the plugins it disables to restart first", function()
-            package.loaded["sui_core"] = { loaded = true }
+            ZenSpec.replace("sui_core", { loaded = true })
             assert.is_true(check())
             UIManager.scheduled[1].callback()
             assert.are.equal("Incompatible plugins and patches have been disabled:\nSimple UI",

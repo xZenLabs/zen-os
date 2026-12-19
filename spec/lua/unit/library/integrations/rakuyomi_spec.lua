@@ -31,9 +31,9 @@ describe("Rakuyomi availability", function()
     end)
 
     it("exports the availability API used by ZenOS initialization", function()
-        package.loaded["apps/filemanager/filemanager"] = {
+        ZenSpec.replace("apps/filemanager/filemanager", {
             instance = { rakuyomi = {} },
-        }
+        })
 
         local Rakuyomi = require("modules/library/integrations/rakuyomi")
 
@@ -872,7 +872,7 @@ describe("Rakuyomi recent Home series", function()
             { file = file, time = os.time() + 1 }, { file = "/data/other.cbz", time = 100 } }
 
         for _i, helper in ipairs({ false, {} }) do
-            package.loaded.RakuyomiShared = helper
+            ZenSpec.replace("RakuyomiShared", helper)
             local series = Rakuyomi.getRecentSeries(history)
             assert.equals(1, #series)
             assert.equals(file, series[1].file)

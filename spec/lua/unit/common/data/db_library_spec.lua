@@ -196,11 +196,11 @@ describe("library statistics", function()
                 hist = { { file = "/books/complete.epub" }, { file = "/books/reading.epub" } },
                 reload = function() end,
             })
-            package.loaded["common/books/book_sources"] = {
+            ZenSpec.replace("common/books/book_sources", {
                 statusRevision = function() return revision end,
                 books = function() return source_books end,
                 status = function(path) return statuses[path] end,
-            }
+            })
         end)
 
         it("counts books without a sidecar by their source's status", function()

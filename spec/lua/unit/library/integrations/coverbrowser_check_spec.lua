@@ -36,7 +36,7 @@ describe("filebrowser CoverBrowser availability check", function()
     end)
 
     it("defers the check and stays silent when CoverBrowser is loaded", function()
-        package.loaded.covermenu = {}
+        ZenSpec.replace("covermenu", {})
         ZenSpec.applyFeature("modules/library/integrations/coverbrowser_check")
 
         assert.are.equal(1, scheduled.delay)

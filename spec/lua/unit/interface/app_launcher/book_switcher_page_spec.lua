@@ -1,13 +1,6 @@
 local State = require("common/core/state")
 describe("app launcher book switcher page", function()
-    local originals
-
-    local function replace(name, module)
-        if originals[name] == nil then
-            originals[name] = package.loaded[name] == nil and false or package.loaded[name]
-        end
-        package.loaded[name] = module
-    end
+    local replace = ZenSpec.replace
 
     local function widget_class(kind, created)
         local class = {}
@@ -44,7 +37,6 @@ describe("app launcher book switcher page", function()
     end
 
     before_each(function()
-        originals = {}
         ZenSpec.unload("modules/interface/app_launcher/book_switcher_page")
         ZenSpec.unload("modules/interface/app_launcher/store")
         State.set_opening_banner_cover = nil
@@ -56,9 +48,6 @@ describe("app launcher book switcher page", function()
         State.cancel_opening_banner = nil
         ZenSpec.unload("modules/interface/app_launcher/book_switcher_page")
         ZenSpec.unload("modules/interface/app_launcher/store")
-        for name, original in pairs(originals) do
-            package.loaded[name] = original == false and nil or original
-        end
     end)
 
     it("places the optional page from page order and honors reader-only visibility", function()

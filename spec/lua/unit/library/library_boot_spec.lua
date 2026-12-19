@@ -13,7 +13,7 @@ describe("library features at boot", function()
         end
         for _i, name in ipairs(INERT) do
             saved[name] = package.loaded[name]
-            package.loaded[name] = { installed = function() end } -- a failed plugin scan
+            ZenSpec.replace(name, { installed = function() end }) -- a failed plugin scan
         end
         _G.__ZEN_UI_PLUGIN = nil
     end)
@@ -32,7 +32,7 @@ describe("library features at boot", function()
         for _i, row in ipairs(rows) do
             if row.file and row.file ~= PROVIDERS[1] and row.file ~= PROVIDERS[2] then
                 real[#real + 1] = { row.file, package.loaded[row.file] }
-                package.loaded[row.file] = { apply = function() applied[row.id] = true end }
+                ZenSpec.replace(row.file, { apply = function() applied[row.id] = true end })
             end
         end
         boot({ config = { features = { navbar = true } } })
@@ -55,7 +55,7 @@ describe("library features at boot", function()
     it("loads Home and navigation when provider setup and the availability check fail", function()
         local function failed() error("provider did not initialize") end
         for _i, name in ipairs(PROVIDERS) do
-            package.loaded[name] = { apply = failed, installMetadataIntegration = failed, is_available = failed }
+            ZenSpec.replace(name, { apply = failed, installMetadataIntegration = failed, is_available = failed })
         end
         verify_startup()
     end)

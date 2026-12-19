@@ -110,7 +110,7 @@ describe("feature loader", function()
     end)
 
     it("applies `after_require` rows on the spot when the module is already loaded", function()
-        package.loaded[TRIGGER] = {}
+        ZenSpec.replace(TRIGGER, {})
         Loader.boot({
             { id = "lazy", file = feature("lazy"), after_require = TRIGGER },
             { id = "boot", file = feature("boot") },
@@ -199,7 +199,7 @@ describe("feature loader", function()
         end)
 
         it("counts deferred rows that run at boot with the boot rows", function()
-            package.loaded[TRIGGER] = {}
+            ZenSpec.replace(TRIGGER, {})
             Loader.boot({
                 { id = "lazy_broken", file = broken("lazy_broken"), after_require = TRIGGER },
                 { id = "boot_broken", file = broken("boot_broken") },
@@ -215,7 +215,7 @@ describe("feature loader", function()
     end)
 
     it("applies only the rows marked `safe` in safe mode, in their order", function()
-        package.loaded[TRIGGER] = {}
+        ZenSpec.replace(TRIGGER, {})
         Loader.boot({
             { id = "first", file = feature("first"), safe = true },
             { id = "risky", file = feature("risky") },

@@ -204,7 +204,7 @@ describe("home data and book caches", function()
         local register, build_cache = MemoryPolicy.registerHomeCache, require(CACHE)
         local Home, ctx
         MemoryPolicy.registerHomeCache = function(api) Home = api; return register(api) end
-        package.loaded[CACHE] = function(shared) ctx = shared; return build_cache(shared) end
+        ZenSpec.replace(CACHE, function(shared) ctx = shared; return build_cache(shared) end)
         local ok, err = pcall(require, "modules/library/home")
         MemoryPolicy.registerHomeCache, package.loaded[CACHE] = register, build_cache
         assert(ok, err)

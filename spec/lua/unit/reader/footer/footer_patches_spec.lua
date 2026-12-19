@@ -25,7 +25,7 @@ describe("reader footer patches", function()
         if saved_modules then
             ZenSpec.unload("modules/reader/footer/layout")
             for name, module in pairs(saved_modules) do
-                package.loaded[name] = module or nil
+                ZenSpec.replace(name, module or nil)
             end
         end
     end)

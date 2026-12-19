@@ -30,9 +30,9 @@ describe("ZenOS translations", function()
             end,
         })
 
-        package.loaded["gettext"] = GetText
+        ZenSpec.replace("gettext", GetText)
         warnings = {}
-        package.loaded["common/core/zen_logger"] = {
+        ZenSpec.replace("common/core/zen_logger", {
             new = function()
                 return {
                     info = function() end,
@@ -41,7 +41,7 @@ describe("ZenOS translations", function()
                     end,
                 }
             end,
-        }
+        })
         _G.G_reader_settings = ZenSpec.memorySettings({ language = "pt_BR" })
         ZenSpec.unload("common/core/i18n")
     end)
@@ -97,7 +97,7 @@ describe("ZenOS translations", function()
             end,
             __index = GetText,
         })
-        package.loaded["gettext"] = wrapper
+        ZenSpec.replace("gettext", wrapper)
 
         local I18n = require("common/core/i18n")
         I18n.install()

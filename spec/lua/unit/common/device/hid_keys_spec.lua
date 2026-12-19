@@ -165,7 +165,7 @@ describe("HID button mappings", function()
         assert.are.equal(304, press(304))
         Keys._connect("/dev/input/event2", "FF:EE:DD:CC:BB:AA") -- Fluoride's reversed uniq
         assert.are.equal(193, press(304)) -- library: rewritten to the native key's code
-        package.loaded["apps/reader/readerui"] = { instance = {} }
+        ZenSpec.replace("apps/reader/readerui", { instance = {} })
         assert.are.equal(0, press(304))
         assert.are.equal(0, press(304, 0))
         run_ticks()
@@ -272,7 +272,7 @@ describe("HID button mappings", function()
             run_ticks()
             return window_names()
         end
-        package.loaded["apps/reader/readerui"] = { instance = reader }
+        ZenSpec.replace("apps/reader/readerui", { instance = reader })
         Keys.assign("AA:BB:CC:DD:EE:FF", Keys.add("AA:BB:CC:DD:EE:FF", 304), "reader", "actions",
             { zen_ui_show_toc = true })
         Keys.save()
@@ -509,7 +509,7 @@ describe("HID button mappings", function()
         Keys.rescan()
         Keys.onInsert("/dev/input/event2")
         assert.are.equal(0, opens)
-        package.loaded["apps/reader/readerui"] = { instance = {} }
+        ZenSpec.replace("apps/reader/readerui", { instance = {} })
         assert.are.equal(0, press(304))
         assert.is_false(Keys.connected("AA:BB:CC:DD:EE:FF"))
     end)
@@ -621,7 +621,7 @@ describe("HID button mappings", function()
         assert.are.equal(0, remote(35)) -- mapped in the reader only: nothing in the library either
         run_ticks()
         assert.are.same({}, executed)
-        package.loaded["apps/reader/readerui"] = { instance = {} }
+        ZenSpec.replace("apps/reader/readerui", { instance = {} })
         assert.are.same({ 0, 0, 0 }, { remote(35), press(35, 2), remote(35, 0) }) -- a repeat has no scan code
         assert.are.same({ 35, 35 }, { press(35), press(35, 0) }) -- the cover closes: not the remote's page turn
         run_ticks()

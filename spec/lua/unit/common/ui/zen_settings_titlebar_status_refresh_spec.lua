@@ -133,7 +133,7 @@ describe("settings title bar", function()
         package.loaded["common/ui/widget_resources"].free = function() end
         package.loaded["common/ui/icons/icon_utils"].resolveLocalIcon = function() return "/zen/icon.svg" end
         package.loaded["common/ui/icons/icon_utils"].resolveIcon = function() return "/zen/icon.svg" end
-        package.loaded["common/core/plugin_root"] = "/zen"
+        ZenSpec.replace("common/core/plugin_root", "/zen")
         options.ges_events = {}
         local title_bar = setmetatable(options, SettingsTitleBar)
         title_bar:init()

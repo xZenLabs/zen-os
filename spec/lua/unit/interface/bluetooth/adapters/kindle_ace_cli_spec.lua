@@ -19,14 +19,14 @@ describe("Kindle ACE Bluetooth CLI host", function()
         } }
         local loads = {}
         local ffi = package.loaded.ffi
-        package.loaded.ffi = {
+        ZenSpec.replace("ffi", {
             cdef = function() end,
             C = { stdout = {}, setvbuf = function(_stream, _buffer, mode) calls[#calls + 1] = "setvbuf:" .. mode end },
             load = function(path, global) loads[#loads + 1] = path .. (global and " global" or ""); return module end,
             string = function(text) return text end,
             cast = function(_type, target) return target end,
             new = function() return {} end,
-        }
+        })
         local lines_stub = stub(io, "lines", function()
             local i = 0
             return function() i = i + 1; return lines[i] end

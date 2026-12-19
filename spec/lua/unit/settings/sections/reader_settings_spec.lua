@@ -168,7 +168,7 @@ describe("reader settings", function()
         local pin_settings = package.loaded["modules/reader/references/pin_settings"]
         finally(function()
             _G.G_reader_settings, _G.G_defaults = saved_settings, saved_defaults
-            package.loaded["modules/reader/references/pin_settings"] = pin_settings
+            ZenSpec.replace("modules/reader/references/pin_settings", pin_settings)
         end)
         _G.G_reader_settings = ZenSpec.memorySettings{ copt_font_size = 24 }
         _G.G_defaults = ZenSpec.memorySettings{ DCREREADER_CONFIG_DEFAULT_FONT_SIZE = 22 }
@@ -217,7 +217,7 @@ describe("reader settings", function()
         local reader_link = package.loaded["apps/reader/modules/readerlink"]
         finally(function()
             _G.G_reader_settings = saved_settings
-            package.loaded["apps/reader/modules/readerlink"] = reader_link
+            ZenSpec.replace("apps/reader/modules/readerlink", reader_link)
         end)
         _G.G_reader_settings = ZenSpec.memorySettings{ copt_font_size = 26 }
         ZenSpec.replace("apps/reader/readerui", {})

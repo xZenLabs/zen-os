@@ -31,7 +31,7 @@ describe("Zen logger branding", function()
             end
         end
         backend:setLevel(backend.levels.info)
-        package.loaded.logger = backend
+        ZenSpec.replace("logger", backend)
     end)
 
     after_each(function()

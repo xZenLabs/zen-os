@@ -1113,9 +1113,9 @@ describe("file browser group views", function()
 
     it("refreshes open group pages, book lists and To Be Read when book sources change", function()
         local listeners = {}
-        package.loaded["common/books/book_sources"] = setmetatable({
+        ZenSpec.replace("common/books/book_sources", setmetatable({
             onChanged = function(listener) listeners[#listeners + 1] = listener end,
-        }, { __index = require("common/books/book_sources") })
+        }, { __index = require("common/books/book_sources") }))
         local groups = {
             authors = { { author = "Ada", files = { "/a.epub" } } },
             tbr = { "/a.epub" },
@@ -1150,9 +1150,9 @@ describe("file browser group views", function()
 
     it("keeps a source's new books when a refreshed book list reopens for a filter", function()
         local listeners = {}
-        package.loaded["common/books/book_sources"] = setmetatable({
+        ZenSpec.replace("common/books/book_sources", setmetatable({
             onChanged = function(listener) listeners[#listeners + 1] = listener end,
-        }, { __index = require("common/books/book_sources") })
+        }, { __index = require("common/books/book_sources") }))
         local groups = { authors = { { author = "Ada", files = { "/a.epub" } } } }
         install_group_view(groups)
         config.features.automatic_series_grouping = false
@@ -1180,9 +1180,9 @@ describe("file browser group views", function()
 
     it("refreshes a series opened from an author's list with that author's books", function()
         local listeners = {}
-        package.loaded["common/books/book_sources"] = setmetatable({
+        ZenSpec.replace("common/books/book_sources", setmetatable({
             onChanged = function(listener) listeners[#listeners + 1] = listener end,
-        }, { __index = require("common/books/book_sources") })
+        }, { __index = require("common/books/book_sources") }))
         local groups = {
             authors = {
                 { author = "Ada", files = { "/first.epub", "/solo.epub" } },
