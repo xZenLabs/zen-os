@@ -1,3 +1,4 @@
+---@class ZenSharedState
 local M = {}
 local loaders = {}
 local loading = {}
@@ -13,6 +14,9 @@ local function ensure_tables(plugin)
     return plugin._zen_shared, plugin._zen_shared_registry
 end
 
+---@param plugin? ZenPlugin
+---@param entries table<string, any>
+---@return table?
 function M.register(plugin, entries)
     local shared, registry = ensure_tables(plugin)
     if not shared or type(entries) ~= "table" then return nil end
@@ -23,6 +27,8 @@ function M.register(plugin, entries)
     return shared
 end
 
+---@param keys string|string[]
+---@param loader fun(plugin: ZenPlugin)
 function M.registerLoader(keys, loader)
     if type(loader) ~= "function" then return end
     if type(keys) == "string" then
@@ -44,6 +50,8 @@ local function run_loader(plugin, key)
     loading[key] = nil
 end
 
+---@param plugin? ZenPlugin
+---@return table?
 function M.restore(plugin)
     local shared, registry = ensure_tables(plugin)
     if not shared then return nil end
@@ -58,6 +66,9 @@ function M.restore(plugin)
     return shared
 end
 
+---@param plugin? ZenPlugin
+---@param key string
+---@return any
 function M.get(plugin, key)
     local shared, registry = ensure_tables(plugin)
     if not shared then return nil end

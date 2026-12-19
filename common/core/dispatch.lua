@@ -3,6 +3,7 @@ local _ = require("gettext")
 local OptionalProvider = require("common/core/optional_provider")
 local State = require("common/core/state")
 
+---@class ZenDispatch
 local M = {}
 local _plugin
 local zen_action_active
@@ -589,6 +590,8 @@ function M.onDispatcherRegisterActions()
     patch_folder_picker_menu(Dispatcher)
 end
 
+---@param plugin ZenPlugin
+---@return boolean
 function M.onToggleZenMode(plugin)
     local features = plugin and plugin.config and plugin.config.features
     if type(features) ~= "table" then return false end
@@ -606,6 +609,9 @@ function M.onToggleZenMode(plugin)
     return true
 end
 
+---@param actions? table
+---@param plugin? ZenPlugin
+---@return boolean
 function M.isActionActive(actions, plugin)
     if type(actions) ~= "table" then return false end
     local action_name
@@ -624,6 +630,8 @@ function M.isActionActive(actions, plugin)
     return ok and active == true
 end
 
+---@param plugin ZenPlugin
+---@return boolean
 function M.onToggleLockdownMode(plugin)
     local features = plugin and plugin.config and plugin.config.features
     if type(features) ~= "table" then return false end
@@ -636,6 +644,10 @@ function M.onToggleLockdownMode(plugin)
     return true
 end
 
+---@param plugin ZenPlugin
+---@param enabled boolean
+---@param opts? {timed_out?: boolean}
+---@return boolean
 function M.setIncognitoMode(plugin, enabled, opts)
     local features = plugin and plugin.config and plugin.config.features
     if type(features) ~= "table" then return false end
@@ -660,16 +672,22 @@ function M.setIncognitoMode(plugin, enabled, opts)
     return true
 end
 
+---@param plugin ZenPlugin
+---@return boolean
 function M.onToggleIncognitoMode(plugin)
     local features = plugin and plugin.config and plugin.config.features
     if type(features) ~= "table" then return false end
     return M.setIncognitoMode(plugin, features.incognito_mode ~= true)
 end
 
+---@param plugin ZenPlugin
+---@return boolean
 function M.onToggleReaderTopStatusBar(plugin)
     return set_top_status_bar(plugin, not is_top_status_bar_enabled(plugin))
 end
 
+---@param plugin ZenPlugin
+---@return boolean
 function M.onToggleReaderThemes(plugin)
     local features = plugin and plugin.config and plugin.config.features
     if type(features) ~= "table" then return false end
@@ -682,10 +700,14 @@ end
 M.isBottomStatusBarEnabled = is_bottom_status_bar_enabled
 M.setBottomStatusBar = set_bottom_status_bar
 
+---@param plugin ZenPlugin
+---@return boolean
 function M.onToggleReaderBottomStatusBar(plugin)
     return set_bottom_status_bar(plugin, not is_bottom_status_bar_enabled(plugin))
 end
 
+---@param plugin ZenPlugin
+---@return boolean
 function M.onToggleReaderStatusBars(plugin)
     local enable = not (is_top_status_bar_enabled(plugin)
         or is_bottom_status_bar_enabled(plugin))
@@ -694,82 +716,114 @@ function M.onToggleReaderStatusBars(plugin)
     return top_ok or bottom_ok
 end
 
+---@param plugin ZenPlugin
+---@return boolean
 function M.onShowZenUIHome(plugin)
     return show_zen_tab(plugin, "home", { open_home = true })
 end
 
+---@param plugin ZenPlugin
+---@return boolean
 function M.onShowZenUILibrary(plugin)
     return show_library(plugin)
 end
 
+---@param plugin ZenPlugin
+---@return boolean
 function M.onShowZenUIAuthors(plugin)
     return show_zen_tab(plugin, "authors")
 end
 
+---@param plugin ZenPlugin
+---@return boolean
 function M.onShowZenUISeries(plugin)
     return show_zen_tab(plugin, "series")
 end
 
+---@param plugin ZenPlugin
+---@return boolean
 function M.onShowZenUITags(plugin)
     return show_zen_tab(plugin, "tags")
 end
 
+---@param plugin? ZenPlugin
+---@param tag? string
+---@return boolean
 function M.onShowZenUITag(plugin, tag)
     return show_zen_tag(plugin, tag)
 end
 
+---@param plugin ZenPlugin
+---@return boolean
 function M.onShowZenUIStats(plugin)
     return show_zen_tab(plugin, "stats")
 end
 
+---@param plugin ZenPlugin
+---@return table
 function M.onShowZenUIBatteryStats(plugin)
     return OptionalProvider.get("battery_stats_menu").open(plugin)
 end
 
+---@param plugin? ZenPlugin
+---@param folder? string
+---@return boolean
 function M.onShowZenUIFolder(plugin, folder)
     -- category="string": Dispatcher passes the per-action stored folder path as arg.
     return show_zen_folder(plugin, folder)
 end
 
+---@return boolean
 function M.onZenUIKOSyncSync()
     return sync_reading_progress()
 end
 
+---@param plugin ZenPlugin
+---@return boolean
 function M.onShowZenUIToc(plugin)
     return show_zen_toc(plugin)
 end
 
+---@param plugin ZenPlugin
+---@return boolean
 function M.onShowZenUIAnnotationViewer(plugin)
     OptionalProvider.get("annotation_viewer").show(plugin, get_reader())
     return true
 end
 
+---@return boolean
 function M.onShowZenUIPageBrowser()
     return show_reader_tab(nil)
 end
 
+---@return boolean
 function M.onShowZenUIAnnotations()
     return show_reader_tab("annotations")
 end
 
+---@return boolean
 function M.onShowZenUIBookmarks()
     return show_reader_tab("bookmarks")
 end
 
+---@return boolean
 function M.onShowZenUIHighlights()
     return show_reader_tab("highlights")
 end
 
+---@return boolean
 function M.onShowZenUIBookSwitcher()
     return show_reader_tab("book_switcher")
 end
 
+---@return boolean
 function M.onShowZenUIPinnedPages()
     local reader = get_reader()
     if not (reader and reader.document) then return false end
     return OptionalProvider.get("references_api").openPinned(reader) == true
 end
 
+---@param target ZenPlugin
 function M.install(target)
     _plugin = target
     target.onDispatcherRegisterActions = M.onDispatcherRegisterActions

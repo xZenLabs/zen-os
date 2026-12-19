@@ -3,6 +3,7 @@
 local Files = require("common/core/files")
 local logger = require("common/core/zen_logger").new("package_install")
 
+---@class ZenPackageInstall
 local M = {}
 
 M.USER_AGENT = "zenos.koplugin"
@@ -10,6 +11,10 @@ M.USER_AGENT = "zenos.koplugin"
 local REDIRECTS = { [301] = true, [302] = true, [307] = true, [308] = true }
 
 -- scheme and host lowercased; the path keeps its query, "/" when empty.
+---@param url? string
+---@return string? scheme
+---@return string? host
+---@return string? path
 function M.parse_url(url)
     if type(url) ~= "string" then return nil end
     local scheme, host, path = url:match("^(https?)://([^/%?#]+)([^#]*)$")
@@ -18,6 +23,9 @@ function M.parse_url(url)
     return scheme:lower(), host:lower(), path
 end
 
+---@param base_url string
+---@param location? string
+---@return string?
 function M.resolve_redirect(base_url, location)
     if type(location) ~= "string" or location == "" then return nil end
     if location:match("^https?://") then return location end
@@ -29,10 +37,14 @@ function M.resolve_redirect(base_url, location)
     return scheme .. "://" .. host .. base_dir .. location
 end
 
+---@param sha? string
+---@return boolean
 function M.is_sha256(sha)
     return type(sha) == "string" and #sha == 64 and sha:match("^[0-9a-fA-F]+$") ~= nil
 end
 
+---@param path string
+---@return string?
 function M.sha256(path)
     local ok_sha, sha2 = pcall(require, "ffi/sha2")
     if not ok_sha or not sha2 or not sha2.sha256 then return nil end
@@ -52,6 +64,14 @@ end
 -- Fetches url into dest once HEAD requests have followed its redirects, each hop checked by trusted(url).
 -- true, or false + the HTTP status or LuaSocket error of a failed transfer, or false, nil + why it was
 -- refused ("write" also returns the open error).
+---@param url string
+---@param dest string
+---@param expected_sha256 string
+---@param trusted fun(url: string): boolean
+---@return boolean
+---@return (number|string)?
+---@return string?
+---@return string?
 function M.download(url, dest, expected_sha256, trusted)
     if not trusted(url) then return false, nil, "untrusted origin url" end
     if not M.is_sha256(expected_sha256) then return false, nil, "missing sha256 digest" end
@@ -129,6 +149,10 @@ end
 
 -- Every entry sits inside one folder named root_name. Reasons: "zip list failed" (unreadable or
 -- empty), "unsafe zip entry path", "unexpected zip root", "zip missing plugin root".
+---@param zip_path string
+---@param root_name string
+---@return boolean
+---@return string?
 function M.validate_zip(zip_path, root_name)
     local entries = zip_entries(zip_path)
     if not entries then return false, "zip list failed" end
@@ -149,6 +173,10 @@ function M.validate_zip(zip_path, root_name)
     return true
 end
 
+---@param zip_path string
+---@param destination string
+---@return boolean
+---@return string?
 function M.extract(zip_path, destination)
     local reader = require("ffi/archiver").Reader:new()
     if not reader:open(zip_path) then return false, reader.err or "archive open failed" end
@@ -173,6 +201,9 @@ function M.extract(zip_path, destination)
 end
 
 -- Frozen: installed updaters run this check on every future package, whatever its layout.
+---@param root string
+---@return boolean
+---@return string?
 function M.validate_tree(root)
     if not Files.is_dir(root) then
         logger.warn("plugin folder missing:", root)
@@ -198,6 +229,13 @@ end
 -- needed. The zip is removed whatever happens. Returns true, or false + the step that failed:
 -- "restore", "stage", "unpack", "staged", "active", "backup", "activate", "invalid", or "rollback"
 -- (activate or invalid, and the backup could not be put back either).
+---@param zip_path string
+---@param plugins_dir string
+---@param name string
+---@param stage_name string
+---@param opts? {allow_fresh?: boolean}
+---@return boolean
+---@return string?
 function M.install(zip_path, plugins_dir, name, stage_name, opts)
     local active = plugins_dir .. "/" .. name
     local backup = active .. ".backup"

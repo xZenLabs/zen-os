@@ -1,6 +1,7 @@
 local BaseUtil = require("ffi/util")
 local _ = require("gettext")
 
+---@class ZenDateFormat
 local M = {}
 
 local LOWERCASE_MONTH_LANGUAGES = {
@@ -70,6 +71,9 @@ local function without_weekday(month, day)
     return text
 end
 
+---@param format? string "short", "weekday", else the long date
+---@param timestamp? number
+---@return string
 function M.format(format, timestamp)
     if format == "short" then
         local date = date_value("*t", timestamp)
@@ -91,6 +95,8 @@ function M.format(format, timestamp)
     return without_weekday(month, day)
 end
 
+---@param timestamp? number
+---@return string
 function M.formatLongWithWeekday(timestamp)
     local datetime, date, month = translated_parts(timestamp)
     local weekday = datetime.shortDayOfWeekToLongTranslation[datetime.weekDays[date.wday]]
@@ -98,6 +104,8 @@ function M.formatLongWithWeekday(timestamp)
     return BaseUtil.template(_("%1, %2 %3"), weekday, month, tostring(date.day))
 end
 
+---@param value string
+---@return string
 function M.formatISODate(value)
     local year, month, day = value:match("^(%d%d%d%d)%-(%d%d)%-(%d%d)")
     year, month, day = tonumber(year), tonumber(month), tonumber(day)
@@ -112,6 +120,8 @@ function M.formatISODate(value)
 end
 
 -- Short time unit ("d", "h", "m") in the "Time" context.
+---@param unit string
+---@return string
 function M.timeUnit(unit)
     if type(_) == "table" and type(_.pgettext) == "function" then
         return _.pgettext("Time", unit)
@@ -120,6 +130,9 @@ function M.timeUnit(unit)
 end
 
 -- "2h 5m" or "5m"; under a minute reads "1m" when at_least_minute, nothing reads "0m".
+---@param seconds? number
+---@param at_least_minute? boolean
+---@return string
 function M.duration(seconds, at_least_minute)
     seconds = math.floor(tonumber(seconds) or 0)
     if seconds <= 0 then return "0" .. M.timeUnit("m") end

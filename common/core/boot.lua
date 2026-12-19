@@ -1,6 +1,7 @@
 -- Once-per-process start-up that main.lua runs as it loads: icons, bundled fonts, the timer guard.
 local logger = require("common/core/zen_logger").new("common/core/boot")
 
+---@class ZenBoot
 local M = {}
 
 -- Copy bundled fonts into KOReader's fonts dir so they load natively on startup.
@@ -33,6 +34,9 @@ local function install_fonts()
 end
 
 -- Icons and fonts, before any feature draws. Returns the Zen Settings tab's update icon.
+---@param config ZenConfig
+---@param plugin_root? string
+---@return string?
 function M.install(config, plugin_root)
     -- Preserve ZenOS's existing cache registration and navbar icon sync behavior.
     require("common/ui/icons/inject_icons")

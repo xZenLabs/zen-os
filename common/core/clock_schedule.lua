@@ -1,6 +1,9 @@
+---@class ZenClockSchedule
 local M = {}
 
 -- 61 - sec matches KOReader's footer timer so minute ticks share one wakeup.
+---@param time_table? table|string
+---@return number
 function M.nextMinuteDelay(time_table)
     local second = type(time_table) == "table" and tonumber(time_table.sec) or 0
     second = second or 0

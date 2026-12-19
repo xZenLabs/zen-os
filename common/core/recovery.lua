@@ -2,6 +2,7 @@
 local _ = require("gettext")
 local T = require("ffi/util").template
 
+---@class ZenRecovery
 local M = {}
 -- Three: one crash can be a fluke and a second a retry of the same book; a third start that
 -- never reached its first frame is a loop, and each costs the user a full restart.
@@ -16,10 +17,12 @@ local function notice(text)
     require("ui/uimanager"):show(require("ui/widget/infomessage"):new{ text = text })
 end
 
+---@param ids string[]
 function M.featuresFailed(ids)
     notice(T(_("These ZenOS features failed to start: %1\nThe log has the details."), table.concat(ids, ", ")))
 end
 
+---@param recovered {kept: string, restored?: boolean}
 function M.configRecovered(recovered)
     notice(T(recovered.restored
         and _("ZenOS settings could not be read, so their last backup is in use. The damaged file was kept as %1")

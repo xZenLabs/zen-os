@@ -1,12 +1,19 @@
 local _ = require("gettext")
 
+---@class ZenUtils
 local M = {}
 
+---@param value number
+---@param minimum number
+---@param maximum number
+---@return number
 function M.clamp(value, minimum, maximum)
     return math.max(minimum, math.min(maximum, value))
 end
 
 -- Text without surrounding whitespace: a number as its text, anything else but a string as "".
+---@param value any
+---@return string
 function M.trim(value)
     if type(value) == "number" then value = tostring(value) end
     if type(value) ~= "string" then return "" end
@@ -34,6 +41,11 @@ local function utf8_prefix(text, max_chars)
 end
 
 -- Finds a table upvalue by name, following up to 3 levels of wrapper functions.
+---@param fn? function
+---@param name string
+---@param depth? integer
+---@param seen? table<function, true>
+---@return table?
 function M.findUpvalueTable(fn, name, depth, seen)
     depth, seen = depth or 0, seen or {}
     if type(fn) ~= "function" or seen[fn] then return nil end
@@ -51,6 +63,11 @@ end
 
 --- Truncate by UTF-8 codepoint count without splitting a multibyte character.
 --- max_chars includes the ellipsis length.
+---@generic T
+---@param text T
+---@param max_chars number
+---@param ellipsis? string
+---@return T
 function M.truncateUtf8(text, max_chars, ellipsis)
     if type(text) ~= "string" then return text end
     max_chars = math.floor(tonumber(max_chars) or 0)
@@ -68,6 +85,11 @@ end
 
 --- Truncate to a byte budget while keeping valid UTF-8 boundaries.
 --- suffix is included in max_bytes.
+---@generic T
+---@param text T
+---@param max_bytes number
+---@param suffix? string
+---@return T
 function M.truncateUtf8Bytes(text, max_bytes, suffix)
     if type(text) ~= "string" then return text end
     max_bytes = math.floor(tonumber(max_bytes) or 0)
@@ -83,6 +105,10 @@ function M.truncateUtf8Bytes(text, max_bytes, suffix)
 end
 
 --- Return a suffix within max_bytes without starting inside a UTF-8 sequence.
+---@generic T
+---@param text T
+---@param max_bytes number
+---@return T
 function M.utf8SafeSuffix(text, max_bytes)
     if type(text) ~= "string" then return text end
     max_bytes = math.floor(tonumber(max_bytes) or 0)
@@ -95,6 +121,9 @@ function M.utf8SafeSuffix(text, max_bytes)
     return text:sub(start)
 end
 
+---@generic T
+---@param value T
+---@return T
 function M.deepcopy(value)
     if type(value) ~= "table" then
         return value
@@ -107,6 +136,9 @@ function M.deepcopy(value)
     return result
 end
 
+---@param config? ZenConfig
+---@param id string
+---@return boolean
 function M.controlReplacesMenuTab(config, id)
     local features = config and config.features
     local controls = config and config.quick_settings
@@ -124,6 +156,9 @@ local function _is_array(t)
     return n > 0 and n == #t
 end
 
+---@param dst table
+---@param src table
+---@return table
 function M.deepmerge(dst, src)
     if type(dst) ~= "table" or type(src) ~= "table" then
         return src
@@ -147,9 +182,9 @@ function M.deepmerge(dst, src)
 end
 
 --- Localised page-count label (abbreviated or full word form).
---- @param pages number
---- @param long  boolean|nil  true for full form ("pages"), false for short ("p.")
---- @return string
+---@param pages number
+---@param long? boolean "pages" rather than "p."
+---@return string
 function M.formatPageCount(pages, long)
     local label = long and _("pages") or _("p.")
     return tostring(pages) .. "\u{00A0}" .. label
@@ -158,6 +193,10 @@ end
 --- Resolve the stable page count, optionally reusing metadata already read by
 --- the caller. context fields: doc_settings, sidecar_checked, book_info, and
 --- book_info_checked.
+---@param filepath? string
+---@param fallback? number
+---@param context? table
+---@return number?
 function M.getStablePageCount(filepath, fallback, context)
     if type(filepath) ~= "string" or filepath == "" then
         return fallback
@@ -217,6 +256,10 @@ function M.getStablePageCount(filepath, fallback, context)
 end
 
 
+---@generic T
+---@param text T
+---@return T
+---@return integer?
 function M.stripZenPrefix(text)
     if type(text) ~= "string" then return text end
     text = text:gsub("^ZenOS%s*[:%-]%s*", "")
@@ -226,6 +269,7 @@ end
 
 -- Close all UIManager window-stack entries above `anchor_widget`.
 -- Collects first to avoid mutating the stack during iteration.
+---@param anchor_widget? table
 function M.closeWidgetsAbove(anchor_widget)
     local UIManager = require("ui/uimanager")
     local stack = UIManager._window_stack
@@ -241,6 +285,7 @@ end
 
 -- Free space on the library mount (df -h "Avail"); cached 5 min, failures too, to limit shell spawns.
 local disk_free_text, disk_free_at
+---@return string?
 function M.getDiskFreeText()
     local now = os.time()
     if disk_free_at and now - disk_free_at < 300 then return disk_free_text end
@@ -275,6 +320,10 @@ end
 -- MuPDF 1.28+ loads @font-face files only through the document archive; returns the archive root and the
 -- font's url inside it, reusing `root` when given. MuPDF segfaults on roots it cannot list (Android denies "/"),
 -- so those fonts root at their own directory.
+---@param path string
+---@param root? string
+---@return string?
+---@return string
 function M.htmlFontRoot(path, root)
     if not root then
         root = path:sub(1, 1) == "/" and "/" or "."
@@ -289,6 +338,8 @@ end
 
 --- Run fn without powerd's FrontlightStateChanged broadcast. Mid-drag it makes ReaderFooter
 --- repaint the dithered ReaderUI, which dithers (and flashes) every other refresh that frame.
+---@param powerd table
+---@param fn function
 function M.withoutFrontlightBroadcast(powerd, fn)
     local state_changed = rawget(powerd, "stateChanged")
     powerd.stateChanged = function() end
@@ -298,6 +349,8 @@ function M.withoutFrontlightBroadcast(powerd, fn)
 end
 
 --- Set brightness; 0 turns the light off. Keeps the resume state in sync.
+---@param powerd table
+---@param value number
 function M.setFrontlightIntensity(powerd, value)
     if value <= 0 and type(powerd.turnOffFrontlight) == "function" then
         powerd:turnOffFrontlight()

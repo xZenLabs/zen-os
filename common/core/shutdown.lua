@@ -1,8 +1,10 @@
 local logger = require("common/core/zen_logger").new("shutdown")
 local SharedState = require("common/core/shared_state")
 
+---@class ZenShutdown
 local M = {}
 
+---@param plugin? ZenPlugin
 function M.closeStandaloneViews(plugin)
     if type(plugin) ~= "table" then return end
     for _i, key in ipairs({ "group_view", "home", "stats" }) do
@@ -16,6 +18,7 @@ function M.closeStandaloneViews(plugin)
     end
 end
 
+---@param plugin? ZenPlugin
 function M.broadcastExit(plugin)
     M.closeStandaloneViews(plugin)
     require("ui/uimanager"):broadcastEvent(require("ui/event"):new("Exit"))

@@ -1,3 +1,4 @@
+---@class ZenDispatcherMenu
 local M = {}
 
 local function upvalue(func, target)
@@ -12,6 +13,9 @@ local function upvalue(func, target)
 end
 
 -- False only where this KOReader lacks the action or the device fails its condition.
+---@param dispatcher table
+---@param key string
+---@return boolean
 function M.available(dispatcher, key)
     dispatcher:init()
     local specs = upvalue(dispatcher.registerAction, "settingsList")
@@ -19,6 +23,12 @@ function M.available(dispatcher, key)
     return specs[key] ~= nil and specs[key].condition ~= false
 end
 
+---@param dispatcher table
+---@param caller table
+---@param menu table
+---@param location table
+---@param settings string
+---@return nil
 function M.addSubMenu(dispatcher, caller, menu, location, settings)
     dispatcher:init()
     local specs = upvalue(dispatcher.registerAction, "settingsList")
@@ -70,6 +80,8 @@ local function register_update(menu, caller, on_update)
     menu._zen_dispatch_updates[caller] = on_update
 end
 
+---@param menu? table
+---@return boolean
 function M.flush(menu)
     local updates = type(menu) == "table" and menu._zen_dispatch_updates
     if type(updates) ~= "table" then return false end
@@ -84,6 +96,10 @@ function M.flush(menu)
     return flushed
 end
 
+---@param items? table[]
+---@param caller table
+---@param on_update fun(menu: table)
+---@param marker? string
 function M.wrap(items, caller, on_update, marker)
     if type(items) ~= "table" then return end
     marker = marker or "_zen_dispatch_wrapped"

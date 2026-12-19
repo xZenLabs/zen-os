@@ -95,6 +95,31 @@ local _process_init_done = false
 ---@field _zen_shared_registry table?
 ---@field _zenos_brand_inert boolean? set while the brand check keeps this instance inert
 ---@field onDispatcherRegisterActions fun(self: ZenPlugin) from common/core/dispatch
+---@field onToggleZenMode fun(self: ZenPlugin): boolean
+---@field onToggleLockdownMode fun(self: ZenPlugin): boolean
+---@field onToggleIncognitoMode fun(self: ZenPlugin): boolean
+---@field onToggleReaderTopStatusBar fun(self: ZenPlugin): boolean
+---@field onToggleReaderThemes fun(self: ZenPlugin): boolean
+---@field onToggleReaderBottomStatusBar fun(self: ZenPlugin): boolean
+---@field onToggleReaderStatusBars fun(self: ZenPlugin): boolean
+---@field onShowZenUIHome fun(self: ZenPlugin): boolean
+---@field onShowZenUILibrary fun(self: ZenPlugin): boolean
+---@field onShowZenUIAuthors fun(self: ZenPlugin): boolean
+---@field onShowZenUISeries fun(self: ZenPlugin): boolean
+---@field onShowZenUITags fun(self: ZenPlugin): boolean
+---@field onShowZenUITag fun(self: ZenPlugin, tag?: string): boolean
+---@field onShowZenUIStats fun(self: ZenPlugin): boolean
+---@field onShowZenUIBatteryStats fun(self: ZenPlugin): table
+---@field onShowZenUIFolder fun(self: ZenPlugin, folder?: string): boolean
+---@field onZenUIKOSyncSync fun(self: ZenPlugin): boolean
+---@field onShowZenUIToc fun(self: ZenPlugin): boolean
+---@field onShowZenUIAnnotationViewer fun(self: ZenPlugin): boolean
+---@field onShowZenUIPageBrowser fun(self: ZenPlugin): boolean
+---@field onShowZenUIAnnotations fun(self: ZenPlugin): boolean
+---@field onShowZenUIBookmarks fun(self: ZenPlugin): boolean
+---@field onShowZenUIHighlights fun(self: ZenPlugin): boolean
+---@field onShowZenUIBookSwitcher fun(self: ZenPlugin): boolean
+---@field onShowZenUIPinnedPages fun(self: ZenPlugin): boolean
 local ZenUI = WidgetContainer:extend{
     name = "zenos",
     is_doc_only = false,

@@ -1,23 +1,32 @@
 -- File-system steps on lfs, so callers never spawn a shell for them.
 local lfs = require("libs/libkoreader-lfs")
 
+---@class ZenFiles
 local M = {}
 
 -- Mode without following a symlink: a link to a folder is removed, never walked into.
+---@param path string
+---@return string?
 function M.mode(path)
     local attr = lfs.symlinkattributes(path)
     return attr and attr.mode or nil
 end
 
+---@param path string
+---@return boolean
 function M.exists(path)
     return M.mode(path) ~= nil
 end
 
+---@param path string
+---@return boolean
 function M.is_dir(path)
     return lfs.attributes(path, "mode") == "directory"
 end
 
 -- A readable regular file, as `test -r` on a file.
+---@param path string
+---@return boolean
 function M.is_readable_file(path)
     if lfs.attributes(path, "mode") ~= "file" then return false end
     local handle = io.open(path, "rb")
@@ -26,6 +35,9 @@ function M.is_readable_file(path)
 end
 
 -- `mkdir -p`: true when the folder exists afterwards.
+---@param path string
+---@return true?
+---@return string?
 function M.make_dirs(path)
     local current = path:sub(1, 1) == "/" and "" or nil
     for part in path:gmatch("[^/]+") do
@@ -39,6 +51,9 @@ function M.make_dirs(path)
 end
 
 -- `rm -rf`: true when nothing is left, a missing path included; nil, err at the first failure.
+---@param path string
+---@return true?
+---@return string?
 function M.remove_tree(path)
     local mode = M.mode(path)
     if not mode then return true end

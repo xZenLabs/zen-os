@@ -137,6 +137,7 @@ local function loadCatalog(path, name)
 end
 
 -- Language detection, in KOReader's own priority order.
+---@return string
 local function detectLang()
     local lang = G_reader_settings and G_reader_settings:readSetting("language")
     if type(lang) == "string" and lang ~= "" then return lang end
@@ -265,6 +266,7 @@ local function installWrapper(GetText)
     package.loaded["gettext"] = wrapper
 end
 
+---@return boolean?
 local function install()
     if _installed then
         if not _gettext_state then return false end
@@ -321,6 +323,7 @@ local function install()
     return true
 end
 
+---@return boolean
 local function refresh()
     if not _installed then
         install()
@@ -360,6 +363,7 @@ local function uninstall()
     logger.info("uninstalled")
 end
 
+---@class ZenI18n
 return {
     install   = install,
     refresh   = refresh,

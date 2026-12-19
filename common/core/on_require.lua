@@ -1,6 +1,7 @@
 -- Defers class patches until KOReader first requires the patched module, so boot does not load it early.
 local logger = require("common/core/zen_logger").new("on_require")
 
+---@class ZenOnRequire
 local M = {}
 local pending = {}
 
@@ -16,6 +17,9 @@ local function load_module(name)
     error(("module '%s' not found:%s"):format(name, table.concat(errors)), 2)
 end
 
+---@param name string
+---@param fn fun(): any
+---@return any
 function M.whenLoaded(name, fn)
     if package.loaded[name] then return fn() end
     local queue = pending[name]

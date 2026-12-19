@@ -1,4 +1,5 @@
 -- Standard ZenOS logger; adapts KOReader's logger backend.
+---@class ZenLoggerModule
 local M = {}
 
 local _logger
@@ -46,6 +47,8 @@ local function has_network_identifiers(...)
     return false
 end
 
+---@param data string
+---@return string
 function M.redactNetworkLog(data)
     local lines, network_dump = {}, false
     for line in (data .. "\n"):gmatch("(.-)\n") do
@@ -136,6 +139,7 @@ local function emit_measurement(feature, message, elapsed_ms, ...)
     return emit("dbg", feature, args)
 end
 
+---@return number
 function M.now()
     if not _now then
         local ok, socket = pcall(require, "socket")
@@ -145,6 +149,7 @@ function M.now()
     return _now()
 end
 
+---@return table
 function M.install()
     if _installed then return _logger end
 

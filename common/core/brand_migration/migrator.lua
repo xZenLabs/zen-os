@@ -5,6 +5,7 @@ local join, get_lfs, get_mode, get_entry_mode, log = H.join, H.get_lfs, H.get_mo
 local is_directory_entry, rename_path, remove_tree = H.is_directory_entry, H.rename_path, H.remove_tree
 local deeply_equal, flush_settings, migrate_disabled_data = H.deeply_equal, H.flush_settings, H.migrate_disabled_data
 
+---@class ZenBrandMigrator
 local Migrator = {}
 
 local SETTINGS_FILES = {
@@ -168,6 +169,11 @@ local function copy_tree(from_path, to_path, lfs, options, follow_root_link)
 end
 
 -- prepareSettings' copy of the Zen UI tree; the untouched original stays as a rollback snapshot.
+---@param legacy_root string
+---@param root string
+---@param lfs? table
+---@param options table
+---@return table
 function Migrator.copySettings(legacy_root, root, lfs, options)
     local copied, err = copy_tree(legacy_root, root, lfs, options, true)
     if copied and H.mark_legacy_settings_preserved(root) then
@@ -271,6 +277,11 @@ local function rewrite_table(value, old_root, new_root, replacements, seen)
     return changed
 end
 
+---@param value table
+---@param old_root? string
+---@param new_root? string
+---@param replacements? table<string, string>
+---@return boolean
 function Migrator.rewriteTablePaths(value, old_root, new_root, replacements)
     if type(old_root) ~= "string" or old_root == ""
             or type(new_root) ~= "string" or new_root == ""
@@ -495,6 +506,16 @@ local function legacy_snapshot_replacements(current_root)
 end
 
 -- ensureLegacySettingsSnapshot for a Zen UI settings alias: turn it into a real snapshot.
+---@param settings_parent string
+---@param legacy_root string
+---@param root string
+---@param legacy_plugin_root string
+---@param current_plugin_root string
+---@param lfs table
+---@param options table
+---@return boolean
+---@return boolean
+---@return string
 function Migrator.materializeSnapshot(settings_parent, legacy_root, root, legacy_plugin_root,
         current_plugin_root, lfs, options)
     local temp_root = join(settings_parent, M.LEGACY_SETTINGS_DIR
@@ -572,6 +593,13 @@ local function mark_migration_complete(settings_root, options)
     return flush_settings(settings)
 end
 
+---@param settings_root string
+---@param old_root string
+---@param new_root string
+---@param options table
+---@return boolean
+---@return integer
+---@return boolean
 function Migrator.rewritePersistedPaths(settings_root, old_root, new_root, options)
     local g_settings = options.g_settings
     if g_settings == nil then g_settings = rawget(_G, "G_reader_settings") end
@@ -588,6 +616,11 @@ function Migrator.rewritePersistedPaths(settings_root, old_root, new_root, optio
 end
 
 -- startup for a plugin still in zen_ui.koplugin: rename it, carry its state over, restart.
+---@param result table
+---@param settings table
+---@param g_settings? table
+---@param options table
+---@return table
 function Migrator.migrateLegacyPlugin(result, settings, g_settings, options)
     local lfs = get_lfs(options)
     local legacy_root, new_root = result.legacy_plugin_root, result.plugin_root
@@ -688,6 +721,7 @@ local function notice_text(result)
         .. "were kept."
 end
 
+---@param result? table
 function Migrator.notify(result)
     if type(result) ~= "table" or not result.inert then return end
     log_migration_result(result)

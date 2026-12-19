@@ -1,4 +1,5 @@
 -- Labels are plain English; callers apply _() for translation.
+---@class ZenConstants
 local M = {}
 
 -- Status bar separators (key = config value, label = display name); each bar maps keys to its own characters.

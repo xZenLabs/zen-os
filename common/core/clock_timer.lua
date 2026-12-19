@@ -1,3 +1,4 @@
+---@class ZenClockTimer
 local M = {}
 
 local subscribers = {}
@@ -67,24 +68,30 @@ schedule_next = function()
     get_ui_manager():scheduleIn(next_minute_delay(), run_tick)
 end
 
+---@param key string
+---@param callback fun(key: string)
 function M.subscribe(key, callback)
     if key == nil or type(callback) ~= "function" then return end
     subscribers[key] = callback
     schedule_next()
 end
 
+---@param key string
 function M.unsubscribe(key)
     if key == nil then return end
     subscribers[key] = nil
     if not has_subscribers() then unschedule() end
 end
 
+---@param target table
+---@param callback fun(target: table)
 function M.bind(target, callback)
     if type(target) ~= "table" or type(callback) ~= "function" then return end
     object_subscribers[target] = callback
     schedule_next()
 end
 
+---@param target table
 function M.unbind(target)
     if type(target) ~= "table" then return end
     object_subscribers[target] = nil

@@ -7,6 +7,7 @@ local State = require("common/core/state")
 ---@class ZenFeature what a manifest row's file returns
 ---@field apply fun(plugin: ZenPlugin)
 
+---@class ZenLoader
 local M = {}
 local booted = false
 local failed = {} -- ids of the rows boot could not apply, since the last takeFailures

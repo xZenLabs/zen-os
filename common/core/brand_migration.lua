@@ -1,3 +1,4 @@
+---@class ZenBrandMigration
 local M = {}
 
 M.LEGACY_PLUGIN_DIR = "zen_ui.koplugin"
@@ -255,6 +256,9 @@ end
 -- Copy the complete settings tree before any LuaSettings file is opened.
 -- The untouched Zen UI tree remains a rollback snapshot; only the ZenOS copy
 -- is migrated.
+---@param settings_parent? string
+---@param options? table
+---@return table
 function M.prepareSettings(settings_parent, options)
     options = options or {}
     local lfs = get_lfs(options)
@@ -347,6 +351,8 @@ function M.prepareSettings(settings_parent, options)
 end
 
 -- One-shot reuse of startup's prepareSettings result by the preset store.
+---@param settings_parent? string
+---@return table?
 function M.preparedSettings(settings_parent)
     local prepared = _prepared
     _prepared = nil
@@ -355,6 +361,8 @@ function M.preparedSettings(settings_parent)
     end
 end
 
+---@param options? table
+---@return boolean
 function M.removeSettings(options)
     options = options or {}
     local lfs = get_lfs(options)
@@ -380,10 +388,17 @@ local function deeply_equal(left, right, seen)
     return true
 end
 
+---@param value table
+---@param old_root? string
+---@param new_root? string
+---@param replacements? table<string, string>
+---@return boolean
 function M.rewriteTablePaths(value, old_root, new_root, replacements)
     return migrator().rewriteTablePaths(value, old_root, new_root, replacements)
 end
 
+---@param config? table
+---@return boolean
 function M.markConfigMigrationComplete(config)
     if type(config) ~= "table" then return false end
     if type(config._meta) ~= "table" then config._meta = {} end
@@ -392,6 +407,8 @@ function M.markConfigMigrationComplete(config)
     return true
 end
 
+---@param config? table
+---@return boolean
 function M.isConfigMigrationComplete(config)
     local meta = type(config) == "table" and config._meta or nil
     return type(meta) == "table" and meta[BRAND_MIGRATION_MARKER] == true
@@ -420,6 +437,8 @@ local function flush_settings(settings, prevent_backup)
     return ok_read and deeply_equal(persisted, settings.data)
 end
 
+---@param options? table
+---@return boolean
 function M.deletePluginSettings(options)
     options = options or {}
     M.removeSettings(options)
@@ -511,6 +530,13 @@ function M.deletePluginSettings(options)
     return true
 end
 
+---@param settings_parent? string
+---@param legacy_plugin_root string
+---@param current_plugin_root string
+---@param options? table
+---@return boolean
+---@return boolean
+---@return string
 function M.ensureLegacySettingsSnapshot(settings_parent, legacy_plugin_root,
         current_plugin_root, options)
     options = options or {}
@@ -574,6 +600,8 @@ local function config_store(settings_root, options)
 end
 
 -- Read-only view of config.lua's data, shared with the boot-time parse.
+---@param path string
+---@return table?
 function M.readConfigData(path)
     local ok, LuaSettings = pcall(require, "luasettings")
     if not ok or type(LuaSettings) ~= "table" then return nil end
@@ -582,6 +610,8 @@ function M.readConfigData(path)
 end
 
 -- One-shot handoff of the boot-time parse to its long-lived (mutating) owner.
+---@param path string
+---@return table?
 function M.takeConfigSettings(path)
     local cached = _boot_config
     _boot_config = nil
@@ -599,6 +629,13 @@ local function migration_marked(settings_root, options)
     return type(meta) == "table" and meta[BRAND_MIGRATION_MARKER] == true
 end
 
+---@param settings_root string
+---@param old_root string
+---@param new_root string
+---@param options? table
+---@return boolean
+---@return integer
+---@return boolean
 function M.rewritePersistedPaths(settings_root, old_root, new_root, options)
     options = options or {}
     if not options.force and migration_marked(settings_root, options) then
@@ -634,6 +671,10 @@ local function transfer_disabled_key(g_settings)
     return true, disabled_value, saved and flushed
 end
 
+---@param plugin ZenPlugin
+---@param options? table
+---@return boolean
+---@return boolean
 function M.installLegacyRuntimeAliases(plugin, options)
     if type(plugin) ~= "table" then return false, false end
     options = options or {}
@@ -766,6 +807,8 @@ local function as_plugin_conflict(result, conflict_paths)
     return conflict
 end
 
+---@param result table
+---@return table
 function M.checkRootConflict(result)
     if type(result) ~= "table" or not result.source_plugin_root then return result end
     local paths = registered_root_conflict(
@@ -811,6 +854,9 @@ local function preserve_legacy_settings_snapshot(result, settings_parent,
     return saved
 end
 
+---@param main_source? string
+---@param options? table
+---@return table
 function M.startup(main_source, options)
     options = options or {}
     local lfs = get_lfs(options)
@@ -948,6 +994,9 @@ local function log_result(result)
     migrator().logResult(result)
 end
 
+---@param main_source? string
+---@param options? table
+---@return table
 function M.detectStartup(main_source, options)
     local detection_options = copy_options(options)
     detection_options.defer_legacy = true
@@ -956,6 +1005,9 @@ function M.detectStartup(main_source, options)
     return result
 end
 
+---@param result table
+---@param options? table
+---@return table
 function M.performPending(result, options)
     if type(result) ~= "table" or not result.pending then return result end
     migrator() -- before the plugin folder is renamed away from package.path
@@ -969,6 +1021,7 @@ function M.performPending(result, options)
     return completed
 end
 
+---@param result? table
 function M.notify(result)
     if type(result) == "table" and result.inert then migrator().notify(result) end
 end
