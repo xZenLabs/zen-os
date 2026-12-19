@@ -7,6 +7,8 @@ common/books/book_status.lua|unit
 common/books/book_walker.lua|unit
 common/books/comic_info.lua|unit
 common/books/cover_utils.lua|unit
+common/books/cover_utils/folder_art.lua|unit
+common/books/cover_utils/generated.lua|unit
 common/books/folder_cover_files.lua|unit
 common/books/language_name.lua|unit
 common/books/reading_goals.lua|unit
