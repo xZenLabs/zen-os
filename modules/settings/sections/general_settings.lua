@@ -1,7 +1,6 @@
 local _ = require("gettext")
 local NetworkMgr = require("ui/network/manager")
 local Bluetooth = require("modules/interface/bluetooth/bluetooth")
-local ColorStyle = require("common/device/color_style")
 local Device = require("device")
 local Event = require("ui/event")
 local UIManager = require("ui/uimanager")
@@ -81,22 +80,6 @@ function M.build(ctx)
 
     table.insert(items, require(PARTS .. "schedules")(ctx))
     table.insert(items, require(PARTS .. "sleep")(ctx))
-
-    if ColorStyle.isSupported() then
-        table.insert(items, IconItem.decorate({
-            text = _("Color"),
-            sub_item_table = { {
-                text = _("Vivid colors"),
-                help_text = _("Makes colors more saturated using the screen's built-in vivid mode."),
-                checked_func = function() return ColorStyle.isVivid(ctx.config) end,
-                callback = function()
-                    if ColorStyle.setVivid(ctx.config, not ColorStyle.isVivid(ctx.config)) then
-                        plugin:saveConfig()
-                    end
-                end,
-            } },
-        }, icons.navbar_styling))
-    end
 
     table.insert(items, IconItem.decorate({
         text = _("Battery"),

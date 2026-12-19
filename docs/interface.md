@@ -28,6 +28,10 @@ How ZenOS looks on every screen.
 
 Color screens only. Pick a color and opacity for sliders, switches, filled buttons, badges, and active tabs. Turn on **Night mode accent** to use a different color in night mode.
 
+### Vivid colors
+
+Color e-ink screens that have a built-in vivid mode only. Makes colors more saturated.
+
 ### Font
 
 Font family and base text size (10–40) for ZenOS. Doesn't touch your reading font.

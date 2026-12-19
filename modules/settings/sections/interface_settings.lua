@@ -1,5 +1,6 @@
 local _ = require("gettext")
 local Accent = require("common/ui/accent")
+local ColorStyle = require("common/device/color_style")
 local UIManager = require("ui/uimanager")
 local getFullRefreshMode = require("common/ui/refresh")
 local DataStorage = require("datastorage")
@@ -226,6 +227,16 @@ function M.build(ctx)
         },
     })
     IconItem.decorate(appearance_items[#appearance_items], icons.settings_accent)
+    if ColorStyle.isSupported() then
+        table.insert(appearance_items, IconItem.decorate({
+            text = _("Vivid colors"),
+            help_text = _("Makes colors more saturated using the screen's built-in vivid mode."),
+            checked_func = function() return ColorStyle.isVivid(config) end,
+            callback = function()
+                if ColorStyle.setVivid(config, not ColorStyle.isVivid(config)) then plugin:saveConfig() end
+            end,
+        }, icons.navbar_styling))
+    end
     table.insert(appearance_items, {
         text = _("Font"),
         text_func = function()

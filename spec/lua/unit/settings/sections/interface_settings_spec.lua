@@ -8,6 +8,7 @@ describe("Interface settings", function()
     local dependencies = {
         "device",
         "common/ui/color_wheel_widget",
+        "common/device/color_style",
         "gettext",
         "ui/uimanager",
         "datastorage",
@@ -44,6 +45,7 @@ describe("Interface settings", function()
         end
         ZenSpec.fake("gettext")
         ZenSpec.fake("device", { screen = { isColorScreen = function() return false end } })
+        ZenSpec.replace("common/device/color_style", { isSupported = function() return false end })
         ZenSpec.replace("ui/uimanager", {})
         ZenSpec.replace("datastorage", {
             getFullDataDir = function() return "/koreader" end,
@@ -102,6 +104,31 @@ describe("Interface settings", function()
         assert.are.same({ "Accent color", "Font", "Wallpaper", "Custom icons", "Blur menu background" }, labels)
         assert.are.equal(controls, section.sub_item_table[1].sub_item_table)
         assert.are.same({ { text = "Buttons" } }, controls)
+    end)
+
+    it("offers Vivid colors after Accent color only where the screen supports it", function()
+        local saves, vivid = 0, true
+        local color_style = package.loaded["common/device/color_style"]
+        local build = require("modules/settings/sections/interface_settings").build
+        local ctx = { config = { features = {} }, plugin = { saveConfig = function() saves = saves + 1 end },
+            save_and_apply = function() end }
+        for _i, item in ipairs(appearance(build(ctx))) do
+            assert.are_not.equal("Vivid colors", item.text)
+        end
+        color_style.isSupported = function() return true end
+        color_style.isVivid = function() return vivid end
+        color_style.setVivid = function(_config, on) vivid = on; return true end
+        local toggle = appearance(build(ctx))[2]
+        assert.are.equal("Vivid colors", toggle.text)
+        assert.is_true(toggle.checked_func())
+        toggle.callback()
+        assert.is_false(toggle.checked_func())
+        assert.are.equal(1, saves)
+        -- A switch the screen refused is not saved.
+        color_style.setVivid = function() return false end
+        toggle.callback()
+        assert.is_false(toggle.checked_func())
+        assert.are.equal(1, saves)
     end)
 
     it("toggles menu background blur", function()
