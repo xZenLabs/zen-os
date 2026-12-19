@@ -68,15 +68,22 @@ return { apply = function(plugin)
     -- Shared with the parts: each builder reads what it needs and adds what it defines.
     local ctx = { plugin = plugin, launch = launch, direct_action = direct_action,
         icons_dir = icons_dir, thin_icons = thin_icons, stock_icons = stock_icons, Menus = Menus }
-    for _i, part in ipairs({ "content", "widgets", "controls", "tabs", "rows", "pages" }) do
-        require("modules/interface/reader_controls/" .. part)(ctx)
+    -- The parts load with the first panel: the reader often loads long before the panel opens.
+    local panel_controls, build_bottom_tabs, build_section_tabs, build_book_page, content
+    local measure_rows, row_builders, row_widget, fill_panel, paginate
+    local function load_parts()
+        if content then return end
+        for _i, part in ipairs({ "content", "widgets", "controls", "tabs", "rows", "pages" }) do
+            require("modules/interface/reader_controls/" .. part)(ctx)
+        end
+        panel_controls, build_bottom_tabs = ctx.panel_controls, ctx.build_bottom_tabs
+        build_section_tabs, build_book_page, content = ctx.build_section_tabs, ctx.build_book_page, ctx.content
+        measure_rows, row_builders, row_widget = ctx.measure_rows, ctx.row_builders, ctx.row_widget
+        fill_panel, paginate = ctx.fill_panel, ctx.paginate
     end
-    local panel_controls, build_bottom_tabs = ctx.panel_controls, ctx.build_bottom_tabs
-    local build_section_tabs, build_book_page, content = ctx.build_section_tabs, ctx.build_book_page, ctx.content
-    local measure_rows, row_builders, row_widget = ctx.measure_rows, ctx.row_builders, ctx.row_widget
-    local fill_panel, paginate = ctx.fill_panel, ctx.paginate
 
     local function build_panel(tm)
+        load_parts()
         local ui = tm.ui or reader()
         if not ui then return VerticalGroup:new{} end
         local state = tm._reader_controls_state
