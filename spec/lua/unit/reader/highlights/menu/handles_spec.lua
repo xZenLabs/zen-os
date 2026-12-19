@@ -1,5 +1,6 @@
 describe("highlight handles", function()
     local Handles, highlight, dialog, tasks, writes, events, dirty, reopened, originals
+    local zen_plugin = { config = {} }
     local function loadFixture(saved)
         local doc = {
             compareXPointers = function(_self, a, b) return a < b and 1 or a == b and 0 or -1 end,
@@ -45,7 +46,7 @@ describe("highlight handles", function()
             end,
         }
         dialog = { buttons = {{ {} }}, paintTo = function() end, handleEvent = function() return false end }
-        return Handles.attach(highlight, dialog, saved and 1 or nil, function() reopened = reopened + 1 end)
+        return Handles.attach(highlight, dialog, saved and 1 or nil, function() reopened = reopened + 1 end, zen_plugin)
     end
 
     before_each(function()
@@ -99,7 +100,7 @@ describe("highlight handles", function()
         local Blitbuffer = require("ffi/blitbuffer")
         for _i, color in ipairs({ false, Blitbuffer.ColorRGB32(0x3f, 0x35, 0x24, 0xff) }) do
             ZenSpec.replace("common/reader/themes", { getTextColor = function(plugin)
-                assert.is_nil(plugin) -- no plugin reaches paint time (handles.lua)
+                assert.are.equal(zen_plugin, plugin) -- themes read their flag and colours from it
                 return color or nil
             end })
             local colors = {}

@@ -354,7 +354,7 @@ local function apply(plugin)
         if labels then Labels.apply(self.highlight_dialog.buttontable, buttons) end
         Handles.attach(self, self.highlight_dialog, index, function()
             self:onShowHighlightMenu(index)
-        end)
+        end, _plugin_ref)
         logger.dbg("showing custom highlight_dialog")
         UIManager:show(self.highlight_dialog, "[ui]")
     end
@@ -381,7 +381,7 @@ local function apply(plugin)
             if empty then dialog.buttons = {} end
             local controller = Handles.attach(self, dialog, index, function()
                 self:showHighlightDialog(index)
-            end)
+            end, _plugin_ref)
             if available and not controller then
                 dialog.buttons = MenuItems.arrange(original_buttons, settings, false, menu_icons)
                 References.addPinButton(dialog.buttons, self.ui, References.selectionPage(self, index), function() self:onClose() end)

@@ -98,8 +98,7 @@ function Handles:geometry()
 end
 
 function Handles:paintTo(bb)
-    -- nil: no plugin reached paint time before 5.0.0, so handles stay black under reader themes.
-    local color = require("common/reader/themes").getTextColor(nil)
+    local color = require("common/reader/themes").getTextColor(self.plugin)
         or Blitbuffer.COLOR_BLACK
     local paint = Blitbuffer.isColor8(color) and bb.paintRect or bb.paintRectRGB32
     local RawPaint = require("common/ui/raw_paint")
@@ -378,10 +377,10 @@ function Handles:close()
     UIManager:setDirty(h.dialog, "ui")
 end
 
-function Handles.attach(highlight, dialog, index, reopen)
+function Handles.attach(highlight, dialog, index, reopen, plugin)
     if not Handles.available(highlight, index) then return end
     if highlight._zen_highlight_handles then highlight._zen_highlight_handles:close() end
-    local self = setmetatable({ highlight = highlight, dialog = dialog, index = index, reopen = reopen,
+    local self = setmetatable({ highlight = highlight, dialog = dialog, index = index, reopen = reopen, plugin = plugin,
         item = index and highlight.ui.annotation.annotations[index] or highlight.selected_text }, Handles)
     if next(self:geometry()) == nil then return end
     highlight._zen_highlight_handles = self
