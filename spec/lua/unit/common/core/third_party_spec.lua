@@ -35,7 +35,8 @@ describe("third party", function()
         for _i, name in ipairs({ "t-one", "t-two", "t-stock", "zenos", "zenpm" }) do
             assert(lfs.mkdir(dir .. "/plugins/" .. name .. ".koplugin"))
         end
-        for _i, name in ipairs({ "1-early.lua", "2-late.lua", "8-exit.lua", "2-off.lua.disabled", "notes.txt" }) do
+        for _i, name in ipairs({ "1-early.lua", "2-late.lua", "8-exit.lua", "2-off.lua.disabled", "notes.txt",
+                "1-!zenos-crash-guard.lua" }) do
             touch(dir .. "/patches/" .. name)
         end
         patches_disabled, flushed = false, 0
@@ -63,6 +64,7 @@ describe("third party", function()
         assert.same({ kind = "patch", name = "2-late.lua" }, ThirdParty.owner("@" .. dir .. "/patches/2-late.lua"))
         assert.same({ kind = "patch", name = "2-off.lua" }, ThirdParty.owner("@" .. dir .. "/patches/2-off.lua"))
         assert.is_nil(ThirdParty.owner("@" .. dir .. "/patches/2-gone.lua"))
+        assert.is_false(ThirdParty.owner("@" .. dir .. "/patches/1-!zenos-crash-guard.lua"))
     end)
 
     it("falls back to KOReader 2026.03's stock list without PluginLoader's", function()
@@ -92,6 +94,8 @@ describe("third party", function()
         assert.same({ "patch 1-early.lua", "patch 2-late.lua", "plugin t-one" }, mine(ThirdParty.enabled()))
         for _i, item in ipairs(ThirdParty.enabled()) do assert.not_equals("zenpm", item.name) end
         assert.same({ kind = "plugin", name = "zenpm" }, ThirdParty.owner("@" .. dir .. "/plugins/zenpm.koplugin/main.lua"))
+        assert.same({ "patch 1-early.lua", "patch 2-late.lua" }, mine(ThirdParty.enabled("patch")))
+        assert.same({ "plugin t-one" }, mine(ThirdParty.enabled("plugin")))
         patches_disabled = true
         settings.data.plugins_disable_external = true
         assert.same({}, mine(ThirdParty.enabled()))
@@ -101,7 +105,7 @@ describe("third party", function()
         local done = ThirdParty.turnOff({
             { kind = "plugin", name = "t-one" }, { kind = "plugin", name = "t-two" },
             { kind = "plugin", name = "zenos" }, { kind = "patch", name = "2-late.lua" },
-            { kind = "patch", name = "2-gone.lua" },
+            { kind = "patch", name = "2-gone.lua" }, { kind = "patch", name = "1-!zenos-crash-guard.lua" },
         })
         assert.same({ { kind = "plugin", name = "t-one" }, { kind = "patch", name = "2-late.lua" } }, done)
         assert.same({ ["t-one"] = true, ["t-two"] = true }, settings.data.plugins_disabled)

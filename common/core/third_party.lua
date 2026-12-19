@@ -5,6 +5,7 @@ local lfs = require("libs/libkoreader-lfs")
 
 ---@class ZenThirdParty
 local M = {}
+M.GUARD = "zenos-crash-guard.lua" -- ZenOS's own patch (common/core/crash_marker), never third party
 
 -- ZenOS under either name, and the emulator tests' driver.
 local OWN = { zenos = true, zen_ui = true, zen_ui_test_driver = true }
@@ -38,6 +39,11 @@ end
 
 local function patch_dir()
     return require("datastorage"):getDataDir() .. "/patches"
+end
+M.patchDir = patch_dir
+
+local function own_patch(name)
+    return name:sub(-#M.GUARD) == M.GUARD
 end
 
 local function patches_on()
@@ -90,6 +96,7 @@ function M.owner(source)
         return { kind = "plugin", name = plugin }
     end
     local patch = source:match("/patches/([^/]+%.lua)$")
+    if patch and own_patch(patch) then return false end
     local path = patch and patch_dir() .. "/" .. patch
     -- Still blamed once turned off: what it patched stays for the rest of that process.
     if path and (lfs.attributes(path, "mode") == "file" or lfs.attributes(path .. ".disabled", "mode") == "file") then
@@ -112,10 +119,11 @@ function M.onStack(level)
 end
 
 ---Third-party plugins and start-up patches that are on.
+---@param kind? "plugin"|"patch" only these
 ---@return ZenThirdPartyItem[]
-function M.enabled()
+function M.enabled(kind)
     local items = {}
-    if G_reader_settings:nilOrFalse("plugins_disable_external") then
+    if kind ~= "patch" and G_reader_settings:nilOrFalse("plugins_disable_external") then
         local off = disabled_plugins()
         for name in pairs(M.installedPlugins()) do
             if not OWN[name] and not KEEP[name] and not is_stock(name) and not off[name] then
@@ -123,10 +131,12 @@ function M.enabled()
             end
         end
     end
-    if patches_on() then
+    if kind ~= "plugin" and patches_on() then
         pcall(function()
             for entry in lfs.dir(patch_dir()) do
-                if entry:match(START_PATCH) then items[#items + 1] = { kind = "patch", name = entry } end
+                if entry:match(START_PATCH) and not own_patch(entry) then
+                    items[#items + 1] = { kind = "patch", name = entry }
+                end
             end
         end)
     end
@@ -135,25 +145,28 @@ function M.enabled()
 end
 
 ---Turns items off the way KOReader's Plugin and Patch management do. Only those that were on.
+---Patches only before KOReader's settings load, as the guard patch does.
 ---@param items ZenThirdPartyItem[]
 ---@return ZenThirdPartyItem[] turned_off
 function M.turnOff(items)
-    local done, off, plugins = {}, disabled_plugins(), false
+    local done, off, changed = {}, nil, false
     for _i, item in ipairs(items) do
         if item.kind == "plugin" then
+            off = off or disabled_plugins()
             if not off[item.name] and not OWN[item.name] then
                 off[item.name] = true
-                plugins = true
+                changed = true
                 done[#done + 1] = item
             end
         else
             local path = patch_dir() .. "/" .. item.name
-            if lfs.attributes(path, "mode") == "file" and os.rename(path, path .. ".disabled") then
+            if not own_patch(item.name) and lfs.attributes(path, "mode") == "file"
+                    and os.rename(path, path .. ".disabled") then
                 done[#done + 1] = item
             end
         end
     end
-    if plugins then
+    if changed then
         G_reader_settings:saveSetting("plugins_disabled", off)
         G_reader_settings:flush()
     end

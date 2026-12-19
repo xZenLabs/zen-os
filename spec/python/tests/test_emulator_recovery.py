@@ -53,12 +53,6 @@ def _crash_starts(runtime: Path, ko_home: Path, socket_path: Path, library: Path
         assert process.wait(timeout=60) not in (0, 85), count
 
 
-def _restart_start(runtime: Path, ko_home: Path, socket_path: Path, library: Path) -> None:
-    socket_path.unlink(missing_ok=True)
-    process = launch(runtime, ko_home, socket_path, library, initialize_settings=False)
-    assert process.wait(timeout=60) == 85
-
-
 def _notices(driver: ZenDriver) -> list[str]:
     windows = driver.visible_ui()["ui"]["windows"]
     return [window["text"] for window in windows
@@ -294,11 +288,7 @@ def test_a_patch_that_keeps_crashing_the_start_is_turned_off_and_named(in_book: 
 
         _crash_starts(runtime, ko_home, socket_path, library, range(1, 4), initialize=not in_book)
         assert marker.read_text(encoding="utf-8") == f"3\npatch {patch.name}\n"
-        # The fourth start turns it off and restarts in place of the UI loop it hooked.
-        _restart_start(runtime, ko_home, socket_path, library)
-        assert not patch.exists() and patch.with_name(patch.name + ".disabled").exists()
-        assert not marker.exists() and turned_off.exists()
-
+        # The guard ZenOS wrote on the first start turns it off on the fourth, before it loads.
         socket_path.unlink(missing_ok=True)
         process = launch(runtime, ko_home, socket_path, library, initialize_settings=False)
         try:
@@ -308,6 +298,7 @@ def test_a_patch_that_keeps_crashing_the_start_is_turned_off_and_named(in_book: 
             _settle(driver)
             shown = _notices(driver)
             assert len(shown) == 1 and TURNED_OFF in shown[0] and patch.name in shown[0], shown
+            assert not patch.exists() and patch.with_name(patch.name + ".disabled").exists()
             assert not marker.exists() and not turned_off.exists()
             if in_book:
                 assert driver.command("reader_state")["reader"]["file"] == book
@@ -329,9 +320,6 @@ def test_a_crashing_safe_start_turns_off_all_third_party_code_and_lists_it() -> 
         # A native crash names nothing: three starts, then the safe start, all die.
         _crash_starts(runtime, ko_home, socket_path, library, range(1, 5))
         assert marker.read_text(encoding="utf-8") == "4\n"
-        _restart_start(runtime, ko_home, socket_path, library)
-        assert not kill.exists() and kill.with_name(kill.name + ".disabled").exists()
-
         socket_path.unlink(missing_ok=True)
         process = launch(runtime, ko_home, socket_path, library, initialize_settings=False)
         try:
@@ -342,5 +330,52 @@ def test_a_crashing_safe_start_turns_off_all_third_party_code_and_lists_it() -> 
             _settle(driver)
             shown = _notices(driver)
             assert len(shown) == 1 and ALL_OFF in shown[0] and kill.name in shown[0], shown
+            assert not kill.exists() and kill.with_name(kill.name + ".disabled").exists()
+        finally:
+            stop(process)
+
+
+# A patch that dies natively while its own file runs, before any plugin loads.
+KILL_WHILE_LOADING = """
+local ffi = require("ffi")
+require("ffi/posix_h")
+ffi.C.kill(ffi.C.getpid(), 9)
+"""
+
+
+def test_a_patch_that_crashes_while_it_loads_is_counted_turned_off_and_named() -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-recovery-loading-") as temporary:
+        root = Path(temporary)
+        ko_home, socket_path, library = root / "home", root / "driver.sock", root / "library"
+        stage_epub_library(library)
+        marker = ko_home / "settings" / "ZenOS" / "unfinished_boots"
+        guard = ko_home / "patches" / "1-!zenos-crash-guard.lua"
+
+        # A normal start writes the guard patch.
+        process = launch(runtime, ko_home, socket_path, library)
+        try:
+            wait_for_socket(socket_path)
+        finally:
+            stop(process)
+        assert guard.exists()
+        marker.unlink(missing_ok=True)
+
+        patch = ko_home / "patches" / "2-zen-recovery-kill-while-loading.lua"
+        patch.write_text(KILL_WHILE_LOADING, encoding="utf-8")
+        _crash_starts(runtime, ko_home, socket_path, library, range(1, 4), initialize=False)
+        assert marker.read_text(encoding="utf-8") == f"3\npatch {patch.name}\n"
+
+        socket_path.unlink(missing_ok=True)
+        process = launch(runtime, ko_home, socket_path, library, initialize_settings=False)
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+            _wait_notices(driver, 1)
+            _settle(driver)
+            shown = _notices(driver)
+            assert len(shown) == 1 and TURNED_OFF in shown[0] and patch.name in shown[0], shown
+            assert not patch.exists() and patch.with_name(patch.name + ".disabled").exists()
+            assert not marker.exists()
         finally:
             stop(process)

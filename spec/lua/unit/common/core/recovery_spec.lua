@@ -1,219 +1,70 @@
--- The crash-loop guard and the start-up notices.
+-- The start-up notices, over the crash marker's state.
 describe("recovery", function()
-    local lfs = require("libs/libkoreader-lfs")
-    local Recovery, UIManager, PluginLoader, ThirdParty, dir, marker, turned_off, quits, disabled
+    local Recovery, CrashMarker, UIManager, started, guarded
 
-    local function write(text)
-        local file = assert(io.open(marker, "w"))
-        file:write(text)
-        file:close()
-    end
-
-    local function read(path)
-        local file = io.open(path or marker, "r")
-        if not file then return nil end
-        local text = file:read("*a")
-        file:close()
-        return text
-    end
-
-    -- A process start: the module and its once-per-process state are new.
-    local function start()
-        UIManager = {
-            shown = {},
-            show = function(self, widget) self.shown[#self.shown + 1] = widget.text end,
-            tickAfterNext = function(self, action) self.tick = action end,
-            quit = function(_self, code)
-                quits[#quits + 1] = code or 0
-                return code
-            end,
-            _checkTasks = function(_self, fail)
-                if fail then fail() end
-                return nil, 42
-            end,
-            _repaint = function(self) self.painted = true end,
-            run = function() return 0 end,
-        }
-        PluginLoader = {
-            disabled_plugins = disabled,
-            createPluginInstance = function(_self, plugin, init)
-                if init then init() end
-                return true, plugin.name
-            end,
+    local function load(state)
+        UIManager = { shown = {}, show = function(self, widget) self.shown[#self.shown + 1] = widget.text end }
+        started, guarded = nil, nil
+        CrashMarker = {
+            safe_mode = state.safe_mode == true,
+            restarting = state.restarting == true,
+            shown = false,
+            start = function(dir) started = dir end,
+            installGuard = function(root, dir) guarded = { root, dir } end,
+            turnedOff = function() return state.turned end,
         }
         ZenSpec.replace("ui/uimanager", UIManager)
-        ZenSpec.replace("pluginloader", PluginLoader)
+        ZenSpec.replace("ui/widget/infomessage", { new = function(_self, props) return props end })
+        ZenSpec.replace("config/preset_store", { rootDir = function() return "/settings/ZenOS" end })
+        ZenSpec.replace("common/core/plugin_root", "/plugins/zenos.koplugin")
+        ZenSpec.replace("common/core/crash_marker", CrashMarker)
+        ZenSpec.replace("pluginloader", { disabled_plugins = state.disabled or {} })
         ZenSpec.unload("common/core/recovery")
         Recovery = require("common/core/recovery")
         Recovery.startBoot()
         Recovery.notify()
     end
 
-    before_each(function()
-        quits, disabled = {}, {}
-        dir = os.tmpname()
-        os.remove(dir)
-        assert(lfs.mkdir(dir))
-        marker = dir .. "/unfinished_boots"
-        turned_off = dir .. "/crash_turned_off"
-        -- Third-party code is anything under /third/; turning off records what it was given.
-        ThirdParty = {
-            off = {},
-            enabled_items = {},
-            owner = function(source)
-                local name = source and source:match("/third/([^/.]+)")
-                return name and { kind = "plugin", name = name } or nil
-            end,
-            onStack = function() return { kind = "patch", name = "2-bad.lua" } end,
-            enabled = function() return ThirdParty.enabled_items end,
-            turnOff = function(items)
-                local done = {}
-                for _i, item in ipairs(items) do
-                    if not ThirdParty.off[item.name] then
-                        ThirdParty.off[item.name] = true
-                        done[#done + 1] = item
-                    end
-                end
-                return done
-            end,
-        }
-        ZenSpec.replace("common/core/third_party", ThirdParty)
-        ZenSpec.replace("ui/widget/infomessage", { new = function(_self, props) return props end })
-        ZenSpec.replace("config/preset_store", { rootDir = function() return dir end })
-    end)
+    after_each(function() ZenSpec.unload("common/core/recovery") end)
 
-    after_each(function()
-        os.remove(marker)
-        os.remove(turned_off)
-        os.remove(dir)
-        ZenSpec.unload("common/core/recovery")
-    end)
-
-    it("counts a start until the tick after its first frame, then removes the marker", function()
-        start()
-        assert.equals("1\n", read())
+    it("starts the count in ZenOS's settings folder and keeps the guard patch there", function()
+        load({})
+        assert.equals("/settings/ZenOS", started)
+        assert.same({ "/plugins/zenos.koplugin", "/settings/ZenOS" }, guarded)
         assert.is_false(Recovery.safe_mode)
-        UIManager:tick()
-        assert.is_nil(read())
-        UIManager:quit(0)
-        assert.same({ 0 }, quits)
         assert.same({}, UIManager.shown)
+        assert.is_false(CrashMarker.shown)
     end)
 
-    it("does not count a clean exit or restart before that tick", function()
-        start()
-        UIManager:quit(85)
-        assert.is_nil(read())
-        assert.same({ 85 }, quits)
-        start()
-        assert.equals("1\n", read())
-    end)
-
-    it("starts in safe mode after three unfinished starts, with one notice, and leaves it after a finished one", function()
-        for count = 1, 3 do
-            start()
-            assert.is_false(Recovery.safe_mode, count)
-            assert.equals(count .. "\n", read())
-        end
-        start()
+    it("explains safe mode", function()
+        load({ safe_mode = true })
         assert.is_true(Recovery.safe_mode)
         assert.equals(1, #UIManager.shown)
         assert.matches("safe mode", UIManager.shown[1], 1, true)
-        assert.same({}, ThirdParty.off)
-        UIManager:tick()
-        start()
-        assert.is_false(Recovery.safe_mode)
-        assert.same({}, UIManager.shown)
     end)
 
-    it("takes a count written from outside, and reads garbage as none", function()
-        write("3")
-        start()
-        assert.is_true(Recovery.safe_mode)
-        assert.equals("4\n", read())
-        write("not a number\n")
-        start()
-        assert.is_false(Recovery.safe_mode)
-        assert.equals("1\n", read())
+    it("names the plugin or patch it turned off, by the plugin's own name", function()
+        load({ turned = { likely = true, items = { { kind = "plugin", name = "x" } } },
+            disabled = { { name = "x", fullname = "X Reader" } } })
+        assert.same({ "KOReader crashed while starting several times in a row. The plugin X Reader was running "
+            .. "when it crashed, so ZenOS turned it off.\nTurn it back on in Zen Settings > General > Advanced > "
+            .. "Plugin management once it has been updated." }, UIManager.shown)
+        assert.is_true(CrashMarker.shown)
+        load({ turned = { likely = true, items = { { kind = "patch", name = "2-bad.lua" } } } })
+        assert.matches("The user patch 2-bad.lua was running", UIManager.shown[1], 1, true)
     end)
 
-    it("names third-party code only on the start that would make the loop", function()
-        start()
-        PluginLoader:createPluginInstance({ name = "x", path = "/third/x.koplugin" }, function()
-            assert.equals("1\n", read())
-        end)
-        write("2\n")
-        start()
-        PluginLoader:createPluginInstance({ name = "x", path = "/third/x.koplugin" }, function()
-            assert.equals("3\nplugin x\n", read())
-        end)
-        assert.equals("3\n", read())
-        PluginLoader:createPluginInstance({ name = "coverbrowser", path = "/stock/coverbrowser.koplugin" }, function()
-            assert.equals("3\n", read())
-        end)
-        assert.same({ nil, 42 }, { UIManager:_checkTasks() })
-        local ok, err = pcall(UIManager._checkTasks, UIManager, function() error("boom") end)
-        assert.is_false(ok)
-        assert.matches("boom", err, 1, true)
-        assert.matches("stack traceback", err, 1, true)
-        assert.equals("3\npatch 2-bad.lua\n", read())
-    end)
-
-    it("turns off the code named on the third crash, restarts before the first frame, then says so once", function()
-        write("3\nplugin x\n")
-        start()
-        assert.is_false(Recovery.safe_mode)
-        assert.same({ x = true }, ThirdParty.off)
-        assert.same({}, UIManager.shown)
-        assert.same({ nil, "turned off after a crash loop" },
-            { PluginLoader:createPluginInstance({ name = "x", path = "/third/x.koplugin" }) })
-        assert.equals(85, UIManager:run())
-        UIManager:_checkTasks(function() error("its tasks never run") end)
-        UIManager:_repaint()
-        assert.is_nil(UIManager.painted)
-        assert.same({ 85, 85 }, quits)
-        assert.is_nil(read())
-        disabled = { { name = "x", fullname = "X Reader" } }
-        start()
-        assert.equals(1, #UIManager.shown)
-        assert.matches("The plugin X Reader was running", UIManager.shown[1], 1, true)
-        assert.is_false(Recovery.safe_mode)
-        assert.truthy(read(turned_off))
-        UIManager:tick()
-        assert.is_nil(read(turned_off))
-        start()
-        assert.same({}, UIManager.shown)
-    end)
-
-    it("leaves code already turned off alone, without safe mode", function()
-        ThirdParty.off["2-bad.lua"] = true
-        write("4\npatch 2-bad.lua\n")
-        start()
-        assert.is_false(Recovery.safe_mode)
-        assert.same({ nil, 42 }, { UIManager:_checkTasks() })
-    end)
-
-    it("turns off all third-party code when the safe start crashes too, and lists it", function()
-        ThirdParty.enabled_items = { { kind = "plugin", name = "x" }, { kind = "patch", name = "2-y.lua" } }
-        write("4\n")
-        start()
-        assert.is_true(Recovery.safe_mode)
-        assert.same({ x = true, ["2-y.lua"] = true }, ThirdParty.off)
-        assert.same({}, UIManager.shown)
-        UIManager:_checkTasks()
-        assert.same({ 85 }, quits)
-        start()
-        assert.is_false(Recovery.safe_mode)
+    it("lists everything it turned off when nothing was named", function()
+        load({ turned = { likely = false,
+            items = { { kind = "patch", name = "2-y.lua" }, { kind = "plugin", name = "x" } } } })
         assert.equals(1, #UIManager.shown)
         assert.matches("even in safe mode", UIManager.shown[1], 1, true)
-        assert.matches("x\n2-y.lua", UIManager.shown[1], 1, true)
+        assert.matches("2-y.lua\nx", UIManager.shown[1], 1, true)
     end)
 
-    it("stays in safe mode when there is nothing left to turn off", function()
-        write("5\n")
-        start()
-        assert.is_true(Recovery.safe_mode)
-        assert.same({ nil, 42 }, { UIManager:_checkTasks() })
-        assert.equals(1, #UIManager.shown)
+    it("says nothing on a start that restarts before its first frame", function()
+        load({ restarting = true, safe_mode = true, turned = { likely = true, items = { { kind = "plugin", name = "x" } } } })
+        assert.same({}, UIManager.shown)
+        assert.is_false(CrashMarker.shown)
     end)
 end)
