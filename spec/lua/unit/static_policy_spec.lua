@@ -215,6 +215,7 @@ describe("convention lint", function()
 
     it("fires every rule on planted files, and an allow line with a reason silences it", function()
         local lint = load_lint()
+        lint.annotated = {} -- the planted common/core/state.lua is no module to annotate
 
         local paths = {}
         for path, lines in pairs(PLANTED) do
