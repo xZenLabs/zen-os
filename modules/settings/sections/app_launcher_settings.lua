@@ -874,6 +874,18 @@ function M.build(ctx)
                     prompt_label(entry, _("Title"), touch_menu)
                 end,
             }, icons.label)
+            items[#items + 1] = IconItem.decorate({
+                text = _("Divider"),
+                help_text = _("Draw this row break as a line, with its title in small capitals if it has one."),
+                checked_func = function()
+                    return entry.divider == true
+                end,
+                callback = function(touch_menu)
+                    entry.divider = entry.divider ~= true or nil
+                    save_app_launcher()
+                    if touch_menu then touch_menu:updateItems(1) end
+                end,
+            }, icons.move)
         elseif entry.type ~= "break" then
             items[#items + 1] = IconItem.decorate({
                 text_func = function()
@@ -1081,21 +1093,6 @@ function M.build(ctx)
             end,
             callback = function(touch_menu)
                 cfg.show_labels = cfg.show_labels == false
-                save_app_launcher()
-                if touch_menu and touch_menu.updateItems then
-                    touch_menu:updateItems(1)
-                end
-            end,
-        },
-        {
-            icon_glyph = icons.move,
-            text = _("Row break dividers"),
-            help_text = _("Draw titled row breaks as a rule with the title in small capitals."),
-            checked_func = function()
-                return cfg.break_dividers == true
-            end,
-            callback = function(touch_menu)
-                cfg.break_dividers = cfg.break_dividers ~= true
                 save_app_launcher()
                 if touch_menu and touch_menu.updateItems then
                     touch_menu:updateItems(1)

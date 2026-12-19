@@ -188,27 +188,34 @@ local function apply_app_launcher(plugin_ref)
         return cols
     end
 
-    -- Visible entries in rows of `cols`; a break starts a new row and may title it, but is never a cell.
+    local function headed(row)
+        return row._break_title or row._divider
+    end
+
+    -- Visible entries in rows of `cols`; a break starts a new row and may head it, but is never a cell.
+    -- A headed break shows even with no buttons after it (first, last, or before another break).
     local function group_rows(visible, cols)
         local all_rows = {}
         local current_row
-        local force_break = false
-        local break_title
         for _i, entry in ipairs(visible) do
             if entry.type == "break" then
-                force_break = true
-                break_title = type(entry.label) == "string" and entry.label:match("%S")
-                    and entry.label or nil
-            else
-                if not current_row or #current_row >= cols or force_break then
+                if not (current_row and #current_row == 0 and not headed(current_row)) then
                     current_row = {}
-                    current_row._break_title = break_title
+                    all_rows[#all_rows + 1] = current_row
+                end
+                current_row._break_title = type(entry.label) == "string" and entry.label:match("%S")
+                    and entry.label or nil
+                current_row._divider = entry.divider == true or nil
+            else
+                if not current_row or #current_row >= cols then
+                    current_row = {}
                     all_rows[#all_rows + 1] = current_row
                 end
                 current_row[#current_row + 1] = entry
-                force_break = false
-                break_title = nil
             end
+        end
+        if current_row and #current_row == 0 and not headed(current_row) then
+            all_rows[#all_rows] = nil
         end
         return all_rows
     end
@@ -252,7 +259,7 @@ local function apply_app_launcher(plugin_ref)
         local rows = {}
         local row_counts = {}
         local row_widths = {}
-        local row_titles = {}
+        local row_heads = {}
         local layout_rows = {}
         local refs = { buttons = {}, layout_rows = layout_rows }
         local visible = {}
@@ -287,17 +294,19 @@ local function apply_app_launcher(plugin_ref)
         local rows_per_page = math.max(1, math.floor(items_height / cell_total_h) - 1)
         local button_pages = {}
         local page_height = 0
+        local function row_content_h(row)
+            local header_h = headed(row) and title_h + (#row > 0 and title_gap or 0) or 0
+            return header_h + (#row > 0 and cell_h or 0)
+        end
         for _i, row in ipairs(all_rows) do
-            local row_height = cell_h
-                + (row._break_title and title_h + title_gap or 0)
-                + (page_height > 0 and row_gap or 0)
+            local row_height = row_content_h(row) + (page_height > 0 and row_gap or 0)
             local page_rows = button_pages[#button_pages]
             if not page_rows or #page_rows >= rows_per_page
                     or page_height > 0 and page_height + row_height > items_height then
                 page_rows = {}
                 button_pages[#button_pages + 1] = page_rows
                 page_height = 0
-                row_height = cell_h + (row._break_title and title_h + title_gap or 0)
+                row_height = row_content_h(row)
             end
             page_rows[#page_rows + 1] = row
             page_height = page_height + row_height
@@ -405,8 +414,9 @@ local function apply_app_launcher(plugin_ref)
             rows[#rows + 1] = HorizontalGroup:new{ align = "top" }
             row_counts[#rows] = 0
             row_widths[#rows] = uniform_cell_w
-            row_titles[#rows] = row_entries._break_title
-            layout_rows[#layout_rows + 1] = {}
+            row_heads[#rows] = headed(row_entries) and row_entries
+            local layout_row = {}
+            if #row_entries > 0 then layout_rows[#layout_rows + 1] = layout_row end
             for _j, entry in ipairs(row_entries) do
                 row_counts[#rows] = row_counts[#rows] + 1
                 local dim = not entry._app_back
@@ -434,7 +444,7 @@ local function apply_app_launcher(plugin_ref)
                     end or nil,
                 }
                 rows[#rows][#rows[#rows] + 1] = cell
-                layout_rows[#layout_rows][#layout_rows[#layout_rows] + 1] = cell
+                layout_row[#layout_row + 1] = cell
                 refs.buttons[#refs.buttons + 1] = {
                     widget = cell,
                     callback = cell.callback and function()
@@ -452,14 +462,19 @@ local function apply_app_launcher(plugin_ref)
             end
         end
 
-        local function break_header(title)
-            if not cfg.break_dividers then
+        local function break_header(head)
+            local title = head._break_title
+            if not head._divider then
                 return TextWidget:new{
                     text = title, face = label_face, bold = true, padding = 0,
                     max_width = inner_w, truncate_with_ellipsis = true,
                 }
             end
             local LineWidget = require("ui/widget/linewidget")
+            local function rule(w)
+                return LineWidget:new{ dimen = Geom:new{ w = w, h = Screen:scaleBySize(1) } }
+            end
+            if not title then return rule(inner_w) end
             local util = require("util")
             local gap = Screen:scaleBySize(12)
             local text = require("ffi/utf8proc").uppercase_dumb(title)
@@ -472,28 +487,28 @@ local function apply_app_launcher(plugin_ref)
                 max_width = inner_w - 2 * gap - Screen:scaleBySize(48), truncate_with_ellipsis = true,
             }
             local rule_w = math.floor((inner_w - label:getSize().w) / 2) - gap
-            local function rule()
-                return LineWidget:new{ dimen = Geom:new{ w = rule_w, h = Screen:scaleBySize(1) } }
-            end
             return HorizontalGroup:new{ align = "center",
-                rule(), HorizontalSpan:new{ width = gap }, label, HorizontalSpan:new{ width = gap }, rule() }
+                rule(rule_w), HorizontalSpan:new{ width = gap }, label, HorizontalSpan:new{ width = gap }, rule(rule_w) }
         end
 
         for _i, row in ipairs(rows) do
-            if row_titles[_i] then
+            local filled = (row_counts[_i] or 0) > 0
+            if row_heads[_i] then
                 panel[#panel + 1] = CenterContainer:new{
                     dimen = Geom:new{ w = panel_width, h = title_h },
-                    break_header(row_titles[_i]),
+                    break_header(row_heads[_i]),
                 }
-                panel[#panel + 1] = VerticalSpan:new{ width = title_gap }
+                if filled then panel[#panel + 1] = VerticalSpan:new{ width = title_gap } end
             end
-            local used = (row_counts[_i] or 0) * (row_widths[_i] or uniform_cell_w)
-            -- Centre within the inset box, not the full panel: a full row begins and ends exactly hpad from the edges.
-            local lead = hpad + math.max(0, math.floor((inner_w - used) / 2))
-            local trail = math.max(0, panel_width - used - lead)
-            table.insert(row, 1, HorizontalSpan:new{ width = lead })
-            row[#row + 1] = HorizontalSpan:new{ width = math.max(0, trail) }
-            panel[#panel + 1] = row
+            if filled then
+                local used = row_counts[_i] * (row_widths[_i] or uniform_cell_w)
+                -- Centre within the inset box, not the full panel: a full row begins and ends exactly hpad from the edges.
+                local lead = hpad + math.max(0, math.floor((inner_w - used) / 2))
+                local trail = math.max(0, panel_width - used - lead)
+                table.insert(row, 1, HorizontalSpan:new{ width = lead })
+                row[#row + 1] = HorizontalSpan:new{ width = trail }
+                panel[#panel + 1] = row
+            end
             if _i < #rows then
                 panel[#panel + 1] = VerticalSpan:new{ width = row_gap }
             end

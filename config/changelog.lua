@@ -515,7 +515,7 @@ return {
         "Add progress bar to list view (Library > Appearance > Layout > List > Show progress bar)",
         "Add page buttons to bar and dots scroll bars (Library > Appearance > Scroll bar > Page buttons)",
         "Choose the format of time left in book (Reader > Appearance > Bottom status bar > Status bar items > Time left to finish book > Time until book end)",
-        "Show Launcher row breaks as titled dividers (Launcher > Row break dividers)",
+        "Show a Launcher row break as a divider, titled or plain (Launcher > Buttons > Row break > Divider)",
         "Swipe to close the dictionary popup (Reader > Lookup > Swipe gesture to close)",
         "Add, delete and arrange highlight colors (Reader > Highlight > Colors)",
         "Pick a color right after tapping Highlight (Reader > Highlight > Choose color when highlighting)",

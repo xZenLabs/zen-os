@@ -317,6 +317,7 @@ def test_native_koreader_menu_shortcuts_open_in_library_and_reader() -> None:
       id = "native_tools", type = "koreader_menu", label = "Tools",
       koreader_menu = { id = "tools", title = "Tools" },
     },
+    { id = "native_end", type = "break", label = "More soon", divider = true },
   },
   next_id = 1,
 }
@@ -395,6 +396,7 @@ def test_native_koreader_menu_shortcuts_open_in_library_and_reader() -> None:
             layout = driver.command("menu_tab_layout", tab_id="app_launcher")
             assert layout["active_tab"] == "app_launcher"
             assert "Native menus" in layout["visible_texts"]
+            assert "M\u2009O\u2009R\u2009E\u2009 \u2009S\u2009O\u2009O\u2009N" in layout["visible_texts"]
             assert driver.command("activate_launcher_entry", index=1)["ok"] is True
             tools = _wait_command(
                 driver,
