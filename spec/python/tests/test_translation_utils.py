@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import mock_open, patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
 import translation_utils
 
 
@@ -222,7 +222,7 @@ class TranslationUtilsTest(unittest.TestCase):
             self.assertEqual("Device", entries[1][0])
 
     def test_device_and_reading_goal_contexts_describe_actual_uses(self):
-        root = Path(translation_utils.SCRIPT_DIR)
+        root = Path(translation_utils.ROOT_DIR)
         device = {item[0]: item[2] for item in translation_utils.extract_from_file(
             str(root / "modules/settings/sections/about_settings.lua"),
         )}

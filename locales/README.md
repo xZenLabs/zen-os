@@ -55,7 +55,7 @@ GOOGLE_TRANSLATE_API_KEY=your-cloud-translation-api-key
 Then synchronize every catalog with the Lua source:
 
 ```sh
-python3 translation_utils.py --sync
+python3 tools/translation_utils.py --sync
 ```
 
 This removes dead entries, adds missing entries, translates empty `msgstr`

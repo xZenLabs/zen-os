@@ -3,7 +3,7 @@
 Extract translatable strings from all Lua source files and compare against .po files.
 
 Usage:
-    python3 translation_utils.py --sync [--locale LOCALE]
+    python3 tools/translation_utils.py --sync [--locale LOCALE]
 
 Flags:
     --sync          Remove dead strings, add and translate missing strings, then alphabetize
@@ -27,16 +27,9 @@ import time
 import urllib.error
 import urllib.request
 
-# Directories relative to this script
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-LOCALES_DIR = os.path.join(SCRIPT_DIR, "locales")
-
-# Lua directories to scan (skip test/build artefacts)
-LUA_DIRS = [
-    SCRIPT_DIR,
-]
-LUA_EXCLUDE_DIRS = {"node_modules", ".git", "dist", "spec", "tools"}
-LUA_EXCLUDE_FILES = {"extract_translatable_strings.py"}
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # this file is in tools/
+LOCALES_DIR = os.path.join(ROOT_DIR, "locales")
+LUA_EXCLUDE_DIRS = {"node_modules", ".git", "dist", "spec", "tools"}  # test and build artefacts
 
 GOOGLE_TRANSLATE_URL = "https://translation.googleapis.com/language/translate/v2"
 GOOGLE_TRANSLATE_BATCH_SIZE = 128
@@ -214,14 +207,14 @@ def collect_lua_strings() -> dict[str, list[tuple[str, int, str, str]]]:
     """Return source locations, translator notes, or nearby code for every string."""
     result: dict[str, list[tuple[str, int, str, str]]] = {}
 
-    for root, dirs, files in os.walk(SCRIPT_DIR):
+    for root, dirs, files in os.walk(ROOT_DIR):
         # Prune excluded directories in-place
         dirs[:] = sorted(d for d in dirs if d not in LUA_EXCLUDE_DIRS)
         for fname in sorted(files):
             if not fname.endswith(".lua"):
                 continue
             fpath = os.path.join(root, fname)
-            rel = os.path.relpath(fpath, SCRIPT_DIR)
+            rel = os.path.relpath(fpath, ROOT_DIR)
             for msgid, line, context, kind in extract_from_file(fpath):
                 result.setdefault(msgid, []).append((rel, line, context, kind))
 
@@ -389,7 +382,7 @@ def write_updated_po(po_path: str, existing: dict[str, str], to_add: list[str], 
     with open(po_path, "w", encoding="utf-8") as f:
         f.write(content + "\n".join(additions))
 
-    print(f"  -> wrote {len(additions)} new entries to {os.path.relpath(po_path, SCRIPT_DIR)}")
+    print(f"  -> wrote {len(additions)} new entries to {os.path.relpath(po_path, ROOT_DIR)}")
 
 
 # ---------------------------------------------------------------------------
@@ -488,7 +481,7 @@ def google_api_key() -> str | None:
     if key := os.environ.get("GOOGLE_TRANSLATE_API_KEY"):
         return key
     try:
-        with open(os.path.join(SCRIPT_DIR, ".env"), encoding="utf-8") as env_file:
+        with open(os.path.join(ROOT_DIR, ".env"), encoding="utf-8") as env_file:
             for line in env_file:
                 name, separator, value = line.partition("=")
                 if separator and name.strip() == "GOOGLE_TRANSLATE_API_KEY":

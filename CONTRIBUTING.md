@@ -191,12 +191,12 @@ A rule that cannot reach zero yet keeps one number in `tools/lint/totals.txt` (`
 Use the repository translation tool to find strings missing from the catalogs:
 
 ```sh
-python3 translation_utils.py --list-missing
-python3 translation_utils.py --update-po --locale en
+python3 tools/translation_utils.py --list-missing
+python3 tools/translation_utils.py --update-po --locale en
 ```
 
 Use `--locale <locale>` for a scoped catalog update, or see
-`python3 translation_utils.py --help` for synchronization and maintenance
+`python3 tools/translation_utils.py --help` for synchronization and maintenance
 commands.
 
 ### Code style
