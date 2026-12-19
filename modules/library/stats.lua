@@ -3,6 +3,7 @@
 
 local Blitbuffer = require("ffi/blitbuffer")
 local Scale = require("common/ui/scale")
+local DateFormat = require("common/core/date_format")
 local ButtonDialog = require("ui/widget/buttondialog")
 local CenterContainer = require("ui/widget/container/centercontainer")
 local Device = require("device")
@@ -117,37 +118,19 @@ local function loadCalendarMonthConfig(settings)
     if isCalendarMonth(month) then return month end
 end
 
-local function time_unit(unit)
-    if type(_) == "table" and type(_.pgettext) == "function" then
-        return _.pgettext("Time", unit)
-    end
-    return _(unit) -- lint: allow gettext-literal unit is data, looked up plainly when pgettext is missing
-end
-
-local function formatTime(secs)
-    secs = math.floor(secs or 0)
-    if secs <= 0 then return "0" .. time_unit("m") end
-    local h = math.floor(secs / 3600)
-    local m = math.floor((secs % 3600) / 60)
-    if h > 0 then
-        return h .. time_unit("h") .. " " .. m .. time_unit("m")
-    end
-    return m .. time_unit("m")
-end
-
 local function formatLongTime(secs)
     secs = math.floor(secs or 0)
-    if secs <= 0 then return "0" .. time_unit("m") end
+    if secs <= 0 then return "0" .. DateFormat.timeUnit("m") end
     local d = math.floor(secs / 86400)
     local h = math.floor((secs % 86400) / 3600)
     local m = math.floor((secs % 3600) / 60)
     if d > 0 then
-        return h > 0 and (d .. time_unit("d") .. " " .. h .. time_unit("h"))
-            or (d .. time_unit("d"))
+        return h > 0 and (d .. DateFormat.timeUnit("d") .. " " .. h .. DateFormat.timeUnit("h"))
+            or (d .. DateFormat.timeUnit("d"))
     elseif h > 0 then
-        return h .. time_unit("h") .. " " .. m .. time_unit("m")
+        return h .. DateFormat.timeUnit("h") .. " " .. m .. DateFormat.timeUnit("m")
     end
-    return m .. time_unit("m")
+    return m .. DateFormat.timeUnit("m")
 end
 
 local function minuteCount(secs)
@@ -934,7 +917,7 @@ local function buildContent(blocks_config, data, page_w, h_padding, top_padding,
         if block.id == "today" then
             return createCardRow(body_w, {
                 blockCard{ width = c3_w, height = card_h, value = tostring(stats.today_pages or 0), label = _("Pages today") },
-                blockCard{ width = c3_w, height = card_h, value = formatTime(stats.today_duration), label = _("Read today") },
+                blockCard{ width = c3_w, height = card_h, value = DateFormat.duration(stats.today_duration), label = _("Read today") },
                 blockCard{ width = c3_w, height = card_h, value = tostring(stats.streak or 0), label = _("Day streak"), streak = true },
             }, stat_style, card_gap)
         elseif block.id == "this_week" then
@@ -943,8 +926,8 @@ local function buildContent(blocks_config, data, page_w, h_padding, top_padding,
             return createCardRow(body_w, {
                 blockCard{ width = c4_w, height = card_h, value = tostring(stats.week_pages or 0), label = _("Pages") },
                 blockCard{ width = c4_w, height = card_h, value = tostring(avg_p), label = _("Pages/day") },
-                blockCard{ width = c4_w, height = card_h, value = formatTime(avg_t), label = _("Time/day") },
-                blockCard{ width = c4_w, height = card_h, value = formatTime(stats.week_duration), label = _("Total time") },
+                blockCard{ width = c4_w, height = card_h, value = DateFormat.duration(avg_t), label = _("Time/day") },
+                blockCard{ width = c4_w, height = card_h, value = DateFormat.duration(stats.week_duration), label = _("Total time") },
             }, stat_style, card_gap)
         elseif block.id == "this_month" then
             local avg_p = math.floor((stats.month_pages or 0) / days_this_month)
@@ -952,28 +935,28 @@ local function buildContent(blocks_config, data, page_w, h_padding, top_padding,
             return createCardRow(body_w, {
                 blockCard{ width = c4_w, height = card_h, value = tostring(stats.month_pages or 0), label = _("Pages") },
                 blockCard{ width = c4_w, height = card_h, value = tostring(avg_p), label = _("Pages/day") },
-                blockCard{ width = c4_w, height = card_h, value = formatTime(avg_t), label = _("Time/day") },
-                blockCard{ width = c4_w, height = card_h, value = formatTime(stats.month_duration), label = _("Total time") },
+                blockCard{ width = c4_w, height = card_h, value = DateFormat.duration(avg_t), label = _("Time/day") },
+                blockCard{ width = c4_w, height = card_h, value = DateFormat.duration(stats.month_duration), label = _("Total time") },
             }, stat_style, card_gap)
         elseif block.id == "this_year" then
             local avg_t = math.floor((stats.year_duration or 0) / days_this_year)
             return createCardRow(body_w, {
                 blockCard{ width = c4_w, height = card_h, value = tostring(stats.year_pages or 0), label = _("Pages") },
-                blockCard{ width = c4_w, height = card_h, value = formatTime(avg_t), label = _("Time/day") },
-                blockCard{ width = c4_w, height = card_h, value = formatTime(stats.year_duration), label = _("Total time") },
+                blockCard{ width = c4_w, height = card_h, value = DateFormat.duration(avg_t), label = _("Time/day") },
+                blockCard{ width = c4_w, height = card_h, value = DateFormat.duration(stats.year_duration), label = _("Total time") },
                 blockCard{ width = c4_w, height = card_h, value = tostring(stats.books_this_year or 0), label = _("Books read") },
             }, stat_style, card_gap)
         elseif block.id == "all_time" then
             return createCardRow(body_w, {
                 blockCard{ width = c4_w, height = card_h, value = tostring(stats.lifetime_pages or 0), label = _("Total pages") },
-                blockCard{ width = c4_w, height = card_h, value = formatTime(stats.avg_time_per_book), label = _("Time/book") },
+                blockCard{ width = c4_w, height = card_h, value = DateFormat.duration(stats.avg_time_per_book), label = _("Time/book") },
                 blockCard{ width = c4_w, height = card_h, value = formatLongTime(stats.lifetime_read_time), label = _("Read time") },
                 blockCard{ width = c4_w, height = card_h, value = tostring(stats.books_finished or 0), label = _("Finished") },
             }, stat_style, card_gap)
         elseif block.id == "personal_records" then
             return createCardRow(body_w, {
-                blockCard{ width = c3_w, height = card_h, header = _("Best day"), value = formatTime(stats.peak_day_duration), label = fmtPeakDay(stats.peak_day_ts) },
-                blockCard{ width = c3_w, height = card_h, header = _("Best week"), value = formatTime(stats.peak_week_duration), label = fmtPeakWeek(stats.peak_week_ts) },
+                blockCard{ width = c3_w, height = card_h, header = _("Best day"), value = DateFormat.duration(stats.peak_day_duration), label = fmtPeakDay(stats.peak_day_ts) },
+                blockCard{ width = c3_w, height = card_h, header = _("Best week"), value = DateFormat.duration(stats.peak_week_duration), label = fmtPeakWeek(stats.peak_week_ts) },
                 blockCard{ width = c3_w, height = card_h, header = _("Best month"), value = formatLongTime(stats.peak_month_duration), label = fmtPeakMonth(stats.peak_month_ts) },
             }, stat_style, card_gap)
         elseif block.id == "library" then
@@ -988,7 +971,7 @@ local function buildContent(blocks_config, data, page_w, h_padding, top_padding,
             return createCardRow(body_w, {
                 blockCard{ width = c4_w, height = card_h, value = formatLongTime(book.total_time), label = _("Total time") },
                 blockCard{ width = c4_w, height = card_h, value = tostring(book.pages_read or 0), label = _("Pages read") },
-                blockCard{ width = c4_w, height = card_h, value = formatTime(avg), label = _("Time/page") },
+                blockCard{ width = c4_w, height = card_h, value = DateFormat.duration(avg), label = _("Time/page") },
                 blockCard{ width = c4_w, height = card_h, value = tostring(book.session_pages or 0), label = _("Session pages") },
             }, stat_style, card_gap)
         end

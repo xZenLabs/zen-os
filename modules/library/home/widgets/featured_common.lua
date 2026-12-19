@@ -2,6 +2,7 @@ local Background = require("common/ui/background")
 local Blitbuffer = require("ffi/blitbuffer")
 local Geom = require("ui/geometry")
 local Scale = require("common/ui/scale")
+local DateFormat = require("common/core/date_format")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
 local HorizontalSpan = require("ui/widget/horizontalspan")
 local LineWidget = require("ui/widget/linewidget")
@@ -56,13 +57,6 @@ function M.preferred_height(outer_width, module_cfg, data)
     return padding * 2 + base_h + bottom_pad
 end
 
-local function time_unit(unit)
-    if type(_) == "table" and type(_.pgettext) == "function" then
-        return _.pgettext("Time", unit)
-    end
-    return _(unit) -- lint: allow gettext-literal unit is data, looked up plainly when pgettext is missing
-end
-
 local DEFAULT_TEXT_STYLES = {
     title = { font_face = "default", font_size = 11, bold = true },
     author = { font_face = "default", font_size = 9, bold = false },
@@ -96,15 +90,8 @@ local function set_opening_banner_cover(cover)
 end
 
 local function fmt_duration(secs)
-    secs = math.floor(tonumber(secs) or 0)
-    if secs <= 0 then return "" end
-    local hours = math.floor(secs / 3600)
-    local mins = math.floor((secs % 3600) / 60)
-    if hours > 0 then
-        return tostring(hours) .. time_unit("h") .. " "
-            .. tostring(mins) .. time_unit("m")
-    end
-    return tostring(math.max(1, mins)) .. time_unit("m")
+    if math.floor(tonumber(secs) or 0) <= 0 then return "" end
+    return DateFormat.duration(secs, true)
 end
 
 local function format_series(book)

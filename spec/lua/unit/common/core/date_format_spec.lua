@@ -123,4 +123,12 @@ describe("date format", function()
             assert.are.equal(value, formatter.formatISODate(value))
         end
     end)
+
+    it("formats durations in hours and minutes", function()
+        local formatter = load_formatter("en")
+        assert.are.equal("0m", formatter.duration(nil))
+        assert.are.equal("0m", formatter.duration(59))
+        assert.are.equal("1m", formatter.duration(59, true))
+        assert.are.equal("2h 5m", formatter.duration(7500))
+    end)
 end)

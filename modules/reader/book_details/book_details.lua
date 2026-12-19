@@ -6,6 +6,7 @@ local IconItem = require("common/ui/icon_menu_item")
 local LanguageName = require("common/books/language_name")
 local LibraryFont = require("common/ui/fonts/library_font")
 local LibraryFontPath = require("common/ui/fonts/library_font_path")
+local DateFormat = require("common/core/date_format")
 local utils = require("common/core/utils")
 local T = require("ffi/util").template
 local _ = require("gettext")
@@ -249,24 +250,6 @@ function M.getReadingTimes(ui, requested)
     return time_left, read_time, today_duration, today_pages
 end
 
-local function time_unit(unit)
-    if type(_) == "table" and type(_.pgettext) == "function" then
-        return _.pgettext("Time", unit)
-    end
-    return _(unit) -- lint: allow gettext-literal unit is data, looked up plainly when pgettext is missing
-end
-
-function M.formatDuration(seconds)
-    seconds = math.floor(tonumber(seconds) or 0)
-    if seconds <= 0 then return "0" .. time_unit("m") end
-    local hours = math.floor(seconds / 3600)
-    local minutes = math.floor((seconds % 3600) / 60)
-    if hours > 0 then
-        return hours .. time_unit("h") .. " " .. minutes .. time_unit("m")
-    end
-    return math.max(1, minutes) .. time_unit("m")
-end
-
 function M.getSummary(ui)
     local file = ui and ui.document and ui.document.file
     if not file then return nil end
@@ -414,14 +397,14 @@ function M.buildSpec(ui, opts)
         end,
         read_time = function()
             if enabled("read_time") and read_time ~= nil then
-                add_detail(string.format(_("Read: %s"), M.formatDuration(read_time)),
+                add_detail(string.format(_("Read: %s"), DateFormat.duration(read_time, true)),
                     "secondary", false, 3)
             end
         end,
         time_remaining = function()
             if enabled("time_remaining") and time_left ~= nil then
                 -- Translators: Book details label for estimated reading time left to finish the book.
-                add_detail(_("Remaining") .. ": " .. M.formatDuration(time_left),
+                add_detail(_("Remaining") .. ": " .. DateFormat.duration(time_left, true),
                     "secondary", false, 3)
             end
         end,
@@ -440,8 +423,8 @@ function M.buildSpec(ui, opts)
                 and enabled(id) and enabled(next_id)
                 and read_time ~= nil and time_left ~= nil
             if paired_times then
-                add_detail(string.format(_("Read: %s"), M.formatDuration(read_time))
-                    .. " / " .. _("Remaining") .. ": " .. M.formatDuration(time_left), "secondary", false, 3)
+                add_detail(string.format(_("Read: %s"), DateFormat.duration(read_time, true))
+                    .. " / " .. _("Remaining") .. ": " .. DateFormat.duration(time_left, true), "secondary", false, 3)
                 skip_next = true
             else
                 detail_builders[id]()

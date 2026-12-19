@@ -111,4 +111,24 @@ function M.formatISODate(value)
     return BaseUtil.template(_("%1 %2 %3"), translated_month, tostring(date.day), tostring(date.year))
 end
 
+-- Short time unit ("d", "h", "m") in the "Time" context.
+function M.timeUnit(unit)
+    if type(_) == "table" and type(_.pgettext) == "function" then
+        return _.pgettext("Time", unit)
+    end
+    return _(unit) -- lint: allow gettext-literal unit is data, looked up plainly when pgettext is missing
+end
+
+-- "2h 5m" or "5m"; under a minute reads "1m" when at_least_minute, nothing reads "0m".
+function M.duration(seconds, at_least_minute)
+    seconds = math.floor(tonumber(seconds) or 0)
+    if seconds <= 0 then return "0" .. M.timeUnit("m") end
+    local hours = math.floor(seconds / 3600)
+    local minutes = math.floor((seconds % 3600) / 60)
+    if hours > 0 then
+        return hours .. M.timeUnit("h") .. " " .. minutes .. M.timeUnit("m")
+    end
+    return (at_least_minute and math.max(1, minutes) or minutes) .. M.timeUnit("m")
+end
+
 return M

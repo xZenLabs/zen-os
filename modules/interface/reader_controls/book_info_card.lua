@@ -1,4 +1,5 @@
 local BookInfo = require("modules/interface/reader_controls/book_info")
+local DateFormat = require("common/core/date_format")
 local Scale = require("common/ui/scale")
 
 local M = {}
@@ -23,25 +24,6 @@ local function load_cover(book, width, height)
     book.cover_w = cover[2]
     book.cover_h = cover[3]
     book.has_real_cover = cover[5] == "real_cover"
-end
-
-local function time_unit(gettext, unit)
-    if type(gettext) == "table" and type(gettext.pgettext) == "function" then
-        return gettext.pgettext("Time", unit)
-    end
-    return gettext(unit)
-end
-
-local function format_duration(gettext, seconds)
-    seconds = math.floor(tonumber(seconds) or 0)
-    if seconds <= 0 then return "0" .. time_unit(gettext, "m") end
-    local hours = math.floor(seconds / 3600)
-    local minutes = math.floor((seconds % 3600) / 60)
-    if hours > 0 then
-        return hours .. time_unit(gettext, "h") .. " "
-            .. minutes .. time_unit(gettext, "m")
-    end
-    return math.max(1, minutes) .. time_unit(gettext, "m")
 end
 
 function M.build(opts)
@@ -198,15 +180,15 @@ function M.build(opts)
     end
     local function detail_text(id)
         if id == "read_time" and book.read_time_secs ~= nil then
-            return string.format(_("Read: %s"), format_duration(_, book.read_time_secs))
+            return string.format(_("Read: %s"), DateFormat.duration(book.read_time_secs, true))
         elseif id == "time_remaining" and book.time_left_secs ~= nil then
             -- Translators: Launcher book details label for estimated reading time left to finish the book.
-            return _("Remaining") .. ": " .. format_duration(_, book.time_left_secs)
+            return _("Remaining") .. ": " .. DateFormat.duration(book.time_left_secs, true)
         elseif id == "pages_today" and book.pages_today ~= nil then
             return string.format("%s: %s", _("Pages today"), tostring(book.pages_today))
         elseif id == "time_today" and book.time_today_secs ~= nil then
             return string.format("%s: %s", _("Read today"),
-                format_duration(_, book.time_today_secs))
+                DateFormat.duration(book.time_today_secs, true))
         elseif id == "pages" then
             return book.page_text
         end
@@ -220,7 +202,7 @@ function M.build(opts)
                 or (id == "pages_today" and next_id == "time_today"))
                 and book.time_today_secs ~= nil and book.pages_today ~= nil then
             return string.format("%s: %s / %s %s", _("Today"),
-                format_duration(_, book.time_today_secs),
+                DateFormat.duration(book.time_today_secs, true),
                 tostring(book.pages_today), _("pages"))
         end
     end

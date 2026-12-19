@@ -1,5 +1,6 @@
 local Background = require("common/ui/background")
 local Scale = require("common/ui/scale")
+local DateFormat = require("common/core/date_format")
 local Blitbuffer = require("ffi/blitbuffer")
 local Geom = require("ui/geometry")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
@@ -32,34 +33,16 @@ local DEFAULT_FONT_SIZE = 16
 local DEFAULT_MAX_FONT_SIZE = 18
 local DEFAULT_LABEL_SCALE = 0.6
 
-local function time_unit(unit)
-    if type(_) == "table" and type(_.pgettext) == "function" then
-        return _.pgettext("Time", unit)
-    end
-    return _(unit) -- lint: allow gettext-literal unit is data, looked up plainly when pgettext is missing
-end
-
-local function fmt_time(secs)
-    secs = math.floor(secs or 0)
-    if secs <= 0 then return "0" .. time_unit("m") end
-    local h = math.floor(secs / 3600)
-    local m = math.floor((secs % 3600) / 60)
-    if h > 0 then
-        return h .. time_unit("h") .. " " .. m .. time_unit("m")
-    end
-    return m .. time_unit("m")
-end
-
 local FIELD_MAP = {
     book_days = { id = "book_days", label = _("Days"), get = function(s) return s.book_days or "—" end },
     book_duration = { id = "book_duration", label = _("Total time"), get = function(s) return s.book_duration or "—" end },
     book_page_minutes = { id = "book_page_minutes", label = _("Per page"), get = function(s) return s.book_page_minutes or "—" end },
     book_daily_minutes = { id = "book_daily_minutes", label = _("Per day"), get = function(s) return s.book_daily_minutes or "—" end },
     today_pages = { id = "today_pages", label = _("Pages today"), get = function(s) return tostring(s.today_pages or 0) end },
-    today_duration = { id = "today_duration", label = _("Read today"), get = function(s) return fmt_time(s.today_duration or 0) end },
+    today_duration = { id = "today_duration", label = _("Read today"), get = function(s) return DateFormat.duration(s.today_duration or 0) end },
     streak = { id = "streak", label = _("Day streak"), get = function(s) return tostring(s.streak or 0) end },
     week_pages = { id = "week_pages", label = _("Pages this week"), get = function(s) return tostring(s.week_pages or 0) end },
-    week_duration = { id = "week_duration", label = _("Time this week"), get = function(s) return fmt_time(s.week_duration or 0) end },
+    week_duration = { id = "week_duration", label = _("Time this week"), get = function(s) return DateFormat.duration(s.week_duration or 0) end },
 }
 
 local function metric_content(width, height, value_widget, label_widget, shift_state)
