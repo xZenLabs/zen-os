@@ -174,6 +174,18 @@ msgstr "%1 horas perdidas em outros mundos. Valeu cada uma."
 msgid "%1 kept calling. You kept answering."
 msgstr "%1 não parava de ligar. E você sempre atendia."
 
+#. Type: setting
+#. Context: { "full", T(_("%1 left in book"), T(_("%1h %2m"), 4, 30)) }, { "compact", T(_("%1 left"), T(_("%1h %2m"), 4, 30)) }, { "number", T(_("%1h %2m"), 4, 30) },
+#: time_format.lua:69 bottom_status_bar.lua:200
+msgid "%1 left"
+msgstr "faltam %1"
+
+#. Type: setting
+#. Context: book_time_to_read = make_time_format_item(_("Time until book end"), "book_time_format", { { "full", T(_("%1 left in book"), T(_("%1h %2m"), 4, 30)) }, { "compact", T(_("%1 left"), T(_("%1h %2m"), 4, 30)) },
+#: time_format.lua:66 bottom_status_bar.lua:199
+msgid "%1 left in book"
+msgstr "faltam %1 no livro"
+
 #. Type: message
 #. Context: local AUTHOR_QUIPS = { -- percent of the year's reading time; %1 author, %2 percent { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a...
 #: reading_wrapped.lua:116
@@ -293,6 +305,12 @@ msgstr "%1 · %2 / %3 ainda carregando"
 #: battery_page.lua:415
 msgid "%1 · %2 → %3 %"
 msgstr "%1 · %2 → %3 %"
+
+#. Type: format
+#. Context: short weekday and day of month, e.g. "Wed, 21".
+#: date_format.lua:90
+msgid "%1, %2"
+msgstr "%1, %2"
 
 #. Type: format
 #. Context: Texto que incorpora valores variáveis na exibição da data.
@@ -779,6 +797,12 @@ msgstr "Adicionar botões"
 #: opds_browser.lua:1845 opds_browser.lua:1889
 msgid "Add catalog"
 msgstr "Adicionar catálogo"
+
+#. Type: setting
+#. Context: color_items[#color_items + 1] = { text = _("Add color"), keep_menu_open = true,
+#: highlights.lua:221
+msgid "Add color"
+msgstr "Adicionar cor"
 
 #. Type: setting
 #. Context: Nome de uma configuração nas configurações de botões e páginas do painel de acesso rápido.
@@ -1866,6 +1890,12 @@ msgstr "Escolha uma cor de destaque para botões, controles deslizantes e navega
 msgid "Choose an edition"
 msgstr "Escolher uma edição"
 
+#. Type: setting
+#. Context: Items.toggle{ text = _("Choose color when highlighting"), cfg = highlight_settings, key = "choose_color", on_change = save_config,
+#: highlights.lua:314
+msgid "Choose color when highlighting"
+msgstr "Escolha a cor ao destacar"
+
 #. Type: title
 #. Context: Título nas configurações de botões e páginas do painel de acesso rápido. Título nas configurações dos botões do painel de configurações rápidas. Título nas configurações de organização e widgets da página inicial. Também usado em outras partes do ZenOS.
 #: bluetooth_keys.lua:95 app_launcher_settings.lua:501 menu_settings.lua:463 home_settings.lua:1422 navbar_settings.lua:685 navbar_settings.lua:707
@@ -2418,6 +2448,12 @@ msgstr "O arquivo crash.log será anexado a uma issue pública no GitHub. Pode c
 msgid "Create this folder and use as home"
 msgstr "Criar esta pasta e usar como inicial"
 
+#. Type: setting
+#. Context: %1 is the name of the team that makes ZenOS (ZenLabs); keep it unchanged.
+#: about_settings.lua:50
+msgid "Created by %1"
+msgstr "Criado por %1"
+
 #. Type: label
 #. Context: option("zoom_mode_type") option("trim_page", false, _("Crop")) option("page_opt")
 #: reader_controls.lua:265
@@ -2513,6 +2549,12 @@ msgstr "Estou lendo agora."
 #: nav_button_model.lua:138 nav_button_model.lua:146 nav_button_model.lua:155 navbar.lua:2146 quick_settings.lua:1306 menu_settings.lua:203 menu_settings.lua:370 menu_settings.lua:374 menu_settings.lua:376 menu_settings.lua:377 menu_settings.lua:797 menu_settings.lua:803 menu_settings.lua:804 reader_settings.lua:982 reader_settings.lua:1586 home_settings.lua:952 home_settings.lua:994 navbar_settings.lua:233 navbar_settings.lua:324 navbar_settings.lua:339 navbar_settings.lua:345 navbar_settings.lua:346 navbar_settings.lua:530 navbar_settings.lua:535 navbar_settings.lua:537 navbar_settings.lua:538 navbar_settings.lua:1046 navbar_settings.lua:1047 status_bar_settings.lua:357
 msgid "Custom"
 msgstr "Personalizado"
+
+#. Type: format
+#. Context: if color then return color.text end return T(_("Custom %1"), M.customNumber(key) or key) end
+#: colors.lua:43
+msgid "Custom %1"
+msgstr "Personalizado %1"
 
 #. Type: setting
 #. Context: Nome de uma configuração nas configurações de organização e widgets da página inicial.
@@ -2809,6 +2851,12 @@ msgid "Delete collection"
 msgstr "Excluir coleção"
 
 #. Type: dialog
+#. Context: UIManager:show(ConfirmBox:new{ text = T(_("Delete highlight color %1?"), display_name()), ok_text = _("Delete"),
+#: highlights.lua:196
+msgid "Delete highlight color %1?"
+msgstr "Excluir cor de destaque %1?"
+
+#. Type: dialog
 #. Context: Texto de um diálogo no navegador de catálogos de livros on-line.
 #: opds_browser.lua:2058
 msgid "Delete OPDS catalog?"
@@ -3084,6 +3132,12 @@ msgstr "Fixar na parte inferior"
 msgid "Document"
 msgstr "Documento"
 
+#. Type: message
+#. Context: callback = function() support.show(support.DONATE_URL, _("Donations are appreciated but never expected. Thank you!")) end,
+#: about_settings.lua:172
+msgid "Donations are appreciated but never expected. Thank you!"
+msgstr "Doações são bem-vindas, mas nunca esperadas. Obrigado!"
+
 #. Type: button
 #. Context: Texto de um botão no navegador de catálogos de livros on-line.
 #: wrapped_screen.lua:82 zen_arrange_list.lua:824 annotation_viewer.lua:659
@@ -3144,6 +3198,12 @@ msgstr "Baixando capa…"
 msgid "Downloading ZenPM"
 msgstr "Baixando ZenPM"
 
+#. Type: message
+#. Context: text = _("Row break dividers"), help_text = _("Draw titled row breaks as a rule with the title in small capitals."), checked_func = function()
+#: app_launcher_settings.lua:1093
+msgid "Draw titled row breaks as a rule with the title in small capitals."
+msgstr "Desenhe as quebras de linha com título, geralmente com o título em letras maiúsculas pequenas."
+
 #. Type: label
 #. Context: Rótulo na barra de status inferior da tela de leitura.
 #: reader_footer.lua:80
@@ -3161,6 +3221,12 @@ msgstr "Madrugador"
 #: quickstart_pages.lua:324 context_menu_file_dialog.lua:1919 opds_browser.lua:2049 network_switcher.lua:710 annotation_viewer.lua:177 annotation_viewer.lua:180 book_info_widget.lua:116
 msgid "Edit"
 msgstr "Editar"
+
+#. Type: setting
+#. Context: }, { text = _("Edit hidden flows"), help_text = _("Long-press a page to start a hidden flow or restart the regular flow. Hidden pages stay visible while editing. Needs Custom hidden flows and its Edit mode enabled for the book."),
+#: reader_settings.lua:127
+msgid "Edit hidden flows"
+msgstr "Editar fluxos ocultos"
 
 #. Type: title
 #. Context: Título no editor de metadados dos livros. Rótulo no menu de contexto de livros e pastas.
@@ -3840,6 +3906,12 @@ msgstr "Geral"
 msgid "Genres"
 msgstr "Gêneros"
 
+#. Type: setting
+#. Context: return { text = _("Gestures"), sub_item_table = {
+#: interface_settings.lua:120
+msgid "Gestures"
+msgstr "Gestos"
+
 #. Type: label
 #. Context: Rótulo no guia de configuração. Rótulo na interface do ZenOS.
 #: quickstart_screen.lua:544 quickstart_screen.lua:587 zen_screen.lua:373 zen_screen.lua:379
@@ -4007,6 +4079,12 @@ msgstr "Esconder ao toque"
 #: home_settings.lua:1901
 msgid "Hide on-hold books"
 msgstr "Ocultar livros em espera"
+
+#. Type: setting
+#. Context: wifi = { _("Hide when off"), "wifi_hide_when_off" }, battery = { _("Hide percentage"), "battery_hide_percent" }, }
+#: status_bar_settings.lua:99 top_status_bar.lua:233
+msgid "Hide percentage"
+msgstr "Ocultar porcentagem"
 
 #. Type: message
 #. Context: text = _("Hide connection alerts"), help_text = _("Hide the notices shown when Wi-Fi turns on, connects or turns off, and when a Bluetooth keyboard or remote connects or disconnects. Connection problems are still shown."), checked_func =...
@@ -4740,6 +4818,12 @@ msgstr "Modo de bloqueio"
 msgid "Long"
 msgstr "Longa"
 
+#. Type: message
+#. Context: text = _("Edit hidden flows"), help_text = _("Long-press a page to start a hidden flow or restart the regular flow. Hidden pages stay visible while editing. Needs Custom hidden flows and its Edit mode enabled for the book."), checked_fun...
+#: reader_settings.lua:128
+msgid "Long-press a page to start a hidden flow or restart the regular flow. Hidden pages stay visible while editing. Needs Custom hidden flows and its Edit mode enabled for the book."
+msgstr "Pressione e segure uma página para iniciar um fluxo oculto ou reiniciar o fluxo normal. As páginas ocultas permanecem visíveis durante a edição. Requer fluxos ocultos personalizados e o modo de edição ativado para o livro."
+
 #. Type: label
 #. Context: Rótulo na tela de leitura.
 #: dict_quick_lookup.lua:214
@@ -5195,6 +5279,12 @@ msgstr "Novo tema personalizado"
 #: context_menu_file_dialog.lua:1444 app_launcher_settings.lua:293
 msgid "New folder"
 msgstr "Nova pasta"
+
+#. Type: setting
+#. Context: callback = function(touchmenu_instance) show_color_dialog(_("New highlight color"), "#ffff33", function(hex) HighlightColors.add(highlight_settings(), hex)
+#: highlights.lua:224
+msgid "New highlight color"
+msgstr "Nova cor de destaque"
 
 #. Type: message
 #. Context: Mensagem nas configurações de aparência e funcionamento da biblioteca.
@@ -6023,6 +6113,12 @@ msgstr "Navegador de páginas"
 #: quickstart_pages.lua:939 quickstart_pages.lua:1063 buttons.lua:41 page_browser_widget.lua:891 reader_settings.lua:1615
 msgid "Page Browser"
 msgstr "Navegador de páginas"
+
+#. Type: setting
+#. Context: table.insert(scroll_bar_sub_items, { text = _("Page buttons"), enabled_func = function() return get_scroll_bar_style() ~= "page_number" end,
+#: layout.lua:253
+msgid "Page buttons"
+msgstr "Botões de página"
 
 #. Type: label
 #. Context: [24] = _("Volume up"), [25] = _("Volume down"), [27] = _("Camera"), [82] = _("Menu"), [84] = _("Search"), [92] = _("Page up"), [93] = _("Page down"), [62] = _("Space"), [61] = "Tab", [66] = "Enter", [67] = "Backspace", [111] = "Esc", [11...
@@ -6966,6 +7062,12 @@ msgstr "Reinicie o KOReader para aplicar o pacote ativo atualizado"
 msgid "Restart now"
 msgstr "Reiniciar agora"
 
+#. Type: action
+#. Context: icon = icon(hidden and "settings_eye_outline" or "settings_eye_off"), text = labels and (hidden and _("Restart regular flow here") or _("Start hidden flow here")) or nil, callback = function()
+#: gestures.lua:283
+msgid "Restart regular flow here"
+msgstr "Reiniciar fluxo normal aqui"
+
 #. Type: dialog
 #. Context: Texto de um diálogo na interface do ZenOS. Subtítulo nas telas de atualização do ZenOS.
 #: restart.lua:13 zen_updater.lua:1585
@@ -7091,6 +7193,12 @@ msgstr "Cantos arredondados das capas"
 #: model.lua:334 app_launcher_settings.lua:642
 msgid "Row break"
 msgstr "Quebra de linha"
+
+#. Type: setting
+#. Context: icon_glyph = icons.move, text = _("Row break dividers"), help_text = _("Draw titled row breaks as a rule with the title in small capitals."),
+#: app_launcher_settings.lua:1092
+msgid "Row break dividers"
+msgstr "Divisores de quebra de linha"
 
 #. Type: label
 #. Context: Rótulo na interface do ZenOS.
@@ -7566,6 +7674,12 @@ msgstr "Mostrar"
 msgid "Show a button for the Assistant plugin, if installed."
 msgstr "Mostrar um botão para o plugin Assistente de IA, se estiver instalado."
 
+#. Type: message
+#. Context: text = _("Support ZenOS"), help_text = _("Show a QR code to donate to ZenOS on Ko-fi."), callback = function()
+#: about_settings.lua:170
+msgid "Show a QR code to donate to ZenOS on Ko-fi."
+msgstr "Mostra um código QR para doar ao ZenOS no Ko-fi."
+
 #. Type: setting
 #. Context: Nome de uma configuração nas configurações de aparência e funcionamento da tela de leitura.
 #: reader_settings.lua:1515
@@ -8040,6 +8154,12 @@ msgstr "Espaço"
 msgid "Specific tag"
 msgstr "Etiqueta específica"
 
+#. Type: setting
+#. Context: { text = _("Split swipe down into left and right halves"), keep_menu_open = true,
+#: interface_settings.lua:123
+msgid "Split swipe down into left and right halves"
+msgstr "Dividir o deslizar para baixo em metades esquerda e direita"
+
 #. Type: label
 #. Context: } local ALL_DAY = { label = _("All-day reader"), icon = "timer", range = _("spread across the day"), quips = { _("Any time is reading time. Any place is a library."), _("No schedule. Just books, whenever.") } }
 #: reading_wrapped.lua:186
@@ -8069,6 +8189,12 @@ msgstr "Pilha"
 #: annotation_settings.lua:43
 msgid "Standard"
 msgstr "Padrão"
+
+#. Type: action
+#. Context: icon = icon(hidden and "settings_eye_outline" or "settings_eye_off"), text = labels and (hidden and _("Restart regular flow here") or _("Start hidden flow here")) or nil, callback = function()
+#: gestures.lua:283
+msgid "Start hidden flow here"
+msgstr "Começar fluxo oculto aqui"
 
 #. Type: message
 #. Context: Mensagem na interface do ZenOS.
@@ -8232,11 +8358,47 @@ msgstr "Enviando relatório…"
 msgid "Sunday"
 msgstr "Domingo"
 
+#. Type: setting
+#. Context: icon_glyph = icons.fav_add, text = _("Support ZenOS"), help_text = _("Show a QR code to donate to ZenOS on Ko-fi."),
+#: about_settings.lua:169
+msgid "Support ZenOS"
+msgstr "Apoiar o ZenOS"
+
 #. Type: description
 #. Context: Texto de ajuda no guia de configuração.
 #: quickstart_pages.lua:859
 msgid "Swipe down from the top to reach quick settings like brightness, Wi-Fi, night mode, zen mode and more."
 msgstr "Deslize para baixo a partir do topo para acessar ajustes rápidos como brilho, Wi-Fi, modo noturno, modo zen e mais."
+
+#. Type: setting
+#. Context: }, swipe_target_item(_("Swipe down on left half: %1"), "top_swipe_left"), swipe_target_item(_("Swipe down on right half: %1"), "top_swipe_right"),
+#: interface_settings.lua:131
+msgid "Swipe down on left half: %1"
+msgstr "Deslize para baixo na metade esquerda: %1"
+
+#. Type: setting
+#. Context: swipe_target_item(_("Swipe down on left half: %1"), "top_swipe_left"), swipe_target_item(_("Swipe down on right half: %1"), "top_swipe_right"), {
+#: interface_settings.lua:132
+msgid "Swipe down on right half: %1"
+msgstr "Deslize para baixo na metade direita: %1"
+
+#. Type: message
+#. Context: text = _("Swipe gesture to close"), help_text = _("Swipe down on the title or buttons, or sideways when there is only one dictionary result, to close the popup."), checked_func = function()
+#: highlights.lua:360
+msgid "Swipe down on the title or buttons, or sideways when there is only one dictionary result, to close the popup."
+msgstr "Deslize o dedo para baixo no título ou nos botões, ou para os lados quando houver apenas um resultado no dicionário, para fechar a janela pop-up."
+
+#. Type: setting
+#. Context: }, { text = _("Swipe gesture to close"), help_text = _("Swipe down on the title or buttons, or sideways when there is only one dictionary result, to close the popup."),
+#: highlights.lua:359
+msgid "Swipe gesture to close"
+msgstr "Deslize o dedo para fechar"
+
+#. Type: setting
+#. Context: { text = _("Swipe right to go back"), keep_menu_open = true,
+#: interface_settings.lua:134
+msgid "Swipe right to go back"
+msgstr "Deslize para a direita para voltar"
 
 #. Type: description
 #. Context: Texto de ajuda no guia de configuração.
@@ -8765,6 +8927,12 @@ msgstr "Tempo até o fim do livro"
 #: book_info.lua:52 home_settings.lua:2245
 msgid "Time today"
 msgstr "Hora hoje"
+
+#. Type: setting
+#. Context: }), book_time_to_read = make_time_format_item(_("Time until book end"), "book_time_format", { { "full", T(_("%1 left in book"), T(_("%1h %2m"), 4, 30)) },
+#: bottom_status_bar.lua:198
+msgid "Time until book end"
+msgstr "Tempo até o fim do livro"
 
 #. Type: setting
 #. Context: Nome de uma configuração nas configurações de aparência e funcionamento da tela de leitura.

@@ -174,6 +174,18 @@ msgstr "%1 giờ lạc vào những thế giới khác. Đáng giá từng giây
 msgid "%1 kept calling. You kept answering."
 msgstr "%1 cứ gọi mãi. Bạn cứ trả lời."
 
+#. Type: setting
+#. Context: { "full", T(_("%1 left in book"), T(_("%1h %2m"), 4, 30)) }, { "compact", T(_("%1 left"), T(_("%1h %2m"), 4, 30)) }, { "number", T(_("%1h %2m"), 4, 30) },
+#: time_format.lua:69 bottom_status_bar.lua:200
+msgid "%1 left"
+msgstr "còn %1"
+
+#. Type: setting
+#. Context: book_time_to_read = make_time_format_item(_("Time until book end"), "book_time_format", { { "full", T(_("%1 left in book"), T(_("%1h %2m"), 4, 30)) }, { "compact", T(_("%1 left"), T(_("%1h %2m"), 4, 30)) },
+#: time_format.lua:66 bottom_status_bar.lua:199
+msgid "%1 left in book"
+msgstr "còn %1 trong sách"
+
 #. Type: message
 #. Context: local AUTHOR_QUIPS = { -- percent of the year's reading time; %1 author, %2 percent { 15, { _("You two had a nice thing going."), _("%1 made the shortlist. Fancy.") } }, { 30, { _("Wow, you really must like their writing."), _("%1 took a...
 #: reading_wrapped.lua:116
@@ -293,6 +305,12 @@ msgstr "%1 · %2 / %3 vẫn đang tải"
 #: battery_page.lua:415
 msgid "%1 · %2 → %3 %"
 msgstr "%1 · %2 → %3 %"
+
+#. Type: format
+#. Context: short weekday and day of month, e.g. "Wed, 21".
+#: date_format.lua:90
+msgid "%1, %2"
+msgstr "%1, %2"
 
 #. Type: format
 #. Context: Văn bản có chỗ chèn giá trị, hiển thị trong phần hiển thị ngày tháng.
@@ -779,6 +797,12 @@ msgstr "Thêm nút bấm"
 #: opds_browser.lua:1845 opds_browser.lua:1889
 msgid "Add catalog"
 msgstr "Thêm danh mục"
+
+#. Type: setting
+#. Context: color_items[#color_items + 1] = { text = _("Add color"), keep_menu_open = true,
+#: highlights.lua:221
+msgid "Add color"
+msgstr "Thêm màu sắc"
 
 #. Type: setting
 #. Context: Tên mục cài đặt trong phần cài đặt nút và trang của trình khởi chạy.
@@ -1866,6 +1890,12 @@ msgstr "Hãy chọn màu nhấn cho các nút, thanh trượt và thanh điều 
 msgid "Choose an edition"
 msgstr "Chọn một phiên bản"
 
+#. Type: setting
+#. Context: Items.toggle{ text = _("Choose color when highlighting"), cfg = highlight_settings, key = "choose_color", on_change = save_config,
+#: highlights.lua:314
+msgid "Choose color when highlighting"
+msgstr "Chọn màu sắc khi tô sáng"
+
 #. Type: title
 #. Context: Tiêu đề trong phần cài đặt nút và trang của trình khởi chạy, phần cài đặt nút Cài đặt nhanh và phần cài đặt bố cục và tiện ích của trang chủ. Chuỗi này cũng được dùng ở những nơi khác trong ZenOS.
 #: bluetooth_keys.lua:95 app_launcher_settings.lua:501 menu_settings.lua:463 home_settings.lua:1422 navbar_settings.lua:685 navbar_settings.lua:707
@@ -2418,6 +2448,12 @@ msgstr "crash.log sẽ được nhúng vào một vấn đề GitHub công khai.
 msgid "Create this folder and use as home"
 msgstr "Tạo thư mục này và sử dụng làm thư mục chính"
 
+#. Type: setting
+#. Context: %1 is the name of the team that makes ZenOS (ZenLabs); keep it unchanged.
+#: about_settings.lua:50
+msgid "Created by %1"
+msgstr "Được tạo bởi %1"
+
 #. Type: label
 #. Context: option("zoom_mode_type") option("trim_page", false, _("Crop")) option("page_opt")
 #: reader_controls.lua:265
@@ -2513,6 +2549,12 @@ msgstr "Hiện đang đọc"
 #: nav_button_model.lua:138 nav_button_model.lua:146 nav_button_model.lua:155 navbar.lua:2146 quick_settings.lua:1306 menu_settings.lua:203 menu_settings.lua:370 menu_settings.lua:374 menu_settings.lua:376 menu_settings.lua:377 menu_settings.lua:797 menu_settings.lua:803 menu_settings.lua:804 reader_settings.lua:982 reader_settings.lua:1586 home_settings.lua:952 home_settings.lua:994 navbar_settings.lua:233 navbar_settings.lua:324 navbar_settings.lua:339 navbar_settings.lua:345 navbar_settings.lua:346 navbar_settings.lua:530 navbar_settings.lua:535 navbar_settings.lua:537 navbar_settings.lua:538 navbar_settings.lua:1046 navbar_settings.lua:1047 status_bar_settings.lua:357
 msgid "Custom"
 msgstr "Tùy chỉnh"
+
+#. Type: format
+#. Context: if color then return color.text end return T(_("Custom %1"), M.customNumber(key) or key) end
+#: colors.lua:43
+msgid "Custom %1"
+msgstr "Tùy chỉnh %1"
 
 #. Type: setting
 #. Context: Tên mục cài đặt trong phần cài đặt bố cục và tiện ích của trang chủ.
@@ -2809,6 +2851,12 @@ msgid "Delete collection"
 msgstr "Xóa bộ sưu tập"
 
 #. Type: dialog
+#. Context: UIManager:show(ConfirmBox:new{ text = T(_("Delete highlight color %1?"), display_name()), ok_text = _("Delete"),
+#: highlights.lua:196
+msgid "Delete highlight color %1?"
+msgstr "Xóa màu tô sáng %1?"
+
+#. Type: dialog
 #. Context: Nội dung hộp thoại trong trình duyệt danh mục sách trực tuyến.
 #: opds_browser.lua:2058
 msgid "Delete OPDS catalog?"
@@ -3084,6 +3132,12 @@ msgstr "Ghim xuống dưới"
 msgid "Document"
 msgstr "Tài liệu"
 
+#. Type: message
+#. Context: callback = function() support.show(support.DONATE_URL, _("Donations are appreciated but never expected. Thank you!")) end,
+#: about_settings.lua:172
+msgid "Donations are appreciated but never expected. Thank you!"
+msgstr "Chúng tôi rất trân trọng mọi đóng góp nhưng không hề mong đợi. Xin cảm ơn!"
+
 #. Type: button
 #. Context: Chữ hiển thị trên nút trong trình duyệt danh mục sách trực tuyến.
 #: wrapped_screen.lua:82 zen_arrange_list.lua:824 annotation_viewer.lua:659
@@ -3144,6 +3198,12 @@ msgstr "Đang tải ảnh bìa…"
 msgid "Downloading ZenPM"
 msgstr "Đang tải xuống ZenPM"
 
+#. Type: message
+#. Context: text = _("Row break dividers"), help_text = _("Draw titled row breaks as a rule with the title in small capitals."), checked_func = function()
+#: app_launcher_settings.lua:1093
+msgid "Draw titled row breaks as a rule with the title in small capitals."
+msgstr "Theo quy tắc, hãy vẽ các dòng ngắt có tiêu đề bằng chữ in hoa nhỏ."
+
 #. Type: label
 #. Context: Nhãn hoặc chú thích hiển thị trong thanh trạng thái ở cuối màn hình đọc.
 #: reader_footer.lua:80
@@ -3161,6 +3221,12 @@ msgstr "Người dậy sớm"
 #: quickstart_pages.lua:324 context_menu_file_dialog.lua:1919 opds_browser.lua:2049 network_switcher.lua:710 annotation_viewer.lua:177 annotation_viewer.lua:180 book_info_widget.lua:116
 msgid "Edit"
 msgstr "Chỉnh sửa"
+
+#. Type: setting
+#. Context: }, { text = _("Edit hidden flows"), help_text = _("Long-press a page to start a hidden flow or restart the regular flow. Hidden pages stay visible while editing. Needs Custom hidden flows and its Edit mode enabled for the book."),
+#: reader_settings.lua:127
+msgid "Edit hidden flows"
+msgstr "Chỉnh sửa các luồng ẩn"
 
 #. Type: title
 #. Context: Tiêu đề trong trình chỉnh sửa siêu dữ liệu sách. Nhãn hoặc chú thích hiển thị trong menu thao tác của sách và thư mục.
@@ -3840,6 +3906,12 @@ msgstr "Chung"
 msgid "Genres"
 msgstr "Thể loại"
 
+#. Type: setting
+#. Context: return { text = _("Gestures"), sub_item_table = {
+#: interface_settings.lua:120
+msgid "Gestures"
+msgstr "Cử chỉ"
+
 #. Type: label
 #. Context: Nhãn hoặc chú thích hiển thị trong phần hướng dẫn thiết lập ban đầu và giao diện ZenOS.
 #: quickstart_screen.lua:544 quickstart_screen.lua:587 zen_screen.lua:373 zen_screen.lua:379
@@ -4007,6 +4079,12 @@ msgstr "Ẩn trên vòi"
 #: home_settings.lua:1901
 msgid "Hide on-hold books"
 msgstr "Ẩn sách đang tạm dừng"
+
+#. Type: setting
+#. Context: wifi = { _("Hide when off"), "wifi_hide_when_off" }, battery = { _("Hide percentage"), "battery_hide_percent" }, }
+#: status_bar_settings.lua:99 top_status_bar.lua:233
+msgid "Hide percentage"
+msgstr "Ẩn phần trăm"
 
 #. Type: message
 #. Context: text = _("Hide connection alerts"), help_text = _("Hide the notices shown when Wi-Fi turns on, connects or turns off, and when a Bluetooth keyboard or remote connects or disconnects. Connection problems are still shown."), checked_func =...
@@ -4740,6 +4818,12 @@ msgstr "Chế độ khóa chặt"
 msgid "Long"
 msgstr "Dài"
 
+#. Type: message
+#. Context: text = _("Edit hidden flows"), help_text = _("Long-press a page to start a hidden flow or restart the regular flow. Hidden pages stay visible while editing. Needs Custom hidden flows and its Edit mode enabled for the book."), checked_fun...
+#: reader_settings.lua:128
+msgid "Long-press a page to start a hidden flow or restart the regular flow. Hidden pages stay visible while editing. Needs Custom hidden flows and its Edit mode enabled for the book."
+msgstr "Nhấn giữ một trang để bắt đầu luồng ẩn hoặc khởi động lại luồng thông thường. Các trang ẩn vẫn hiển thị trong khi chỉnh sửa. Cần bật tùy chọn Luồng ẩn tùy chỉnh và Chế độ chỉnh sửa cho sách."
+
 #. Type: label
 #. Context: Nhãn hoặc chú thích hiển thị trong màn hình đọc.
 #: dict_quick_lookup.lua:214
@@ -5195,6 +5279,12 @@ msgstr "Chủ đề tùy chỉnh mới"
 #: context_menu_file_dialog.lua:1444 app_launcher_settings.lua:293
 msgid "New folder"
 msgstr "Thư mục mới"
+
+#. Type: setting
+#. Context: callback = function(touchmenu_instance) show_color_dialog(_("New highlight color"), "#ffff33", function(hex) HighlightColors.add(highlight_settings(), hex)
+#: highlights.lua:224
+msgid "New highlight color"
+msgstr "Màu sắc nổi bật mới"
 
 #. Type: message
 #. Context: Thông báo cho người dùng trong phần cài đặt cách hiển thị và hoạt động của thư viện.
@@ -6023,6 +6113,12 @@ msgstr "Trình duyệt trang"
 #: quickstart_pages.lua:939 quickstart_pages.lua:1063 buttons.lua:41 page_browser_widget.lua:891 reader_settings.lua:1615
 msgid "Page Browser"
 msgstr "Trình duyệt trang"
+
+#. Type: setting
+#. Context: table.insert(scroll_bar_sub_items, { text = _("Page buttons"), enabled_func = function() return get_scroll_bar_style() ~= "page_number" end,
+#: layout.lua:253
+msgid "Page buttons"
+msgstr "Nút trang"
 
 #. Type: label
 #. Context: [24] = _("Volume up"), [25] = _("Volume down"), [27] = _("Camera"), [82] = _("Menu"), [84] = _("Search"), [92] = _("Page up"), [93] = _("Page down"), [62] = _("Space"), [61] = "Tab", [66] = "Enter", [67] = "Backspace", [111] = "Esc", [11...
@@ -6966,6 +7062,12 @@ msgstr "Khởi động lại KOReader để áp dụng gói hoạt động đư�
 msgid "Restart now"
 msgstr "Khởi động lại ngay"
 
+#. Type: action
+#. Context: icon = icon(hidden and "settings_eye_outline" or "settings_eye_off"), text = labels and (hidden and _("Restart regular flow here") or _("Start hidden flow here")) or nil, callback = function()
+#: gestures.lua:283
+msgid "Restart regular flow here"
+msgstr "Khởi động lại luồng thông thường tại đây"
+
 #. Type: dialog
 #. Context: Nội dung hộp thoại trong giao diện ZenOS. Tiêu đề phụ trong các màn hình cập nhật ZenOS.
 #: restart.lua:13 zen_updater.lua:1585
@@ -7091,6 +7193,12 @@ msgstr "Góc bo bìa"
 #: model.lua:334 app_launcher_settings.lua:642
 msgid "Row break"
 msgstr "Ngắt hàng"
+
+#. Type: setting
+#. Context: icon_glyph = icons.move, text = _("Row break dividers"), help_text = _("Draw titled row breaks as a rule with the title in small capitals."),
+#: app_launcher_settings.lua:1092
+msgid "Row break dividers"
+msgstr "Các vạch phân cách ngắt dòng"
 
 #. Type: label
 #. Context: Nhãn hoặc chú thích hiển thị trong giao diện ZenOS.
@@ -7566,6 +7674,12 @@ msgstr "Trình diễn"
 msgid "Show a button for the Assistant plugin, if installed."
 msgstr "Hiển thị nút cho phần bổ trợ Assistant nếu đã cài đặt."
 
+#. Type: message
+#. Context: text = _("Support ZenOS"), help_text = _("Show a QR code to donate to ZenOS on Ko-fi."), callback = function()
+#: about_settings.lua:170
+msgid "Show a QR code to donate to ZenOS on Ko-fi."
+msgstr "Hiển thị mã QR để ủng hộ ZenOS trên Ko-fi."
+
 #. Type: setting
 #. Context: Tên mục cài đặt trong phần cài đặt cách hiển thị và hoạt động của màn hình đọc.
 #: reader_settings.lua:1515
@@ -8040,6 +8154,12 @@ msgstr "Không gian"
 msgid "Specific tag"
 msgstr "Thẻ cụ thể"
 
+#. Type: setting
+#. Context: { text = _("Split swipe down into left and right halves"), keep_menu_open = true,
+#: interface_settings.lua:123
+msgid "Split swipe down into left and right halves"
+msgstr "Chia thao tác vuốt xuống thành nửa trái và nửa phải"
+
 #. Type: label
 #. Context: } local ALL_DAY = { label = _("All-day reader"), icon = "timer", range = _("spread across the day"), quips = { _("Any time is reading time. Any place is a library."), _("No schedule. Just books, whenever.") } }
 #: reading_wrapped.lua:186
@@ -8069,6 +8189,12 @@ msgstr "Chồng"
 #: annotation_settings.lua:43
 msgid "Standard"
 msgstr "Tiêu chuẩn"
+
+#. Type: action
+#. Context: icon = icon(hidden and "settings_eye_outline" or "settings_eye_off"), text = labels and (hidden and _("Restart regular flow here") or _("Start hidden flow here")) or nil, callback = function()
+#: gestures.lua:283
+msgid "Start hidden flow here"
+msgstr "Bắt đầu luồng ẩn tại đây"
 
 #. Type: message
 #. Context: Thông báo cho người dùng trong giao diện ZenOS.
@@ -8232,11 +8358,47 @@ msgstr "Đang gửi báo cáo…"
 msgid "Sunday"
 msgstr "Chủ nhật"
 
+#. Type: setting
+#. Context: icon_glyph = icons.fav_add, text = _("Support ZenOS"), help_text = _("Show a QR code to donate to ZenOS on Ko-fi."),
+#: about_settings.lua:169
+msgid "Support ZenOS"
+msgstr "Ủng hộ ZenOS"
+
 #. Type: description
 #. Context: Lời giải thích hướng dẫn người dùng trong phần hướng dẫn thiết lập ban đầu.
 #: quickstart_pages.lua:859
 msgid "Swipe down from the top to reach quick settings like brightness, Wi-Fi, night mode, zen mode and more."
 msgstr "Vuốt xuống từ cạnh trên để mở cài đặt nhanh như độ sáng, Wi-Fi, chế độ ban đêm, chế độ Zen và các mục khác."
+
+#. Type: setting
+#. Context: }, swipe_target_item(_("Swipe down on left half: %1"), "top_swipe_left"), swipe_target_item(_("Swipe down on right half: %1"), "top_swipe_right"),
+#: interface_settings.lua:131
+msgid "Swipe down on left half: %1"
+msgstr "Vuốt xuống ở nửa bên trái: %1"
+
+#. Type: setting
+#. Context: swipe_target_item(_("Swipe down on left half: %1"), "top_swipe_left"), swipe_target_item(_("Swipe down on right half: %1"), "top_swipe_right"), {
+#: interface_settings.lua:132
+msgid "Swipe down on right half: %1"
+msgstr "Vuốt xuống ở nửa bên phải: %1"
+
+#. Type: message
+#. Context: text = _("Swipe gesture to close"), help_text = _("Swipe down on the title or buttons, or sideways when there is only one dictionary result, to close the popup."), checked_func = function()
+#: highlights.lua:360
+msgid "Swipe down on the title or buttons, or sideways when there is only one dictionary result, to close the popup."
+msgstr "Vuốt xuống trên tiêu đề hoặc các nút, hoặc vuốt ngang khi chỉ có một kết quả từ điển, để đóng cửa sổ bật lên."
+
+#. Type: setting
+#. Context: }, { text = _("Swipe gesture to close"), help_text = _("Swipe down on the title or buttons, or sideways when there is only one dictionary result, to close the popup."),
+#: highlights.lua:359
+msgid "Swipe gesture to close"
+msgstr "Vuốt để đóng"
+
+#. Type: setting
+#. Context: { text = _("Swipe right to go back"), keep_menu_open = true,
+#: interface_settings.lua:134
+msgid "Swipe right to go back"
+msgstr "Vuốt sang phải để quay lại"
 
 #. Type: description
 #. Context: Lời giải thích hướng dẫn người dùng trong phần hướng dẫn thiết lập ban đầu.
@@ -8765,6 +8927,12 @@ msgstr "Thời gian đến hết sách"
 #: book_info.lua:52 home_settings.lua:2245
 msgid "Time today"
 msgstr "Thời gian hôm nay"
+
+#. Type: setting
+#. Context: }), book_time_to_read = make_time_format_item(_("Time until book end"), "book_time_format", { { "full", T(_("%1 left in book"), T(_("%1h %2m"), 4, 30)) },
+#: bottom_status_bar.lua:198
+msgid "Time until book end"
+msgstr "Đã đến lúc kết thúc cuốn sách"
 
 #. Type: setting
 #. Context: Tên mục cài đặt trong phần cài đặt cách hiển thị và hoạt động của màn hình đọc.
