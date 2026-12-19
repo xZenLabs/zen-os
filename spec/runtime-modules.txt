@@ -289,6 +289,10 @@ modules/library/integrations/coverbrowser_subprocess_compat.lua|integration
 modules/library/integrations/incompatible_plugins_check.lua|integration
 modules/library/integrations/kindle_library.lua|integration
 modules/library/integrations/rakuyomi.lua|integration
+modules/library/integrations/rakuyomi/covers.lua|integration
+modules/library/integrations/rakuyomi/navigation.lua|integration
+modules/library/integrations/rakuyomi/reader.lua|integration
+modules/library/integrations/rakuyomi/recent.lua|integration
 modules/library/library_background.lua|integration
 modules/library/menu_single_page_scroll_guard.lua|integration
 modules/library/metadata/epub.lua|unit
