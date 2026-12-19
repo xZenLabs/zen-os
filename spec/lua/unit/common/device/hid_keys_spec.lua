@@ -686,7 +686,7 @@ describe("HID button mappings", function()
         end
         bluetooth = { reads = 0, on = true }
         Keys.rescanSoon()
-        assert.are.same({ 3, 7, 3, 3 }, { tick(), tick(), tick(), tick() })
+        assert.are.same({ 3, 7, 3, 6 }, { tick(), tick(), tick(), tick() }) -- the watch slows down while nothing changes
         assert.are.equal(1, bluetooth.reads) -- an unknown state is read once, as the watch begins
         nodes.event2 = "c"
         assert.are.equal(3, tick())
@@ -703,5 +703,63 @@ describe("HID button mappings", function()
         Keys.rescanSoon()
         assert.are.same({ 3, 7 }, { tick(), tick() })
         assert.is_nil(tick()) -- nor with no button mapped
+    end)
+
+    it("backs the remote watch off to a cap and looks again soon when someone is at the device", function()
+        local now, queue, scans = 0, {}, 0
+        local UIManager = require("ui/uimanager")
+        UIManager.scheduleIn = function(_self, delay, fn) queue[#queue + 1] = { at = now + delay, fn = fn } end
+        UIManager.unschedule = function(_self, fn)
+            for index = #queue, 1, -1 do
+                if queue[index].fn == fn then table.remove(queue, index) end
+            end
+        end
+        -- Fake clock: runs the next due look, returns the gap until the one after it.
+        local function look()
+            table.sort(queue, function(a, b) return a.at < b.at end)
+            local task = table.remove(queue, 1)
+            now = task.at
+            task.fn()
+            return queue[1] and queue[1].at - now
+        end
+        local nodes = {}
+        ZenSpec.replace("libs/libkoreader-lfs", {
+            attributes = function() return "directory" end,
+            dir = function()
+                scans = scans + 1
+                return next, nodes, nil
+            end,
+        })
+        ZenSpec.replace("ffi/util", { realpath = function() return nil end })
+        Keys.assign("AA:BB:CC:DD:EE:FF", Keys.add("AA:BB:CC:DD:EE:FF", 304), "library", "actions", { page_jmp = 1 })
+        bluetooth = { reads = 0, on = true, cached = true }
+
+        Keys.rescanSoon()
+        local gaps = {}
+        for index = 1, 9 do gaps[index] = look() end
+        assert.are.same({ 3, 7, 3, 6, 12, 24, 30, 30, 30 }, gaps)
+
+        -- A key or a touch: the next look is now, then the watch speeds back up.
+        now = now + 5
+        press(0x74)
+        assert.are.equal(now, queue[1].at)
+        assert.are.equal(3, look())
+        local pending = queue[1].at
+        press(0x74) -- already fast: nothing moves
+        assert.are.equal(pending, queue[1].at)
+        assert.are.same({ 6, 12 }, { look(), look() })
+
+        -- The Bluetooth menu's look: the next one comes WATCH later.
+        local before = scans
+        Keys.rescan()
+        assert.are.equal(before + 1, scans)
+        assert.are.equal(now + 3, queue[1].at)
+
+        -- Bluetooth turning on, or a wake-up: rescanSoon starts over.
+        assert.are.same({ 6, 12 }, { look(), look() })
+        Keys.rescanSoon()
+        assert.are.same({ 3, 7, 3, 6 }, { look(), look(), look(), look() })
+        Keys.stopRescan() -- going to sleep
+        assert.are.equal(0, #queue)
     end)
 end)

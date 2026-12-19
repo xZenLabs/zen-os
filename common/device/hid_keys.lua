@@ -49,7 +49,10 @@ local hats = {}
 local flickers = false -- a connected pad's d-pad does
 local EVIOCSMASK = 0x40104593 -- _IOW('E', 0x93, struct input_mask), Linux 4.4
 local RESCAN_GAPS = { 2, 3, 7 } -- seconds; a link after power-on can take the whole reconnect window
-local WATCH = 3 -- seconds between looks for a mapped remote, which links by itself whenever it wakes
+-- Seconds between looks for a mapped remote, which links by itself whenever it wakes. Kobo tells of no
+-- link, so the gap doubles while nothing changes, and WATCH_MAX is the longest a woken remote waits.
+local WATCH, WATCH_MAX = 3, 30
+local watch_gap = WATCH -- the pending look's, once past RESCAN_GAPS
 local paths, addresses = {}, {} -- open HID nodes, oldest first; path -> address candidates, sysfs device
 local own_nodes, own_keys = {}, {} -- the device's other input nodes, read once; the key codes they have
 local scanned, remote_down = false, {} -- a scan code leads this report; the device's codes a remote holds down
@@ -319,6 +322,8 @@ end
 
 -- Code 0 maps to nothing in event_map, so a neutralised event is dropped.
 local function hook(_input, ev)
+    -- Input while no remote is open and the watch has slowed: someone is at the device, perhaps waking one.
+    if watch_gap > WATCH and not paths[1] then M._hurry(0) end
     local directions = ev.type == EV_ABS and HAT[ev.code]
     if directions then -- back at rest, the axis releases the direction it held
         local hat, key = hats[ev.code] or {}, directions[ev.value]
@@ -523,18 +528,21 @@ function M.onRemove(path)
     end
 end
 
--- Opens HID nodes that appeared and drops the ones that went. A reconnect reuses the node name
--- with a new sysfs device, so that is what tells a stale node from a live one.
-function M.rescan()
+-- Opens HID nodes that appeared and drops the ones that went; true when there were any. A reconnect
+-- reuses the node name with a new sysfs device, so that is what tells a stale node from a live one.
+local function scan()
     local lfs = require("libs/libkoreader-lfs")
-    if not evdev() or lfs.attributes("/sys/class/input", "mode") ~= "directory" then return end
-    local present = {}
+    if not evdev() or lfs.attributes("/sys/class/input", "mode") ~= "directory" then return false end
+    local present, changed = {}, false
     for node in lfs.dir("/sys/class/input") do
         local path = "/dev/input/" .. node
         local sysfs = hid_device(path)
         if sysfs then
             present[path] = true
-            if not (addresses[path] and addresses[path].sysfs == sysfs) then M.onInsert(path) end
+            if not (addresses[path] and addresses[path].sysfs == sysfs) then
+                changed = true
+                M.onInsert(path)
+            end
         elseif node:find("^event%d+$") and not own_nodes[node] then
             own_nodes[node] = true
             -- Its key bitmap: hex words of the reader's long, the highest first. The modalias would
@@ -554,8 +562,26 @@ function M.rescan()
         end
     end
     for path in pairs(addresses) do
-        if not present[path] then M.onRemove(path) end
+        if not present[path] then
+            changed = true
+            M.onRemove(path)
+        end
     end
+    return changed
+end
+
+-- Speeds a slowed watch back up: the next look in `delay` seconds, then from WATCH again.
+function M._hurry(delay)
+    if not rescan_timer or watch_gap <= WATCH then return end
+    watch_gap = delay
+    UIManager:unschedule(rescan_timer)
+    UIManager:scheduleIn(delay, rescan_timer)
+end
+
+-- The Bluetooth menu looks when it opens: someone is at it.
+function M.rescan()
+    scan()
+    M._hurry(WATCH)
 end
 
 -- A mapped remote can still link: Bluetooth is on. settle: read a state nothing has cached yet.
@@ -573,14 +599,20 @@ function M.rescanSoon()
     if not evdev() then return end
     M.stopRescan()
     local attempt = 1
+    watch_gap = WATCH
     rescan_timer = function()
-        M.rescan()
+        local changed = scan()
         attempt = attempt + 1
-        local gap = RESCAN_GAPS[attempt] or awaited(attempt == #RESCAN_GAPS + 1) and WATCH
+        local gap = RESCAN_GAPS[attempt]
+        local settle = attempt == #RESCAN_GAPS + 1
+        if not gap and awaited(settle) then
+            watch_gap = (changed or settle) and WATCH or math.max(WATCH, math.min(watch_gap * 2, WATCH_MAX))
+            gap = watch_gap
+        end
         if gap then
             UIManager:scheduleIn(gap, rescan_timer)
         else
-            rescan_timer = nil
+            rescan_timer, watch_gap = nil, WATCH
         end
     end
     UIManager:scheduleIn(RESCAN_GAPS[1], rescan_timer)
@@ -589,7 +621,7 @@ end
 -- Going to sleep: the wake-up starts it again.
 function M.stopRescan()
     if rescan_timer then UIManager:unschedule(rescan_timer) end
-    rescan_timer = nil
+    rescan_timer, watch_gap = nil, WATCH
 end
 
 function M.init()
@@ -597,7 +629,7 @@ function M.init()
     if not M.supported() or input._zen_hid_keys_hook then return end
     input._zen_hid_keys_hook = true
     input:registerEventAdjustHook(hook)
-    M.rescan()
+    scan()
     M.refresh()
     M.rescanSoon() -- Bluetooth may be on already, the remote still asleep
 end
