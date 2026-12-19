@@ -280,11 +280,16 @@ local function has_tag(block, pattern)
     return false
 end
 
-local function returns_value(block)
+-- `void(expr)` excuses a `return f()` whose callee returns nothing.
+local function returns_value(block, void)
     for i = 1, #block do
         local node = block[i]
         if type(node) == "table" and node.tag ~= "Function" then
-            if node.tag == "Return" and #node > 0 or returns_value(node) then return true end
+            if node.tag == "Return" then
+                if #node > 1 or #node == 1 and not void(node[1]) then return true end
+            elseif returns_value(node, void) then
+                return true
+            end
         end
     end
     return false
@@ -314,8 +319,9 @@ local function function_name(target, method)
     return tostring(target[1])
 end
 
--- What the module returns, when it is a table: the line its `---@class` belongs above.
-local function module_table_line(ast)
+-- What the module returns, when it is a table: the line its `---@class` belongs above, and the
+-- local's name when it is one (its functions are the exports).
+local function module_table(ast)
     local last = ast[#ast]
     if not (last and last.tag == "Return" and #last == 1) then return nil end
     local value = last[1]
@@ -332,19 +338,82 @@ local function module_table_line(ast)
             line = nil
         end
     end
-    return line
+    return line, line and value[1]
+end
+
+-- The functions a tail call can name in this file, by dotted name: `local function f`, `function T.f`, `function T:f`.
+local function file_functions(file)
+    local found = {}
+    file.each("Localrec", function(node)
+        local fn = node[2][1]
+        if fn and fn.tag == "Function" then found[node[1][1][1]] = { fn = fn } end
+    end)
+    file.each("Set", function(node)
+        local target, fn = node[1][1], node[2][1]
+        if fn and fn.tag == "Function" and target.tag == "Index" and node.offset == fn.offset then
+            found[function_name(target)] = { fn = fn, owner = function_name(target[1]) }
+        end
+    end)
+    return found
+end
+
+-- `a.b.c` as a string; nil for anything else.
+local function dotted(node)
+    if node.tag == "Id" then return node[1] end
+    if node.tag == "Index" and node[2].tag == "String" then
+        local base = dotted(node[1])
+        return base and base .. "." .. node[2][1]
+    end
+    return nil
+end
+
+-- `void(expr, owner)`: expr is a call of a function in this file that returns nothing, by its
+-- `---@return nil` or, unannotated, by its body. owner names `self` inside a method.
+local function void_calls(file)
+    local functions, memo = nil, {}
+    local function void(expr, owner)
+        local key
+        if expr.tag == "Call" then
+            key = dotted(expr[1])
+        elseif expr.tag == "Invoke" then
+            local base = is_id(expr[1], "self") and owner or dotted(expr[1])
+            key = base and base .. "." .. expr[2][1]
+        end
+        functions = functions or file_functions(file)
+        local entry = key and functions[key]
+        if not entry then return false end
+        if memo[entry] == nil then
+            memo[entry] = false -- a cycle proves nothing
+            local block = doc_block(file, entry.fn.line)
+            if has_tag(block, "^%-@return%s+nil%s*$") then
+                memo[entry] = true
+            elseif not has_tag(block, "^%-@return") then
+                memo[entry] = not returns_value(entry.fn[2], function(call) return void(call, entry.owner) end)
+            end
+        end
+        return memo[entry]
+    end
+    return void
+end
+
+local function root_name(target)
+    while target.tag == "Index" do target = target[1] end
+    return target.tag == "Id" and target[1]
 end
 
 local function check_exports(file, report)
     local on = false
     for _i, prefix in ipairs(M.annotated) do on = on or file.path:sub(1, #prefix) == prefix end
     if not on then return end
-    local table_line = module_table_line(file.ast)
+    local table_line, exported = module_table(file.ast)
     if table_line and not has_tag(doc_block(file, table_line), "^%-@class%s+Zen")
             and not has_tag(doc_block(file, table_line), "^%-@type%s+Zen") then
         report(table_line, "module table without `---@class Zen<Name>`")
     end
+    if not exported then return end
+    local void = void_calls(file)
     each_export(file.ast, function(target, fn)
+        if root_name(target) ~= exported then return end
         local block, documented = doc_block(file, fn.line), {}
         for _i, text in ipairs(block) do
             local name = text:match("^%-@param%s+([%w_%.]+)")
@@ -358,7 +427,8 @@ local function check_exports(file, report)
                 report(fn.line, ("%s has no `---@param %s`"):format(name, param_name))
             end
         end
-        if returns_value(fn[2]) and not has_tag(block, "^%-@return") then
+        local owner = function_name(target[1])
+        if not has_tag(block, "^%-@return") and returns_value(fn[2], function(call) return void(call, owner) end) then
             report(fn.line, name .. " returns a value and has no `---@return`")
         end
     end)

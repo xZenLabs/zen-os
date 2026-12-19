@@ -252,6 +252,17 @@ describe("convention lint", function()
                 "function M.none() end",
                 "local function helper(x) return x end",
                 "if helper then function M.nested(d) end end",
+                "local Inner = {}", -- file-local: not an export
+                "function Inner.free(e) return e end",
+                "local function quiet(t) t.x = 1 end",
+                "---@param t table",
+                "function M.relay(t) return quiet(t) end", -- tail calls of void functions return nothing
+                "---@param f number",
+                "function M:poke(f) return self:method(f, f) end",
+                "---@param g table",
+                "function M.outside(g) return g:run() end",
+                "---@param h table",
+                "function M.valued(h) return helper(h) end",
                 "return M",
             },
             ["common/untyped.lua"] = { "local M = {}", "return M" },
@@ -272,6 +283,8 @@ describe("convention lint", function()
             "common/typed.lua:6: [annotation-export] M.bare returns a value and has no `---@return`",
             "common/typed.lua:8: [annotation-export] M:method has no `---@param c`",
             "common/typed.lua:11: [annotation-export] M.nested has no `---@param d`",
+            "common/typed.lua:20: [annotation-export] M.outside returns a value and has no `---@return`",
+            "common/typed.lua:22: [annotation-export] M.valued returns a value and has no `---@return`",
             "common/untyped.lua:1: [annotation-export] module table without `---@class Zen<Name>`",
         }, lines)
         assert.is_false(ok)

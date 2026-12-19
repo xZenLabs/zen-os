@@ -147,7 +147,7 @@ The convention lint reports each problem as `path:line: [rule] message`.
 | `pcall-require` | ZenOS's own modules are required plainly. `pcall(require, …)` stays only in the handlers [ARCHITECTURE.md](ARCHITECTURE.md) rule 7 names, and where an allow line gives the reason |
 | `patches-path` | No module path through a `patches/` folder: the code lives in `common/`, `config/` and `modules/` |
 | `old-brand` | Translated text (`_()`, `C_()`, `N_()`) never says "Zen UI": the app is ZenOS and its settings are Zen Settings. Ids such as `zen_ui_*` and `ZenUIReady` are public surface and stay |
-| `annotation-export` | In `common/` and `config/`, the table a module returns has `---@class Zen<Name>`, and every exported `function M.name` / `function M:name` has a `---@param` per parameter and a `---@return` when it returns a value ([Type annotations](#type-annotations)) |
+| `annotation-export` | In `common/` and `config/`, the table a module returns has `---@class Zen<Name>`, and every `function M.name` / `function M:name` on that table has a `---@param` per parameter and a `---@return` when it returns a value; `return f()` of a function in the same file that returns nothing is no value ([Type annotations](#type-annotations)) |
 | `annotation-style` | Annotations are written `---@tag`: no `--- @`, `-- @`, or LDoc `@tparam` / `@treturn`; a `---@diagnostic disable` gives its reason after the codes |
 
 Runtime code (`_meta.lua`, `main.lua`, `common/`, `config/`, `modules/`) and the test driver plugin get every rule. `spec/lua` and `tools/` get only the loop-variable part of `gettext-shadow`, and `annotation-style`. Vendored files are skipped.
@@ -181,7 +181,7 @@ The first run downloads the pinned checker and KOReader sources into `spec/.cach
 
 1. Write `---@tag`: three dashes, no space.
 2. Types, not prose. Add a description only when it says why.
-3. In `common/` and `config/`: every module table has `---@class Zen<Name>`; every exported function has `---@param` for each parameter and `---@return` when it returns a value. The `annotation-export` lint checks this.
+3. In `common/` and `config/`: every module table has `---@class Zen<Name>`; every exported function (one on the table the module returns) has `---@param` for each parameter and `---@return` when it returns a value. The `annotation-export` lint checks this.
 4. In `modules/`: annotate an exported function when you add or change it. A feature's `apply` always takes `---@param plugin ZenPlugin`.
 5. File-local functions and variables: only where the checker infers the wrong type.
 6. Use the shared types (`ZenPlugin`, `ZenConfig`, `ZenFeature`, `ZenLogger`, `ZenSettingsItem`, ...) instead of `table`. A new config section gets its own `ZenConfig.<Section>` name in `config/defaults.lua`; a key with no default is an optional field there (`---@field name? type`).
