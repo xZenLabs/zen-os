@@ -376,14 +376,16 @@ describe("Controls destination settings", function()
 
         local items = movable.sub_item_table_func()
         local touch_menu = { updateItems = function() end }
-        assert.are.equal(3, #items)
-        assert.are.equal("Icon: zen_ui", items[1].text_func())
-        items[1].callback(touch_menu)
+        assert.are.equal(4, #items)
+        assert.are.equal("Show Zen Settings in Controls", items[1].text)
+        assert.is_true(items[1].checked_func())
+        assert.are.equal("Icon: zen_ui", items[2].text_func())
+        items[2].callback(touch_menu)
         icon_picker_callback("atom")
         assert.are.equal("atom", config.quick_settings.zen_settings_icon)
 
         input_text = "Preferences"
-        items[2].callback(touch_menu)
+        items[3].callback(touch_menu)
         shown_widget.buttons[1][2].callback()
         assert.are.equal("Preferences", config.quick_settings.zen_settings_label)
         assert.are.equal("Preferences", movable.text_func())
@@ -414,8 +416,9 @@ describe("Controls destination settings", function()
         assert.are.equal("library_home", arrange_options.item_table[1].orig_item)
         assert.are.equal("Home", arrange_options.item_table[1].text)
         local home_items = arrange_options.item_table[1].sub_item_table_func()
-        assert.are.equal("Icon: Default", home_items[1].text_func())
-        assert.are.equal("Reader action", home_items[2].text)
+        assert.are.equal("Show Home in Controls", home_items[1].text)
+        assert.are.equal("Icon: Default", home_items[2].text_func())
+        assert.are.equal("Reader action", home_items[3].text)
         assert.is_nil(arrange_options.item_table[1].checked_func)
         assert.is_nil(arrange_options.item_table[1].callback)
         setting.callback()
@@ -423,6 +426,59 @@ describe("Controls destination settings", function()
         setting.callback()
         assert.are.same({ "library_home" }, config.quick_settings.button_order)
         assert.are.equal(3, saves)
+    end)
+
+    it("adds Home, Launcher and Zen Settings from Add > Control and toggles each in its entry", function()
+        local picker
+        local saves, updates = 0, 0
+        ZenSpec.replace("common/ui/zen_menu_picker", function(options) picker = options end)
+        ZenSpec.replace("ui/widget/infomessage", { new = function(_self, options) return options end })
+        local section = require("modules/settings/sections/menu_settings").build({
+            config = config,
+            plugin = {},
+            save_and_apply = function() saves = saves + 1 end,
+        })
+        local touch_menu = { updateItems = function() updates = updates + 1 end, backToUpperMenu = function() end }
+        for _i, id in ipairs({ "library_home", "launcher", "zen_settings" }) do
+            buttons_item(section).callback()
+            arrange_options.add_item_table[1].callback()
+            local offered
+            for _j, item in ipairs(picker.items) do
+                if item.id == id then offered = item end
+            end
+            picker.on_select(offered)
+            assert.is_true(config.quick_settings.show_buttons[id])
+        end
+        assert.are.same({ "library_home", "launcher", "zen_settings" }, config.quick_settings.button_order)
+
+        buttons_item(section).callback()
+        local entry = arrange_options.item_table[2]
+        assert.are.equal("launcher", entry.orig_item)
+        assert.is_nil(entry.checked_func)
+        local toggle = entry.sub_item_table_func()[1]
+        assert.are.equal("Show Launcher in Controls", toggle.text)
+        assert.truthy(toggle.help_text:find("tab", 1, true))
+        assert.is_true(toggle.checked_func())
+        toggle.callback(touch_menu)
+        assert.is_false(config.quick_settings.show_buttons.launcher)
+        assert.is_false(toggle.checked_func())
+        toggle.callback(touch_menu)
+        assert.is_true(toggle.checked_func())
+        assert.are.same({ "library_home", "launcher", "zen_settings" }, config.quick_settings.button_order)
+        assert.are.equal(5, saves)
+        assert.are.equal(2, updates)
+
+        -- The nine-button limit holds here too.
+        config.quick_settings.show_buttons.launcher = false
+        config.quick_settings.button_order = { "library_home", "launcher", "zen_settings",
+            "wifi", "night", "gyro", "zen", "lockdown", "incognito", "rotate" }
+        for _i, id in ipairs({ "wifi", "night", "gyro", "zen", "lockdown", "incognito", "rotate" }) do
+            config.quick_settings.show_buttons[id] = true
+        end
+        toggle.callback(touch_menu)
+        assert.is_false(toggle.checked_func())
+        assert.are.equal("Maximum 9 buttons allowed", shown_widget.text)
+        assert.are.equal(5, saves)
     end)
 
     it("keeps Home and Launcher disabled when Controls already has nine visible buttons", function()
@@ -479,14 +535,15 @@ describe("Controls destination settings", function()
 
         local items = launcher.sub_item_table_func()
         local touch_menu = { updateItems = function() end }
-        assert.are.equal(4, #items)
-        assert.are.equal("Icon: app_launcher", items[1].text_func())
-        items[1].callback(touch_menu)
+        assert.are.equal(5, #items)
+        assert.are.equal("Show Launcher in Controls", items[1].text)
+        assert.are.equal("Icon: app_launcher", items[2].text_func())
+        items[2].callback(touch_menu)
         icon_picker_callback("grid")
         assert.are.equal("grid", config.quick_settings.launcher_icon)
 
         input_text = "Apps"
-        items[2].callback(touch_menu)
+        items[3].callback(touch_menu)
         shown_widget.buttons[1][2].callback()
         assert.are.equal("Apps", config.quick_settings.launcher_label)
         assert.are.equal("Apps", launcher.text_func())

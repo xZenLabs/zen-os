@@ -25,6 +25,8 @@ Use **Add** to make your own:
 
 Each custom button gets a suggested icon, and you can change its icon and label.
 
+**Home**, **Launcher**, and **Zen Settings** stand in for their top menu tabs. Add them with **Add > Control**, then turn each on or off with the **Show … in Controls** switch in its entry. Turning one on removes its tab from the top menu.
+
 **Where:** Zen Settings > Interface > Controls > Buttons
 
 ## Button tricks

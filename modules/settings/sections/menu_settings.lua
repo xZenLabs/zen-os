@@ -291,6 +291,24 @@ function M.build(ctx)
         return true
     end
 
+    -- Buttons that stand in for a top menu tab: showing one in Controls removes the tab (utils.controlReplacesMenuTab).
+    local tab_buttons = {
+        library_home = { text = _("Show Home in Controls"), icon = icons.settings_home },
+        launcher = { text = _("Show Launcher in Controls"), icon = icons.settings_launcher },
+        zen_settings = { text = _("Show Zen Settings in Controls"), icon = icons.settings },
+    }
+    local function tabButtonToggle(id)
+        return IconItem.decorate({
+            text = tab_buttons[id].text,
+            help_text = _("Turning this on removes its tab from the top menu."),
+            checked_func = function() return config.quick_settings.show_buttons[id] == true end,
+            callback = function(touch_menu)
+                toggleQuickButton(id)
+                if touch_menu and touch_menu.updateItems then touch_menu:updateItems(1) end
+            end,
+        }, tab_buttons[id].icon)
+    end
+
     local build_cb_sub_items
     local build_control_sub_items
     local get_cb_label
@@ -444,8 +462,7 @@ function M.build(ctx)
         end
         local picker_items = {}
         for _i, item in ipairs(quick_button_items) do
-            if item.key ~= "zen_settings" and item.key ~= "library_home"
-                    and item.key ~= "launcher" and not selected[item.key] then
+            if not selected[item.key] then
                 picker_items[#picker_items + 1] = { id = item.key, text = item.text }
             end
         end
@@ -1042,6 +1059,7 @@ function M.build(ctx)
             or id == "screenshot" and buildScreenshotButtonSubItems()
             or id == "incognito" and require("modules/system/incognito_mode").timeoutMenuItems(zen_plugin)
             or id == "tailscale" and buildTailscaleButtonSubItems()
+            or tab_buttons[id] and { tabButtonToggle(id) }
             or {}
         items[#items + 1] = IconItem.decorate({
             text_func = function()
