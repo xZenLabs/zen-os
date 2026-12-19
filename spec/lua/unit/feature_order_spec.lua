@@ -282,7 +282,7 @@ local function record_deferrals(world)
     end
 end
 
--- main.lua over inert stubs, for its module driver. A new driver changes only this.
+-- main.lua and modules/lifecycle over inert stubs, for its module driver. A new driver changes only this.
 local function boot_plugin(world)
     local stubs = {
         ["common/core/brand_migration"] = { detectStartup = function() return {} end },
@@ -294,6 +294,10 @@ local function boot_plugin(world)
     function env.require(name)
         if IS_REAL[name] or name == LOGGER then return require(name) end
         if stubs[name] ~= nil then return stubs[name] end
+        -- main.lua's start order and handlers, over the same stubs.
+        if name == "modules/lifecycle" then
+            return setfenv(assert(loadfile(ZenSpec.root .. "/modules/lifecycle.lua")), env)()
+        end
         return permissive()
     end
     local plugin = setfenv(assert(loadfile(ZenSpec.root .. "/main.lua")), setmetatable(env, { __index = _G }))()

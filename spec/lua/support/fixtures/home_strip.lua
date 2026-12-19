@@ -220,6 +220,7 @@ return function()
         ZenSpec.unload("common/ui/widget_resources")
         ZenSpec.unload("modules/library/home/widgets/strip_controls")
         ZenSpec.unload("modules/library/home/widgets/strip_common")
+        ZenSpec.unload("modules/library/home/widgets/strip_common/paint")
         ZenSpec.unload("modules/library/home/widgets/strip")
     end)
 

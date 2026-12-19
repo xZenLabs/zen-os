@@ -20,15 +20,6 @@ describe("stats day popup page buttons", function()
         return self.dimen or { w = self.width or 100, h = self.height or 20 }
     end
 
-    local function upvalue(fn, target)
-        for index = 1, 64 do
-            local name, value = debug.getupvalue(fn, index)
-            if not name then break end
-            if name == target then return value end
-        end
-        error("Missing upvalue: " .. target)
-    end
-
     before_each(function()
         saved_modules = {}
         for name, value in pairs(package.loaded) do saved_modules[name] = value end
@@ -99,7 +90,9 @@ describe("stats day popup page buttons", function()
         }) do
             ZenSpec.replace(name, {})
         end
-        ZenSpec.unload("modules/library/stats")
+        for _i, part in ipairs({ "format", "queries", "cards", "calendar" }) do
+            ZenSpec.unload("modules/library/stats/" .. part)
+        end
     end)
 
     after_each(function()
@@ -110,9 +103,7 @@ describe("stats day popup page buttons", function()
     end)
 
     local function open_popup()
-        local StatsPage = require("modules/library/stats")
-        local build_content = upvalue(StatsPage.create, "buildContent")
-        upvalue(build_content, "showCalendarDaySummary")(nil, os.time(), "divider")
+        require("modules/library/stats/calendar").showCalendarDaySummary(nil, os.time(), "divider")
         local scroll = shown_dialog.cropping_widget
         scroll:initState()
         return scroll

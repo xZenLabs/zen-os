@@ -285,6 +285,7 @@ describe("home strip widget", function()
                 end,
             })
             ZenSpec.unload("modules/library/home/widgets/strip_common")
+            ZenSpec.unload("modules/library/home/widgets/strip_common/paint")
             ZenSpec.unload("modules/library/home/widgets/strip")
             rawset(_G, "ZEN_SPEC_PLUGIN", { config = { browser_cover_badges = cover_badges } })
             require("modules/library/home/widgets/strip").build{

@@ -126,7 +126,7 @@ local function widget_items(plugin, config, id, save)
                 end,
             },
         }
-        local font_items = require("modules/settings/sections/library_settings/home_settings").buildTextStyleItems(
+        local font_items = require("modules/settings/sections/home_settings").buildTextStyleItems(
             stats_config, "label", _("Label"), require("config/defaults").end_book.modules.stats_triplet.text_styles.label, save)
         for _i, item in ipairs(font_items) do label_items[#label_items + 1] = item end
         items[#items + 1] = {
@@ -182,7 +182,7 @@ local function widget_items(plugin, config, id, save)
                 callback = function() return show_featured_buttons(plugin, featured, save_widget) end,
             }
         end
-        local shared_items = require("modules/settings/sections/library_settings/home_settings").build{
+        local shared_items = require("modules/settings/sections/home_settings").build{
             config = plugin.config, plugin = plugin, widget_id = id, widget_config = editable,
             featured_text_style_defaults = Data.FEATURED_TEXT_STYLES,
             used_widget_units = Data.usedUnits,

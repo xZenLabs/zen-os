@@ -2,7 +2,7 @@
   "assign-type-mismatch": 11,
   "cast-local-type": 54,
   "inject-field": 6,
-  "need-check-nil": 185,
+  "need-check-nil": 184,
   "param-type-mismatch": 23,
   "redundant-parameter": 18,
   "return-type-mismatch": 5,

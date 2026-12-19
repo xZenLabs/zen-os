@@ -313,6 +313,118 @@ local function apply_zen_renderer(plugin_ref)
         item._underline_container[1] = content
     end
 
+    -- The book's cover source: a reusable final render, else metadata whose cached cover still fits.
+    local function resolve_book_cover(item, specs, uniform, want_cover, load_metadata)
+        local hydrating_cover = item._zen_cover_hydrating == true
+        local target_w, target_h = specs.max_cover_w, specs.max_cover_h
+        local metadata
+        local info
+        local cached_final = false
+        local hydrate_later = false
+        if want_cover and not item.file_deleted
+                and type(RenderCache.hasReusable) == "function" then
+            local render_w, render_h
+            if uniform then
+                render_w, render_h = CoverUtils.calcDims(target_w, target_h)
+            else
+                metadata = load_metadata()
+                if valid_real_cover(metadata, specs)
+                        and tonumber(metadata.cover_w) and tonumber(metadata.cover_h) then
+                    render_w, render_h = CoverUtils.fitDims(
+                        target_w, target_h, metadata.cover_w, metadata.cover_h)
+                end
+            end
+            if render_w and render_h and RenderCache:hasReusable(
+                    item.filepath, render_w, render_h) then
+                metadata = metadata or load_metadata()
+                if valid_real_cover(metadata, specs) then
+                    info = metadata
+                    cached_final = true
+                elseif type(RenderCache.drop) == "function" then
+                    RenderCache:drop(item.filepath)
+                end
+            end
+        end
+        if not info then
+            metadata = metadata or load_metadata()
+            if hydrating_cover and want_cover and not item.file_deleted
+                    and valid_real_cover(metadata, specs) then
+                metadata = BookInfoManager:getBookInfo(item.filepath, true)
+            end
+            info = metadata
+            if info and want_cover and not info.ignore_cover and not item.file_deleted then
+                if not info.cover_fetched then
+                    info = nil
+                elseif info.has_cover
+                        and type(BookInfoManager.isCachedCoverInvalid) == "function"
+                        and BookInfoManager.isCachedCoverInvalid(info, specs) then
+                    if info.cover_bb then
+                        info.cover_bb:free()
+                        info.cover_bb = nil
+                    end
+                    if type(RenderCache.drop) == "function" then
+                        RenderCache:drop(item.filepath)
+                    end
+                    info = nil
+                elseif info.has_cover and not info.cover_bb then
+                    hydrate_later = not hydrating_cover
+                end
+            end
+        end
+        return metadata, info, cached_final, hydrate_later
+    end
+
+    -- Status, favorite, page count and series for a fresh build; cover hydration keeps them.
+    local function apply_book_status(item, metadata, build_measure)
+        local status_started_at = build_measure and now()
+        local status_data = book_status.getFileStatusData(item.filepath)
+        item.status = status_data.status
+        item.percent_finished = status_data.percent_finished
+        item._zen_effective_status = status_data.display_status or status_data.effective_status
+        if build_measure then
+            build_measure.status_ms = (build_measure.status_ms or 0)
+                + (now() - status_started_at) * 1000
+        end
+        if metadata then
+            local config = plugin_config()
+            local badge = config.browser_cover_badges or {}
+            local is_collection = item.menu.name == "collections" or item.menu._zen_coll_list
+            if badge.show_favorite_badge == true and not is_collection then
+                local ReadCollection = require("readcollection")
+                local favorites = ReadCollection.default_collection_name or "favorites"
+                item._zen_is_fav = ReadCollection:isFileInCollection(item.filepath, favorites)
+            end
+            if config.browser_page_count and config.browser_page_count.show_page_count then
+                local page_count_trace = build_measure and {} or nil
+                local pages = utils.getStablePageCount(item.filepath, metadata.pages, {
+                    doc_settings = status_data.doc_settings,
+                    sidecar_checked = status_data.sidecar_checked,
+                    book_info = status_data.book_info,
+                    book_info_checked = status_data.book_info ~= nil
+                        or status_data.doc_settings ~= nil,
+                    trace = page_count_trace,
+                })
+                if pages then item._zen_page_label = utils.formatPageCount(pages) end
+                if build_measure then
+                    build_measure.stable_page_sidecar_opens =
+                        (build_measure.stable_page_sidecar_opens or 0)
+                        + (page_count_trace.sidecar_opens or 0)
+                    build_measure.stable_page_booklist_reads =
+                        (build_measure.stable_page_booklist_reads or 0)
+                        + (page_count_trace.booklist_reads or 0)
+                end
+            end
+            if config.browser_series_badge and config.browser_series_badge.show_series_badge then
+                local index = tonumber(metadata.series_index)
+                if index then
+                    item._zen_series_label = index == math.floor(index) and "#" .. math.floor(index)
+                        or string.format("#%.1f", index)
+                end
+            end
+            item._zen_metadata_ready = true
+        end
+    end
+
     function ZenMosaicItem:update()
         local build_measure = self.menu and self.menu._zen_cover_build_measure
         local function load_metadata()
@@ -364,111 +476,10 @@ local function apply_zen_renderer(plugin_ref)
         self.menu._zen_file_cover_specs = self.do_cover_image and specs or false
 
         local want_cover = self.do_cover_image and not covers_suppressed(self.menu)
-        local metadata
-        local info
-        local cached_final = false
-        local hydrate_later = false
-        if want_cover and not self.file_deleted
-                and type(RenderCache.hasReusable) == "function" then
-            local render_w, render_h
-            if uniform then
-                render_w, render_h = CoverUtils.calcDims(target_w, target_h)
-            else
-                metadata = load_metadata()
-                if valid_real_cover(metadata, specs)
-                        and tonumber(metadata.cover_w) and tonumber(metadata.cover_h) then
-                    render_w, render_h = CoverUtils.fitDims(
-                        target_w, target_h, metadata.cover_w, metadata.cover_h)
-                end
-            end
-            if render_w and render_h and RenderCache:hasReusable(
-                    self.filepath, render_w, render_h) then
-                metadata = metadata or load_metadata()
-                if valid_real_cover(metadata, specs) then
-                    info = metadata
-                    cached_final = true
-                elseif type(RenderCache.drop) == "function" then
-                    RenderCache:drop(self.filepath)
-                end
-            end
-        end
-        if not info then
-            metadata = metadata or load_metadata()
-            if hydrating_cover and want_cover and not self.file_deleted
-                    and valid_real_cover(metadata, specs) then
-                metadata = BookInfoManager:getBookInfo(self.filepath, true)
-            end
-            info = metadata
-            if info and want_cover and not info.ignore_cover and not self.file_deleted then
-                if not info.cover_fetched then
-                    info = nil
-                elseif info.has_cover
-                        and type(BookInfoManager.isCachedCoverInvalid) == "function"
-                        and BookInfoManager.isCachedCoverInvalid(info, specs) then
-                    if info.cover_bb then
-                        info.cover_bb:free()
-                        info.cover_bb = nil
-                    end
-                    if type(RenderCache.drop) == "function" then
-                        RenderCache:drop(self.filepath)
-                    end
-                    info = nil
-                elseif info.has_cover and not info.cover_bb then
-                    hydrate_later = not hydrating_cover
-                end
-            end
-        end
+        local metadata, info, cached_final, hydrate_later =
+            resolve_book_cover(self, specs, uniform, want_cover, load_metadata)
         local cover
-        local status_data
-        if not preserve_metadata_state then
-            local status_started_at = build_measure and now()
-            status_data = book_status.getFileStatusData(self.filepath)
-            self.status = status_data.status
-            self.percent_finished = status_data.percent_finished
-            self._zen_effective_status = status_data.display_status or status_data.effective_status
-            if build_measure then
-                build_measure.status_ms = (build_measure.status_ms or 0)
-                    + (now() - status_started_at) * 1000
-            end
-        end
-        if metadata and not preserve_metadata_state then
-            local config = plugin_config()
-            local badge = config.browser_cover_badges or {}
-            local is_collection = self.menu.name == "collections" or self.menu._zen_coll_list
-            if badge.show_favorite_badge == true and not is_collection then
-                local ReadCollection = require("readcollection")
-                local favorites = ReadCollection.default_collection_name or "favorites"
-                self._zen_is_fav = ReadCollection:isFileInCollection(self.filepath, favorites)
-            end
-            if config.browser_page_count and config.browser_page_count.show_page_count then
-                local page_count_trace = build_measure and {} or nil
-                local pages = utils.getStablePageCount(self.filepath, metadata.pages, {
-                    doc_settings = status_data.doc_settings,
-                    sidecar_checked = status_data.sidecar_checked,
-                    book_info = status_data.book_info,
-                    book_info_checked = status_data.book_info ~= nil
-                        or status_data.doc_settings ~= nil,
-                    trace = page_count_trace,
-                })
-                if pages then self._zen_page_label = utils.formatPageCount(pages) end
-                if build_measure then
-                    build_measure.stable_page_sidecar_opens =
-                        (build_measure.stable_page_sidecar_opens or 0)
-                        + (page_count_trace.sidecar_opens or 0)
-                    build_measure.stable_page_booklist_reads =
-                        (build_measure.stable_page_booklist_reads or 0)
-                        + (page_count_trace.booklist_reads or 0)
-                end
-            end
-            if config.browser_series_badge and config.browser_series_badge.show_series_badge then
-                local index = tonumber(metadata.series_index)
-                if index then
-                    self._zen_series_label = index == math.floor(index) and "#" .. math.floor(index)
-                        or string.format("#%.1f", index)
-                end
-            end
-            self._zen_metadata_ready = true
-        end
+        if not preserve_metadata_state then apply_book_status(self, metadata, build_measure) end
         if info then
             self.bookinfo_found = true
             self._has_cover_image = want_cover and info.has_cover

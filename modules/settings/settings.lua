@@ -49,7 +49,7 @@ function M.build(plugin)
             return built[key]
         end
     end
-    local home = memo("home", function() return require("modules/settings/sections/library_settings/home_settings").build(ctx) end)
+    local home = memo("home", function() return require("modules/settings/sections/home_settings").build(ctx) end)
     local function lazy(item, glyph, build)
         item.sub_item_table_func = build
         item._zen_settings_section = true -- the search index builds it

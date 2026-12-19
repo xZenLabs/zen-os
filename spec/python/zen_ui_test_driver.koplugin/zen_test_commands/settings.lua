@@ -513,7 +513,7 @@ return {
         if type(params.id) ~= "string" then return unknown() end
         local module_name = params.page == "stats"
             and "modules/settings/sections/stats_settings"
-            or "modules/settings/sections/library_settings/home_settings"
+            or "modules/settings/sections/home_settings"
         local ok_call, opened = pcall(function()
             return require(module_name).openWidgetSettings(
                 params.id, params.page ~= "stats" and get_zen_plugin() or nil)

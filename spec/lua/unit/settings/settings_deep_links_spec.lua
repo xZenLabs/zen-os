@@ -25,10 +25,10 @@ local OPEN = {
 -- rememberStandaloneArrangeRoute(path, opener): a page outside Settings hands back to the opener row.
 local RESUME = {
     { file = "modules/settings/sections/stats_settings.lua", path = { "Extras", "Stats" }, opener = "Widgets" },
-    { file = "modules/settings/sections/library_settings/home_settings.lua", path = { "Home" }, opener = "Widgets" },
-    { file = "modules/settings/sections/library_settings/home_settings/strip_tabs.lua",
+    { file = "modules/settings/sections/home_settings.lua", path = { "Home" }, opener = "Widgets" },
+    { file = "modules/settings/sections/home_settings/strip_tabs.lua",
         path = { "Home" }, opener = "Widgets" },
-    { file = "modules/settings/sections/library_settings/home_settings/strip_tabs.lua",
+    { file = "modules/settings/sections/home_settings/strip_tabs.lua",
         path = { "Reader", "End of book" }, opener = "Widgets" },
 }
 

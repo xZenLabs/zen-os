@@ -349,21 +349,124 @@ local function apply_automatic_series_grouping(zen_plugin)
         file_chooser._zen_sort_override = saved_override
     end
 
+    -- Drop books the Library's status filter hides.
+    local function filter_by_status(item_table)
+        local status_filter = FileChooser.show_filter and FileChooser.show_filter.status
+        if not status_filter then return end
+        local status_api = get_book_status()
+        for index = #item_table, 1, -1 do
+            local item = item_table[index]
+            if item.is_file and item.path
+                    and not status_filter[status_api.getDisplayStatusFromFile(item.path)] then
+                table.remove(item_table, index)
+            end
+        end
+    end
+
+    -- A new virtual folder for a series, led by its first book.
+    local function new_series_group(item, series_name, doc_props)
+        local group_attr = {}
+        if item.attr then
+            for key, value in pairs(item.attr) do
+                group_attr[key] = value
+            end
+        end
+        group_attr.mode = "directory"
+
+        return {
+            text = series_name,
+            is_file = false,
+            is_directory = true,
+            path = (item.path:match("(.*/)") or item.path) .. series_name,
+            _zen_sort_key = (item.path:match("(.*/)") or item.path) .. series_name,
+            is_series_group = true,
+            series_items = { item },
+            attr = group_attr,
+            mode = "directory",
+            sort_percent = item.sort_percent,
+            percent_finished = item.percent_finished,
+            _zen_base_sort_percent = item.sort_percent,
+            _zen_base_percent_finished = item.percent_finished,
+            opened = item.opened,
+            doc_props = {
+                series = series_name,
+                series_index = 0,
+                display_title = series_name,
+                authors = doc_props.authors,
+            },
+            suffix = item.suffix,
+        }
+    end
+
+    -- A mixed listing sorted as one, the go-up row kept first.
+    local function sort_mixed(processed_list, sort_func, needs_doc_props_sort)
+        local final_table = {}
+        local up_item
+        local to_sort = {}
+        for _i, item in ipairs(processed_list) do
+            if item.is_go_up then
+                up_item = item
+            else
+                if needs_doc_props_sort then ensure_sort_doc_props(item) end
+                table.insert(to_sort, item)
+            end
+        end
+        local ok_sort, err = pcall(table.sort, to_sort, sort_func)
+        if not ok_sort then
+            logger.warn("sort failed:", err)
+        end
+        if up_item then table.insert(final_table, up_item) end
+        for _i, item in ipairs(to_sort) do
+            table.insert(final_table, item)
+        end
+        return final_table
+    end
+
+    -- Folders before books, each sorted; series groups rank among books when groups_with_files.
+    local function sort_folders_first(processed_list, sort_func, needs_doc_props_sort, groups_with_files)
+        local final_table = {}
+        local dirs = {}
+        local files = {}
+        local up_item
+        for _i, item in ipairs(processed_list) do
+            if item.is_go_up then
+                up_item = item
+            else
+                if needs_doc_props_sort then ensure_sort_doc_props(item) end
+                if groups_with_files and item.is_series_group then
+                    table.insert(files, item)
+                elseif is_directory(item) then
+                    table.insert(dirs, item)
+                else
+                    table.insert(files, item)
+                end
+            end
+        end
+
+        if sort_func then
+            local ok_sort, err = pcall(table.sort, dirs, sort_func)
+            if not ok_sort then
+                logger.warn("sort failed:", err)
+            end
+        end
+        if groups_with_files then
+            local ok_sort, err = pcall(table.sort, files, sort_func)
+            if not ok_sort then
+                logger.warn("sort failed:", err)
+            end
+        end
+
+        if up_item then table.insert(final_table, up_item) end
+        for _i, item in ipairs(dirs) do table.insert(final_table, item) end
+        for _i, item in ipairs(files) do table.insert(final_table, item) end
+        return final_table
+    end
+
     function AutomaticSeries:processItemTable(item_table, file_chooser)
         if not file_chooser or not item_table then return end
         if file_chooser.show_current_dir_for_hold then return end
 
-        local status_filter = FileChooser.show_filter and FileChooser.show_filter.status
-        if status_filter then
-            local status_api = get_book_status()
-            for index = #item_table, 1, -1 do
-                local item = item_table[index]
-                if item.is_file and item.path
-                        and not status_filter[status_api.getDisplayStatusFromFile(item.path)] then
-                    table.remove(item_table, index)
-                end
-            end
-        end
+        filter_by_status(item_table)
 
         local dir_maps = {}
         local complete = true
@@ -407,37 +510,7 @@ local function apply_automatic_series_grouping(zen_plugin)
                         item._series_index = tonumber(doc_props.series_index) or 0
 
                         if not series_map[series_name] then
-                            local group_attr = {}
-                            if item.attr then
-                                for key, value in pairs(item.attr) do
-                                    group_attr[key] = value
-                                end
-                            end
-                            group_attr.mode = "directory"
-
-                            local group_item = {
-                                text = series_name,
-                                is_file = false,
-                                is_directory = true,
-                                path = (item.path:match("(.*/)") or item.path) .. series_name,
-                                _zen_sort_key = (item.path:match("(.*/)") or item.path) .. series_name,
-                                is_series_group = true,
-                                series_items = { item },
-                                attr = group_attr,
-                                mode = "directory",
-                                sort_percent = item.sort_percent,
-                                percent_finished = item.percent_finished,
-                                _zen_base_sort_percent = item.sort_percent,
-                                _zen_base_percent_finished = item.percent_finished,
-                                opened = item.opened,
-                                doc_props = {
-                                    series = series_name,
-                                    series_index = 0,
-                                    display_title = series_name,
-                                    authors = doc_props.authors,
-                                },
-                                suffix = item.suffix,
-                            }
+                            local group_item = new_series_group(item, series_name, doc_props)
                             series_map[series_name] = group_item
                             table.insert(processed_list, group_item)
                             group_item._list_index = #processed_list
@@ -497,72 +570,21 @@ local function apply_automatic_series_grouping(zen_plugin)
             processed_list = visible
         end
 
-        local final_table = {}
+        local final_table
         if mixed then
             -- Without a visible group the incoming listing order already holds.
             if is_name_sort and sort_func and has_group then
-                local up_item
-                local to_sort = {}
-                for _i, item in ipairs(processed_list) do
-                    if item.is_go_up then
-                        up_item = item
-                    else
-                        if needs_doc_props_sort then ensure_sort_doc_props(item) end
-                        table.insert(to_sort, item)
-                    end
-                end
-                local ok_sort, err = pcall(table.sort, to_sort, sort_func)
-                if not ok_sort then
-                    logger.warn("sort failed:", err)
-                end
-                if up_item then table.insert(final_table, up_item) end
-                for _i, item in ipairs(to_sort) do
-                    table.insert(final_table, item)
-                end
+                final_table = sort_mixed(processed_list, sort_func, needs_doc_props_sort)
             else
                 final_table = processed_list
             end
         else
-            local dirs = {}
-            local files = {}
-            local up_item
             -- Progress and author collates can't mix folders, but a series group carries
             -- its leading book's progress and author, so rank it among the books.
             local groups_with_files = has_group and sort_func
                 and (collate_id == "authors" or collate_id == "authors_last"
                     or (type(collate_id) == "string" and collate_id:find("^percent_") ~= nil))
-
-            for _i, item in ipairs(processed_list) do
-                if item.is_go_up then
-                    up_item = item
-                else
-                    if needs_doc_props_sort then ensure_sort_doc_props(item) end
-                    if groups_with_files and item.is_series_group then
-                        table.insert(files, item)
-                    elseif is_directory(item) then
-                        table.insert(dirs, item)
-                    else
-                        table.insert(files, item)
-                    end
-                end
-            end
-
-            if sort_func then
-                local ok_sort, err = pcall(table.sort, dirs, sort_func)
-                if not ok_sort then
-                    logger.warn("sort failed:", err)
-                end
-            end
-            if groups_with_files then
-                local ok_sort, err = pcall(table.sort, files, sort_func)
-                if not ok_sort then
-                    logger.warn("sort failed:", err)
-                end
-            end
-
-            if up_item then table.insert(final_table, up_item) end
-            for _i, item in ipairs(dirs) do table.insert(final_table, item) end
-            for _i, item in ipairs(files) do table.insert(final_table, item) end
+            final_table = sort_folders_first(processed_list, sort_func, needs_doc_props_sort, groups_with_files)
         end
 
         for key in pairs(item_table) do item_table[key] = nil end

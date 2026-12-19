@@ -54,6 +54,122 @@ local function resolve_stock_icon(name)
     return icon_utils.resolveLocalIcon(icon_utils.stockDir(), name)
 end
 
+-- A detail row of tag buttons, scrolled sideways when they overflow the details width.
+local function tag_buttons_entry(owner, detail, details_w, gap_before)
+    local button_gap = Device.screen:scaleBySize(4)
+    local button_h = Device.screen:scaleBySize(28)
+    local buttons = {}
+    local content_w = 0
+    for index, tag in ipairs(detail.tags) do
+        local label = TextWidget:new{
+            text = tag,
+            face = Font:getFace("cfont", 14),
+            padding = 0,
+        }
+        local button_w = math.max(Device.screen:scaleBySize(56),
+            label:getSize().w + Device.screen:scaleBySize(16))
+        buttons[#buttons + 1] = {
+            text = tag,
+            x = content_w,
+            y = 0,
+            w = button_w,
+            h = button_h,
+        }
+        content_w = content_w + button_w
+            + (index < #detail.tags and button_gap or 0)
+        label:free()
+    end
+    content_w = math.max(details_w, content_w)
+    local content_h = button_h
+    local content = InputContainer:new{
+        dimen = Geom:new{ w = content_w, h = content_h },
+        init = function() end,
+    }
+    function content:paintTo(bb, x, y)
+        for index, button in ipairs(buttons) do
+            local button_x = x + button.x
+            local button_y = y + button.y
+            button.dimen = button.dimen or Geom:new{}
+            button.dimen.x, button.dimen.y = button_x, button_y
+            button.dimen.w, button.dimen.h = button.w, button.h
+            local focused = owner._zen_focus_enabled
+                and owner._zen_focus_area == "tags"
+                and owner._zen_tag_focus == index
+            ZenButton.paintOutlined(bb, button_x, button_y,
+                button.w, button.h, button.text, 14,
+                Device.screen:scaleBySize(7),
+                Device.screen:scaleBySize(focused and 3 or 1),
+                math.max(1, button.w - Device.screen:scaleBySize(8)))
+        end
+    end
+    local scrollbar_w = Device.screen:scaleBySize(1)
+    local scroll = ScrollableContainer:new{
+        dimen = Geom:new{
+            w = details_w,
+            h = content_h + 3 * scrollbar_w,
+        },
+        scroll_bar_width = scrollbar_w,
+        swipe_full_view = false,
+        show_parent = owner.show_parent or owner,
+        content,
+    }
+    scroll:initState()
+    if scroll._h_scroll_bar then scroll._h_scroll_bar.enable = false end
+    return {
+        buttons = buttons,
+        widget = scroll,
+        h = scroll:getSize().h,
+        gap_before = gap_before,
+        style = detail.style,
+    }
+end
+
+-- One detail row: a progress bar, tag buttons, or a line of text cut to the details width.
+local function detail_entry(owner, detail, details_w, gap_before)
+    if detail.style == "progress" and tonumber(detail.progress) then
+        local widget = BookProgress.build{
+            ratio = detail.progress,
+            pages = detail.pages,
+            right_text = detail.right_text,
+            width = details_w,
+            bar_height = math.max(2, Device.screen:scaleBySize(6)),
+            face = owner._text_faces.secondary or owner._text_face,
+        }
+        if widget then
+            return {
+                widget = widget,
+                h = widget:getSize().h,
+                gap_before = gap_before,
+                style = detail.style,
+            }
+        end
+    elseif detail.style == "tag_buttons" and type(detail.tags) == "table"
+            and #detail.tags > 0 then
+        return tag_buttons_entry(owner, detail, details_w, gap_before)
+    else
+        local face = owner._text_faces[detail.style] or owner._text_face
+        local widget = TextWidget:new{
+            text = tostring(detail.text):gsub("%s*\n%s*", " "),
+            face = face,
+            bold = detail.bold == true,
+            max_width = details_w,
+            truncate_with_ellipsis = true,
+            padding = 0,
+        }
+        local size = widget:getSize()
+        local truncated = widget:isTruncated()
+        return {
+            widget = widget,
+            h = size.h,
+            gap_before = gap_before,
+            style = detail.style,
+            truncated = truncated,
+            full_text = widget.text,
+            dimen = truncated and Geom:new{ w = details_w, h = size.h } or nil,
+        }
+    end
+end
+
 function BookInfoWidget:init()
     local sw = self.width or Device.screen:getWidth()
     local sh = self.height or Device.screen:getHeight()
@@ -143,115 +259,8 @@ function BookInfoWidget:init()
     for _i, detail in ipairs(self.details or {}) do
         local gap_before = Device.screen:scaleBySize(detail.gap_before or 0)
         if _i > 1 then gap_before = gap_before + Device.screen:scaleBySize(2) end
-        if detail.style == "progress" and tonumber(detail.progress) then
-            local widget = BookProgress.build{
-                ratio = detail.progress,
-                pages = detail.pages,
-                right_text = detail.right_text,
-                width = details_w,
-                bar_height = math.max(2, Device.screen:scaleBySize(6)),
-                face = self._text_faces.secondary or self._text_face,
-            }
-            if widget then
-                table.insert(self._detail_widgets, {
-                    widget = widget,
-                    h = widget:getSize().h,
-                    gap_before = gap_before,
-                    style = detail.style,
-                })
-            end
-        elseif detail.style == "tag_buttons" and type(detail.tags) == "table"
-                and #detail.tags > 0 then
-            local button_gap = Device.screen:scaleBySize(4)
-            local button_h = Device.screen:scaleBySize(28)
-            local buttons = {}
-            local content_w = 0
-            for index, tag in ipairs(detail.tags) do
-                local label = TextWidget:new{
-                    text = tag,
-                    face = Font:getFace("cfont", 14),
-                    padding = 0,
-                }
-                local button_w = math.max(Device.screen:scaleBySize(56),
-                    label:getSize().w + Device.screen:scaleBySize(16))
-                buttons[#buttons + 1] = {
-                    text = tag,
-                    x = content_w,
-                    y = 0,
-                    w = button_w,
-                    h = button_h,
-                }
-                content_w = content_w + button_w
-                    + (index < #detail.tags and button_gap or 0)
-                label:free()
-            end
-            content_w = math.max(details_w, content_w)
-            local content_h = button_h
-            local owner = self
-            local content = InputContainer:new{
-                dimen = Geom:new{ w = content_w, h = content_h },
-                init = function() end,
-            }
-            function content:paintTo(bb, x, y)
-                for index, button in ipairs(buttons) do
-                    local button_x = x + button.x
-                    local button_y = y + button.y
-                    button.dimen = button.dimen or Geom:new{}
-                    button.dimen.x, button.dimen.y = button_x, button_y
-                    button.dimen.w, button.dimen.h = button.w, button.h
-                    local focused = owner._zen_focus_enabled
-                        and owner._zen_focus_area == "tags"
-                        and owner._zen_tag_focus == index
-                    ZenButton.paintOutlined(bb, button_x, button_y,
-                        button.w, button.h, button.text, 14,
-                        Device.screen:scaleBySize(7),
-                        Device.screen:scaleBySize(focused and 3 or 1),
-                        math.max(1, button.w - Device.screen:scaleBySize(8)))
-                end
-            end
-            local scrollbar_w = Device.screen:scaleBySize(1)
-            local scroll = ScrollableContainer:new{
-                dimen = Geom:new{
-                    w = details_w,
-                    h = content_h + 3 * scrollbar_w,
-                },
-                scroll_bar_width = scrollbar_w,
-                swipe_full_view = false,
-                show_parent = self.show_parent or self,
-                content,
-            }
-            scroll:initState()
-            if scroll._h_scroll_bar then scroll._h_scroll_bar.enable = false end
-            local entry = {
-                buttons = buttons,
-                widget = scroll,
-                h = scroll:getSize().h,
-                gap_before = gap_before,
-                style = detail.style,
-            }
-            table.insert(self._detail_widgets, entry)
-        else
-            local face = self._text_faces[detail.style] or self._text_face
-            local widget = TextWidget:new{
-                text = tostring(detail.text):gsub("%s*\n%s*", " "),
-                face = face,
-                bold = detail.bold == true,
-                max_width = details_w,
-                truncate_with_ellipsis = true,
-                padding = 0,
-            }
-            local size = widget:getSize()
-            local truncated = widget:isTruncated()
-            table.insert(self._detail_widgets, {
-                widget = widget,
-                h = size.h,
-                gap_before = gap_before,
-                style = detail.style,
-                truncated = truncated,
-                full_text = widget.text,
-                dimen = truncated and Geom:new{ w = details_w, h = size.h } or nil,
-            })
-        end
+        local entry = detail_entry(self, detail, details_w, gap_before)
+        if entry then table.insert(self._detail_widgets, entry) end
     end
     if tonumber(self.progress) then
         self._progress_gap = Device.screen:scaleBySize(10)

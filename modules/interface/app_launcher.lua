@@ -170,15 +170,8 @@ local State = require("common/core/state")
         return controls and controls.isDisabled and controls.isDisabled(entry.quick_setting_id)
     end
 
-    local function create_content_panel(touch_menu, status_height)
-        local entries, folder = current_entries(touch_menu)
-        local cfg = Model.ensure(zen_plugin.config)
-        local show_labels = cfg.show_labels ~= false
-        local panel_width = touch_menu.item_width
-        local pad = Screen:scaleBySize(8)   -- vertical gutter between rows
-        -- Horizontal inset equal to the Controls panel's button row, so both tabs line up.
-        local hpad = Screen:scaleBySize(10)
-        local inner_w = panel_width - hpad * 2
+    -- Launcher columns for the inset width: the 96dp target, or the user's count where a cell still fits.
+    local function grid_columns(cfg, inner_w)
         local min_cell_w = Screen:scaleBySize(96)
         -- Round the column count up against the 96dp target: the floor dropped a fifth icon onto its own row
         -- while Controls fitted five across.
@@ -192,6 +185,56 @@ local State = require("common/core/state")
         if (cfg.columns or 0) >= 2 then
             cols = math.min(cfg.columns, math.max(2, math.floor(inner_w / Screen:scaleBySize(72))))
         end
+        return cols
+    end
+
+    -- Visible entries in rows of `cols`; a break starts a new row and may title it, but is never a cell.
+    local function group_rows(visible, cols)
+        local all_rows = {}
+        local current_row
+        local force_break = false
+        local break_title
+        for _i, entry in ipairs(visible) do
+            if entry.type == "break" then
+                force_break = true
+                break_title = type(entry.label) == "string" and entry.label:match("%S")
+                    and entry.label or nil
+            else
+                if not current_row or #current_row >= cols or force_break then
+                    current_row = {}
+                    current_row._break_title = break_title
+                    all_rows[#all_rows + 1] = current_row
+                end
+                current_row[#current_row + 1] = entry
+                force_break = false
+                break_title = nil
+            end
+        end
+        return all_rows
+    end
+
+    -- Height left for the launcher grid under the tab bar, above the footer and status row.
+    local function launcher_panel_height(touch_menu, status_height)
+        local screen_h = (touch_menu.screen_size and touch_menu.screen_size.h) or Screen:getHeight()
+        local menu_height = touch_menu.height
+            and math.min(touch_menu.height, screen_h)
+            or screen_h
+        local bar_h = touch_menu.bar and Panel.showsTabBar(touch_menu) and touch_menu.bar:getSize().h or 0
+        local footer_h = (touch_menu.footer and touch_menu.footer:getSize().h) or 0
+        local footer_margin_h = (touch_menu.footer_top_margin and touch_menu.footer_top_margin:getSize().h) or 0
+        return math.max(1, menu_height - bar_h - footer_h - footer_margin_h - status_height)
+    end
+
+    local function create_content_panel(touch_menu, status_height)
+        local entries, folder = current_entries(touch_menu)
+        local cfg = Model.ensure(zen_plugin.config)
+        local show_labels = cfg.show_labels ~= false
+        local panel_width = touch_menu.item_width
+        local pad = Screen:scaleBySize(8)   -- vertical gutter between rows
+        -- Horizontal inset equal to the Controls panel's button row, so both tabs line up.
+        local hpad = Screen:scaleBySize(10)
+        local inner_w = panel_width - hpad * 2
+        local cols = grid_columns(cfg, inner_w)
         local cell_h = Screen:scaleBySize(92)
         local row_gap = Screen:scaleBySize(8)
         local circle_size = Screen:scaleBySize(64)
@@ -228,30 +271,7 @@ local State = require("common/core/state")
             end
         end
 
-        -- Group visible entries into rows. Rows fill to `cols`; a break forces a
-        -- new row and may give it a title, but never renders a launcher cell.
-        local all_rows = {}
-        do
-            local current_row
-            local force_break = false
-            local break_title
-            for _i, entry in ipairs(visible) do
-                if entry.type == "break" then
-                    force_break = true
-                    break_title = type(entry.label) == "string" and entry.label:match("%S")
-                        and entry.label or nil
-                else
-                    if not current_row or #current_row >= cols or force_break then
-                        current_row = {}
-                        current_row._break_title = break_title
-                        all_rows[#all_rows + 1] = current_row
-                    end
-                    current_row[#current_row + 1] = entry
-                    force_break = false
-                    break_title = nil
-                end
-            end
-        end
+        local all_rows = group_rows(visible, cols)
 
         -- Size every cell off the longest row (all pages), so short or forced-break rows share one pitch.
         local max_row_len = 0
@@ -262,14 +282,7 @@ local State = require("common/core/state")
 
         -- Paginate so the grid never exceeds a normal menu's height and the footer up arrow stays on screen.
         local cell_total_h = cell_h + row_gap
-        local screen_h = (touch_menu.screen_size and touch_menu.screen_size.h) or Screen:getHeight()
-        local menu_height = touch_menu.height
-            and math.min(touch_menu.height, screen_h)
-            or screen_h
-        local bar_h = touch_menu.bar and Panel.showsTabBar(touch_menu) and touch_menu.bar:getSize().h or 0
-        local footer_h = (touch_menu.footer and touch_menu.footer:getSize().h) or 0
-        local footer_margin_h = (touch_menu.footer_top_margin and touch_menu.footer_top_margin:getSize().h) or 0
-        local panel_height = math.max(1, menu_height - bar_h - footer_h - footer_margin_h - status_height)
+        local panel_height = launcher_panel_height(touch_menu, status_height)
         local items_height = math.max(1, panel_height - pad * 2)
         local rows_per_page = math.max(1, math.floor(items_height / cell_total_h) - 1)
         local button_pages = {}

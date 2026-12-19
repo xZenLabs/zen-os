@@ -20,7 +20,7 @@ kindle-launcher/                                            added by release CI
 ## Layout
 
 ```
-main.lua                 the plugin class, its start-up order and its lifecycle handlers
+main.lua                 the plugin class and what must load first; modules/lifecycle.lua holds the rest
 config/                  defaults.lua (schema and defaults), manager.lua (load, save), migrations.lua
 common/
   core/                  start-up and plumbing, no UI: boot, loader, features, on_require, zen_logger,
@@ -32,6 +32,7 @@ common/
   reader/                reader logic that several areas share
   ui/                    shared widgets (zen_*), with icons/ and fonts/ for icon and font code
 modules/
+  lifecycle.lua          the plugin's start order and KOReader event handlers, for main.lua
   manifest.lua           every feature, in load order
   providers.lua          the modules/ code common/ calls, by name
   library/               Home and the Library
@@ -217,7 +218,7 @@ ZenOS has no other `__ZEN*` globals of its own (see State).
 4. **A file that needs its own location asks `common/core/plugin_root`** or sits beside the asset it loads. The asset folders at the root (`icons/`, `fonts/`, `locales/`, `images/`) do not move.
 5. **The `require` namespace is shared with KOReader and every other plugin.** The Lua module roots of the shipped plugin are `common/`, `config/` and `modules/`, and no other top-level folder of Lua code is added. A new module name must not exist in another plugin.
 6. **Shared state belongs to a plugin instance.** `common/core/shared_state` stores on the instance it is given, because KOReader builds several.
-7. **Old code runs against a new tree between an update and the restart.** The updater swaps the plugin folder while the old code is still in memory. The ZenOS requires that `deletePluginSettings` and the suspend, resume and close handlers in `main.lua` wrap in `pcall` therefore stay wrapped, a new require in one of those handlers is wrapped too, and each handler carries on when a module is gone or has changed shape. Everywhere else ZenOS requires its own modules plainly: a `pcall` would hide a broken file. The few kept ones carry an allow line with their reason.
+7. **Old code runs against a new tree between an update and the restart.** The updater swaps the plugin folder while the old code is still in memory. The ZenOS requires that `deletePluginSettings` and the suspend, resume and close handlers in `modules/lifecycle.lua` (installed by `main.lua`) wrap in `pcall` therefore stay wrapped, a new require in one of those handlers is wrapped too, and each handler carries on when a module is gone or has changed shape. Everywhere else ZenOS requires its own modules plainly: a `pcall` would hide a broken file. The few kept ones carry an allow line with their reason.
 
 ## What checks this
 
