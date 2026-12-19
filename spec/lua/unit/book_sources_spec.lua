@@ -1065,7 +1065,21 @@ describe("book sources", function()
         it("are told when a source comes or goes", function()
             BookSources.register("cloud", { books = function() return {} end })
             BookSources.unregister("cloud")
-            assert.are.equal(2, #reports)
+            assert.are.same({ { kind = "sources" }, { kind = "sources" } }, reports)
+        end)
+
+        it("can ask for a source's badges again once it's registered again", function()
+            local function books() return {} end
+            BookSources.register("cloud", { books = books, badge = function() error("boom") end })
+            assert.is_nil(BookSources.badge("/c/a.epub"))
+            local kind, badge
+            BookSources.onChanged(function(_paths, reported)
+                kind, badge = reported, BookSources.badge("/c/a.epub")
+            end)
+            BookSources.register("cloud", { books = books,
+                badge = function() return { icon = "/i/cloud.svg" } end })
+            assert.are.equal("sources", kind)
+            assert.are.same({ icon = "/i/cloud.svg" }, badge)
         end)
 
         it("doesn't move the revisions on a history change", function()

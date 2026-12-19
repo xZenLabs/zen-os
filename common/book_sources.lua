@@ -101,6 +101,7 @@ local order = {}    -- ids, in registration order
 local revision = 0
 local status_revision = 0
 local builtins_loaded = false
+local loading_builtins = false
 local home -- ZenOS's Home page module, once it has loaded (see setHome)
 local change_listeners = {} -- see onChanged
 -- Sources whose badge() failed: not asked again (it'd log on every paint) until
@@ -108,9 +109,26 @@ local change_listeners = {} -- see onChanged
 local badge_failed = {} -- id -> true
 local badge_name_warned = {} -- id -> true: its badge names can't be used
 
+local function notify(paths, kind)
+    paths = type(paths) == "table" and paths or nil
+    for _i, listener in ipairs(change_listeners) do
+        local ok, err = pcall(listener, paths, kind)
+        if not ok then logger.warn("refreshing a view after a book source change failed", err) end
+    end
+end
+
+-- A source came or went: its books, statuses, history and badges with it.
+local function sources_changed()
+    revision = revision + 1
+    -- Built-in sources load on first use, maybe while a listing is built, and
+    -- have no statuses, history or badges.
+    notify(nil, loading_builtins and "books" or "sources")
+end
+
 local function load_builtins()
     if builtins_loaded then return end
     builtins_loaded = true
+    loading_builtins = true
     for _i, id in ipairs({ "kindle" }) do
         if not sources[id] then
             local ok, source = pcall(require, BUILTIN[id])
@@ -121,6 +139,7 @@ local function load_builtins()
             end
         end
     end
+    loading_builtins = false
 end
 
 local function call(id, source, method, ...)
@@ -142,7 +161,7 @@ function M.register(id, source)
     if not sources[id] then order[#order + 1] = id end
     sources[id] = source
     badge_failed[id] = nil
-    M.changed()
+    sources_changed()
     return true
 end
 
@@ -153,7 +172,7 @@ function M.unregister(id)
     for i, other in ipairs(order) do
         if other == id then table.remove(order, i) break end
     end
-    M.changed()
+    sources_changed()
 end
 
 local function drop_cached_covers(paths)
@@ -170,19 +189,12 @@ local function drop_cached_covers(paths)
     end
 end
 
---- For ZenOS's views: listener(paths, kind), kind "books", "status" or
--- "history"; nil paths: any book may have changed. Listeners should refresh on
--- the next tick, once for any number of reports.
+--- For ZenOS's views: listener(paths, kind), kind "books", "status",
+-- "history" or "sources" (one was registered or removed); nil paths: any book
+-- may have changed. Listeners should refresh on the next tick, once for any
+-- number of reports.
 function M.onChanged(listener)
     if type(listener) == "function" then change_listeners[#change_listeners + 1] = listener end
-end
-
-local function notify(paths, kind)
-    paths = type(paths) == "table" and paths or nil
-    for _i, listener in ipairs(change_listeners) do
-        local ok, err = pcall(listener, paths, kind)
-        if not ok then logger.warn("refreshing a view after a book source change failed", err) end
-    end
 end
 
 --- Marks every source's books as changed and refreshes open views. With paths
