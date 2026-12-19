@@ -715,4 +715,44 @@ describe("Controls destination settings", function()
         assert.is_true(row.sub_item_table[2].checked_func())
         assert.are.equal("Sliders: Brightness", row.text_func())
     end)
+
+    -- What the Controls panel shows for each saved show_frontlight, show_warmth, unified_light_slider (t/f),
+    -- read off the 4.5.0 panel (modules/menu/patches/quick_settings.lua:1694-1727, unchanged in panel.lua).
+    local PANEL_SLIDERS = {
+        [true] = { fff = "Off", tff = "Brightness", ftf = "Warmth", ttf = "Both",
+            fft = "Unified", tft = "Unified", ftt = "Unified", ttt = "Unified" },
+        [false] = { fff = "Off", tff = "Brightness", ftf = "Off", ttf = "Brightness",
+            fft = "Off", tft = "Brightness", ftt = "Off", ttt = "Brightness" },
+    }
+
+    it("shows each saved slider combination as the choice the panel already shows, and keeps it", function()
+        local device = require("device")
+        device.hasFrontlight = function() return true end
+        local qs = config.quick_settings
+        local function key()
+            return (qs.show_frontlight and "t" or "f") .. (qs.show_warmth and "t" or "f")
+                .. (qs.unified_light_slider and "t" or "f")
+        end
+        for natural_light, panel in pairs(PANEL_SLIDERS) do
+            device.hasNaturalLight = function() return natural_light end
+            for saved, shown in pairs(panel) do
+                qs.show_frontlight, qs.show_warmth, qs.unified_light_slider =
+                    saved:sub(1, 1) == "t", saved:sub(2, 2) == "t", saved:sub(3, 3) == "t"
+                ZenSpec.unload("modules/settings/sections/menu_settings")
+                local row = sliders_row(require("modules/settings/sections/menu_settings").build({
+                    config = config, plugin = {}, save_and_apply = function() end,
+                }))
+                local case = (natural_light and "natural light " or "") .. saved
+                assert.are.equal("Sliders: " .. shown, row.text_func(), case)
+                assert.are.equal(saved, key(), case) -- reading it saved nothing
+                local checked = {}
+                for _i, choice in ipairs(row.sub_item_table) do
+                    if choice.checked_func() then checked[#checked + 1] = choice end
+                end
+                assert.are.same({ shown }, { checked[1] and checked[1].text, checked[2] }, case)
+                checked[1].callback() -- choosing it again
+                assert.are.equal(shown, panel[key()], case)
+            end
+        end
+    end)
 end)
