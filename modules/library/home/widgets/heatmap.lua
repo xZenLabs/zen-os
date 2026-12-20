@@ -508,40 +508,6 @@ function M.fitCell(width, height, cfg, spans, texts_for, probe)
     return last
 end
 
--- Per-day minutes for SERIES_MAX_DAYS days, cached for the reading day. Today's row is re-read
--- (one day of rows) when Home's today stats move; invalidate() drops it all.
-local cache
-
-function M.invalidate()
-    cache = nil
-end
-
-function M.series(stats)
-    local StatsDB = require("common/data/db_stats")
-    local shift = StatsDB.dayShift()
-    local key = os.date("%Y-%m-%d", os.time() - shift) .. "|" .. shift
-    local today_key = type(stats) == "table" and tostring(stats.today_duration) or nil
-    if cache and cache.key == key and cache.today_key == today_key then return cache end
-    local rows
-    if cache and cache.key == key then
-        rows = cache.rows
-        rows[#rows] = StatsDB.queryDailySeries(1)[1] or rows[#rows]
-    else
-        rows = StatsDB.queryDailySeries(StatsDB.SERIES_MAX_DAYS)
-    end
-    local days, sum, n = {}, 0, 0
-    for i, row in ipairs(rows) do
-        days[i] = { date = row.date, minutes = (tonumber(row.duration) or 0) / 60 }
-    end
-    -- Baseline: the mean over the last 28 days with any reading.
-    for i = math.max(1, #days - 27), #days do
-        if days[i].minutes > 0 then sum, n = sum + days[i].minutes, n + 1 end
-    end
-    cache = { key = key, today_key = today_key, rows = rows, days = days,
-        avg_28 = n > 0 and sum / n or 0, best_streak = (StatsDB.longestStreak(rows)) }
-    return cache
-end
-
 -- Stat strings for the slots, `extra` from the series and the shown span; with `header` the
 -- streaks it already shows are left out.
 local HEADER_STATS = { streak = true, best_streak = true }
@@ -851,7 +817,7 @@ function M.build(ctx)
     local StatsDB = require("common/data/db_stats")
     local now = os.date("*t", os.time() - StatsDB.dayShift())
     local start = select(2, StatsDB.weekStart(now))
-    return (M.paint(ctx, cfg, M.series(stats), stats, now, start))
+    return (M.paint(ctx, cfg, require("modules/library/home/day_series").get(stats), stats, now, start))
 end
 
 function M.settings(item)

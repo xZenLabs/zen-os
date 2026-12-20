@@ -359,7 +359,7 @@ describe("home heatmap widget", function()
     end)
 
     describe("settings and data", function()
-        local StatsDB, queries
+        local StatsDB, DaySeries, queries
 
         before_each(function()
             queries = {}
@@ -376,7 +376,8 @@ describe("home heatmap widget", function()
                 end,
             }
             ZenSpec.replace("common/data/db_stats", StatsDB)
-            Heatmap.invalidate()
+            DaySeries = require("modules/library/home/day_series")
+            DaySeries.invalidate()
         end)
 
         it("normalises its settings and asks Home for the stats it shows", function()
@@ -396,8 +397,8 @@ describe("home heatmap widget", function()
             ctx.data.stats = { today_duration = 120 }
             Heatmap.build(ctx)
             assert.are.same({ 371, 1 }, queries)
-            assert.equals(4, Heatmap.series(ctx.data.stats).best_streak)
-            Heatmap.invalidate()
+            assert.equals(4, DaySeries.get(ctx.data.stats).best_streak)
+            DaySeries.invalidate()
             Heatmap.build(ctx)
             assert.are.same({ 371, 1, 371 }, queries)
             StatsDB.dayShift = function() return 86400 end -- another reading day

@@ -12,6 +12,7 @@ describe("home component registry", function()
         "heatmap",
         "activity",
         "stat",
+        "streak",
         "reading",
         "tbr",
         "up_next",
@@ -30,6 +31,7 @@ describe("home component registry", function()
         heatmap = { units = 2 },
         activity = { units = 2 },
         stat = "xs",
+        streak = "xs",
         reading = { units = 2.5 },
         tbr = { units = 3 },
         up_next = { units = 3 },
@@ -112,7 +114,7 @@ describe("home component registry", function()
         assert.are.same({
             "quotes", "external_missing", "datetime", "featured",
             "current_book", "stats_triplet", "reading_goals",
-            "strip", "weather", "notes", "heatmap", "activity", "stat",
+            "strip", "weather", "notes", "heatmap", "activity", "stat", "streak",
             "reading", "tbr", "up_next", "spacer", "dormant",
         }, rows.order)
         assert.is_true(rows.enabled.quotes)

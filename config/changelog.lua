@@ -566,6 +566,7 @@ return {
         "Add a Spacer widget to leave empty room on a Home page (Home > Edit layout > Add widget)",
         "Add Currently reading widget: the book in progress as a banner with its cover, progress and a play button, white on black, one or two steps high (Home > Edit layout > Add widget)",
         "Add a Card style to Quotes, with a label, the quote from the left and its book and author at the bottom, and let Quotes be a third of the page wide (Home > Pages > a page > Widgets > Quotes > Style)",
+        "Add Streak widget: the days read in a row, with the last seven days as dots (Home > Edit layout > Add widget)",
         "Home lays wide widgets out in two columns in landscape, leaving out what doesn't fit; edits made in landscape (order, size, adding or removing widgets) give that page a landscape layout of its own",
         "Ask before opening Reading Wrapped, with View or Later",
         "Home charts and progress bars take the accent color, with rounded bar tops under Rounded cover corners; progress bars get a thin black outline",

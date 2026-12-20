@@ -281,6 +281,7 @@ modules/library/home/config.lua|integration
 modules/library/home/config_steps.lua|unit
 modules/library/home/content.lua|integration
 modules/library/home/cover_upgrade.lua|integration
+modules/library/home/day_series.lua|unit
 modules/library/home/data_provider.lua|integration
 modules/library/home/data_provider/books.lua|integration
 modules/library/home/data_provider/groups.lua|integration
@@ -310,6 +311,7 @@ modules/library/home/widgets/shelf_widget.lua|unit
 modules/library/home/widgets/spacer.lua|unit
 modules/library/home/widgets/stat.lua|unit
 modules/library/home/widgets/stats_triplet.lua|integration
+modules/library/home/widgets/streak.lua|unit
 modules/library/home/widgets/strip.lua|integration
 modules/library/home/widgets/strip_common.lua|integration
 modules/library/home/widgets/strip_common/frame.lua|integration

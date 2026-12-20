@@ -162,6 +162,52 @@ def _seed_bookinfo(
         )
 
 
+def _seed_reading_days(ko_home: Path, day_offsets: list[int]) -> None:
+    """A statistics database with ten minutes read on each of these days before the pinned clock."""
+    database = ko_home / "settings" / "statistics.sqlite3"
+    database.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(database) as connection:
+        connection.executescript("""
+            PRAGMA user_version=20221111;
+            CREATE TABLE book (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, authors TEXT,
+                notes INTEGER, last_open INTEGER, highlights INTEGER, pages INTEGER,
+                series TEXT, language TEXT, md5 TEXT, total_read_time INTEGER,
+                total_read_pages INTEGER
+            );
+            CREATE UNIQUE INDEX book_title_authors_md5 ON book(title, authors, md5);
+            CREATE TABLE page_stat_data (
+                id_book INTEGER, page INTEGER NOT NULL DEFAULT 0,
+                start_time INTEGER NOT NULL DEFAULT 0, duration INTEGER NOT NULL DEFAULT 0,
+                total_pages INTEGER NOT NULL DEFAULT 0,
+                UNIQUE (id_book, page, start_time)
+            );
+            CREATE INDEX page_stat_data_start_time ON page_stat_data(start_time);
+            CREATE TABLE numbers (number INTEGER PRIMARY KEY);
+            CREATE VIEW page_stat AS
+                SELECT id_book, first_page + idx - 1 AS page, start_time,
+                       duration / (last_page - first_page + 1) AS duration
+                FROM (
+                    SELECT id_book, page, total_pages, pages, start_time, duration,
+                        ((page - 1) * pages) / total_pages + 1 AS first_page,
+                        max(((page - 1) * pages) / total_pages + 1,
+                            (page * pages) / total_pages) AS last_page,
+                        idx
+                    FROM page_stat_data
+                    JOIN book ON book.id = id_book
+                    JOIN (SELECT number AS idx FROM numbers) AS N
+                      ON idx <= (last_page - first_page + 1)
+                );
+            INSERT INTO book VALUES (1, 'Alpha', 'Ada', 0, 0, 0, 300, NULL, 'en', 'a', 6000, 100);
+        """)
+        connection.executemany("INSERT INTO numbers(number) VALUES (?)", ((n,) for n in range(1, 1001)))
+        connection.executemany(
+            "INSERT INTO page_stat_data VALUES (1, ?, ?, 60, 300)",
+            ((offset * 10 + page, GOLDEN_CLOCK - offset * 86400 - 3600 + page * 60)
+             for offset in day_offsets for page in range(1, 11)),
+        )
+
+
 def _seed_page_count_sidecar(book: Path) -> None:
     sidecar = book.with_suffix(".sdr")
     sidecar.mkdir()
@@ -1328,6 +1374,53 @@ def test_home_quote_card_fills_a_narrow_tile_from_the_left(width: int) -> None:
             assert inside, painted  # who said it
             assert all(rect["x"] < tile["x"] + tile["w"] * 0.2 for rect in inside), inside
             assert max(rect["y"] + rect["h"] for rect in inside) > tile["y"] + tile["h"] * 0.8, inside
+        finally:
+            stop(process)
+
+
+@pytest.mark.parametrize("height", [1, 2])
+def test_home_streak_tile_shows_the_week_as_dots(height: int) -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-ui-home-streak-") as temporary:
+        root = Path(temporary)
+        ko_home = root / "home"
+        ko_home.mkdir()
+        build_library(root / "library")
+        _seed_home_settings(ko_home)
+        # Today, the two days before and one further back, which breaks the run.
+        _seed_reading_days(ko_home, [0, 1, 2, 5])
+        settings_path = ko_home / "settings" / "ZenOS" / "home.lua"
+        settings_path.write_text(settings_path.read_text(encoding="utf-8").replace(
+            'order = { "featured", "strip", "quotes", "reading_goals", "stats_triplet" },',
+            'order = { "quotes", "streak" },',
+        ).replace(
+            "featured = true, strip = true, quotes = true,\n"
+            "        reading_goals = true, stats_triplet = true,",
+            "quotes = true, streak = true,",
+        ).replace(
+            "      quotes = {},\n",
+            f"      quotes = {{ width = 3, height = {height} }},\n"
+            f"      streak = {{ width = 3, height = {height} }},\n",
+        ), encoding="utf-8")
+        socket_path = root / "driver.sock"
+        process = launch(runtime, ko_home, socket_path, root / "library",
+                         env_overrides={"ZEN_UI_TEST_CLOCK": str(GOLDEN_CLOCK), "TZ": "UTC"})
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+            assert driver.command("activate_navbar_tab", id="home")["ok"] is True
+            home = _wait_for_home(driver, minimum_widget_count=2)
+            tile = home["widget_rects"]["streak"]
+            artifacts = Path(__file__).resolve().parents[2] / ".artifacts"
+            artifacts.mkdir(parents=True, exist_ok=True)
+            driver.screenshot(artifacts / f"home-streak-{height}.png")
+            painted = _painted_home_texts(driver, {"3 days"})
+            count = painted["3 days"]
+            assert tile["x"] <= count["x"] and count["x"] + count["w"] <= tile["x"] + tile["w"], (tile, count)
+            assert tile["y"] <= count["y"] and count["y"] + count["h"] <= tile["y"] + tile["h"], (tile, count)
+            # The label takes a line only when tall; short, the count fills the height at the left.
+            assert ("Streak" in painted) == (height == 2)
+            assert count["x"] < tile["x"] + tile["w"] * 0.3
         finally:
             stop(process)
 
