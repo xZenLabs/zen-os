@@ -477,21 +477,33 @@ return function(pctx, ctx)
         return self:getBooksForStripPage(source_key, count, order_key, component_id, 0)
     end
 
+    -- The latest book in progress with its time left, for the Currently reading banner.
+    function provider:getCurrentBook(cover_dims, metadata_only)
+        for _i, path in ipairs(self:getContinuePaths()) do
+            local book = get_book(path, not metadata_only, metadata_only == true, cover_dims)
+            if book then return book end
+        end
+    end
+
     -- Paths for the currently_reading, to_be_read and up_next widgets; the reading list leaves out
-    -- the book a Featured book widget on the page already shows.
+    -- the books a Featured book or Currently reading widget on the page already shows.
     function provider:getWidgetPaths(kind, limit)
         local paths = kind == "up_next" and get_up_next_paths()
             or get_ordered_paths(kind, HOME_STRIP_MAX_BOOKS)
-        local skip
+        local skip = {}
         if kind == "currently_reading" and is_widget_visible("featured") then
             local mcfg = dcfg and dcfg.modules and dcfg.modules.featured or {}
             local featured = self:getFeaturedBook(require("modules/library/home/presets")
                 .featuredSourceKey(mcfg.default_source), "default", true)
-            skip = featured and featured.path
+            if featured then skip[featured.path] = true end
+        end
+        if kind == "currently_reading" and is_widget_visible("current_book") then
+            local current = self:getCurrentBook(nil, true)
+            if current then skip[current.path] = true end
         end
         local out = {}
         for _i, path in ipairs(paths) do
-            if path ~= skip then
+            if not skip[path] then
                 out[#out + 1] = path
                 if #out >= limit then break end
             end

@@ -1,6 +1,7 @@
 local builtin_components = {
     require("modules/library/home/widgets/datetime"),
     require("modules/library/home/widgets/featured"),
+    require("modules/library/home/widgets/current_book"),
     require("modules/library/home/widgets/stats_triplet"),
     require("modules/library/home/widgets/reading_goals"),
     require("modules/library/home/widgets/strip"),

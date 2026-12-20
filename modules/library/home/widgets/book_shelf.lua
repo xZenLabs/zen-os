@@ -40,7 +40,12 @@ end
 
 -- Opens the book under a tap and shows its menu on hold; `spots` are { widget, path } painted inside.
 -- Without touch, the first book opens.
-local function touchable(ctx, frame, spots, source)
+---@param ctx table
+---@param frame table
+---@param spots { widget: table, path: string }[]
+---@param source string a getWidgetPaths kind, for the book menu
+---@return table
+function M.touchable(ctx, frame, spots, source)
     if spots[1] and type(ctx.setWidgetActions) == "function" then
         ctx.setWidgetActions{
             activate = function() ctx.openBook(spots[1].path) return true end,
@@ -173,7 +178,7 @@ function M.mosaic(ctx, spec)
     end
     local body = opts.align == "center"
         and CenterContainer:new{ dimen = Geom:new{ w = l.inner_w, h = mosaic:getSize().h }, mosaic } or mosaic
-    return touchable(ctx, compose(ctx, l, body), spots, spec.kind)
+    return M.touchable(ctx, compose(ctx, l, body), spots, spec.kind)
 end
 
 -- Books one per row: a small cover, the title and a progress bar with the percentage.
@@ -223,7 +228,7 @@ function M.list(ctx, spec)
             spots[#spots + 1] = { widget = list[#list], path = book.path }
         end
     end
-    return touchable(ctx, compose(ctx, l, list), spots, spec.kind)
+    return M.touchable(ctx, compose(ctx, l, list), spots, spec.kind)
 end
 
 return M

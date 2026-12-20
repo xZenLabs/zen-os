@@ -564,6 +564,7 @@ return {
         "Add a margin, widget gap and box padding per Home page (Home > Pages > a page > Spacing, and Box > Padding)",
         "Add a height per Home widget, automatic or in steps: drag a widget's corner in edit mode, Reset height in its menu goes back; without a touch screen set it under Home > Pages > a page > Widgets > a widget > Height",
         "Add a Spacer widget to leave empty room on a Home page (Home > Edit layout > Add widget)",
+        "Add Currently reading widget: the book in progress as a banner with its cover, progress and a play button, white on black, one or two steps high (Home > Edit layout > Add widget)",
         "Home lays wide widgets out in two columns in landscape, leaving out what doesn't fit; edits made in landscape (order, size, adding or removing widgets) give that page a landscape layout of its own",
         "Ask before opening Reading Wrapped, with View or Later",
         "Home charts and progress bars take the accent color, with rounded bar tops under Rounded cover corners; progress bars get a thin black outline",

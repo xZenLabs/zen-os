@@ -22,8 +22,9 @@ end
 ---@param width number?
 ---@param height number?
 ---@param fill? ZenBlitbuffer the filled part's colour, gray by default
+---@param track? ZenBlitbuffer the unfilled part's colour on a dark background, which drops the outline
 ---@return table a pill with a thin black outline
-function M.bar(ratio, width, height, fill)
+function M.bar(ratio, width, height, fill, track)
     ratio = clamp_ratio(ratio) or 0
     width = math.max(1, math.floor(tonumber(width) or 1))
     height = math.max(1, math.floor(tonumber(height) or 1))
@@ -35,12 +36,12 @@ function M.bar(ratio, width, height, fill)
         handleEvent = function() return false end,
         free = function() end,
         paintTo = function(_self, bb, x, y)
-            Pill.paint(bb, x, y, width, height, Blitbuffer.COLOR_LIGHT_GRAY)
+            Pill.paint(bb, x, y, width, height, track or Blitbuffer.COLOR_LIGHT_GRAY)
             if fill_w > 0 then
                 ChartInk.pill(bb, x, y, math.min(width, math.max(fill_w, height)),
                     height, fill or Blitbuffer.COLOR_GRAY_5)
             end
-            if height >= border * 3 then
+            if not track and height >= border * 3 then
                 bb:paintBorder(x, y, width, height, border, Blitbuffer.COLOR_BLACK, Pill.radius(width, height))
             end
         end,

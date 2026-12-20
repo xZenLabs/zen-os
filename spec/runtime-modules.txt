@@ -297,6 +297,7 @@ modules/library/home/series_next.lua|unit
 modules/library/home/view.lua|integration
 modules/library/home/widgets/activity.lua|unit
 modules/library/home/widgets/book_shelf.lua|integration
+modules/library/home/widgets/current_book.lua|unit
 modules/library/home/widgets/datetime.lua|integration
 modules/library/home/widgets/featured.lua|integration
 modules/library/home/widgets/featured_common.lua|integration

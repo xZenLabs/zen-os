@@ -1198,6 +1198,78 @@ def test_home_stacks_short_widgets_beside_a_tall_one() -> None:
             stop(process)
 
 
+@pytest.mark.parametrize("height", [1, 2])
+def test_home_currently_reading_banner_opens_the_book(height: int) -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-ui-home-banner-") as temporary:
+        root = Path(temporary)
+        ko_home = root / "home"
+        ko_home.mkdir()
+        fixture = build_library(root / "library")
+        _seed_home_settings(ko_home)
+        settings_path = ko_home / "settings" / "ZenOS" / "home.lua"
+        settings_path.write_text(settings_path.read_text(encoding="utf-8").replace(
+            'order = { "featured", "strip", "quotes", "reading_goals", "stats_triplet" },',
+            'order = { "quotes", "current_book", "reading" },',
+        ).replace(
+            "featured = true, strip = true, quotes = true,\n"
+            "        reading_goals = true, stats_triplet = true,",
+            "current_book = true, reading = true, quotes = true,",
+        ).replace(
+            "    modules = {\n",
+            "    modules = {\n"
+            f"      current_book = {{ height = {height} }},\n",
+            1,
+        ), encoding="utf-8")
+        books = [fixture["epub"], fixture["finale"]]
+        _seed_history_books(ko_home, books)
+        _seed_bookinfo(ko_home, fixture["epub"])
+        for book in books:
+            sidecar = book.with_suffix(".sdr")
+            sidecar.mkdir()
+            sidecar.joinpath("metadata.epub.lua").write_text(
+                'return { percent_finished = 0.4, summary = { status = "reading" }, '
+                'stats = { pages = 120 } }\n',
+                encoding="utf-8",
+            )
+        socket_path = root / "driver.sock"
+        process = launch(runtime, ko_home, socket_path, root / "library")
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+            assert driver.command("activate_navbar_tab", id="home")["ok"] is True
+            home = _wait_for_home(driver, minimum_widget_count=3)
+            ids = driver.wait_ids("current_book", "current_book_title", "current_book_play")
+            artifacts = Path(__file__).resolve().parents[2] / ".artifacts"
+            artifacts.mkdir(parents=True, exist_ok=True)
+            driver.screenshot(artifacts / f"home-current-book-{height}.png")
+            assert ids["current_book_title"]["text"] == "Alpha Home"
+            texts = set(home["visible_texts"])
+            assert "40%" in texts, sorted(texts)
+            # One step has room for the title and progress; two add the label and author.
+            assert ("Currently reading \u00b7 1 of 2" in texts) == (height == 2), sorted(texts)
+            assert ("Zen Author" in texts) == (height == 2), sorted(texts)
+            banner, play = home["widget_rects"]["current_book"], ids["current_book_play"]["bounds"]
+            assert banner["y"] <= play["y"] and play["y"] + play["h"] <= banner["y"] + banner["h"]
+            assert play["x"] > ids["current_book_title"]["bounds"]["x"]
+            # Under the quote: a tap at the top of Home opens the menu instead.
+            assert banner["y"] > home["widget_rects"]["quotes"]["y"]
+            # The list of the other books leaves the banner's book out.
+            assert "Continue reading" in texts and "03 - Finale" in texts, texts
+            driver.tap_id("current_book_play")
+            deadline = time.monotonic() + 15
+            reader: dict[str, object] = {}
+            while time.monotonic() < deadline:
+                reader = driver.reader_state().get("reader", {})
+                if reader.get("file") and Path(str(reader["file"])).resolve() == fixture["epub"].resolve():
+                    break
+                time.sleep(0.25)
+            else:
+                raise AssertionError(f"the banner's book did not open: {reader}")
+        finally:
+            stop(process)
+
+
 def test_home_edit_layout_drops_a_widget_on_blank_room() -> None:
     runtime = Path(os.environ["KOREADER_DIR"])
     with tempfile.TemporaryDirectory(prefix="zen-ui-home-blank-") as temporary:

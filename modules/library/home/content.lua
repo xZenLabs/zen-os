@@ -851,7 +851,9 @@ return function(ctx)
             for _k, comp in ipairs(packed_row.items) do
                 local x, w = Layout.columns(content_w, row_gap, comp._home_col, comp._home_w)
                 local y, h = Layout.span(comp, packed_row, row_h, pitch, row_gap)
-                local card = page_box and not comp.no_box and ZenCard.itemStyle(page_box, #item_states + 1)
+                local no_box = comp.no_box
+                if type(no_box) == "function" then no_box = no_box(type(dcfg.modules) == "table" and dcfg.modules[comp.id]) end
+                local card = page_box and not no_box and ZenCard.itemStyle(page_box, #item_states + 1)
                 local inset = card and math.min(card_pad, math.floor(math.min(w, h) / 8)) or 0
                 -- Boxed items build inside the box and keep their content where it is.
                 local state = {
