@@ -143,6 +143,18 @@ local AUTO_DISABLE = {
         fallback_key = "aleph",
         folder_key = "aleph",
     },
+    {
+        sentinel = "plugin/ui/ctrl/lockscreenctrl",
+        label = "ScreenLockPin",
+        fallback_key = "screenlockpin",
+        folder_key = "screenlockpin",
+        -- It swaps in its own sleep screen delay; left behind, waking would always need a tap.
+        on_disable = function()
+            if G_reader_settings:readSetting("screensaver_delay") ~= "plugin:screenlockpin" then return end
+            G_reader_settings:saveSetting("screensaver_delay",
+                G_reader_settings:readSetting("screenlockpin_restore_screensaver_delay") or "disable")
+        end,
+    },
 }
 
 local AUTO_DISABLE_PATCHES = {
@@ -266,6 +278,7 @@ local function apply_incompatible_plugins_check()
                     disabled_list[folder_key] = true
                     disabled_labels[#disabled_labels + 1] = entry.label
                     needs_restart = true
+                    if entry.on_disable then entry.on_disable() end
                 end
             end
         end

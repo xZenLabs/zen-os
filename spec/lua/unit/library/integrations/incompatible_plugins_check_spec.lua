@@ -118,7 +118,7 @@ describe("incompatible plugin and patch check", function()
             flushes = 0,
             readSetting = function(self, key)
                 if key == "plugins_disabled" then return self.disabled end
-                if key == "extra_plugin_paths" then return self.extra_plugin_paths end
+                return self[key]
             end,
             saveSetting = function(self, key, value)
                 self.saves = self.saves + 1
@@ -355,6 +355,33 @@ describe("incompatible plugin and patch check", function()
         lfs.rmdir(neo_quicksettings_dir)
         lfs.rmdir(modern_menu_dir)
         lfs.rmdir(aleph_dir)
+        lfs.rmdir(plugins_dir)
+    end)
+
+    it("disables ScreenLockPin and gives back the sleep screen delay it replaced", function()
+        local plugins_dir = data_dir .. "/plugins"
+        local plugin_dir = plugins_dir .. "/screenlockpin.koplugin"
+        assert.is_true(lfs.mkdir(plugins_dir))
+        assert.is_true(lfs.mkdir(plugin_dir))
+        settings.extra_plugin_paths = { plugins_dir }
+        ZenSpec.replace("userpatch", { execution_status = {} })
+        local function check(delay, stashed)
+            settings.disabled = {}
+            settings.screensaver_delay = delay
+            settings.screenlockpin_restore_screensaver_delay = stashed
+            ZenSpec.unload("modules/library/integrations/incompatible_plugins_check")
+            assert.is_true(ZenSpec.applyFeature("modules/library/integrations/incompatible_plugins_check"))
+            assert.is_true(settings.disabled.screenlockpin)
+            return settings.screensaver_delay
+        end
+
+        assert.are.equal("gesture", check("plugin:screenlockpin", "gesture"))
+        assert.are.equal("disable", check("plugin:screenlockpin"))
+        assert.are.equal("tap", check("tap", "gesture"))
+        UIManager.scheduled[1].callback()
+        assert.are.equal("Incompatible plugins and patches have been disabled:\nScreenLockPin", UIManager.shown[1].text)
+
+        lfs.rmdir(plugin_dir)
         lfs.rmdir(plugins_dir)
     end)
 
