@@ -87,4 +87,16 @@ describe("zen card", function()
         ZenCard.paintBorder(bb, 0, 0, 100, 100, { color = "blue" })
         assert.equals(0, #calls)
     end)
+
+    it("clears white fills inside the box on every paint, for content swapped in place", function()
+        local cleared = {}
+        ZenSpec.replace("common/ui/background", { fill_depth = 0,
+            clearWhiteBackgrounds = function(widget) cleared[#cleared + 1] = widget[1] end })
+        local holder = { "first", paintTo = function() end }
+        local card = ZenCard:new{ width = 100, height = 50, padding = 4, style = {}, holder }
+        card:paintTo({}, 0, 0)
+        holder[1] = "second"
+        card:paintTo({}, 0, 0)
+        assert.are.same({ "first", "second" }, cleared)
+    end)
 end)

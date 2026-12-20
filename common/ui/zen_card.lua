@@ -167,12 +167,8 @@ function M:paintTo(bb, x, y)
     M.paintFill(bb, x, y, self.width, self.height, self.style)
     local child = self[1]
     if child then
-        -- Rebuilt rows swap the child, so clear each new one once.
-        if self._cleared ~= child then
-            require("common/ui/background").clearWhiteBackgrounds(child)
-            self._cleared = child
-        end
         local Background = require("common/ui/background")
+        Background.clearWhiteBackgrounds(child) -- each time: strips and quotes swap their content in place
         local filled = fill_color(self.style) and 1 or 0 -- cdata: never compared with nil
         Background.fill_depth = Background.fill_depth + filled
         child:paintTo(bb, x + self.padding, y + self.padding)
