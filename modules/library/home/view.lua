@@ -207,8 +207,8 @@ return function(ctx)
         function menu:_zen_home_pages()
             return Pages.clamp(dcfg, ctx.home_page), Pages.count(dcfg)
         end
-        -- Pages switch from the Home button pressed again, its hold list and the page keys (swipes belong
-        -- to the widgets).
+        -- Pages switch from the Home button pressed again, its hold list, the page keys and sideways swipes
+        -- no widget takes.
         function menu:_zen_home_show_page(i)
             local n = Pages.count(dcfg)
             i = (i - 1) % n + 1
@@ -217,6 +217,16 @@ return function(ctx)
             self:_zen_home_page_changed()
             -- As a navbar tab switch refreshes, so a page of covers doesn't ghost.
             return self:_home_rebuild(false, false, G_reader_settings:isTrue("avoid_flashing_ui") and "ui" or "partial")
+        end
+        local orig_swipe = menu.onSwipe
+        function menu:onSwipe(arg, ges)
+            local dir = ges and ges.direction
+            local page, count = self:_zen_home_pages()
+            if count > 1 and (dir == "west" or dir == "east") then
+                self:_zen_home_show_page(page + (dir == "west" and 1 or -1))
+                return true
+            end
+            return orig_swipe and orig_swipe(self, arg, ges)
         end
         -- Holding Home's tab: the pages by name, the shown one ticked.
         function menu:_zen_home_list_pages()

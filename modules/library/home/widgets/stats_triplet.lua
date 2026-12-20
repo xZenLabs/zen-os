@@ -22,6 +22,7 @@ local calendar_icon_path = icon_utils.resolveIcon(_icons_dir, "calendar")
 local tbr_icon_path = icon_utils.resolveIcon(_icons_dir, "tab_to_be_read")
 local timer_icon_path = icon_utils.resolveIcon(_icons_dir, "timer")
 local check_icon_path = icon_utils.resolveIcon(_icons_dir, "settings_check")
+local page_icon_path = icon_utils.resolveIcon(_icons_dir, "page")
 local stat_icon_paths = {
     book_days = calendar_icon_path,
     book_duration = tbr_icon_path,
@@ -32,6 +33,11 @@ local stat_icon_paths = {
     library_authors = icon_utils.resolveIcon(_icons_dir, "tab_authors"),
     library_series = icon_utils.resolveIcon(_icons_dir, "tab_series"),
     library_tbr = tbr_icon_path,
+    today_pages = page_icon_path,
+    week_pages = page_icon_path,
+    month_pages = page_icon_path,
+    year_pages = page_icon_path,
+    lifetime_pages = page_icon_path,
     today_duration = timer_icon_path,
     week_duration = timer_icon_path,
     month_duration = timer_icon_path,
@@ -59,28 +65,34 @@ local FIELD_MAP = {
     book_duration = { id = "book_duration", label = _("Total time"), get = function(s) return s.book_duration or "—" end },
     book_page_minutes = { id = "book_page_minutes", label = _("Per page"), get = function(s) return s.book_page_minutes or "—" end },
     book_daily_minutes = { id = "book_daily_minutes", label = _("Per day"), get = function(s) return s.book_daily_minutes or "—" end },
-    today_pages = { id = "today_pages", label = _("Pages today"), get = function(s) return tostring(s.today_pages or 0) end },
-    today_duration = { id = "today_duration", label = _("Read today"), get = function(s) return DateFormat.duration(s.today_duration or 0) end },
-    streak = { id = "streak", label = _("Day streak"), get = function(s) return tostring(s.streak or 0) end },
-    week_pages = { id = "week_pages", label = _("Pages this week"), get = function(s) return tostring(s.week_pages or 0) end },
-    week_duration = { id = "week_duration", label = _("Time this week"), get = function(s) return DateFormat.duration(s.week_duration or 0) end },
-    month_pages = { id = "month_pages", label = _("Pages this month"), get = count("month_pages") },
-    month_duration = { id = "month_duration", label = _("Time this month"), get = duration("month_duration") },
-    year_pages = { id = "year_pages", label = _("Pages this year"), get = count("year_pages") },
-    year_duration = { id = "year_duration", label = _("Time this year"), get = duration("year_duration") },
-    lifetime_pages = { id = "lifetime_pages", label = _("Pages read"), get = count("lifetime_pages") },
-    lifetime_duration = { id = "lifetime_duration", label = _("Time read"), get = duration("lifetime_duration") },
+    today_pages = { id = "today_pages", label = _("Pages today"), short = _("Today"), get = count("today_pages") },
+    today_duration = { id = "today_duration", label = _("Read today"), short = _("Today"),
+        get = duration("today_duration") },
+    streak = { id = "streak", label = _("Day streak"), short = _("Streak"), get = count("streak") },
+    week_pages = { id = "week_pages", label = _("Pages this week"), short = _("Week"), get = count("week_pages") },
+    week_duration = { id = "week_duration", label = _("Time this week"), short = _("Week"),
+        get = duration("week_duration") },
+    month_pages = { id = "month_pages", label = _("Pages this month"), short = _("Month"), get = count("month_pages") },
+    month_duration = { id = "month_duration", label = _("Time this month"), short = _("Month"),
+        get = duration("month_duration") },
+    year_pages = { id = "year_pages", label = _("Pages this year"), short = _("Year"), get = count("year_pages") },
+    year_duration = { id = "year_duration", label = _("Time this year"), short = _("Year"),
+        get = duration("year_duration") },
+    lifetime_pages = { id = "lifetime_pages", label = _("Pages read"), short = _("Total"), get = count("lifetime_pages") },
+    lifetime_duration = { id = "lifetime_duration", label = _("Time read"), short = _("Total"),
+        get = duration("lifetime_duration") },
     finished_this_month = { id = "finished_this_month", label = _("Finished this month"), text = _("This month"),
         short = _("Month"), get = count("finished_this_month") },
     finished_this_year = { id = "finished_this_year", label = _("Finished this year"), text = _("This year"),
         short = _("Year"), get = count("finished_this_year") },
     finished_total = { id = "finished_total", label = _("Books finished"), text = _("All time"),
         short = _("Total"), get = count("finished_total") },
-    reading_books = { id = "reading_books", label = _("Reading now"), get = count("reading_books") },
+    reading_books = { id = "reading_books", label = _("Reading now"), short = _("Reading"), get = count("reading_books") },
     library_books = { id = "library_books", label = _("Books"), get = count("library_books") },
     library_authors = { id = "library_authors", label = _("Authors"), get = count("library_authors"), library = true },
     library_series = { id = "library_series", label = _("Series"), get = count("library_series"), library = true },
-    library_tbr = { id = "library_tbr", label = _("To be read"), get = count("library_tbr"), library = true },
+    library_tbr = { id = "library_tbr", label = _("To be read"), short = _("TBR"), get = count("library_tbr"),
+        library = true },
 }
 
 -- Line-box space above the digits and below the label's descenders, which a tight fit leaves out.
@@ -162,43 +174,35 @@ local function label_font_size(module_cfg, font_size)
         math.floor(font_size * (tonumber(module_cfg.label_scale) or DEFAULT_LABEL_SCALE)))
 end
 
-local function font_size_fits(candidate, fields, stats, inner_w, inner_h, show_icons, module_cfg, tight)
-    local value_face = Font:getFace("smallinfofont", Scale.font(candidate))
-    local label_face = Font:getFace("smallinfofont", Scale.font(label_font_size(module_cfg, candidate)))
-    for _i, field in ipairs(fields) do
-        local value_probe = TextWidget:new{
-            text = field.get(stats),
-            face = value_face,
-            bold = true,
-        }
-        local label_probe = TextWidget:new{ text = field.label, face = label_face }
-        local value_size = value_probe:getSize()
-        local label_size = label_probe:getSize()
-        local value_w = value_size.w or 0
-        local value_h = value_size.h or 1
-        if show_icons and stat_icon_paths[field.id] then
-            value_w = value_w + math.max(8, math.floor(value_h * 0.62)) + ICON_GAP
-        end
-        local content_h = value_h - math.floor(value_h * 0.18)
-            + 1 + (label_size.h or 1)
-        if tight then
-            local above, below = blank_edges(value_probe, label_probe)
-            content_h = content_h - above - below
-        end
-        local fits = value_w <= inner_w and content_h <= inner_h
-        WidgetResources.free(value_probe)
-        WidgetResources.free(label_probe)
-        if not fits then return false end
+-- Sizes the icon, number and label of every stat in a box this size, so they match across stats.
+local REFERENCE_VALUE = "000"
+
+local function icon_size(value_h) return math.max(8, math.floor(value_h * 0.62)) end
+
+local function font_size_fits(candidate, inner_w, inner_h, show_icons, module_cfg, tight)
+    local value_probe = TextWidget:new{ text = REFERENCE_VALUE, bold = true,
+        face = Font:getFace("smallinfofont", Scale.font(candidate)) }
+    local label_probe = TextWidget:new{ text = "A",
+        face = Font:getFace("smallinfofont", Scale.font(label_font_size(module_cfg, candidate))) }
+    local value_w = value_probe:getSize().w or 0
+    local value_h = value_probe:getSize().h or 1
+    if show_icons then value_w = value_w + icon_size(value_h) + ICON_GAP end
+    local content_h = value_h - math.floor(value_h * 0.18) + 1 + (label_probe:getSize().h or 1)
+    if tight then
+        local above, below = blank_edges(value_probe, label_probe)
+        content_h = content_h - above - below
     end
-    return true
+    WidgetResources.free(value_probe)
+    WidgetResources.free(label_probe)
+    return value_w <= inner_w and content_h <= inner_h
 end
 
-local function fitting_font_size(fields, stats, inner_w, inner_h, max_font_size, show_icons, module_cfg, tight)
+local function fitting_font_size(inner_w, inner_h, max_font_size, show_icons, module_cfg, tight)
     local low, high = 1, max_font_size
     local best = 1
     while low <= high do
         local candidate = math.floor((low + high) / 2)
-        if font_size_fits(candidate, fields, stats, inner_w, inner_h, show_icons, module_cfg, tight) then
+        if font_size_fits(candidate, inner_w, inner_h, show_icons, module_cfg, tight) then
             best = candidate
             low = candidate + 1
         else
@@ -206,6 +210,18 @@ local function fitting_font_size(fields, stats, inner_w, inner_h, max_font_size,
         end
     end
     return best
+end
+
+-- The number at `size`, shrunk to the width when it has more digits than the reference.
+local function fitted_value(text, size, width)
+    while true do
+        local value = TextWidget:new{ text = text, bold = true, fgcolor = Blitbuffer.COLOR_BLACK,
+            face = Font:getFace("smallinfofont", Scale.font(size)) }
+        local w = value:getSize().w or 0
+        if w <= width or size <= 1 then return value end
+        WidgetResources.free(value)
+        size = math.max(1, math.min(size - 1, math.floor(size * width / w)))
+    end
 end
 
 local function preferred_height(ctx)
@@ -267,11 +283,14 @@ local function build_stats(ctx, fields, tight)
     local Screen = Device.screen
     local shift_state = { value = 0 }
     -- A manual size is kept when it fits and stepped down when it would spill out of the row.
-    local font_size = fitting_font_size(fields, stats, fit_w, inner_h,
+    local font_size = fitting_font_size(fit_w, inner_h,
         module_cfg.automatic_font_size ~= false and configured_max_font_size(ctx)
             or configured_font_size(ctx), show_icons, module_cfg, tight)
-    local value_face = Font:getFace("smallinfofont", Scale.font(font_size))
     local label_size = label_font_size(module_cfg, font_size)
+    local base_value = TextWidget:new{ text = REFERENCE_VALUE, bold = true,
+        face = Font:getFace("smallinfofont", Scale.font(font_size)) }
+    local base_h = base_value:getSize().h or 1
+    local icon_px = icon_size(base_h)
     local row = HorizontalGroup:new{ align = "center" }
     local visual_top
     local visual_bottom
@@ -279,30 +298,25 @@ local function build_stats(ctx, fields, tight)
     local divider_visual_bottom
 
     for _i, field in ipairs(fields) do
-        local value_widget = TextWidget:new{
-            text = field.get(stats),
-            face = value_face,
-            bold = true,
-            fgcolor = Blitbuffer.COLOR_BLACK,
-        }
+        local icon = show_icons and stat_icon_paths[field.id]
+        local value_widget = fitted_value(field.get(stats), font_size,
+            fit_w - (icon and icon_px + ICON_GAP or 0))
         local label_widget, label_slot_h, slot_below = fitted_label(field.text or field.label, label_size, fit_w,
-            tight and value_widget or nil, field.short)
-        local edges = tight and { (blank_edges(value_widget, label_widget)), slot_below } or nil
-        if show_icons and stat_icon_paths[field.id] then
-            local value_size = value_widget:getSize()
-            local icon_size = math.max(8, math.floor((value_size.h or 12) * 0.62))
+            tight and base_value or nil, field.short)
+        local edges = tight and { (blank_edges(base_value, label_widget)), slot_below } or nil
+        if icon then
             value_widget = HorizontalGroup:new{
                 align = "center",
-                IconWidget:new{
-                    file = stat_icon_paths[field.id],
-                    width = icon_size,
-                    height = icon_size,
-                    alpha = true,
-                },
+                IconWidget:new{ file = icon, width = icon_px, height = icon_px, alpha = true },
                 HorizontalSpan:new{ width = ICON_GAP },
                 value_widget,
             }
         end
+        -- A shrunk number keeps the full-size line, so labels line up.
+        value_widget = CenterContainer:new{
+            dimen = Geom:new{ w = value_widget:getSize().w, h = math.max(base_h, value_widget:getSize().h) },
+            value_widget,
+        }
         local content, metric_top, metric_h = metric_content(
             inner_w, inner_h, value_widget, label_widget, shift_state, edges, label_slot_h)
         visual_top = math.min(visual_top or metric_top, metric_top)
@@ -356,6 +370,7 @@ local function build_stats(ctx, fields, tight)
             end
         end
     end
+    WidgetResources.free(base_value)
 
     local row_container = CenterContainer:new{
         dimen = Geom:new{ w = outer_width, h = height },

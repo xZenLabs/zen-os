@@ -255,7 +255,7 @@ return function(ctx)
         end
 
         menu.key_events = menu.key_events or {}
-        -- Page keys turn Home's pages where no strip takes them; a swipe that reaches the menu doesn't.
+        -- Page keys turn Home's pages where no strip takes them.
         for name, step in pairs({ NextPage = 1, PrevPage = -1 }) do
             local keys = menu.key_events[name]
             if keys then menu.key_events[name] = { keys[1], event = "ZenHomePageKey", args = step } end

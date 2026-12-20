@@ -341,18 +341,23 @@ describe("home basic widgets", function()
         }
         component.build(ctx)
 
-        local icons, values = {}, {}
+        local icons, values, sizes, icon_width = {}, {}, {}, nil
         for _i, child in ipairs(created) do
             if child.kind == "ui/widget/horizontalgroup"
                     and child[1] and child[1].kind == "ui/widget/iconwidget" then
                 icons[#icons + 1] = child[1].file
                 values[#values + 1] = child[3].text
-                assert.are.equal(16, child[3].face.size)
+                sizes[#sizes + 1] = child[3].face.size
+                icon_width = icon_width or child[1].width
+                assert.are.equal(icon_width, child[1].width)
                 assert.are.equal(5, child[2].width)
                 assert.is_true(child[1].width + child[2].width + child[3]:getSize().w <= 94)
             end
         end
         assert.are.same({ "3", "12345h 45m", "1.5" }, values)
+        -- One icon size; only the long value shrinks.
+        assert.are.equal(sizes[1], sizes[3])
+        assert.is_true(sizes[2] < sizes[1])
         assert.are.same({
             icon_utils.resolveIcon(ZenSpec.root .. "/icons/", "calendar"),
             icon_utils.resolveIcon(ZenSpec.root .. "/icons/", "tab_to_be_read"),

@@ -745,7 +745,7 @@ def test_fixed_stats_font_too_big_for_its_row_never_overlaps_neighbours() -> Non
             stop(process)
 
 
-def test_home_pages_switch_from_the_home_button_not_a_swipe() -> None:
+def test_home_pages_switch_from_the_home_button_and_free_swipes() -> None:
     runtime = Path(os.environ["KOREADER_DIR"])
     with tempfile.TemporaryDirectory(prefix="zen-ui-home-pages-") as temporary:
         root = Path(temporary)
@@ -793,12 +793,19 @@ def test_home_pages_switch_from_the_home_button_not_a_swipe() -> None:
             home = _home_until(driver, lambda h: h.get("home_page") == 2 and "stats_triplet" in h["widget_ids"],
                                "page 2")
             assert set(home["widget_ids"]) == {"stats_triplet", "quotes"}, home["widget_ids"]
-            # Swipes belong to the widgets: one on the body stays on the page.
-            mid = home["widget_rects"]["stats_triplet"]
-            assert driver.command("send_gesture", ges="swipe", direction="east",
-                                  x=mid["x"] + mid["w"] // 2, y=mid["y"] + mid["h"] // 2)["ok"] is True
+            def swipe_on(widget_id: str, direction: str) -> None:
+                rect = home["widget_rects"][widget_id]
+                assert driver.command("send_gesture", ges="swipe", direction=direction,
+                                      x=rect["x"] + rect["w"] // 2, y=rect["y"] + rect["h"] // 2)["ok"] is True
+
+            # A swipe on a widget without one of its own turns the page; the strip keeps its own.
+            swipe_on("stats_triplet", "east")
+            home = _home_until(driver, lambda h: h.get("home_page") == 1 and "strip" in h["widget_ids"], "swiped")
+            swipe_on("strip", "west")
             time.sleep(1)
-            assert driver.command("home_state")["home"].get("home_page") == 2
+            assert driver.command("home_state")["home"].get("home_page") == 1
+            press_home()
+            _home_until(driver, lambda h: h.get("home_page") == 2, "page 2 again")
             # Opening Home from elsewhere in code leaves the page as it is.
             assert driver.command("activate_navbar_tab", id="home")["ok"] is True
             time.sleep(1)
@@ -1171,13 +1178,6 @@ def test_home_landscape_packs_wide_widgets_in_two_columns() -> None:
             stop(process)
 
 
-def test_home_edit_layout_taps_drags_resizes_and_removes_widgets() -> None:
-    runtime = Path(os.environ["KOREADER_DIR"])
-    with tempfile.TemporaryDirectory(prefix="zen-ui-home-edit-layout-") as temporary:
-        root = Path(temporary)
-        ko_home = root / "home"
-        ko_home.mkdir()
-        library = root / "library"
 def test_home_stacks_short_widgets_beside_a_tall_one() -> None:
     runtime = Path(os.environ["KOREADER_DIR"])
     with tempfile.TemporaryDirectory(prefix="zen-ui-home-mosaic-") as temporary:
@@ -1223,6 +1223,13 @@ def test_home_stacks_short_widgets_beside_a_tall_one() -> None:
             stop(process)
 
 
+def test_home_edit_layout_taps_drags_resizes_and_removes_widgets() -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-ui-home-edit-layout-") as temporary:
+        root = Path(temporary)
+        ko_home = root / "home"
+        ko_home.mkdir()
+        library = root / "library"
         fixture = build_library(library)
         _seed_home_settings(ko_home)
         settings_path = ko_home / "settings" / "ZenOS" / "home.lua"
