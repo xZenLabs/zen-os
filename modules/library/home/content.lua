@@ -169,13 +169,14 @@ return function(ctx)
             local CenterContainer = require("ui/widget/container/centercontainer")
             local IconWidget = require("ui/widget/iconwidget")
             local icon_utils = require("common/ui/icons/icon_utils")
-            local line, size = Screen:scaleBySize(2), Screen:scaleBySize(20)
+            local size = Screen:scaleBySize(20)
             badges[action] = require("common/ui/zen_solid_circle"):new{
                 zen_id = "home_widget_" .. action,
-                width = badge, bordersize = line, background = Blitbuffer.COLOR_WHITE,
+                width = badge, background = Blitbuffer.COLOR_BLACK,
                 CenterContainer:new{
-                    dimen = Geom:new{ w = badge - line * 2, h = badge - line * 2 },
-                    IconWidget:new{ file = icon_utils.resolveIcon(icon_utils.pluginDir(), icon), width = size, height = size },
+                    dimen = Geom:new{ w = badge, h = badge },
+                    IconWidget:new{ file = icon_utils.resolveIcon(icon_utils.pluginDir(), icon), width = size, height = size,
+                        invert = true }, -- white on the black disc
                 },
             }
             layer[#layer + 1] = badges[action] -- painted over the outline, freed with the layer
