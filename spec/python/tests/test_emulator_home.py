@@ -1255,11 +1255,13 @@ def test_home_edit_layout_drops_a_widget_on_blank_room() -> None:
             rects = _wait_for_home(driver, minimum_widget_count=3)["widget_rects"]
             first, second = rects["stat"], rects["stat_2"]
             assert first["y"] == second["y"] and first["x"] < second["x"]
-            _open_edit_layout(driver)
+            # Holding blank room starts edit mode.
+            blank = (second["x"] + second["w"] * 2, second["y"] + second["h"] // 2)
+            assert driver.command("send_gesture", ges="hold", x=blank[0], y=blank[1])["ok"]
+            assert driver.command("send_gesture", ges="hold_release", x=blank[0], y=blank[1])["ok"]
             _home_until(driver, lambda h: h.get("edit_mode") and h.get("on_top"), "edit mode")
 
             # Hold the first stat and drag it onto the blank third right of the second: an outline shows there.
-            blank = (second["x"] + second["w"] * 2, second["y"] + second["h"] // 2)
             assert driver.command("send_gesture", ges="hold", x=first["x"] + 20, y=blank[1])["ok"]
             assert driver.command("send_gesture", ges="hold_pan", x=blank[0], y=blank[1])["ok"]
             artifacts = Path(__file__).resolve().parents[2] / ".artifacts"

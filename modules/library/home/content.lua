@@ -375,6 +375,7 @@ return function(ctx)
         local InputContainer = require("ui/widget/container/inputcontainer")
         local Font = require("ui/font")
         local GestureRange = require("ui/gesturerange")
+        local WidgetContainer = require("ui/widget/container/widgetcontainer")
         local prev_focus_key = menu._zen_home_focus_key
         menu._zen_home_focus_targets = {}
         menu._zen_home_focus_seq = 0
@@ -1025,6 +1026,20 @@ return function(ctx)
                 width = function(id) return item_widths[id] end,
             })
             body = edit_bar and VerticalGroup:new{ layer, edit_bar } or layer
+        end
+        -- Holding blank room, inside the widgets' area but on none of them, starts edit mode; the menu asks
+        -- first, as its own handlers would take the hold before the widgets.
+        menu._zen_home_blank_hold = nil
+        if not editing and dcfg.edit_mode == true and Device:isTouchDevice() then
+            local area = WidgetContainer:new{ dimen = Geom:new{ w = body_w, h = body_h }, body }
+            body = area
+            menu._zen_home_blank_hold = function(pos)
+                if not (pos and area.dimen:contains(pos)) then return false end
+                for _id, frame in pairs(item_frames) do
+                    if frame.dimen and frame.dimen:contains(pos) then return false end
+                end
+                return menu:_zen_home_start_edit()
+            end
         end
         -- Page dots over the bottom margin while Home's tab can't show them (no tab, or editing).
         local page, pages = 1, 1

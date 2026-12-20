@@ -119,6 +119,14 @@ return function(ctx)
             block_filemanager_horizontal_swipe = true,
         }
         StandalonePage.prepare_shell(menu)
+        local handle_event = menu.handleEvent
+        function menu:handleEvent(event)
+            local ges = event.handler == "onGesture" and event.args and event.args[1]
+            if ges and ges.ges == "hold" and self._zen_home_blank_hold and self._zen_home_blank_hold(ges.pos) then
+                return true
+            end
+            return handle_event(self, event)
+        end
         menu._zen_home_editing, ctx.home_edit_carry = ctx.home_edit_carry, nil
         -- Add widget and Done as filled buttons under a divider: in the navbar's place (`width` x `height`),
         -- or sized to their text as a bar of their own.
