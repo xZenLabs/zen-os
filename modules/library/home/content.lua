@@ -182,7 +182,7 @@ return function(ctx)
                 redraw(old, silhouette(w, h))
             end
         end
-        -- A drop flashes the page, clearing what the fast outline repaints left behind.
+        -- A drop flashes the page, clearing the outline.
         local function finish()
             local done = drag
             drag = nil

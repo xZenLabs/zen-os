@@ -142,9 +142,15 @@ return function(ctx)
             local button_h = width and math.max(1, height - line_h - vpad * 2) or text_size(labels.done).h + vpad * 2
             local function button(action, button_w)
                 button_w = button_w or text_size(labels[action]).w + pad * 4
-                return ZenActionButton:new{ width = button_w, height = button_h, text = labels[action],
-                    font_size = font_size, corner_bg = false, -- the wallpaper shows in its corners
-                    callback = function() self:_zen_home_edit(action) end }
+                local b
+                b = ZenActionButton:new{ width = button_w, height = button_h, text = labels[action],
+                    font_size = font_size, radius = Screen:scaleBySize(10),
+                    corner_bg = false, -- the wallpaper shows in its corners
+                    callback = function()
+                        require("common/ui/button_feedback").flash(b.dimen, b.radius)
+                        self:_zen_home_edit(action)
+                    end }
+                return b
             end
             if not width then
                 return HorizontalGroup:new{ button("add"), HorizontalSpan:new{ width = pad }, button("done") }
@@ -352,7 +358,11 @@ return function(ctx)
                 end
                 editing.id, changed = Editor.remove(dcfg, page, id), true
             end
-            if changed then save_edit(refresh_type) end
+            if changed then
+                save_edit(refresh_type)
+            elseif refresh_type then
+                UIManager:setDirty(self, refresh_type) -- a drag that changed nothing: clear its outline
+            end
         end
         local block_swipe = menu.onSwipe
         function menu:onSwipe(arg, ges)
