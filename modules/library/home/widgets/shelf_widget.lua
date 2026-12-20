@@ -33,8 +33,8 @@ end
 ---@field cell_h integer cover height bound, without the title under it
 ---@field w integer cover width
 
--- The columns that show the most books, all `count` when their covers stay at least `min_w` wide,
--- at the largest size. `fit(max_w, max_h)` gives a cover's width inside a box.
+-- One row of covers as tall as the box, or two once that keeps covers at least `min_w` wide and shows
+-- more books. `fit(max_w, max_h)` gives a cover's width inside a box.
 ---@param count integer
 ---@param box_w integer
 ---@param box_h integer
@@ -44,19 +44,23 @@ end
 ---@param fit fun(max_w: integer, max_h: integer): integer
 ---@return ZenHomeShelfMosaic
 function M.mosaic(count, box_w, box_h, gap, title_h, min_w, fit)
-    local best
-    for n = math.max(1, count), 1, -1 do
-        best = nil
-        for cols = 1, n do
-            local rows = math.ceil(n / cols)
-            local cell_w = math.floor((box_w - (cols - 1) * gap) / cols)
-            local cell_h = math.floor((box_h - (rows - 1) * gap) / rows) - title_h
-            local w = cell_w > 0 and cell_h > 0 and fit(cell_w, cell_h) or 0
-            if not best or w > best.w then best = { n = n, cols = cols, cell_w = cell_w, cell_h = cell_h, w = w } end
+    count = math.max(1, count)
+    -- Without `cols`, the nearest number of full-height covers to the box's width.
+    local function grid(rows, cols)
+        local cell_h = math.max(1, math.floor((box_h - (rows - 1) * gap) / rows) - title_h)
+        if not cols then
+            cols = math.floor((box_w + gap) / (fit(box_w * 2, cell_h) + gap) + 0.5)
+            cols = math.max(rows, math.min(cols, math.ceil(count / rows)))
         end
-        if best.w >= min_w then break end
+        local cell_w = math.max(1, math.floor((box_w - (cols - 1) * gap) / cols))
+        return { n = math.min(count, rows * cols), cols = cols, cell_w = cell_w, cell_h = cell_h,
+            w = fit(cell_w, cell_h) }
     end
-    return best
+    local one, two = grid(1), grid(2)
+    if two.w < min_w or two.n <= one.n then return one end
+    -- The same books in one row when that makes them no smaller.
+    local flat = grid(1, two.n)
+    return flat.w >= two.w and flat or two
 end
 
 ---@param mcfg table

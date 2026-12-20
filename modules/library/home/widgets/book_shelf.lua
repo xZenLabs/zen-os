@@ -167,7 +167,7 @@ end
 ---@field empty string shown without books
 ---@field action? { icon: string, run: fun(ctx: table) } a button at the title's right
 
--- A mosaic: covers with their titles below, in the rows and columns that show them largest.
+-- A mosaic: one row of large covers with their titles below, two in a tall widget.
 ---@param ctx table
 ---@param spec ZenHomeShelfSpec
 ---@return table
@@ -183,9 +183,9 @@ function M.mosaic(ctx, spec)
         title_h = probe:getSize().h + Screen:scaleBySize(2)
         WidgetResources.free(probe)
     end
-    -- As many books as keep covers at least 24dp wide.
+    -- Two rows from covers 96dp wide, about 144dp tall.
     local g = require("modules/library/home/widgets/shelf_widget").mosaic(#paths, l.inner_w, l.body_h, gap,
-        title_h, Screen:scaleBySize(24), function(w, ch) return (cover_common.target_dims(nil, w, ch)) end)
+        title_h, Screen:scaleBySize(96), function(w, ch) return (cover_common.target_dims(nil, w, ch)) end)
     local target_w, target_h = cover_common.target_dims(nil, g.cell_w, g.cell_h)
     local mosaic, row, spots = VerticalGroup:new{ align = "left" }, nil, {}
     for i = 1, g.n do

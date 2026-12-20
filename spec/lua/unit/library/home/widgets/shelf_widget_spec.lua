@@ -53,29 +53,32 @@ describe("home shelf widget", function()
     -- Covers 2:3 inside a box.
     local function fit(w, h) return math.min(w, math.floor(h * 2 / 3)) end
 
-    it("lays the mosaic out in the columns that show every book largest", function()
-        local g = Shelf.mosaic(4, 580, 470, 10, 30, 40, fit)
-        assert.same({ n = 4, cols = 4, w = 137 }, { n = g.n, cols = g.cols, w = g.w })
-        g = Shelf.mosaic(4, 300, 600, 10, 30, 40, fit)
-        assert.same({ n = 4, cols = 2, w = 145 }, { n = g.n, cols = g.cols, w = g.w })
-        g = Shelf.mosaic(2, 580, 420, 10, 30, 40, fit)
-        assert.same({ n = 2, cols = 2, w = 260 }, { n = g.n, cols = g.cols, w = g.w })
+    local function grid(...)
+        local g = Shelf.mosaic(...)
+        return { g.n, g.cols, g.w }
+    end
+
+    it("keeps the mosaic to one row of large covers, however many books there are", function()
+        assert.same({ 3, 3, 179 }, grid(3, 560, 330, 11, 35, 96, fit))
+        assert.same({ 3, 3, 179 }, grid(10, 560, 330, 11, 35, 96, fit))
+        assert.same({ 1, 1, 196 }, grid(1, 560, 330, 11, 35, 96, fit))
+        -- A half-width Kindle tile.
+        assert.same({ 3, 3, 168 }, grid(8, 548, 299, 13, 46, 172, fit))
     end)
 
-    it("keeps a few books in one row of large covers and wraps many into two rows", function()
-        local g = Shelf.mosaic(3, 560, 330, 11, 35, 76, fit)
-        assert.same({ n = 3, cols = 3, w = 179 }, { n = g.n, cols = g.cols, w = g.w })
-        g = Shelf.mosaic(10, 560, 330, 11, 35, 76, fit)
-        assert.same({ n = 10, cols = 5, w = 82 }, { n = g.n, cols = g.cols, w = g.w })
-        -- A half-width Kindle tile with 8 books: two rows of 4 rather than 5 in a row and 3 left out.
-        g = Shelf.mosaic(8, 548, 299, 13, 46, 51, fit)
-        assert.same({ n = 8, cols = 4, w = 64 }, { n = g.n, cols = g.cols, w = g.w })
+    it("uses two rows in a tall widget once their covers are large enough", function()
+        assert.same({ 8, 4, 133 }, grid(12, 580, 470, 10, 30, 96, fit))
+        assert.same({ 4, 2, 145 }, grid(4, 300, 600, 10, 30, 96, fit))
+        assert.same({ 3, 2, 145 }, grid(3, 300, 600, 10, 30, 96, fit))
+        assert.same({ 2, 2, 285 }, grid(12, 580, 470, 10, 30, 134, fit))
     end)
 
-    it("shows fewer books rather than covers below the minimum width", function()
-        local g = Shelf.mosaic(6, 120, 100, 10, 30, 40, fit)
-        assert.same({ 2, 46 }, { g.n, g.w }) -- 3 would be 33 wide
-        g = Shelf.mosaic(3, 50, 40, 10, 30, 40, fit)
-        assert.same({ 1, 6 }, { g.n, g.w }) -- none fit: still one
+    it("keeps one row in a tall widget when the same books are as large in it", function()
+        assert.same({ 4, 4, 137 }, grid(4, 580, 470, 10, 30, 96, fit))
+        assert.same({ 2, 2, 145 }, grid(2, 300, 600, 10, 30, 96, fit))
+    end)
+
+    it("shows one book in a tiny widget", function()
+        assert.same({ 1, 1, 6 }, grid(3, 10, 40, 10, 30, 96, fit))
     end)
 end)
