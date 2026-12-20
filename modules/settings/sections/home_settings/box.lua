@@ -9,6 +9,26 @@ return function(pctx)
     local reinit_refresh = pctx.reinit_refresh
 
     local Editor = require("modules/library/home/editor")
+    local Pages = require("modules/library/home/pages")
+
+    -- A widget's size on this screen. Landscape's comes from its own layout, which the first change made in
+    -- landscape creates; until then landscape shows what it lays out. Portrait's is in the widget's settings.
+    local function size_cfg(id)
+        return function(create)
+            if Registry.isLandscape() then
+                local layout = (create and Pages.editLayout or Pages.layout)(pctx.dcfg, pctx.page)
+                local item = Pages.item(pctx.dcfg, pctx.page, id)
+                local shown = item and { width = item._home_w, height = item._home_fixed or false }
+                if not layout.sizes then return shown end
+                if create and not layout.sizes[id] then layout.sizes[id] = shown end
+                return layout.sizes[id] or shown
+            end
+            if type(pctx.dcfg.modules) ~= "table" then pctx.dcfg.modules = {} end
+            local modules = pctx.dcfg.modules
+            if type(modules[id]) ~= "table" and create then modules[id] = {} end
+            return modules[id]
+        end
+    end
 
     -- Nil when the widget only lays out at full width.
     function pctx.build_width_item(id)
@@ -16,19 +36,14 @@ return function(pctx)
         if not comp then return nil end
         local widths = Registry.widths(comp)
         if #widths < 2 then return nil end
-        local function mcfg(create)
-            if type(pctx.dcfg.modules) ~= "table" then pctx.dcfg.modules = {} end
-            local modules = pctx.dcfg.modules
-            if type(modules[id]) ~= "table" and create then modules[id] = {} end
-            return modules[id]
-        end
+        local mcfg = size_cfg(id)
         local options = {}
         for i = #widths, 1, -1 do options[#options + 1] = { widths[i], Editor.widthLabel(widths[i]) } end
         return {
             text_func = function()
                 return T(_("Width: %1"), Editor.widthLabel(Registry.itemWidth(comp, mcfg())))
             end,
-            help_text = _("Narrower widgets sit side by side when they fit in a row."),
+            help_text = _("Narrower widgets sit side by side when they fit in a row. Set in landscape, it applies to landscape only."),
             sub_item_table = Items.radios{
                 cfg = mcfg, key = "width", options = options, default = 6, on_change = reinit_refresh,
             },
@@ -39,12 +54,7 @@ return function(pctx)
     function pctx.build_height_item(id)
         local comp = Registry.get(id)
         if not comp then return nil end
-        local function mcfg(create)
-            if type(pctx.dcfg.modules) ~= "table" then pctx.dcfg.modules = {} end
-            local modules = pctx.dcfg.modules
-            if type(modules[id]) ~= "table" and create then modules[id] = {} end
-            return modules[id]
-        end
+        local mcfg = size_cfg(id)
         local options = { { false, _("Automatic") } }
         for _i, units in ipairs(Registry.heights(comp)) do options[#options + 1] = { units, tostring(units) } end
         return {
@@ -52,7 +62,7 @@ return function(pctx)
                 local units = Registry.itemHeight(comp, mcfg())
                 return T(_("Height: %1"), units and tostring(units) or _("Automatic"))
             end,
-            help_text = _("Automatic grows the widget to fill the page. A number keeps it that many grid steps tall."),
+            help_text = _("Automatic grows the widget to fill the page. A number keeps it that many grid steps tall. Set in landscape, it applies to landscape only."),
             sub_item_table = Items.radios{
                 cfg = mcfg, key = "height", options = options, default = false, on_change = reinit_refresh,
             },
