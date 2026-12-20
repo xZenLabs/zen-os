@@ -225,7 +225,24 @@ function BatteryPage:_load()
     full_mah = self.stats and self.stats.full_mah or nil
     self.curve = load_curve()
     self.now = os.time()
-    self._usage_range, self._all_curve = nil, nil
+    self._usage_range, self._all_curve, self._bars = nil, nil, nil
+end
+
+--- All time: battery used per day, one bar a week (a month past 60 weeks); false where
+--- a bar has less than a day of discharge.
+function BatteryPage:_barData()
+    if not self._bars then
+        local first = self:_points()[1]
+        local span = math.max(DAY, self.now - (first and first[1] or self.now))
+        local step = (span <= 420 * DAY and 7 or 30) * DAY
+        local n = math.ceil(span / step)
+        local start, values = self.now - n * step, {}
+        for i, u in ipairs(require("common/device/battery_stats").usageSteps(start, self.now, step)) do
+            values[i] = u.discharge_time >= DAY and u.overall and u.overall * 24 or false
+        end
+        self._bars = { start = start, step = step, n = n, values = values }
+    end
+    return self._bars
 end
 
 --- Points of the selected range: "all" adds the archived ones, read on first use.
@@ -308,10 +325,7 @@ function BatteryPage:_window()
     if self.range == "1" then return now - DAY, now end
     if self.range == "7" then return now - 7 * DAY, now end
     if self.range == "30" then return now - 30 * DAY, now end
-    if self.range == "all" then
-        local first = self:_points()[1]
-        return math.min(first and first[1] or now, now - DAY), now
-    end
+    if self.range == "all" then return self:_barData().start, now end
     local st = self.stats or {}
     if st.since_charge and st.since_charge > 0 then return now - st.since_charge, now end
     -- charging now or unknown: from the end of the last charge in the curve
@@ -424,7 +438,11 @@ function BatteryPage:_paintChart(bb, x, y, w, h)
     local label = ""
     for _i, r in ipairs(RANGES) do if r.id == self.range then label = r.label end end
     local title = label
-    if #pts >= 2 then
+    local bars = self.range == "all" and self:_barData()
+    local avg = bars and self.stats and self.stats.overall and self.stats.overall * 24
+    if bars then
+        if avg then title = T(_("%1 · %2 % a day on average"), label, string.format("%.0f", avg)) end
+    elseif #pts >= 2 then
         title = T(_("%1 · %2 → %3 %"), label, pts[1][2], pts[#pts][2])
     end
     text(bb, title, face(16), x + pad, y + pad, w - 2 * pad, seg_h, { bold = true })
@@ -441,7 +459,7 @@ function BatteryPage:_paintChart(bb, x, y, w, h)
         l = math.max(lo, math.min(hi, l))
         return py + math.floor(ph * (hi - l) / math.max(1, hi - lo) + 0.5)
     end
-    for _i, v in ipairs({ lo, math.floor((lo + hi) / 2 + 0.5), hi }) do
+    for _i, v in ipairs(bars and {} or { lo, math.floor((lo + hi) / 2 + 0.5), hi }) do
         bb:paintRect(px, Y(v), pw, 1, GRID)
         text(bb, v .. "%", lf, x + pad, Y(v) - s(10), lw, s(20), { align = "right", fg = GREY })
     end
@@ -452,7 +470,35 @@ function BatteryPage:_paintChart(bb, x, y, w, h)
         local lx = math.max(px, math.min(px + pw - lw2, xx - math.floor(lw2 / 2)))
         text(bb, tk[2], lf, lx, py + ph + s(4), lw2 + 1, s(20), { fg = GREY })
     end
-    if #pts < 2 then
+    if bars then
+        local top = 0
+        for i = 1, bars.n do top = math.max(top, bars.values[i] or 0) end
+        for _i, v in ipairs({ 10, 20, 25, 40, 50, 75, 100, 150, 200 }) do
+            if top * 1.1 <= v then top = v break end
+        end
+        top = math.max(10, math.ceil(top))
+        for _i, v in ipairs({ 0, top / 2, top }) do
+            local yy = py + ph - math.floor(ph * v / top + 0.5)
+            bb:paintRect(px, yy, pw, 1, GRID)
+            text(bb, string.format("%g%%", v), lf, x + pad, yy - s(10), lw, s(20), { align = "right", fg = GREY })
+        end
+        local slot = pw / bars.n
+        local bw = math.max(1, math.floor(slot * 0.7))
+        for i = 1, bars.n do
+            local v = bars.values[i]
+            if v then
+                local bh = math.max(1, math.floor(ph * math.min(v, top) / top + 0.5))
+                fill(bb, px + math.floor((i - 1) * slot + (slot - bw) / 2), py + ph - bh, bw, bh,
+                    Accent.color(), bw >= s(8) and bh >= s(4) and s(2) or nil)
+            end
+        end
+        if avg and avg <= top then -- grey shows on the bars and between them
+            local ay = py + ph - math.floor(ph * avg / top + 0.5)
+            local line = Stroke.new(px, ay - s(2), pw, s(4))
+            line:dashes(px + s(1), ay, px + pw - s(1), ay, s(2), DASH, GAP)
+            line:paint(bb, GREY)
+        end
+    elseif #pts < 2 then
         text(bb, _("Collecting data… The chart fills after a few hours of use."), face(16),
             px, py, pw, ph, { align = "center", fg = GREY })
     else
@@ -530,6 +576,18 @@ function BatteryPage:_paintChart(bb, x, y, w, h)
     -- legend
     local ly = y + h - legend_h - s(10)
     local lx = x + pad
+    if bars then
+        lx = lx + text(bb, bars.step > 7 * DAY and _("Battery used per day, one bar a month")
+            or _("Battery used per day, one bar a week"), lf, lx, ly, w - 2 * pad, legend_h, { fg = GREY }) + s(22)
+        if avg then
+            local cy, kw = ly + math.floor(legend_h / 2), s(28)
+            local sample = Stroke.new(lx, cy - s(4), kw, s(8))
+            sample:dashes(lx + s(1), cy, lx + kw - s(1), cy, s(2), DASH, GAP)
+            sample:paint(bb, GREY)
+            text(bb, _("average"), lf, lx + kw + s(6), ly, s(200), legend_h, { fg = GREY })
+        end
+        return h
+    end
     local function key(kind, name)
         local kw = s(28)
         local cy = ly + math.floor(legend_h / 2)

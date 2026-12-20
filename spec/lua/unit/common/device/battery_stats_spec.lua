@@ -913,6 +913,21 @@ describe("battery stats", function()
         os.remove(settings_path .. "/battery_curve")
     end)
 
+    it("splits usage into steps over the archived and recent curve", function()
+        BatteryStats.start()
+        local start = now
+        for i = 1, 3 * 48 do
+            now, level = now + 1800, 100 - math.floor(i / 2)
+            scheduled[#scheduled].callback()
+        end
+        local steps = BatteryStats.usageSteps(start, now, 86400)
+        assert.are.equal(3, #steps)
+        for _i, step in ipairs(steps) do
+            assert.is_true(math.abs(step.overall - 1) < 0.03)
+            assert.are.equal(86400, step.discharge_time)
+        end
+    end)
+
     it("replays usage for a window from the curve, counting a stretch's share inside it", function()
         BatteryStats.start()
         local start = now

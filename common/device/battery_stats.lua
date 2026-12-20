@@ -667,6 +667,7 @@ local function bucket_rates(awake, asleep, total, bt, wifi, both)
         both = rate(both, 1800),
         awake_time = awake.elapsed + bt.elapsed + wifi.elapsed + both.elapsed,
         asleep_time = asleep.elapsed,
+        discharge_time = total.time,
     }
 end
 
@@ -773,15 +774,10 @@ function M.snapshot(include_current, include_history)
     return stats
 end
 
---- Use per hour and screen times from t0 to t1, replayed from the level curve
---- (the last CURVE_DAYS days; the event log may be archived sooner).
----@param t0 number
----@param t1? number
----@return table? { overall, awake, asleep, bluetooth, wifi, both, awake_time, asleep_time }
-function M.usage(t0, t1)
-    if not settings then return nil end
+-- Curve points as log events, for discharge_buckets().
+local function curve_events(points)
     local events = {}
-    for _i, p in ipairs(settings:readSetting("curve") or {}) do
+    for _i, p in ipairs(points or {}) do
         local f = type(p) == "table" and tonumber(p[1]) and tonumber(p[2]) and (tonumber(p[3]) or 0)
         if f then
             local function has(bit) return math.floor(f / bit) % 2 == 1 end
@@ -789,10 +785,37 @@ function M.usage(t0, t1)
                 gap = has(4) or nil, bluetooth = has(8), wifi = has(16), mah = p[4] }
         end
     end
+    return events
+end
+
+--- Use per hour and screen times from t0 to t1, replayed from the level curve
+--- (the last CURVE_DAYS days; the event log may be archived sooner).
+---@param t0 number
+---@param t1? number
+---@return table? { overall, awake, asleep, bluetooth, wifi, both, awake_time, asleep_time }
+function M.usage(t0, t1)
+    if not settings then return nil end
     local current = capture()
     if current then current.gap = pending_gap or nil end
     local full_mah = device_capacity() or history.full_mah
-    return bucket_rates(discharge_buckets(events, current, full_mah, false, t0 or 0, t1))
+    return bucket_rates(discharge_buckets(curve_events(settings:readSetting("curve")), current, full_mah,
+        false, t0 or 0, t1))
+end
+
+--- usage() of each `step` seconds from t0 to t1, over the archived and recent curve.
+---@param t0 number
+---@param t1 number
+---@param step number
+---@return table[]
+function M.usageSteps(t0, t1, step)
+    if not settings then return {} end
+    local events = curve_events(M.curve(true))
+    local full_mah = device_capacity() or history.full_mah
+    local out = {}
+    for t = t0, t1 - 1, step do
+        out[#out + 1] = bucket_rates(discharge_buckets(events, nil, full_mah, false, t, math.min(t + step, t1)))
+    end
+    return out
 end
 
 return M
