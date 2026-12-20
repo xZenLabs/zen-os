@@ -39,6 +39,7 @@ local RESUME = {
 local DESCRIBED = {
     { file = "modules/interface/bluetooth/adapters/kindle.lua", path = { "General", "Bluetooth" } },
     { file = "modules/library/metadata_editor/providers.lua", path = { "Library", "Books", "Metadata" } },
+    { file = "modules/system/lockdown_mode/pin_lock.lua", path = { "General", "Screen lock PIN" } },
     { file = "modules/library/integrations/incompatible_plugins_check.lua", path = { "General", "Screen lock PIN" } },
 }
 

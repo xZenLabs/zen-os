@@ -18,6 +18,8 @@ local function defaults()
             zen = false,
             lockdown = false,
             incognito = false,
+            pin_lock = false,
+            pin_next = false,
             search = false,
             usb = false,
             quickrss = false,

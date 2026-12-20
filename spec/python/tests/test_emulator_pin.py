@@ -15,9 +15,15 @@ from PIL import Image, ImageChops
 from zen_driver import ZenDriver, launch, stop, wait_for_socket
 
 
-def same(first, second):
+def same(first, second, mask=None):
+    """Whether two screenshots match, outside mask (bounds such as the clock's)."""
     with Image.open(first) as a, Image.open(second) as b:
-        return ImageChops.difference(a.convert("RGB"), b.convert("RGB")).getbbox() is None
+        a, b = a.convert("RGB"), b.convert("RGB")
+        if mask:
+            box = (0, mask["y"], a.width, mask["y"] + mask["h"])  # the whole row: its width follows the time
+            a.paste("white", box)
+            b.paste("white", box)
+        return ImageChops.difference(a, b).getbbox() is None
 
 
 @pytest.mark.skipif(os.environ.get("ZEN_UI_RUN_EMULATOR") != "1", reason="requires emulator")
@@ -40,7 +46,7 @@ def test_pin_enrollment_wake_and_lockdown(pin):
                     driver.tap_id("pin_" + digit)
 
             assert driver.command("open_settings_page", direct=True)["ok"]
-            driver.select("general", "pin", "wake")
+            driver.select("general", "pin", "enabled")
             enter("012")
             driver.tap_id("pin_done")  # too short yet
             assert not driver.wait_ids("pin_done")["pin_done"]["enabled"]
@@ -51,7 +57,7 @@ def test_pin_enrollment_wake_and_lockdown(pin):
             enter("1111")
             assert not driver.command("pin_event")["wake"]
             driver.tap_id("pin_cancel")
-            driver.select("wake")
+            driver.select("enabled")
             enter("0123")
             driver.tap_id("pin_done")
             enter("0123")
@@ -66,7 +72,9 @@ def test_pin_enrollment_wake_and_lockdown(pin):
             driver.tap_id("pin_cancel")
             driver.select("change_pin")
             enter("0123")
-            enter("987654987654")
+            enter("987654")
+            driver.tap_id("pin_done")
+            enter("987654")
             driver.wait_ids(gone=("pin_pad",))
             driver.select("remove_pin")
             enter("012345")
@@ -77,14 +85,17 @@ def test_pin_enrollment_wake_and_lockdown(pin):
             assert "pin_pad" not in driver.ids()
             driver.select("lockdown")
             enter(pin)
-            if len(pin) < 6:
-                driver.tap_id("pin_done")
+            driver.tap_id("pin_done")
             enter(pin)
             assert not driver.command("pin_event", event="resume")["wake"]
             assert "pin_pad" not in driver.ids()
-            driver.select("wake")
+            driver.select("enabled")  # a PIN is set: turning on needs none
+            assert driver.command("pin_event")["wake"]
+            driver.select("on_boot")
             enter(pin)
-            driver.select("position", "position:7")
+            driver.select("options", "pos_x", "pos_x:0")
+            driver.command("settings_page_back")
+            driver.select("pos_y", "pos_y:0")
             assert driver.command("close_settings_page")["ok"]
             stop(process)
             config = home / "settings" / "ZenOS" / "config.lua"
@@ -107,6 +118,7 @@ def test_pin_enrollment_wake_and_lockdown(pin):
             assert "pin_cancel" not in driver.wait_ids("pin_pad", "pin_1")
             startup = spec / ".artifacts" / f"pin-pad-startup-{len(pin)}.png"
             driver.screenshot(startup, golden=False)
+            clock = driver.wait_ids("pin_status")["pin_status"]["bounds"]
             assert driver.command("pin_event", event="sleep", delay=delay, image=image)["screensaver"]
             driver.wait_ids(gone=("pin_pad",))
             before = root / "asleep.png"
@@ -122,7 +134,7 @@ def test_pin_enrollment_wake_and_lockdown(pin):
                 bounds = ImageChops.difference(asleep.convert("RGB"), awake.convert("RGB")).getbbox()
                 assert bounds and bounds[0] > 0 and bounds[1] > 0
                 assert bounds[2] < asleep.width and bounds[3] < asleep.height
-            assert same(startup, overlay) == (len(pin) == 6)
+            assert same(startup, overlay, clock) == (len(pin) == 6)
             assert driver.command("screen_tap", x=10, y=10)["ok"]
             enter("1" * len(pin))
             driver.wait_ids("pin_pad")
@@ -143,7 +155,7 @@ def test_pin_enrollment_wake_and_lockdown(pin):
                 shot = root / "gesture.png"
                 driver.screenshot(shot, golden=False)
                 # KOReader's gesture hint stays hidden until the PIN is accepted.
-                assert same(shot, overlay)
+                assert same(shot, overlay, clock)
                 enter(pin)
                 driver.wait_ids(gone=("pin_pad",))
                 assert driver.command("pin_event")["screensaver"]
@@ -156,7 +168,7 @@ def test_pin_enrollment_wake_and_lockdown(pin):
                 driver.wait_ids("pin_pad")
                 again = root / "again.png"
                 driver.screenshot(again, golden=False)
-                assert same(again, startup)
+                assert same(again, startup, clock)
                 enter(pin)
                 driver.wait_ids(gone=("pin_pad",))
             assert driver.command("pin_event", event="lockdown")["lockdown"]
@@ -193,7 +205,7 @@ def test_pin_startup_and_dpad():
         image.parent.mkdir()
         shutil.copy(Path(__file__).resolve().parents[2] / "fixtures" / "mountain_gray.jpg", image)
         process = launch(Path(os.environ["KOREADER_DIR"]), root / "home", socket, library,
-                         zen_config_source=f'return {{ pin = {{ wake = true, salt = "{salt}", digest = "{digest}", '
+                         zen_config_source=f'return {{ pin = {{ enabled = true, on_boot = true, salt = "{salt}", digest = "{digest}", '
                                            f'custom_image = true, image = "{image}" }}, '
                                            "updater = { update_auto_check = false } }")
         try:
@@ -245,10 +257,10 @@ def test_pin_startup_and_dpad():
             keys(*"12345")
             driver.wait_ids(gone=("pin_pad",))
 
-            driver.select("image")
-            # Going back to the sleep image keeps the chosen file.
+            driver.select("options")
+            # Turning the custom image off keeps the chosen file.
             for choice in (False, True):
-                driver.select(f"custom_image:{str(choice).lower()}")
+                driver.select("custom_image")
                 assert driver.command("pin_event")["pin_image"] == {"custom": choice, "path": str(image)}
             driver.select("choose_image")
             driver.screenshot(artifacts / "pin-image-chooser.png", golden=False)
@@ -269,7 +281,7 @@ def test_pin_startup_shows_the_book_cover(start):
         shutil.copy(spec / "fixtures" / "library" / "wasteland123456789011.epub", book)
         config = home / "settings" / "ZenOS" / "config.lua"
         config.parent.mkdir(parents=True)
-        config.write_text(f'return {{ pin = {{ wake = true, salt = "{salt}", digest = "{digest}" }}, '
+        config.write_text(f'return {{ pin = {{ enabled = true, on_boot = true, salt = "{salt}", digest = "{digest}" }}, '
                           "updater = { update_auto_check = false } }")
         (home / "settings.reader.lua").write_text(
             f'return {{ ["home_dir"] = "{library}", ["lastfile"] = "{book}", ["start_with"] = "{start}", '
@@ -284,5 +296,64 @@ def test_pin_startup_shows_the_book_cover(start):
             driver.screenshot(shot, golden=False)
             with Image.open(shot) as pad:
                 assert pad.convert("L").crop((0, 0, pad.width, 100)).getextrema() != (255, 255)
+        finally:
+            stop(process)
+
+
+@pytest.mark.skipif(os.environ.get("ZEN_UI_RUN_EMULATOR") != "1", reason="requires emulator")
+def test_pin_lock_screen_options():
+    salt = "0123456789abcdef0123456789abcdef"
+    digest = hashlib.sha256((salt + "2468").encode()).hexdigest()
+    with tempfile.TemporaryDirectory(prefix="zen-pin-") as tmp:
+        root = Path(tmp)
+        socket, library = root / "driver.sock", root / "library"
+        library.mkdir()
+        process = launch(Path(os.environ["KOREADER_DIR"]), root / "home", socket, library,
+                         zen_config_source=f'return {{ pin = {{ enabled = true, on_boot = true, salt = "{salt}", digest = "{digest}", '
+                                           'on_boot = true, note_mode = "below", note_text = "If found, call 555 0100", size = 100 }, '
+                                           "updater = { update_auto_check = false } }")
+        try:
+            wait_for_socket(socket)
+            driver = ZenDriver(socket)
+            pin = lambda **kw: driver.command("pin_event", **kw)
+            enter = lambda digits: [driver.tap_id("pin_" + d) for d in digits]
+            found = driver.wait_ids("pin_pad", "pin_note", "pin_status", "pin_9")
+            assert found["pin_note"]["bounds"]["y"] > found["pin_9"]["bounds"]["y"]
+            driver.screenshot(Path(__file__).resolve().parents[2] / ".artifacts" / "pin-lock-note.png", golden=False)
+            # The note opens over the keypad, and a tap closes it.
+            driver.tap_id("pin_note")
+            driver.wait_ids("pin_note_view")
+            assert driver.command("screen_tap", x=found["pin_5"]["bounds"]["x"] + 5, y=found["pin_5"]["bounds"]["y"] + 5)["ok"]
+            driver.wait_ids(gone=("pin_note_view",))
+            enter("2468")
+            driver.wait_ids(gone=("pin_pad",))
+
+            # As a button in the empty key; Ctrl+Alt+L locks. The clock follows KOReader's 12-hour setting.
+            pin(event="config", pin={"note_mode": "button"}, twelve=True)
+            assert pin(event="hotkey")["locked"]
+            assert re.search(r"\d:\d\d [AP]M$", driver.wait_ids("pin_status")["pin_status"]["text"])
+            driver.tap_id("pin_note")
+            driver.wait_ids("pin_note_view")
+            driver.command("pin_keys", keys=["Back"])
+            driver.wait_ids("pin_pad", gone=("pin_note_view",))
+            enter("2468")
+            assert not pin()["locked"]
+
+            # A short sleep does not ask; "PIN on next lock" turns the next one around.
+            pin(event="config", pin={"grace": 30})
+            pin(event="sleep", delay="disable", image=str(Path(__file__).resolve().parents[2] / "fixtures" / "mountain_gray.jpg"))
+            pin(event="wake")
+            time.sleep(1)
+            assert "pin_pad" not in driver.ids() and not pin()["screensaver"]
+            pin(event="config", pin={"grace": 0})
+            assert driver.command("open_settings_page", direct=True)["ok"]
+            driver.select("general", "pin", "next_lock")
+            assert not pin()["next"]
+            assert driver.command("close_settings_page")["ok"]
+            pin(event="suspend")
+            pin(event="resume")
+            time.sleep(1)
+            assert "pin_pad" not in driver.ids()
+            assert pin()["next"]
         finally:
             stop(process)

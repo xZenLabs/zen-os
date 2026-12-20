@@ -117,6 +117,12 @@ Boot.guardTimers()
 ---@field onShowZenUIHighlights fun(self: ZenPlugin): boolean
 ---@field onShowZenUIBookSwitcher fun(self: ZenPlugin): boolean
 ---@field onShowZenUIPinnedPages fun(self: ZenPlugin): boolean
+---@field onZenUILockScreen fun(self: ZenPlugin): boolean
+---@field onZenUIUnlockScreen fun(self: ZenPlugin): boolean
+---@field onZenUIEnablePinLock fun(self: ZenPlugin): boolean
+---@field onZenUIDisablePinLock fun(self: ZenPlugin): boolean
+---@field onZenUITogglePinLock fun(self: ZenPlugin): boolean
+---@field onZenUIToggleNextLock fun(self: ZenPlugin): boolean
 local ZenUI = WidgetContainer:extend{
     name = "zenos",
     is_doc_only = false,

@@ -254,6 +254,8 @@ local defaults = {
             zen = false,
             lockdown = false,
             incognito = false,
+            pin_lock = false,
+            pin_next = false,
             usb = false,
             search = false,
             quickrss = false,
@@ -600,7 +602,28 @@ local defaults = {
     ---@class ZenConfig.Pin
     ---@field salt? string
     ---@field digest? string
-    pin = { wake = false, lockdown = false, position = 5, scale = 100, custom_image = false, image = "" },
+    ---@field length? integer
+    ---@field next_lock? "ask"|"skip"
+    ---@field failed? integer
+    pin = {
+        enabled = false,
+        on_wake = true,
+        on_boot = false,
+        lockdown = false,
+        pos_x = 50, -- 0 = left
+        pos_y = 50, -- 0 = bottom
+        size = 40,
+        custom_image = false,
+        image = "",
+        note_mode = "off", -- "button" | "below" | "above"
+        note_text = "",
+        note_preview = "",
+        note_align = "center",
+        screenshots = false,
+        flash_buttons = true,
+        frontlight = "on", -- "off" | "hold"
+        grace = 0, -- seconds asleep without asking again
+    },
     ---@class ZenConfig.Lockdown
     lockdown = {
         disable_context_menu      = false,

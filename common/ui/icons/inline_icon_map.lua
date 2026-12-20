@@ -131,6 +131,7 @@ return {
     settings_opds     = "\u{E861}",
     settings_sleep    = "\u{EBB1}",
     keyboard          = "\u{EA0B}",
+    backspace         = "\u{E76D}",
     schedule_brightness = "\u{EC98}",
     schedule_night    = "\u{EC93}",
     schedule_warmth   = "\u{EC0F}",

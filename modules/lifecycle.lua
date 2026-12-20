@@ -101,9 +101,9 @@ local function wifi_changed() BatteryStats.wifiChanged() end
 
 local function pin_event(self, event)
     local pin = self.config and self.config.pin
-    if not (pin and pin.wake) or Recovery.safe_mode then return end
-    local ok, Pin = pcall(require, "modules/system/lockdown_mode/pin") -- lint: allow pcall-require rule 7
-    if ok and Pin[event] then Pin[event](pin) end
+    if not (pin and pin.salt) or Recovery.safe_mode then return end
+    local ok, Lock = pcall(require, "modules/system/lockdown_mode/pin_lock") -- lint: allow pcall-require rule 7
+    if ok and Lock[event] then Lock[event](self) end
 end
 
 -- KOReader events. Old code can meet a new tree after an update swap: the ZenOS requires
@@ -284,7 +284,7 @@ function M.install(ZenUI, boot)
         -- Startup update check; resume and NetworkConnected re-arm it later.
         if first_instance then zen_updater.schedule_wakeup_check() end
         -- Last, so it covers the start-up screens; modal, so the library or book opens beneath it.
-        if first_instance then pin_event(self, "resume") end
+        if first_instance then pin_event(self, "startup") end
 
         -- Signal that ZenOS is loaded while retaining the legacy integration event.
         local ok_um, UIManager = pcall(require, "ui/uimanager")
@@ -295,8 +295,10 @@ function M.install(ZenUI, boot)
         end
     end
 
-    -- addToMainMenu is a no-op: modules/interface/menu_tabs adds the tabs to FileManagerMenu and ReaderMenu.
-    function ZenUI:addToMainMenu(menu_items) -- luacheck: ignore
+    -- Only the lock entries: modules/interface/menu_tabs adds the tabs to FileManagerMenu and ReaderMenu.
+    function ZenUI:addToMainMenu(menu_items)
+        local pin = self.config and self.config.pin
+        if pin and pin.enabled then require("modules/system/lockdown_mode/pin_lock").addToMainMenu(self, menu_items) end
     end
 
     -- None acts while the brand check keeps this instance inert.

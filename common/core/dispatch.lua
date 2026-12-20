@@ -295,6 +295,12 @@ zen_action_active = {
     zen_ui_toggle_incognito_mode = function(plugin)
         return Features.enabled(plugin, "incognito_mode")
     end,
+    zen_ui_toggle_pin_lock = function(plugin)
+        return OptionalProvider.get("pin_lock").isEnabled(plugin.config.pin)
+    end,
+    zen_ui_toggle_next_lock = function(plugin)
+        return OptionalProvider.get("pin_lock").asksNext(plugin.config.pin)
+    end,
     zen_ui_toggle_reader_top_status_bar = function(plugin)
         return is_top_status_bar_enabled(plugin)
     end,
@@ -420,8 +426,22 @@ local function patch_folder_picker_menu(Dispatcher)
     end
 end
 
+-- The PIN lock's actions: id -> event, title.
+local PIN_ACTIONS = {
+    { "zen_ui_lock_screen", "ZenUILockScreen", _("ZenOS: Lock screen") },
+    { "zen_ui_unlock_screen", "ZenUIUnlockScreen", _("ZenOS: Unlock screen") },
+    { "zen_ui_enable_pin_lock", "ZenUIEnablePinLock", _("ZenOS: Enable screen lock PIN") },
+    { "zen_ui_disable_pin_lock", "ZenUIDisablePinLock", _("ZenOS: Disable screen lock PIN") },
+    { "zen_ui_toggle_pin_lock", "ZenUITogglePinLock", _("ZenOS: Toggle screen lock PIN") },
+    { "zen_ui_toggle_next_lock", "ZenUIToggleNextLock", _("ZenOS: Toggle PIN on next lock") },
+}
+
 function M.onDispatcherRegisterActions()
     local Dispatcher = require("dispatcher")
+    for _i, action in ipairs(PIN_ACTIONS) do
+        Dispatcher:registerAction(action[1], { category = "none", event = action[2], title = action[3],
+            general = true, active_func = zen_action_active[action[1]] })
+    end
     Dispatcher:registerAction("zen_ui_toggle_zen_mode", {
         category = "none",
         event = "ToggleZenMode",
@@ -827,8 +847,55 @@ function M.onShowZenUIPinnedPages()
     return OptionalProvider.get("references_api").openPinned(reader) == true
 end
 
+---@param plugin ZenPlugin
+---@return boolean
+function M.onZenUILockScreen(plugin)
+    OptionalProvider.get("pin_lock").lockNow(plugin)
+    return true
+end
+
+---@return boolean
+function M.onZenUIUnlockScreen()
+    OptionalProvider.get("pin_lock").unlock()
+    return true
+end
+
+---@param plugin ZenPlugin
+---@return boolean
+function M.onZenUIEnablePinLock(plugin)
+    OptionalProvider.get("pin_lock").toggle(plugin, true)
+    return true
+end
+
+---@param plugin ZenPlugin
+---@return boolean
+function M.onZenUIDisablePinLock(plugin)
+    OptionalProvider.get("pin_lock").toggle(plugin, false)
+    return true
+end
+
+---@param plugin ZenPlugin
+---@return boolean
+function M.onZenUITogglePinLock(plugin)
+    OptionalProvider.get("pin_lock").toggle(plugin)
+    return true
+end
+
+---@param plugin ZenPlugin
+---@return boolean
+function M.onZenUIToggleNextLock(plugin)
+    OptionalProvider.get("pin_lock").toggleNext(plugin)
+    return true
+end
+
 ---@param target ZenPlugin
 function M.install(target)
+    target.onZenUILockScreen = M.onZenUILockScreen
+    target.onZenUIUnlockScreen = M.onZenUIUnlockScreen
+    target.onZenUIEnablePinLock = M.onZenUIEnablePinLock
+    target.onZenUIDisablePinLock = M.onZenUIDisablePinLock
+    target.onZenUITogglePinLock = M.onZenUITogglePinLock
+    target.onZenUIToggleNextLock = M.onZenUIToggleNextLock
     target.onDispatcherRegisterActions = M.onDispatcherRegisterActions
     target.onToggleZenMode = M.onToggleZenMode
     target.onToggleLockdownMode = M.onToggleLockdownMode

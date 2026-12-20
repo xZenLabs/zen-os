@@ -73,7 +73,7 @@ local function apply_responsive_keyboard()
             for index = 10, #values do
                 last[#last + 1] = { [layer] = values[index], width = 1 / (#values - 9) }
             end
-            last[#last + 1] = { label = "\238\157\173" } -- Backspace
+            last[#last + 1] = { label = require("common/ui/icons/inline_icon_map").backspace }
             return rows
         end
 

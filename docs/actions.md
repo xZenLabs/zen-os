@@ -17,6 +17,9 @@ ZenOS adds its own actions to KOReader. Put them on a gesture, a Controls button
 | ZenOS: Toggle Zen Mode | Zen Mode on/off. Stays on during Lockdown. |
 | ZenOS: Toggle Lockdown Mode | Lockdown on/off. Also turns on Zen Mode. |
 | ZenOS: Toggle Incognito Mode | Incognito on/off. |
+| ZenOS: Lock screen / Unlock screen | Asks for the [screen lock PIN](/zen-os/docs/general) now, or takes the lock away. |
+| ZenOS: Enable / Disable / Toggle screen lock PIN | Turns the PIN lock on or off. Turning it off asks for the PIN. |
+| ZenOS: Toggle PIN on next lock | Asks for the PIN the next time only, or skips it once. |
 | ZenOS: Home | Opens Home. |
 | ZenOS: Library | Opens the Library. |
 | ZenOS: Authors / Series / Tags | Opens that grouped view. |

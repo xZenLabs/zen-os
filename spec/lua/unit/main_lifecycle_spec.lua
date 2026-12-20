@@ -1081,16 +1081,18 @@ describe("ZenOS main lifecycle", function()
             end
             table.sort(ids)
             assert.same({
-                "zen_ui_kosync_sync", "zen_ui_show_annotation_viewer", "zen_ui_show_annotations",
+                "zen_ui_disable_pin_lock", "zen_ui_enable_pin_lock",
+                "zen_ui_kosync_sync", "zen_ui_lock_screen", "zen_ui_show_annotation_viewer", "zen_ui_show_annotations",
                 "zen_ui_show_authors", "zen_ui_show_battery_stats", "zen_ui_show_book_switcher",
                 "zen_ui_show_bookmarks", "zen_ui_show_folder", "zen_ui_show_highlights",
                 "zen_ui_show_home", "zen_ui_show_library", "zen_ui_show_page_browser",
                 "zen_ui_show_pinned_pages", "zen_ui_show_reader_controls", "zen_ui_show_series",
                 "zen_ui_show_stats", "zen_ui_show_tags", "zen_ui_show_toc",
                 "zen_ui_toggle_incognito_mode", "zen_ui_toggle_lockdown_mode",
+                "zen_ui_toggle_next_lock", "zen_ui_toggle_pin_lock",
                 "zen_ui_toggle_reader_bottom_status_bar", "zen_ui_toggle_reader_status_bars",
                 "zen_ui_toggle_reader_themes", "zen_ui_toggle_reader_top_status_bar",
-                "zen_ui_toggle_zen_mode",
+                "zen_ui_toggle_zen_mode", "zen_ui_unlock_screen",
             }, ids)
             assert.is_function(plugin.onToggleZenMode)
             assert.is_function(plugin.onShowZenUIHome)

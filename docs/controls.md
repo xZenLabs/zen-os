@@ -34,6 +34,7 @@ Each custom button gets a suggested icon, and you can change its icon and label.
 - **Bluetooth**: tap to toggle, hold to manage connections (Kindle, Kobo, PocketBook).
 - **Screenshot**: hold to set a countdown timer (0–10s).
 - **Incognito**: set a timeout so it turns itself off.
+- **PIN lock**: turns the [screen lock PIN](/zen-os/docs/general) on or off. **PIN next lock** changes only the next sleep or restart: lit means it will ask.
 - **Rotate**: cycle or jump to a fixed rotation.
 - **Tailscale**: works with [koreader-tailscale](https://github.com/victoria-riley-barnett/koreader-tailscale). Lights up only while you're connected, and can toggle Wi-Fi along with it.
 - **Sliders**: hold the minus button to jump to zero.

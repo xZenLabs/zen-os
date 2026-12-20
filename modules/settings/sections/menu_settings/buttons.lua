@@ -73,6 +73,8 @@ return function(pctx, ctx)
         { key = "zen",     text = _("Zen mode")    },
         { key = "lockdown",text = _("Lockdown")    },
         { key = "incognito", text = _("Incognito")  },
+        { key = "pin_lock", text = _("PIN lock"), detect = require("modules/system/lockdown_mode/pin").supported },
+        { key = "pin_next", text = _("PIN next lock"), detect = require("modules/system/lockdown_mode/pin").supported },
         { key = "rotate",  text = _("Rotate")      },
         { key = "usb",     text = _("USB")         },
         { key = "search",  text = _("File search") },

@@ -511,6 +511,28 @@ return function(ctx)
                 end
             end,
         },
+        pin_lock = {
+            icon = "quick_lockdown",
+            label = _("PIN lock"),
+            visible_func = function() return require("modules/system/lockdown_mode/pin").supported() end,
+            active_func = function()
+                return require("modules/system/lockdown_mode/pin_lock").isEnabled(zen_plugin.config.pin)
+            end,
+            callback = function(touch_menu)
+                require("modules/system/lockdown_mode/pin_lock").toggle(zen_plugin, nil, function() touch_menu:updateItems(1) end)
+            end,
+        },
+        pin_next = {
+            icon = "quick_pin_next",
+            label = _("PIN next lock"),
+            visible_func = function() return require("modules/system/lockdown_mode/pin").supported() end,
+            active_func = function()
+                return require("modules/system/lockdown_mode/pin_lock").asksNext(zen_plugin.config.pin)
+            end,
+            callback = function(touch_menu)
+                require("modules/system/lockdown_mode/pin_lock").toggleNext(zen_plugin, function() touch_menu:updateItems(1) end)
+            end,
+        },
         connections = {
             icon = "quick_connections",
             label = _("Connections"),

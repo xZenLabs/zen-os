@@ -45,9 +45,19 @@ return {
         elseif params.event == "wake" then Device:simulateResume()
         elseif params.event == "resume" then UIManager:broadcastEvent(Event:new("Resume"))
         elseif params.event == "suspend" then UIManager:broadcastEvent(Event:new("Suspend"))
-        elseif params.event == "lockdown" then plugin:onToggleLockdownMode() end
+        elseif params.event == "lockdown" then plugin:onToggleLockdownMode()
+        elseif params.event == "hotkey" then
+            -- Through KOReader's input handling, as a keyboard sends it.
+            local Key = require("device/key")
+            UIManager:handleInputEvent(Event:new("KeyPress", Key:new("L", { Ctrl = true, Alt = true, Shift = false })))
+        elseif params.event == "config" then
+            for key, value in pairs(params.pin or {}) do plugin.config.pin[key] = value end
+            if params.twelve ~= nil then G_reader_settings:saveSetting("twelve_hour_clock", params.twelve) end
+        end
         local cfg = plugin.config
-        return { ok = true, lockdown = cfg.features.lockdown_mode, wake = cfg.pin.wake, guard = cfg.pin.lockdown,
+        local Lock = require("modules/system/lockdown_mode/pin_lock")
+        return { ok = true, lockdown = cfg.features.lockdown_mode, wake = Lock.isEnabled(cfg.pin), guard = cfg.pin.lockdown,
+            next = Lock.asksNext(cfg.pin), locked = Lock.isLocked(),
             pin_image = { custom = cfg.pin.custom_image, path = cfg.pin.image },
             screensaver = Device.screen_saver_mode == true }
     end,
