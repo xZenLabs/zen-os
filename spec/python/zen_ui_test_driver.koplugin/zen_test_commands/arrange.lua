@@ -469,6 +469,11 @@ return {
     close_arrange_page = function(params)
         local widget = active_arrange_widget()
         if not widget then return { ok = false, error = "arrange page unavailable" } end
+        -- button: the title bar's X; recorded text boxes are forgotten, so home_state holds what the close painted.
+        if params.button then
+            H.reset_text_rects()
+            return { ok = widget.title_bar.close_callback() == true }
+        end
         if type(widget._zen_arrange_close_all) == "function" then
             widget:_zen_arrange_close_all()
         else

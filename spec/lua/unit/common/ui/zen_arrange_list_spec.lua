@@ -829,11 +829,23 @@ describe("Zen arrange list settings resume", function()
             },
         }
 
+        -- Whether each list still open was hidden, at every close.
+        local still_hidden = {}
+        local close = ui_manager.close
+        ui_manager.close = function(self, widget)
+            close(self, widget)
+            for _i, shown in ipairs(shown_widgets) do
+                if not shown.closed then still_hidden[#still_hidden + 1] = shown.invisible end
+            end
+        end
+
         shown_widgets[3]:_zen_arrange_close_all()
 
         assert.are.equal(3, #shown_widgets)
-        assert.is_true(shown_widgets[1].invisible)
-        assert.is_true(shown_widgets[2].invisible)
+        assert.are.same({ true, true, true }, still_hidden)
+        -- A hidden list is unhidden as it leaves, or UIManager repaints nothing under it.
+        assert.is_false(shown_widgets[1].invisible)
+        assert.is_false(shown_widgets[2].invisible)
         assert.is_true(settings_parent._deferred_arrange_parent)
     end)
 

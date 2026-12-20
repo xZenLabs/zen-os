@@ -219,6 +219,7 @@ return function(pctx)
             end
             DispatcherMenu.flush(menu_proxy)
             remember_settings_resume(self)
+            self.invisible = false -- as in close_arrange
             local result = orig_on_close(self)
             if refresh then refresh() end
             return result

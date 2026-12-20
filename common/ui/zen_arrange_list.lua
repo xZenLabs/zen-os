@@ -172,6 +172,7 @@ function M.show(opts)
         commit_arrange_order(sort_widget)
         sort_widget.marked = 0
         sort_widget.orig_item_table = nil
+        sort_widget.invisible = false -- UIManager repaints nothing under a hidden widget it closes
         return orig_on_close(sort_widget)
     end
     sort_widget._zen_arrange_close_all = function()

@@ -1301,6 +1301,8 @@ def test_home_edit_mode_reopens_widget_settings_after_close() -> None:
             driver = ZenDriver(socket_path)
             assert driver.command("activate_navbar_tab", id="home")["ok"] is True
             _wait_for_home(driver)
+            assert driver.command("repaint_texts")["ok"] is True
+            home_texts = set(_home_until(driver, lambda h: h["text_rects"], "Home not painted")["text_rects"])
 
             held = driver.command(
                 "activate_home_target", key="strip-control:recent", action="context"
@@ -1320,7 +1322,10 @@ def test_home_edit_mode_reopens_widget_settings_after_close() -> None:
                 time.sleep(0.1)
             assert strip.get("title") == "Book strip"
             assert strip.get("status_visible") is True
-            assert driver.command("close_arrange_page")["ok"] is True
+            # The X closes the hidden lists under the settings too, and Home is painted again.
+            assert driver.command("close_arrange_page", button=True)["ok"] is True
+            _home_until(driver, lambda h: home_texts <= h["text_rects"].keys(), "Home not repainted after close")
+            assert driver.command("arrange_page_state")["ok"] is False
 
             first = driver.command("open_widget_settings", page="home", id="quotes")
             assert first["opened"] is True, first
