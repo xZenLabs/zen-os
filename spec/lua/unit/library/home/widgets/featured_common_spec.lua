@@ -371,14 +371,15 @@ describe("home featured widget", function()
         assert.is_true(content_bounds.bottom < 600)
     end)
 
-    it("keeps the same top inset across featured row heights", function()
+    it("keeps the same top inset across featured row heights, a title nearer the top", function()
         local Featured = require("modules/library/home/widgets/featured_common")
         local tops = {}
-        for _i, height in ipairs({ 220, 600 }) do
+        for _i, case in ipairs({ { 220, false }, { 600, false }, { 600, true } }) do
+            local height, titled = case[1], case[2]
             Featured.build({
                 width = 600,
                 height = height,
-                module_cfg = {},
+                module_cfg = { show_title = titled },
                 data = {
                     getFeaturedBook = function()
                         return { path = "/library/alpha.epub", title = "Alpha", status = "new" }
@@ -390,7 +391,7 @@ describe("home featured widget", function()
             }, "recently_read")
         end
 
-        assert.are.same({ 12, 12 }, tops)
+        assert.are.same({ 12, 12, 8 }, tops)
     end)
 
     it("titles the book by its source where the cover leaves room, and not when turned off", function()

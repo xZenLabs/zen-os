@@ -150,13 +150,15 @@ end
 -- The title row, unless turned off, and the space left under it.
 local function layout(ctx, title)
     local Screen = Device.screen
+    local Shelf = require("modules/library/home/widgets/shelf_widget")
     local pad = Screen:scaleBySize(6)
     local inner_w = math.max(1, ctx.width - pad * 2)
-    local header = options(ctx).show_title ~= false
-        and require("modules/library/home/widgets/shelf_widget").header(title, inner_w) or nil
-    local gap = Screen:scaleBySize(6)
-    local body_h = math.max(1, ctx.height - pad * 2 - (header and header:getSize().h + gap or 0))
-    return { pad = pad, gap = gap, inner_w = inner_w, header = header, body_h = body_h }
+    local header = options(ctx).show_title ~= false and Shelf.header(title, inner_w) or nil
+    local title_top, title_gap = Shelf.titleSpacing()
+    local top = header and title_top or pad
+    local body_h = math.max(1, ctx.height - top - pad - (header and header:getSize().h + title_gap or 0))
+    return { pad = pad, top = top, gap = Screen:scaleBySize(6), title_gap = title_gap, inner_w = inner_w,
+        header = header, body_h = body_h }
 end
 
 local function compose(ctx, l, body)
@@ -165,11 +167,11 @@ local function compose(ctx, l, body)
         HorizontalSpan:new{ width = l.pad },
         l.header and VerticalGroup:new{
             align = "left",
-            VerticalSpan:new{ width = l.pad },
+            VerticalSpan:new{ width = l.top },
             l.header,
-            VerticalSpan:new{ width = l.gap },
+            VerticalSpan:new{ width = l.title_gap },
             body,
-        } or VerticalGroup:new{ align = "left", VerticalSpan:new{ width = l.pad }, body },
+        } or VerticalGroup:new{ align = "left", VerticalSpan:new{ width = l.top }, body },
     })
 end
 

@@ -18,6 +18,14 @@ function M.header(title, width)
     }
 end
 
+-- The room above a tile's title (none: the box padding or row gap is there) and under it, small so the
+-- books get it.
+---@return integer top
+---@return integer gap
+function M.titleSpacing()
+    return 0, require("device").screen:scaleBySize(4)
+end
+
 ---@class ZenHomeShelfMosaic
 ---@field n integer books shown
 ---@field cols integer

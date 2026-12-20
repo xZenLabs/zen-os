@@ -806,13 +806,16 @@ function M.build(ctx, source_key)
     -- Target size lets the provider skip decoding a cover RenderCache already holds.
     local target_w, target_h = cover_common.target_dims(nil, cover_max_w, col_h)
     -- A title above, where the cover leaves room for it.
-    local header, header_gap = nil, Screen:scaleBySize(6)
+    local Shelf = require("modules/library/home/widgets/shelf_widget")
+    local title_top, header_gap = Shelf.titleSpacing()
+    local header
     if module_cfg.show_title ~= false and not ctx.showBookStatus then
-        header = require("modules/library/home/widgets/shelf_widget").header(
-            HEADERS[source] or HEADERS.recently_read, width)
-        local need = header:getSize().h + header_gap
+        header = Shelf.header(HEADERS[source] or HEADERS.recently_read, width)
+        -- A title sits nearer the top than the cover would, as on the shelves beside it.
+        local need = math.max(header_gap, header:getSize().h + header_gap - (col_top_pad - title_top))
         if col_h - target_h >= need then
             col_h = col_h - need
+            col_top_pad = title_top
         else
             WidgetResources.free(header)
             header = nil
