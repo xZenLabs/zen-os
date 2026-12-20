@@ -255,7 +255,13 @@ return function(ctx)
                 bb:paintBorder(target.x, target.y, target.w, target.h, border, black, radius)
             elseif drag and drag.kind == "resize" then
                 local s = silhouette(drag.w, drag.h)
-                bb:darkenRect(s.x, s.y, s.w, s.h, 0.15)
+                -- Solid fill hides the widget under it: the accent when set, light gray otherwise.
+                local Accent = require("common/ui/accent")
+                if Accent.isEnabled() then
+                    bb:paintRoundedRectRGB32(s.x, s.y, s.w, s.h, Accent.color(), radius)
+                else
+                    bb:paintRoundedRect(s.x, s.y, s.w, s.h, Blitbuffer.COLOR_LIGHT_GRAY, radius)
+                end
                 bb:paintBorder(s.x, s.y, s.w, s.h, border, black, radius)
             elseif resizable(editing.id) then
                 local g = grip_rect()
