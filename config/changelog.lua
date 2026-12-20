@@ -568,6 +568,7 @@ return {
         "Home charts and progress bars take the accent color, with rounded bar tops under Rounded cover corners; progress bars get a thin black outline",
         "Featured book shows a title such as Currently reading at the top where it has room, and on a narrow Home tile a larger cover, up to 3 title lines and no description (Home > Pages > a page > Widgets > Featured book > Title)",
         "Featured book leaves out a description with room for only one line",
+        "Progress bars show the page count as p., as on cover badges",
         "Small covers keep the corner shape and border weight of large ones",
         "Stack folder covers are larger, spread wider and show up to 3 books without a frame (Library > Folders > Covers > Stack)",
         "Add Annotations button to open the annotation viewer on all annotations (Interface > Controls/launcher > +)",

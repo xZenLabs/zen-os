@@ -170,7 +170,7 @@ local function build_progress_text(book, pct, progress_meta)
     local total_label = stable_last_label or (total_pages and tostring(total_pages))
     local time_left = fmt_duration(book.time_left_secs)
     local entries = {
-        total_pages = total_pages and zen_utils.formatPageCount(total_pages, true) or "",
+        total_pages = total_pages and zen_utils.formatPageCount(total_pages) or "",
         current_total = total_label and current_label and (tostring(current_label) .. " / " .. tostring(total_label)) or "",
         percent = tostring(pct) .. "%",
         time_left = time_left ~= "" and string.format(_("%s left"), time_left) or "",
@@ -319,7 +319,7 @@ local function measure_progress(layout, ctx)
     end
     local end_progress_text
     if ctx.showBookStatus and total_pages then
-        end_progress_text = zen_utils.formatPageCount(total_pages, true)
+        end_progress_text = zen_utils.formatPageCount(total_pages)
     end
     local has_progress_text = end_progress_text ~= nil or left_progress_text ~= "" or right_progress_text ~= ""
     local cover_h = math.max(1, cover_actual_h or col_h)

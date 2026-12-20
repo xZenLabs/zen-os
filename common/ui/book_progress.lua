@@ -60,7 +60,7 @@ function M.build(opts)
         or string.format("%d%%", math.floor(ratio * 100 + 0.5))
     local pages = tonumber(opts.pages)
     local right_text = opts.right_text
-        or (pages and pages > 0 and utils.formatPageCount(pages, true) or "")
+        or (pages and pages > 0 and utils.formatPageCount(pages) or "")
     local left = TextWidget:new{
         text = left_text,
         face = opts.face,
