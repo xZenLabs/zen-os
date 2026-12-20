@@ -96,12 +96,12 @@ return function(ctx)
 
     M.computeRowHeights = compute_row_heights
 
-    -- Edit mode over the widgets. Tap: select and open its menu. Drag, held first or not, onto another
-    -- widget: move it there; onto blank room: an outline shows where it would go. A quick swipe paints no
-    -- outline, and one lifted short of another place moves the widget a step its way. Drag
-    -- the corner handle: an outline snaps to each width it lays out at and, once the finger moves half a
-    -- grid step up or down, to whole steps of height. Outlines repaint only when the drop target or
-    -- snapped size changes; Home rebuilds on release.
+    -- Edit mode over the widgets. Tap: select; the selected one has an X (remove) and a gear (settings) at
+    -- its top corners. Drag, held first or not, onto another widget: move it there; onto blank room: an
+    -- outline shows where it would go. A quick swipe paints no outline, and one lifted short of another
+    -- place moves the widget a step its way. Drag the corner handle: an outline snaps to each width it lays
+    -- out at and, once the finger moves half a grid step up or down, to whole steps of height. Outlines
+    -- repaint only when the drop target or snapped size changes; Home rebuilds on release.
     local function build_edit_layer(menu, body, o)
         local Blitbuffer = require("ffi/blitbuffer")
         local Geom = require("ui/geometry")
@@ -161,6 +161,39 @@ return function(ctx)
                 handle = { key = key, stroke = stroke }
             end
             handle.stroke:paint(bb, Blitbuffer.COLOR_BLACK)
+        end
+        -- The selected widget's corner buttons by action, reaching a little past its outline.
+        local badge, overhang = Screen:scaleBySize(32), Screen:scaleBySize(8)
+        local badges = {}
+        for action, icon in pairs({ remove = "close", settings = "settings_cog" }) do
+            local CenterContainer = require("ui/widget/container/centercontainer")
+            local IconWidget = require("ui/widget/iconwidget")
+            local icon_utils = require("common/ui/icons/icon_utils")
+            local line, size = Screen:scaleBySize(2), Screen:scaleBySize(20)
+            badges[action] = require("common/ui/zen_solid_circle"):new{
+                zen_id = "home_widget_" .. action,
+                width = badge, bordersize = line, background = Blitbuffer.COLOR_WHITE,
+                CenterContainer:new{
+                    dimen = Geom:new{ w = badge - line * 2, h = badge - line * 2 },
+                    IconWidget:new{ file = icon_utils.resolveIcon(icon_utils.pluginDir(), icon), width = size, height = size },
+                },
+            }
+            layer[#layer + 1] = badges[action] -- painted over the outline, freed with the layer
+        end
+        local function badge_pos(action, d)
+            local lim = layer.dimen
+            local x = action == "remove" and d.x - overhang or d.x + d.w + overhang - badge
+            return math.max(lim.x, math.min(x, lim.x + lim.w - badge)), math.max(lim.y, d.y - overhang)
+        end
+        local function badge_at(pos)
+            local d = dimen_of(editing.id)
+            if not d then return end
+            local slack = Screen:scaleBySize(6) -- easier to hit than it looks
+            local size = badge + slack * 2
+            for action in pairs(badges) do
+                local x, y = badge_pos(action, d)
+                if pos:intersectWith(Geom:new{ x = x - slack, y = y - slack, w = size, h = size }) then return action end
+            end
         end
         local function px_width(w) return select(2, Layout.columns(o.content_w, o.gap, 0, w)) end
         local function px_height(units) return math.max(1, math.floor(units * o.pitch - o.gap + 0.5)) end
@@ -239,7 +272,7 @@ return function(ctx)
                 if d then region = region and region:combine(d) or d:copy() end
             end
             if not region then return end
-            local pad = math.max(border * 2, gap + thick + 1) -- the handle reaches past the outline
+            local pad = math.max(border * 2, gap + thick + 1, overhang) -- the handle and buttons reach past the outline
             region = Geom:new{ x = region.x - pad, y = region.y - pad, w = region.w + pad * 2, h = region.h + pad * 2 }
             UIManager:setDirty(menu, function() return "ui", region end) -- "fast" would drop the gray fill
         end
@@ -357,9 +390,12 @@ return function(ctx)
                 end
                 return true
             elseif kind == "tap" then
-                if id then
+                local action = badge_at(pos)
+                if action then
+                    require("common/ui/button_feedback").flash(badges[action].dimen, badge / 2)
+                    menu:_zen_home_edit(action)
+                elseif id then
                     select_id(id)
-                    menu:_zen_home_edit("menu")
                 end
                 return true
             elseif kind == "pan" or swiped then
@@ -401,8 +437,9 @@ return function(ctx)
                 fill(target)
             elseif drag and drag.kind == "resize" then
                 fill(silhouette(drag.w, drag.h))
-            elseif resizable(editing.id) then
-                paint_handle(bb, d)
+            else
+                if resizable(editing.id) then paint_handle(bb, d) end
+                for action, button in pairs(badges) do button:paintTo(bb, badge_pos(action, d)) end
             end
         end
         return layer
@@ -540,13 +577,6 @@ return function(ctx)
         for r, packed_row in ipairs(packed) do row_components[r] = packed_row.component end
         local row_heights = compute_row_heights(
             row_components, layout_h, row_gap, capacity, content_w, dcfg.modules, dcfg, data_provider)
-        -- The grid steps each widget shows at, for edit mode's height buttons.
-        menu._zen_home_item_units = {}
-        for r, packed_row in ipairs(packed) do
-            for _k, comp in ipairs(packed_row.items) do
-                menu._zen_home_item_units[comp.id] = tonumber(comp._home_fixed) or row_heights[r] and row_heights[r].units
-            end
-        end
         local pitch = (layout_h + row_gap) / math.max(1, capacity)
         menu._zen_home_page_padding = page_pad
         menu._zen_home_row_gap = row_gap

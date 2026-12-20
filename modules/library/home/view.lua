@@ -8,7 +8,6 @@ return function(ctx)
     local MemoryPolicy = require("common/data/memory_policy")
     local Pages = require("modules/library/home/pages")
     local Editor = require("modules/library/home/editor")
-    local Registry = require("modules/library/home/components/registry")
     local _ = require("gettext")
     local StandalonePage = require("modules/library/pages/standalone_page")
     local WidgetResources = require("common/ui/widget_resources")
@@ -300,54 +299,6 @@ return function(ctx)
             dialog = ButtonDialog:new{ title = _("Add widget"), buttons = buttons }
             UIManager:show(dialog)
         end
-        -- Tapping a widget: Widget settings and Remove, side by side; without a touch screen (no corner
-        -- handle) its width and height above them.
-        local function show_widget_menu(page, id)
-            local ButtonDialog = require("ui/widget/buttondialog")
-            local T = require("ffi/util").template
-            local icons = require("common/ui/icons/inline_icon_map")
-            local dialog
-            local function run(action, arg)
-                return function()
-                    UIManager:close(dialog)
-                    menu:_zen_home_edit(action, arg)
-                end
-            end
-            local by_menu = not require("device"):isTouchDevice()
-            local buttons, widths = {}, by_menu and Editor.widths(id) or {}
-            if #widths > 1 then
-                local row, current = {}, Editor.width(dcfg, page, id)
-                for i = #widths, 1, -1 do
-                    local w = widths[i]
-                    row[#row + 1] = { id = "width_" .. w, text = (w == current and "\u{2713} " or "") .. Editor.widthLabel(w),
-                        callback = run("width", w) }
-                end
-                buttons[#buttons + 1] = row
-            end
-            -- Height: a step down or up from what it shows at, or back to automatic.
-            local heights = by_menu and Editor.heights(id) or {}
-            if #heights > 0 then
-                local fixed = Editor.height(dcfg, page, id)
-                local shown = fixed or math.floor(((menu._zen_home_item_units or {})[id] or heights[1]) + 0.5)
-                local lower, higher = math.max(heights[1], shown - 1), math.min(heights[#heights], shown + 1)
-                buttons[#buttons + 1] = {
-                    { text = "\u{2212}", enabled = lower < shown or not fixed, callback = run("height", lower) },
-                    { id = "reset_height", text = fixed and T(_("Height: %1"), fixed) or _("Height: Automatic"),
-                        enabled = fixed ~= nil, callback = run("height", false) },
-                    { text = "+", enabled = higher > shown or not fixed, callback = run("height", higher) },
-                }
-            end
-            buttons[#buttons + 1] = {
-                { id = "widget_settings", text = icons.settings .. "  " .. _("Widget settings"), callback = run("settings") },
-                { id = "remove_widget", text = icons.delete .. "  " .. _("Remove"), callback = run("remove") },
-            }
-            dialog = ButtonDialog:new{
-                title = Registry.label(id, Pages.view(dcfg, page).modules[id]) or id,
-                title_align = "center",
-                buttons = buttons,
-            }
-            UIManager:show(dialog)
-        end
         -- Add widget and Done take the navbar's place while editing, so it is rebuilt on entering and leaving.
         local function set_editing(editing)
             menu._zen_home_editing = editing
@@ -368,10 +319,9 @@ return function(ctx)
             local editing = self._zen_home_editing
             return editing and editing.id and Editor.spot(dcfg, edit_page(), editing.id, row, center, level)
         end
-        -- action: done, add, menu, settings, move_to (arg: the widget dropped on), move_spot (arg: a spot
-        -- from _zen_home_edit_spot), step (arg: { dx, dy }, see Editor.step), width (arg: columns),
-        -- height (arg: steps, false for automatic), size (arg: { w, h? }), remove. refresh_type: "full" after a drag, to clear its outlines. Returns whether
-        -- the page changed.
+        -- action: done, add, settings, move_to (arg: the widget dropped on), move_spot (arg: a spot from
+        -- _zen_home_edit_spot), step (arg: { dx, dy }, see Editor.step), size (arg: { w, h? }), remove.
+        -- refresh_type: "full" after a drag, to clear its outlines. Returns whether the page changed.
         function menu:_zen_home_edit(action, arg, refresh_type)
             local editing = self._zen_home_editing
             if not editing then return end
@@ -382,8 +332,6 @@ return function(ctx)
                 return show_add(page)
             elseif not id then
                 return
-            elseif action == "menu" then
-                return show_widget_menu(page, id)
             elseif action == "settings" then
                 return require("modules/settings/sections/home_settings").openWidgetSettings(id, ctx.zen_plugin, page)
             end
@@ -398,11 +346,9 @@ return function(ctx)
                 local fits
                 changed, fits = Editor.step(dcfg, page, id, arg[1], arg[2])
                 if not fits then tell(_("No room on this page.")) end
-            elseif action == "width" or action == "height" or action == "size" then
-                local w, h = arg, nil
-                if action == "height" then w, h = nil, arg elseif action == "size" then w, h = arg.w, arg.h end
+            elseif action == "size" then
                 local fits
-                changed, fits = Editor.setSize(dcfg, page, id, w, h)
+                changed, fits = Editor.setSize(dcfg, page, id, arg.w, arg.h)
                 if not fits then tell(_("No room on this page at that size.")) end
             elseif action == "remove" then
                 if Pages.count(dcfg) == 1 and #Editor.ids(dcfg, page) <= 1 then

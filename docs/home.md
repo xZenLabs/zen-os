@@ -25,7 +25,7 @@ With **Edit mode** on (default), hold a widget or blank room to edit the layout 
 - **Swipe** a widget to move it a step that way, or swipe it onto another place. Holding first is optional.
 - **Drag** it slowly to see an outline of where it will go.
 - **Drag its corner** to resize it.
-- **Tap** it for its settings or to remove it.
+- **Tap** a widget to select it. Its **X** (top left) removes it, its **gear** (top right) opens its settings.
 
 Swipes don't change Home pages until you tap **Done**.
 

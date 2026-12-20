@@ -1733,13 +1733,17 @@ def test_home_edit_layout_taps_drags_resizes_and_removes_widgets() -> None:
             assert painted["home_done"]["bounds"]["y"] > max(rect["y"] + rect["h"] for rect in rects.values())
             assert rects == before
 
-            # Tap selects and opens the widget's menu, without width or height on a touch screen.
+            # Tap only selects; the selected widget has an X at its top left and a gear at its top right.
             gesture("tap", *center(stats))
             _home_until(driver, lambda h: h.get("editing") == "stats_triplet", "tap selects")
             assert driver.command("home_state")["home"]["menu_name"] == "home"
-            menu = driver.wait_ids("remove_widget")
-            assert "reset_height" not in menu and not any(i.startswith("width_") for i in menu)
-            gesture("tap", 2, 2)  # outside the menu closes it
+            buttons = driver.wait_ids("home_widget_remove", "home_widget_settings")
+            remove, settings = (buttons[f"home_widget_{action}"]["bounds"] for action in ("remove", "settings"))
+            middle_x = center(stats)[0]
+            for button in (remove, settings):
+                assert button["y"] < stats["y"] + stats["h"] // 2
+            assert remove["x"] + remove["w"] < middle_x < settings["x"]
+            driver.screenshot(Path(__file__).resolve().parents[2] / ".artifacts" / "home-edit-buttons.png")
             # Dragging the corner handle narrows it.
             corner = (stats["x"] + stats["w"] - 4, stats["y"] + stats["h"] - 4)
             middle = stats["x"] + stats["w"] // 2
@@ -1790,13 +1794,11 @@ def test_home_edit_layout_taps_drags_resizes_and_removes_widgets() -> None:
             gesture("hold_release", corner[0], corner[1] + 160)
             home = _home_until(
                 driver, lambda h: h["widget_rects"]["stats_triplet"]["h"] > stats["h"] + 60, "taller")
-            # Tap: Widget settings and Remove side by side, and nothing else.
+            # A tap on the selected widget leaves it selected; its X removes it.
             gesture("tap", *center(home["widget_rects"]["stats_triplet"]))
-            buttons = driver.wait_ids("widget_settings", "remove_widget")
-            settings, remove = buttons["widget_settings"]["bounds"], buttons["remove_widget"]["bounds"]
-            assert settings["y"] == remove["y"] and settings["x"] < remove["x"]
-            assert "reset_height" not in buttons
-            driver.tap_id("remove_widget")
+            home = driver.command("home_state")["home"]
+            assert home["on_top"] and home["editing"] == "stats_triplet" and "stats_triplet" in home["widget_ids"]
+            driver.tap_id("home_widget_remove")
             home = _home_until(driver, lambda h: "stats_triplet" not in h["widget_ids"], "removed")
             assert home["editing"] == "datetime"
 
@@ -1839,13 +1841,11 @@ def test_home_edit_mode_reopens_widget_settings_after_close() -> None:
                 "activate_home_target", key="strip-control:recent", action="context"
             )
             assert held["ok"] is True, held
-            # A hold goes straight to Edit layout; tapping the widget there opens its settings.
-            edit = _home_until(driver, lambda h: h.get("editing") == "strip", "edit mode")
-            strip_rect = edit["widget_rects"]["strip"]
+            # A hold goes straight to Edit layout; the widget's gear there opens its settings.
+            _home_until(driver, lambda h: h.get("editing") == "strip", "edit mode")
             home_texts = {"Add widget", "Done", "Daily", "Pages today"}  # edit mode's Home, under the settings
-            assert driver.command("send_gesture", ges="tap", x=strip_rect["x"] + strip_rect["w"] // 2,
-                                  y=strip_rect["y"] + strip_rect["h"] // 2)["ok"]
-            driver.tap_id("widget_settings")
+            driver.wait_ids("home_widget_settings")
+            driver.tap_id("home_widget_settings")
             deadline = time.monotonic() + 5
             strip: dict[str, object] = {}
             while time.monotonic() < deadline:
