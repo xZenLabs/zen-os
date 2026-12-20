@@ -951,7 +951,7 @@ def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
             _tap_text(driver, "Blank page")
             assert driver.command("native_settings_input", text="Reading", button="Save")["ok"] is True
 
-            # A blank page opens in edit mode: a + tile fills it, Done sits in the status bar.
+            # A blank page opens in edit mode: a + tile fills it, Add widget and Done replace the navbar.
             home = _home_until(driver, lambda h: h.get("on_top") and h.get("home_page") == 2
                                and h.get("edit_mode") and h["widget_ids"] == ["_zen_add"], "blank page editing")
             _painted_home_texts(driver, {"Done"})
@@ -969,17 +969,31 @@ def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
             assert tapped["ok"] is True and tapped["menu_open"] is False, tapped
             _home_until(driver, lambda h: h.get("edit_mode"), "tile enters edit mode")
             _tap_text(driver, "Quotes")
-            # Adding keeps edit mode, with the new widget selected and the tile after it.
+            # Adding keeps edit mode with the new widget selected; a full-width widget leaves no tile.
             home = _home_until(driver, lambda h: h["widget_ids"][:1] == ["quotes"], "quotes added")
             assert home["edit_mode"] and home["editing"] == "quotes"
-            assert "_zen_add" in home["widget_ids"]
+            assert "_zen_add" not in home["widget_ids"]
+            editing_quotes = home["widget_rects"]["quotes"]
+            painted = _painted_home_texts(driver, {"Done", "+ Add widget"})
+            done = painted["Done"]
+            assert done["y"] > editing_quotes["y"] + editing_quotes["h"]
+            assert "Library" not in painted and "Reading" in painted  # the navbar's tabs are gone, page tabs stay
+            # Add widget in the navbar lists what fits.
+            _tap_rect(driver, painted["+ Add widget"])
+            _painted_home_texts(driver, {"Date/time"})
+            _tap_text(driver, "Date/time")
+            home = _home_until(driver, lambda h: "datetime" in h["widget_ids"], "clock added")
+            assert home["edit_mode"]
+            # A near miss beside Done still ends edit mode instead of switching tabs.
             done = _painted_home_texts(driver, {"Done"})["Done"]
-            assert done["y"] < home["widget_rects"]["quotes"]["y"]
-            # A near miss beside Done still ends edit mode instead of opening the top menu.
+            edit_rects = home["widget_rects"]
             tapped = driver.command("send_gesture", ges="tap", x=done["x"] - 6, y=done["y"] + done["h"] // 2)
             assert tapped["ok"] is True and tapped["menu_open"] is False, tapped
             home = _home_until(driver, lambda h: not h.get("edit_mode"), "done")
-            assert home["widget_ids"] == ["quotes"]
+            assert set(home["widget_ids"]) == {"quotes", "datetime"}
+            # Widgets keep their size in and out of edit mode.
+            assert home["widget_rects"] == edit_rects
+            _painted_home_texts(driver, {"Library"})
 
             # Each page shows its own copy; Home keeps its quotes. Quotes keeps its own swipe: swipe on the tabs.
             tab = _painted_home_texts(driver, {"Reading"})["Reading"]
@@ -1075,6 +1089,7 @@ def test_home_edit_layout_taps_drags_resizes_and_removes_widgets() -> None:
             driver = ZenDriver(socket_path)
             assert driver.command("activate_navbar_tab", id="home")["ok"] is True
             _wait_for_home(driver, required_texts={"Alpha Home"}, minimum_widget_count=4)
+            before = driver.command("home_state")["home"]["widget_rects"]
             # From another tab, Edit layout switches to Home first.
             assert driver.command("activate_navbar_tab", id="books")["ok"] is True
             _home_until(driver, lambda h: not h.get("on_top"), "library on top")
@@ -1105,9 +1120,10 @@ def test_home_edit_layout_taps_drags_resizes_and_removes_widgets() -> None:
             def gesture(ges: str, x: int, y: int) -> None:
                 assert driver.command("send_gesture", ges=ges, x=x, y=y)["ok"]
 
-            # Done sits in the status bar, over the widgets.
+            # Done replaces the navbar under the widgets, which keep their size.
             painted = _painted_home_texts(driver, {"Done"})
-            assert painted["Done"]["y"] < stats["y"]
+            assert painted["Done"]["y"] > max(rect["y"] + rect["h"] for rect in rects.values())
+            assert rects == before
 
             # Tap selects and opens the widget's menu; a width there narrows it.
             gesture("tap", *center(stats))

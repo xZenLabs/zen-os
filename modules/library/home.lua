@@ -321,9 +321,10 @@ function M.suspendActive()
     menu._zen_home_focus_id = nil
     menu._zen_home_focus_key = nil
     menu._zen_home_focus_suspended = nil
-    if menu._zen_home_editing then -- leaving Home ends edit mode, and takes Done off the status bar
+    if menu._zen_home_editing then -- leaving Home ends edit mode, and gives back the navbar or status bar
         menu._zen_home_editing = nil
         menu._zen_home_needs_rebuild = true
+        if menu._zen_rebuild_navbar_in_place then menu._zen_rebuild_navbar_in_place() end
         if menu._zen_status_refresh then menu:_zen_status_refresh(true) end
     end
     if menu._zen_home_suspended ~= true then

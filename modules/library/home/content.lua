@@ -157,15 +157,16 @@ return function(ctx)
                 redraw(old, silhouette(w))
             end
         end
+        -- A drop flashes the page, clearing what the fast outline repaints left behind.
         local function finish()
             local done = drag
             drag = nil
             if done.kind == "move" and done.target and done.target ~= editing.id then
-                return menu:_zen_home_edit("move_to", done.target)
+                return menu:_zen_home_edit("move_to", done.target, "full")
             elseif done.kind == "resize" and done.w ~= done.from then
-                return menu:_zen_home_edit("width", done.w)
+                return menu:_zen_home_edit("width", done.w, "full")
             end
-            redraw(dimen_of(editing.id), dimen_of(done.target), done.w and silhouette(done.w))
+            UIManager:setDirty(menu, "full")
         end
 
         function layer:handleEvent(event)
@@ -391,16 +392,11 @@ return function(ctx)
             end
             body_h = math.max(1, body_h - tabs_dimen.h)
         end
-        -- Edit mode: taps and holds on widgets edit instead of acting. Done is in the status bar, else above.
+        -- Edit mode: taps and holds on widgets edit instead of acting. Add widget and Done take the navbar's
+        -- place, else the status bar's right; with neither they get a row above the widgets.
         local editing, edit_row = menu._zen_home_editing, nil
-        if editing and not show_status_bar then
-            local _ = require("gettext")
-            local ButtonTable = require("ui/widget/buttontable")
-            local buttons = ButtonTable:new{
-                width = content_w,
-                show_parent = menu,
-                buttons = { { { text = _("Done"), callback = function() menu:_zen_home_edit("done") end } } },
-            }
+        if editing and not show_status_bar and not menu._zen_home_has_navbar then
+            local buttons = menu:_zen_home_edit_buttons(nil)
             edit_row = CenterContainer:new{ dimen = Geom:new{ w = body_w, h = buttons:getSize().h }, buttons }
             body_h = math.max(1, body_h - edit_row.dimen.h)
         end
@@ -415,11 +411,13 @@ return function(ctx)
             and math.max(0, math.floor((layout_h - capacity) / (capacity - 1))) or 0
         local row_gap = math.min(standard_gap, max_grid_gap)
         local packed, overflow = Layout.pack(rows, capacity, row_gap)
-        -- The + tile: after the last widget while editing, or alone on an empty page, when a widget fits.
-        if (editing or #rows == 0) and #overflow == 0 and #Editor.addable(dcfg, ctx.home_page, true) > 0 then
-            local last_row = packed[#packed]
-            local last = last_row and last_row.items[#last_row.items]
-            local free = last and Layout.COLUMNS - last._home_col - last._home_w or 0
+        -- The + tile, when a widget fits: alone on an empty page, or while editing in the last row's free
+        -- columns (never a row of its own, which would shrink the widgets).
+        local last_row = packed[#packed]
+        local last_item = last_row and last_row.items[#last_row.items]
+        local free = last_item and Layout.COLUMNS - last_item._home_col - last_item._home_w or 0
+        if (#rows == 0 or editing and free > 0) and #overflow == 0
+                and #Editor.addable(dcfg, ctx.home_page, true) > 0 then
             local with_tile = { unpack(rows) }
             with_tile[#with_tile + 1] = {
                 id = "_zen_add", type = "_zen_add", fill = true, own_hold = true, growth = false,

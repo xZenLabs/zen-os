@@ -53,7 +53,11 @@ return function(ctx)
             ctx.active_tab = view_tab_id
             local nb = createNavBar()
             ctx.active_tab = saved_active
-            if nb then nb.onTapNavBar = onStandaloneTap end
+            if nb then
+                nb.onTapNavBar = onStandaloneTap
+                -- The view may put its own bar in the navbar's place (Home's edit mode).
+                if menu._zen_navbar_override then menu._zen_navbar_override(nb) end
+            end
             return nb
         end
         menu._zen_standalone_navbar_injected = true
@@ -241,6 +245,20 @@ return function(ctx)
             resizeStandaloneBody(new_h)
             menu[1].background = Blitbuffer.COLOR_WHITE -- Wallpaper painting clears this retained fill.
             UIManager:setDirty(menu, "ui")
+        end
+
+        -- Rebuilds the bar in place when its height stays, else as a new navbar.
+        menu._zen_rebuild_navbar_in_place = function()
+            local new_nb = buildStandaloneNavBar()
+            local old_nb = vg[2]
+            if not (new_nb and old_nb and new_nb:getSize().h == old_nb:getSize().h) then
+                if new_nb then new_nb:free() end
+                return menu._zen_reinject_navbar()
+            end
+            old_nb:free()
+            vg[2] = new_nb
+            vg:resetLayout()
+            return true
         end
 
         reopenStandaloneAfterResize = function()

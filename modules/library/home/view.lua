@@ -120,6 +120,46 @@ return function(ctx)
         }
         StandalonePage.prepare_shell(menu)
         menu._zen_home_editing, ctx.home_edit_carry = ctx.home_edit_carry, nil
+        -- Add widget and Done: spread over `width` (the navbar's), else side by side.
+        function menu:_zen_home_edit_buttons(width, height)
+            local Button = require("ui/widget/button")
+            local Geom = require("ui/geometry")
+            local HorizontalGroup = require("ui/widget/horizontalgroup")
+            local function button(text, bold, action)
+                local b = Button:new{ text = text, text_font_bold = bold, text_font_size = 20, bordersize = 0,
+                    padding = 0, callback = function() self:_zen_home_edit(action) end }
+                b.frame.background = nil -- the wallpaper shows through, as behind the back button
+                -- Taps a little around it still land on it, not on the top menu.
+                local reach = Screen:scaleBySize(16)
+                b.ges_events.TapSelectButton[1].range = function()
+                    local d = b.dimen
+                    if not d.x then return d end
+                    return Geom:new{ x = d.x - reach, y = d.y - reach, w = d.w + reach * 2, h = d.h + reach * 2 }
+                end
+                return b
+            end
+            local add, done = button("+ " .. _("Add widget"), false, "add"), button(_("Done"), true, "done")
+            if not width then
+                return HorizontalGroup:new{ add, require("ui/widget/horizontalspan"):new{
+                    width = Screen:scaleBySize(24) }, done }
+            end
+            local CenterContainer = require("ui/widget/container/centercontainer")
+            local half = math.floor(width / 2)
+            return HorizontalGroup:new{
+                CenterContainer:new{ dimen = Geom:new{ w = half, h = height }, add },
+                CenterContainer:new{ dimen = Geom:new{ w = width - half, h = height }, done },
+            }
+        end
+        -- While editing the navbar shows Add widget and Done at its own size, so widgets keep theirs.
+        menu._zen_navbar_override = function(nb)
+            menu._zen_home_has_navbar = true
+            if not menu._zen_home_editing then return end
+            local size = nb[1]:getSize()
+            nb[1]:free()
+            nb[1] = menu:_zen_home_edit_buttons(size.w, size.h)
+            nb.onTapNavBar = function() return true end
+            nb.onHoldNavBar = function() return true end
+        end
         menu._zen_home_strip_runtime = copy_home_strip_state(Pages.view(dcfg, ctx.home_page).strip_memory)
 
         local createStatusRow = ctx.zen_shared and ctx.zen_shared.createStatusRow
@@ -130,26 +170,10 @@ return function(ctx)
                 createStatusRow = createStatusRow,
                 createStatusRowCustomBack = createStatusRowCustomBack,
                 repaintTitleBar = repaintTitleBar,
+                -- Edit mode's bar sits in the navbar; without one, on the right of the status bar.
                 right_widget = function()
-                    if not menu._zen_home_editing then return nil end
-                    local done = require("ui/widget/button"):new{
-                        text = _("Done"),
-                        text_font_bold = true,
-                        text_font_size = 18,
-                        bordersize = 0,
-                        padding = 0,
-                        callback = function() menu:_zen_home_edit("done") end,
-                    }
-                    done.frame.background = nil -- the wallpaper shows through, as behind the back button
-                    -- Taps a little around it still land on it, not on the top menu.
-                    local reach = Screen:scaleBySize(16)
-                    done.ges_events.TapSelectButton[1].range = function()
-                        local d = done.dimen
-                        if not d.x then return d end
-                        return require("ui/geometry"):new{ x = d.x - reach, y = d.y - reach,
-                            w = d.w + reach * 2, h = d.h + reach * 2 }
-                    end
-                    return done
+                    if not menu._zen_home_editing or menu._zen_home_has_navbar then return nil end
+                    return menu:_zen_home_edit_buttons(nil)
                 end,
             })
         end
@@ -182,9 +206,9 @@ return function(ctx)
         local function tell(text)
             UIManager:show(require("ui/widget/infomessage"):new{ text = text, timeout = 3 })
         end
-        local function save_edit()
+        local function save_edit(refresh_type)
             require("modules/settings/sections/home_settings").saveEdited(ctx.zen_plugin, dcfg, edit_page())
-            if home_shell_is_compatible(menu, dcfg) then return menu:_home_rebuild(false, false, "ui") end
+            if home_shell_is_compatible(menu, dcfg) then return menu:_home_rebuild(false, false, refresh_type or "ui") end
             M.rebuildActive() -- a clock added or removed with the status bar off needs a new view
         end
         local function show_add(page)
@@ -243,6 +267,7 @@ return function(ctx)
         -- Done shows in the status bar while editing, so it is rebuilt on entering and leaving.
         local function set_editing(editing)
             menu._zen_home_editing = editing
+            if menu._zen_rebuild_navbar_in_place then menu._zen_rebuild_navbar_in_place() end
             if menu._zen_status_refresh then menu:_zen_status_refresh(true) end
             return menu:_home_rebuild(false, false, "ui")
         end
@@ -261,8 +286,8 @@ return function(ctx)
             request_home_repaint(self, "ui")
         end
         -- action: done, add, menu, settings, move_to (arg: the widget dropped on), width (arg: columns),
-        -- page (arg: the page to move to), remove.
-        function menu:_zen_home_edit(action, arg)
+        -- page (arg: the page to move to), remove. refresh_type: "full" after a drag, to clear its outlines.
+        function menu:_zen_home_edit(action, arg, refresh_type)
             local editing = self._zen_home_editing
             if not editing then return end
             local page, id = edit_page(), editing.id
@@ -298,7 +323,7 @@ return function(ctx)
                 end
                 editing.id, changed = Editor.remove(dcfg, page, id), true
             end
-            if changed then save_edit() end
+            if changed then save_edit(refresh_type) end
         end
         local block_swipe = menu.onSwipe
         function menu:onSwipe(arg, ges)
