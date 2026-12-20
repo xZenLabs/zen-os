@@ -589,7 +589,7 @@ return {
         "Fix: 100% progress text overlapping the cover badge border",
         "Fix: Date/time and Stat widgets shrinking their text to fit a long date or label",
         "Fix: Date/time sitting low with a tiny date in a narrow Home tile; it's centered, with a larger date that uses short names when the full one doesn't fit",
-        "Fix: tiny labels in narrow Stat widgets on Home",
+        "Fix: small numbers and labels in narrow Stat widgets on Home",
         "Fix: covers of a wide Home book list running into the right edge of its box",
         "Fix: Widget settings and Edit layout missing when holding a Kindle library book on Home",
         "Fix: night mode schedule overriding a manual toggle after sleep",

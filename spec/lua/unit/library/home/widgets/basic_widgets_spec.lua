@@ -542,6 +542,8 @@ describe("home basic widgets", function()
         end
         assert.are.same({ "Label", 12 }, label(100, 60, "Label", false))
         assert.are.same({ "Label", 14 }, label(100, 60, "Label", true))
+        -- Narrow: no larger than "Read today" fits at, so labels match across boxes.
+        assert.are.same({ "Label", 13 }, label(67, 60, "Label", true))
         -- No spare height: the number keeps its size and the label its own.
         assert.are.same({ "Label", 12 }, label(100, 28, "Label", true))
         -- 16 letters fit 98 px at 12, 17 don't.

@@ -189,8 +189,16 @@ end
 
 -- Sizes the icon, number and label of every stat in a box this size, so they match across stats.
 local REFERENCE_VALUE = "000"
+local REFERENCE_LABEL = "Read today"
 
 local function icon_size(value_h) return math.max(8, math.floor(value_h * 0.62)) end
+
+local function text_width(text, size)
+    local probe = TextWidget:new{ text = text, face = Font:getFace("smallinfofont", size) }
+    local w = probe:getSize().w or 0
+    WidgetResources.free(probe)
+    return w
+end
 
 local function font_size_fits(candidate, inner_w, inner_h, show_icons, label_size, tight)
     local value_probe = TextWidget:new{ text = REFERENCE_VALUE, bold = true,
@@ -291,7 +299,7 @@ local function build_stats(ctx, fields, tight)
     local card_h = math.max(20, height)
     local border_size = stat_style == "outline" and 2 or 0
     local inner_w = math.max(1, cell_w - border_size * 2)
-    local fit_w = tight and math.max(1, inner_w - Device.screen:scaleBySize(12)) or inner_w
+    local fit_w = tight and math.max(1, inner_w - Device.screen:scaleBySize(2)) or inner_w
     local inner_h = math.max(1, card_h - border_size * 2)
     local Screen = Device.screen
     local shift_state = { value = 0 }
@@ -300,13 +308,13 @@ local function build_stats(ctx, fields, tight)
         module_cfg.automatic_font_size ~= false and configured_max_font_size(ctx)
             or configured_font_size(ctx), show_icons, module_cfg, tight)
     local min_label_size = label_face_size(module_cfg, font_size)
-    local label_size, label_w = min_label_size, fit_w
+    local label_size = min_label_size
     if tight then
-        -- The label grows into the height the number leaves, and nearly to the box's edges.
-        label_w = math.max(1, inner_w - Device.screen:scaleBySize(2))
+        -- The label grows into the room the number leaves, up to a size most labels fit at.
         label_size = math.max(min_label_size, Scale.font(font_size * TIGHT_LABEL_SCALE))
         while label_size > min_label_size
-                and not font_size_fits(font_size, fit_w, inner_h, show_icons, label_size, tight) do
+                and not (text_width(REFERENCE_LABEL, label_size) <= fit_w
+                    and font_size_fits(font_size, fit_w, inner_h, show_icons, label_size, tight)) do
             label_size = label_size - 1
         end
     end
@@ -324,7 +332,7 @@ local function build_stats(ctx, fields, tight)
         local icon = show_icons and stat_icon_paths[field.id]
         local value_widget = fitted_value(field.get(stats), font_size,
             fit_w - (icon and icon_px + ICON_GAP or 0))
-        local label_widget, label_slot_h, slot_below = fitted_label(field.text or field.label, label_size, label_w,
+        local label_widget, label_slot_h, slot_below = fitted_label(field.text or field.label, label_size, fit_w,
             tight and base_value or nil, field.short, min_label_size)
         local edges = tight and { (blank_edges(base_value, label_widget)), slot_below } or nil
         if icon then

@@ -900,7 +900,7 @@ return function(ctx)
                 local no_box = comp.no_box
                 if type(no_box) == "function" then no_box = no_box(type(dcfg.modules) == "table" and dcfg.modules[comp.id]) end
                 local card = page_box and not no_box and ZenCard.itemStyle(page_box, #item_states + 1)
-                local inset = card and math.min(card_pad, math.floor(math.min(w, h) / 8)) or 0
+                local inset = card and math.floor(math.min(card_pad, math.min(w, h) / 8) * (comp.card_inset or 1)) or 0
                 -- Boxed items build inside the box and keep their content where it is.
                 local state = {
                     comp = comp, row = r, row_y = used_h + y + inset,

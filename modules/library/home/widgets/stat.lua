@@ -57,6 +57,7 @@ return {
     min_units = 1,
     widths = { 1, 2, 3, 6 },
     multiple = true,
+    card_inset = 0.5, -- of the box padding: its centered text needs less
     date_dependent = true,
     defaults = function(mcfg)
         if not FIELDS[mcfg.field] then mcfg.field = DEFAULT_FIELD end
