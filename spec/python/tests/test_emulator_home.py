@@ -1822,13 +1822,18 @@ def test_home_edit_mode_reopens_widget_settings_after_close() -> None:
             assert driver.command("repaint_texts")["ok"] is True
             home_texts = set(_home_until(driver, lambda h: h["text_rects"], "Home not painted")["text_rects"])
 
+            quotes_rect = driver.command("home_state")["home"]["widget_rects"]["quotes"]
+            assert driver.command("send_gesture", ges="hold", x=quotes_rect["x"] + quotes_rect["w"] // 2,
+                                  y=quotes_rect["y"] + quotes_rect["h"] // 2)["ok"]
+            _home_until(driver, lambda h: h.get("editing") == "quotes", "edit mode from a hold")
+            driver.tap_id("home_done")
+            _home_until(driver, lambda h: h.get("editing") is None, "done")
+
             held = driver.command(
                 "activate_home_target", key="strip-control:recent", action="context"
             )
             assert held["ok"] is True, held
-            # The hold menu: Edit layout alone; tapping the widget there opens its settings.
-            assert "widget_settings" not in driver.wait_ids("edit_layout")
-            driver.tap_id("edit_layout")
+            # A hold goes straight to Edit layout; tapping the widget there opens its settings.
             edit = _home_until(driver, lambda h: h.get("editing") == "strip", "edit mode")
             strip_rect = edit["widget_rects"]["strip"]
             home_texts = {"Add widget", "Done", "Daily", "Pages today"}  # edit mode's Home, under the settings

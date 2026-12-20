@@ -20,7 +20,7 @@ Home is your start page. Pick the widgets you want, stack them how you like, and
 
 Six built-in widgets: **Date and time**, **Featured book**, **Reading stats**, **Reading goals**, **Book strip**, and **Quotes**. Each one takes up a bit of the screen, so you can only enable what fits. At least one stays on.
 
-With **Edit mode** on (default), hold a widget and choose **Edit layout**, or hold blank room. Then:
+With **Edit mode** on (default), hold a widget or blank room to edit the layout (for a book, hold it and choose **Edit layout**). Then:
 
 - **Swipe** a widget to move it a step that way, or swipe it onto another place. Holding first is optional.
 - **Drag** it slowly to see an outline of where it will go.

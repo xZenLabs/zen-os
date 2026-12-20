@@ -633,24 +633,12 @@ return function(ctx)
             return true
         end
 
-        -- Hold on a widget: Edit layout.
+        -- Hold on a widget: straight into Edit layout; a held book has its own menu.
         local function open_widget_settings(id)
             if dcfg.edit_mode ~= true then return false end
             local start_edit = edit_layout(id)
             if not start_edit then return widget_settings(id) end
-            local UIManager = require("ui/uimanager")
-            local icons = require("common/ui/icons/inline_icon_map")
-            local _ = require("gettext")
-            local dialog
-            local function run(fn) return function() UIManager:close(dialog); UIManager:nextTick(fn) end end
-            dialog = require("ui/widget/buttondialog"):new{
-                title = Registry.label(id, type(dcfg.modules) == "table" and dcfg.modules[id] or nil),
-                title_align = "center",
-                buttons = {
-                    { { id = "edit_layout", text = icons.move .. "  " .. _("Edit layout"), align = "left", callback = run(start_edit) } },
-                },
-            }
-            UIManager:show(dialog)
+            require("ui/uimanager"):nextTick(start_edit)
             return true
         end
 
