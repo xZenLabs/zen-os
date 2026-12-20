@@ -110,6 +110,19 @@ local function bordered_cover(book, w, h)
         { border = border, background = Blitbuffer.COLOR_LIGHT_GRAY })
 end
 
+-- The gap before each column, and the left margin, of `cols` covers `w` wide: a row with no room for another
+-- cover spreads over the width, so both sides match. nil for a row that is only part full.
+local function spread(cols, w, inner_w, gap)
+    local extra = inner_w - cols * w - (cols - 1) * gap
+    if extra < 0 or extra >= w + gap then return nil end
+    if cols == 1 then return {}, math.floor(extra / 2) end
+    local gaps = {}
+    for col = 2, cols do
+        gaps[col] = gap + math.floor(extra * (col - 1) / (cols - 1)) - math.floor(extra * (col - 2) / (cols - 1))
+    end
+    return gaps, 0
+end
+
 local function framed(ctx, content)
     return FrameContainer:new{
         width = ctx.width, height = ctx.height, padding = 0, bordersize = 0,
@@ -200,23 +213,26 @@ function M.mosaic(ctx, spec)
         title_h, Screen:scaleBySize(96), function(w, ch) return cover_size(w, ch) + cover_common.BORDER_SIZE * 2 end)
     local target_w, target_h = cover_size(g.cell_w, g.cell_h)
     local mosaic, row, spots = VerticalGroup:new{ align = "left" }, nil, {}
+    local gaps, margin
     for i = 1, g.n do
         local book = ctx.data:getBook(paths[i], false, { w = target_w, h = target_h })
         if book then
             local cover = bordered_cover(book, g.cell_w, g.cell_h)
-            if not row or #spots % g.cols == 0 then
+            local col = #spots % g.cols + 1
+            if not row then gaps, margin = spread(g.cols, cover:getSize().w, l.inner_w, gap) end
+            if col == 1 then
                 if row then mosaic[#mosaic + 1] = VerticalSpan:new{ width = gap } end
-                row = HorizontalGroup:new{ align = "top" }
+                row = HorizontalGroup:new{ align = "top", HorizontalSpan:new{ width = margin or 0 } }
                 mosaic[#mosaic + 1] = row
             else
-                row[#row + 1] = HorizontalSpan:new{ width = gap }
+                row[#row + 1] = HorizontalSpan:new{ width = gaps and gaps[col] or gap }
             end
             row[#row + 1] = show_titles and VerticalGroup:new{ align = "left", cover, text(book.title, 7, target_w) }
                 or cover
             spots[#spots + 1] = { widget = cover, path = book.path }
         end
     end
-    local body = opts.align == "center"
+    local body = opts.align == "center" and not gaps
         and CenterContainer:new{ dimen = Geom:new{ w = l.inner_w, h = mosaic:getSize().h }, mosaic } or mosaic
     spots[#spots + 1] = l.action_spot
     return M.touchable(ctx, compose(ctx, l, body), spots, spec.kind)

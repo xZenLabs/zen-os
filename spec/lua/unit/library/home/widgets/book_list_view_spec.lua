@@ -1,6 +1,6 @@
 describe("home book list view", function()
     local BORDER = 3
-    local View
+    local View, books
 
     -- Widgets with real sizes: groups add up, a cover's border is around its image.
     local function sized(size)
@@ -21,6 +21,7 @@ describe("home book list view", function()
     end
 
     before_each(function()
+        books = 8
         ZenSpec.fake("device", { isTouchDevice = function() return false end })
         ZenSpec.replace("common/ui/background", { tile_bg = function(color) return color end })
         ZenSpec.replace("common/ui/book_open_tap", {})
@@ -69,7 +70,7 @@ describe("home book list view", function()
             data = {
                 getWidgetPaths = function(_self, _kind, max)
                     local out = {}
-                    for i = 1, math.min(max, #paths) do out[i] = paths[i] end
+                    for i = 1, math.min(max, books) do out[i] = paths[i] end
                     return out
                 end,
                 getBook = function(_self, path) return { path = path, title = path, percent = 0.5 } end,
@@ -87,6 +88,19 @@ describe("home book list view", function()
                 assert.is_true(size.h <= height - 6 - 20 - 4, width .. "x" .. height .. ": " .. size.h)
             end
         end
+    end)
+
+    it("spreads a full row over the width, and leaves a part-full one to the alignment", function()
+        for width = 400, 1300, 30 do
+            assert.equals(width - 12, body("mosaic", width, 300):getSize().w)
+        end
+        -- One cover in the middle.
+        local row = body("mosaic", 150, 200)[1]
+        assert.equals(2, #row)
+        assert.is_true(math.abs(138 - row[1].width * 2 - row[2]:getSize().w) <= 1)
+        books = 2
+        local part = body("mosaic", 1000, 300):getSize()
+        assert.is_true(part.w < 500)
     end)
 
     it("keeps a list's progress inside the widget", function()
