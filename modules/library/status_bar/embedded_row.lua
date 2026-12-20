@@ -46,12 +46,43 @@ return function(ctx)
         end
         if not face then face = getBarFont() end
 
-        local left_content, left_items, left_values = _buildGroup(
-            config.left_order or {}, face, opts.bold_text)
-        local center_content, center_items, center_values = _buildGroup(
-            config.center_order or {}, face, opts.bold_text)
-        local right_content, right_items, right_values = _buildGroup(
-            config.right_order or {}, face, opts.bold_text)
+        -- Too narrow for every item: the ones nearest the middle drop out until nothing overlaps.
+        local orders, groups = {}, {}
+        for side, key in pairs{ left = "left_order", center = "center_order", right = "right_order" } do
+            orders[side] = {}
+            for _i, item in ipairs(config[key] or {}) do orders[side][#orders[side] + 1] = item end
+        end
+        local function build()
+            for _i, side in ipairs{ "left", "center", "right" } do
+                local content, items, values = _buildGroup(orders[side], face, opts.bold_text)
+                groups[side] = { content, items, values, w = content and content:getSize().w or 0 }
+            end
+        end
+        local gap = Screen:scaleBySize(6)
+        local function crowded_side()
+            local l, c, r, inner = groups.left.w, groups.center.w, groups.right.w, width - edge_pad * 2
+            if c > inner then return "center" end
+            if c > 0 then
+                local c_x = math.floor((width - c) / 2)
+                local over_l = l > 0 and edge_pad + l + gap > c_x
+                local over_r = r > 0 and c_x + c + gap > width - edge_pad - r
+                if over_l and over_r then return l >= r and "left" or "right" end
+                return over_l and "left" or over_r and "right" or nil
+            end
+            if l > 0 and r > 0 and l + gap + r > inner then return l >= r and "left" or "right" end
+            return l > inner and "left" or r > inner and "right" or nil
+        end
+        build()
+        for _i = 1, #orders.left + #orders.center + #orders.right do
+            local side = crowded_side()
+            if not side then break end
+            if side == "right" then table.remove(orders.right, 1) else table.remove(orders[side]) end
+            for _k, group in pairs(groups) do if group[1] then group[1]:free() end end
+            build()
+        end
+        local left_content, left_items, left_values = unpack(groups.left, 1, 3)
+        local center_content, center_items, center_values = unpack(groups.center, 1, 3)
+        local right_content, right_items, right_values = unpack(groups.right, 1, 3)
 
         local row_height = Screen:scaleBySize(opts.row_height or 16)
         local function upd(w)

@@ -201,6 +201,33 @@ describe("file manager status bar visibility", function()
         assert.are.equal("August 8th", created_text_widgets[1].text)
     end)
 
+    it("drops the items nearest the middle when an embedded row is too narrow", function()
+        local status_api
+        require("common/core/shared_state").register = function(_plugin, api) status_api = api end
+        stub_row_widgets()
+        replace("ui/widget/horizontalgroup", { new = function(_self, values)
+            values = values or {}
+            values.getSize = function(self)
+                local w = 0
+                for _i, child in ipairs(self) do w = w + #(child.text or "") * 10 end
+                return { w = w, h = 10 }
+            end
+            values.free = function() end
+            return values
+        end })
+        ZenSpec.applyFeature("modules/library/status_bar")
+        local config = _G.ZEN_SPEC_PLUGIN.config.status_bar
+        config.left_order, config.center_order, config.right_order = { "date" }, {}, { "date" }
+
+        local row = status_api.buildStatusRow(150, { padding = 0 })
+        assert.is_nil(row[1][1][2])
+        assert.are.equal("August 8th", row[2][1][1][1].text)
+
+        row = status_api.buildStatusRow(600, { padding = 0 })
+        assert.are.equal("August 8th", row[1][1][2][1].text)
+        assert.are.equal("August 8th", row[2][1][1][1].text)
+    end)
+
     it("keeps nested back buttons bound to their own views", function()
         local status_api
         require("common/core/shared_state").register = function(_plugin, api) status_api = api end
