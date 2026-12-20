@@ -497,6 +497,150 @@ describe("HID button mappings", function()
         assert.are.same({ "Button 288", "D-pad down" }, key_names(288, 545))
     end)
 
+    it("reads a touch remote's swipes and taps as buttons, through a second handle on its node", function()
+        local device, address, node = require("device"), "AA:BB:CC:DD:EE:FF", "/dev/input/event2"
+        local input, real_open_pad = device.input, Keys._openPad
+        input.opened_devices = {}
+        input.open = function(_self, path) input.opened_devices[path] = 13 end
+        Keys._keysOnly = function() return true end
+        ZenSpec.replace("libs/libkoreader-lfs", {
+            attributes = function() return "directory" end,
+            dir = function()
+                local list, index = { "event1", "event2" }, 0
+                return function()
+                    index = index + 1
+                    return list[index]
+                end
+            end,
+        })
+        ZenSpec.replace("ffi/util", {
+            realpath = function(path)
+                return path:find("event2", 1, true) and "/sys/devices/virtual/misc/uhid/0005:0E05:0A00.0007/input/input8/event2"
+                    or "/sys/devices/platform/touch/input/input1/event1"
+            end,
+            template = function(text, value) return (text:gsub("%%1", tostring(value))) end,
+        })
+        local real_open = io.open
+        local open_stub = stub(io, "open", function(path, ...)
+            -- The remote: a volume key, a finger and its contact, X and Y. The screen has BTN_TOUCH too.
+            local value = path:find("event2/device/modalias$") and "input:b0005v0E05p0A00e0001-e0,1,3,4,k73,145,14A,ra0,1,mlsfw"
+                or path:find("event2/device/capabilities/abs$") and "3"
+                or path:find("event2/device/uniq$") and address
+                or path:find("event1/device/capabilities/key$")
+                    and (require("ffi").abi("64bit") and "400 0 0 0 0 0" or "400 0 0 0 0 0 0 0 0 0 0")
+            if value then return { read = function() return value end, close = function() end } end
+            return real_open(path, ...)
+        end)
+        finally(function() open_stub:revert() end)
+        assert.is_nil(real_open_pad("/dev/input/none", -1)) -- the real call: no node, no handle
+
+        local stream, opened, closed = {}, {}, 0
+        Keys._openPad = function(path, fd)
+            opened[#opened + 1] = { path, fd }
+            return {
+                x = 500, y = 350, w = 1000, h = 1000, made = {},
+                read = function(pad)
+                    local pending = stream
+                    stream = {}
+                    for _i, ev in ipairs(pending) do Keys._feed(pad, ev[1], ev[2], ev[3]) end
+                end,
+                close = function() closed = closed + 1 end,
+            }
+        end
+        Keys.rescan()
+        assert.are.same({ { node, 13 } }, opened)
+
+        -- The remote's own stream: a touch, each report's new position, the lift zeroing it.
+        local function touch(...)
+            stream[#stream + 1] = { 1, 330, 1 }
+            for _i, at in ipairs({ ... }) do
+                if at[1] then stream[#stream + 1] = { 3, 0, at[1] } end
+                if at[2] then stream[#stream + 1] = { 3, 1, at[2] } end
+                stream[#stream + 1] = { 0, 0, 0 }
+            end
+            for _i, ev in ipairs({ { 1, 330, 0 }, { 3, 0, 0 }, { 3, 1, 0 }, { 0, 0, 0 } }) do stream[#stream + 1] = ev end
+        end
+        -- What KOReader's handle lets through: the contact, led by its scan code.
+        local function contact(value, code)
+            hook(nil, { type = 4, code = 4, value = 0xD0042 })
+            local ev = { type = 1, code = code or 330, value = value }
+            hook(nil, ev)
+            hook(nil, { type = 0, code = 0, value = 0 })
+            return ev.code, ev.value
+        end
+        local function button(...)
+            touch(...)
+            assert.are.equal(0, (contact(1)))
+            assert.are.equal(0, (contact(1, 325))) -- its finger is no stylus of the screen's
+            return contact(0)
+        end
+        local UP, DOWN, LEFT, RIGHT, TAP = 896, 897, 898, 899, 900
+
+        assert.are.same({ DOWN, 1 }, { button({ 500, 350 }, { nil, 500 }, { nil, 700 }) }) -- a press, once lifted
+        assert.are.equal(UP, (button({ 500, 700 }, { nil, 300 })))
+        assert.are.equal(LEFT, (button({ 800, 500 }, { 600, 520 }, { 300, 540 })))
+        assert.are.equal(RIGHT, (button({ 300, 500 }, { 700 })))
+        assert.are.equal(TAP, (button({ 500, 400 })))
+        assert.are.equal(TAP, (button({ 520, 430 }, { 540 }))) -- a finger's wobble is no swipe
+        -- A lift that keeps the position: the next touch starts there without an event to say so.
+        stream = { { 1, 330, 1 }, { 3, 0, 800 }, { 3, 1, 500 }, { 0, 0, 0 }, { 3, 0, 300 }, { 0, 0, 0 }, { 1, 330, 0 }, { 0, 0, 0 } }
+        assert.are.same({ 0, LEFT }, { (contact(1)), (contact(0)) })
+        stream = { { 1, 330, 1 }, { 0, 0, 0 }, { 3, 0, 700 }, { 0, 0, 0 }, { 1, 330, 0 }, { 0, 0, 0 } }
+        assert.are.same({ 0, RIGHT }, { (contact(1)), (contact(0)) })
+        local labels = {}
+        for _i, code in ipairs({ UP, DOWN, LEFT, RIGHT, TAP }) do labels[#labels + 1] = Keys.name(Keys.add(address, code)) end
+        assert.are.same({ "Swipe up", "Swipe down", "Swipe left", "Swipe right", "Tap" }, labels)
+
+        -- Two swipes made while KOReader was busy: each lift takes its own.
+        touch({ 500, 300 }, { nil, 700 })
+        touch({ 500, 700 }, { nil, 300 })
+        assert.are.same({ 0, DOWN, 0, UP }, { (contact(1)), (contact(0)), (contact(1)), (contact(0)) })
+        -- The kernel dropped a touch we were too slow to read: no button, and the next one reads right.
+        stream = { { 1, 330, 1 }, { 3, 1, 600 }, { 0, 0, 0 }, { 0, 3, 0 }, { 3, 1, 900 }, { 0, 0, 0 }, { 1, 330, 0 }, { 0, 0, 0 } }
+        assert.are.same({ 0, 0 }, { (contact(1)), (contact(0)) })
+        assert.are.equal(RIGHT, (button({ 200, 500 }, { 800 })))
+
+        assert.are.equal(330, press(330)) -- no scan code: the screen's own contact
+        assert.are.equal(115, (contact(1, 115))) -- the remote's volume key is a key like any other
+
+        local captured
+        Keys.capture(function(code) captured = code end)
+        assert.are.equal(0, (button({ 500, 300 }, { nil, 700 })))
+        run_ticks()
+        assert.are.equal(DOWN, captured)
+        Keys.assign(address, Keys.add(address, DOWN), "reader", "actions", { page_jmp = 1 })
+        Keys.assign(address, Keys.add(address, UP), "reader", "keys", "LPgFwd")
+        Keys.save()
+        ZenSpec.replace("apps/reader/readerui", { instance = {} })
+        assert.are.equal(0, (button({ 500, 300 }, { nil, 700 }))) -- the captured swipe again: no release to wait for
+        run_ticks()
+        assert.are.same({ { page_jmp = 1 } }, executed)
+        assert.are.same({ 193, 1 }, { button({ 500, 700 }, { nil, 300 }) })
+
+        Keys.onRemove(node)
+        assert.are.equal(1, closed)
+        assert.are.equal(330, (contact(0))) -- no touch remote left: nothing of ours
+    end)
+
+    it("has the Kindle log why when a press never came and no remote's node is open", function()
+        local device, scheduled, asked, timed_out = require("device"), {}, 0, 0
+        require("ui/uimanager").scheduleIn = function(_self, _delay, fn) scheduled[#scheduled + 1] = fn end
+        ZenSpec.replace("modules/interface/bluetooth/adapters/kindle", { onNoPress = function() asked = asked + 1 end })
+        finally(function() package.loaded["modules/interface/bluetooth/adapters/kindle"] = nil end)
+        local function wait()
+            Keys.capture(function(code) timed_out = timed_out + (code == nil and 1 or 0) end)
+            table.remove(scheduled)()
+        end
+        wait()
+        assert.are.same({ 0, 1 }, { asked, timed_out }) -- not a Kindle
+        device.isKindle = function() return true end
+        wait()
+        assert.are.same({ 1, 2 }, { asked, timed_out })
+        Keys._connect("/dev/input/event2", "AA:BB:CC:DD:EE:FF")
+        wait()
+        assert.are.same({ 1, 3 }, { asked, timed_out }) -- a node is open: the button was just not pressed
+    end)
+
     it("applies every mapping where input arrives without a device", function()
         local input, opens = require("device").input, 0
         input.input = { is_ffi = true }

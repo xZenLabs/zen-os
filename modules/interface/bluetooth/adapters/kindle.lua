@@ -262,6 +262,15 @@ grep btfd-acsv2 /var/log/messages | grep -v ipc_server_handler | tail -n 30
 grep -E 'audiomgrd.*(VBNM|[Ff]eed|Disconnected|Change output)|dump-stack|init: audiomgrd' /var/log/messages | tail -n 20
 grep 'audiomgrd\[' /var/log/messages | tail -n 40
 for f in /tmp/btmanagerd.err /tmp/btfd-acs.err /tmp/audiomgrd.err; do ls -l $f; tail -n 10 $f; done]]
+-- What a script finds in the system logs, addresses removed.
+local function system_log(script)
+    local out = io.popen("{ " .. script .. "\n} 2>&1", "r") -- lint: allow shell-out diagnostics: greps the system logs
+    if not out then return nil end
+    local text = out:read("*a"):gsub("%x%x:%x%x:%x%x:%x%x:%x%x:%x%x", "<address>")
+    out:close()
+    return text
+end
+
 local dropout_looks
 local function log_dropout()
     if power_changing() then return end
@@ -270,11 +279,8 @@ local function log_dropout()
         if dropout_looks < 2 then UIManager:scheduleIn(10, log_dropout) end
         return
     end
-    local out = io.popen("{ " .. DROPOUT .. "\n} 2>&1", "r") -- lint: allow shell-out dropout diagnostics: greps the system logs
-    if not out then return end
-    local text = out:read("*a"):gsub("%x%x:%x%x:%x%x:%x%x:%x%x:%x%x", "<address>")
-    out:close()
-    logger.warn("Bluetooth went off during a HID link:\n" .. text)
+    local text = system_log(DROPOUT)
+    if text then logger.warn("Bluetooth went off during a HID link:\n" .. text) end
 end
 
 function M.onHidRemoved()
@@ -283,6 +289,20 @@ function M.onHidRemoved()
     dropout_looks = 0
     UIManager:unschedule(log_dropout)
     UIManager:scheduleIn(3, log_dropout)
+end
+
+-- A mapping waited for a button and none came, with no remote's input node open. Log what the stack
+-- made of its remotes: their bonds, the HID devices the kernel has, its HID host's last lines.
+local SILENT = [[
+ls -l /dev/uhid /sys/bus/hid/devices
+grep -iE 'uhid|hogp|_hh_|hidh|hid[-_ ]' /var/log/messages | tail -n 30]]
+function M.onNoPress()
+    local hid, le = 0, 0
+    for _address, bond in pairs(Hid.bonded()) do
+        hid, le = hid + (bond.hid and 1 or 0), le + (bond.le and 1 or 0)
+    end
+    logger.warn("no button press and no remote's input node:", "BTstate=", tostring(M.readState()),
+        "bonds hid=", hid, "le=", le, "\n" .. (system_log(SILENT) or ""))
 end
 
 -- request: { id, done, verify, logState } from bluetooth.setEnabled.

@@ -40,6 +40,9 @@ for _k, presets in pairs(M.COMMON) do
     presets[#presets + 1] = { "full_refresh", true, _("Full screen refresh") }
 end
 local EV_SYN, EV_KEY, EV_ABS, EV_MSC, MSC_SCAN = 0, 1, 3, 4, 4
+local SYN_DROPPED, BTN_TOUCH = 3, 330
+local EVIOCGABS = 0x80184540 -- _IOR('E', 0x40 + axis, struct input_absinfo)
+local TAP = 0.05 -- of the pad's width or height: a touch that moved less is a tap
 -- A d-pad is a hat: an axis at -1, 0 or 1. Each direction reads as the kernel's BTN_DPAD_* key.
 local HAT = { [16] = { [-1] = 546, [1] = 547 }, [17] = { [-1] = 544, [1] = 545 } } -- ABS_HAT0X, ABS_HAT0Y
 local HAT_FLICKER = 0.1 -- seconds; a Switch Pro's held direction drops to rest and back many times a second
@@ -55,6 +58,7 @@ local RESCAN_GAPS = { 2, 3, 7 } -- seconds; a link after power-on can take the w
 local WATCH, WATCH_MAX = 3, 30
 local watch_gap = WATCH -- the pending look's, once past RESCAN_GAPS
 local paths, addresses = {}, {} -- open HID nodes, oldest first; path -> address candidates, sysfs device
+local touch_pads = {} -- the position readers of connected touch remotes, see M._openPad
 local own_nodes, own_keys = {}, {} -- the device's other input nodes, read once; the key codes they have
 local scanned, remote_down = false, {} -- a scan code leads this report; the device's codes a remote holds down
 local active = {} -- code -> binding; the newest connected device wins a clash
@@ -349,6 +353,45 @@ local function run(code, action, back)
     if widget and not old[widget] then shown[code] = widget end
 end
 
+-- A touch remote (a scroll ring, Ugreen's LP998) has no keys: each button draws a swipe or a tap on
+-- a pretend touchscreen. One event of that stream; a touch that lifted is queued as the button it made.
+---@param pad ZenHidTouchPad
+---@param kind integer the event's type
+---@param code integer
+---@param value integer
+function M._feed(pad, kind, code, value)
+    if kind == EV_ABS then -- an axis that has not moved since the last touch sends nothing
+        if code == 0 then pad.x = value elseif code == 1 then pad.y = value end
+    elseif kind == EV_SYN then
+        if code == SYN_DROPPED then
+            pad.down = false -- the kernel dropped what we were too slow to read: this touch is lost
+        elseif code == 0 and pad.down then -- a whole report is in; the lift's own may zero the position
+            pad.x0, pad.y0 = pad.x0 or pad.x, pad.y0 or pad.y
+            pad.x1, pad.y1 = pad.x, pad.y
+        end
+    elseif kind == EV_KEY and code == BTN_TOUCH and value < 2 then
+        if value == 0 and pad.down and pad.x0 then
+            local dx, dy = (pad.x1 - pad.x0) / pad.w, (pad.y1 - pad.y0) / pad.h
+            local wide, tall = math.abs(dx), math.abs(dy)
+            pad.made[#pad.made + 1] = Pads.SWIPE
+                + (math.max(wide, tall) < TAP and 4 or wide > tall and (dx < 0 and 2 or 3) or (dy < 0 and 0 or 1))
+            if #pad.made > 8 then table.remove(pad.made, 1) end -- lifts that never reached the hook
+        end
+        pad.down, pad.x0, pad.y0 = value == 1, nil, nil
+    end
+end
+
+-- The button a touch remote's contact made: nil until it lifts, and for a touch that was lost.
+-- KOReader may be several touches behind the remote, so each lift takes the oldest one still waiting.
+local function touched(lifted)
+    local made
+    for _i, pad in ipairs(touch_pads) do
+        pad:read()
+        if lifted and not made then made = table.remove(pad.made, 1) end
+    end
+    return made
+end
+
 -- Code 0 maps to nothing in event_map, so a neutralised event is dropped.
 local function hook(_input, ev)
     -- Input while no remote is open and the watch has slowed: someone is at the device, perhaps waking one.
@@ -380,6 +423,15 @@ local function hook(_input, ev)
         -- Events carry no source, a report comes whole: HID leads each press and release with a scan code.
         scanned = ev.type == EV_MSC and ev.code == MSC_SCAN or ev.type ~= EV_SYN and scanned
         return
+    end
+    -- A touch remote's contact, its tool included: KOReader would take them for the screen's or a stylus's.
+    if touch_pads[1] and ev.code >= 320 and ev.code <= 335 and (scanned or not own_keys[ev.code]) then
+        local made = ev.code == BTN_TOUCH and ev.value < 2 and touched(ev.value == 0)
+        if not made then
+            ev.code = 0
+            return
+        end
+        ev.code, ev.value = made, 1 -- a press once lifted; nothing is left to release it
     end
     if ignored(ev.code) then return end
     local code, value = ev.code, ev.value
@@ -440,6 +492,9 @@ function M.capture(done, seconds)
     capture = done
     capture_timer = function()
         capture, capture_timer = nil, nil
+        if not paths[1] and Device.isKindle and Device:isKindle() then
+            OptionalProvider.get("bluetooth_kindle").onNoPress() -- no node to bring a press: logs why
+        end
         done(nil)
     end
     UIManager:scheduleIn(seconds or 10, capture_timer)
@@ -454,6 +509,11 @@ local function forget(path)
     for index, open_path in ipairs(paths) do
         if open_path == path then table.remove(paths, index) break end
     end
+    local pad = addresses[path] and addresses[path].pad
+    for index, open_pad in ipairs(pad and touch_pads or {}) do
+        if open_pad == pad then table.remove(touch_pads, index) break end
+    end
+    if pad then pad:close() end
     addresses[path] = nil
 end
 
@@ -517,6 +577,56 @@ function M._keysOnly(fd)
     return true
 end
 
+---@class ZenHidTouchPad
+---@field x integer the last position
+---@field y integer
+---@field w integer the axes' ranges
+---@field h integer
+---@field made integer[] the buttons its lifted touches made, oldest first
+---@field down? boolean touching
+---@field x0? integer where the touch began, once its first report is in
+---@field y0? integer
+---@field x1? integer where its last report left it
+---@field y1? integer
+---@field read fun(self: ZenHidTouchPad) feeds what the node has sent since to M._feed
+---@field close fun(self: ZenHidTouchPad)
+
+-- A touch remote's positions, read through a second handle on its node: KOReader's own has them
+-- masked out and only wakes us with the contact. It also holds the node for itself, which would
+-- starve this handle, so that grab is let go: nothing else reads a remote's node.
+---@param path string
+---@param fd integer KOReader's handle
+---@return ZenHidTouchPad?
+function M._openPad(path, fd)
+    local ffi = require("ffi")
+    if not (pcall(require, "ffi/posix_h") and pcall(require, "ffi/linux_input_h")) then return nil end
+    local C = ffi.C
+    local own = C.open(path, C.O_NONBLOCK + C.O_CLOEXEC) -- read-only
+    if own < 0 then return nil end
+    local info, at, span = ffi.new("int32_t[6]"), {}, {} -- struct input_absinfo: value, minimum, maximum, …
+    for axis = 0, 1 do
+        if C.ioctl(own, EVIOCGABS + axis, info) ~= 0 then
+            C.close(own)
+            return nil
+        end
+        at[axis], span[axis] = info[0], math.max(info[2] - info[1], 1)
+    end
+    C.ioctl(fd, C.EVIOCGRAB, ffi.cast("int", 0))
+    local events = ffi.new("struct input_event[32]")
+    local pad = { x = at[0], y = at[1], w = span[0], h = span[1], made = {} }
+    function pad:read()
+        while true do
+            local size = tonumber(C.read(own, events, ffi.sizeof(events)))
+            if size <= 0 then return end -- nothing more yet, or the node is gone
+            for index = 0, size / ffi.sizeof("struct input_event") - 1 do
+                M._feed(self, events[index].type, events[index].code, events[index].value)
+            end
+        end
+    end
+    function pad:close() C.close(own) end
+    return pad
+end
+
 -- KOReader only opens keyboards itself; a remote's node is opened here.
 -- The uevent beats udev creating the node, so a failed open is retried briefly.
 ---@param path string
@@ -541,8 +651,9 @@ function M.onInsert(path, attempt)
     end
     local fd = (input.opened_devices or {})[path]
     local masked = fd ~= nil and M._keysOnly(fd)
-    -- No mask on this kernel: a node with ABS_X or ABS_Y, its axis bitmap's lowest bits, stays closed.
-    if fd and not masked and tonumber(attribute(node, "capabilities/abs"):match("%x$") or "0", 16) % 4 > 0 then
+    local axes = tonumber(attribute(node, "capabilities/abs"):match("%x$") or "0", 16) % 4 -- ABS_X, ABS_Y
+    -- No mask on this kernel: a node with either axis stays closed.
+    if fd and not masked and axes > 0 then
         pcall(input.close, input, path)
         logger.warn("skipped", path, "its axes cannot be masked on this kernel")
         return leave(path, sysfs)
@@ -550,8 +661,12 @@ function M.onInsert(path, attempt)
     -- The modalias lists the node's key codes: "…,k130,131,13A,ra0,1,…".
     local keys = "," .. (attribute(node, "modalias"):match("k([%u%d,]*)") or "")
     local layout = Pads.layout(sysfs, function(code) return keys:find((",%X,"):format(code), 1, true) ~= nil end)
-    logger.info("opened", path, masked and "keys only" or "unmasked", "layout=", tostring(layout))
     M._connect(path, attribute(node, "uniq"):upper(), sysfs, layout)
+    -- BTN_TOUCH with both position axes: a touch remote.
+    local pad = masked and axes == 3 and keys:find(",14A,", 1, true) and M._openPad(path, fd) or nil
+    if pad then addresses[path].pad, touch_pads[#touch_pads + 1] = pad, pad end
+    logger.info("opened", path, masked and "keys only" or "unmasked", "layout=", tostring(layout),
+        "touch=", tostring(pad ~= nil))
     if Device.isKindle and Device:isKindle() then
         OptionalProvider.get("bluetooth_kindle").onHidLinked()
     end

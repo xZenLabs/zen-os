@@ -4,7 +4,14 @@ local _ = require("gettext")
 
 ---@class ZenHidPads
 local M = {}
-local DPAD = { [544] = _("D-pad up"), [545] = _("D-pad down"), [546] = _("D-pad left"), [547] = _("D-pad right") }
+-- A touch remote's buttons are the swipes and the tap it draws: up, down, left, right, tap, from this
+-- code on. Past KEY_MAX and the codes hid_keys spares for keys: no kernel sends them.
+M.SWIPE = 0x380
+local DPAD = {
+    [544] = _("D-pad up"), [545] = _("D-pad down"), [546] = _("D-pad left"), [547] = _("D-pad right"),
+    [M.SWIPE] = _("Swipe up"), [M.SWIPE + 1] = _("Swipe down"), [M.SWIPE + 2] = _("Swipe left"),
+    [M.SWIPE + 3] = _("Swipe right"), [M.SWIPE + 4] = _("Tap"),
+}
 -- The kernel's gamepad codes, BTN_SOUTH to BTN_THUMBR: what a driver that knows the pad reports.
 local GAMEPAD = { 304, 305, 307, 308, 310, 311, 312, 313, 314, 315, 316, 317, 318 }
 local PLAYSTATION = { ["05C4"] = true, ["09CC"] = true, ["0CE6"] = true, ["0DF2"] = true } -- DualShock 4, DualSense
@@ -57,7 +64,7 @@ function M.layout(sysfs, has_key)
     end
 end
 
--- A d-pad direction reads the same on every pad; nil for a button without a name.
+-- A d-pad direction or a swipe reads the same on every pad; nil for a button without a name.
 ---@param code integer
 ---@param pad? string
 ---@return string?

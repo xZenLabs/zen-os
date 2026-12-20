@@ -617,5 +617,6 @@ return {
         "Fix: status bar items overlapping in a narrow Home featured widget and other small panels; the ones that don't fit are left out",
         "Fix: folder pickers, e.g. Home folder or ZenFM's folder, showing as a slow mosaic; they're a plain list now",
         "Fix: New ribbon on images in the wallpaper and sleep screen pickers",
+        "Fix: Bluetooth remotes that swipe and tap instead of pressing keys, e.g. Ugreen LP998, having no buttons to map; each swipe direction and the tap is one now",
     },
 }

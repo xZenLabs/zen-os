@@ -487,6 +487,28 @@ describe("Bluetooth device adapters", function()
         assert.are.same({ 0, 1 }, { #scheduled, reads })
     end)
 
+    it("logs what the stack made of its remotes when a button press never came", function()
+        ZenSpec.replace("modules/interface/bluetooth/adapters/kindle_hid", { bonded = function()
+            return { ["AA:BB:CC:DD:EE:01"] = { hid = true, le = true }, ["AA:BB:CC:DD:EE:02"] = { hid = false, le = false } }
+        end })
+        local logged
+        ZenSpec.replace("common/core/zen_logger", { new = function()
+            return { warn = function(...) logged = table.concat({ ... }, " ") end, info = function() end }
+        end })
+        local Kindle = require("modules/interface/bluetooth/adapters/kindle")
+        Kindle.readState = function() return 2 end
+        local captured
+        local popen = stub(io, "popen", function(command)
+            captured = command
+            return { read = function() return "bta_hh_co_open AA:BB:CC:DD:EE:01" end, close = function() end }
+        end)
+        Kindle.onNoPress()
+        popen:revert()
+        assert.is_truthy(captured:find("/sys/bus/hid/devices", 1, true))
+        assert.is_truthy(logged:find("BTstate= 2 bonds hid= 1 le= 1", 1, true))
+        assert.is_truthy(logged:find("bta_hh_co_open <address>", 1, true))
+    end)
+
     it("keeps captured HID metadata for devices btfd also discovered", function()
         local address = "AA:BB:CC:DD:EE:FF"
         ZenSpec.replace("libopenlipclua", { open_no_name = function()
