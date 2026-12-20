@@ -275,11 +275,12 @@ local function dashboard_home_page()
     local enabled, modules = {}, page.modules
     for _i, id in ipairs(order) do enabled[id] = true end
     modules.featured.width, modules.featured.show_status_bar = 3, false
-    modules.reading = { width = 3 }
+    -- Mosaics centered, so a short row of covers leaves no blank strip at one side.
+    modules.reading = { width = 3, align = "center" }
     modules.datetime.width = 2
     modules.quotes = { width = 4 }
-    modules.up_next = { width = 3 }
-    modules.tbr = { width = 3 }
+    modules.up_next = { width = 3, align = "center" }
+    modules.tbr = { width = 3, align = "center" }
     for i, field in ipairs(DASHBOARD_STATS) do
         local id = i == 1 and "stat" or "stat_" .. i
         order[#order + 1] = id

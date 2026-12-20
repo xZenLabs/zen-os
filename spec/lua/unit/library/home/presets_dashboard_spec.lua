@@ -30,6 +30,7 @@ describe("Home dashboard preset", function()
             for i, row in ipairs(rows) do shape[i] = #row.items end
             assert.same({ 2, 2, 2, 6 }, shape)
             assert.equals("library_authors", page.modules.stat_2.field)
+            for _i, id in ipairs({ "reading", "up_next", "tbr" }) do assert.equals("center", page.modules[id].align) end
         end)
         sandbox.leave()
         assert(ok, err)
