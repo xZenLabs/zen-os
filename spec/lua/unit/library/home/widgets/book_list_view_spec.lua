@@ -67,9 +67,9 @@ describe("home book list view", function()
     end)
 
     -- The body under the title, and how many books the widget asked for and drew.
-    local function body(layout, width, height)
+    local function body(layout, width, height, cfg)
         local paths = { "a", "b", "c", "d", "e", "f", "g", "h" }
-        local frame = View[layout]({ width = width, height = height, module_cfg = { show_book_titles = false },
+        local frame = View[layout]({ width = width, height = height, module_cfg = cfg or { show_book_titles = false },
             data = {
                 getWidgetPaths = function(_self, _kind, max)
                     local out = {}
@@ -104,6 +104,13 @@ describe("home book list view", function()
         books = 2
         local part = body("mosaic", 1000, 300):getSize()
         assert.is_true(part.w < 500)
+    end)
+
+    it("centers a book's title under its mosaic cover", function()
+        local cell = body("mosaic", 400, 300, {})[1][2]
+        assert.equals("center", cell.align)
+        assert.is_true(cell[1].cover)
+        assert.equals("a", cell[2].text)
     end)
 
     it("keeps a list's progress inside the widget", function()

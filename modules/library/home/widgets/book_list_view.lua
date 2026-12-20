@@ -230,7 +230,7 @@ function M.mosaic(ctx, spec)
             else
                 row[#row + 1] = HorizontalSpan:new{ width = gaps and gaps[col] or gap }
             end
-            row[#row + 1] = show_titles and VerticalGroup:new{ align = "left", cover, text(book.title, 7, target_w) }
+            row[#row + 1] = show_titles and VerticalGroup:new{ align = "center", cover, text(book.title, 7, target_w) }
                 or cover
             spots[#spots + 1] = { widget = cover, path = book.path }
         end
@@ -270,7 +270,7 @@ function M.list(ctx, spec)
                 HorizontalSpan:new{ width = l.gap },
                 VerticalGroup:new{
                     align = "left",
-                    text(book.title, 8, info_w, true),
+                    text(book.title, 10, info_w, true),
                     VerticalSpan:new{ width = Screen:scaleBySize(4) },
                     HorizontalGroup:new{
                         align = "center",
