@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageChops, ImageDraw
 
-from zen_driver import ZenDriver, launch, stop, wait_for_socket
+from zen_driver import GOLDEN_CLOCK, ZenDriver, launch, stop, wait_for_socket
 from test_emulator_reader_tools import _write_reader_epub
 
 
@@ -917,7 +917,8 @@ def test_pinned_page_icon_uses_top_status_bar_and_clears_bookmark(format):
         book = library / ("marker." + format)
         _write_book(book)
         socket = root / "driver.sock"
-        process = launch(Path(os.environ["KOREADER_DIR"]), root / "home", socket, library)
+        process = launch(Path(os.environ["KOREADER_DIR"]), root / "home", socket, library,
+                         env_overrides={"ZEN_UI_TEST_CLOCK": str(GOLDEN_CLOCK)})  # a real 100% battery is wider
         try:
             wait_for_socket(socket)
             driver = ZenDriver(socket)
