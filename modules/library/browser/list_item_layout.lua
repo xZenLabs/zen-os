@@ -492,7 +492,7 @@ local function apply_browser_list_item_layout(zen_plugin)
             local pages_str
             -- Status = optional lead (icon or progress bar) + label.
             local status_text = status_label and (progress_str and " " .. status_label or status_label)
-            local bar_w, bar_h, bar_gap = Screen:scaleBySize(130), math.max(2, Screen:scaleBySize(6)), Screen:scaleBySize(6)
+            local bar_w, bar_h, bar_gap = Screen:scaleBySize(130), math.max(3, Screen:scaleBySize(8)), Screen:scaleBySize(6)
             local lead_nat_w, label_nat_w = 0, 0
             if status_label then
                 if progress_str then

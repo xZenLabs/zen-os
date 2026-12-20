@@ -40,7 +40,7 @@ local function text_ink_bounds(widget)
 end
 
 local function bar_height(line_h)
-    return math.max(Scale.px(6), math.min(Scale.px(12), math.floor(line_h * 0.65)))
+    return math.max(Scale.px(6), math.min(Scale.px(14), math.floor(line_h * 0.75)))
 end
 
 local function progress_bar(width, current, target, bar_h)

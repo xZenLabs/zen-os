@@ -253,7 +253,7 @@ function M.list(ctx, spec)
     local thumb_h = math.max(1, row_h - Screen:scaleBySize(6))
     local thumb_w, target_h = cover_common.target_dims(nil, l.inner_w, thumb_h)
     local info_w = math.max(1, l.inner_w - thumb_w - l.gap)
-    local bar_h = math.max(2, Screen:scaleBySize(4))
+    local bar_h = math.max(3, Screen:scaleBySize(6))
     local list, spots = VerticalGroup:new{ align = "left" }, {}
     for _i, path in ipairs(shown) do
         local book = ctx.data:getBook(path, false, { w = thumb_w, h = target_h })

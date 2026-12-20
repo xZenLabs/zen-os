@@ -570,6 +570,7 @@ return {
         "Stack folder covers are larger, spread wider and show up to 3 books without a frame (Library > Folders > Covers > Stack)",
         "Add Annotations button to open the annotation viewer on all annotations (Interface > Controls/launcher > +)",
         "Home widget text is black, including the Date/time date, empty messages, labels and captions",
+        "Slightly taller progress bars on Home and in the Library list view",
         "Fix: 100% progress text overlapping the cover badge border",
         "Fix: Date/time and Stat widgets shrinking their text to fit a long date or label",
         "Fix: Widget settings and Edit layout missing when holding a Kindle library book on Home",

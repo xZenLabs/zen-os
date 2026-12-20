@@ -323,7 +323,7 @@ local function measure_progress(layout, ctx)
     end
     local has_progress_text = end_progress_text ~= nil or left_progress_text ~= "" or right_progress_text ~= ""
     local cover_h = math.max(1, cover_actual_h or col_h)
-    local progress_h = math.max(1, math.floor(cover_h * 0.022))
+    local progress_h = math.max(1, math.floor(cover_h * 0.03))
     local stats_text_h = 0
     if has_progress_text then
         local stats_probe = TextWidget:new{ text = "A", face = stats_face }
