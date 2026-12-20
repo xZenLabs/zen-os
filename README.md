@@ -379,7 +379,11 @@ See [SECURITY.md](SECURITY.md).
 
 ## License
 
-[GPL-3.0](https://github.com/xZenLabs/zen-os/blob/main/LICENSE.md)
+ZenOS is licensed under the [GNU AGPL-3.0](https://github.com/xZenLabs/zen-os/blob/main/LICENSE.md), like KOReader, from version 5.0.0. Earlier releases remain under the GPL-3.0.
+
+Code that other contributors wrote before the change stays under the [GPL-3.0](https://github.com/xZenLabs/zen-os/blob/main/LICENSES/GPL-3.0-only.txt); section 13 of both licenses allows combining the two. The `SPDX-License-Identifier` line at the top of each source file names the licenses that apply to it.
+
+If you reuse ZenOS code, with or without an AI agent, keep the license and copyright lines, state your changes, and release your project's source under a compatible license.
 
 ## Support
 

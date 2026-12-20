@@ -117,6 +117,7 @@ gh release download "$TAG" --repo "$REPO" --dir "$ZEN_DIR"
 gh release download "$TAG" --repo "$REPO" --dir "$ZEN_DIR" --archive=tar.gz
 REL=$(gh release view "$TAG" --repo "$REPO" --json body,publishedAt,url)
 COMMIT=$(gh api "repos/$REPO/commits/$TAG" --jq .sha)
+LICENSE_KEY=$(gh api "repos/$REPO/license?ref=$TAG" --jq .license.key) # gpl-3.0 before 5.0.0
 PUBLISHED=$(jq -r .publishedAt <<< "$REL")
 ZEN_URL=$(jq -r .url <<< "$REL")
 jq -r .body <<< "$REL" > "$ZEN_DIR/release_notes.md"
@@ -138,7 +139,7 @@ upload "$ZEN_ID" "$ZEN_DIR" \
     "subject:ZenOS" \
     "subject:KOReader" \
     "date:${PUBLISHED%%T*}" \
-    "licenseurl:https://www.gnu.org/licenses/gpl-3.0.html" \
+    "licenseurl:https://www.gnu.org/licenses/$LICENSE_KEY.html" \
     "source:$ZEN_URL" \
     "description:$DESC"
 

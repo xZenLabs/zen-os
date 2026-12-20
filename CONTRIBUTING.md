@@ -68,6 +68,17 @@ Open the existing `.po` file for your language, correct or complete the `msgstr`
 
 ## Contributing code
 
+### License
+
+ZenOS is licensed under the [AGPL-3.0](LICENSE.md). By opening a pull request you agree to license your contribution under it. Start every new Lua, Python and shell file with these lines (`#` instead of `--` in Python and shell, below any `#!` line); `./luacheck.sh` fails without the first:
+
+```lua
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+```
+
+If you adapt code from another project, keep its copyright notice and add its license, e.g. `AGPL-3.0-only AND MIT`. Don't change the license line of an existing file unless you add such code.
+
 ### Setup
 
 ZenOS is a standard KOReader plugin written in Lua. No build system or compilation step is required. The plugin runs directly from source.
@@ -129,7 +140,7 @@ KOReader owns, which carry no id.
 
 ### Linting
 
-`./luacheck.sh` is the one lint command. It runs [LuaCheck](https://github.com/lunarmodules/luacheck) with the project's `.luacheckrc`, then the convention lint (`tools/lint/conventions.lua`) for the rules LuaCheck cannot express. CI runs the same script.
+`./luacheck.sh` is the one lint command. It runs [LuaCheck](https://github.com/lunarmodules/luacheck) with the project's `.luacheckrc`, then the convention lint (`tools/lint/conventions.lua`) for the rules LuaCheck cannot express, and checks that every source file has its [license line](#license). CI runs the same script.
 
 Install LuaCheck once, into the project's `.luarocks` tree (ignored by git), where the lint and its spec look for it. The version is pinned because the convention lint is built on its parser; the lint also needs `luajit` or `lua5.1` on your `PATH`:
 

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
 
-# The one lint command: LuaCheck, then the convention lint, over one path list.
+# The one lint command: LuaCheck, then the convention lint, over one path list, then the license headers.
 # The pre-commit hook, CI's luacheck-gate action and spec/run all call this.
 set -euo pipefail
 
@@ -44,5 +44,11 @@ elif [[ -n "${CI:-}" ]]; then
   status=1
 else
   echo "convention lint skipped: no luajit, lua5.1 or lua that loads luacheck.parser (CI still runs it)" >&2
+fi
+
+unlicensed="$(git grep -L 'SPDX-License-Identifier: ' -- '*.lua' '*.py' '*.sh' .githooks spec/run ':!spec/fixtures' || true)"
+if [[ -n "$unlicensed" ]]; then
+  printf 'missing SPDX-License-Identifier line (CONTRIBUTING.md > License):\n%s\n' "$unlicensed" >&2
+  status=1
 fi
 exit "$status"

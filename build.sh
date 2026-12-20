@@ -8,7 +8,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$SCRIPT_DIR"
 
 # The only root entries that ship.
-SHIPPED_ROOTS=(_meta.lua main.lua LICENSE.md common config modules icons fonts locales images kindle-launcher)
+SHIPPED_ROOTS=(_meta.lua main.lua LICENSE.md LICENSES common config modules icons fonts locales images kindle-launcher)
 
 # stage_plugin <dir>: copy the shipped files into <dir>.
 stage_plugin() {

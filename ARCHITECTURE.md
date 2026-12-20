@@ -7,7 +7,7 @@ ZenOS is a KOReader plugin. It does most of its work at start-up, by wrapping me
 The release zip holds exactly these, and nothing else in the repository reaches a device:
 
 ```
-_meta.lua  main.lua  LICENSE.md
+_meta.lua  main.lua  LICENSE.md  LICENSES/
 config/      defaults, the config manager and its migrations, changelog, presets
 common/      code that two or more areas use
 modules/     the features, by area
