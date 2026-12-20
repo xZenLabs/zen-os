@@ -573,10 +573,7 @@ return function(ctx)
             label = _("Annotations"),
             callback = function(touch_menu)
                 touch_menu:closeMenu()
-                UIManager:nextTick(function()
-                    require("modules/reader/annotations/viewer").show(zen_plugin,
-                        require("apps/reader/readerui").instance, "annotations")
-                end)
+                UIManager:nextTick(function() zen_plugin:onShowZenUIAnnotationViewer() end)
             end,
         },
         battery_stats = {

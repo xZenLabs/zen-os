@@ -20,6 +20,22 @@ describe("quick settings plugin controls", function()
         assert.are.equal(_G.ZEN_SPEC_PLUGIN, opened_plugin)
     end)
 
+    it("offers Annotations as a control and opens the annotation viewer", function()
+        local plugin, closes, opened = _G.ZEN_SPEC_PLUGIN
+        local original = plugin.onShowZenUIAnnotationViewer
+        plugin.onShowZenUIAnnotationViewer = function(self) opened = self end
+        local found
+        for _i, item in ipairs(ctx.State.quick_settings.getItems()) do
+            if item.id == "annotations" then found = item end
+        end
+        assert.are.equal("Annotations", found and found.label)
+        local touch_menu = { closeMenu = function() closes = (closes or 0) + 1 end }
+        assert.is_true(ctx.State.quick_settings.activate("annotations", touch_menu))
+        plugin.onShowZenUIAnnotationViewer = original
+        assert.are.equal(1, closes)
+        assert.are.equal(plugin, opened)
+    end)
+
     it("preserves configured controls while the setup tour is pending", function()
         _G.ZEN_SPEC_PLUGIN.config._meta = { quickstart_menu_tour_pending = true }
         local menu = {}
