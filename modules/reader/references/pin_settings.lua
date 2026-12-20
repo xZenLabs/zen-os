@@ -12,13 +12,13 @@ function M.items(ui, plugin, refresh)
     end
     return {
         {
-            text = _("Use book font in popups"),
+            text = _("Use book font in popups"), zen_id = "use_book_font",
             enabled = ui.rolling ~= nil,
             checked_func = function() return settings.use_book_font end,
             callback = function() settings.use_book_font = not settings.use_book_font; save() end,
         },
         {
-            text = _("Font size"),
+            text = _("Font size"), zen_id = "font_size",
             enabled = ui.rolling ~= nil,
             keep_menu_open = true,
             callback = function()
@@ -46,22 +46,22 @@ function M.items(ui, plugin, refresh)
             end,
         },
         {
-            text = _("Justify text in popups"),
+            text = _("Justify text in popups"), zen_id = "justify",
             enabled = ui.rolling ~= nil,
             checked_func = function() return settings.justify end,
             callback = function() settings.justify = not settings.justify; save() end,
         },
         {
-            text = _("Position"),
+            text = _("Position"), zen_id = "position",
             sub_item_table = {
                 {
-                    text = _("Left"),
+                    text = _("Left"), zen_id = "left",
                     radio = true,
                     checked_func = function() return settings.side == "left" end,
                     callback = function() settings.side = "left"; save() end,
                 },
                 {
-                    text = _("Right"),
+                    text = _("Right"), zen_id = "right",
                     radio = true,
                     checked_func = function() return settings.side ~= "left" end,
                     callback = function() settings.side = "right"; save() end,
@@ -69,7 +69,7 @@ function M.items(ui, plugin, refresh)
             },
         },
         {
-            text = _("Image minimap"),
+            text = _("Image minimap"), zen_id = "minimap",
             checked_func = function() return settings.minimap end,
             callback = function() settings.minimap = not settings.minimap; save() end,
         },

@@ -1124,27 +1124,27 @@ def test_multiple_pins_footer_pager_and_independent_text_settings():
             assert [len(list(group)) for painted, group in itertools.groupby(row) if painted] == [math.ceil(6 * scale)] * 3
             default_size = _ref(driver)["drawer"]["font_size"]
             _ref(driver, "pin_control", target="menu")
-            assert _ref(driver)["pin_popup_buttons"] == ["Remove pin", "Settings"]
+            assert _ref(driver)["pin_popup_buttons"] == ["remove_pin", "settings"]
             _capture(driver, "multiple-pins-menu.png")
-            _ref(driver, "pin_popup_action", text="Settings")
+            _ref(driver, "pin_popup_action", id="settings")
             settings = driver.command("settings_page_state")["settings"]
             assert settings["title"] == "Pinned page options"
             assert "Font size" in settings["labels"]
             assert "Position" in settings["labels"]
             assert not _ref(driver).get("drawer")
-            assert driver.command("settings_page_select", label="Justify text in popups")["ok"]
-            assert driver.command("settings_page_select", label="Font size")["ok"]
+            driver.select("justify")
+            driver.select("font_size")
             _ref(driver, "pin_font_size", value=3)
             assert driver.command("close_settings_page")["ok"]
             resized = _ref(driver, "open_pin", index=2)
             assert resized["drawer"]["font_size"] == default_size + 3
             assert "text-align: left" in resized["drawer"]["css"]
             _ref(driver, "pin_control", target="menu")
-            _ref(driver, "pin_popup_action", text="Settings")
-            assert driver.command("settings_page_select", label="Font size")["ok"]
+            _ref(driver, "pin_popup_action", id="settings")
+            driver.select("font_size")
             _ref(driver, "pin_font_size", absolute=True)
             _ref(driver, "pin_font_size", value=20)
-            assert driver.command("settings_page_select", label="Use book font in popups")["ok"]
+            driver.select("use_book_font")
             assert driver.command("close_settings_page")["ok"]
             absolute = _ref(driver, "open_pin", index=2)
             assert absolute["drawer"]["font_size"] == math.ceil(20 * scale)
@@ -1152,10 +1152,10 @@ def test_multiple_pins_footer_pager_and_independent_text_settings():
             assert "@font-face" not in font["drawer"]["css"]
             assert font["reader_font_size"] == start["reader_font_size"]
             _ref(driver, "pin_control", target="menu")
-            _ref(driver, "pin_popup_action", text="Settings")
-            assert driver.command("settings_page_select", label="Position")["ok"]
+            _ref(driver, "pin_popup_action", id="settings")
+            driver.select("position")
             assert driver.command("settings_page_state")["settings"]["labels"] == ["Left", "Right"]
-            assert driver.command("settings_page_select", label="Left")["ok"]
+            driver.select("left")
             assert driver.command("close_settings_page")["ok"]
             left = _ref(driver, "open_pin", index=2)
             _assert_pin_header_padding(left)
@@ -1192,12 +1192,12 @@ def test_multiple_pins_footer_pager_and_independent_text_settings():
             assert restored["page"] == reopened["pins"][2]["page"]
             assert restored["bounds"]["x"] < 0
             _ref(driver, "pin_control", target="menu")
-            removed = _ref(driver, "pin_popup_action", text="Remove pin")
+            removed = _ref(driver, "pin_popup_action", id="remove_pin")
             assert len(removed["pins"]) == 2
             assert removed["drawer"]["pin_index"] == 2
             assert removed["drawer"]["page"] == removed["pins"][1]["page"]
             _ref(driver, "pin_control", target="menu")
-            single = _ref(driver, "pin_popup_action", text="Remove pin")
+            single = _ref(driver, "pin_popup_action", id="remove_pin")
             assert len(single["pins"]) == 1
             assert not single["drawer"].get("pager")
             assert single["drawer"]["content"]["h"] == removed["drawer"]["content"]["h"] + math.ceil(32 * scale)
@@ -1265,9 +1265,9 @@ def test_pinned_preview_spacing_and_swipe_dismissal(format):
             if format == "epub":
                 _ref(driver, "open_pin")
                 _ref(driver, "pin_menu")
-                _ref(driver, "pin_popup_action", text="Settings")
-                assert driver.command("settings_page_select", label="Position")["ok"]
-                assert driver.command("settings_page_select", label="Left")["ok"]
+                _ref(driver, "pin_popup_action", id="settings")
+                driver.select("position")
+                driver.select("left")
                 assert driver.command("close_settings_page")["ok"]
                 left = _ref(driver, "open_pin")
                 _assert_pin_header_padding(left)
@@ -1405,14 +1405,14 @@ def test_pinned_images_pan_and_zoom_without_switching_pins(format, show_labels):
             _ref(driver, "pin_control", target="zoom")
             _ref(driver, "zoom", factor=2)
             _ref(driver, "pin_menu")
-            _ref(driver, "pin_popup_action", text="Remove pin")
+            _ref(driver, "pin_popup_action", id="remove_pin")
             _ref(driver, "close")
             _ref(driver, "pin", page=original["page_count"])
             fresh = _ref(driver, "open_pin", index=1)["drawer"]
             assert not fresh["full_image"]
             assert fresh["scale"] == pytest.approx(fresh_scale)
             _ref(driver, "pin_menu")
-            restored = _ref(driver, "pin_popup_action", text="Remove pin")["drawer"]
+            restored = _ref(driver, "pin_popup_action", id="remove_pin")["drawer"]
             assert restored["full_image"] and restored["scale"] == pytest.approx(single_zoomed["scale"])
             _ref(driver, "pin_control", target="zoom")
             _ref(driver, "close")
@@ -1598,11 +1598,11 @@ def test_pinned_images_pan_and_zoom_without_switching_pins(format, show_labels):
                 assert next_pin["drawer"].get("zoom")
             _ref(driver, "pin_control", target="menu")
             actions = _ref(driver)["pin_popup_buttons"]
-            assert actions == ["Remove pin", "Settings"]
-            _ref(driver, "pin_popup_action", text="Settings")
+            assert actions == ["remove_pin", "settings"]
+            _ref(driver, "pin_popup_action", id="settings")
             assert driver.command("settings_page_state")["settings"]["title"] == "Pinned page options"
-            assert driver.command("settings_page_select", label="Position")["ok"]
-            assert driver.command("settings_page_select", label="Left")["ok"]
+            driver.select("position")
+            driver.select("left")
             assert driver.command("close_settings_page")["ok"]
             left = _ref(driver, "open_pin", index=2)["drawer"]
             assert left["bounds"]["x"] < 0
@@ -1725,16 +1725,19 @@ def test_pin_control_visibility_and_footer_space():
                 _ref(driver, "close")
             for enabled in (False, True):
                 assert driver.command("open_settings_page")["ok"]
-                for label in ("Reader", "Appearance", "Bottom status bar", "Configure items", "Arrange items in status bar"):
+                for row_id in ("reader", "appearance", "bottom_status_bar"):
+                    if row_id in driver.command("settings_page_state")["settings"]["ids"]:
+                        driver.select(row_id)
+                for label in ("Configure items", "Arrange items in status bar"):
                     if label not in driver.command("settings_page_state")["settings"]["labels"]:
                         continue
                     result = driver.command("settings_page_select", label=label)
                     assert result["ok"], (label, result)
                 arranged = driver.command("arrange_page_state")["arrange"]
-                assert arranged["labels"][0] == "Pinned pages"
+                assert arranged["ids"][0] == "pinned_pages"
                 assert arranged["checked"][0] is not enabled
                 assert not arranged["handle_visible"]
-                assert driver.command("arrange_page_select", index=1, toggle=True)["ok"]
+                driver.arrange("pinned_pages", toggle=True)
                 assert driver.command("arrange_page_back")["ok"]
                 assert driver.command("close_settings_page")["ok"]
                 toggled = _ref(driver, "paint")

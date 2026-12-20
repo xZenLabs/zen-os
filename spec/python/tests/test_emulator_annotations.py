@@ -31,7 +31,7 @@ def _menu(driver: ZenDriver) -> None:
 
 def _filters(driver: ZenDriver) -> None:
     _menu(driver)
-    _action(driver, "button", text="Filter")
+    _action(driver, "button", id="filter")
 
 
 def test_annotation_dispatcher_destinations() -> None:
@@ -89,10 +89,10 @@ def test_annotation_dispatcher_destinations() -> None:
             driver.screenshot(frames / "standalone-all-books.png")
             _action(driver, "search")
             _action(driver, "input", text="quiet")
-            _action(driver, "button", text="Search")
+            _action(driver, "button", id="search")
             assert len(driver.command("annotation_viewer_state")["items"]) == 2
             _action(driver, "details")
-            _action(driver, "button", text="Go to")
+            _action(driver, "button", id="goto")
             _wait_command(driver, "reader_state", lambda result: Path(result["reader"]["file"]).resolve() == first.resolve())
             assert not driver.command("annotation_viewer_state")["ok"]
         finally:
@@ -119,8 +119,8 @@ def test_bulk_delete_and_select_mode() -> None:
 
         def delete_menu(driver: ZenDriver, choice: str) -> None:
             _menu(driver)
-            _action(driver, "button", text="Delete")
-            _action(driver, "button", text=choice)
+            _action(driver, "button", id="delete")
+            _action(driver, "button", id=choice)
 
         try:
             wait_for_socket(socket)
@@ -133,26 +133,26 @@ def test_bulk_delete_and_select_mode() -> None:
             # A typed tab only offers its own type.
             _action(driver, "dispatch", name="zen_ui_show_highlights")
             _menu(driver)
-            _action(driver, "button", text="Delete")
-            assert [row["text"] for row in _state(driver)["annotation_dialog"]["rows"]] == ["Highlights (2)", "Select"]
+            _action(driver, "button", id="delete")
+            assert [row["id"] for row in _state(driver)["annotation_dialog"]["rows"]] == ["all", "select"]
             _action(driver, "close_dialog")
             _action(driver, "close")
             _action(driver, "dispatch", name="zen_ui_show_annotation_viewer")
             assert kinds(driver) == ["bookmark", "highlight", "highlight"]
             # Inside a book, deleting a type only touches that book.
-            delete_menu(driver, "Highlights (2)")
+            delete_menu(driver, "highlight")
             assert driver.command("native_settings_confirm", accept=False)["ok"]
             assert kinds(driver) == ["bookmark", "highlight", "highlight"]
-            delete_menu(driver, "Highlights (2)")
+            delete_menu(driver, "highlight")
             assert driver.command("native_settings_confirm")["ok"]
             assert kinds(driver) == ["bookmark"]
-            delete_menu(driver, "Select")
+            delete_menu(driver, "select")
             driver.screenshot(frames / "select-mode-empty.png")
             _action(driver, "details")
             driver.screenshot(frames / "select-mode-marked.png")
             assert kinds(driver) == ["bookmark"]
             _menu(driver)
-            _action(driver, "button", text="Delete selected (1)")
+            _action(driver, "button", id="delete_selected")
             assert driver.command("native_settings_confirm")["ok"]
             assert kinds(driver) == []
             _action(driver, "close")
@@ -161,7 +161,7 @@ def test_bulk_delete_and_select_mode() -> None:
             _action(driver, "dispatch", name="zen_ui_show_annotation_viewer")
             _wait_command(driver, "annotation_viewer_state", lambda state: state.get("ok") and not state["loading"])
             assert kinds(driver) == ["bookmark", "highlight", "highlight"]
-            delete_menu(driver, "All annotations (3)")
+            delete_menu(driver, "all")
             assert driver.command("native_settings_confirm")["ok"]
             assert kinds(driver) == []
             _action(driver, "close")
@@ -201,19 +201,19 @@ def test_bulk_delete_clears_reader_page(document_type: str) -> None:
 
             def delete(choice: str) -> dict[str, object]:
                 _menu(driver)
-                _action(driver, "button", text="Delete")
-                _action(driver, "button", text=choice)
+                _action(driver, "button", id="delete")
+                _action(driver, "button", id=choice)
                 assert driver.command("native_settings_confirm")["ok"]
                 _action(driver, "close")
                 return driver.command("reader_marks")
 
             # The highlight left on the page must keep pointing at its own annotation.
             _action(driver, "dispatch", name="zen_ui_show_annotation_viewer")
-            marks = delete("Bookmarks (1)")
+            marks = delete("bookmark")
             assert marks["annotations"] == 1 and set(marks["indexes"]) == {1} and marks["pinned"], marks
             assert driver.command("activate_reader_control", name="page_browser")["activated"]
             _action(driver, "tab", tab="annotations")
-            marks = delete("All annotations (2)")
+            marks = delete("all")
             assert marks["annotations"] == 0 and not marks["indexes"] and not marks["pinned"], marks
         finally:
             stop(process)
@@ -293,10 +293,10 @@ def test_pinned_pages_in_viewer_and_tab() -> None:
             assert [item["kind"] for item in state["annotation_items"]] == ["pin"]
             driver.screenshot(frames / "page-browser-pins.png")
             _action(driver, "details")
-            assert _state(driver)["annotation_buttons"] == [["Go to"]]
+            assert _state(driver)["annotation_buttons"] == [["goto"]]
             _action(driver, "details_more")
-            assert [row["text"] for row in _state(driver)["annotation_dialog"]["rows"]] == ["Remove pin"]
-            _action(driver, "button", text="Remove pin")
+            assert [row["id"] for row in _state(driver)["annotation_dialog"]["rows"]] == ["remove_pin"]
+            _action(driver, "button", id="remove_pin")
             assert driver.command("native_settings_confirm")["ok"]
             assert _state(driver)["content_items"] == 0
         finally:
@@ -324,17 +324,14 @@ def test_page_browser_tab_order(document_type: str) -> None:
             driver = ZenDriver(socket)
             assert driver.open_book(book)["ok"]
             assert driver.command("open_settings_page")["ok"]
-            for label in ("Reader", "Navigation", "Page Browser", "Tabs"):
-                assert driver.command("settings_page_select", label=label)["ok"]
+            driver.select("reader", "navigation", "page_browser", "tabs")
             arrange = driver.command("arrange_page_state")["arrange"]
-            controls = "Contrast" if document_type == "pdf" else "Font"
-            assert arrange["labels"] == ["Page browser", controls, "Bookmarks", "Highlights", "Chapters",
-                                         "Annotations", "Pinned pages", "Book details", "Book switcher"]
-            assert driver.command("arrange_page_select", index=4, toggle=True)["ok"]
-            assert driver.command("arrange_page_select", index=6, toggle=True)["ok"]
+            assert arrange["ids"] == ["browser", "aa", "bookmarks", "highlights", "toc",
+                                      "annotations", "pins", "book_details", "book_switcher"]
+            driver.arrange("highlights", "annotations", toggle=True)
             assert driver.command("arrange_page_drag", **{"from": 6, "to": 1})["ok"]
-            assert driver.command("arrange_page_state")["arrange"]["labels"][0] == "Annotations"
-            assert driver.command("arrange_page_select", index=2, toggle=True)["ok"]
+            assert driver.command("arrange_page_state")["arrange"]["ids"][0] == "annotations"
+            driver.arrange("browser", toggle=True)
             assert driver.command("close_arrange_page")["ok"]
             assert driver.command("activate_reader_control", name="page_browser")["activated"]
             state = _state(driver)
@@ -408,7 +405,7 @@ def test_annotations_and_floating_book_note(document_type: str) -> None:
                 assert state["close_bounds"]["y"] + state["close_bounds"]["h"] <= bounds["y"]
                 assert title["y"] <= bounds["y"] + bounds["h"] / 2 <= title["y"] + title["h"]
                 _action(driver, "search")
-                _action(driver, "button", text="Cancel")
+                _action(driver, "button", id="close")
             _action(driver, "tab", tab="bookmarks")
             state = _state(driver)
             assert len(state["annotation_items"]) == 1
@@ -430,17 +427,17 @@ def test_annotations_and_floating_book_note(document_type: str) -> None:
             state = _state(driver)
             assert "Page 1" in state["annotation_text"]
             assert "\nOctober 18 2026 | Page 1\n" in state["annotation_text"]
-            assert state["annotation_buttons"] == [["Go to"]]
+            assert state["annotation_buttons"] == [["goto"]]
             driver.screenshot(frames / "bookmark-details.png")
             _action(driver, "details_more")
             state = _state(driver)
-            assert [row["text"] for row in state["annotation_dialog"]["rows"]] == ["Add note", "Delete"]
+            assert [row["id"] for row in state["annotation_dialog"]["rows"]] == ["add_note", "delete"]
             driver.screenshot(frames / "bookmark-details-menu.png")
             _action(driver, "close_dialog")
             _action(driver, "close_details")
             _action(driver, "hold")
             state = _state(driver)
-            assert [row["text"] for row in state["annotation_dialog"]["rows"]] == ["Go to", "Add note", "Delete"]
+            assert [row["id"] for row in state["annotation_dialog"]["rows"]] == ["goto", "add_note", "delete"]
             assert [Path(row["icon"]).name for row in state["annotation_dialog"]["rows"]] == [
                 "settings_book_open_variant.svg", "settings_note_plus_outline.svg", "settings_delete_outline.svg"]
             row, anchor = state["annotation_row_bounds"][0], state["annotation_dialog"]["anchor"]
@@ -480,50 +477,50 @@ def test_annotations_and_floating_book_note(document_type: str) -> None:
             assert driver.command("page_browser_key", key="Down")["handled"]
             assert _state(driver)["focused"].startswith("content:")
             assert driver.command("page_browser_key", key="Return")["handled"]
-            _action(driver, "button", text="Cancel")
+            _action(driver, "button", id="close")
             assert driver.command("page_browser_key", key="Down")["handled"]
             assert driver.command("page_browser_key", key="Return")["handled"]
             assert "October 18 2026" in _state(driver)["annotation_text"]
             assert "2026-10-18 12:01:00" not in _state(driver)["annotation_text"]
-            assert _state(driver)["annotation_buttons"] == [["Go to"]]
+            assert _state(driver)["annotation_buttons"] == [["goto"]]
             _action(driver, "details_more")
             rows = _state(driver)["annotation_dialog"]["rows"]
-            assert [row["text"] for row in rows] == ["Edit note", "Edit", "Delete"]
+            assert [row["id"] for row in rows] == ["edit_note", "edit", "delete"]
             assert [Path(row["icon"]).name for row in rows] == [
                 "annotations.svg", "settings_square_edit_outline.svg", "settings_delete_outline.svg"]
-            _action(driver, "button", text="Edit")
-            assert [row["text"] for row in _state(driver)["annotation_dialog"]["rows"]] == ["Color", "Style"]
+            _action(driver, "button", id="edit")
+            assert [row["id"] for row in _state(driver)["annotation_dialog"]["rows"]] == ["color", "style"]
             driver.screenshot(frames / "highlight-edit-menu.png")
-            _action(driver, "button", text="Color")
+            _action(driver, "button", id="color")
             _action(driver, "button", text="Blue")
             assert _state(driver)["annotation_items"][0]["color"] == "blue"
             _action(driver, "details")
             _action(driver, "details_more")
-            _action(driver, "button", text="Edit")
-            _action(driver, "button", text="Style")
+            _action(driver, "button", id="edit")
+            _action(driver, "button", id="style")
             _action(driver, "button", text="Underline")
             assert _state(driver)["annotation_items"][0]["style"] == "underscore"
             driver.screenshot(frames / "highlights.png")
 
             _menu(driver)
             rows = _state(driver)["more_menu"]["rows"]
-            assert [row["text"] for row in rows] == ["New note", "Filter", "Sort", "Delete", "Settings"]
+            assert [row["id"] for row in rows] == ["new_note", "filter", "sort", "delete", "settings"]
             assert [Path(row["icon"]).name for row in rows] == [
                 "plus.svg", "filter.svg", "sort.svg", "settings_delete_outline.svg", "settings_cog.svg"]
             driver.screenshot(frames / "annotation-menu.png")
-            _action(driver, "button", text="Sort")
+            _action(driver, "button", id="sort")
             state = _state(driver)
             assert state["annotation_dialog"]["anchor"] == state["annotation_more_bounds"]
-            _action(driver, "button", text="Date")
+            _action(driver, "button", id="date")
             _menu(driver)
-            _action(driver, "button", text="Sort")
-            _action(driver, "button", text="Reverse order")
+            _action(driver, "button", id="sort")
+            _action(driver, "button", id="reverse")
             assert _state(driver)["annotation_items"][0]["text"] == "A second passage"
             _menu(driver)
-            _action(driver, "button", text="Sort")
-            _action(driver, "button", text="Position")
+            _action(driver, "button", id="sort")
+            _action(driver, "button", id="page")
             _menu(driver)
-            _action(driver, "button", text="New note")
+            _action(driver, "button", id="new_note")
             floating = "A floating thought\n\nPensées about the whole book. 中文"
             _action(driver, "input", text=floating)
             state = _state(driver)
@@ -534,9 +531,9 @@ def test_annotations_and_floating_book_note(document_type: str) -> None:
             assert bounds["y"] >= 20
             assert editor["available_height"] - bounds["y"] - bounds["h"] >= 20
             assert not editor["scroll_buttons"] and not editor["nav_bar"]
-            assert editor["buttons"] == [["Cancel", "Save"]]
+            assert editor["buttons"] == [["close", "save"]]
             driver.screenshot(frames / "book-note-editor.png")
-            _action(driver, "button", text="Save")
+            _action(driver, "button", id="save")
             note_file = first.with_suffix(".sdr") / "zen-note.txt"
             assert note_file.read_text() == floating
             # The note's date is its file time: pin it to the goldens' capture day.
@@ -546,51 +543,51 @@ def test_annotations_and_floating_book_note(document_type: str) -> None:
             assert len(_state(driver)["annotation_items"]) == 4
             _action(driver, "search")
             _action(driver, "input", text="floating")
-            _action(driver, "button", text="Search")
+            _action(driver, "button", id="search")
             assert [row["kind"] for row in _state(driver)["annotation_items"]] == ["note"]
             _action(driver, "details")
-            assert not driver.command("annotation_viewer_action", action="button", text="Go to")["ok"]
-            assert _state(driver)["annotation_buttons"] == [["Edit note"]]
+            assert not driver.command("annotation_viewer_action", action="button", id="goto")["ok"]
+            assert _state(driver)["annotation_buttons"] == [["edit_note"]]
             _action(driver, "close_details")
             _action(driver, "tab", tab="highlights")
             assert _state(driver)["content_items"] == 0
             _action(driver, "tab", tab="annotations")
             assert _state(driver)["content_items"] == 1
             _menu(driver)
-            _action(driver, "button", text="New note")
+            _action(driver, "button", id="new_note")
             _action(driver, "input", text="discarded edit\n" * 200)
             assert _state(driver)["note_editor"]["bounds"] == bounds
-            _action(driver, "button", text="Cancel")
+            _action(driver, "button", id="close")
             assert note_file.read_text() == floating
             _filters(driver)
             state = _state(driver)
             modal = state["annotation_dialog"]
             assert modal["anchor"] == state["annotation_more_bounds"]
             assert modal["bounds"]["y"] < state["screen_height"] / 4
-            assert [row["text"] for row in modal["rows"]] == ["This book", "Type", "Books", "Chapters", "Tags", "Color", "Style", "Text", "Clear filters"]
+            assert [row["id"] for row in modal["rows"]] == ["scope", "kind", "file", "chapter", "tags", "color", "style", "text", "clear_filters"]
             driver.screenshot(frames / "annotation-filter.png")
-            _action(driver, "button", text="Clear filters")
+            _action(driver, "button", id="clear_filters")
             _filters(driver)
-            _action(driver, "button", text="Text")
-            _action(driver, "button", text="Highlighted text · Include")
+            _action(driver, "button", id="text")
+            _action(driver, "button", id="text_include")
             _action(driver, "input", text="quiet missing")
-            _action(driver, "button", text="All words")
-            _action(driver, "button", text="Apply")
+            _action(driver, "button", id="match_mode")
+            _action(driver, "button", id="apply")
             assert _state(driver)["content_items"] == 1
             _filters(driver)
-            _action(driver, "button", text="Clear filters")
+            _action(driver, "button", id="clear_filters")
             _filters(driver)
-            _action(driver, "button", text="This book")
+            _action(driver, "button", id="scope")
             state = _wait_command(driver, "page_browser_state", lambda result:
                                   not result["page_browser"].get("annotation_loading"))["page_browser"]
             assert state["annotation_scope"] == "all"
             assert len(state["annotation_items"]) == 7
             driver.screenshot(frames / "all-annotations.png")
             _filters(driver)
-            _action(driver, "button", text="Color")
-            _action(driver, "button", text="Exclude")
-            _action(driver, "button", text="Red")
-            _action(driver, "button", text="Done")
+            _action(driver, "button", id="color")
+            _action(driver, "button", id="exclude")
+            _action(driver, "button", id="option_red")
+            _action(driver, "button", id="done")
             state = _state(driver)
             assert len(state["annotation_items"]) == 5
             assert all(row["color"] != "red" for row in state["annotation_items"])
@@ -599,7 +596,7 @@ def test_annotations_and_floating_book_note(document_type: str) -> None:
                          if Path(row["file"]).resolve() == second.resolve() and row["kind"] == "highlight")
             _action(driver, "details", index=index)
             _action(driver, "details_more")
-            _action(driver, "button", text="Edit note")
+            _action(driver, "button", id="edit_note")
             _wait_command(driver, "reader_state", lambda result: Path(result["reader"]["file"]).resolve() == second.resolve())
             _action(driver, "input", text="Edited using the native book editor")
             _action(driver, "button", text="Save")
@@ -612,13 +609,13 @@ def test_annotations_and_floating_book_note(document_type: str) -> None:
             assert note_file.read_text() == floating
             _action(driver, "tab", tab="annotations")
             _filters(driver)
-            _action(driver, "button", text="This book")
+            _action(driver, "button", id="scope")
             state = _wait_command(driver, "page_browser_state", lambda result:
                                   not result["page_browser"].get("annotation_loading"))["page_browser"]
             index = next(index for index, row in enumerate(state["annotation_items"], 1) if row["kind"] == "note")
             _action(driver, "details", index=index)
             _action(driver, "details_more")
-            _action(driver, "button", text="Delete")
+            _action(driver, "button", id="delete")
             assert driver.command("native_settings_confirm")["ok"]
             assert not note_file.exists()
             assert _state(driver)["content_items"] == 6

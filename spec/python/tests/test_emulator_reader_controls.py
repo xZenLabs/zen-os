@@ -14,14 +14,9 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def _enable_reader_tabs(driver, labels, disable=()):
+def _enable_reader_tabs(driver, controls, disable=()):
     driver.command("reader_controls", action="edit_buttons")
-    arrange = driver.command("arrange_page_state")["arrange"]
-    for label in [*disable, *labels]:
-        index = arrange["labels"].index(label) + 1
-        page = (index - 1) // arrange["items_per_page"] + 1
-        assert driver.command("arrange_page_go_to", page=page)["ok"]
-        assert driver.command("arrange_page_select", index=index, toggle=True)["ok"]
+    driver.arrange(*("reader_" + key for key in [*disable, *controls]), toggle=True)
     assert driver.command("close_arrange_page")["ok"]
 
 
@@ -368,23 +363,23 @@ def test_page_browser_aa_embeds_zen_controls():
             original_face = state["font_face"]
             driver.command("reader_controls", action="choose", id="font_face_more", tap=True)
             popup = driver.command("reader_controls", action="setting_menu")
-            assert popup["buttons"] == ["Set as default", "Reset"]
+            assert popup["buttons"] == ["set_default", "reset"]
             assert popup["anchor"] == state["bounds"]["font_face_more"]
-            driver.command("reader_controls", action="setting_menu", button="Set as default")
+            driver.command("reader_controls", action="setting_menu", button="set_default")
             assert not driver.command("reader_controls", action="setting_menu")["ok"]
             assert driver.command("native_settings_confirm", accept=True)["ok"]
             assert not driver.command("reader_controls", action="setting_menu")["ok"]
             driver.command("reader_controls", action="choose_font", index=1)
             driver.command("reader_controls", action="choose", id="font_face_more")
-            driver.command("reader_controls", action="setting_menu", button="Reset")
+            driver.command("reader_controls", action="setting_menu", button="reset")
             assert not driver.command("reader_controls", action="setting_menu")["ok"]
             assert driver.command("reader_controls")["font_face"] == original_face
             state = driver.command("reader_controls", action="choose", id="font_size_increase")
             driver.command("reader_controls", action="choose", id="font_size_more", tap=True)
             popup = driver.command("reader_controls", action="setting_menu")
-            assert popup["buttons"] == ["Set as default", "Reset"]
+            assert popup["buttons"] == ["set_value", "set_default", "reset"]
             assert not popup["scrollable"]
-            assert popup["positions"]["Set as default"]["y"] < popup["positions"]["Reset"]["y"]
+            assert popup["positions"]["set_default"]["y"] < popup["positions"]["reset"]["y"]
             assert popup["anchor"] == driver.command("reader_controls")["bounds"]["font_size_more"]
             assert state["config"]["font_size"] == popup["value"]
             assert popup["bounds"]["x"] >= 8
@@ -411,7 +406,7 @@ def test_reader_controls_native_settings_defaults_profiles_and_direct_actions():
             driver = ZenDriver(socket_path)
             assert driver.open_book(book)["ok"]
             _wait_command(driver, "reader_state", lambda result: result.get("reader", {}).get("open"))
-            _enable_reader_tabs(driver, ["Vocabulary builder"], disable=["Book switcher"])
+            _enable_reader_tabs(driver, ["vocabulary"], disable=["book_switcher"])
             state = driver.command("reader_controls", action="open")
             assert state["ok"], state
             assert state["section"] == "book_info"
@@ -452,9 +447,9 @@ def test_reader_controls_native_settings_defaults_profiles_and_direct_actions():
             assert driver.command("reader_controls").get("default_size") != size
             driver.command("reader_controls", action="choose", id="font_size_more")
             picker = driver.command("reader_controls", action="setting_menu")
-            assert "Apply" not in picker["buttons"] and "Close" not in picker["buttons"]
-            assert "Set as default" in picker["buttons"]
-            driver.command("reader_controls", action="setting_menu", button="Set as default")
+            assert {"apply", "close"}.isdisjoint(picker["buttons"])
+            assert "set_default" in picker["buttons"]
+            driver.command("reader_controls", action="setting_menu", button="set_default")
             assert not driver.command("reader_controls", action="setting_menu")["ok"]
             assert driver.command("native_settings_confirm", accept=True)["ok"]
             assert not driver.command("reader_controls", action="setting_menu")["ok"]
@@ -469,7 +464,7 @@ def test_reader_controls_native_settings_defaults_profiles_and_direct_actions():
             assert "sync_t_b_page_margins" not in state["controls"]
             assert state["config"]["sync_t_b_page_margins"] == 1
             driver.command("reader_controls", action="choose", id="h_page_margins_more")
-            driver.command("reader_controls", action="setting_menu", button="Sync")
+            driver.command("reader_controls", action="setting_menu", button="sync")
             assert not driver.command("reader_controls", action="setting_menu")["ok"]
             state = driver.command("reader_controls")
             assert "h_page_margins" not in state["controls"]
@@ -480,14 +475,14 @@ def test_reader_controls_native_settings_defaults_profiles_and_direct_actions():
             assert state["config"]["h_page_margins"] == [margins[0], margins[1] + 1]
             driver.command("reader_controls", action="choose", id="h_page_margins_left_more")
             popup = driver.command("reader_controls", action="setting_menu")
-            assert popup["paired"] and not popup["positions"]["Sync"]["checked"]
-            driver.command("reader_controls", action="setting_menu", button="Sync")
+            assert popup["paired"] and not popup["positions"]["sync"]["checked"]
+            driver.command("reader_controls", action="setting_menu", button="sync")
             state = driver.command("reader_controls")
             assert state["config"]["h_page_margins"][0] == state["config"]["h_page_margins"][1]
             assert state["labels"]["h_page_margins"].startswith("Left/Right:")
             for synced in (0, 1):
                 driver.command("reader_controls", action="choose", id="t_page_margin_more")
-                driver.command("reader_controls", action="setting_menu", button="Sync")
+                driver.command("reader_controls", action="setting_menu", button="sync")
                 assert not driver.command("reader_controls", action="setting_menu")["ok"]
                 state = driver.command("reader_controls")
                 assert state["config"]["sync_t_b_page_margins"] == synced
@@ -618,14 +613,14 @@ def test_reader_margin_pickers_native_pairs_and_defaults():
                 driver.command("reader_controls", action="setting", name=name, value=saved)
                 driver.command("reader_controls", action="choose", id=more_id(name))
                 popup = driver.command("reader_controls", action="setting_menu")
-                assert popup["buttons"] == ["Sync", "Set as default", "Reset"]
+                assert popup["buttons"] == ["sync", "set_value", "set_default", "reset"]
                 assert not popup["scrollable"]
                 assert [popup["left_value"], popup["right_value"]] == saved
-                driver.command("reader_controls", action="setting_menu", button="Set as default")
+                driver.command("reader_controls", action="setting_menu", button="set_default")
                 assert driver.command("native_settings_confirm", accept=False)["ok"]
                 assert not driver.command("reader_controls", action="setting_menu")["ok"]
                 driver.command("reader_controls", action="choose", id=more_id(name))
-                driver.command("reader_controls", action="setting_menu", button="Set as default")
+                driver.command("reader_controls", action="setting_menu", button="set_default")
                 assert driver.command("native_settings_confirm", accept=True)["ok"]
                 assert not driver.command("reader_controls", action="setting_menu")["ok"]
                 state = driver.command("reader_controls")
@@ -637,7 +632,7 @@ def test_reader_margin_pickers_native_pairs_and_defaults():
                 driver.command("reader_controls", action="setting", name=name,
                                value=[saved[0] + 1, saved[1] + 1])
                 driver.command("reader_controls", action="choose", id=more_id(name))
-                driver.command("reader_controls", action="setting_menu", button="Reset")
+                driver.command("reader_controls", action="setting_menu", button="reset")
                 assert not driver.command("reader_controls", action="setting_menu")["ok"]
                 state = driver.command("reader_controls")
                 current = state["config"]
@@ -645,29 +640,29 @@ def test_reader_margin_pickers_native_pairs_and_defaults():
                     current["t_page_margin"], current["b_page_margin"]]
                 assert restored == saved
             driver.command("reader_controls", action="choose", id="t_page_margin_more")
-            driver.command("reader_controls", action="setting_menu", button="Sync")
+            driver.command("reader_controls", action="setting_menu", button="sync")
             assert not driver.command("reader_controls", action="setting_menu")["ok"]
             driver.command("reader_controls", action="choose", id="t_page_margin_more")
             popup = driver.command("reader_controls", action="setting_menu")
-            assert not popup["paired"] and popup["positions"]["Sync"]["checked"]
-            assert popup["positions"]["Reset"]["y"] > popup["positions"]["Set as default"]["y"]
+            assert not popup["paired"] and popup["positions"]["sync"]["checked"]
+            assert popup["positions"]["reset"]["y"] > popup["positions"]["set_default"]["y"]
             driver.command("reader_controls", action="setting_menu", close=True)
             state = driver.command("reader_controls", action="choose", id="t_page_margin_increase")
             value = state["config"]["t_page_margin"]
             assert state["config"]["b_page_margin"] == value
             assert state["config"]["sync_t_b_page_margins"] == 1
             driver.command("reader_controls", action="choose", id="t_page_margin_more")
-            driver.command("reader_controls", action="setting_menu", button="Set as default")
+            driver.command("reader_controls", action="setting_menu", button="set_default")
             assert driver.command("native_settings_confirm", accept=True)["ok"]
             assert not driver.command("reader_controls", action="setting_menu")["ok"]
             state = driver.command("reader_controls")
             assert state["default_top"] == state["default_bottom"] == value
             driver.command("reader_controls", action="choose", id="t_page_margin_more")
-            driver.command("reader_controls", action="setting_menu", button="Sync")
+            driver.command("reader_controls", action="setting_menu", button="sync")
             assert not driver.command("reader_controls", action="setting_menu")["ok"]
             driver.command("reader_controls", action="choose", id="t_page_margin_more")
             popup = driver.command("reader_controls", action="setting_menu")
-            assert popup["paired"] and not popup["positions"]["Sync"]["checked"]
+            assert popup["paired"] and not popup["positions"]["sync"]["checked"]
             driver.command("reader_controls", action="setting_menu", close=True)
             assert driver.command("reader_controls")["config"]["sync_t_b_page_margins"] == 0
         finally:
@@ -714,12 +709,12 @@ def test_default_set_in_a_book_replaces_saved_settings_of_other_books():
             stop(process)
 
 
-@pytest.mark.parametrize("control,label,swipe_mode", [
-    ("page_browser", "Page Browser", "none"),
-    ("koreader_menu", "KOReader reader menu", "none"),
-    ("koreader_menu", "KOReader reader menu", "page_browser"),
+@pytest.mark.parametrize("control,swipe_mode", [
+    ("page_browser", "none"),
+    ("koreader_menu", "none"),
+    ("koreader_menu", "page_browser"),
 ])
-def test_reader_optional_menu_buttons_work_without_changing_the_swipe_gesture(control, label, swipe_mode):
+def test_reader_optional_menu_buttons_work_without_changing_the_swipe_gesture(control, swipe_mode):
     runtime = Path(os.environ["KOREADER_DIR"])
     with tempfile.TemporaryDirectory(prefix="zen-reader-browser-", dir="/tmp") as temporary:
         root = Path(temporary)
@@ -742,10 +737,10 @@ def test_reader_optional_menu_buttons_work_without_changing_the_swipe_gesture(co
             assert not driver.command("reader_overlay_state")["overlays"]["page_browser"]
             assert not driver.command("reader_overlay_state")["overlays"]["aa_menu"]
             assert control not in [entry["id"] for entry in state["header"]]
-            _enable_reader_tabs(driver, [], disable=["Book switcher"])
+            _enable_reader_tabs(driver, [], disable=["book_switcher"])
             driver.command("reader_controls", action="edit_buttons")
             editor = driver.command("arrange_page_state")["arrange"]
-            index = editor["labels"].index(label) + 1
+            index = editor["ids"].index("reader_" + control) + 1
             assert editor["checked"][index - 1] is False
             assert driver.command("arrange_page_go_to", page=math.ceil(index / editor["items_per_page"]))["ok"]
             assert driver.command("arrange_page_select", index=index, toggle=True)["ok"]
@@ -917,7 +912,7 @@ def test_fixed_layout_reader_controls(extension):
             driver.command("reader_controls", action="choose", id="page_margin_more")
             picker = driver.command("reader_controls", action="setting_menu")
             assert picker["ok"] and not picker["paired"]
-            assert "Apply" not in picker["buttons"] and "Close" not in picker["buttons"]
+            assert {"apply", "close"}.isdisjoint(picker["buttons"])
             driver.command("reader_controls", action="setting_menu", close=True)
             assert driver.command("reader_controls")["config"]["page_margin"] == picker["value"]
             state = driver.command("reader_controls", action="paint")
@@ -927,7 +922,7 @@ def test_fixed_layout_reader_controls(extension):
                 assert driver.command("reader_controls")["config"]["auto_straighten"] == degrees
             driver.command("reader_controls", action="choose", id="auto_straighten_more")
             picker = driver.command("reader_controls", action="setting_menu")
-            driver.command("reader_controls", action="setting_menu", button="Reset")
+            driver.command("reader_controls", action="setting_menu", button="reset")
             assert not driver.command("reader_controls", action="setting_menu")["ok"]
             assert driver.command("reader_controls")["config"]["auto_straighten"] == picker["default_value"]
             driver.screenshot(Path(f"/tmp/zen-reader-page-advanced-{extension}.png"))
@@ -1075,7 +1070,7 @@ def test_reader_bottom_menu_with_top_tabs_replaced_by_controls(flipped):
             driver = ZenDriver(socket_path)
             assert driver.open_book(book)["ok"]
             _wait_command(driver, "reader_state", lambda result: result.get("reader", {}).get("open"))
-            _enable_reader_tabs(driver, [], disable=["Book switcher"])
+            _enable_reader_tabs(driver, [], disable=["book_switcher"])
             driver.command("reader_controls", action="open")
             driver.command("reader_controls", action="paint")
             state = driver.command("reader_controls")
@@ -1126,26 +1121,26 @@ def test_reader_menu_keeps_its_default_and_reader_buttons_remain_editable(launch
             driver.command("reader_controls", action="edit_buttons")
             state = driver.command("arrange_page_state")
             assert state["ok"]
-            assert state["arrange"]["labels"] == ["Book info", "Font", "Contrast (PDF/CBZ)", "Page", "Document", "Chapters",
-                                                      "Bookmarks", "Search", "Profiles", "Themes", "Vocabulary builder",
-                                                      "Page Browser", "KOReader reader menu", "Book switcher"]
+            assert state["arrange"]["ids"] == ["reader_" + key for key in (
+                "book_info", "font", "contrast", "page", "document", "toc", "bookmarks", "search", "profiles",
+                "themes", "vocabulary", "page_browser", "koreader_menu", "book_switcher")]
             assert state["arrange"]["has_action"]
             driver.screenshot(Path("/tmp/zen-reader-buttons-editor.png"))
-            assert driver.command("arrange_page_select", index=2, toggle=True)["ok"]
+            assert driver.command("arrange_page_select", id="reader_font", toggle=True)["ok"]
             assert driver.command("arrange_page_state")["arrange"]["checked"][1] is False
-            assert driver.command("arrange_page_select", index=2)["ok"]
+            assert driver.command("arrange_page_select", id="reader_font")["ok"]
             labels = driver.command("arrange_page_state")["arrange"]["labels"]
             assert labels[0] == "Label: Font"
             assert labels[1].startswith("Icon:")
             assert len(labels) == 2
             assert driver.command("arrange_page_back")["ok"]
-            assert driver.command("arrange_page_select", index=2, toggle=True)["ok"]
+            assert driver.command("arrange_page_select", id="reader_font", toggle=True)["ok"]
             assert driver.command("arrange_page_state")["arrange"]["checked"][1] is True
             assert driver.command("arrange_page_action")["ok"]
-            labels = driver.command("arrange_page_state")["arrange"]["labels"]
-            assert labels == ["Action", "Control", "Plugin Menu", "KOReader menu"]
+            assert driver.command("arrange_page_state")["arrange"]["ids"] == [
+                "action", "control", "plugin_menu", "koreader_menu"]
             assert driver.command("arrange_page_back")["ok"]
-            assert driver.command("arrange_page_state")["arrange"]["labels"][0] == "Book info"
+            assert driver.command("arrange_page_state")["arrange"]["ids"][0] == "reader_book_info"
             assert driver.command("arrange_page_close_button")["ok"]
             driver.command("reader_controls", action="close")
             state = driver.command("reader_controls", action="open")
@@ -1195,8 +1190,8 @@ def test_reader_font_reset_from_more_menu(embedded):
                 _wait_command(driver, "reader_controls", lambda result: not result.get("locked"))
                 driver.command("reader_controls", action="choose", id=name + "_more", tap=True)
                 popup = driver.command("reader_controls", action="setting_menu")
-                assert popup["ok"] and popup["positions"]["Reset"]["enabled"], name
-                driver.command("reader_controls", action="setting_menu", button="Reset", tap=True)
+                assert popup["ok"] and popup["positions"]["reset"]["enabled"], name
+                driver.command("reader_controls", action="setting_menu", button="reset", tap=True)
                 assert not driver.command("reader_controls", action="setting_menu")["ok"]
                 state = driver.command("reader_controls", action="paint")
                 assert state["font_face"] == initial["font_face"]
@@ -1222,7 +1217,7 @@ def test_reader_font_pickers_swipes_steps_and_formatting_background():
             driver = ZenDriver(socket_path)
             assert driver.open_book(book)["ok"]
             _wait_command(driver, "reader_state", lambda result: result.get("reader", {}).get("open"))
-            _enable_reader_tabs(driver, ["Profiles", "Vocabulary builder"], disable=["Book switcher", "Book info"])
+            _enable_reader_tabs(driver, ["profiles", "vocabulary"], disable=["book_switcher", "book_info"])
             driver.command("reader_controls", action="open")
             state = _wait_command(driver, "reader_controls", lambda result: not result.get("locked"))
             assert state["font_face"] in state["font_family_label"]
@@ -1263,13 +1258,13 @@ def test_reader_font_pickers_swipes_steps_and_formatting_background():
             driver.screenshot(Path("/tmp/zen-reader-font-size-picker.png"))
             assert picker["value"] == size + 0.5
             assert "Close" not in picker["buttons"]
-            driver.command("reader_controls", action="setting_menu", button="default")
+            driver.command("reader_controls", action="setting_menu", button="reset")
             assert not driver.command("reader_controls", action="setting_menu")["ok"]
             assert driver.command("reader_controls")["config"]["font_size"] == size
             state = driver.command("reader_controls", action="choose", id="font_size_increase")
             assert state["config"]["font_size"] == size + 0.5
             driver.command("reader_controls", action="choose", id="font_size_more")
-            driver.command("reader_controls", action="setting_menu", button="Set value")
+            driver.command("reader_controls", action="setting_menu", button="set_value")
             assert not driver.command("reader_controls", action="setting_menu")["ok"]
             spin = driver.command("reader_controls", action="spin")
             assert spin["ok"] and spin["value"] == size + 0.5 and spin["value_step"] == 0.5
@@ -1284,7 +1279,7 @@ def test_reader_font_pickers_swipes_steps_and_formatting_background():
                 picker = driver.command("reader_controls", action="setting_menu")
                 assert picker["ok"], name
                 assert "Close" not in picker["buttons"], name
-                assert "Set as default" in picker["buttons"], name
+                assert "set_default" in picker["buttons"], name
                 assert picker["paired"] == (name == "word_spacing")
                 previous = driver.command("reader_controls")["config"][name]
                 delta = 0.25 if name == "font_base_weight" else 1
@@ -1295,7 +1290,7 @@ def test_reader_font_pickers_swipes_steps_and_formatting_background():
                 value = driver.command("reader_controls", action="setting_menu")["value"]
                 assert value == (changed[0] if name == "word_spacing" else changed)
                 if name == "font_gamma":
-                    driver.command("reader_controls", action="setting_menu", button="Set as default")
+                    driver.command("reader_controls", action="setting_menu", button="set_default")
                     assert driver.command("native_settings_confirm", accept=True)["ok"]
                     assert not driver.command("reader_controls", action="setting_menu")["ok"]
                     driver.command("reader_controls", action="choose", id=name + "_more")
@@ -1496,7 +1491,7 @@ def test_reader_shared_selection_and_setting_layout(show_chevrons):
             driver = ZenDriver(socket_path)
             assert driver.open_book(book)["ok"]
             _wait_command(driver, "reader_state", lambda result: result.get("reader", {}).get("open"))
-            _enable_reader_tabs(driver, ["Profiles", "Vocabulary builder"], disable=["Book switcher", "Book info"])
+            _enable_reader_tabs(driver, ["profiles", "vocabulary"], disable=["book_switcher", "book_info"])
             driver.command("reader_controls", action="open")
             state = driver.command("reader_controls", action="paint")
             assert state["settings_rows"] == 3
@@ -1771,7 +1766,7 @@ def test_reader_controls_icon_pack_overrides(enabled):
             driver = ZenDriver(socket_path)
             assert driver.open_book(book)["ok"]
             _wait_command(driver, "reader_state", lambda result: result.get("reader", {}).get("open"))
-            _enable_reader_tabs(driver, ["Profiles"], disable=["Book switcher"])
+            _enable_reader_tabs(driver, ["profiles"], disable=["book_switcher"])
             state = driver.command("reader_controls", action="open")
             icons = dict(state["icons"])
             for _page in range(1, state["button_pages"]):

@@ -176,12 +176,10 @@ def test_reader_themes_allow_page_turns_after_changing_theme(dark_mode: bool) ->
             assert driver.open_book(book)["ok"]
             _wait_command(driver, "reader_state", lambda result: result.get("reader", {}).get("open"))
             assert driver.command("open_settings_page")["ok"]
-            mode = "Dark mode" if dark_mode else "Light mode"
-            for label in ("Reader", "Appearance"):
-                assert driver.command("settings_page_select", label=label)["ok"]
-            assert driver.command("settings_page_select", label="Reader themes", control=True)["ok"]
-            for label in ("Reader themes", mode + ": Default", "Light tan"):
-                assert driver.command("settings_page_select", label=label)["ok"]
+            mode = "dark_mode" if dark_mode else "light_mode"
+            driver.select("reader", "appearance")
+            assert driver.command("settings_page_select", id="reader_themes", control=True)["ok"]
+            driver.select("reader_themes", mode, "light_tan")
             assert driver.command("close_settings_page")["ok"]
             first_frame = root / "first.png"
             driver.screenshot(first_frame)
@@ -723,11 +721,11 @@ def test_page_browser_status_bar_is_fixed_across_tabs_and_respects_settings(inte
             assert driver.command("activate_reader_control", name="page_browser_more")["activated"]
             assert driver.command("activate_reader_control", name="page_browser_reader_settings")["activated"]
             settings = driver.command("settings_page_state")["settings"]
-            assert settings["labels"] == ["Top status bar", "Tabs", "Edit hidden flows"]
+            assert settings["ids"] == ["top_status_bar", "tabs", "edit_hidden_flows"]
             assert settings["items"][0]["checked"] is (page_enabled is not False)
             assert settings["items"][0]["enabled"] is interface_enabled
             if interface_enabled:
-                assert driver.command("settings_page_select", label="Top status bar")["ok"]
+                driver.select("top_status_bar")
             assert driver.command("close_settings_page")["ok"]
             assert driver.command("activate_reader_control", name="page_browser")["activated"]
             reopened = driver.command("page_browser_state")["page_browser"]
@@ -1031,7 +1029,7 @@ def test_page_browser_settings_subsections_and_themes(document_type: str, width:
             assert driver.command("activate_reader_control", name="page_browser_reader_settings")["activated"]
             assert driver.command("page_browser_state").get("page_browser") is None
             settings = _wait_command(driver, "settings_page_state", lambda result: result.get("ok"))["settings"]
-            assert settings["labels"] == ["Top status bar", "Tabs", "Edit hidden flows"]
+            assert settings["ids"] == ["top_status_bar", "tabs", "edit_hidden_flows"]
             assert driver.command("close_settings_page")["ok"]
         finally:
             stop(process)
@@ -1240,7 +1238,7 @@ def test_page_browser_icon_pack_and_layout_menu(custom_icons: bool) -> None:
             assert driver.command("annotation_viewer_action", action="more")["ok"]
             annotation_rows = _wait_command(driver, "page_browser_state", lambda result:
                                             result["page_browser"].get("more_menu", {}).get("bounds"))["page_browser"]["more_menu"]["rows"]
-            assert [row["text"] for row in annotation_rows] == ["New note", "Filter", "Sort", "Delete", "Settings"]
+            assert [row["id"] for row in annotation_rows] == ["new_note", "filter", "sort", "delete", "settings"]
             paths.extend(zip(["plus", "filter", "sort", "settings_delete_outline", "settings_cog"],
                              [row["icon"] for row in annotation_rows]))
             for name, path in paths:

@@ -102,7 +102,7 @@ function M.show(book, on_saved)
         text_height = math.floor(require("device").screen:getHeight() * 0.25),
         buttons = {{
             { text = _("Cancel"), id = "close", callback = function() UIManager:close(dialog) end },
-            { text = _("Save"), is_enter_default = true, callback = function()
+            { id = "save", text = _("Save"), is_enter_default = true, callback = function()
                 local saved, save_err = M.save(book, dialog:getInputText(), original)
                 if not saved then show_error(save_err); return end
                 UIManager:close(dialog)

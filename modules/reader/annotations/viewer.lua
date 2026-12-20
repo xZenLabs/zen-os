@@ -167,23 +167,23 @@ local function record_actions(pbw, record, anchor, done)
         end
     end
     local actions = {}
-    if not is_note then actions[#actions + 1] = { text = _("Go to"), icon = icon("reading"), callback = run("goto") } end
+    if not is_note then actions[#actions + 1] = { id = "goto", text = _("Go to"), icon = icon("reading"), callback = run("goto") } end
     if not is_pin then
         local has_note = record.note ~= ""
-        actions[#actions + 1] = { text = has_note and _("Edit note") or _("Add note"), callback = run("note"),
+        actions[#actions + 1] = { id = has_note and "edit_note" or "add_note", text = has_note and _("Edit note") or _("Add note"), callback = run("note"),
             icon = has_note and icon_utils.resolveIcon(icons_dir, "annotations") or GlyphIcons.iconPath("settings_note_plus_outline") }
     end
     if record.kind == "highlight" then
-        actions[#actions + 1] = { text = _("Edit"), icon = icon("edit"), callback = function()
+        actions[#actions + 1] = { id = "edit", text = _("Edit"), icon = icon("edit"), callback = function()
             local edit
             local function select(name) return function() UIManager:close(edit); run(name)() end end
             edit = dialog(pbw, _("Edit"), {
-                {{ text = _("Color"), icon = icon("reader_themes"), callback = select("color") }},
-                {{ text = _("Style"), icon = icon("settings_underline"), callback = select("style") }},
+                {{ id = "color", text = _("Color"), icon = icon("reader_themes"), callback = select("color") }},
+                {{ id = "style", text = _("Style"), icon = icon("settings_underline"), callback = select("style") }},
             }, anchor)
         end }
     end
-    actions[#actions + 1] = { text = is_pin and _("Remove pin") or _("Delete"),
+    actions[#actions + 1] = { id = is_pin and "remove_pin" or "delete", text = is_pin and _("Remove pin") or _("Delete"),
         icon = is_pin and icon_utils.resolveIcon(icons_dir, "pin_remove") or icon("delete"), callback = function()
         UIManager:show(require("ui/widget/confirmbox"):new{
             text = is_pin and _("Remove pinned page?") or _("Delete this annotation?"),
@@ -203,7 +203,7 @@ local function show_actions(pbw, record, actions, anchor)
     local menu
     local rows = {}
     for i, action in ipairs(actions) do
-        rows[i] = {{ text = action.text, icon = action.icon,
+        rows[i] = {{ id = action.id, text = action.text, icon = action.icon,
             callback = function() UIManager:close(menu); action.callback() end }}
     end
     menu = dialog(pbw, kind_labels[record.kind], rows, anchor)
@@ -253,7 +253,7 @@ function M.showDetails(pbw, record)
         title = record.kind == "note" and _("Book note") or record.title,
         show_menu = false,
         text = table.concat({ record.title, table.concat(present, " | "), "", record.text, "", record.note }, "\n"),
-        buttons_table = {{ { text = primary.text, callback = primary.callback } }}, close_callback = function() refresh(pbw) end,
+        buttons_table = {{ { id = primary.id, text = primary.text, callback = primary.callback } }}, close_callback = function() refresh(pbw) end,
     }
     viewer._zen_more = add_more_button(viewer, function() show_actions(pbw, record, actions, anchor) end)
     UIManager:show(viewer)
@@ -605,7 +605,7 @@ function M.showSearch(pbw)
         title = _("Search annotations"), input = session.query,
         buttons = {{
             { text = _("Cancel"), id = "close", callback = function() UIManager:close(input) end },
-            { text = _("Search"), is_enter_default = true, callback = function()
+            { id = "search", text = _("Search"), is_enter_default = true, callback = function()
                 session.query = input:getInputText()
                 session.pages = {}
                 UIManager:close(input)
@@ -638,15 +638,15 @@ local function show_facet(pbw, key, title, mode)
     table.sort(options, function(a, b) return a.label < b.label end)
     local rows, picker = {}, nil
     rows[1] = {
-        { text = _("Include") .. (mode == "include" and " ✓" or ""), callback = function()
+        { id = "include", text = _("Include") .. (mode == "include" and " ✓" or ""), callback = function()
             UIManager:close(picker); show_facet(pbw, key, title, "include")
         end },
-        { text = _("Exclude") .. (mode == "exclude" and " ✓" or ""), callback = function()
+        { id = "exclude", text = _("Exclude") .. (mode == "exclude" and " ✓" or ""), callback = function()
             UIManager:close(picker); show_facet(pbw, key, title, "exclude")
         end },
     }
     for _i, option in ipairs(options) do
-        rows[#rows + 1] = {{ text = (filter[mode][option.value] and "✓ " or "") .. option.label,
+        rows[#rows + 1] = {{ id = "option_" .. tostring(option.value), text = (filter[mode][option.value] and "✓ " or "") .. option.label,
             callback = function()
                 filter[mode][option.value] = not filter[mode][option.value] or nil
                 filter[mode == "include" and "exclude" or "include"][option.value] = nil
@@ -656,7 +656,7 @@ local function show_facet(pbw, key, title, mode)
                 show_facet(pbw, key, title, mode)
             end }}
     end
-    rows[#rows + 1] = {{ text = _("Done"), callback = function() UIManager:close(picker) end }}
+    rows[#rows + 1] = {{ id = "done", text = _("Done"), callback = function() UIManager:close(picker) end }}
     picker = dialog(pbw, title, rows)
 end
 
@@ -676,7 +676,7 @@ local function show_text_rule(pbw, field, mode, draft)
             .. (mode == "include" and _("Include") or _("Exclude")), input = rule.text,
         buttons = {
             {
-                { text = ({ all = _("All words"), any = _("Any word"), phrase = _("Phrase") })[rule.mode], callback = function()
+                { id = "match_mode", text = ({ all = _("All words"), any = _("Any word"), phrase = _("Phrase") })[rule.mode], callback = function()
                     rule.mode = ({ all = "any", any = "phrase", phrase = "all" })[rule.mode]
                     reopen()
                 end },
@@ -687,7 +687,7 @@ local function show_text_rule(pbw, field, mode, draft)
             },
             {
                 { text = _("Cancel"), id = "close", callback = function() UIManager:close(input) end },
-                { text = _("Apply"), is_enter_default = true, callback = function()
+                { id = "apply", text = _("Apply"), is_enter_default = true, callback = function()
                     rule.text = input:getInputText()
                     rules[mode] = util.trim(rule.text) ~= "" and rule or nil
                     session.text_filters[field] = next(rules) and rules or nil
@@ -706,7 +706,7 @@ function M.showFilters(pbw)
     local session = M.session(pbw)
     local rows, filters = {}, nil
     local function launch(callback) return function() UIManager:close(filters); callback() end end
-    rows[#rows + 1] = {{ text = session.scope == "all" and _("All books") or _("This book"), enabled = pbw.ui ~= nil,
+    rows[#rows + 1] = {{ id = "scope", text = session.scope == "all" and _("All books") or _("This book"), enabled = pbw.ui ~= nil,
         callback = launch(function()
         session.scope = session.scope == "all" and "current" or "all"
         session.pages = {}
@@ -716,25 +716,25 @@ function M.showFilters(pbw)
         refresh(pbw)
     end) }}
     for _i, facet in ipairs(facets) do
-        rows[#rows + 1] = {{ text = facet[2], callback = launch(function()
+        rows[#rows + 1] = {{ id = facet[1], text = facet[2], callback = launch(function()
             show_facet(pbw, facet[1], facet[2], "include")
         end) }}
     end
-    rows[#rows + 1] = {{ text = _("Text"), callback = launch(function()
+    rows[#rows + 1] = {{ id = "text", text = _("Text"), callback = launch(function()
         local text_dialog, text_rows = nil, {}
         for _i, field in ipairs({ { "text", _("Highlighted text") }, { "note", _("Note text") } }) do
             text_rows[#text_rows + 1] = {
-                { text = field[2] .. " · " .. _("Include"), callback = function()
+                { id = field[1] .. "_include", text = field[2] .. " · " .. _("Include"), callback = function()
                     UIManager:close(text_dialog); show_text_rule(pbw, field[1], "include")
                 end },
-                { text = _("Exclude"), callback = function()
+                { id = field[1] .. "_exclude", text = _("Exclude"), callback = function()
                     UIManager:close(text_dialog); show_text_rule(pbw, field[1], "exclude")
                 end },
             }
         end
         text_dialog = dialog(pbw, _("Text"), text_rows)
     end) }}
-    rows[#rows + 1] = {{ text = _("Clear filters"), callback = launch(function()
+    rows[#rows + 1] = {{ id = "clear_filters", text = _("Clear filters"), callback = launch(function()
         session.query, session.filters, session.text_filters, session.pages = "", {}, {}, {}
         refresh(pbw)
     end) }}
@@ -749,11 +749,11 @@ local function show_sort(pbw)
         UIManager:close(sort_dialog); refresh(pbw)
     end
     sort_dialog = dialog(pbw, _("Sort"), {
-        {{ text = _("Position") .. (session.sort == "page" and " ✓" or ""),
+        {{ id = "page", text = _("Position") .. (session.sort == "page" and " ✓" or ""),
             callback = function() set_sort("page", false) end }},
-        {{ text = _("Date") .. (session.sort == "date" and " ✓" or ""),
+        {{ id = "date", text = _("Date") .. (session.sort == "date" and " ✓" or ""),
             callback = function() set_sort("date", false) end }},
-        {{ text = _("Reverse order") .. (session.reverse and " ✓" or ""),
+        {{ id = "reverse", text = _("Reverse order") .. (session.reverse and " ✓" or ""),
             callback = function() set_sort(session.sort, not session.reverse) end }},
     })
 end
@@ -797,13 +797,13 @@ local function show_delete(pbw)
     local question = file and _("Delete these from this book?") or _("Delete these from all books?")
     local menu
     local function launch(callback) return function() UIManager:close(menu); callback() end end
-    local rows = {{{ text = (tab == "annotations" and _("All annotations") or titles[tab]) .. " (" .. #records .. ")",
+    local rows = {{{ id = "all", text = (tab == "annotations" and _("All annotations") or titles[tab]) .. " (" .. #records .. ")",
         enabled = #records > 0,
         callback = launch(function() confirm_delete(pbw, records, question) end) }}}
     for _i, kind in ipairs(delete_kinds) do
         local count = counts[kind[1]]
         if count and count < #records then
-            rows[#rows + 1] = {{ text = kind[2] .. " (" .. count .. ")", callback = launch(function()
+            rows[#rows + 1] = {{ id = kind[1], text = kind[2] .. " (" .. count .. ")", callback = launch(function()
                 local matching = {}
                 for _j, record in ipairs(records) do
                     if record.kind == kind[1] then matching[#matching + 1] = record end
@@ -812,7 +812,7 @@ local function show_delete(pbw)
             end) }}
         end
     end
-    rows[#rows + 1] = {{ text = _("Select"), icon = GlyphIcons.iconPath(GlyphIcons.SVG.select),
+    rows[#rows + 1] = {{ id = "select", text = _("Select"), icon = GlyphIcons.iconPath(GlyphIcons.SVG.select),
         callback = launch(function() session.selected = {}; refresh(pbw) end) }}
     menu = dialog(pbw, _("Delete"), rows)
 end
@@ -838,7 +838,7 @@ function M.showMenu(pbw)
             end)
         end
         menu = dialog(pbw, _("Select"), {
-            {{ text = _("Delete selected") .. " (" .. #records .. ")", icon = delete_icon, enabled = #records > 0,
+            {{ id = "delete_selected", text = _("Delete selected") .. " (" .. #records .. ")", icon = delete_icon, enabled = #records > 0,
                 callback = launch(function() confirm_delete(pbw, records, _("Delete the selected items?")) end) }},
             {{ text = _("Select all"), callback = select(true) }},
             {{ text = _("Deselect all"), callback = select(false) }},
@@ -847,15 +847,15 @@ function M.showMenu(pbw)
         return
     end
     local rows = {
-        {{ text = _("New note"), icon = icon_utils.resolveIcon(icons_dir, "plus"), enabled = pbw.ui ~= nil,
+        {{ id = "new_note", text = _("New note"), icon = icon_utils.resolveIcon(icons_dir, "plus"), enabled = pbw.ui ~= nil,
             callback = launch(function() edit_note(pbw) end) }},
-        {{ text = _("Filter"), icon = icon_utils.resolveIcon(icons_dir, "filter"),
+        {{ id = "filter", text = _("Filter"), icon = icon_utils.resolveIcon(icons_dir, "filter"),
             callback = launch(function() M.showFilters(pbw) end) }},
-        {{ text = _("Sort"), icon = icon_utils.resolveIcon(icons_dir, "sort"),
+        {{ id = "sort", text = _("Sort"), icon = icon_utils.resolveIcon(icons_dir, "sort"),
             callback = launch(function() show_sort(pbw) end) }},
-        {{ text = _("Delete"), icon = delete_icon, enabled = not session.loading,
+        {{ id = "delete", text = _("Delete"), icon = delete_icon, enabled = not session.loading,
             callback = launch(function() show_delete(pbw) end) }},
-        {{ text = _("Settings"), icon = GlyphIcons.iconPath(GlyphIcons.SVG.settings),
+        {{ id = "settings", text = _("Settings"), icon = GlyphIcons.iconPath(GlyphIcons.SVG.settings),
             callback = launch(function()
                 pbw:onClose()
                 require("modules/settings/page").show(pbw._zen_plugin, {

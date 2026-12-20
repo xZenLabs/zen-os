@@ -38,7 +38,7 @@ function M.show(reader, name, apply, refresh, anchor, side)
         if is_font then reader.font:onSaveSettings() end
     end
     local actions = {
-        {{ text = _("Set as default"), callback = function()
+        {{ id = "set_default", text = _("Set as default"), callback = function()
             local value = util.tableDeepCopy(current)
             local display = is_font and value or Settings.valueText(reader, option, value)
             close()
@@ -55,7 +55,7 @@ function M.show(reader, name, apply, refresh, anchor, side)
                 end,
             })
         end }},
-        {{ text = _("Reset"), enabled = default ~= nil, callback = function()
+        {{ id = "reset", text = _("Reset"), enabled = default ~= nil, callback = function()
             local value = util.tableDeepCopy(default)
             if synced then
                 local mean = math.floor((value[1] + value[2]) / 2 + 0.5)
@@ -67,13 +67,13 @@ function M.show(reader, name, apply, refresh, anchor, side)
     }
     local spec = not is_font and Settings.slider(reader, name, nil, side)
     if spec and spec.pick then
-        table.insert(actions, 1, {{ text = _("Set value"), callback = function()
+        table.insert(actions, 1, {{ id = "set_value", text = _("Set value"), callback = function()
             close()
             spec.pick(commit)
         end }})
     end
     if syncable then
-        table.insert(actions, 1, {{ text = (synced and "✓ " or "") .. _("Sync"), callback = function()
+        table.insert(actions, 1, {{ id = "sync", text = (synced and "✓ " or "") .. _("Sync"), callback = function()
             if not synced then
                 local mean = math.floor((current[1] + current[2]) / 2 + 0.5)
                 commit({ mean, mean })

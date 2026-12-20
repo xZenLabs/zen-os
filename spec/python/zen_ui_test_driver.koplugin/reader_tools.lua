@@ -48,10 +48,10 @@ end
 
 local function menu_rows(dialog)
     local rows = {}
-    for _i, row in ipairs(dialog and dialog.buttontable.buttons_layout or {}) do
+    for i, row in ipairs(dialog and dialog.buttontable.buttons_layout or {}) do
         local button = row[1]
         local label = button.label_container and button.label_container[1]
-        rows[#rows + 1] = { text = button.text, align = button.align,
+        rows[#rows + 1] = { id = dialog.buttontable.buttons[i][1].id, text = button.text, align = button.align,
             icon = label and label[1] and label[1].file,
             padding_left = button.frame.padding_left, padding_right = button.frame.padding_right }
     end
@@ -128,11 +128,11 @@ function M.page_browser_state()
     end
     local annotation_title = panel and panel.name == "page_browser_annotations" and panel.title_bar
     local annotation_subtitle = annotation_title and annotation_title._zen_subtitle
-    local button_labels = {}
+    local button_ids = {}
     for _i, buttons in ipairs(top.buttons_table or note_editor and note_editor.buttons or {}) do
-        local labels = {}
-        for _j, button in ipairs(buttons) do labels[#labels + 1] = button.text end
-        button_labels[#button_labels + 1] = labels
+        local ids = {}
+        for _j, button in ipairs(buttons) do ids[#ids + 1] = button.id or false end
+        button_ids[#button_ids + 1] = ids
     end
     local annotation_rows, annotation_row_bounds, annotation_bookmarks = {}, {}, {}
     for _i, row in ipairs(annotation_title and panel.item_group or {}) do
@@ -199,7 +199,7 @@ function M.page_browser_state()
         annotation_rows = annotation_rows,
         annotation_bookmarks = annotation_bookmarks,
         annotation_row_bounds = annotation_row_bounds,
-        annotation_buttons = top.buttons_table and button_labels or nil,
+        annotation_buttons = top.buttons_table and button_ids or nil,
         annotation_left_icon = top.titlebar and top.titlebar.left_button ~= nil,
         annotation_empty_focus_row = top.button_table and top.button_table.layout
             and top.button_table.layout[1] and #top.button_table.layout[1] == 0,
@@ -225,7 +225,7 @@ function M.page_browser_state()
             },
         } or nil,
         note_editor = note_editor and { bounds = note_editor.dialog_frame.dimen,
-            available_height = note_editor[1].dimen.h, buttons = button_labels,
+            available_height = note_editor[1].dimen.h, buttons = button_ids,
             scroll_buttons = note_editor.add_scroll_buttons, nav_bar = note_editor.add_nav_bar } or nil,
         layout = browser._zen_layout_mode,
         preview_ready = full_preview and full_preview.bb ~= nil or focused_preview and focused_preview.is_page_thumbnail == true,
@@ -399,11 +399,15 @@ function M.annotation_viewer_action(params)
             local widget = UIManager._window_stack[index].widget
             for _i, row in ipairs(widget.buttons_table or widget.buttons or {}) do
                 for _j, button in ipairs(row) do
-                    if button.text == params.text and button.callback then button.callback(); return true end
+                    if button.callback and (params.id and button.id == params.id
+                            or params.text and button.text == params.text) then
+                        button.callback()
+                        return true
+                    end
                 end
             end
         end
-        return false, "button unavailable: " .. tostring(params.text)
+        return false, "button unavailable: " .. tostring(params.id or params.text)
     end
     return false, "unknown annotation action"
 end
@@ -756,43 +760,37 @@ function M.reader_controls(params)
             end
             return ui.document.configurable[dialog._reader_setting]
         end
-        local function press(text)
-            for _i, row in ipairs(dialog.layout or {}) do
-                for _j, button in ipairs(row) do
-                    if button.text == text or button.text == "✓ " .. text then
-                        if params.tap then
-                            local bounds = button.dimen
-                            dialog:handleEvent(require("ui/event"):new("Gesture", { ges = "tap",
-                                pos = require("ui/geometry"):new{
-                                    x = bounds.x + bounds.w / 2, y = bounds.y + bounds.h / 2, w = 1, h = 1 } }))
-                        else
-                            button.callback()
-                        end
-                        return
-                    end
-                end
+        if params.button then
+            local button = dialog:getButtonById(params.button)
+            if not button then return { ok = false, error = "unknown setting button" } end
+            if params.tap then
+                local bounds = button.dimen
+                dialog:handleEvent(require("ui/event"):new("Gesture", { ges = "tap",
+                    pos = require("ui/geometry"):new{
+                        x = bounds.x + bounds.w / 2, y = bounds.y + bounds.h / 2, w = 1, h = 1 } }))
+            else
+                button.callback()
             end
-        end
-        if params.button then press(params.button == "default" and "Reset" or params.button)
         elseif params.close then dialog:onClose() end
         dialog = setting_menu()
         if not dialog then return { ok = false } end
         UIManager:forceRePaint()
-        local labels, positions = {}, {}
-        for _i, row in ipairs(dialog.layout or {}) do
-            for _j, button in ipairs(row) do
-                local text = type(button.text) == "string" and button.text:gsub("^✓ ", "")
-                if text == "Set as default" or text == "Reset" or text == "Sync" or text == "Back" then
-                    labels[#labels + 1] = text
-                    positions[text] = { x = button.dimen.x, y = button.dimen.y, w = button.dimen.w, h = button.dimen.h,
-                        checked = button.text ~= text, enabled = button.enabled ~= false }
+        local ids, positions = {}, {}
+        for _i, row in ipairs(dialog.buttons) do
+            for _j, spec in ipairs(row) do
+                local button = dialog:getButtonById(spec.id)
+                if button then
+                    ids[#ids + 1] = spec.id
+                    positions[spec.id] = { x = button.dimen.x, y = button.dimen.y, w = button.dimen.w, h = button.dimen.h,
+                        checked = spec.id == "sync" and settings.syncedMargins(ui, dialog._reader_setting) or false,
+                        enabled = button.enabled ~= false }
                 end
             end
         end
         local value = current()
         local default = G_reader_settings:readSetting(settings.group(ui) .. "_" .. dialog._reader_setting)
         if default == nil and option then default = option.default_value end
-        return { ok = true, buttons = labels, value = type(value) == "table" and value[params.right and 2 or 1] or value,
+        return { ok = true, buttons = ids, value = type(value) == "table" and value[params.right and 2 or 1] or value,
             positions = positions, bounds = dialog.movable.dimen, anchor = dialog._zen_anchor_source,
             left_value = type(value) == "table" and value[1] or nil,
             right_value = type(value) == "table" and value[2] or nil,
@@ -1394,7 +1392,7 @@ function M.reference_action(params)
         local found = false
         for _i, row in ipairs(dialog.buttons) do
             for _j, item in ipairs(row) do
-                if item.text == params.text then item.callback(); found = true; break end
+                if item.id == params.id then item.callback(); found = true; break end
             end
         end
         if not found then return { ok = false, error = "Pin popup action missing" } end
@@ -1673,7 +1671,7 @@ function M.reference_action(params)
     }
     local pin_popup = find_widget(function(widget) return widget._zen_pin_menu end)
     for _i, row in ipairs(pin_popup and pin_popup.buttons or {}) do
-        for _j, item in ipairs(row) do pin_popup_buttons[#pin_popup_buttons + 1] = item.text end
+        for _j, item in ipairs(row) do pin_popup_buttons[#pin_popup_buttons + 1] = item.id end
     end
     return { ok = true, references = {
         page = ui:getCurrentPage(), page_count = ui.document:getPageCount(),
