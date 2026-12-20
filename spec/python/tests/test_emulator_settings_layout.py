@@ -24,8 +24,6 @@ FIXTURES = Path(__file__).parents[2] / "fixtures"
 SECTIONS = ["home", "library", "reader", "interface", "general", "extras", "about"]
 # Moved rows: search label -> (breadcrumb, settings title it lands on, path, row it lands on).
 MOVED = {
-    "Language": ("General", "Language", ["General", "Language"], None),
-    "Time and date": ("General", "Time and date", ["General", "Time and date"], None),
     "Vivid colors": ("Interface › Appearance", "Appearance", ["Interface", "Appearance"], "Vivid colors"),
     "Blur menu background": ("Interface › Appearance", "Appearance", ["Interface", "Appearance"],
                              "Blur menu background"),
@@ -43,7 +41,7 @@ MOVED = {
 
 # Where those rows were in 4.5.0: search must find none of them there.
 OLD_PLACES = {
-    "About › Device", "General › Color", "Extras", "Extras › Lockdown mode › Controls",
+    "General › Color", "Extras", "Extras › Lockdown mode › Controls",
     "Reader", "Reader › Table of contents", "Library › Folders › Series",
     "Interface › Navbar › Styling › Active tab › Underline",
 }
@@ -225,8 +223,8 @@ def test_v450_config_shows_the_same_state_in_the_new_places() -> None:
             assert driver.command("open_settings_page", direct=True)["ok"]
             _wait(driver, "settings_page_state", lambda result: result.get("ok") is True)
 
-            assert _rows(driver, "general", "language")["English (United Kingdom)"]["checked"]
-            rows = _rows(driver, "general", "time")
+            assert _rows(driver, "about", "device", "language")["English (United Kingdom)"]["checked"]
+            rows = _rows(driver, "about", "device", "time")
             assert rows["12-hour clock"]["checked"] and "Duration format: Modern" in rows
 
             rows = _rows(driver, "interface", "appearance")

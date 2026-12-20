@@ -538,7 +538,6 @@ return {
         "Start up faster: ZenOS loads its files without searching every other plugin first",
         "Start up faster with Rakuyomi installed: reader features now load with the first book",
         "Open Zen Settings faster on older devices",
-        "Move Language and Time and date from About > Device to General (Zen Settings > General)",
         "Move Accent color, Font, Wallpaper, Custom icons and Blur menu background into Appearance (Interface > Appearance)",
         "Move Vivid colors from General > Color to sit after Accent color (Interface > Appearance)",
         "Move Bottom swipe gesture, Page Browser, Reader controls, Show chapter page counts and Restore library location on exit into Navigation, where Reader controls opens its button list straight away (Reader > Navigation)",

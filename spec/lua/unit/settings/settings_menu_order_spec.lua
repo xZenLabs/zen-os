@@ -71,8 +71,6 @@ describe("settings menu organization", function()
             end,
         })
         replace("device", {})
-        replace("ui/language", { getLangMenuTable = function() return { text = "Language" } end })
-        replace("ui/elements/common_settings_menu_table", { time = { text = "Time and date" } })
         replace("ui/network/manager", {})
         replace("ui/event", {})
         replace("modules/interface/bluetooth/bluetooth", {
@@ -185,7 +183,7 @@ describe("settings menu organization", function()
             assert.are.same({ "Font size", "Font", "Reset font" }, labels(interface[5].sub_item_table))
             assert.are.equal("gear", root[5].icon_glyph)
             local general = root[5].sub_item_table_func()
-            local expected = { "Wi-Fi", "Schedules", "Sleep", "Battery", "Language", "Time and date", "Advanced", "Updates" }
+            local expected = { "Wi-Fi", "Schedules", "Sleep", "Battery", "Advanced", "Updates" }
             if available then table.insert(expected, 2, "Bluetooth") end
             assert.are.same(expected, labels(general))
             local battery_item = general[available and 5 or 4]

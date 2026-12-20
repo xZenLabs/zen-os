@@ -1,14 +1,14 @@
 ---
 title: General
 category: General
-summary: Manage connectivity, power, language, time, maintenance, and updates.
+summary: Manage connectivity, power, maintenance, and updates.
 settingsPath: Zen Settings > General
 order: 70
 ---
 
 <!-- Documentation current through ZenOS v5.0.0. -->
 
-Device and system stuff: wireless, lighting, sleep, battery, language, and updates.
+Device and system stuff: wireless, lighting, sleep, battery, and updates.
 
 ## Wi-Fi and Bluetooth
 
@@ -63,12 +63,6 @@ ZenOS logs your battery every 30 minutes and on sleep, wake, and charging change
 History is saved to `koreader/settings/ZenOS/battery_history` (one JSON line per window) if you want to dig in. **Reset battery log** starts fresh without losing charging history or health.
 
 **Where:** Zen Settings > General > Battery, the Battery quick settings button, or the "ZenOS: Battery Stats" gesture action
-
-## Language and time
-
-Change the KOReader and ZenOS language, and open KOReader's date and time settings.
-
-**Where:** Zen Settings > General > Language / Time and date
 
 ## Advanced and Updates
 

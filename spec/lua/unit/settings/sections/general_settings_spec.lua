@@ -48,10 +48,6 @@ describe("General settings", function()
         ZenSpec.replace("modules/settings/battery_stats_menu", {
             open = function(...) open_battery = { ... } end,
         })
-        ZenSpec.replace("ui/language", {
-            getLangMenuTable = function() return { text = "Language", sub_item_table = { { text = "English" } } } end,
-        })
-        ZenSpec.replace("ui/elements/common_settings_menu_table", { time = { text = "Time and date" } })
         ZenSpec.replace("common/ui/icons/inline_icon_map", setmetatable({}, {
             __index = function(_self, key) return key end,
         }))
@@ -69,14 +65,10 @@ describe("General settings", function()
         local items = require("modules/settings/sections/general_settings").build({ plugin = {}, config = {} })
         local labels = {}
         for _i, item in ipairs(items) do labels[#labels + 1] = item.text end
-        assert.are.same({ "Wi-Fi", "Schedules", "Sleep", "Battery", "Language", "Time and date", "Advanced", "Updates" },
-            labels)
+        assert.are.same({ "Wi-Fi", "Schedules", "Sleep", "Battery", "Advanced", "Updates" }, labels)
         assert.are.equal("wifi_on", items[1].icon_glyph)
-        assert.are.same({ { text = "English" } }, items[5].sub_item_table)
-        assert.are.equal("language", items[5].icon_glyph)
-        assert.are.equal("tbr", items[6].icon_glyph)
-        assert.are.equal("Advanced option", items[7].sub_item_table[1].text)
-        assert.are.equal("Update option", items[8].sub_item_table[1].text)
+        assert.are.equal("Advanced option", items[5].sub_item_table[1].text)
+        assert.are.equal("Update option", items[6].sub_item_table[1].text)
     end)
 
     it("opens the battery page from the Battery row", function()
