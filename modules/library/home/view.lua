@@ -120,8 +120,8 @@ return function(ctx)
         }
         StandalonePage.prepare_shell(menu)
         menu._zen_home_editing, ctx.home_edit_carry = ctx.home_edit_carry, nil
-        -- Add widget and Done as filled buttons: in the navbar's place (`width` x `height`) under a divider,
-        -- else compact, side by side.
+        -- Add widget and Done as filled buttons under a divider: in the navbar's place (`width` x `height`),
+        -- or sized to their text as a bar of their own.
         function menu:_zen_home_edit_buttons(width, height)
             local Font = require("ui/font")
             local Geom = require("ui/geometry")
@@ -129,8 +129,8 @@ return function(ctx)
             local HorizontalSpan = require("ui/widget/horizontalspan")
             local TextWidget = require("ui/widget/textwidget")
             local ZenActionButton = require("common/ui/zen_action_button")
-            local pad, vpad = Screen:scaleBySize(width and 10 or 6), Screen:scaleBySize(width and 5 or 4)
-            local font_size = width and 18 or 16
+            local pad, vpad = Screen:scaleBySize(10), Screen:scaleBySize(5)
+            local font_size = 18
             local labels = { add = "+ " .. _("Add widget"), done = _("Done") }
             local function text_size(text)
                 local tw = TextWidget:new{ text = text, face = Font:getFace("cfont", font_size), bold = true }
@@ -138,10 +138,9 @@ return function(ctx)
                 tw:free()
                 return size
             end
-            local line_h = width and Screen:scaleBySize(1) or 0
-            local button_h = width and math.max(1, height - line_h - vpad * 2) or text_size(labels.done).h + vpad * 2
+            local line_h = Screen:scaleBySize(1)
+            local button_h = height and math.max(1, height - line_h - vpad * 2) or text_size(labels.done).h + vpad * 4
             local function button(action, button_w)
-                button_w = button_w or text_size(labels[action]).w + pad * 4
                 local b
                 b = ZenActionButton:new{ width = button_w, height = button_h, text = labels[action],
                     font_size = font_size, radius = Screen:scaleBySize(10),
@@ -151,9 +150,6 @@ return function(ctx)
                         self:_zen_home_edit(action)
                     end }
                 return b
-            end
-            if not width then
-                return HorizontalGroup:new{ button("add"), HorizontalSpan:new{ width = pad }, button("done") }
             end
             local Blitbuffer = require("ffi/blitbuffer")
             local LineWidget = require("ui/widget/linewidget")
@@ -167,6 +163,7 @@ return function(ctx)
                     HorizontalSpan:new{ width = pad }, button("add", half),
                     HorizontalSpan:new{ width = pad }, button("done", width - pad * 3 - half),
                 },
+                not height and VerticalSpan:new{ width = vpad } or nil,
             }
         end
         -- While editing the navbar shows Add widget and Done at its own size, so widgets keep theirs.
@@ -189,11 +186,6 @@ return function(ctx)
                 createStatusRow = createStatusRow,
                 createStatusRowCustomBack = createStatusRowCustomBack,
                 repaintTitleBar = repaintTitleBar,
-                -- Edit mode's bar sits in the navbar; without one, on the right of the status bar.
-                right_widget = function()
-                    if not menu._zen_home_editing or menu._zen_home_has_navbar then return nil end
-                    return menu:_zen_home_edit_buttons(nil)
-                end,
             })
         end
         menu._zen_home_show_status_bar = show_status_bar
@@ -296,20 +288,14 @@ return function(ctx)
             }
             UIManager:show(dialog)
         end
-        -- Done shows in the status bar while editing, so it is rebuilt on entering and leaving.
+        -- Add widget and Done take the navbar's place while editing, so it is rebuilt on entering and leaving.
         local function set_editing(editing)
             menu._zen_home_editing = editing
             if menu._zen_rebuild_navbar_in_place then menu._zen_rebuild_navbar_in_place() end
-            if menu._zen_status_refresh then menu:_zen_status_refresh(true) end
             return menu:_home_rebuild(false, false, "ui")
         end
         function menu:_zen_home_start_edit(id)
             return set_editing({ id = id or Editor.ids(dcfg, edit_page())[1] })
-        end
-        -- The + tile: edit mode on touch screens, then the widgets this page has room for.
-        function menu:_zen_home_add_widget()
-            if not self._zen_home_editing and require("device"):isTouchDevice() then self:_zen_home_start_edit() end
-            return show_add(edit_page())
         end
         function menu:_zen_home_edit_select(id)
             local editing = self._zen_home_editing

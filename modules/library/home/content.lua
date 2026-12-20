@@ -219,12 +219,6 @@ return function(ctx)
                 if kind == "pan" then follow(ges.pos) end
                 return true
             end
-            for _i, tile in ipairs(o.add_frames) do
-                if kind ~= "swipe" and tile.dimen and pos:intersectWith(tile.dimen) then
-                    if kind == "tap" then menu:_zen_home_edit("add") end
-                    return true
-                end
-            end
             local id = frame_at(pos)
             if kind == "hold" then
                 if id then
@@ -271,41 +265,6 @@ return function(ctx)
             end
         end
         return layer
-    end
-
-    -- The + tile in a page's free room: tap (or press) to add a widget.
-    local function build_add_tile(menu, row_ctx)
-        local Blitbuffer = require("ffi/blitbuffer")
-        local CenterContainer = require("ui/widget/container/centercontainer")
-        local FrameContainer = require("ui/widget/container/framecontainer")
-        local Geom = require("ui/geometry")
-        local GestureRange = require("ui/gesturerange")
-        local InputContainer = require("ui/widget/container/inputcontainer")
-        local TextWidget = require("ui/widget/textwidget")
-        local Screen = require("device").screen
-        local w, h = row_ctx.width, row_ctx.height
-        local border = Screen:scaleBySize(2)
-        local px = math.max(1, math.min(Screen:scaleBySize(40), math.floor(h * 0.6)))
-        local function add() return menu:_zen_home_add_widget() end
-        row_ctx.setWidgetActions({ activate = add })
-        local tile = InputContainer:new{
-            dimen = Geom:new{ w = w, h = h },
-            FrameContainer:new{
-                width = w, height = h, padding = 0, bordersize = border,
-                color = Blitbuffer.COLOR_DARK_GRAY, radius = Screen:scaleBySize(8),
-                CenterContainer:new{
-                    dimen = Geom:new{ w = math.max(1, w - border * 2), h = math.max(1, h - border * 2) },
-                    TextWidget:new{ text = "+", fgcolor = Blitbuffer.COLOR_DARK_GRAY,
-                        face = require("ui/font"):getFace("cfont", Scale.fontFromPx(px)) },
-                },
-            },
-        }
-        tile.ges_events = { ZenHomeAddTile = { GestureRange:new{ ges = "tap", range = function() return tile.dimen end } } }
-        function tile:onZenHomeAddTile()
-            add()
-            return true
-        end
-        return tile
     end
 
     -- A page's margin, gap and box padding in px: its own once set (rows.spacing, in dp), else Home's.
@@ -426,12 +385,11 @@ return function(ctx)
             body_h = math.max(1, body_h - tabs_dimen.h)
         end
         -- Edit mode: taps and holds on widgets edit instead of acting. Add widget and Done take the navbar's
-        -- place, else the status bar's right; with neither they get a row above the widgets.
-        local editing, edit_row = menu._zen_home_editing, nil
-        if editing and not show_status_bar and not menu._zen_home_has_navbar then
-            local buttons = menu:_zen_home_edit_buttons(nil)
-            edit_row = CenterContainer:new{ dimen = Geom:new{ w = body_w, h = buttons:getSize().h }, buttons }
-            body_h = math.max(1, body_h - edit_row.dimen.h)
+        -- place, or get a bar of their own under the widgets when the navbar is off.
+        local editing, edit_bar = menu._zen_home_editing, nil
+        if editing and not menu._zen_home_has_navbar then
+            edit_bar = menu:_zen_home_edit_buttons(body_w)
+            body_h = math.max(1, body_h - edit_bar:getSize().h)
         end
         local standard_gap = spacing.gap
         local capacity = type(Registry.pageCapacity) == "function"
@@ -444,22 +402,6 @@ return function(ctx)
             and math.max(0, math.floor((layout_h - capacity) / (capacity - 1))) or 0
         local row_gap = math.min(standard_gap, max_grid_gap)
         local packed, overflow = Layout.pack(rows, capacity, row_gap)
-        -- The + tile, when a widget fits: alone on an empty page, or while editing in the last row's free
-        -- columns (never a row of its own, which would shrink the widgets).
-        local last_row = packed[#packed]
-        local last_item = last_row and last_row.items[#last_row.items]
-        local free = last_item and Layout.COLUMNS - last_item._home_col - last_item._home_w or 0
-        if (#rows == 0 or editing and free > 0) and #overflow == 0
-                and #Editor.addable(dcfg, ctx.home_page, true) > 0 then
-            local with_tile = { unpack(rows) }
-            with_tile[#with_tile + 1] = {
-                id = "_zen_add", type = "_zen_add", fill = true, own_hold = true, growth = false,
-                size = { units = 1 }, min_units = 1, _home_w = free > 0 and free or Layout.COLUMNS,
-                build = function(row_ctx) return build_add_tile(menu, row_ctx) end,
-            }
-            local tiled, tile_overflow = Layout.pack(with_tile, capacity, row_gap)
-            if #tile_overflow == 0 then packed = tiled end
-        end
         local card_pad = spacing.padding
         local face_label = Font:getFace("smallinfofont", Scale.font(16))
         local overflow_notice
@@ -685,7 +627,7 @@ return function(ctx)
         local top_pad = page_pad
         -- One state per item lets _zen_home_rebuild_rows swap single items in place.
         local item_states = {}
-        local item_frames, add_frames, item_widths = {}, {}, {}
+        local item_frames, item_widths = {}, {}
         local row_count = #packed
         menu._zen_home_clock_refreshers = {}
         if top_pad > 0 then
@@ -847,7 +789,7 @@ return function(ctx)
             local right = 0
             for _k, comp in ipairs(packed_row.items) do
                 local x, w = Layout.columns(content_w, row_gap, comp._home_col, comp._home_w)
-                local card = page_box and not comp.fill and not comp.no_box and ZenCard.itemStyle(page_box, #item_states + 1)
+                local card = page_box and not comp.no_box and ZenCard.itemStyle(page_box, #item_states + 1)
                 local inset = card and math.min(card_pad, math.floor(math.min(w, h) / 8)) or 0
                 -- Boxed items build inside the box and keep their content where it is.
                 local state = {
@@ -868,11 +810,7 @@ return function(ctx)
                     background = home_frame_bg(),
                     child,
                 }
-                if comp.fill then
-                    add_frames[#add_frames + 1] = state.frame
-                else
-                    item_frames[comp.id], item_widths[comp.id] = state.frame, comp._home_w
-                end
+                item_frames[comp.id], item_widths[comp.id] = state.frame, comp._home_w
                 state.card = card and child or nil
                 state.holder = state.card or state.frame
                 state.bounds = bounds
@@ -1025,15 +963,15 @@ return function(ctx)
         if editing then
             if not item_frames[editing.id] then
                 local first = packed[1] and packed[1].items[1]
-                editing.id = first and not first.fill and first.id or nil
+                editing.id = first and first.id or nil
             end
             local layer = build_edit_layer(menu, body, {
-                w = body_w, h = body_h, item_frames = item_frames, add_frames = add_frames, editing = editing,
+                w = body_w, h = body_h, item_frames = item_frames, editing = editing,
                 content_x = side_pad, content_w = content_w, gap = row_gap,
                 pitch = (layout_h + row_gap) / math.max(1, capacity),
                 width = function(id) return item_widths[id] end,
             })
-            body = edit_row and VerticalGroup:new{ edit_row, layer } or layer
+            body = edit_bar and VerticalGroup:new{ layer, edit_bar } or layer
         end
         return page_tabs and VerticalGroup:new{ page_tabs, body } or body
     end

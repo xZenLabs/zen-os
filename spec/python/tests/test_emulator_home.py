@@ -951,28 +951,25 @@ def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
             _tap_text(driver, "Blank page")
             assert driver.command("native_settings_input", text="Reading", button="Save")["ok"] is True
 
-            # A blank page opens in edit mode: a + tile fills it, Add widget and Done replace the navbar.
-            home = _home_until(driver, lambda h: h.get("on_top") and h.get("home_page") == 2
-                               and h.get("edit_mode") and h["widget_ids"] == ["_zen_add"], "blank page editing")
-            _painted_home_texts(driver, {"Done"})
-            # Leaving Home ends edit mode and takes Done off the status bar.
+            # A blank page opens in edit mode, with Add widget and Done in the navbar's place.
+            _home_until(driver, lambda h: h.get("on_top") and h.get("home_page") == 2
+                        and h.get("edit_mode") and not h["widget_ids"], "blank page editing")
+            _painted_home_texts(driver, {"Done", "+ Add widget"})
+            # Leaving Home ends edit mode and gives the navbar back.
             assert driver.command("activate_navbar_tab", id="books")["ok"] is True
             _home_until(driver, lambda h: not h.get("on_top"), "library on top")
             assert driver.command("activate_navbar_tab", id="home")["ok"] is True
-            # Outside edit mode the blank page keeps its tile; a tap enters edit mode and lists widgets.
-            home = _home_until(driver, lambda h: h.get("on_top") and not h.get("edit_mode")
-                               and h["widget_ids"] == ["_zen_add"], "blank page after leaving")
+            _home_until(driver, lambda h: h.get("on_top") and not h.get("edit_mode")
+                        and not h["widget_ids"] and h.get("home_page") == 2, "blank page after leaving")
             assert "Done" not in _painted_home_texts(driver, {"Search"})
-            tile = home["widget_rects"]["_zen_add"]
-            tapped = driver.command("send_gesture", ges="tap", x=tile["x"] + tile["w"] // 2,
-                                    y=tile["y"] + tile["h"] // 2)
-            assert tapped["ok"] is True and tapped["menu_open"] is False, tapped
-            _home_until(driver, lambda h: h.get("edit_mode"), "tile enters edit mode")
+            # Edit layout, then Add widget lists what fits.
+            _open_edit_layout(driver)
+            _home_until(driver, lambda h: h.get("edit_mode") and h.get("on_top"), "edit mode again")
+            _tap_rect(driver, _painted_home_texts(driver, {"+ Add widget"})["+ Add widget"])
             _tap_text(driver, "Quotes")
-            # Adding keeps edit mode with the new widget selected; a full-width widget leaves no tile.
+            # Adding keeps edit mode with the new widget selected.
             home = _home_until(driver, lambda h: h["widget_ids"][:1] == ["quotes"], "quotes added")
             assert home["edit_mode"] and home["editing"] == "quotes"
-            assert "_zen_add" not in home["widget_ids"]
             editing_quotes = home["widget_rects"]["quotes"]
             painted = _painted_home_texts(driver, {"Done", "+ Add widget"})
             done = painted["Done"]
@@ -1027,8 +1024,7 @@ def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
             stats_tab = _painted_home_texts(driver, {"Stats"})["Stats"]
             assert driver.command("send_gesture", ges="tap", x=stats_tab["x"] + stats_tab["w"] // 2,
                                   y=stats_tab["y"] + stats_tab["h"] // 2)["ok"] is True
-            home = _home_until(driver, lambda h: h.get("home_page") == 3 and "stat" in h["widget_ids"], "preset page")
-            assert "_zen_add" not in home["widget_ids"]
+            _home_until(driver, lambda h: h.get("home_page") == 3 and "stat" in h["widget_ids"], "preset page")
             # Beside the tabs the top strip still opens the menu.
             beside = driver.command("send_gesture", ges="tap", x=4, y=tab["y"] + tab["h"] // 2)
             assert beside["menu_open"] is True, beside
@@ -1078,6 +1074,39 @@ def _home_until(driver: ZenDriver, check, what: str) -> dict[str, object]:
             return home
         time.sleep(0.2)
     raise AssertionError(f"{what}: {home}")
+
+
+def test_home_edit_mode_shows_its_bar_without_the_navbar() -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-ui-home-edit-no-navbar-") as temporary:
+        root = Path(temporary)
+        ko_home = root / "home"
+        ko_home.mkdir()
+        build_library(root / "library")
+        _seed_home_settings(ko_home)
+        socket_path = root / "driver.sock"
+        process = launch(runtime, ko_home, socket_path, root / "library", zen_config_source="""return {
+  updater = { update_auto_check = false },
+  features = { navbar = false },
+}
+""")
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+            assert driver.command("show_home")["ok"] is True
+            _wait_for_home(driver)
+            assert "Library" not in driver.command("home_state")["home"]["visible_texts"]
+            _open_edit_layout(driver)
+            home = _home_until(driver, lambda h: h.get("edit_mode") and h.get("on_top"), "edit mode")
+            # Add widget and Done get a bar of their own under the widgets.
+            painted = _painted_home_texts(driver, {"Done", "+ Add widget"})
+            bottom = max(rect["y"] + rect["h"] for rect in home["widget_rects"].values())
+            assert painted["Done"]["y"] > bottom and painted["+ Add widget"]["y"] > bottom
+            _tap_rect(driver, painted["Done"])
+            home = _home_until(driver, lambda h: not h.get("edit_mode"), "done")
+            assert "Done" not in home["visible_texts"]
+        finally:
+            stop(process)
 
 
 def test_home_landscape_packs_wide_widgets_in_two_columns() -> None:
@@ -1246,7 +1275,7 @@ def test_home_edit_layout_taps_drags_resizes_and_removes_widgets() -> None:
 
             _tap_text(driver, "Done")
             home = _home_until(driver, lambda h: h.get("editing") is None, "done")
-            assert "_zen_add" not in home["widget_ids"] and "Done" not in home["visible_texts"]
+            assert "Done" not in home["visible_texts"]
         finally:
             stop(process)
 

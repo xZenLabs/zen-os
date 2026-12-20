@@ -62,8 +62,7 @@ return function(ctx)
         end
     end
 
-    -- right_widget replaces the right items (Home's Done while editing).
-    local function createStatusRow(path, file_manager, nav_title, right_widget)
+    local function createStatusRow(path, file_manager, nav_title)
         local CenterContainer = require("ui/widget/container/centercontainer")
 
         -- Detect whether we are inside a subfolder of, or at, the home directory
@@ -143,12 +142,7 @@ return function(ctx)
         end
 
         local left_content, left_items, left_values = _buildGroup(config.left_order or {})
-        local right_content, right_items, right_values
-        if right_widget then
-            right_content = right_widget
-        else
-            right_content, right_items, right_values = _buildGroup(config.right_order or {})
-        end
+        local right_content, right_items, right_values = _buildGroup(config.right_order or {})
 
         -- Row height = max of all present widgets
         local row_height = Screen:scaleBySize(18)

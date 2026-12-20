@@ -102,16 +102,6 @@ describe("home layout packing", function()
         assert.is_nil(rows[2].component.preferredHeight({ width = 600, config = {} }))
     end)
 
-    it("lets a fill item take a row's free columns without sizing the row", function()
-        local function prefer(h) return function() return h end end
-        local a = item("a", 3, "s", { preferredHeight = prefer(80) })
-        local rows = Layout.pack({ a, item("+", 3, { units = 1 }, { fill = true }) }, 10, 8)
-        assert.are.same({ "a", "+" }, ids(rows[1]))
-        assert.equals(a, rows[1].component)
-        local alone = item("+", 6, { units = 1 }, { fill = true })
-        assert.equals(alone, Layout.pack({ alone }, 10)[1].component)
-    end)
-
     it("sizes a widget with its own height by that height, without growth", function()
         local comp = Registry.get("featured")
         assert.are.same({ 2, 3, 4, 5, 6, 7, 8 }, Registry.heights(comp))

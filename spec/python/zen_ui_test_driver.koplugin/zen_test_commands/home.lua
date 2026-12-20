@@ -14,6 +14,11 @@ return {
         UIManager:setDirty("all", "full")
         return { ok = true }
     end,
+    -- Opens Home as the dispatcher's Home action does, with or without the navbar.
+    show_home = function(params)
+        UIManager:broadcastEvent(require("ui/event"):new("ShowZenUIHome"))
+        return { ok = true }
+    end,
     activate_home_target = function(params)
         if type(params.key) ~= "string" then return unknown() end
         local activated, err = activate_home_target(params.key, params.action)

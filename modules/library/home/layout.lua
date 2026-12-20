@@ -27,14 +27,9 @@ function M.columns(content_w, gap, col, w)
 end
 
 -- One layout entry per row: the item itself, or for side-by-side items the tallest one
--- with the largest minimum and the tallest preferred height across them. `fill` items (the edit
--- mode + tile) take the room left and never size a row they share.
+-- with the largest minimum and the tallest preferred height across them.
 local function row_component(row, gap)
-    local sized = {}
-    for _i, item in ipairs(row.items) do
-        if not item.fill then sized[#sized + 1] = item end
-    end
-    if #sized == 0 then sized = row.items end
+    local sized = row.items
     if #sized == 1 then return sized[1] end
     -- A row of widgets with their own heights takes the tallest; any automatic one makes it automatic.
     local lead, lead_units, min_units, fixed, any_fixed = sized[1], 0, 0, 0, false
