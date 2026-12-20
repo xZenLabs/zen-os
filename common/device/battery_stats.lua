@@ -572,7 +572,8 @@ local function rate(bucket, minimum_seconds)
 end
 
 -- Discharge by state over the logged events (and the current sample), plus the archived history.
-local function discharge_buckets(events, current, full_mah, include_history)
+-- t0/t1 clip it to a window: a stretch across an edge counts its share inside.
+local function discharge_buckets(events, current, full_mah, include_history, t0, t1)
     local awake, asleep, total = { loss = 0, time = 0, elapsed = 0 },
         { loss = 0, time = 0, elapsed = 0 }, { loss = 0, time = 0 }
     local bt = { loss = 0, time = 0, elapsed = 0 }
@@ -582,6 +583,12 @@ local function discharge_buckets(events, current, full_mah, include_history)
         if type(first) ~= "table" or type(second) ~= "table" or second.gap then return end
         local elapsed = second.time - first.time
         if elapsed <= 0 or first.charging then return end
+        local share = 1
+        if t0 or t1 then
+            local inside = math.min(second.time, t1 or second.time) - math.max(first.time, t0 or first.time)
+            if inside <= 0 then return end
+            share, elapsed = inside / elapsed, inside
+        end
         local bucket = first.sleeping and asleep
             or first.bluetooth and first.wifi and both
             or first.bluetooth and bt or first.wifi and wifi or awake
@@ -598,6 +605,7 @@ local function discharge_buckets(events, current, full_mah, include_history)
             if first.level < second.level then return end
             loss = first.level - second.level
         end
+        loss = loss * share
         bucket.loss = bucket.loss + loss
         bucket.time = bucket.time + elapsed
         total.loss = total.loss + loss
@@ -618,6 +626,19 @@ local function discharge_buckets(events, current, full_mah, include_history)
         both.loss, both.time = both.loss + (history.both_loss or 0), both.time + (history.both_discharge_time or 0)
     end
     return awake, asleep, total, bt, wifi, both
+end
+
+local function bucket_rates(awake, asleep, total, bt, wifi, both)
+    return {
+        overall = rate(total, 3600),
+        awake = rate(awake, 3600),
+        asleep = rate(asleep),
+        bluetooth = rate(bt, 1800),
+        wifi = rate(wifi, 1800),
+        both = rate(both, 1800),
+        awake_time = awake.elapsed + bt.elapsed + wifi.elapsed + both.elapsed,
+        asleep_time = asleep.elapsed,
+    }
 end
 
 -- Usage since the saved baseline, zeroed when a charge just ended.
@@ -669,7 +690,8 @@ function M.snapshot(include_current, include_history)
     end
     local full_mah, design_mah, health, current_mah = device_capacity()
     local awake, asleep, total, bt, wifi, both = discharge_buckets(events, current, full_mah, include_history)
-    local overall = rate(total, 3600)
+    local rates = bucket_rates(awake, asleep, total, bt, wifi, both)
+    local overall = rates.overall
     local unplug = settings:readSetting("last_unplug")
     if current and #events > 0 then
         if not previous.charging and current.level > previous.level then
@@ -694,13 +716,13 @@ function M.snapshot(include_current, include_history)
         since_full_charge = last_full and current and current.time >= last_full.time
             and current.time - last_full.time or nil,
         overall = overall,
-        awake = rate(awake, 3600),
-        asleep = rate(asleep),
-        bluetooth = rate(bt, 1800),
-        wifi = rate(wifi, 1800),
-        both = rate(both, 1800),
-        awake_time = awake.elapsed + bt.elapsed + wifi.elapsed + both.elapsed,
-        asleep_time = asleep.elapsed,
+        awake = rates.awake,
+        asleep = rates.asleep,
+        bluetooth = rates.bluetooth,
+        wifi = rates.wifi,
+        both = rates.both,
+        awake_time = rates.awake_time,
+        asleep_time = rates.asleep_time,
         discharge_loss = total.loss,
         awake_loss = awake.loss,
         asleep_loss = asleep.loss,
@@ -720,6 +742,28 @@ function M.snapshot(include_current, include_history)
     }
     stats.usage = usage_since_baseline(stats, previous, current, include_history)
     return stats
+end
+
+--- Use per hour and screen times from t0 to t1, replayed from the level curve
+--- (the last CURVE_DAYS days; the event log may be archived sooner).
+---@param t0 number
+---@param t1? number
+---@return table? { overall, awake, asleep, bluetooth, wifi, both, awake_time, asleep_time }
+function M.usage(t0, t1)
+    if not settings then return nil end
+    local events = {}
+    for _i, p in ipairs(settings:readSetting("curve") or {}) do
+        local f = type(p) == "table" and tonumber(p[1]) and tonumber(p[2]) and (tonumber(p[3]) or 0)
+        if f then
+            local function has(bit) return math.floor(f / bit) % 2 == 1 end
+            events[#events + 1] = { time = p[1], level = p[2], charging = has(1), sleeping = has(2),
+                gap = has(4) or nil, bluetooth = has(8), wifi = has(16), mah = p[4] }
+        end
+    end
+    local current = capture()
+    if current then current.gap = pending_gap or nil end
+    local full_mah = device_capacity() or history.full_mah
+    return bucket_rates(discharge_buckets(events, current, full_mah, false, t0 or 0, t1))
 end
 
 return M

@@ -885,6 +885,32 @@ describe("battery stats", function()
         assert.are.equal(94, curve[#curve][2])
     end)
 
+    it("replays usage for a window from the curve, counting a stretch's share inside it", function()
+        BatteryStats.start()
+        local start = now
+        now, level = now + 1800, 95
+        scheduled[#scheduled].callback()
+        now, level = now + 1800, 90
+        BatteryStats.suspend()
+        now, level = now + 4 * 3600, 88
+        BatteryStats.resume()
+        wake()
+        stored.events = { stored.events[#stored.events] } -- archived log: the curve still has it all
+
+        local all = BatteryStats.usage(start)
+        assert.are.equal(10, all.awake)
+        assert.are.equal(0.5, all.asleep)
+        assert.are.equal(3600, all.awake_time)
+        assert.are.equal(4 * 3600, all.asleep_time)
+        assert.is_true(math.abs(all.overall - 2.4) < 0.001)
+
+        local recent = BatteryStats.usage(now - 2 * 3600, now)
+        assert.is_nil(recent.awake)
+        assert.are.equal(0.5, recent.asleep)
+        assert.are.equal(0, recent.awake_time)
+        assert.are.equal(2 * 3600, recent.asleep_time)
+    end)
+
     it("keeps Wi-Fi, Bluetooth and both apart from plain awake use", function()
         local radios = { bt = false, wifi = false }
         local saved_bt, saved_net = package.loaded["modules/interface/bluetooth/bluetooth"], package.loaded["ui/network/manager"]

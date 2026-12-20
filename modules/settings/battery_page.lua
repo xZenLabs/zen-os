@@ -177,6 +177,7 @@ local RANGES = {
     { id = "7", label = _("7 days") },
     { id = "30", label = _("30 days") },
     { id = "charge", label = _("Since charge") },
+    { id = "all", label = _("All time") },
 }
 
 local BatteryPage = InputContainer:extend{
@@ -221,6 +222,17 @@ function BatteryPage:_load()
     end
     self.curve = curve
     self.now = os.time()
+    self._usage_range = nil
+end
+
+--- Usage of the selected range: lifetime totals for "all", else replayed from the curve.
+function BatteryPage:_usage()
+    if self.range == "all" then return self.stats or {} end
+    if self._usage_range ~= self.range then
+        self._usage_range = self.range
+        self._range_usage = require("common/device/battery_stats").usage(self:_window()) or {}
+    end
+    return self._range_usage
 end
 
 function BatteryPage:_paintTitle(bb)
@@ -286,6 +298,7 @@ function BatteryPage:_window()
     if self.range == "1" then return now - DAY, now end
     if self.range == "7" then return now - 7 * DAY, now end
     if self.range == "30" then return now - 30 * DAY, now end
+    if self.range == "all" then return math.min(self.curve[1] and self.curve[1][1] or now, now - DAY), now end
     local st = self.stats or {}
     if st.since_charge and st.since_charge > 0 then return now - st.since_charge, now end
     -- charging now or unknown: from the end of the last charge in the curve
@@ -552,18 +565,18 @@ local function tile_short(id)
 end
 
 function BatteryPage:_tileValue(id)
-    local st = self.stats or {}
-    if id == "awake" then return rate(st.awake)
-    elseif id == "bt" then return rate(st.bluetooth)
-    elseif id == "wifi" then return rate(st.wifi)
-    elseif id == "both" then return rate(st.both)
-    elseif id == "asleep" then return rate(st.asleep)
-    elseif id == "per_hour" then return rate(st.overall)
-    elseif id == "screen_on" then return hours(st.awake_time)
-    elseif id == "screen_off" then return hours(st.asleep_time)
+    local st, u = self.stats or {}, self:_usage()
+    if id == "awake" then return rate(u.awake)
+    elseif id == "bt" then return rate(u.bluetooth)
+    elseif id == "wifi" then return rate(u.wifi)
+    elseif id == "both" then return rate(u.both)
+    elseif id == "asleep" then return rate(u.asleep)
+    elseif id == "per_hour" then return rate(u.overall)
+    elseif id == "screen_on" then return hours(u.awake_time)
+    elseif id == "screen_off" then return hours(u.asleep_time)
     elseif id == "since_charge" then return st.charging and _("Charging") or duration(st.since_charge)
     elseif id == "full_charge" then
-        return st.overall and st.overall > 0 and days(100 * 3600 / st.overall) or "–"
+        return u.overall and u.overall > 0 and days(100 * 3600 / u.overall) or "–"
     elseif id == "health" then return st.health and string.format("%.0f %%", st.health) or "–"
     elseif id == "full_mah" then return st.full_mah and string.format("%.0f mAh", st.full_mah) or "–"
     elseif id == "design_mah" then return st.design_mah and string.format("%.0f mAh", st.design_mah) or "–"
@@ -733,9 +746,10 @@ function BatteryPage:_sentences()
     elseif how then
         out[#out + 1] = T(_("Last charge: %1."), how)
     end
-    if st.overall and st.overall > 0 then
-        out[#out + 1] = T(_("A full charge lasts %1 at %2 on average."), days(100 * 3600 / st.overall),
-            rate(st.overall))
+    local overall = self:_usage().overall
+    if overall and overall > 0 then
+        out[#out + 1] = T(_("A full charge lasts %1 at %2 on average."), days(100 * 3600 / overall),
+            rate(overall))
     end
     return out
 end
