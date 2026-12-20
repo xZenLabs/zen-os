@@ -34,6 +34,7 @@ return {
     pin_event = function(params)
         local plugin = get_zen_plugin()
         if params.event == "resume" then UIManager:broadcastEvent(Event:new("Resume"))
+        elseif params.event == "suspend" then UIManager:broadcastEvent(Event:new("Suspend"))
         elseif params.event == "lockdown" then plugin:onToggleLockdownMode() end
         local cfg = plugin.config
         return { ok = true, lockdown = cfg.features.lockdown_mode, wake = cfg.pin.wake, guard = cfg.pin.lockdown }
