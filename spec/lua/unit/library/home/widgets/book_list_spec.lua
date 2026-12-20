@@ -78,7 +78,11 @@ describe("home book list widget", function()
 
     it("keeps one row in a tall widget when the same books are as large in it", function()
         assert.same({ 4, 4, 137 }, grid(4, 580, 470, 10, 30, 96, fit))
-        assert.same({ 2, 2, 145 }, grid(2, 300, 600, 10, 30, 96, fit))
+    end)
+
+    it("stacks two books in a tall narrow widget, where one row would leave it half empty", function()
+        assert.same({ 2, 1, 176 }, grid(2, 300, 600, 10, 30, 96, fit))
+        assert.same({ 2, 1, 160 }, grid(5, 160, 600, 10, 30, 96, fit))
     end)
 
     it("shows one book in a tiny widget", function()

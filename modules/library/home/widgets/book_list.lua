@@ -37,7 +37,8 @@ end
 ---@field w integer cover width
 
 -- One row of covers as tall as the box, or two once that keeps covers at least `min_w` wide and shows
--- more books. `fit(max_w, max_h)` gives a cover's width inside a box.
+-- more books, or in one column too narrow for a cover as tall as the box. `fit(max_w, max_h)` gives a
+-- cover's width inside a box.
 ---@param count integer
 ---@param box_w integer
 ---@param box_h integer
@@ -52,8 +53,8 @@ function M.mosaic(count, box_w, box_h, gap, title_h, min_w, fit)
     local function grid(rows, cols)
         local cell_h = math.max(1, math.floor((box_h - (rows - 1) * gap) / rows) - title_h)
         if not cols then
-            cols = math.floor((box_w + gap) / (fit(box_w * 2, cell_h) + gap) + 0.5)
-            cols = math.max(rows, math.min(cols, math.ceil(count / rows)))
+            cols = math.floor((box_w + gap) / (fit(box_w * 2, cell_h) + gap) + 0.6)
+            cols = math.max(1, math.min(cols, math.ceil(count / rows)))
         end
         local cell_w = math.max(1, math.floor((box_w - (cols - 1) * gap) / cols))
         return { n = math.min(count, rows * cols), cols = cols, cell_w = cell_w, cell_h = cell_h,
@@ -61,9 +62,9 @@ function M.mosaic(count, box_w, box_h, gap, title_h, min_w, fit)
     end
     local one, two = grid(1), grid(2)
     if two.w < min_w or two.n <= one.n then return one end
-    -- The same books in one row when that makes them no smaller.
+    -- The same books in one row when that makes them no smaller, or little smaller without a gap in the second.
     local flat = grid(1, two.n)
-    return flat.w >= two.w and flat or two
+    return flat.w >= two.w * (two.n < two.cols * 2 and 0.8 or 1) and flat or two
 end
 
 ---@param mcfg table

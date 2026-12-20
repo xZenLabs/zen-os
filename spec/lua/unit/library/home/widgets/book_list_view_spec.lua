@@ -118,4 +118,14 @@ describe("home book list view", function()
         local list = body("list", 400, 300)
         for _i, item in ipairs(list) do assert.is_true(item[1][1]:getSize().w <= 400 - 12) end
     end)
+
+    it("gives every list row room for its title and progress", function()
+        for height = 80, 900, 20 do
+            local list = body("list", 400, height)
+            assert.is_true(#list <= 8)
+            for _i, item in ipairs(list) do
+                assert.is_true(item[1][1]:getSize().h <= item:getSize().h, height .. ": rows overlap")
+            end
+        end
+    end)
 end)

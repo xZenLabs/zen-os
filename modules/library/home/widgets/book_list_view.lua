@@ -30,7 +30,7 @@ local VerticalSpan = require("ui/widget/verticalspan")
 local M = {}
 
 local MAX_BOOKS = 12
-local MAX_ROWS = 4
+local MAX_ROWS = 8
 
 local function face(size) return Font:getFace("smallinfofont", Scale.font(size)) end
 
@@ -241,6 +241,25 @@ function M.mosaic(ctx, spec)
     return M.touchable(ctx, compose(ctx, l, body), spots, spec.kind)
 end
 
+local function text_width(value, size)
+    local probe = text(value, size, nil, true)
+    local w = probe:getSize().w
+    WidgetResources.free(probe)
+    return w
+end
+
+-- A title on one line, or on two when it needs them and the row has room; smaller rather than broken mid-word.
+local function list_title(title, width, line_h, two_lines)
+    if not two_lines or text_width(title, 10) <= width then return text(title, 10, width, true) end
+    local size = 10
+    for word in title:gmatch("%S+") do
+        while size > 8 and text_width(word, size) > width do size = size - 1 end
+    end
+    return TextBoxWidget:new{ text = title, face = face(size), bold = true, width = width, height = line_h * 2,
+        height_adjust = true, height_overflow_show_ellipsis = true, line_height = 0,
+        fgcolor = Blitbuffer.COLOR_BLACK }
+end
+
 -- Books one per row: a small cover, the title and a progress bar with the percentage.
 ---@param ctx table
 ---@param spec ZenHomeBookListSpec
@@ -248,11 +267,18 @@ end
 function M.list(ctx, spec)
     local Screen = Device.screen
     local l = layout(ctx, spec)
-    local min_row_h = Screen:scaleBySize(40)
+    local line_gap = Screen:scaleBySize(4)
+    local title_probe, percent_probe = text("A", 10, nil, true), text("0%", 7)
+    local title_h, percent_h = title_probe:getSize().h, percent_probe:getSize().h
+    WidgetResources.free(title_probe)
+    WidgetResources.free(percent_probe)
+    -- A row's lines keep clear of the next one's; their own line spacing is the gap.
+    local min_row_h = math.max(Screen:scaleBySize(40), title_h + line_gap + percent_h)
     local rows = math.max(1, math.min(MAX_ROWS, math.floor(l.body_h / min_row_h)))
     local paths = ctx.data:getWidgetPaths(spec.kind, rows)
     if #paths == 0 then return empty(ctx, l, spec.empty) end
-    local row_h = math.min(Screen:scaleBySize(64), math.floor(l.body_h / #paths))
+    local row_h = math.min(Screen:scaleBySize(88), math.floor(l.body_h / #paths))
+    local two_lines = row_h >= title_h * 2 + line_gap + percent_h
     local thumb_h = math.max(1, row_h - Screen:scaleBySize(6))
     local thumb_w, target_h = cover_size(l.inner_w, thumb_h)
     local info_w = math.max(1, l.inner_w - thumb_w - cover_common.BORDER_SIZE * 2 - l.gap)
@@ -270,8 +296,8 @@ function M.list(ctx, spec)
                 HorizontalSpan:new{ width = l.gap },
                 VerticalGroup:new{
                     align = "left",
-                    text(book.title, 10, info_w, true),
-                    VerticalSpan:new{ width = Screen:scaleBySize(4) },
+                    list_title(book.title, info_w, title_h, two_lines),
+                    VerticalSpan:new{ width = line_gap },
                     HorizontalGroup:new{
                         align = "center",
                         BookProgress.bar(book.percent, bar_w, bar_h, ChartInk.tint(1)),
