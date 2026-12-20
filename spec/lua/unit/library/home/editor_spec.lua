@@ -126,4 +126,19 @@ describe("home edit mode", function()
         assert.are.same({ true, true }, { Editor.setSize(dcfg, 1, "featured", 3, false) })
         assert.are.same({ 3, nil }, { Editor.width(dcfg, 1, "featured"), Editor.height(dcfg, 1, "featured") })
     end)
+
+    it("keeps a width set in landscape apart from the portrait one", function()
+        local w, h = 1448, 1072
+        ZenSpec.fake("device", { screen = { getWidth = function() return w end, getHeight = function() return h end } })
+        local dcfg = home()
+        -- Landscape lays a full-width widget out at half width until a width is set there.
+        assert.equals(3, Editor.width(dcfg, 1, "featured"))
+        assert.are.same({ true, true }, { Editor.setSize(dcfg, 1, "featured", 3, nil) })
+        assert.are.same({ false, true }, { Editor.setSize(dcfg, 1, "featured", 3, nil) })
+        assert.are.same({ true, true }, { Editor.setSize(dcfg, 1, "featured", 4, nil) })
+        assert.equals(4, Editor.width(dcfg, 1, "featured"))
+        w, h = h, w
+        assert.equals(6, Editor.width(dcfg, 1, "featured"))
+        assert.equals(4, Pages.view(dcfg, 1).modules.featured.landscape_width)
+    end)
 end)

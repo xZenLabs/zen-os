@@ -90,11 +90,11 @@ end
 ---@return integer
 function M.width(dcfg, page, id)
     local comp = Registry.get(id)
-    return comp and Registry.itemWidth(comp, modules(dcfg, page)[id]) or Layout.COLUMNS
+    return comp and Registry.resolveItem(id, comp, modules(dcfg, page)[id])._home_w or Layout.COLUMNS
 end
 
 -- Packs a page as Home packs it (side by side included); `extra` is one more widget, `override` one
--- widget's size to try (`{ id, width?, height? }`, height false for automatic).
+-- widget's size to try (`{ id, width?, landscape_width?, height? }`, height false for automatic).
 local function packs(dcfg, page, extra, override)
     local mods = modules(dcfg, page)
     local items = {}
@@ -130,12 +130,15 @@ end
 ---@param h integer|false|nil
 ---@return boolean changed, boolean fits
 function M.setSize(dcfg, page, id, w, h)
-    if w == M.width(dcfg, page, id) then w = nil end
+    -- Landscape keeps its own width: one set there stays even where it matches the two-column default.
+    local key = Registry.widthKey()
+    local set = key == "width" and M.width(dcfg, page, id) or (modules(dcfg, page)[id] or {})[key]
+    if w == set then w = nil end
     if h ~= nil and (h or nil) == M.height(dcfg, page, id) then h = nil end
     if w == nil and h == nil then return false, true end
-    if not packs(dcfg, page, nil, { id = id, width = w, height = h }) then return false, false end
+    if not packs(dcfg, page, nil, { id = id, [key] = w, height = h }) then return false, false end
     local cfg = module_cfg(dcfg, page, id)
-    if w then cfg.width = w end
+    if w then cfg[key] = w end
     if h ~= nil then cfg.height = h or nil end
     return true, true
 end

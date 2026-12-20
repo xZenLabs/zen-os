@@ -1057,6 +1057,18 @@ def _painted_suffixes(driver: ZenDriver, suffixes: set[str]) -> dict[str, dict[s
     raise AssertionError(f"texts not painted: {suffixes - found.keys()}")
 
 
+def _open_edit_layout(driver: ZenDriver) -> None:
+    assert driver.command("open_settings_page", direct=True)["ok"] is True
+    for label in ("Home", "Edit layout"):
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            state = driver.command("settings_page_state")
+            if state.get("ok") and label in state["settings"].get("labels", []):
+                break
+            time.sleep(0.1)
+        assert driver.command("settings_page_select", label=label)["ok"] is True
+
+
 def _home_until(driver: ZenDriver, check, what: str) -> dict[str, object]:
     deadline = time.monotonic() + 10
     home: dict[str, object] = {}
@@ -1095,6 +1107,20 @@ def test_home_landscape_packs_wide_widgets_in_two_columns() -> None:
             assert quotes["x"] + quotes["w"] < goals["x"]
             for wide in ("featured", "strip", "stats_triplet"):
                 assert rects[wide]["w"] > quotes["w"] + goals["w"], wide
+
+            # Dragging quotes' corner to the right edge widens it in landscape only.
+            _open_edit_layout(driver)
+            _home_until(driver, lambda h: h.get("edit_mode") and h.get("on_top"), "edit mode")
+            for ges in ("hold", "hold_release"):  # selects it, showing its grip
+                assert driver.command("send_gesture", ges=ges, x=quotes["x"] + 20, y=quotes["y"] + 20)["ok"]
+            _home_until(driver, lambda h: h.get("editing") == "quotes", "quotes selected")
+            y = quotes["y"] + quotes["h"] - 4
+            for ges, x in (("hold", quotes["x"] + quotes["w"] - 4), ("hold_pan", goals["x"] + 40),
+                           ("hold_pan", goals["x"] + goals["w"]), ("hold_release", goals["x"] + goals["w"])):
+                assert driver.command("send_gesture", ges=ges, x=x, y=y)["ok"]
+            rects = _home_until(driver, lambda h: h["widget_rects"]["quotes"]["w"] > goals["w"] * 1.5,
+                                "quotes widened")["widget_rects"]
+            assert rects["reading_goals"]["y"] > rects["quotes"]["y"]
 
             assert driver.command("set_orientation", orientation="portrait")["ok"] is True
             _home_until(driver, lambda h: h.get("widget_rects") == portrait, "portrait again")
@@ -1135,21 +1161,7 @@ def test_home_edit_layout_taps_drags_resizes_and_removes_widgets() -> None:
             assert driver.command("activate_navbar_tab", id="books")["ok"] is True
             _home_until(driver, lambda h: not h.get("on_top"), "library on top")
 
-            assert driver.command("open_settings_page", direct=True)["ok"] is True
-            deadline = time.monotonic() + 5
-            while time.monotonic() < deadline:
-                state = driver.command("settings_page_state")
-                if state.get("ok") and "Home" in state["settings"].get("labels", []):
-                    break
-                time.sleep(0.1)
-            assert driver.command("settings_page_select", label="Home")["ok"] is True
-            deadline = time.monotonic() + 5
-            while time.monotonic() < deadline:
-                state = driver.command("settings_page_state")
-                if state.get("ok") and "Edit layout" in state["settings"].get("labels", []):
-                    break
-                time.sleep(0.1)
-            assert driver.command("settings_page_select", label="Edit layout")["ok"] is True
+            _open_edit_layout(driver)
             home = _home_until(driver, lambda h: h.get("editing") == "datetime" and h.get("on_top"), "edit mode")
 
             rects = home["widget_rects"]

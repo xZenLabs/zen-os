@@ -145,16 +145,25 @@ function M.itemHeight(component, module_cfg)
     return math.max(heights[1], math.min(heights[#heights], math.floor(h + 0.5)))
 end
 
+local function allowed_width(component, w)
+    w = tonumber(w)
+    for _i, allowed in ipairs(M.widths(component)) do
+        if allowed == w then return allowed end
+    end
+end
+
 -- A widget's width from its settings, full when unset or not one it lays out at.
 ---@param component table
 ---@param module_cfg table?
 ---@return integer
 function M.itemWidth(component, module_cfg)
-    local w = tonumber(type(module_cfg) == "table" and module_cfg.width)
-    for _i, allowed in ipairs(M.widths(component)) do
-        if allowed == w then return allowed end
-    end
-    return 6
+    return allowed_width(component, type(module_cfg) == "table" and module_cfg.width) or 6
+end
+
+-- The setting a width set on this screen is kept under: landscape keeps its own.
+---@return "width"|"landscape_width"
+function M.widthKey()
+    return is_landscape() and "landscape_width" or "width"
 end
 
 local function layout_growth(component)
@@ -590,10 +599,14 @@ function M.resolveItem(id, comp, module_cfg, override)
     end
     local fixed = M.itemHeight(comp, cfg)
     local w, wide = M.itemWidth(comp, cfg), nil
-    -- Landscape packs wide widgets in two columns; Layout.pack widens one left alone in its row.
-    if w > 3 and is_landscape() then
-        for _i, allowed in ipairs(M.widths(comp)) do
-            if allowed == 3 then w, wide = 3, w end
+    -- Landscape uses its own width once set, else packs wide widgets in two columns (Layout.pack widens
+    -- one left alone in its row).
+    if is_landscape() then
+        local own = allowed_width(comp, type(cfg) == "table" and cfg.landscape_width)
+        if own then
+            w = own
+        elseif w > 3 and allowed_width(comp, 3) then
+            w, wide = 3, w
         end
     end
     return setmetatable({ id = id, type = comp.id, _home_units = fixed or M.sizeUnits(comp, cfg),

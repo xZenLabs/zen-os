@@ -124,12 +124,12 @@ return function(ctx)
         local function silhouette(w, h)
             local d = dimen_of(editing.id)
             local left = layer.dimen.x + o.content_x
-            local px = o.widths_locked and d.w or px_width(w)
+            local px = px_width(w)
             return Geom:new{ x = math.max(left, math.min(d.x, left + o.content_w - px)), y = d.y, w = px,
                 h = h and px_height(h) or d.h }
         end
         local function resizable(id)
-            return id and (not o.widths_locked and #Editor.widths(id) > 1 or #Editor.heights(id) > 1)
+            return id and (#Editor.widths(id) > 1 or #Editor.heights(id) > 1)
         end
         local function snap_height(px)
             local best, best_d
@@ -173,7 +173,7 @@ return function(ctx)
                 redraw(old, dimen_of(target))
             else
                 local d = dimen_of(editing.id)
-                local w = o.widths_locked and drag.w or snap(pos.x - d.x)
+                local w = snap(pos.x - d.x)
                 local h = drag.h
                 if h or math.abs(pos.y - (d.y + d.h)) > o.pitch / 2 then h = snap_height(pos.y - d.y) end
                 if w == drag.w and h == drag.h then return end
@@ -685,7 +685,7 @@ return function(ctx)
         local top_pad = page_pad
         -- One state per item lets _zen_home_rebuild_rows swap single items in place.
         local item_states = {}
-        local item_frames, add_frames = {}, {}
+        local item_frames, add_frames, item_widths = {}, {}, {}
         local row_count = #packed
         menu._zen_home_clock_refreshers = {}
         if top_pad > 0 then
@@ -868,7 +868,11 @@ return function(ctx)
                     background = home_frame_bg(),
                     child,
                 }
-                if comp.fill then add_frames[#add_frames + 1] = state.frame else item_frames[comp.id] = state.frame end
+                if comp.fill then
+                    add_frames[#add_frames + 1] = state.frame
+                else
+                    item_frames[comp.id], item_widths[comp.id] = state.frame, comp._home_w
+                end
                 state.card = card and child or nil
                 state.holder = state.card or state.frame
                 state.bounds = bounds
@@ -1027,9 +1031,7 @@ return function(ctx)
                 w = body_w, h = body_h, item_frames = item_frames, add_frames = add_frames, editing = editing,
                 content_x = side_pad, content_w = content_w, gap = row_gap,
                 pitch = (layout_h + row_gap) / math.max(1, capacity),
-                width = function(id) return Editor.width(dcfg, ctx.home_page, id) end,
-                -- Landscape lays wide widgets out at half width: only their height is dragged there.
-                widths_locked = Screen:getWidth() > Screen:getHeight(),
+                width = function(id) return item_widths[id] end,
             })
             body = edit_row and VerticalGroup:new{ edit_row, layer } or layer
         end
