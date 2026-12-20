@@ -1274,6 +1274,17 @@ def test_home_edit_layout_drops_a_widget_on_blank_room() -> None:
             assert rects["stat_2"] == second
             assert rects["stat"]["y"] == second["y"] and rects["stat"]["x"] > second["x"] + second["w"]
             assert rects["quotes"]["y"] > second["y"] + second["h"]
+            # Full-width Quotes lands on the vacant third and pushes both stats below it.
+            quotes = rects["quotes"]
+            assert driver.command("send_gesture", ges="hold", x=quotes["x"] + 20, y=quotes["y"] + 20)["ok"]
+            for gesture in ("hold_pan", "hold_release"):
+                assert driver.command("send_gesture", ges=gesture, x=first["x"] + 20, y=blank[1])["ok"]
+            moved = _home_until(driver, lambda h: h["widget_rects"]["quotes"]["y"] < h["widget_rects"]["stat"]["y"],
+                               "pushed stats")["widget_rects"]
+            assert moved["quotes"]["w"] == quotes["w"]
+            for key in ("stat", "stat_2"):
+                assert moved[key]["x"] == rects[key]["x"]
+                assert moved[key]["y"] >= moved["quotes"]["y"] + moved["quotes"]["h"]
         finally:
             stop(process)
 

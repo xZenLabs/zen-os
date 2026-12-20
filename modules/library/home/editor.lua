@@ -210,50 +210,73 @@ local function landed(rows, overflow, id, row, col)
     return found
 end
 
--- Where a widget dropped on blank room would go: in packed row `row` (past the last: a row of its own),
--- centred on column `center`, at its width or else the widest that fits there without moving another.
+local function overlaps(item, col, w)
+    return item._home_col < col + w and col < item._home_col + item._home_w
+end
+
+-- Keep the stacks above the finger. Push the rest into the next row, inserting one if occupied.
+local function drop(dcfg, page, rows, id, row, col, w, level)
+    local pins, rank = pins_of(rows), { [id] = math.huge }
+    local pushed, dest = {}, row + 1
+    for i, item in ipairs(rows[row] and rows[row].items or {}) do
+        if item.id ~= id and overlaps(item, col, w)
+                and item._home_y + (item._home_fixed or math.huge) > level then
+            pushed[#pushed + 1] = item.id
+            rank[item.id] = i - #rows[row].items - 1
+            for _j, other in ipairs(rows[row + 1] and rows[row + 1].items or {}) do
+                if other.id ~= id and overlaps(other, item._home_col, item._home_w) then dest = row + 0.5 end
+            end
+        end
+    end
+    for _i, other in ipairs(pushed) do pins[other].row = dest end
+    pins[id] = { row = level == math.huge and row + 0.5 or row, col = col }
+    return pack_placed(dcfg, page, pins, { [id] = { width = w } }, rank)
+end
+
 ---@param dcfg table
 ---@param page integer
 ---@param id string
 ---@param row integer
 ---@param center number
----@return { row: integer, col: integer, w: integer, y: number, units: number? }?
-function M.spot(dcfg, page, id, row, center)
-    local pins = pins_of((pack(dcfg, page)))
-    local from = pins[id]
+---@param level? number steps down the row
+---@return { row: integer, col: integer, w: integer, level: number, y: number, units: number?, below: boolean }?
+function M.spot(dcfg, page, id, row, center, level)
+    local rows = pack(dcfg, page)
+    local from = pins_of(rows)[id]
     if not from then return nil end
+    level = level or 0
     local widths, current = M.widths(id), M.width(dcfg, page, id)
     for k = #widths, 1, -1 do
         local w = widths[k]
         local col = math.max(0, math.min(Layout.COLUMNS - w, math.floor(center - w / 2 + 0.5)))
         if w <= current and not (row == from.row and col == from.col and w == current) then
-            pins[id] = { row = row, col = col }
-            local rows, overflow = pack_placed(dcfg, page, pins,
-                w ~= current and { [id] = { width = w } } or nil, { [id] = math.huge })
-            local found = landed(rows, overflow, id, row, col)
-            if found then
-                return { row = row, col = col, w = w, y = found._home_y, units = tonumber(found._home_fixed) }
+            local packed, overflow = drop(dcfg, page, rows, id, row, col, w, level)
+            if #overflow == 0 then
+                for r, group in ipairs(packed) do
+                    for _j, item in ipairs(group.items) do
+                        if item.id == id then
+                            return { row = row, col = col, w = w, level = level, y = item._home_y,
+                                units = tonumber(item._home_fixed), below = r > 1 and packed[r - 1].key == row }
+                        end
+                    end
+                end
             end
         end
     end
 end
 
--- Moves a widget to a spot from M.spot. From then on the page keeps every widget where it was put, so
--- the room it leaves stays blank.
 ---@param dcfg table
 ---@param page integer
 ---@param id string
 ---@param spot table
 ---@return boolean moved
 function M.moveToSpot(dcfg, page, id, spot)
-    local pins = pins_of((pack(dcfg, page)))
-    if not pins[id] then return false end
-    pins[id] = { row = spot.row, col = spot.col }
-    local size = spot.w ~= M.width(dcfg, page, id) and { width = spot.w } or nil
-    local rows, overflow = pack_placed(dcfg, page, pins, size and { [id] = size }, { [id] = math.huge })
+    local rows = pack(dcfg, page)
+    if not pins_of(rows)[id] then return false end
+    local packed, overflow = drop(dcfg, page, rows, id, spot.row, spot.col, spot.w, spot.level or 0)
     if #overflow > 0 then return false end
-    if size then store_size(dcfg, page, id, size) end
-    keep(dcfg, page, rows)
+    if spot.w ~= M.width(dcfg, page, id) then store_size(dcfg, page, id, { width = spot.w }) end
+    keep(dcfg, page, packed)
     return true
 end
 

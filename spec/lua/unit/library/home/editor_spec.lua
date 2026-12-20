@@ -171,7 +171,6 @@ describe("home edit mode", function()
         Editor.setWidth(dcfg, 1, "featured", 3)
         Editor.setWidth(dcfg, 1, "quotes", 3)
         -- datetime and featured share row 1; quotes has row 2 to itself, blank on its right.
-        assert.is_nil(Editor.spot(dcfg, 1, "quotes", 1, 4.5)) -- taken
         assert.is_nil(Editor.spot(dcfg, 1, "quotes", 2, 1)) -- where it is
         local spot = Editor.spot(dcfg, 1, "quotes", 2, 4.5)
         assert.are.same({ 2, 3, 3, 0 }, { spot.row, spot.col, spot.w, spot.y })
@@ -180,12 +179,44 @@ describe("home edit mode", function()
         -- Moving featured down leaves its half of row 1 blank rather than pulling quotes up.
         assert.is_true(Editor.moveToSpot(dcfg, 1, "featured", Editor.spot(dcfg, 1, "featured", 2, 1)))
         assert.are.same({ datetime = { 1, 0, 3 }, featured = { 2, 0, 3 }, quotes = { 2, 3, 3 } }, spots(dcfg))
-        -- A widget too wide for the room it is dropped on takes the widest width that fits.
+        -- A wide widget pushes the date down without shrinking.
         Editor.setWidth(dcfg, 1, "datetime", 2)
         Editor.place(dcfg, 1, "stat")
         Editor.setWidth(dcfg, 1, "stat", 6)
         spot = Editor.spot(dcfg, 1, "stat", 1, 5)
-        assert.are.same({ 1, 3, 3 }, { spot.row, spot.col, spot.w })
+        assert.are.same({ 1, 0, 6 }, { spot.row, spot.col, spot.w })
+        assert.is_true(Editor.moveToSpot(dcfg, 1, "stat", spot))
+        assert.are.same({ stat = { 1, 0, 6 }, datetime = { 2, 0, 2 }, featured = { 3, 0, 3 },
+            quotes = { 3, 3, 3 } }, spots(dcfg))
+    end)
+
+    it("pushes into a free column below and keeps widgets above the drop", function()
+        local dcfg = home()
+        dcfg.modules = { datetime = { width = 3, height = 4 }, featured = { width = 3, height = 2 },
+            quotes = { width = 3 } }
+        local gap = Editor.spot(dcfg, 1, "quotes", 1, 4.5, math.huge)
+        assert.is_true(gap.below)
+        local under = Editor.spot(dcfg, 1, "quotes", 1, 4.5, 2)
+        assert.is_true(under.below)
+        assert.is_true(Editor.moveToSpot(dcfg, 1, "quotes", under))
+        assert.are.same({ datetime = { 1, 0, 3 }, featured = { 1, 3, 3 }, quotes = { 2, 3, 3 } }, spots(dcfg))
+        local above = Editor.spot(dcfg, 1, "quotes", 1, 4.5)
+        assert.is_true(Editor.moveToSpot(dcfg, 1, "quotes", above))
+        assert.are.same({ datetime = { 1, 0, 3 }, quotes = { 1, 3, 3 }, featured = { 2, 3, 3 } }, spots(dcfg))
+    end)
+
+    it("narrows only when pushing would overflow and refuses a drop with no room", function()
+        local dcfg = home()
+        dcfg.modules = { datetime = { width = 3, height = 2 }, featured = { width = 6, height = 2 },
+            quotes = { width = 3, height = 2 }, stat = { width = 3, height = 2 } }
+        dcfg.rows.order = { "datetime", "featured", "quotes", "stat" }
+        dcfg.rows.enabled.stat = true
+        local registry = require("modules/library/home/components/registry")
+        stub(registry, "pageCapacity", function() return 6 end)
+        local spot = Editor.spot(dcfg, 1, "stat", 1, 3)
+        assert.equals(1, spot.w)
+        assert.is_nil(Editor.spot(dcfg, 1, "stat", 2, 3))
+        registry.pageCapacity:revert()
     end)
 
     it("widens into blank room and swaps widgets dropped on one another once the page is placed by hand", function()

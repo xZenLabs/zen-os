@@ -186,13 +186,20 @@ return function(ctx)
                     break
                 end
             end
-            local key = row .. ":" .. math.floor(center * 2)
-            local spot = menu:_zen_home_edit_spot(row, center)
+            local span, level, pitch = o.rows[row], math.huge, o.pitch
+            if span and ry < span.y + span.h then
+                pitch = math.min(pitch, (span.h + o.gap) / math.max(1, span.units))
+                level = (ry - span.y + o.gap + 0.5) / pitch
+            end
+            local key = row .. ":" .. math.floor(center * 2) .. ":" .. math.floor(level)
+            if key == drag.key then return key end
+            local spot = menu:_zen_home_edit_spot(row, center, level)
             if not spot then return key end
             local x, w = Layout.columns(o.content_w, o.gap, spot.col, spot.w)
             if o.mirrored then x = o.content_w - x - w end
-            local span, last = o.rows[row], o.rows[#o.rows]
-            local y = span and span.y + math.floor(spot.y * o.pitch + 0.5) or last and last.y + last.h + o.gap or 0
+            local last = o.rows[#o.rows]
+            if spot.below then last, span = span, nil end
+            local y = span and span.y + math.floor(spot.y * pitch + 0.5) or last and last.y + last.h + o.gap or 0
             local h = spot.units and px_height(spot.units) or span and span.y + span.h - y or dimen_of(editing.id).h
             h = math.max(1, math.min(h, o.h - y))
             return key, spot, Geom:new{ x = left + x, y = top + y, w = w, h = h }
@@ -838,7 +845,7 @@ return function(ctx)
         for r, packed_row in ipairs(packed) do
             local row_h = row_heights[r] and row_heights[r].h or 120
             local full = #packed_row.items == 1 and packed_row.items[1]._home_w == Layout.COLUMNS
-            row_spans[r] = { y = used_h, h = row_h }
+            row_spans[r] = { y = used_h, h = row_h, units = packed_row.units }
             -- Placed by offset, so widgets can stack; mirrored here as HorizontalGroup would.
             local row = { allow_mirroring = false, dimen = Geom:new{ w = content_w, h = row_h } }
             for _k, comp in ipairs(packed_row.items) do

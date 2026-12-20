@@ -356,9 +356,9 @@ return function(ctx)
             request_home_repaint(self, "ui")
         end
         -- Where the selected widget would go dropped on blank room (Editor.spot), for the drag's outline.
-        function menu:_zen_home_edit_spot(row, center)
+        function menu:_zen_home_edit_spot(row, center, level)
             local editing = self._zen_home_editing
-            return editing and editing.id and Editor.spot(dcfg, edit_page(), editing.id, row, center)
+            return editing and editing.id and Editor.spot(dcfg, edit_page(), editing.id, row, center, level)
         end
         -- action: done, add, menu, settings, move_to (arg: the widget dropped on), move_spot (arg: a spot
         -- from _zen_home_edit_spot), width (arg: columns), height (arg: steps, false for automatic), size
