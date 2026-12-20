@@ -207,7 +207,7 @@ function M.mosaic(ctx, spec)
     local show_titles = opts.show_book_titles ~= false
     local title_h = 0
     if show_titles then
-        local probe = text("A", 7)
+        local probe = text("A", 7, nil, true)
         title_h = probe:getSize().h + Screen:scaleBySize(2)
         WidgetResources.free(probe)
     end
@@ -230,7 +230,7 @@ function M.mosaic(ctx, spec)
             else
                 row[#row + 1] = HorizontalSpan:new{ width = gaps and gaps[col] or gap }
             end
-            row[#row + 1] = show_titles and VerticalGroup:new{ align = "center", cover, text(book.title, 7, target_w) }
+            row[#row + 1] = show_titles and VerticalGroup:new{ align = "center", cover, text(book.title, 7, target_w, true) }
                 or cover
             spots[#spots + 1] = { widget = cover, path = book.path }
         end

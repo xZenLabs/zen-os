@@ -561,7 +561,7 @@ return {
         "Add a width per Home widget, so narrower ones sit side by side: drag its corner in edit mode, or without a touch screen set it under Home > Pages > a page > Widgets > a widget > Width",
         "Add Home edit mode: swipe or drag a widget to move it, drag its corner to resize it (the widget beside it narrows to make room), tap it to select it, then its X to remove it or its gear for its settings (Home > Edit layout, or hold a widget or blank room)",
         "Add Stat widget, one number in its own box such as books, authors, series, collections or time read today, this week or all time, as often as you like; a library count or Search opens its view on a tap (Home > Edit layout > Add widget)",
-        "Add Continue reading, To be read and Up next in series widgets, as a row of large covers (two rows when tall) or a list, with mosaic alignment and book titles centered under the covers (Home > Edit layout > Add)",
+        "Add Continue reading, To be read and Up next in series widgets, as a row of large covers (two rows when tall) or a list, with mosaic alignment and bold book titles centered under the covers (Home > Edit layout > Add)",
         "Add Dashboard preset: Home widgets as tiles in mixed-color boxes, with a row of stats (Home > Pages > a page > Preset)",
         "Start a new Home page blank or from a preset; in edit mode Add widget and Done replace the navbar, or get a bar under the widgets when the navbar is off (Home > Pages > +)",
         "Add a margin, widget gap and box padding per Home page (Home > Pages > a page > Spacing, and Box > Padding)",

@@ -111,6 +111,7 @@ describe("home book list view", function()
         assert.equals("center", cell.align)
         assert.is_true(cell[1].cover)
         assert.equals("a", cell[2].text)
+        assert.is_true(cell[2].bold) -- as in the library
     end)
 
     it("keeps a list's progress inside the widget", function()
