@@ -127,6 +127,17 @@ describe("home edit mode", function()
         assert.are.same({ 3, nil }, { Editor.width(dcfg, 1, "featured"), Editor.height(dcfg, 1, "featured") })
     end)
 
+    it("narrows the widget beside one it widens when that keeps them in one row", function()
+        local dcfg = home()
+        Editor.setWidth(dcfg, 1, "datetime", 3)
+        Editor.setWidth(dcfg, 1, "featured", 3)
+        assert.are.same({ true, true }, { Editor.setWidth(dcfg, 1, "featured", 4) })
+        assert.are.same({ 2, 4 }, { Editor.width(dcfg, 1, "datetime"), Editor.width(dcfg, 1, "featured") })
+        -- Full width leaves no room at datetime's narrowest: it moves to a row of its own instead.
+        assert.are.same({ true, true }, { Editor.setWidth(dcfg, 1, "featured", 6) })
+        assert.are.same({ 2, 6 }, { Editor.width(dcfg, 1, "datetime"), Editor.width(dcfg, 1, "featured") })
+    end)
+
     it("keeps landscape's layout apart from portrait's once edited there", function()
         local w, h = 1448, 1072
         ZenSpec.fake("device", { screen = { getWidth = function() return w end, getHeight = function() return h end } })

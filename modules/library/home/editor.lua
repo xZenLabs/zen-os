@@ -96,19 +96,55 @@ function M.width(dcfg, page, id)
     return item and item._home_w or Layout.COLUMNS
 end
 
--- Packs a page as Home packs it (side by side included); `extra` is one more widget, `override` one
--- widget's size to try (`{ id, width?, height? }`, height false for automatic).
-local function packs(dcfg, page, extra, override)
+-- Packs a page as Home packs it (side by side included); `extra` is one more widget, `overrides` sizes
+-- to try by id (`{ width?, height? }`, height false for automatic).
+local function pack(dcfg, page, extra, overrides)
     local items = {}
     local function push(item_id)
-        items[#items + 1] = Pages.item(dcfg, page, item_id, override and override.id == item_id and override or nil)
+        items[#items + 1] = Pages.item(dcfg, page, item_id, overrides and overrides[item_id])
     end
     for _i, item_id in ipairs(M.ids(dcfg, page)) do
         if item_id ~= extra then push(item_id) end
     end
     if extra then push(extra) end
-    local _rows, overflow = Layout.pack(items, Registry.pageCapacity(), 0)
+    return Layout.pack(items, Registry.pageCapacity(), 0)
+end
+
+local function packs(dcfg, page, extra, overrides)
+    local _rows, overflow = pack(dcfg, page, extra, overrides)
     return #overflow == 0
+end
+
+-- Narrower widths for the widgets beside `id` that keep them in its row at `w` columns: those to its
+-- right first, each by as little as its widths allow. Nil when they can't narrow enough.
+local function make_room(dcfg, page, id, w)
+    for _i, row in ipairs((pack(dcfg, page))) do
+        local at
+        for k, item in ipairs(row.items) do
+            if item.id == id then at = k end
+        end
+        if at then
+            local excess = w - row.items[at]._home_w
+            for _k, item in ipairs(row.items) do excess = excess + item._home_w end
+            excess = excess - Layout.COLUMNS
+            local order, room = {}, {}
+            for k = at + 1, #row.items do order[#order + 1] = row.items[k] end
+            for k = at - 1, 1, -1 do order[#order + 1] = row.items[k] end
+            for _k, item in ipairs(order) do
+                if excess <= 0 then break end
+                -- The widest width that makes all the room, else the narrowest.
+                local pick
+                for _j, nw in ipairs(M.widths(item.id)) do
+                    if nw < item._home_w and (not pick or nw <= item._home_w - excess) then pick = nw end
+                end
+                if pick then
+                    excess = excess - (item._home_w - pick)
+                    room[item.id] = pick
+                end
+            end
+            return excess <= 0 and room or nil
+        end
+    end
 end
 
 ---@param dcfg table
@@ -121,7 +157,7 @@ function M.height(dcfg, page, id)
 end
 
 -- Sets a widget's width and height (nil keeps one, height false for automatic) when the page still has
--- room for every widget at them.
+-- room for every widget at them. Widening it narrows the widgets beside it when they can make room.
 ---@param dcfg table
 ---@param page integer
 ---@param id string
@@ -134,14 +170,27 @@ function M.setSize(dcfg, page, id, w, h)
     if w == M.width(dcfg, page, id) then w = nil end
     if h ~= nil and (h or nil) == M.height(dcfg, page, id) then h = nil end
     if w == nil and h == nil then return false, true end
-    if not packs(dcfg, page, nil, { id = id, width = w, height = h }) then return false, false end
-    local cfg = sizes or module_cfg(dcfg, page, id)
-    if sizes then
-        sizes[id] = sizes[id] or { width = M.width(dcfg, page, id), height = M.height(dcfg, page, id) }
-        cfg = sizes[id]
+    local overrides = { [id] = { width = w, height = h } }
+    local room = w and w > M.width(dcfg, page, id) and make_room(dcfg, page, id, w)
+    if room then
+        for other, ow in pairs(room) do overrides[other] = { width = ow } end
+        if not packs(dcfg, page, nil, overrides) then
+            room, overrides = nil, { [id] = overrides[id] }
+        end
     end
-    if w then cfg.width = w end
-    if h ~= nil then cfg.height = h or nil end
+    if not room and not packs(dcfg, page, nil, overrides) then return false, false end
+    for item_id, size in pairs(overrides) do
+        local cfg
+        if sizes then
+            sizes[item_id] = sizes[item_id]
+                or { width = M.width(dcfg, page, item_id), height = M.height(dcfg, page, item_id) }
+            cfg = sizes[item_id]
+        else
+            cfg = module_cfg(dcfg, page, item_id)
+        end
+        if size.width then cfg.width = size.width end
+        if size.height ~= nil then cfg.height = size.height or nil end
+    end
     return true, true
 end
 
