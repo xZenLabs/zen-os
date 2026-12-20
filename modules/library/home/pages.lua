@@ -7,8 +7,8 @@ local utils = require("common/core/utils")
 
 local M = { MAX = 5 }
 
--- Settings each page keeps for itself; the rest (status bar, goals, strip memory) are Home's.
-M.KEYS = { "rows", "modules", "quotes", "middle_stats_triplet", "active_preset" }
+-- Settings each page keeps for itself; the rest (status bar, edit mode, goals) are Home's.
+M.KEYS = { "rows", "modules", "quotes", "middle_stats_triplet", "active_preset", "strip_memory" }
 local PAGE_KEY = {}
 for _i, key in ipairs(M.KEYS) do PAGE_KEY[key] = true end
 

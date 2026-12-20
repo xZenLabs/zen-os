@@ -480,7 +480,7 @@ function M.showTagInStrip(tag)
     local state = { source = { kind = "tag", value = tag } }
     ctx.home_menu._zen_home_strip_runtime = state
     ctx.home_strip_page_state = nil
-    save_home_strip_state(ensure_home_cfg(), state)
+    save_home_strip_state(require("modules/library/home/pages").view(ensure_home_cfg(), ctx.home_page), state)
     return M.rebuildActive()
 end
 

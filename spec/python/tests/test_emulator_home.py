@@ -1067,6 +1067,18 @@ def test_home_edit_layout_taps_drags_resizes_and_removes_widgets() -> None:
             home = _home_until(
                 driver, lambda h: h["widget_rects"]["stats_triplet"]["w"] > stats["w"] * 1.5, "full width")
 
+            # A quick corner drag is a pan ending in a swipe (pos where it started), and pages don't switch.
+            stats = home["widget_rects"]["stats_triplet"]
+            corner = (stats["x"] + stats["w"] - 4, stats["y"] + stats["h"] - 4)
+            middle = stats["x"] + stats["w"] // 2
+            assert driver.command("send_gesture", ges="pan", x=middle, y=corner[1],
+                                  start_x=corner[0], start_y=corner[1])["ok"]
+            assert driver.command("send_gesture", ges="swipe", direction="west", x=corner[0], y=corner[1],
+                                  end_x=middle, end_y=corner[1])["ok"]
+            home = _home_until(
+                driver, lambda h: h["widget_rects"]["stats_triplet"]["w"] < stats["w"] * 0.8, "narrowed by pan")
+            assert home["editing"] == "stats_triplet" and home["page"] == 1
+
             gesture("tap", *center(home["widget_rects"]["stats_triplet"]))
             _tap_text(driver, "Remove")
             home = _home_until(driver, lambda h: "stats_triplet" not in h["widget_ids"], "removed")

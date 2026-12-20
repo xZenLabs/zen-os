@@ -62,6 +62,8 @@ describe("home pages", function()
         assert.equals("Dashboard", dcfg.pages[2].active_preset)
         assert.is_false(dcfg.show_status_bar)
         assert.equals(Pages.rows(view, 2), view.rows)
+        view.strip_memory = { active_id = "tbr" }
+        assert.is_nil(dcfg.strip_memory) -- each page's strip remembers its own tab
     end)
 
     it("copies page 1's settings of its widgets to a page from before pages had their own", function()

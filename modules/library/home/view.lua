@@ -119,7 +119,7 @@ return function(ctx)
             block_filemanager_horizontal_swipe = true,
         }
         StandalonePage.prepare_shell(menu)
-        menu._zen_home_strip_runtime = copy_home_strip_state(dcfg.strip_memory)
+        menu._zen_home_strip_runtime = copy_home_strip_state(Pages.view(dcfg, ctx.home_page).strip_memory)
 
         local createStatusRow = ctx.zen_shared and ctx.zen_shared.createStatusRow
         local createStatusRowCustomBack = ctx.zen_shared and ctx.zen_shared.createStatusRowCustomBack
@@ -263,6 +263,7 @@ return function(ctx)
                 if not new_id then
                     return tell(why == "taken" and _("That page already has this widget.") or _("No room on that page."))
                 end
+                require("modules/settings/sections/home_settings").saveEdited(ctx.zen_plugin, dcfg, page)
                 editing.id, ctx.home_page, changed = new_id, arg, true
                 self:_zen_home_page_changed()
             elseif action == "remove" then
@@ -295,8 +296,11 @@ return function(ctx)
             end
             data_provider = build_data_provider(cfg, page_cfg(), ctx.home_strip_page_state)
         end
-        -- Each page's widgets read its own settings.
-        function menu:_zen_home_page_changed() new_data_provider() end
+        -- Each page's widgets read its own settings, its strip its own tab.
+        function menu:_zen_home_page_changed()
+            self._zen_home_strip_runtime = copy_home_strip_state(page_cfg().strip_memory)
+            new_data_provider()
+        end
         local has_clock_refreshers = pages_have_clock_refreshers(dcfg)
         local has_date_dependent = rows_have_date_dependent(rows)
         menu._zen_home_has_clock_refreshers = has_clock_refreshers
@@ -508,7 +512,7 @@ return function(ctx)
                 if type(next_cfg) == "table" then
                     cfg = next_cfg
                     dcfg = ensure_home_cfg()
-                    self._zen_home_strip_runtime = copy_home_strip_state(dcfg.strip_memory)
+                    self._zen_home_strip_runtime = copy_home_strip_state(page_cfg().strip_memory)
                     ctx.home_dataset_cache = new_home_dataset()
                     data_provider = build_data_provider(cfg, page_cfg(), ctx.home_strip_page_state)
                 end

@@ -24,7 +24,7 @@ return function(pctx, ctx)
 
     local function apply_home_preset(preset, touchmenu_instance)
         HomePresets.applyPagePreset(pctx.dcfg, preset)
-        pctx.home.strip_memory = nil
+        pctx.dcfg.strip_memory = nil
         set_store_preset(preset.name)
         save_home("reinit", { make_builtin_editable = false })
         pctx.reload()

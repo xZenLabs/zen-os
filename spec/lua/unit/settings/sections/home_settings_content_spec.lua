@@ -370,6 +370,19 @@ describe("Home widget content settings", function()
         assert.is_false(featured_status.checked_func())
     end)
 
+    it("turns the featured top bar off on every page, keeping each page's preset", function()
+        home_page.show_status_bar, home_page.active_preset = false, "Zen Default"
+        home_page.pages = { {}, { rows = { order = { "featured" }, enabled = { featured = true } },
+            modules = { featured = { show_status_bar = true } }, active_preset = "Zen Default" } }
+        local made_editable = 0
+        require("modules/library/home/presets").isBuiltinPresetName = function() made_editable = made_editable + 1 end
+        local section = require("modules/settings/sections/home_settings").build({ config = {}, settings_apply = {} })
+        find_item(section.sub_item_table, "Show top status bar").callback()
+        assert.is_true(home_page.show_status_bar)
+        assert.is_false(home_page.pages[2].modules.featured.show_status_bar)
+        assert.equals(0, made_editable)
+    end)
+
     it("puts the progress toggle on its settings entry", function()
         assert.is_true(open_widget("featured"))
 

@@ -25,8 +25,10 @@ return function(pctx, ctx)
         dialog:onShowKeyboard()
     end
 
+    -- Page operations keep each page's preset as it is.
+    local function save_pages() pctx.save_home("reinit", { make_builtin_editable = false }) end
     local function save(touchmenu_instance)
-        pctx.save_home("reinit")
+        save_pages()
         if touchmenu_instance then touchmenu_instance:updateItems() end
     end
 
@@ -81,7 +83,7 @@ return function(pctx, ctx)
                                         Pages.title(pctx.dcfg, page)),
                                     ok_text = _("Remove"),
                                     ok_callback = function()
-                                        if Pages.remove(pctx.dcfg, page) then pctx.save_home("reinit") end
+                                        if Pages.remove(pctx.dcfg, page) then save_pages() end
                                         if touchmenu_instance then touchmenu_instance:backToUpperMenu() end
                                     end,
                                 })
@@ -121,7 +123,7 @@ return function(pctx, ctx)
                 if not moved then return end
                 Pages.reorder(pctx.dcfg, order)
                 for i, item in ipairs(sort_items) do item.orig_item = i end
-                pctx.save_home("reinit")
+                save_pages()
             end,
         }
     end

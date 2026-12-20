@@ -478,7 +478,9 @@ function M.build(ctx)
         return true
     end
 
-    local function home_cfg() return pctx.dcfg end
+    local function home_cfg() return pctx.home end
+    -- Home-wide settings keep each page's preset as it is.
+    local function save_home_wide() save_home("reinit", { make_builtin_editable = false }) end
     local edit_layout = {
         icon_glyph = icons.move,
         text = _("Edit layout"),
@@ -502,24 +504,26 @@ function M.build(ctx)
         Items.toggle{
             icon_glyph = icons.edit,
             text = _("Edit mode"),
-            help_text = _("Hold a widget to open settings directly"),
-            cfg = home_cfg, key = "edit_mode", on_change = reinit,
+            help_text = _("Hold a widget for its settings and Edit layout"),
+            cfg = home_cfg, key = "edit_mode", on_change = save_home_wide,
         },
         Items.toggle{
             icon_glyph = icons.settings_status,
             text = _("Show top status bar"),
             cfg = home_cfg, key = "show_status_bar", default_on = true,
             on_change = function()
-                -- One top bar at a time: Home's replaces the featured widget's.
-                if pctx.dcfg.show_status_bar then
-                    pctx.dcfg.modules.featured.show_status_bar = false
+                -- One top bar at a time: Home's replaces the featured widget's, on every page.
+                if pctx.home.show_status_bar then
+                    Pages.each(pctx.home, function(view)
+                        if type(view.modules.featured) == "table" then view.modules.featured.show_status_bar = false end
+                    end)
                 end
-                save_home("reinit")
+                save_home_wide()
             end,
         },
     }
 
-    -- Edit mode's bar has no key navigation yet.
+    -- Edit layout has no key navigation yet.
     if require("device"):isTouchDevice() then table.insert(home_items, 2, edit_layout) end
 
     return {

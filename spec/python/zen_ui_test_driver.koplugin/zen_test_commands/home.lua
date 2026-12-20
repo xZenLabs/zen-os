@@ -19,14 +19,19 @@ return {
         local activated, err = activate_home_target(params.key, params.action)
         return { ok = activated == true, activated = activated == true, error = err }
     end,
-    -- A tap or swipe at a screen point, routed like a finger's.
+    -- A gesture at a screen point, routed like a finger's; a pan or swipe may give start_x/y and end_x/y.
     send_gesture = function(params)
         local Event = require("ui/event")
         local Geom = require("ui/geometry")
         if type(params.ges) ~= "string" or not tonumber(params.x) or not tonumber(params.y) then return unknown() end
+        local function point(x, y)
+            return tonumber(x) and tonumber(y) and Geom:new{ x = tonumber(x), y = tonumber(y), w = 0, h = 0 } or nil
+        end
         UIManager:sendEvent(Event:new("Gesture", {
             ges = params.ges, direction = params.direction, distance = tonumber(params.distance) or 200,
-            pos = Geom:new{ x = tonumber(params.x), y = tonumber(params.y), w = 0, h = 0 },
+            pos = point(params.x, params.y),
+            start_pos = point(params.start_x, params.start_y),
+            end_pos = point(params.end_x, params.end_y),
         }))
         local fm = require("apps/filemanager/filemanager").instance
         return { ok = true, menu_open = fm and fm.menu and fm.menu.menu_container ~= nil or false }

@@ -175,7 +175,7 @@ return function(ctx)
             if drag then -- a drag takes every gesture until the finger lifts
                 if kind == "pan" or kind == "hold_pan" then
                     follow(ges.pos)
-                elseif kind == "pan_release" or kind == "hold_release" or kind == "swipe" then
+                elseif kind == "pan_release" or kind == "hold_release" or kind == "swipe" or kind == "multiswipe" then
                     follow(ges.end_pos or ges.pos) -- a swipe's pos is where it started
                     finish()
                 end
