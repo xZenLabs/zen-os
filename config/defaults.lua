@@ -367,6 +367,9 @@ local defaults = {
         show_series_badge = false,
     },
     uniform_cover_ratio = "2:3",
+    ---@alias ZenPlaceholderCoverStyle "ornate"|"leather_dark"|"leather_light"|"blank"
+    ---@type ZenPlaceholderCoverStyle
+    placeholder_cover_style = "ornate",
     ---@class ZenConfig.Opds
     opds = {
         display_mode = "mosaic", -- "mosaic" | "list" | "classic"

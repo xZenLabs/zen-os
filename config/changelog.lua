@@ -514,6 +514,7 @@ return {
         "Add weekday date format, e.g. Wed, 21 (Status bar > Left, Center or Right items > Date)",
         "Add progress bar to list view (Library > Appearance > Layout > List > Show progress bar)",
         "Add page buttons to bar and dots scroll bars (Library > Appearance > Scroll bar > Page buttons)",
+        "Add placeholder cover styles: ornate, dark leather, light leather, blank (Library > Appearance > Covers > Placeholder covers)",
         "Choose the format of time left in book (Reader > Appearance > Bottom status bar > Status bar items > Time left to finish book > Time until book end)",
         "Show a Launcher row break as a divider, titled or plain (Launcher > Buttons > Row break > Divider)",
         "Swipe to close the dictionary popup (Reader > Lookup > Swipe gesture to close)",

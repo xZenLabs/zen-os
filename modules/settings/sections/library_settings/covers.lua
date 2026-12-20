@@ -17,6 +17,32 @@ return function(pctx, ctx)
         { label = _("Large"),       value = "large"       },
         { label = _("Extra large"), value = "extra_large" },
     }
+    local placeholder_styles = {
+        { label = _("Ornate"),        value = "ornate"        },
+        { label = _("Dark leather"),  value = "leather_dark"  },
+        { label = _("Light leather"), value = "leather_light" },
+        { label = _("Blank"),         value = "blank"         },
+    }
+    local function placeholder_style_label()
+        for _i, option in ipairs(placeholder_styles) do
+            if option.value == config.placeholder_cover_style then return option.label end
+        end
+        return placeholder_styles[1].label
+    end
+    local placeholder_style_items = {}
+    for _i, option in ipairs(placeholder_styles) do
+        table.insert(placeholder_style_items, {
+            text = option.label,
+            radio = true,
+            checked_func = function() return placeholder_style_label() == option.label end,
+            callback = function()
+                config.placeholder_cover_style = option.value
+                plugin:saveConfig()
+                rebuild_filechooser()
+                schedule_home_rebuild_on_menu_close(plugin)
+            end,
+        })
+    end
     table.insert(appearance_items, {
         icon_glyph = icons.settings_covers,
         text = _("Covers"),
@@ -322,6 +348,13 @@ return function(pctx, ctx)
                     rebuild_filechooser()
                     schedule_home_rebuild_on_menu_close(plugin)
                 end,
+            },
+            {
+                text = _("Placeholder covers"),
+                text_func = function()
+                    return _("Placeholder covers") .. ": " .. placeholder_style_label()
+                end,
+                sub_item_table = placeholder_style_items,
             },
             {
                 text = _("Show title below cover (mosaic)"),

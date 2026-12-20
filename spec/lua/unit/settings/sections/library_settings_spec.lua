@@ -729,6 +729,37 @@ describe("library settings", function()
         assert.are.equal(1, rebuilds)
     end)
 
+    it("picks a placeholder cover style and redraws the library and Home", function()
+        local deferred
+        local saves, refreshes = 0, 0
+        package.loaded["modules/settings/apply"].defer_until_settings_close =
+            function(_key, callback) deferred = callback end
+        ZenSpec.replace("apps/filemanager/filemanager", {
+            instance = { file_chooser = { updateItems = function() refreshes = refreshes + 1 end } },
+        })
+        local config = { browser_hide_up_folder = {}, features = {} }
+        local items = require("modules/settings/sections/library_settings").build({
+            config = config,
+            plugin = { saveConfig = function() saves = saves + 1 end },
+            save_and_apply = function() end,
+        })
+
+        local row = find_item(items, "Placeholder covers")
+        assert.are.equal("Placeholder covers: Ornate", row.text_func())
+        local labels = {}
+        for _i, option in ipairs(row.sub_item_table) do labels[#labels + 1] = option.text end
+        assert.are.same({ "Ornate", "Dark leather", "Light leather", "Blank" }, labels)
+        assert.is_true(row.sub_item_table[1].checked_func())
+
+        row.sub_item_table[2].callback()
+        assert.are.equal("leather_dark", config.placeholder_cover_style)
+        assert.are.equal("Placeholder covers: Dark leather", row.text_func())
+        assert.is_false(row.sub_item_table[1].checked_func())
+        assert.is_true(row.sub_item_table[2].checked_func())
+        assert.are.same({ 1, 1 }, { saves, refreshes })
+        assert.is_function(deferred)
+    end)
+
     it("rebuilds Home when spine lines or rounded corners change", function()
         local deferred
         local saves = 0

@@ -838,6 +838,111 @@ describe("cover utility policy", function()
         assert.are.equal(1, svg_renders)
     end)
 
+    it("draws blank and leather placeholder covers from the configured style", function()
+        local style
+        local color_enabled = false
+        local svg_renders = 0
+        local gray_fills, rgb_fills, inks = {}, {}, {}
+        local cached = {}
+        ZenSpec.replace("config/manager", {
+            get = function() return { placeholder_cover_style = style } end,
+        })
+        ZenSpec.replace("ffi/blitbuffer", {
+            TYPE_BBRGB32 = 4,
+            COLOR_BLACK = "black", COLOR_WHITE = "white",
+            COLOR_GRAY_1 = "gray1", COLOR_GRAY_3 = "gray3", COLOR_GRAY_5 = "gray5",
+            COLOR_GRAY_9 = "gray9", COLOR_LIGHT_GRAY = "grayC", COLOR_GRAY_E = "grayE",
+            ColorRGB32 = function(...) return { ... } end,
+            new = function()
+                return {
+                    paintRect = function(_self, _x, _y, _w, _h, color)
+                        gray_fills[#gray_fills + 1] = color
+                    end,
+                    paintRectRGB32 = function(_self, _x, _y, _w, _h, color)
+                        rgb_fills[#rgb_fills + 1] = color
+                    end,
+                    colorblitFrom = function(_self, _mask, _x, _y, _sx, _sy, _w, _h, color)
+                        inks[#inks + 1] = color
+                    end,
+                }
+            end,
+        })
+        ZenSpec.fake("device", { screen = {
+            isColorEnabled = function() return color_enabled end,
+        } })
+        ZenSpec.replace("common/ui/fonts/library_font", {
+            getFontName = function() return "cfont" end,
+            getBaseSize = function() return 18 end,
+            scaleValue = function(value) return value end,
+            getFace = function() return {} end,
+        })
+        ZenSpec.replace("ui/widget/textboxwidget", {
+            new = function(_self, values)
+                values.getSize = function() return { w = 40, h = 12 } end
+                values.free = function() end
+                values._bb = { invert = function() end }
+                return values
+            end,
+        })
+        ZenSpec.replace("ui/rendertext", { getEllipsisWidth = function() return 0 end })
+        ZenSpec.replace("ui/renderimage", {
+            renderSVGImageFile = function() svg_renders = svg_renders + 1 end,
+        })
+        ZenSpec.replace("common/data/cover_render_cache", {
+            get = function(_self, key) return cached[key] end,
+            put = function(_self, key, _width, _height, bb) cached[key] = bb end,
+            hasExact = function(_self, key) return cached[key] ~= nil end,
+        })
+        ZenSpec.unload("common/books/cover_utils")
+        CoverUtils = require("common/books/cover_utils")
+        local metadata = { title = "A Classic Title", authors = "An Author" }
+        local function draw(path)
+            gray_fills, rgb_fills, inks = {}, {}, {}
+            CoverUtils.genCover(path or "/book.epub", 120, 180, nil, metadata)
+        end
+
+        style = "blank"
+        draw()
+        assert.are.same({ "white" }, gray_fills)
+        assert.are.same({ "black", "black" }, inks)
+
+        style = "leather_dark"
+        assert.is_false(CoverUtils.hasCachedGeneratedCover("/book.epub", 120, 180, nil, metadata))
+        draw()
+        -- Board, two hinge lines, four border sides and the rule.
+        assert.are.same({ "gray3", "gray1", "gray5", "grayC", "grayC", "grayC", "grayC", "grayC" },
+            gray_fills)
+        assert.are.same({ "white", "white" }, inks)
+        assert.is_true(CoverUtils.hasCachedGeneratedCover("/book.epub", 120, 180, nil, metadata))
+
+        style = "leather_light"
+        draw()
+        assert.are.equal("grayC", gray_fills[1])
+        assert.are.same({ "black", "black" }, inks)
+
+        color_enabled = true
+        assert.is_false(CoverUtils.hasCachedGeneratedCover("/book.epub", 120, 180, nil, metadata))
+        draw()
+        assert.are.same({}, gray_fills)
+        assert.are.same({ 0xC9, 0xA6, 0x7A, 0xFF }, rgb_fills[1])
+        assert.are.equal(8, #rgb_fills)
+
+        -- A pending cover stays plain, and no rule is drawn without an author.
+        style = "leather_dark"
+        draw("zen-cover-pending")
+        assert.are.same({ "white" }, gray_fills)
+        assert.are.same({}, rgb_fills)
+        metadata = { title = "Only A Title", authors = "", title_only = true }
+        draw("/untitled.epub")
+        assert.are.equal(7, #rgb_fills)
+
+        style = "blank"
+        draw("/color-blank.epub")
+        assert.are.same({ "white" }, gray_fills)
+        assert.are.same({}, rgb_fills)
+        assert.are.equal(0, svg_renders)
+    end)
+
     it("renders one folder cover as a full single cover in multi-cover modes", function()
         local source = {}
         local received

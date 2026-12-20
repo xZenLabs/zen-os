@@ -51,12 +51,88 @@ return function(M)
         return background
     end
 
-    local function placeholder_cache_key(filepath, width, height, title, authors)
+    local function blank_background(width, height)
+        local background = Blitbuffer.new(width, height, Blitbuffer.TYPE_BBRGB32)
+        background:paintRect(0, 0, width, height, Blitbuffer.COLOR_WHITE)
+        return background
+    end
+
+    -- board, hinge shadow, hinge highlight, tooled line; grey, then RGB for color screens.
+    local LEATHER_TONES = {
+        leather_dark = {
+            gray = { "COLOR_GRAY_3", "COLOR_GRAY_1", "COLOR_GRAY_5", "COLOR_LIGHT_GRAY" },
+            rgb = { { 0x4A, 0x2E, 0x1F }, { 0x2E, 0x1B, 0x12 }, { 0x6B, 0x46, 0x30 }, { 0xD9, 0xB8, 0x7A } },
+        },
+        leather_light = {
+            gray = { "COLOR_LIGHT_GRAY", "COLOR_GRAY_9", "COLOR_GRAY_E", "COLOR_GRAY_5" },
+            rgb = { { 0xC9, 0xA6, 0x7A }, { 0x9A, 0x7A, 0x52 }, { 0xE0, 0xC4, 0x9E }, { 0x6B, 0x46, 0x30 } },
+        },
+    }
+
+    -- Flat leather board with a spine hinge and a tooled border; text is stamped inside the border.
+    local function leather_background(width, height, style, color, has_rule)
+        local tones = LEATHER_TONES[style]
+        local background = Blitbuffer.new(width, height, Blitbuffer.TYPE_BBRGB32)
+        local paint = color and background.paintRectRGB32 or background.paintRect
+        local function tone(index)
+            if not color then return Blitbuffer[tones.gray[index]] end
+            local rgb = tones.rgb[index]
+            return Blitbuffer.ColorRGB32(rgb[1], rgb[2], rgb[3], 0xFF)
+        end
+        paint(background, 0, 0, width, height, tone(1))
+        if width < 24 or height < 36 then return background end
+
+        local line = math.max(1, math.floor(width / 150))
+        local hinge_x = math.floor(width * 0.07)
+        paint(background, hinge_x, 0, line * 2, height, tone(2))
+        paint(background, hinge_x + line * 2, 0, line, height, tone(3))
+
+        local inset = math.max(3, math.floor(width * 0.06))
+        local left, top = hinge_x + line * 3 + inset, inset
+        local frame_w, frame_h = width - inset - left, height - inset * 2
+        if frame_w <= line * 2 or frame_h <= line * 2 then return background end
+        local tooled = tone(4)
+        paint(background, left, top, frame_w, line, tooled)
+        paint(background, left, top + frame_h - line, frame_w, line, tooled)
+        paint(background, left, top, line, frame_h, tooled)
+        paint(background, left + frame_w - line, top, line, frame_h, tooled)
+
+        local pad = math.max(3, math.floor(width * 0.04))
+        local text_x, text_w = left + line + pad, frame_w - (line + pad) * 2
+        if has_rule and text_w > 0 then
+            local rule_w = math.floor(text_w * 0.3)
+            paint(background, text_x + math.floor((text_w - rule_w) / 2),
+                math.floor(height * 0.61), rule_w, line, tooled)
+        end
+        return background, text_x, text_w
+    end
+
+    local STYLE_INK = {
+        ornate = "COLOR_BLACK", blank = "COLOR_BLACK",
+        leather_dark = "COLOR_WHITE", leather_light = "COLOR_BLACK",
+    }
+
+    -- Style id, and for leather whether to draw it in color.
+    ---@param filepath string
+    ---@return string style
+    ---@return boolean color
+    local function placeholder_style(filepath)
+        local cfg = require("config/manager").get()
+        local style = type(cfg) == "table" and cfg.placeholder_cover_style or "ornate"
+        if not STYLE_INK[style] then style = "ornate" end
+        if not LEATHER_TONES[style] then return style, false end
+        -- A pending cover is replaced within moments: no dark slab to flash and swap.
+        if filepath == "zen-cover-pending" then return "blank", false end
+        local Screen = require("device").screen
+        return style, Screen.isColorEnabled ~= nil and Screen:isColorEnabled() == true
+    end
+
+    local function placeholder_cache_key(filepath, width, height, title, authors, style, color)
         local font_name = type(library_font.getFontName) == "function" and library_font.getFontName() or "cfont"
         local font_size = type(library_font.getBaseSize) == "function" and library_font.getBaseSize() or 18
         return table.concat({
             tostring(filepath), tostring(width), tostring(height), title, authors,
-            tostring(font_name), tostring(font_size),
+            tostring(font_name), tostring(font_size), style .. (color and "-color" or ""),
         }, "\30") .. "\30placeholder-v21"
     end
 
@@ -99,8 +175,9 @@ return function(M)
             authors = _("Unknown Author")
         end
 
-        return placeholder_cache_key(filepath, width, height, title, authors),
-            width, height, title, authors
+        local style, color = placeholder_style(filepath)
+        return placeholder_cache_key(filepath, width, height, title, authors, style, color),
+            width, height, title, authors, style, color
     end
 
     local function paint_text_without_background(widget, bb, x, y, ink)
@@ -125,7 +202,7 @@ return function(M)
     end
 
     local function gen_cover(filepath, target_w, target_h, no_fallback, metadata, shared, cached_only)
-        local cache_key, width, height, title, authors = generated_cover_spec(
+        local cache_key, width, height, title, authors, style, color = generated_cover_spec(
             filepath, target_w, target_h, no_fallback, metadata)
         local cached
         if shared then
@@ -136,16 +213,26 @@ return function(M)
         if cached then return cached, width, height, shared == true, cache_key end
         if cached_only then return nil, width, height, false, cache_key end
 
-        local paper = Blitbuffer.COLOR_WHITE
-        local ink = Blitbuffer.COLOR_BLACK
-        local final_bb = ornate_background(width, height, paper)
+        local ink = Blitbuffer[STYLE_INK[style]]
+        local final_bb, text_x, max_text_width
+        if style == "ornate" then
+            final_bb = ornate_background(width, height, Blitbuffer.COLOR_WHITE)
+        elseif style == "blank" then
+            final_bb = blank_background(width, height)
+        else
+            final_bb, text_x, max_text_width = leather_background(
+                width, height, style, color, title ~= "" and authors ~= "")
+        end
 
         local divider_y = math.floor(height * 0.61)
         local title_top = math.floor(height * 0.22)
         local title_area_h = math.max(1, divider_y - title_top - math.floor(height * 0.08))
         local author_top = divider_y + math.floor(height * 0.08)
         local author_area_h = math.max(1, math.floor(height * 0.16))
-        local max_text_width = width - math.max(16, math.floor(width * 0.20))
+        if not max_text_width then
+            max_text_width = width - math.max(16, math.floor(width * 0.20))
+            text_x = (width - max_text_width) / 2
+        end
 
         if max_text_width < 1 or title_area_h < 1 or author_area_h < 1 then
             return finish_generated(cache_key, final_bb, width, height, shared)
@@ -239,7 +326,7 @@ return function(M)
             local title_y = title_top + math.floor((title_area_h - title_widget:getSize().h) / 2)
             paint_text_without_background(
                 title_widget, final_bb,
-                math.max(0, (width - title_widget:getSize().w) / 2), title_y, ink
+                math.max(0, text_x + (max_text_width - title_widget:getSize().w) / 2), title_y, ink
             )
             title_widget:free()
         end
@@ -248,7 +335,7 @@ return function(M)
             local authors_y = author_top + math.floor((author_area_h - authors_widget:getSize().h) / 2)
             paint_text_without_background(
                 authors_widget, final_bb,
-                math.max(0, (width - authors_widget:getSize().w) / 2), authors_y, ink
+                math.max(0, text_x + (max_text_width - authors_widget:getSize().w) / 2), authors_y, ink
             )
             authors_widget:free()
         end
