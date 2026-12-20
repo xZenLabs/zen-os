@@ -43,7 +43,7 @@ return function(pctx, ctx)
         local cols_key, rows_key = "nb_cols_" .. orientation, "nb_rows_" .. orientation
         local default_cols, default_rows = portrait and 3 or 4, 2
         mosaic_items[#mosaic_items + 1] = {
-            text = portrait and _("Portrait") or _("Landscape"),
+            text = portrait and _("Portrait") or _("Landscape"), zen_id = orientation,
             text_func = function()
                 return (portrait and _("Portrait") or _("Landscape")) .. ": "
                     .. layout_value(cols_key, default_cols) .. " × " .. layout_value(rows_key, default_rows)
@@ -62,7 +62,7 @@ return function(pctx, ctx)
         }
     end
     mosaic_items[#mosaic_items + 1] = {
-        text = _("Reset to default"),
+        text = _("Reset to default"), zen_id = "reset",
         keep_menu_open = true,
         callback = function(touchmenu_instance)
             save_layout({ nb_cols_portrait = 3, nb_rows_portrait = 2,
@@ -71,7 +71,7 @@ return function(pctx, ctx)
     }
     local list_items = {
         {
-            text = _("Items per page"),
+            text = _("Items per page"), zen_id = "files_per_page",
             text_func = function()
                 return _("Items per page") .. ": " .. math.min(layout_value("files_per_page", 5),
                     require("common/books/cover_utils").MAX_FILES_PER_PAGE)
@@ -80,7 +80,7 @@ return function(pctx, ctx)
             callback = function(touchmenu_instance)
                 local max_fpp = require("common/books/cover_utils").MAX_FILES_PER_PAGE
                 UIManager:show(require("ui/widget/spinwidget"):new{
-                    title_text = _("Items per page"), value = math.min(layout_value("files_per_page", 5), max_fpp),
+                    title_text = _("Items per page"), zen_id = "files_per_page", value = math.min(layout_value("files_per_page", 5), max_fpp),
                     value_min = 4, value_max = max_fpp, default_value = 5,
                     callback = function(spin) save_layout({ files_per_page = spin.value }, touchmenu_instance) end,
                 })
@@ -121,7 +121,7 @@ return function(pctx, ctx)
         }
     end
     list_items[#list_items + 1] = IconItem.decorate({
-        text = _("Detailed list items"), _zen_settings_submenu = true, keep_menu_open = true,
+        text = _("Detailed list items"), zen_id = "detailed_list_items", _zen_settings_submenu = true, keep_menu_open = true,
         _zen_search_items_func = function()
             local search_items = {}
             for _i, id in ipairs(ListFields.order()) do
@@ -132,7 +132,7 @@ return function(pctx, ctx)
         callback = show_detailed_items,
     }, icons.details)
     list_items[#list_items + 1] = {
-        text = _("Show progress bar"),
+        text = _("Show progress bar"), zen_id = "show_progress_bar",
         checked_func = function()
             local cfg = config.browser_list_item_layout
             return not (type(cfg) == "table" and cfg.show_progress_bar == false)
@@ -171,7 +171,7 @@ return function(pctx, ctx)
     local scroll_bar_sub_items = {}
     for _i, entry in ipairs(scroll_bar_styles) do
         table.insert(scroll_bar_sub_items, {
-            text = entry.text,
+            text = entry.text, zen_id = entry.style,
             checked_func = function() return get_scroll_bar_style() == entry.style end,
             radio = true,
             callback = function()
@@ -201,7 +201,7 @@ return function(pctx, ctx)
     local pn_format_sub_items = {}
     for _i, entry in ipairs(pn_formats) do
         table.insert(pn_format_sub_items, {
-            text = entry.text,
+            text = entry.text, zen_id = entry.fmt,
             checked_func = function() return get_pn_format() == entry.fmt end,
             radio = true,
             callback = function()
@@ -225,7 +225,7 @@ return function(pctx, ctx)
     local hold_skip_sub_items = {}
     for _i, entry in ipairs(hold_skip_opts) do
         table.insert(hold_skip_sub_items, {
-            text = entry.text,
+            text = entry.text, zen_id = entry.skip,
             checked_func = function() return get_hold_skip() == entry.skip end,
             radio = true,
             callback = function()
@@ -237,8 +237,8 @@ return function(pctx, ctx)
         })
     end
     page_number_item.sub_item_table = {
-        { text = _("Page number format"), sub_item_table = pn_format_sub_items },
-        { text = _("Hold to skip"), sub_item_table = hold_skip_sub_items },
+        { text = _("Page number format"), zen_id = "page_number_format", sub_item_table = pn_format_sub_items },
+        { text = _("Hold to skip"), zen_id = "hold_skip", sub_item_table = hold_skip_sub_items },
     }
 
     -- Page number always has chevrons; this adds them to bar and dots.
@@ -250,28 +250,28 @@ return function(pctx, ctx)
     end
     scroll_bar_sub_items[#scroll_bar_sub_items].separator = true
     table.insert(scroll_bar_sub_items, {
-        text = _("Page buttons"),
+        text = _("Page buttons"), zen_id = "page_buttons",
         enabled_func = function() return get_scroll_bar_style() ~= "page_number" end,
         checked_func = function()
             return type(config.zen_scroll_bar) == "table" and config.zen_scroll_bar.page_buttons == true
         end,
         checkmark_callback = toggle_page_buttons,
         sub_item_table = {
-            { text = _("Hold to skip"), sub_item_table = hold_skip_sub_items },
+            { text = _("Hold to skip"), zen_id = "hold_skip", sub_item_table = hold_skip_sub_items },
         },
     })
 
     table.insert(appearance_items, {
         icon_glyph = icons.settings_scroll,
-        text = _("Scroll bar"),
+        text = _("Scroll bar"), zen_id = "scroll_bar",
         sub_item_table = scroll_bar_sub_items,
     })
 
     -- Layout
 
     local layout_items = {
-        IconItem.decorate({ text = _("Mosaic"), sub_item_table = mosaic_items }, icons.view_mosaic),
-        IconItem.decorate({ text = _("List"), sub_item_table = list_items }, icons.view_list),
+        IconItem.decorate({ text = _("Mosaic"), zen_id = "mosaic", sub_item_table = mosaic_items }, icons.view_mosaic),
+        IconItem.decorate({ text = _("List"), zen_id = "list", sub_item_table = list_items }, icons.view_list),
     }
     table.insert(layout_items, IconItem.decorate({
         text = _("Show item underline"),
@@ -284,7 +284,7 @@ return function(pctx, ctx)
         end,
     }, icons.settings_underline))
     table.insert(list_items, {
-        text = _("Hide list borders"),
+        text = _("Hide list borders"), zen_id = "hide_list_borders",
         checked_func = function()
             return type(config.browser_list_item_layout) == "table"
                 and config.browser_list_item_layout.hide_list_borders == true
@@ -310,7 +310,7 @@ return function(pctx, ctx)
 
     table.insert(appearance_items, 1, {
         icon_glyph = icons.settings_layout,
-        text = _("Layout"),
+        text = _("Layout"), zen_id = "layout",
         sub_item_table = layout_items,
     })
 end

@@ -50,8 +50,8 @@ function M.new(options)
         title = options.title,
         buttons = {
             {
-                { text = _("Cancel"), callback = function() dialog:onClose() end },
-                { text = _("Accept"), callback = function()
+                { text = _("Cancel"), id = "cancel", callback = function() dialog:onClose() end },
+                { text = _("Accept"), id = "accept", callback = function()
                     options.callback(sliders.columns:getValue(), sliders.rows:getValue())
                     dialog:onClose()
                 end },

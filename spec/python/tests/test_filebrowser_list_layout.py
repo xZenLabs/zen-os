@@ -218,19 +218,15 @@ def test_metadata_list_rows_follow_detailed_item_settings(display_mode: str, cus
                 artifact = Path(__file__).parents[2] / ".artifacts" / "goldens" / f"list-progress-{display_mode}.png"
                 artifact.parent.mkdir(parents=True, exist_ok=True)
                 driver.screenshot(artifact)
-                for label in ("Library", "Appearance", "Layout", "Mosaic"):
-                    if label == "Library":
-                        assert driver.command("open_settings_page")["ok"]
-                    assert driver.command("settings_page_select", label=label)["ok"]
-                orientation = "Portrait" if display_mode == "list_image_meta" else "Landscape"
-                labels = driver.command("settings_page_state")["settings"]["labels"]
-                assert len(labels) == 3 and labels[-1] == "Reset to default", labels
-                label = next(label for label in labels if label.startswith(orientation + ":"))
-                assert driver.command("settings_page_select", label=label)["ok"]
+                assert driver.command("open_settings_page")["ok"]
+                driver.select("library", "appearance", "layout", "mosaic")
+                orientation = "portrait" if display_mode == "list_image_meta" else "landscape"
+                assert driver.command("settings_page_state")["settings"]["ids"] == ["portrait", "landscape", "reset"]
+                driver.select(orientation)
                 state = driver.command("mosaic_layout_dialog")
                 assert state["ok"], state
-                assert (state["preview_width"] < state["preview_height"]) == (orientation == "Portrait")
-                artifact = Path(__file__).parents[2] / ".artifacts" / "goldens" / f"mosaic-layout-{orientation.lower()}.png"
+                assert (state["preview_width"] < state["preview_height"]) == (orientation == "portrait")
+                artifact = Path(__file__).parents[2] / ".artifacts" / "goldens" / f"mosaic-layout-{orientation}.png"
                 artifact.parent.mkdir(parents=True, exist_ok=True)
                 driver.screenshot(artifact)
                 state = driver.command("mosaic_layout_dialog", field="columns", value=8)
@@ -239,37 +235,37 @@ def test_metadata_list_rows_follow_detailed_item_settings(display_mode: str, cus
                 assert state["rows"] == state["preview_rows"] == 8
                 driver.command("mosaic_layout_dialog", field="columns", value=2)
                 driver.command("mosaic_layout_dialog", field="rows", value=5)
-                assert driver.command("mosaic_layout_dialog", button="Accept")["ok"]
-                labels = driver.command("settings_page_state")["settings"]["labels"]
-                label = next(label for label in labels if label.startswith(orientation + ":"))
-                assert driver.command("settings_page_select", label=label)["ok"]
+                assert driver.command("mosaic_layout_dialog", button="accept")["ok"]
+                driver.select(orientation)
                 driver.command("mosaic_layout_dialog", field="columns", value=8)
-                assert driver.command("mosaic_layout_dialog", button="Cancel")["ok"]
+                assert driver.command("mosaic_layout_dialog", button="cancel")["ok"]
                 with sqlite3.connect(ko_home / "settings" / "bookinfo_cache.sqlite3") as connection:
                     for key, expected_value in (("nb_cols_", 2), ("nb_rows_", 5)):
-                        value = connection.execute("SELECT value FROM config WHERE key = ?", (key + orientation.lower(),)).fetchone()[0]
+                        value = connection.execute("SELECT value FROM config WHERE key = ?", (key + orientation,)).fetchone()[0]
                         assert float(value) == expected_value
-                assert driver.command("settings_page_select", label="Reset to default")["ok"]
+                driver.select("reset")
                 with sqlite3.connect(ko_home / "settings" / "bookinfo_cache.sqlite3") as connection:
                     for key, expected_value in {"nb_cols_portrait": 3, "nb_rows_portrait": 2,
                                                 "nb_cols_landscape": 4, "nb_rows_landscape": 2}.items():
                         value = connection.execute("SELECT value FROM config WHERE key = ?", (key,)).fetchone()[0]
                         assert float(value) == expected_value
                 assert driver.command("settings_page_back")["ok"]
-                assert driver.command("settings_page_select", label="List")["ok"]
-                labels = driver.command("settings_page_state")["settings"]["labels"]
-                assert labels == ["Items per page: 5", "Detailed list items", "Show progress bar", "Hide list borders"]
+                driver.select("list")
+                assert driver.command("settings_page_state")["settings"]["ids"] == [
+                    "files_per_page", "detailed_list_items", "show_progress_bar", "hide_list_borders",
+                ]
+                assert driver.command("settings_page_state")["settings"]["labels"][0].endswith("5")
                 assert driver.command("settings_page_back")["ok"]
                 assert driver.command("settings_page_back")["ok"]
-                assert driver.command("settings_page_select", label="Scroll bar")["ok"]
-                assert driver.command("settings_page_state")["settings"]["labels"] == ["Bar", "Dots", "Page number", "Page buttons"]
-                assert driver.command("settings_page_select", label="Page number")["ok"]
-                assert driver.command("settings_page_state")["settings"]["labels"] == ["Page number format", "Hold to skip"]
-                assert driver.command("settings_page_select", label="Page number format")["ok"]
-                assert driver.command("settings_page_state")["settings"]["labels"] == ["Current only", "Page x / y"]
+                driver.select("scroll_bar")
+                assert driver.command("settings_page_state")["settings"]["ids"] == ["bar", "dots", "page_number", "page_buttons"]
+                driver.select("page_number")
+                assert driver.command("settings_page_state")["settings"]["ids"] == ["page_number_format", "hold_skip"]
+                driver.select("page_number_format")
+                assert driver.command("settings_page_state")["settings"]["ids"] == ["current", "total"]
                 assert driver.command("settings_page_back")["ok"]
-                assert driver.command("settings_page_select", label="Hold to skip")["ok"]
-                assert driver.command("settings_page_state")["settings"]["labels"] == ["Skip 10 pages", "Skip 20 pages", "Beginning / End"]
+                driver.select("hold_skip")
+                assert driver.command("settings_page_state")["settings"]["ids"] == ["10", "20", "ends"]
         finally:
             stop(process)
 
@@ -405,8 +401,7 @@ def test_cbz_rows_follow_the_comicinfo_setting() -> None:
                 'return { custom_props = { title = "Synced Title" }, doc_props = { title = "Synced Title" } }\n',
                 encoding="utf-8")
             assert driver.command("open_settings_page")["ok"]
-            for label in ("Library", "Books", "Metadata", "Read ComicInfo.xml from CBZ files"):
-                assert driver.command("settings_page_select", label=label)["ok"], label
+            driver.select("library", "books", "metadata", "comic_info")
         finally:
             stop(process)
 

@@ -147,7 +147,7 @@ function M.build(ctx)
     end
 
     local item = {
-        text = _("Metadata"),
+        text = _("Metadata"), zen_id = "metadata",
         _zen_metadata_settings = true,
         sub_item_table = {
             {
@@ -194,7 +194,7 @@ function M.build(ctx)
                 end,
             },
             {
-                text = _("Read ComicInfo.xml from CBZ files"),
+                text = _("Read ComicInfo.xml from CBZ files"), zen_id = "comic_info",
                 help_text = _("Turn off if another plugin, such as Komga, manages your comics' metadata."),
                 checked_func = function() return metadata.comic_info ~= false end,
                 callback = function(touchmenu_instance)

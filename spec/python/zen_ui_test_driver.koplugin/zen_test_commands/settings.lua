@@ -107,11 +107,9 @@ return {
             end
         end
         if type(params.button) == "string" then
-            for _i, row in ipairs(dialog.buttons) do
-                for _j, button in ipairs(row) do
-                    if button.text == params.button then button.callback() end
-                end
-            end
+            local button = dialog:getButtonById(params.button)
+            if not button then return { ok = false, error = "mosaic button unavailable" } end
+            button.callback()
         end
         return { ok = true,
             columns = dialog._sliders.columns:getValue(), rows = dialog._sliders.rows:getValue(),
