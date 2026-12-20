@@ -94,7 +94,7 @@ return function(ctx)
     M.computeRowHeights = compute_row_heights
 
     -- Edit mode over the widgets. Tap: select and open its menu. Hold and drag onto another widget:
-    -- move it there. Drag the corner grip: an outline snaps to each width it lays out at and, once the
+    -- move it there. Drag the corner handle: an outline snaps to each width it lays out at and, once the
     -- finger moves half a grid step up or down, to whole steps of height. Outlines repaint only
     -- when the drop target or snapped size changes; Home rebuilds on release.
     local function build_edit_layer(menu, body, o)
@@ -114,9 +114,44 @@ return function(ctx)
                 if frame.dimen and pos:intersectWith(frame.dimen) then return id end
             end
         end
+        -- The corner handle, as on iOS: an arc round the outline's corner with a short tail along each edge,
+        -- just outside the outline unless that would leave the page, then on it.
+        local thick, gap, tail = Screen:scaleBySize(5), Screen:scaleBySize(1), Screen:scaleBySize(16)
+        local function handle_arc(d)
+            local cx, cy = d.x + d.w - radius, d.y + d.h - radius
+            local r = radius + gap + math.ceil(thick / 2)
+            local outer = r + math.ceil(thick / 2)
+            local lim = layer.dimen
+            if cx + outer >= lim.x + lim.w or cy + outer >= lim.y + lim.h then r = radius - math.floor(border / 2) end
+            return cx, cy, r
+        end
         local function grip_rect()
             local d = dimen_of(editing.id)
-            return d and Geom:new{ x = d.x + d.w - grip, y = d.y + d.h - grip, w = grip, h = grip }
+            if not d then return nil end
+            local cx, cy, r = handle_arc(d)
+            local mid = math.floor(r * 0.7071 + 0.5)
+            return Geom:new{ x = cx + mid - math.floor(grip / 2), y = cy + mid - math.floor(grip / 2), w = grip, h = grip }
+        end
+        local handle -- the stroke, kept while the selected outline stays put
+        local function paint_handle(bb, d)
+            local cx, cy, r = handle_arc(d)
+            local key = table.concat({ cx, cy, r }, ",")
+            if not (handle and handle.key == key) then
+                local Stroke = require("common/ui/zen_stroke")
+                local pad = thick + 1
+                local stroke = Stroke.new(cx - tail - pad, cy - tail - pad, r + tail + pad * 2, r + tail + pad * 2)
+                local px, py = cx + r, cy
+                for step = 1, 8 do
+                    local a = step * math.pi / 16
+                    local x, y = cx + r * math.cos(a), cy + r * math.sin(a)
+                    stroke:line(px, py, x, y, thick)
+                    px, py = x, y
+                end
+                stroke:line(cx + r, cy, cx + r, cy - tail, thick)
+                stroke:line(cx, cy + r, cx - tail, cy + r, thick)
+                handle = { key = key, stroke = stroke }
+            end
+            handle.stroke:paint(bb, Blitbuffer.COLOR_BLACK)
         end
         local function px_width(w) return select(2, Layout.columns(o.content_w, o.gap, 0, w)) end
         local function px_height(units) return math.max(1, math.floor(units * o.pitch - o.gap + 0.5)) end
@@ -154,7 +189,7 @@ return function(ctx)
                 if d then region = region and region:combine(d) or d:copy() end
             end
             if not region then return end
-            local pad = border * 2
+            local pad = math.max(border * 2, gap + thick + 1) -- the handle reaches past the outline
             region = Geom:new{ x = region.x - pad, y = region.y - pad, w = region.w + pad * 2, h = region.h + pad * 2 }
             UIManager:setDirty(menu, function() return "ui", region end) -- "fast" would drop the gray fill
         end
@@ -260,8 +295,7 @@ return function(ctx)
             elseif drag and drag.kind == "resize" then
                 fill(silhouette(drag.w, drag.h))
             elseif resizable(editing.id) then
-                local g = grip_rect()
-                bb:paintRoundedRect(g.x, g.y, g.w, g.h, black, radius)
+                paint_handle(bb, d)
             end
         end
         return layer
