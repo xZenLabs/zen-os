@@ -57,20 +57,20 @@ return function(M)
         return background
     end
 
-    -- board, hinge shadow, hinge highlight, tooled line; grey, then RGB for color screens.
+    -- board, tooled line; grey, then RGB for color screens.
     local LEATHER_TONES = {
         leather_dark = {
-            gray = { "COLOR_GRAY_3", "COLOR_GRAY_1", "COLOR_GRAY_5", "COLOR_LIGHT_GRAY" },
-            rgb = { { 0x4A, 0x2E, 0x1F }, { 0x2E, 0x1B, 0x12 }, { 0x6B, 0x46, 0x30 }, { 0xD9, 0xB8, 0x7A } },
+            gray = { "COLOR_GRAY_3", "COLOR_LIGHT_GRAY" },
+            rgb = { { 0x4A, 0x2E, 0x1F }, { 0xD9, 0xB8, 0x7A } },
         },
         leather_light = {
-            gray = { "COLOR_LIGHT_GRAY", "COLOR_GRAY_9", "COLOR_GRAY_E", "COLOR_GRAY_5" },
-            rgb = { { 0xC9, 0xA6, 0x7A }, { 0x9A, 0x7A, 0x52 }, { 0xE0, 0xC4, 0x9E }, { 0x6B, 0x46, 0x30 } },
+            gray = { "COLOR_LIGHT_GRAY", "COLOR_GRAY_5" },
+            rgb = { { 0xC9, 0xA6, 0x7A }, { 0x6B, 0x46, 0x30 } },
         },
     }
 
-    -- Flat leather board with a spine hinge and a tooled border; text is stamped inside the border.
-    local function leather_background(width, height, style, color, has_rule)
+    -- Flat leather board with a tooled border. Returns the text width and a rule painter.
+    local function leather_background(width, height, style, color)
         local tones = LEATHER_TONES[style]
         local background = Blitbuffer.new(width, height, Blitbuffer.TYPE_BBRGB32)
         local paint = color and background.paintRectRGB32 or background.paintRect
@@ -83,28 +83,19 @@ return function(M)
         if width < 24 or height < 36 then return background end
 
         local line = math.max(1, math.floor(width / 150))
-        local hinge_x = math.floor(width * 0.07)
-        paint(background, hinge_x, 0, line * 2, height, tone(2))
-        paint(background, hinge_x + line * 2, 0, line, height, tone(3))
-
         local inset = math.max(3, math.floor(width * 0.06))
-        local left, top = hinge_x + line * 3 + inset, inset
-        local frame_w, frame_h = width - inset - left, height - inset * 2
-        if frame_w <= line * 2 or frame_h <= line * 2 then return background end
-        local tooled = tone(4)
-        paint(background, left, top, frame_w, line, tooled)
-        paint(background, left, top + frame_h - line, frame_w, line, tooled)
-        paint(background, left, top, line, frame_h, tooled)
-        paint(background, left + frame_w - line, top, line, frame_h, tooled)
+        local frame_w, frame_h = width - inset * 2, height - inset * 2
+        local tooled = tone(2)
+        paint(background, inset, inset, frame_w, line, tooled)
+        paint(background, inset, inset + frame_h - line, frame_w, line, tooled)
+        paint(background, inset, inset, line, frame_h, tooled)
+        paint(background, inset + frame_w - line, inset, line, frame_h, tooled)
 
-        local pad = math.max(3, math.floor(width * 0.04))
-        local text_x, text_w = left + line + pad, frame_w - (line + pad) * 2
-        if has_rule and text_w > 0 then
-            local rule_w = math.floor(text_w * 0.3)
-            paint(background, text_x + math.floor((text_w - rule_w) / 2),
-                math.floor(height * 0.61), rule_w, line, tooled)
+        local text_w = frame_w - (line + math.max(3, math.floor(width * 0.04))) * 2
+        local rule_w = math.floor(text_w * 0.3)
+        return background, text_w, function(y)
+            paint(background, math.floor((width - rule_w) / 2), y, rule_w, line, tooled)
         end
-        return background, text_x, text_w
     end
 
     local STYLE_INK = {
@@ -114,11 +105,13 @@ return function(M)
 
     -- Style id, and for leather whether to draw it in color.
     ---@param filepath string
+    ---@param metadata? table placeholder_style overrides the configured style
     ---@return string style
     ---@return boolean color
-    local function placeholder_style(filepath)
+    local function placeholder_style(filepath, metadata)
         local cfg = require("config/manager").get()
-        local style = type(cfg) == "table" and cfg.placeholder_cover_style or "ornate"
+        local style = type(metadata) == "table" and metadata.placeholder_style
+            or type(cfg) == "table" and cfg.placeholder_cover_style or "ornate"
         if not STYLE_INK[style] then style = "ornate" end
         if not LEATHER_TONES[style] then return style, false end
         -- A pending cover is replaced within moments: no dark slab to flash and swap.
@@ -175,7 +168,7 @@ return function(M)
             authors = _("Unknown Author")
         end
 
-        local style, color = placeholder_style(filepath)
+        local style, color = placeholder_style(filepath, metadata)
         return placeholder_cache_key(filepath, width, height, title, authors, style, color),
             width, height, title, authors, style, color
     end
@@ -214,14 +207,13 @@ return function(M)
         if cached_only then return nil, width, height, false, cache_key end
 
         local ink = Blitbuffer[STYLE_INK[style]]
-        local final_bb, text_x, max_text_width
+        local final_bb, max_text_width, paint_rule
         if style == "ornate" then
             final_bb = ornate_background(width, height, Blitbuffer.COLOR_WHITE)
         elseif style == "blank" then
             final_bb = blank_background(width, height)
         else
-            final_bb, text_x, max_text_width = leather_background(
-                width, height, style, color, title ~= "" and authors ~= "")
+            final_bb, max_text_width, paint_rule = leather_background(width, height, style, color)
         end
 
         local divider_y = math.floor(height * 0.61)
@@ -229,10 +221,7 @@ return function(M)
         local title_area_h = math.max(1, divider_y - title_top - math.floor(height * 0.08))
         local author_top = divider_y + math.floor(height * 0.08)
         local author_area_h = math.max(1, math.floor(height * 0.16))
-        if not max_text_width then
-            max_text_width = width - math.max(16, math.floor(width * 0.20))
-            text_x = (width - max_text_width) / 2
-        end
+        max_text_width = max_text_width or width - math.max(16, math.floor(width * 0.20))
 
         if max_text_width < 1 or title_area_h < 1 or author_area_h < 1 then
             return finish_generated(cache_key, final_bb, width, height, shared)
@@ -322,20 +311,29 @@ return function(M)
             authors_widget.handleEvent = function() return false end
         end
 
+        local title_h = title_widget and title_widget:getSize().h or 0
+        local authors_h = authors_widget and authors_widget:getSize().h or 0
+        local title_y = title_top + math.floor((title_area_h - title_h) / 2)
+        local authors_y = author_top + math.floor((author_area_h - authors_h) / 2)
+        if paint_rule then -- leather: title, rule and author as one centered stack
+            local gap = title_h > 0 and authors_h > 0 and math.floor(height * 0.05) or 0
+            title_y = math.floor((height - title_h - authors_h - gap * 2) / 2)
+            authors_y = title_y + title_h + gap * 2
+            if gap > 0 then paint_rule(title_y + title_h + gap) end
+        end
+
         if title_widget then
-            local title_y = title_top + math.floor((title_area_h - title_widget:getSize().h) / 2)
             paint_text_without_background(
                 title_widget, final_bb,
-                math.max(0, text_x + (max_text_width - title_widget:getSize().w) / 2), title_y, ink
+                math.max(0, (width - title_widget:getSize().w) / 2), title_y, ink
             )
             title_widget:free()
         end
 
         if authors_widget then
-            local authors_y = author_top + math.floor((author_area_h - authors_widget:getSize().h) / 2)
             paint_text_without_background(
                 authors_widget, final_bb,
-                math.max(0, text_x + (max_text_width - authors_widget:getSize().w) / 2), authors_y, ink
+                math.max(0, (width - authors_widget:getSize().w) / 2), authors_y, ink
             )
             authors_widget:free()
         end
@@ -384,6 +382,18 @@ return function(M)
             return RenderCache:touchExact(cache_key, width, height)
         end
         return RenderCache:hasExact(cache_key, width, height)
+    end
+
+    -- A sample cover in the given style, whatever style is configured.
+    ---@param style ZenPlaceholderCoverStyle
+    ---@param target_w? number
+    ---@param target_h? number
+    ---@return ZenBlitbuffer?
+    ---@return number
+    ---@return number
+    function CoverUtils.genStylePreview(style, target_w, target_h)
+        return gen_cover("zen-style-preview", target_w, target_h, true,
+            { title = _("Title"), authors = _("Author"), placeholder_style = style }, false)
     end
 
     -- Returns an immutable leased bitmap and its cache key when the budget allows.

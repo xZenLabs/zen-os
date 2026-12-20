@@ -76,6 +76,43 @@ function M.getSettingsIconGap()
     return Size.padding.default
 end
 
+-- Settings row content: the label where a row's text sits, a preview at the trailing edge.
+---@param label string
+---@param preview table widget
+---@param preview_width number
+---@param width number
+---@param height number
+---@param face table
+---@param enabled? boolean
+---@return table
+function M.labelWithPreview(label, preview, preview_width, width, height, face, enabled)
+    local indent = M.getSettingsLeftPadding() + M.SETTINGS_ICON_WIDTH + M.getSettingsIconGap()
+    local gap = Screen:scaleBySize(10)
+    return OverlapGroup:new{
+        dimen = Geom:new{ w = width, h = height },
+        LeftContainer:new{
+            dimen = Geom:new{ w = width, h = height },
+            HorizontalGroup:new{
+                align = "center",
+                HorizontalSpan:new{ width = indent },
+                TextWidget:new{
+                    text = label,
+                    max_width = math.max(1, width - indent - preview_width - gap),
+                    face = face,
+                    fgcolor = enabled and Blitbuffer.COLOR_BLACK or Blitbuffer.COLOR_DARK_GRAY,
+                },
+            },
+        },
+        RightContainer:new{
+            dimen = Geom:new{ w = width, h = height },
+            HorizontalGroup:new{
+                CenterContainer:new{ dimen = Geom:new{ w = preview_width, h = height }, preview },
+                HorizontalSpan:new{ width = gap },
+            },
+        },
+    }
+end
+
 ---@param fallback? table
 ---@return table
 function M.getSettingsFace(fallback)

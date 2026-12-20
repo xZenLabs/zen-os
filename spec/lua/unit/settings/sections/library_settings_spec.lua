@@ -749,6 +749,7 @@ describe("library settings", function()
         local labels = {}
         for _i, option in ipairs(row.sub_item_table) do labels[#labels + 1] = option.text end
         assert.are.same({ "Ornate", "Dark leather", "Light leather", "Blank" }, labels)
+        assert.is_function(row.sub_item_table[1]._zen_settings_content_func)
         assert.is_true(row.sub_item_table[1].checked_func())
 
         row.sub_item_table[2].callback()

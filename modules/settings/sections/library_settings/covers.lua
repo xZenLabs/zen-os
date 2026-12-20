@@ -6,6 +6,7 @@ return function(pctx, ctx)
     local icons = require("common/ui/icons/inline_icon_map")
     local Accent = require("common/ui/accent")
     local Badges = require("common/ui/badges")
+    local IconItem = require("common/ui/icon_menu_item")
     local settings_apply = require("modules/settings/apply")
     local appearance_items, rebuild_filechooser = pctx.appearance_items, pctx.rebuild_filechooser
     local schedule_home_rebuild_on_menu_close = pctx.schedule_home_rebuild_on_menu_close
@@ -29,11 +30,30 @@ return function(pctx, ctx)
         end
         return placeholder_styles[1].label
     end
+    local function placeholder_preview_content(option)
+        return function(width, height, face, enabled)
+            local Size = require("ui/size")
+            local CoverUtils = require("common/books/cover_utils")
+            local preview_h = math.max(1, height - 2 * (Size.padding.small + Size.border.thin))
+            local bb, preview_w = CoverUtils.genStylePreview(option.value, nil, preview_h)
+            if not bb then return nil end
+            local preview = require("ui/widget/container/framecontainer"):new{
+                padding = 0, bordersize = Size.border.thin,
+                require("ui/widget/imagewidget"):new{
+                    image = bb, image_disposable = true,
+                    width = preview_w, height = preview_h, scale_factor = 1,
+                },
+            }
+            return IconItem.labelWithPreview(option.label, preview,
+                preview_w + 2 * Size.border.thin, width, height, face, enabled)
+        end
+    end
     local placeholder_style_items = {}
     for _i, option in ipairs(placeholder_styles) do
         table.insert(placeholder_style_items, {
-            text = option.label,
+            text = option.label, zen_id = option.value,
             radio = true,
+            _zen_settings_content_func = placeholder_preview_content(option),
             checked_func = function() return placeholder_style_label() == option.label end,
             callback = function()
                 config.placeholder_cover_style = option.value
@@ -45,7 +65,7 @@ return function(pctx, ctx)
     end
     table.insert(appearance_items, {
         icon_glyph = icons.settings_covers,
-        text = _("Covers"),
+        text = _("Covers"), zen_id = "covers",
         sub_item_table = {
             {
                 text = _("Badges"),
@@ -350,7 +370,7 @@ return function(pctx, ctx)
                 end,
             },
             {
-                text = _("Placeholder covers"),
+                text = _("Placeholder covers"), zen_id = "placeholder_covers",
                 text_func = function()
                     return _("Placeholder covers") .. ": " .. placeholder_style_label()
                 end,

@@ -850,8 +850,7 @@ describe("cover utility policy", function()
         ZenSpec.replace("ffi/blitbuffer", {
             TYPE_BBRGB32 = 4,
             COLOR_BLACK = "black", COLOR_WHITE = "white",
-            COLOR_GRAY_1 = "gray1", COLOR_GRAY_3 = "gray3", COLOR_GRAY_5 = "gray5",
-            COLOR_GRAY_9 = "gray9", COLOR_LIGHT_GRAY = "grayC", COLOR_GRAY_E = "grayE",
+            COLOR_GRAY_3 = "gray3", COLOR_GRAY_5 = "gray5", COLOR_LIGHT_GRAY = "grayC",
             ColorRGB32 = function(...) return { ... } end,
             new = function()
                 return {
@@ -909,9 +908,8 @@ describe("cover utility policy", function()
         style = "leather_dark"
         assert.is_false(CoverUtils.hasCachedGeneratedCover("/book.epub", 120, 180, nil, metadata))
         draw()
-        -- Board, two hinge lines, four border sides and the rule.
-        assert.are.same({ "gray3", "gray1", "gray5", "grayC", "grayC", "grayC", "grayC", "grayC" },
-            gray_fills)
+        -- Board, four border sides and the rule.
+        assert.are.same({ "gray3", "grayC", "grayC", "grayC", "grayC", "grayC" }, gray_fills)
         assert.are.same({ "white", "white" }, inks)
         assert.is_true(CoverUtils.hasCachedGeneratedCover("/book.epub", 120, 180, nil, metadata))
 
@@ -925,7 +923,7 @@ describe("cover utility policy", function()
         draw()
         assert.are.same({}, gray_fills)
         assert.are.same({ 0xC9, 0xA6, 0x7A, 0xFF }, rgb_fills[1])
-        assert.are.equal(8, #rgb_fills)
+        assert.are.equal(6, #rgb_fills)
 
         -- A pending cover stays plain, and no rule is drawn without an author.
         style = "leather_dark"
@@ -934,7 +932,14 @@ describe("cover utility policy", function()
         assert.are.same({}, rgb_fills)
         metadata = { title = "Only A Title", authors = "", title_only = true }
         draw("/untitled.epub")
-        assert.are.equal(7, #rgb_fills)
+        assert.are.equal(5, #rgb_fills)
+
+        -- A style preview ignores the configured style.
+        gray_fills, rgb_fills, inks = {}, {}, {}
+        local _bb, preview_w, preview_h = CoverUtils.genStylePreview("blank", nil, 60)
+        assert.are.same({ 40, 60 }, { preview_w, preview_h })
+        assert.are.same({ "white" }, gray_fills)
+        assert.are.same({}, rgb_fills)
 
         style = "blank"
         draw("/color-blank.epub")

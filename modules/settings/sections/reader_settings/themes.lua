@@ -5,22 +5,17 @@ return function(pctx, ctx)
     local ReaderThemes = require("common/reader/themes")
     local ThemePreview = require("common/ui/theme_preview")
     local Blitbuffer = require("ffi/blitbuffer")
-    local CenterContainer = require("ui/widget/container/centercontainer")
     local FrameContainer = require("ui/widget/container/framecontainer")
     local Geom = require("ui/geometry")
     local Font = require("ui/font")
-    local HorizontalGroup = require("ui/widget/horizontalgroup")
-    local HorizontalSpan = require("ui/widget/horizontalspan")
     local LeftContainer = require("ui/widget/container/leftcontainer")
     local LineWidget = require("ui/widget/linewidget")
     local OverlapGroup = require("ui/widget/overlapgroup")
-    local RightContainer = require("ui/widget/container/rightcontainer")
     local icons = require("common/ui/icons/inline_icon_map")
     local IconItem = require("common/ui/icon_menu_item")
     local Screen = require("device").screen
     local Size = require("ui/size")
     local ColorTextWidget = require("common/ui/color_text_widget")
-    local TextWidget = require("ui/widget/textwidget")
     local Items = require("modules/settings/items")
     local config, plugin, save_and_apply = ctx.config, ctx.plugin, ctx.save_and_apply
     local show_color_dialog = pctx.show_color_dialog
@@ -64,39 +59,8 @@ return function(pctx, ctx)
             }
             if not preview then return nil end
 
-            local left_padding = IconItem.getSettingsLeftPadding()
-            local icon_width = IconItem.SETTINGS_ICON_WIDTH + IconItem.getSettingsIconGap()
-            local gap = Screen:scaleBySize(10)
-            local preview_label = type(label) == "function" and label() or label
-            local name_width = math.max(1,
-                width - left_padding - icon_width - preview_width - gap)
-            local centered_preview = CenterContainer:new{
-                dimen = Geom:new{ w = preview_width, h = height },
-                preview,
-            }
-            return OverlapGroup:new{
-                dimen = Geom:new{ w = width, h = height },
-                LeftContainer:new{
-                    dimen = Geom:new{ w = width, h = height },
-                    HorizontalGroup:new{
-                        align = "center",
-                        HorizontalSpan:new{ width = left_padding + icon_width },
-                        TextWidget:new{
-                            text = preview_label,
-                            max_width = name_width,
-                            face = face,
-                            fgcolor = enabled and Blitbuffer.COLOR_BLACK or Blitbuffer.COLOR_DARK_GRAY,
-                        },
-                    },
-                },
-                RightContainer:new{
-                    dimen = Geom:new{ w = width, h = height },
-                    HorizontalGroup:new{
-                        centered_preview,
-                        HorizontalSpan:new{ width = gap },
-                    },
-                },
-            }
+            return IconItem.labelWithPreview(type(label) == "function" and label() or label,
+                preview, preview_width, width, height, face, enabled)
         end
     end
 
