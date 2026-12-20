@@ -98,6 +98,18 @@ function M.touchable(ctx, frame, spots, source)
     return tap
 end
 
+-- A cover with its border inside w x h, and the size of the image in that border.
+local function cover_size(w, h)
+    local border = cover_common.BORDER_SIZE * 2
+    return cover_common.target_dims(nil, math.max(1, w - border), math.max(1, h - border))
+end
+
+local function bordered_cover(book, w, h)
+    local border = cover_common.BORDER_SIZE
+    return cover_common.make_cover_widget(book, math.max(1, w - border * 2), math.max(1, h - border * 2),
+        { border = border, background = Blitbuffer.COLOR_LIGHT_GRAY })
+end
+
 local function framed(ctx, content)
     return FrameContainer:new{
         width = ctx.width, height = ctx.height, padding = 0, bordersize = 0,
@@ -185,14 +197,13 @@ function M.mosaic(ctx, spec)
     end
     -- Two rows from covers 96dp wide, about 144dp tall.
     local g = require("modules/library/home/widgets/book_list").mosaic(#paths, l.inner_w, l.body_h, gap,
-        title_h, Screen:scaleBySize(96), function(w, ch) return (cover_common.target_dims(nil, w, ch)) end)
-    local target_w, target_h = cover_common.target_dims(nil, g.cell_w, g.cell_h)
+        title_h, Screen:scaleBySize(96), function(w, ch) return cover_size(w, ch) + cover_common.BORDER_SIZE * 2 end)
+    local target_w, target_h = cover_size(g.cell_w, g.cell_h)
     local mosaic, row, spots = VerticalGroup:new{ align = "left" }, nil, {}
     for i = 1, g.n do
         local book = ctx.data:getBook(paths[i], false, { w = target_w, h = target_h })
         if book then
-            local cover = cover_common.make_cover_widget(book, g.cell_w, g.cell_h,
-                { border = cover_common.BORDER_SIZE, background = Blitbuffer.COLOR_LIGHT_GRAY })
+            local cover = bordered_cover(book, g.cell_w, g.cell_h)
             if not row or #spots % g.cols == 0 then
                 if row then mosaic[#mosaic + 1] = VerticalSpan:new{ width = gap } end
                 row = HorizontalGroup:new{ align = "top" }
@@ -224,15 +235,14 @@ function M.list(ctx, spec)
     if #paths == 0 then return empty(ctx, l, spec.empty) end
     local row_h = math.min(Screen:scaleBySize(64), math.floor(l.body_h / #paths))
     local thumb_h = math.max(1, row_h - Screen:scaleBySize(6))
-    local thumb_w, target_h = cover_common.target_dims(nil, l.inner_w, thumb_h)
-    local info_w = math.max(1, l.inner_w - thumb_w - l.gap)
+    local thumb_w, target_h = cover_size(l.inner_w, thumb_h)
+    local info_w = math.max(1, l.inner_w - thumb_w - cover_common.BORDER_SIZE * 2 - l.gap)
     local bar_h = math.max(3, Screen:scaleBySize(6))
     local list, spots = VerticalGroup:new{ align = "left" }, {}
     for _i, path in ipairs(paths) do
         local book = ctx.data:getBook(path, false, { w = thumb_w, h = target_h })
         if book then
-            local cover = cover_common.make_cover_widget(book, thumb_w, thumb_h,
-                { border = cover_common.BORDER_SIZE, background = Blitbuffer.COLOR_LIGHT_GRAY })
+            local cover = bordered_cover(book, l.inner_w, thumb_h)
             local percent = text(string.format("%d%%", math.floor((book.percent or 0) * 100 + 0.5)), 7)
             local bar_w = math.max(1, info_w - percent:getSize().w - l.gap)
             local row = HorizontalGroup:new{
