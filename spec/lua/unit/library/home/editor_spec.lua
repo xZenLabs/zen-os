@@ -23,24 +23,6 @@ describe("home edit mode", function()
         return dcfg
     end
 
-    it("moves a widget past the ones that are off", function()
-        local dcfg = home()
-        assert.is_true(Editor.move(dcfg, 1, "quotes", -1))
-        assert.are.same({ "datetime", "quotes", "featured" }, Editor.ids(dcfg, 1))
-        assert.is_false(Editor.move(dcfg, 1, "datetime", -1))
-    end)
-
-    it("steps a widget's width down through the widths it lays out at, then back to full", function()
-        local dcfg = home()
-        local seen = {}
-        for _i = 1, 4 do
-            assert.is_true(Editor.nextWidth(dcfg, 1, "featured"))
-            seen[#seen + 1] = dcfg.modules.featured.width
-        end
-        assert.are.same({ 4, 3, 6, 4 }, seen)
-        assert.is_false(Editor.nextWidth(dcfg, 1, "strip"))
-    end)
-
     it("drops a widget where another one is, before it from below and after it from above", function()
         local dcfg = home()
         assert.is_true(Editor.moveTo(dcfg, 1, "quotes", "datetime"))

@@ -945,9 +945,25 @@ def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
             stop(process)
 
 
-def _tap_text(driver: ZenDriver, text: str) -> None:
-    rect = _painted_home_texts(driver, {text})[text]
+def _tap_rect(driver: ZenDriver, rect: dict[str, int]) -> None:
     assert driver.command("send_gesture", ges="tap", x=rect["x"] + rect["w"] // 2, y=rect["y"] + rect["h"] // 2)["ok"]
+
+
+def _tap_text(driver: ZenDriver, text: str) -> None:
+    _tap_rect(driver, _painted_home_texts(driver, {text})[text])
+
+
+def _painted_suffixes(driver: ZenDriver, suffixes: set[str]) -> dict[str, dict[str, int]]:
+    """Painted text boxes by the suffix they end with, for buttons that start with an icon."""
+    deadline = time.monotonic() + 10
+    found: dict[str, dict[str, int]] = {}
+    while time.monotonic() < deadline:
+        rects = driver.command("home_state")["home"]["text_rects"]
+        found = {suffix: rect for text, rect in rects.items() for suffix in suffixes if text.endswith(suffix)}
+        if found.keys() == suffixes:
+            return found
+        time.sleep(0.25)
+    raise AssertionError(f"texts not painted: {suffixes - found.keys()}")
 
 
 def _home_until(driver: ZenDriver, check, what: str) -> dict[str, object]:
@@ -961,7 +977,7 @@ def _home_until(driver: ZenDriver, check, what: str) -> dict[str, object]:
     raise AssertionError(f"{what}: {home}")
 
 
-def test_home_edit_layout_selects_moves_resizes_and_removes_widgets() -> None:
+def test_home_edit_layout_taps_drags_resizes_and_removes_widgets() -> None:
     runtime = Path(os.environ["KOREADER_DIR"])
     with tempfile.TemporaryDirectory(prefix="zen-ui-home-edit-layout-") as temporary:
         root = Path(temporary)
@@ -1011,27 +1027,54 @@ def test_home_edit_layout_selects_moves_resizes_and_removes_widgets() -> None:
             home = _home_until(driver, lambda h: h.get("editing") == "datetime" and h.get("on_top"), "edit mode")
 
             rects = home["widget_rects"]
-            stats = rects["stats_triplet"]
-            assert driver.command("send_gesture", ges="tap",
-                                  x=stats["x"] + stats["w"] // 2, y=stats["y"] + stats["h"] // 2)["ok"]
+            stats, clock = rects["stats_triplet"], rects["datetime"]
+
+            def center(rect: dict[str, int]) -> tuple[int, int]:
+                return rect["x"] + rect["w"] // 2, rect["y"] + rect["h"] // 2
+
+            def gesture(ges: str, x: int, y: int) -> None:
+                assert driver.command("send_gesture", ges=ges, x=x, y=y)["ok"]
+
+            # No toolbar under the widgets: Add widget and Done sit over them.
+            painted = _painted_home_texts(driver, {"Add widget", "Done"})
+            assert painted["Done"]["y"] < stats["y"]
+
+            # Tap selects and opens the widget's menu; a width there narrows it.
+            gesture("tap", *center(stats))
             _home_until(driver, lambda h: h.get("editing") == "stats_triplet", "tap selects")
             assert driver.command("home_state")["home"]["menu_name"] == "home"
-
-            _tap_text(driver, "\u25c1 Earlier")
-            home = _home_until(driver, lambda h: h["widget_ids"][:2] == ["stats_triplet", "datetime"], "moved earlier")
-
-            _tap_text(driver, "Width")
+            _tap_text(driver, "Half")
             home = _home_until(
                 driver, lambda h: h["widget_rects"]["stats_triplet"]["w"] < stats["w"] * 0.8, "narrower")
             assert home["editing"] == "stats_triplet"
 
+            # Hold and drag onto the clock: it takes the clock's place.
+            stats = home["widget_rects"]["stats_triplet"]
+            clock = home["widget_rects"]["datetime"]
+            gesture("hold", *center(stats))
+            gesture("hold_pan", *center(clock))
+            gesture("hold_release", *center(clock))
+            home = _home_until(driver, lambda h: h["widget_ids"][:2] == ["stats_triplet", "datetime"], "dropped")
+
+            # Drag the corner grip to the right edge: the outline snaps to full width.
+            stats = home["widget_rects"]["stats_triplet"]
+            corner = (stats["x"] + stats["w"] - 4, stats["y"] + stats["h"] - 4)
+            right_edge = stats["x"] + stats["w"] * 2
+            gesture("hold", *corner)
+            gesture("hold_pan", stats["x"] + stats["w"] + 40, corner[1])
+            gesture("hold_pan", right_edge, corner[1])
+            gesture("hold_release", right_edge, corner[1])
+            home = _home_until(
+                driver, lambda h: h["widget_rects"]["stats_triplet"]["w"] > stats["w"] * 1.5, "full width")
+
+            gesture("tap", *center(home["widget_rects"]["stats_triplet"]))
             _tap_text(driver, "Remove")
             home = _home_until(driver, lambda h: "stats_triplet" not in h["widget_ids"], "removed")
             assert home["editing"] == "datetime"
 
             _tap_text(driver, "Done")
             home = _home_until(driver, lambda h: h.get("editing") is None, "done")
-            assert "Earlier" not in " ".join(home["visible_texts"])
+            assert "Add widget" not in " ".join(home["visible_texts"])
         finally:
             stop(process)
 
@@ -1059,6 +1102,10 @@ def test_home_edit_mode_reopens_widget_settings_after_close() -> None:
                 "activate_home_target", key="strip-control:recent", action="context"
             )
             assert held["ok"] is True, held
+            # The hold menu: Widget settings, with Edit layout below it.
+            menu = _painted_suffixes(driver, {"Widget settings", "Edit layout"})
+            assert menu["Widget settings"]["y"] < menu["Edit layout"]["y"]
+            _tap_rect(driver, menu["Widget settings"])
             deadline = time.monotonic() + 5
             strip: dict[str, object] = {}
             while time.monotonic() < deadline:

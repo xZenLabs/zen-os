@@ -7,7 +7,7 @@ return function(pctx)
     local ZenCard = require("common/ui/zen_card")
     local reinit_refresh = pctx.reinit_refresh
 
-    local WIDTH_LABELS = { [1] = _("Sixth"), [2] = _("Third"), [3] = _("Half"), [4] = _("Two thirds"), [6] = _("Full") }
+    local Editor = require("modules/library/home/editor")
 
     -- Nil when the widget only lays out at full width.
     function pctx.build_width_item(id)
@@ -22,10 +22,10 @@ return function(pctx)
             return modules[id]
         end
         local options = {}
-        for i = #widths, 1, -1 do options[#options + 1] = { widths[i], WIDTH_LABELS[widths[i]] or tostring(widths[i]) } end
+        for i = #widths, 1, -1 do options[#options + 1] = { widths[i], Editor.widthLabel(widths[i]) } end
         return {
             text_func = function()
-                return T(_("Width: %1"), WIDTH_LABELS[Registry.itemWidth(comp, mcfg())] or "")
+                return T(_("Width: %1"), Editor.widthLabel(Registry.itemWidth(comp, mcfg())))
             end,
             help_text = _("Narrower widgets sit side by side when they fit in a row."),
             sub_item_table = Items.radios{

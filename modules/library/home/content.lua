@@ -5,6 +5,7 @@ return function(ctx)
     local BookSources = require("common/books/book_sources")
     local Registry = require("modules/library/home/components/registry")
     local Layout = require("modules/library/home/layout")
+    local Editor = require("modules/library/home/editor")
     local ZenCard = require("common/ui/zen_card")
     local SharedState = require("common/core/shared_state")
     local WidgetResources = require("common/ui/widget_resources")
@@ -83,6 +84,154 @@ return function(ctx)
     end
 
     M.computeRowHeights = compute_row_heights
+
+    -- Edit mode over the widgets. Tap: select and open its menu. Hold and drag onto another widget:
+    -- move it there. Drag the corner grip: an outline snaps to each width it lays out at. Outlines
+    -- repaint (fast) only when the drop target or snapped width changes; Home rebuilds on release.
+    local function build_edit_layer(menu, body, o)
+        local Blitbuffer = require("ffi/blitbuffer")
+        local Geom = require("ui/geometry")
+        local InputContainer = require("ui/widget/container/inputcontainer")
+        local UIManager = require("ui/uimanager")
+        local Screen = require("device").screen
+        local frames, editing = o.item_frames, o.editing
+        local border, radius, grip = Screen:scaleBySize(3), Screen:scaleBySize(8), Screen:scaleBySize(26)
+        local layer = InputContainer:new{ dimen = Geom:new{ w = o.w, h = o.h }, body }
+        local drag -- { kind = "move", target } or { kind = "resize", from, w }
+
+        local function dimen_of(id) return id and frames[id] and frames[id].dimen end
+        local function frame_at(pos)
+            for id, frame in pairs(frames) do
+                if frame.dimen and pos:intersectWith(frame.dimen) then return id end
+            end
+        end
+        local function grip_rect()
+            local d = dimen_of(editing.id)
+            return d and Geom:new{ x = d.x + d.w - grip, y = d.y + d.h - grip, w = grip, h = grip }
+        end
+        local function px_width(w) return select(2, Layout.columns(o.content_w, o.gap, 0, w)) end
+        -- Where the widget would sit at w columns, kept within the content.
+        local function silhouette(w)
+            local d = dimen_of(editing.id)
+            local left = layer.dimen.x + o.content_x
+            local px = px_width(w)
+            return Geom:new{ x = math.max(left, math.min(d.x, left + o.content_w - px)), y = d.y, w = px, h = d.h }
+        end
+        local function snap(px)
+            local best, best_d
+            for _i, w in ipairs(Editor.widths(editing.id)) do
+                local dist = math.abs(px_width(w) - px)
+                if not best_d or dist < best_d then best, best_d = w, dist end
+            end
+            return best
+        end
+        local function redraw(...)
+            local region
+            for i = 1, select("#", ...) do
+                local d = select(i, ...)
+                if d then region = region and region:combine(d) or d:copy() end
+            end
+            if not region then return end
+            local pad = border * 2
+            region = Geom:new{ x = region.x - pad, y = region.y - pad, w = region.w + pad * 2, h = region.h + pad * 2 }
+            UIManager:setDirty(menu, function() return "fast", region end)
+        end
+        local function select_id(id)
+            if id == editing.id then return end
+            local old = dimen_of(editing.id)
+            editing.id = id
+            redraw(old, dimen_of(id))
+        end
+        local function follow(pos)
+            if drag.kind == "move" then
+                local target = frame_at(pos)
+                if target == drag.target then return end
+                local old = dimen_of(drag.target)
+                drag.target = target
+                redraw(old, dimen_of(target))
+            else
+                local w = snap(pos.x - dimen_of(editing.id).x)
+                if w == drag.w then return end
+                local old = silhouette(drag.w)
+                drag.w = w
+                redraw(old, silhouette(w))
+            end
+        end
+        local function finish()
+            local done = drag
+            drag = nil
+            if done.kind == "move" and done.target and done.target ~= editing.id then
+                return menu:_zen_home_edit("move_to", done.target)
+            elseif done.kind == "resize" and done.w ~= done.from then
+                return menu:_zen_home_edit("width", done.w)
+            end
+            redraw(dimen_of(editing.id), dimen_of(done.target), done.w and silhouette(done.w))
+        end
+
+        function layer:handleEvent(event)
+            local ges = event.handler == "onGesture" and event.args and event.args[1]
+            local kind = ges and ges.ges
+            if not kind then return InputContainer.handleEvent(self, event) end
+            if drag then -- a drag takes every gesture until the finger lifts
+                if kind == "pan" or kind == "hold_pan" then
+                    follow(ges.pos)
+                elseif kind == "pan_release" or kind == "hold_release" or kind == "swipe" then
+                    follow(ges.end_pos or ges.pos) -- a swipe's pos is where it started
+                    finish()
+                end
+                return true
+            end
+            local pos = kind == "pan" and ges.start_pos or ges.pos
+            if not (pos and self.dimen and pos:intersectWith(self.dimen)) then
+                return InputContainer.handleEvent(self, event)
+            end
+            local on_grip = grip_rect() and pos:intersectWith(grip_rect())
+            if on_grip and (kind == "hold" or kind == "pan") and #Editor.widths(editing.id) > 1 then
+                local w = o.width(editing.id)
+                drag = { kind = "resize", from = w, w = w }
+                redraw(silhouette(w))
+                if kind == "pan" then follow(ges.pos) end
+                return true
+            end
+            local id = frame_at(pos)
+            if kind == "hold" then
+                if id then
+                    select_id(id)
+                    drag = { kind = "move" }
+                end
+                return true
+            elseif kind == "tap" then
+                if id then
+                    select_id(id)
+                    menu:_zen_home_edit("menu")
+                end
+                return true
+            elseif kind == "pan" or kind == "hold_pan" or kind == "hold_release" or kind == "pan_release" then
+                return true
+            end
+            return InputContainer.handleEvent(self, event) -- swipes still switch pages
+        end
+
+        function layer:paintTo(bb, x, y)
+            InputContainer.paintTo(self, bb, x, y)
+            local d = dimen_of(editing.id)
+            if not d then return end
+            local target = drag and drag.kind == "move" and drag.target ~= editing.id and dimen_of(drag.target)
+            local black = Blitbuffer.COLOR_BLACK
+            bb:paintBorder(d.x, d.y, d.w, d.h, border, target and Blitbuffer.COLOR_GRAY or black, radius)
+            if target then
+                bb:paintBorder(target.x, target.y, target.w, target.h, border, black, radius)
+            elseif drag and drag.kind == "resize" then
+                local s = silhouette(drag.w)
+                bb:darkenRect(s.x, s.y, s.w, s.h, 0.15)
+                bb:paintBorder(s.x, s.y, s.w, s.h, border, black, radius)
+            elseif #Editor.widths(editing.id) > 1 then
+                local g = grip_rect()
+                bb:paintRoundedRect(g.x, g.y, g.w, g.h, black, radius)
+            end
+        end
+        return layer
+    end
 
     local function build_home_content(menu, zen_config, dcfg, rows, data_provider)
         local Device = require("device")
@@ -179,38 +328,22 @@ return function(ctx)
             end
             body_h = math.max(1, body_h - tabs_dimen.h)
         end
-        -- Edit mode: its bar under the widgets; taps on them select instead of acting.
-        local editing, edit_bar = menu._zen_home_editing, nil
+        -- Edit mode: Add widget and Done over the widgets; taps and holds on them edit instead of acting.
+        local editing, edit_row = menu._zen_home_editing, nil
         if editing then
             local _ = require("gettext")
             local ButtonTable = require("ui/widget/buttontable")
             local function act(action) return function() menu:_zen_home_edit(action) end end
-            edit_bar = VerticalGroup:new{
-                VerticalSpan:new{ width = Screen:scaleBySize(6) },
-                CenterContainer:new{
-                    dimen = Geom:new{ w = body_w, h = 0 },
-                    ButtonTable:new{
-                        width = content_w,
-                        show_parent = menu,
-                        buttons = {
-                            {
-                                { text = "\u{25C1} " .. _("Earlier"), callback = act("earlier") },
-                                { text = _("Later") .. " \u{25B7}", callback = act("later") },
-                                { text = _("Width"), callback = act("width") },
-                                { text = _("Page"), enabled = menu._zen_home_tabs ~= nil, callback = act("page") },
-                            },
-                            {
-                                { text = _("Settings"), callback = act("settings") },
-                                { text = _("Remove"), callback = act("remove") },
-                                { text = _("Add"), callback = act("add") },
-                                { text = _("Done"), callback = act("done") },
-                            },
-                        },
-                    },
-                },
+            local buttons = ButtonTable:new{
+                width = content_w,
+                show_parent = menu,
+                buttons = { {
+                    { text = _("Add widget"), callback = act("add") },
+                    { text = _("Done"), callback = act("done") },
+                } },
             }
-            edit_bar[2].dimen.h = edit_bar[2][1]:getSize().h
-            body_h = math.max(1, body_h - edit_bar:getSize().h)
+            edit_row = CenterContainer:new{ dimen = Geom:new{ w = body_w, h = buttons:getSize().h }, buttons }
+            body_h = math.max(1, body_h - edit_row.dimen.h)
         end
         local standard_gap = math.max(4, Screen:scaleBySize(8))
         local capacity = type(Registry.capacityUnits) == "function"
@@ -276,6 +409,15 @@ return function(ctx)
             end
         end
 
+        -- A widget's settings on this page, and Home edit mode with it selected (touch screens only).
+        local function widget_settings(id)
+            return require("modules/settings/sections/home_settings").openWidgetSettings(id, ctx.zen_plugin, ctx.home_page)
+        end
+        local function edit_layout(id)
+            if not Device:isTouchDevice() then return nil end
+            return function() return menu:_zen_home_start_edit(id) end
+        end
+
         local function show_book_context_menu(path, source, component_id)
             if type(path) ~= "string" or path == "" then return false end
             local is_history = source == "recently_read"
@@ -306,9 +448,9 @@ return function(ctx)
                 _zen_is_history = is_history and not is_rakuyomi,
                 _zen_collection_name = explicit_collection,
                 _zen_widget_settings = dcfg.edit_mode == true and function()
-                    return require("modules/settings/sections/home_settings")
-                        .openWidgetSettings(component_id, ctx.zen_plugin)
+                    return widget_settings(component_id)
                 end or nil,
+                _zen_edit_layout = dcfg.edit_mode == true and edit_layout(component_id) or nil,
                 _zen_after_status_change = function(changed_path)
                     invalidate_home_book_cache(changed_path)
                     invalidate_home_dataset_path(changed_path, false)
@@ -318,10 +460,27 @@ return function(ctx)
             return true
         end
 
+        -- Hold on a widget: Widget settings, with Edit layout below it.
         local function open_widget_settings(id)
             if dcfg.edit_mode ~= true then return false end
-            return require("modules/settings/sections/home_settings")
-                .openWidgetSettings(id, ctx.zen_plugin)
+            local start_edit = edit_layout(id)
+            if not start_edit then return widget_settings(id) end
+            local UIManager = require("ui/uimanager")
+            local icons = require("common/ui/icons/inline_icon_map")
+            local _ = require("gettext")
+            local dialog
+            local function run(fn) return function() UIManager:close(dialog); UIManager:nextTick(fn) end end
+            dialog = require("ui/widget/buttondialog"):new{
+                title = Registry.label(id, type(dcfg.modules) == "table" and dcfg.modules[id] or nil),
+                title_align = "center",
+                buttons = {
+                    { { text = icons.settings .. "  " .. _("Widget settings"), align = "left",
+                        callback = run(function() widget_settings(id) end) } },
+                    { { text = icons.move .. "  " .. _("Edit layout"), align = "left", callback = run(start_edit) } },
+                },
+            }
+            UIManager:show(dialog)
+            return true
         end
 
         local function add_widget_settings_hold(widget, id, width, height)
@@ -750,32 +909,11 @@ return function(ctx)
             if not item_frames[editing.id] then
                 editing.id = packed[1] and packed[1].items[1] and packed[1].items[1].id or nil
             end
-            local Blitbuffer = require("ffi/blitbuffer")
-            local layer = InputContainer:new{ dimen = Geom:new{ w = body_w, h = body_h }, body }
-            function layer:handleEvent(event)
-                local ges = event.handler == "onGesture" and event.args and event.args[1]
-                if not (ges and (ges.ges == "tap" or ges.ges == "hold") and ges.pos and self.dimen
-                        and ges.pos:intersectWith(self.dimen)) then
-                    return InputContainer.handleEvent(self, event)
-                end
-                for id, frame in pairs(item_frames) do
-                    if frame.dimen and ges.pos:intersectWith(frame.dimen) then
-                        menu:_zen_home_edit_select(id)
-                        break
-                    end
-                end
-                return true
-            end
-            function layer:paintTo(bb, x, y)
-                InputContainer.paintTo(self, bb, x, y)
-                local frame = item_frames[editing.id]
-                local d = frame and frame.dimen
-                if d then
-                    bb:paintBorder(d.x, d.y, d.w, d.h, Screen:scaleBySize(3), Blitbuffer.COLOR_BLACK,
-                        Screen:scaleBySize(8))
-                end
-            end
-            body = VerticalGroup:new{ layer, edit_bar }
+            body = VerticalGroup:new{ edit_row, build_edit_layer(menu, body, {
+                w = body_w, h = body_h, item_frames = item_frames, editing = editing,
+                content_x = side_pad, content_w = content_w, gap = row_gap,
+                width = function(id) return Editor.width(dcfg, ctx.home_page, id) end,
+            }) }
         end
         return page_tabs and VerticalGroup:new{ page_tabs, body } or body
     end

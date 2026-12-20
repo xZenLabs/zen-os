@@ -1,10 +1,19 @@
 -- Home edit mode: the changes it makes to a page, made in place on the Home settings.
+local _ = require("gettext")
 local Layout = require("modules/library/home/layout")
 local Pages = require("modules/library/home/pages")
 local Registry = require("modules/library/home/components/registry")
 local utils = require("common/core/utils")
 
 local M = {}
+
+local WIDTH_LABELS = { [1] = _("Sixth"), [2] = _("Third"), [3] = _("Half"), [4] = _("Two thirds"), [6] = _("Full") }
+
+---@param w integer columns of six
+---@return string
+function M.widthLabel(w)
+    return WIDTH_LABELS[w] or tostring(w)
+end
 
 local function on(rows, id)
     return rows.enabled[id] == true and Registry.get(id) ~= nil
@@ -38,24 +47,6 @@ function M.ids(dcfg, page)
         if on(rows, id) then out[#out + 1] = id end
     end
     return out
-end
-
--- Swaps a widget with the one before it (step -1) or after it (1).
----@param dcfg table
----@param page integer
----@param id string
----@param step integer
----@return boolean moved
-function M.move(dcfg, page, id, step)
-    local rows = Pages.rows(dcfg, page)
-    local order = rows.order
-    local at = index_of(order, id)
-    if not at then return false end
-    local j = at + step
-    while order[j] and not on(rows, order[j]) do j = j + step end
-    if not order[j] then return false end
-    order[at], order[j] = order[j], order[at]
-    return true
 end
 
 -- Puts a widget where another one is: before it when coming from below, after it from above.
@@ -124,22 +115,6 @@ function M.setWidth(dcfg, page, id, w)
     if not packs(dcfg, page, nil, { [id] = w }) then return false, false end
     module_cfg(dcfg, page, id).width = w
     return true, true
-end
-
--- The next narrower width the widget lays out at, back to full after the narrowest.
----@param dcfg table
----@param page integer
----@param id string
----@return boolean changed
-function M.nextWidth(dcfg, page, id)
-    local widths = M.widths(id)
-    if #widths < 2 then return false end
-    local current, next_w = M.width(dcfg, page, id), nil
-    for _i, w in ipairs(widths) do
-        if w < current and (not next_w or w > next_w) then next_w = w end
-    end
-    module_cfg(dcfg, page, id).width = next_w or Layout.COLUMNS
-    return true
 end
 
 -- Whether a page has room for one more widget.

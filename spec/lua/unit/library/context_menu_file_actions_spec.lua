@@ -281,6 +281,20 @@ describe("folder cover context-menu integration", function()
         })
         assert.is_nil(ctx.find_button(shown[#shown], "Edit"))
         assert.is_table(ctx.find_button(shown[#shown], "Widget settings"))
+        assert.is_nil(ctx.find_button(shown[#shown], "Edit layout"))
+
+        file_chooser:showFileDialog({
+            path = "/library/book.epub", is_file = true, _zen_home_context = true,
+            _zen_widget_settings = function() end, _zen_edit_layout = function() end,
+        })
+        local layout_buttons = shown[#shown].buttons
+        local settings_row, layout_row
+        for i, row in ipairs(layout_buttons) do
+            local text = row[1] and row[1].text or ""
+            if text:find("Widget settings", 1, true) then settings_row = i end
+            if text:find("Edit layout", 1, true) then layout_row = i end
+        end
+        assert.are.equal(settings_row + 1, layout_row)
 
         local kindle_refreshes = 0
         file_chooser:showFileDialog({

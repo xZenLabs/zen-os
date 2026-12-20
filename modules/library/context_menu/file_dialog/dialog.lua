@@ -90,6 +90,18 @@ return function(ctx)
             },
         })
     end
+    if type(item._zen_edit_layout) == "function" then
+        table.insert(buttons, {
+            {
+                text = icons.move .. "  " .. _("Edit layout"),
+                align = "left",
+                callback = function()
+                    close_dialog()
+                    UIManager:nextTick(item._zen_edit_layout)
+                end,
+            },
+        })
+    end
     self_fc.file_dialog = new_context_menu_dialog{
         title = dlg_title ~= "" and dlg_title or nil,
         title_align = "center",

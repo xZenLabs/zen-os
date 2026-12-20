@@ -5,6 +5,7 @@ return function(ctx)
     local MemoryPolicy = require("common/data/memory_policy")
     local Pages = require("modules/library/home/pages")
     local Editor = require("modules/library/home/editor")
+    local Registry = require("modules/library/home/components/registry")
     local _ = require("gettext")
     local StandalonePage = require("modules/library/pages/standalone_page")
     local WidgetResources = require("common/ui/widget_resources")
@@ -187,6 +188,41 @@ return function(ctx)
             dialog = ButtonDialog:new{ title = _("Add widget"), buttons = buttons }
             UIManager:show(dialog)
         end
+        -- Tapping a widget: its width, another page, its settings, remove.
+        local function show_widget_menu(page, id)
+            local ButtonDialog = require("ui/widget/buttondialog")
+            local T = require("ffi/util").template
+            local dialog
+            local function run(action, arg)
+                return function()
+                    UIManager:close(dialog)
+                    menu:_zen_home_edit(action, arg)
+                end
+            end
+            local buttons, widths = {}, Editor.widths(id)
+            if #widths > 1 then
+                local row, current = {}, Editor.width(dcfg, page, id)
+                for i = #widths, 1, -1 do
+                    local w = widths[i]
+                    row[#row + 1] = { text = (w == current and "\u{2713} " or "") .. Editor.widthLabel(w),
+                        callback = run("width", w) }
+                end
+                buttons[#buttons + 1] = row
+            end
+            for i = 1, Pages.count(dcfg) do
+                if i ~= page then
+                    buttons[#buttons + 1] = { { text = T(_("Move to %1"), Pages.title(dcfg, i)), callback = run("page", i) } }
+                end
+            end
+            buttons[#buttons + 1] = { { text = _("Widget settings"), callback = run("settings") } }
+            buttons[#buttons + 1] = { { text = _("Remove"), callback = run("remove") } }
+            dialog = ButtonDialog:new{
+                title = Registry.label(id, Pages.view(dcfg, page).modules[id]) or id,
+                title_align = "center",
+                buttons = buttons,
+            }
+            UIManager:show(dialog)
+        end
         function menu:_zen_home_start_edit(id)
             self._zen_home_editing = { id = id or Editor.ids(dcfg, edit_page())[1] }
             return self:_home_rebuild(false, false, "ui")
@@ -197,7 +233,9 @@ return function(ctx)
             editing.id = id
             request_home_repaint(self, "ui")
         end
-        function menu:_zen_home_edit(action)
+        -- action: done, add, menu, settings, move_to (arg: the widget dropped on), width (arg: columns),
+        -- page (arg: the page to move to), remove.
+        function menu:_zen_home_edit(action, arg)
             local editing = self._zen_home_editing
             if not editing then return end
             local page, id = edit_page(), editing.id
@@ -208,23 +246,24 @@ return function(ctx)
                 return show_add(page)
             elseif not id then
                 return
+            elseif action == "menu" then
+                return show_widget_menu(page, id)
             elseif action == "settings" then
-                return require("modules/settings/sections/home_settings").openWidgetSettings(id, ctx.zen_plugin)
+                return require("modules/settings/sections/home_settings").openWidgetSettings(id, ctx.zen_plugin, page)
             end
             local changed
-            if action == "earlier" or action == "later" then
-                changed = Editor.move(dcfg, page, id, action == "earlier" and -1 or 1)
+            if action == "move_to" then
+                changed = Editor.moveTo(dcfg, page, id, arg)
             elseif action == "width" then
-                changed = Editor.nextWidth(dcfg, page, id)
-                if not changed then tell(_("This widget only fits the full width.")) end
+                local fits
+                changed, fits = Editor.setWidth(dcfg, page, id, arg)
+                if not fits then tell(_("No room on this page at that width.")) end
             elseif action == "page" then
-                local to = page % Pages.count(dcfg) + 1
-                if to == page then return end
-                local new_id, why = Editor.moveToPage(dcfg, page, to, id)
+                local new_id, why = Editor.moveToPage(dcfg, page, arg, id)
                 if not new_id then
                     return tell(why == "taken" and _("That page already has this widget.") or _("No room on that page."))
                 end
-                editing.id, ctx.home_page, changed = new_id, to, true
+                editing.id, ctx.home_page, changed = new_id, arg, true
                 self:_zen_home_page_changed()
             elseif action == "remove" then
                 if Pages.count(dcfg) == 1 and #Editor.ids(dcfg, page) <= 1 then
