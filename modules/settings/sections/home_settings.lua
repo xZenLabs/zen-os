@@ -505,7 +505,7 @@ function M.build(ctx)
         Items.toggle{
             icon_glyph = icons.edit,
             text = _("Edit mode"),
-            help_text = _("Hold a widget for its settings and Edit layout"),
+            help_text = _("Hold a widget for Edit layout, where tapping it opens its settings"),
             cfg = home_cfg, key = "edit_mode", on_change = save_home_wide,
         },
         Items.toggle{

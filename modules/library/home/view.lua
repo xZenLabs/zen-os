@@ -274,10 +274,12 @@ return function(ctx)
             dialog = ButtonDialog:new{ title = _("Add widget"), buttons = buttons }
             UIManager:show(dialog)
         end
-        -- Tapping a widget: its width, another page, its settings, remove.
+        -- Tapping a widget: Widget settings and Remove, side by side; without a touch screen (no corner
+        -- handle) its width and height above them.
         local function show_widget_menu(page, id)
             local ButtonDialog = require("ui/widget/buttondialog")
             local T = require("ffi/util").template
+            local icons = require("common/ui/icons/inline_icon_map")
             local dialog
             local function run(action, arg)
                 return function()
@@ -285,7 +287,6 @@ return function(ctx)
                     menu:_zen_home_edit(action, arg)
                 end
             end
-            -- Width and height: on touch screens the corner handle sizes it instead.
             local by_menu = not require("device"):isTouchDevice()
             local buttons, widths = {}, by_menu and Editor.widths(id) or {}
             if #widths > 1 then
@@ -309,16 +310,11 @@ return function(ctx)
                         enabled = fixed ~= nil, callback = run("height", false) },
                     { text = "+", enabled = higher > shown or not fixed, callback = run("height", higher) },
                 }
-            elseif not by_menu and Editor.height(dcfg, page, id) then -- a dragged height, back to automatic
-                buttons[#buttons + 1] = { { text = _("Reset height"), callback = run("height", false) } }
             end
-            for i = 1, Pages.count(dcfg) do
-                if i ~= page then
-                    buttons[#buttons + 1] = { { text = T(_("Move to %1"), Pages.title(dcfg, i)), callback = run("page", i) } }
-                end
-            end
-            buttons[#buttons + 1] = { { text = _("Widget settings"), callback = run("settings") } }
-            buttons[#buttons + 1] = { { text = _("Remove"), callback = run("remove") } }
+            buttons[#buttons + 1] = {
+                { text = icons.settings .. "  " .. _("Widget settings"), callback = run("settings") },
+                { text = icons.delete .. "  " .. _("Remove"), callback = run("remove") },
+            }
             dialog = ButtonDialog:new{
                 title = Registry.label(id, Pages.view(dcfg, page).modules[id]) or id,
                 title_align = "center",
@@ -348,8 +344,7 @@ return function(ctx)
         end
         -- action: done, add, menu, settings, move_to (arg: the widget dropped on), move_spot (arg: a spot
         -- from _zen_home_edit_spot), width (arg: columns), height (arg: steps, false for automatic), size
-        -- (arg: { w, h? }), page (arg: the page to move to), remove. refresh_type: "full" after a drag, to
-        -- clear its outlines.
+        -- (arg: { w, h? }), remove. refresh_type: "full" after a drag, to clear its outlines.
         function menu:_zen_home_edit(action, arg, refresh_type)
             local editing = self._zen_home_editing
             if not editing then return end
@@ -378,14 +373,6 @@ return function(ctx)
                 local fits
                 changed, fits = Editor.setSize(dcfg, page, id, w, h)
                 if not fits then tell(_("No room on this page at that size.")) end
-            elseif action == "page" then
-                local new_id, why = Editor.moveToPage(dcfg, page, arg, id)
-                if not new_id then
-                    return tell(why == "taken" and _("That page already has this widget.") or _("No room on that page."))
-                end
-                require("modules/settings/sections/home_settings").saveEdited(ctx.zen_plugin, dcfg, page)
-                editing.id, ctx.home_page, changed = new_id, arg, true
-                self:_zen_home_page_changed()
             elseif action == "remove" then
                 if Pages.count(dcfg) == 1 and #Editor.ids(dcfg, page) <= 1 then
                     return tell(_("Home keeps at least one widget."))

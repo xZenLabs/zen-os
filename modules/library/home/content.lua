@@ -512,7 +512,7 @@ return function(ctx)
             end
         end
 
-        -- A widget's settings on this page, and Home edit mode with it selected (touch screens only).
+        -- Home edit mode with a widget selected; without a touch screen (no edit mode) its settings instead.
         local function widget_settings(id)
             return require("modules/settings/sections/home_settings").openWidgetSettings(id, ctx.zen_plugin, ctx.home_page)
         end
@@ -525,8 +525,9 @@ return function(ctx)
             if type(path) ~= "string" or path == "" then return false end
             local is_history = source == "recently_read"
             local editable = dcfg.edit_mode == true
-            local open_settings = editable and function() return widget_settings(component_id) end or nil
             local start_edit = editable and edit_layout(component_id) or nil
+            local open_settings = editable and not start_edit and function() return widget_settings(component_id) end
+                or nil
             if BookSources.showContextMenu(nil, {
                 file = path, path = path,
                 _zen_is_history = is_history,
@@ -566,7 +567,7 @@ return function(ctx)
             return true
         end
 
-        -- Hold on a widget: Widget settings, with Edit layout below it.
+        -- Hold on a widget: Edit layout.
         local function open_widget_settings(id)
             if dcfg.edit_mode ~= true then return false end
             local start_edit = edit_layout(id)
@@ -580,8 +581,6 @@ return function(ctx)
                 title = Registry.label(id, type(dcfg.modules) == "table" and dcfg.modules[id] or nil),
                 title_align = "center",
                 buttons = {
-                    { { text = icons.settings .. "  " .. _("Widget settings"), align = "left",
-                        callback = run(function() widget_settings(id) end) } },
                     { { text = icons.move .. "  " .. _("Edit layout"), align = "left", callback = run(start_edit) } },
                 },
             }

@@ -1377,7 +1377,7 @@ def test_home_edit_layout_taps_drags_resizes_and_removes_widgets() -> None:
                 driver, lambda h: h["widget_rects"]["stats_triplet"]["w"] < stats["w"] * 0.8, "narrowed by pan")
             assert home["editing"] == "stats_triplet" and home["page"] == 1
 
-            # Dragging the corner down sets a height in whole steps; Reset height in its menu goes back.
+            # Dragging the corner down sets a height in whole steps.
             stats = home["widget_rects"]["stats_triplet"]
             corner = (stats["x"] + stats["w"] - 4, stats["y"] + stats["h"] - 4)
             gesture("hold", *corner)
@@ -1386,13 +1386,14 @@ def test_home_edit_layout_taps_drags_resizes_and_removes_widgets() -> None:
             gesture("hold_release", corner[0], corner[1] + 160)
             home = _home_until(
                 driver, lambda h: h["widget_rects"]["stats_triplet"]["h"] > stats["h"] + 60, "taller")
+            # Tap: Widget settings and Remove side by side, and nothing else.
             gesture("tap", *center(home["widget_rects"]["stats_triplet"]))
-            _tap_text(driver, "Reset height")
-            home = _home_until(
-                driver, lambda h: h["widget_rects"]["stats_triplet"]["h"] < stats["h"] + 60, "automatic again")
-
-            gesture("tap", *center(home["widget_rects"]["stats_triplet"]))
-            _tap_text(driver, "Remove")
+            buttons = _painted_suffixes(driver, {"Widget settings", "Remove"})
+            assert buttons["Widget settings"]["y"] == buttons["Remove"]["y"]
+            assert buttons["Widget settings"]["x"] < buttons["Remove"]["x"]
+            texts = driver.command("home_state")["home"]["text_rects"]
+            assert not any(t.startswith(("Move to", "Reset height")) for t in texts), texts
+            _tap_rect(driver, buttons["Remove"])
             home = _home_until(driver, lambda h: "stats_triplet" not in h["widget_ids"], "removed")
             assert home["editing"] == "datetime"
 
@@ -1428,10 +1429,16 @@ def test_home_edit_mode_reopens_widget_settings_after_close() -> None:
                 "activate_home_target", key="strip-control:recent", action="context"
             )
             assert held["ok"] is True, held
-            # The hold menu: Widget settings, with Edit layout below it.
-            menu = _painted_suffixes(driver, {"Widget settings", "Edit layout"})
-            assert menu["Widget settings"]["y"] < menu["Edit layout"]["y"]
-            _tap_rect(driver, menu["Widget settings"])
+            # The hold menu: Edit layout alone; tapping the widget there opens its settings.
+            menu = _painted_suffixes(driver, {"Edit layout"})
+            assert not any(t.endswith("Widget settings") for t in driver.command("home_state")["home"]["text_rects"])
+            _tap_rect(driver, menu["Edit layout"])
+            edit = _home_until(driver, lambda h: h.get("editing") == "strip", "edit mode")
+            strip_rect = edit["widget_rects"]["strip"]
+            home_texts = {"+ Add widget", "Done", "Daily", "Pages today"}  # edit mode's Home, under the settings
+            assert driver.command("send_gesture", ges="tap", x=strip_rect["x"] + strip_rect["w"] // 2,
+                                  y=strip_rect["y"] + strip_rect["h"] // 2)["ok"]
+            _tap_rect(driver, _painted_suffixes(driver, {"Widget settings"})["Widget settings"])
             deadline = time.monotonic() + 5
             strip: dict[str, object] = {}
             while time.monotonic() < deadline:
@@ -1678,7 +1685,7 @@ def test_navbar_press_activates_keyboard_focused_tab() -> None:
             while time.monotonic() < deadline:
                 context = driver.command("navbar_state")["navbar"]
                 if any(
-                    "Widget settings" in normalize_visible_text(str(text))
+                    "Edit layout" in normalize_visible_text(str(text))
                     for text in context.get("visible_texts", [])
                 ):
                     break

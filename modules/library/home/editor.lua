@@ -3,7 +3,6 @@ local _ = require("gettext")
 local Layout = require("modules/library/home/layout")
 local Pages = require("modules/library/home/pages")
 local Registry = require("modules/library/home/components/registry")
-local utils = require("common/core/utils")
 
 local M = {}
 
@@ -405,31 +404,6 @@ function M.place(dcfg, page, id)
     local rows = Pages.editLayout(dcfg, page)
     rows.enabled[id] = true
     if not index_of(rows.order, id) then rows.order[#rows.order + 1] = id end
-end
-
--- Moves a widget and its settings to another page, under a new id there if that page shows its own.
----@param dcfg table
----@param from integer
----@param to integer
----@param id string
----@return string? new_id, "taken"|"full"? why not
-function M.moveToPage(dcfg, from, to, id)
-    local comp = Registry.get(id)
-    if not comp then return nil end
-    if not comp.multiple and Pages.layout(dcfg, to).enabled[id] == true then return nil, "taken" end
-    local new_id = comp.multiple and M.newId(dcfg, to, comp.id) or id
-    local mods = modules(dcfg, to)
-    local old = mods[new_id]
-    mods[new_id] = utils.deepcopy(modules(dcfg, from)[id])
-    unplace(dcfg, to, new_id)
-    if not M.fits(dcfg, to, new_id) then
-        mods[new_id] = old
-        return nil, "full"
-    end
-    Pages.editLayout(dcfg, from).enabled[id] = false
-    unplace(dcfg, from, id)
-    M.place(dcfg, to, new_id)
-    return new_id
 end
 
 -- Takes a widget off its page; the widget after it, else before it, is the one to select next.
