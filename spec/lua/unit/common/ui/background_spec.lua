@@ -32,6 +32,24 @@ describe("library background cleanup", function()
         assert.is_nil(ordinary.background)
     end)
 
+    it("keeps an image's own colors in dark mode when asked to", function()
+        ZenSpec.fake("device", { screen = { night_mode = true } })
+        ZenSpec.replace("libs/libkoreader-lfs", { attributes = function() return "file" end })
+        ZenSpec.replace("ui/widget/imagewidget", {
+            new = function()
+                return { _img_w = 8, _img_h = 6, getSize = function() end, paintTo = function() end, free = function() end }
+            end,
+        })
+        local inverted = 0
+        local bb = { invertRect = function() inverted = inverted + 1 end }
+        local Background = require("common/ui/background")
+
+        assert.is_true(Background.paint(bb, 0, 0, 8, 6, "/image.png"))
+        assert.are.equal(0, inverted)
+        assert.is_true(Background.paint(bb, 0, 0, 8, 6, "/image.png", true))
+        assert.are.equal(1, inverted)
+    end)
+
     it("accepts PNG backgrounds over white and fades the cached result", function()
         local screen = {
             night_mode = false,

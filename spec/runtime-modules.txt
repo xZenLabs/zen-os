@@ -467,6 +467,7 @@ modules/reader/widgets/page_browser_preview.lua|unit
 modules/settings/apply.lua|integration
 modules/settings/battery_page.lua|integration
 modules/settings/battery_stats_menu.lua|unit
+modules/settings/image_picker.lua|unit
 modules/settings/items.lua|unit
 modules/settings/koreader_layout.lua|unit
 modules/settings/koreader_settings.lua|unit

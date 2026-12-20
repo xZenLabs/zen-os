@@ -23,6 +23,14 @@ local function digest(salt, digits)
     return require("ffi/sha2").sha256(salt .. digits)
 end
 
+-- The chosen keypad background; nil shows the sleep image or a plain page.
+local function chosen_image(cfg)
+    local path = cfg.image
+    if type(path) == "string" and path ~= "" and require("libs/libkoreader-lfs").attributes(path, "mode") == "file" then
+        return path
+    end
+end
+
 -- The same modal handles enrollment, verification and wake/startup. Only wake has no cancel.
 local function prompt(cfg, length, wake, done, image)
     if not M.supported() then return end
@@ -39,7 +47,11 @@ local function prompt(cfg, length, wake, done, image)
     local Geom = require("ui/geometry")
     local Blitbuffer = require("ffi/blitbuffer")
     local screen = Device.screen
-    local pad = Container:new{ modal = true, covers_fullscreen = not image, wake = wake, zen_id = "pin_pad" }
+    local picture = wake and chosen_image(cfg) or nil
+    local backdrop -- picture, scaled once: every digit repaints the pad
+    local pad = Container:new{ modal = true, covers_fullscreen = picture ~= nil or not image, wake = wake,
+        dithered = picture ~= nil, zen_id = "pin_pad" }
+    local boxed = image or picture
     local digits, first = "", nil
     local setup = length ~= nil
     length = length or (cfg.length == 6 and 6 or 4)
@@ -49,8 +61,13 @@ local function prompt(cfg, length, wake, done, image)
     local buttons = {}
     local focus = not Device:isTouchDevice() and 4 or nil -- slot; touch screens show it on the first arrow key
 
+    local function free_backdrop()
+        if backdrop then backdrop:free() end
+        backdrop = nil
+    end
     local function close()
         digits, first, active = "", nil, nil
+        free_backdrop()
         UIManager:close(pad, "full")
     end
     function pad:cancel()
@@ -107,6 +124,7 @@ local function prompt(cfg, length, wake, done, image)
 
     local function layout()
         pad:clear()
+        free_backdrop()
         local w, h = screen:getWidth(), screen:getHeight()
         pad.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
         local scale = math.max(50, math.min(150, tonumber(cfg.scale) or 100))
@@ -116,7 +134,7 @@ local function prompt(cfg, length, wake, done, image)
         local margin = math.floor(step / 6)
         left = margin + math.floor((w - 3 * step - 2 * margin) * ((pos - 1) % 3) / 2)
         top = margin + math.floor((h - 5 * step - 2 * margin) * math.floor((pos - 1) / 3) / 2)
-        area = Geom:new{ x = image and left or 0, y = top, w = image and 3 * step or w, h = step }
+        area = Geom:new{ x = boxed and left or 0, y = top, w = boxed and 3 * step or w, h = step }
         local size = math.max(12, math.floor(step * 0.32 / screen:scaleBySize(100) * 100))
         local function label(id)
             return TextWidget:new{ zen_id = id, face = Font:getFace("cfont", size), text = "", max_width = area.w - 2 * margin }
@@ -141,7 +159,16 @@ local function prompt(cfg, length, wake, done, image)
         update()
     end
     function pad:paintTo(bb, x, y)
-        if image and UIManager:isWidgetShown(image) then
+        if picture then
+            local w, h = self.dimen.w, self.dimen.h
+            if not backdrop then
+                backdrop = Blitbuffer.new(w, h, bb:getType())
+                backdrop:fill(Blitbuffer.COLOR_WHITE)
+                require("common/ui/background").paint(backdrop, 0, 0, w, h, picture, true)
+            end
+            bb:blitFrom(backdrop, x, y, 0, 0, w, h)
+        end
+        if picture or image and UIManager:isWidgetShown(image) then
             local inset = math.floor(step / 10)
             local px, py = x + left - inset, y + top - inset
             local w, h = step * 3 + inset * 2, step * 5 + inset * 2

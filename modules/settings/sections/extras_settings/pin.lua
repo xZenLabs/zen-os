@@ -2,6 +2,7 @@
 -- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
 
 local _ = require("gettext")
+local ImagePicker = require("modules/settings/image_picker")
 local Items = require("modules/settings/items")
 local Pin = require("modules/system/lockdown_mode/pin")
 
@@ -55,6 +56,27 @@ return function(ctx)
                         save(menu)
                     end)
                 end,
+            },
+            {
+                text = _("Background image"), zen_id = "image",
+                sub_item_table = {
+                    Items.radio{ text = _("Same as sleep screen"), zen_id = "sleep_image",
+                        cfg = cfg, key = "image", value = "", on_change = save },
+                    {
+                        text_func = function()
+                            return cfg.image == "" and _("Choose image") or ImagePicker.name(cfg.image)
+                        end,
+                        zen_id = "choose_image", radio = true, keep_menu_open = true,
+                        checked_func = function() return cfg.image ~= "" end,
+                        callback = function(menu)
+                            local dir = require("datastorage"):getFullDataDir() .. "/resources/screensavers"
+                            ImagePicker.show(cfg.image, dir, function(path)
+                                cfg.image = path
+                                save(menu)
+                            end)
+                        end,
+                    },
+                },
             },
             {
                 text = _("Keypad position"), zen_id = "position",

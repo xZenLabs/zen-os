@@ -10,6 +10,7 @@ local DataStorage = require("datastorage")
 local SharedState = require("common/core/shared_state")
 local icons = require("common/ui/icons/inline_icon_map")
 local IconItem = require("common/ui/icon_menu_item")
+local ImagePicker = require("modules/settings/image_picker")
 local defaults = require("config/defaults")
 local LibraryFontPath = require("common/ui/fonts/library_font_path")
 local status_bar_section = require("modules/settings/sections/status_bar_settings")
@@ -410,27 +411,6 @@ function M.build(ctx)
         ensure_lib_bg().path = path or ""
         save_lib_bg()
     end
-    local function lib_bg_error_text(code)
-        if code == "missing" then
-            return _("Background image file not found.")
-        elseif code == "no_decoder" then
-            return _("Image support is unavailable on this device.")
-        elseif code == "unsupported" or code == "decode_failed" then
-            return _("Background image could not be loaded. It may be corrupt or unsupported.")
-        end
-        return _("No background image selected.")
-    end
-    local function lib_bg_start_path()
-        local path = lib_bg_path()
-        if path ~= "" then
-            local util = require("util")
-            local dir = select(1, util.splitFilePathName(path))
-            if type(dir) == "string" and dir ~= "" then
-                return dir
-            end
-        end
-        return LIBRARY_WALLPAPERS_DIR
-    end
 
     table.insert(appearance_items, {
         text = _("Wallpaper"), zen_id = "wallpaper",
@@ -441,14 +421,8 @@ function M.build(ctx)
             local bg = ensure_lib_bg()
             if bg.enabled ~= true then
                 -- Enabling: only allow if the image actually works.
-                local bg_mod = require("common/ui/background")
-                local ok_img, reason = bg_mod.validateImage(bg.path)
-                if not ok_img then
+                if not ImagePicker.check(bg.path) then
                     bg.enabled = false
-                    local InfoMessage = require("ui/widget/infomessage")
-                    UIManager:show(InfoMessage:new{
-                        text = lib_bg_error_text(reason),
-                    })
                     if touchmenu_instance then touchmenu_instance:updateItems() end
                     return
                 end
@@ -464,35 +438,14 @@ function M.build(ctx)
                 text_func = function()
                     local path = lib_bg_path()
                     if path == "" then return _("Image: none") end
-                    local util = require("util")
-                    local name = select(2, util.splitFilePathName(path))
-                    return _("Image: ") .. (name ~= "" and name or path)
+                    return ImagePicker.name(path)
                 end,
                 keep_menu_open = true,
                 callback = function(touchmenu_instance)
-                    UIManager:show(zen_settings_utils.newImagePathChooser{
-                        select_file = true,
-                        select_directory = false,
-                        show_files = true,
-                        path = lib_bg_start_path(),
-                        goHome = function(chooser)
-                            chooser:changeToPath(LIBRARY_WALLPAPERS_DIR)
-                            return true
-                        end,
-                        onConfirm = function(file_path)
-                            local bg_mod = require("common/ui/background")
-                            local ok_img, reason = bg_mod.validateImage(file_path)
-                            if not ok_img then
-                                local InfoMessage = require("ui/widget/infomessage")
-                                UIManager:show(InfoMessage:new{
-                                    text = lib_bg_error_text(reason),
-                                })
-                                return
-                            end
-                            set_lib_bg(file_path)
-                            if touchmenu_instance then touchmenu_instance:updateItems() end
-                        end,
-                    })
+                    ImagePicker.show(lib_bg_path(), LIBRARY_WALLPAPERS_DIR, function(file_path)
+                        set_lib_bg(file_path)
+                        if touchmenu_instance then touchmenu_instance:updateItems() end
+                    end)
                 end,
                 hold_callback = function(touchmenu_instance)
                     if lib_bg_path() ~= "" then

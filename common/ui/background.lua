@@ -191,14 +191,16 @@ local function new_widget(path, w, h)
 end
 
 -- Paint the background image filling (x, y, w, h). No-op if path empty/missing.
+-- true_colors shows it as drawn in dark mode, whatever the wallpaper setting.
 ---@param bb ZenBlitbuffer?
 ---@param x number
 ---@param y number
 ---@param w number
 ---@param h number
 ---@param path string?
+---@param true_colors? boolean
 ---@return boolean
-function M.paint(bb, x, y, w, h, path)
+function M.paint(bb, x, y, w, h, path, true_colors)
     if not bb or type(path) ~= "string" or path == "" then return false end
     local painted = false
     local iw
@@ -206,7 +208,7 @@ function M.paint(bb, x, y, w, h, path)
         iw = new_widget(path, w, h)
         if not iw then return end
         iw:paintTo(bb, x, y)
-        if Screen.night_mode and not M.library_invert_with_dark_mode() then
+        if Screen.night_mode and (true_colors or not M.library_invert_with_dark_mode()) then
             bb:invertRect(x, y, w, h)
         end
         painted = true

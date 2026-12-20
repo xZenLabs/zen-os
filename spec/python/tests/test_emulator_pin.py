@@ -4,6 +4,7 @@
 import hashlib
 import os
 import re
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -174,26 +175,43 @@ def test_pin_startup_and_dpad():
         root = Path(tmp)
         socket, library = root / "driver.sock", root / "library"
         library.mkdir()
+        image = root / "images" / "a.jpg"
+        image.parent.mkdir()
+        shutil.copy(Path(__file__).resolve().parents[2] / "fixtures" / "mountain_gray.jpg", image)
         process = launch(Path(os.environ["KOREADER_DIR"]), root / "home", socket, library,
-                         zen_config_source=f'return {{ pin = {{ wake = true, salt = "{salt}", digest = "{digest}" }}, '
+                         zen_config_source=f'return {{ pin = {{ wake = true, salt = "{salt}", digest = "{digest}", '
+                                           f'image = "{image}" }}, '
                                            "updater = { update_auto_check = false } }")
         try:
             wait_for_socket(socket)
             driver = ZenDriver(socket)
             keys = lambda *names, **kw: driver.command("pin_keys", keys=names, **kw)
             driver.wait_ids("pin_pad")
+            artifacts = Path(__file__).resolve().parents[2] / ".artifacts"
+            shot = artifacts / "pin-pad-image.png"
+            driver.screenshot(shot, golden=False)
+            with Image.open(shot) as pad:
+                assert pad.convert("L").crop((0, 0, pad.width, 100)).getextrema() != (255, 255)
             # Back cannot dismiss it; number keys enter digits.
             keys("Back", "1", "5", "8", "Backspace", "9", "0")
             driver.wait_ids(gone=("pin_pad",))
 
+            # Without the image file the keypad is on a plain page.
+            image.rename(image.with_name("b.jpg"))
             keys(no_touch=True)
             driver.command("pin_event", event="resume")
             driver.wait_ids("pin_pad")
-            shot = Path(__file__).resolve().parents[2] / ".artifacts" / "pin-pad-dpad.png"
+            shot = artifacts / "pin-pad-dpad.png"
             driver.screenshot(shot, golden=False)
+            with Image.open(shot) as pad:
+                assert pad.convert("L").crop((0, 0, pad.width, 100)).getextrema() == (255, 255)
             # From 5: 1, 5, 9, then 0 past the missing Cancel key, wrapping both ways.
             keys("Up", "Left", "Press", "Down", "Right", "Press", "Right", "Down", "Press",
                  "Down", "Right", "Press")
             driver.wait_ids(gone=("pin_pad",))
+
+            assert driver.command("open_settings_page", direct=True)["ok"]
+            driver.select("extras", "pin", "image", "choose_image")
+            driver.screenshot(artifacts / "pin-image-chooser.png", golden=False)
         finally:
             stop(process)
