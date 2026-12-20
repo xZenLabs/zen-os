@@ -198,8 +198,10 @@ return function(ctx)
                     local home = ctx.get_shared("home")
                     local page, pages = 1, 1
                     if home and home.pages then page, pages = home.pages() end
-                    if pages > 1 then -- taller than the slot: they spill evenly into the tab's padding
-                        return require("common/ui/zen_pager").paint(bb, x, y, self.dimen.w, self.dimen.h,
+                    if pages > 1 then -- taller than the slot: pushed away from the icon into the tab's padding
+                        local gap = Screen:scaleBySize(3)
+                        return require("common/ui/zen_pager").paint(bb, x,
+                            y + (ctx.config.underline_above and -gap or gap), self.dimen.w, self.dimen.h,
                             page, pages, "dots", nil, Screen:scaleBySize(5))
                     end
                 end
