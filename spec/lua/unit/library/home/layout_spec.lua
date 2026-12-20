@@ -100,6 +100,37 @@ describe("home layout packing", function()
         assert.equals(alone, Layout.pack({ alone }, 10)[1].component)
     end)
 
+    it("sizes a widget with its own height by that height, without growth", function()
+        local comp = Registry.get("featured")
+        assert.are.same({ 2, 3, 4, 5, 6, 7, 8 }, Registry.heights(comp))
+        assert.is_nil(Registry.itemHeight(comp, {}))
+        assert.equals(2, Registry.itemHeight(comp, { height = 1 }))
+        assert.equals(8, Registry.itemHeight(comp, { height = 30 }))
+        local fixed = Registry.resolveItem("featured", comp, { height = 3, width = 3 })
+        assert.are.same({ 3, 3, 3 }, { fixed._home_fixed, fixed._home_units, Registry.minUnits(fixed) })
+        local auto = Registry.resolveItem("strip", Registry.get("strip"), {})
+        assert.is_nil(auto._home_fixed)
+        local units = Registry.layoutUnits({ fixed, auto }, 10)
+        assert.equals(3, units[1])
+        assert.is_true(units[2] > Registry.baseSizeUnits(auto)) -- the automatic one takes the growth
+        local tried = Registry.resolveItem("featured", comp, { height = 3 }, { height = false })
+        assert.is_nil(tried._home_fixed)
+    end)
+
+    it("fixes a side-by-side row only when every widget in it has its own height", function()
+        local function prefer(h) return function() return h end end
+        local rows = Layout.pack({
+            item("a", 3, "s", { _home_fixed = 2, _home_units = 2 }), item("b", 3, "s", { _home_fixed = 4, _home_units = 4 }),
+            item("c", 3, "s", { _home_fixed = 3, _home_units = 3, preferredHeight = prefer(80) }),
+            item("d", 3, "s", { preferredHeight = prefer(80) }),
+        }, 20)
+        assert.equals(4, rows[1].component._home_fixed)
+        assert.equals(4, Registry.minUnits(rows[1].component))
+        assert.is_false(rows[2].component._home_fixed)
+        assert.equals(3, Registry.minUnits(rows[2].component))
+        assert.is_nil(rows[2].component.preferredHeight({ width = 600, config = {} }))
+    end)
+
     it("keeps a full-width single item as its own row component", function()
         local entry = item("quotes", 6, { units = 1.5 })
         local rows = Layout.pack({ entry }, 10)

@@ -1,4 +1,4 @@
--- Home settings part: a widget's width, a page's box (border, background colour and opacity, padding), and
+-- Home settings part: a widget's width and height, a page's box (border, background colour and opacity, padding), and
 -- its spacing (margin, gap).
 return function(pctx)
     local _ = require("gettext")
@@ -31,6 +31,30 @@ return function(pctx)
             help_text = _("Narrower widgets sit side by side when they fit in a row."),
             sub_item_table = Items.radios{
                 cfg = mcfg, key = "width", options = options, default = 6, on_change = reinit_refresh,
+            },
+        }
+    end
+
+    -- Automatic grows the widget to fill the page; a number of grid steps keeps it that tall.
+    function pctx.build_height_item(id)
+        local comp = Registry.get(id)
+        if not comp then return nil end
+        local function mcfg(create)
+            if type(pctx.dcfg.modules) ~= "table" then pctx.dcfg.modules = {} end
+            local modules = pctx.dcfg.modules
+            if type(modules[id]) ~= "table" and create then modules[id] = {} end
+            return modules[id]
+        end
+        local options = { { false, _("Automatic") } }
+        for _i, units in ipairs(Registry.heights(comp)) do options[#options + 1] = { units, tostring(units) } end
+        return {
+            text_func = function()
+                local units = Registry.itemHeight(comp, mcfg())
+                return T(_("Height: %1"), units and tostring(units) or _("Automatic"))
+            end,
+            help_text = _("Automatic grows the widget to fill the page. A number keeps it that many grid steps tall."),
+            sub_item_table = Items.radios{
+                cfg = mcfg, key = "height", options = options, default = false, on_change = reinit_refresh,
             },
         }
     end

@@ -174,6 +174,9 @@ describe("Home widget content settings", function()
         ZenSpec.replace("modules/library/home/components/registry", {
             CAPACITY_UNITS = 10,
             capacityUnits = function() return 10 end,
+            pageCapacity = function() return 10 end,
+            heights = function() return { 1, 2, 3 } end,
+            itemHeight = function() return nil end,
             baseSizeUnits = function() return 2 end,
             minUnits = function() return 1 end,
             normalizeRows = function(rows) return rows end,
@@ -189,6 +192,9 @@ describe("Home widget content settings", function()
             sizeUnits = function() return 2 end,
             widths = function() return { 6 } end,
             itemWidth = function() return 6 end,
+            resolveItem = function(id, comp)
+                return setmetatable({ id = id, type = comp.id, _home_units = 2, _home_w = 6 }, { __index = comp })
+            end,
         })
         ZenSpec.replace("modules/library/home/widgets/strip_common", {
             max_books_for_width = function(_width, two_rows)

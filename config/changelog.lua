@@ -560,6 +560,7 @@ return {
         "Add Dashboard preset: Home widgets as tiles in mixed-color boxes, with a row of stats (Home > Pages > a page > Preset)",
         "Start a new Home page blank or from a preset, with a + tile to add widgets; in edit mode Add widget and Done replace the navbar (Home > Pages > +)",
         "Add a margin, widget gap and box padding per Home page (Home > Pages > a page > Spacing, and Box > Padding)",
+        "Add a height per Home widget, automatic or in grid steps: drag a widget's corner in edit mode, or set it under Home > Pages > a page > Widgets > a widget > Height",
         "Ask before opening Reading Wrapped, with View or Later",
         "Home charts and progress bars take the accent color, with rounded bar tops under Rounded cover corners",
         "Featured book shows a title such as Continue reading where it has room, and on a narrow Home tile a larger cover, up to 3 title lines and no description (Home > Pages > a page > Widgets > Featured book > Title)",

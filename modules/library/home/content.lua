@@ -39,9 +39,16 @@ return function(ctx)
             end
         end
         local max_heights = {}
+        -- A widget with its own height keeps it: capped at its units, never uncapped to fill the page.
+        local fixed = {}
+        local pitch = (body_h + row_gap) / math.max(1, capacity)
         modules = type(modules) == "table" and modules or {}
         for i, comp in ipairs(rows) do
-            if type(comp.preferredHeight) == "function" then
+            local units = tonumber(comp._home_fixed)
+            if units then
+                fixed[i] = true
+                max_heights[i] = math.max(1, math.floor(units * pitch - row_gap + 0.5))
+            elseif type(comp.preferredHeight) == "function" then
                 local ok, preferred = pcall(comp.preferredHeight, {
                     width = width,
                     module_cfg = modules[comp.id],
@@ -58,9 +65,10 @@ return function(ctx)
             for i = 2, row_count - 1 do
                 if not max_heights[i] then has_flexible_middle = true; break end
             end
-            if not has_flexible_middle then
+            local middle = math.floor((row_count + 1) / 2)
+            if not has_flexible_middle and not fixed[middle] then
                 -- Keep one middle row flexible so capped outer rows do not leave trailing space.
-                max_heights[math.floor((row_count + 1) / 2)] = nil
+                max_heights[middle] = nil
             end
         end
         local has_flexible_row = false
@@ -69,7 +77,7 @@ return function(ctx)
         end
         if not has_flexible_row then
             for i, comp in ipairs(rows) do
-                if (comp.type or comp.id) == "stats_triplet" then
+                if (comp.type or comp.id) == "stats_triplet" and not fixed[i] then
                     max_heights[i] = nil
                     break
                 end
@@ -86,8 +94,9 @@ return function(ctx)
     M.computeRowHeights = compute_row_heights
 
     -- Edit mode over the widgets. Tap: select and open its menu. Hold and drag onto another widget:
-    -- move it there. Drag the corner grip: an outline snaps to each width it lays out at. Outlines
-    -- repaint (fast) only when the drop target or snapped width changes; Home rebuilds on release.
+    -- move it there. Drag the corner grip: an outline snaps to each width it lays out at and, once the
+    -- finger moves half a grid step up or down, to whole steps of height. Outlines repaint (fast) only
+    -- when the drop target or snapped size changes; Home rebuilds on release.
     local function build_edit_layer(menu, body, o)
         local Blitbuffer = require("ffi/blitbuffer")
         local Geom = require("ui/geometry")
@@ -97,7 +106,7 @@ return function(ctx)
         local frames, editing = o.item_frames, o.editing
         local border, radius, grip = Screen:scaleBySize(3), Screen:scaleBySize(8), Screen:scaleBySize(26)
         local layer = InputContainer:new{ dimen = Geom:new{ w = o.w, h = o.h }, body }
-        local drag -- { kind = "move", target } or { kind = "resize", from, w }
+        local drag -- { kind = "move", target } or { kind = "resize", from, w, h }
 
         local function dimen_of(id) return id and frames[id] and frames[id].dimen end
         local function frame_at(pos)
@@ -110,12 +119,25 @@ return function(ctx)
             return d and Geom:new{ x = d.x + d.w - grip, y = d.y + d.h - grip, w = grip, h = grip }
         end
         local function px_width(w) return select(2, Layout.columns(o.content_w, o.gap, 0, w)) end
-        -- Where the widget would sit at w columns, kept within the content.
-        local function silhouette(w)
+        local function px_height(units) return math.max(1, math.floor(units * o.pitch - o.gap + 0.5)) end
+        -- Where the widget would sit at w columns (and h steps tall), kept within the content.
+        local function silhouette(w, h)
             local d = dimen_of(editing.id)
             local left = layer.dimen.x + o.content_x
             local px = px_width(w)
-            return Geom:new{ x = math.max(left, math.min(d.x, left + o.content_w - px)), y = d.y, w = px, h = d.h }
+            return Geom:new{ x = math.max(left, math.min(d.x, left + o.content_w - px)), y = d.y, w = px,
+                h = h and px_height(h) or d.h }
+        end
+        local function resizable(id)
+            return id and (#Editor.widths(id) > 1 or #Editor.heights(id) > 1)
+        end
+        local function snap_height(px)
+            local best, best_d
+            for _i, units in ipairs(Editor.heights(editing.id)) do
+                local dist = math.abs(px_height(units) - px)
+                if not best_d or dist < best_d then best, best_d = units, dist end
+            end
+            return best
         end
         local function snap(px)
             local best, best_d
@@ -150,11 +172,14 @@ return function(ctx)
                 drag.target = target
                 redraw(old, dimen_of(target))
             else
-                local w = snap(pos.x - dimen_of(editing.id).x)
-                if w == drag.w then return end
-                local old = silhouette(drag.w)
-                drag.w = w
-                redraw(old, silhouette(w))
+                local d = dimen_of(editing.id)
+                local w = snap(pos.x - d.x)
+                local h = drag.h
+                if h or math.abs(pos.y - (d.y + d.h)) > o.pitch / 2 then h = snap_height(pos.y - d.y) end
+                if w == drag.w and h == drag.h then return end
+                local old = silhouette(drag.w, drag.h)
+                drag.w, drag.h = w, h
+                redraw(old, silhouette(w, h))
             end
         end
         -- A drop flashes the page, clearing what the fast outline repaints left behind.
@@ -163,8 +188,8 @@ return function(ctx)
             drag = nil
             if done.kind == "move" and done.target and done.target ~= editing.id then
                 return menu:_zen_home_edit("move_to", done.target, "full")
-            elseif done.kind == "resize" and done.w ~= done.from then
-                return menu:_zen_home_edit("width", done.w, "full")
+            elseif done.kind == "resize" and (done.w ~= done.from or done.h) then
+                return menu:_zen_home_edit("size", { w = done.w, h = done.h }, "full")
             end
             UIManager:setDirty(menu, "full")
         end
@@ -187,7 +212,7 @@ return function(ctx)
                 return InputContainer.handleEvent(self, event)
             end
             local on_grip = grip_rect() and pos:intersectWith(grip_rect())
-            if on_grip and (kind == "hold" or kind == "pan") and #Editor.widths(editing.id) > 1 then
+            if on_grip and (kind == "hold" or kind == "pan") and resizable(editing.id) then
                 local w = o.width(editing.id)
                 drag = { kind = "resize", from = w, w = w }
                 redraw(silhouette(w))
@@ -229,10 +254,10 @@ return function(ctx)
             if target then
                 bb:paintBorder(target.x, target.y, target.w, target.h, border, black, radius)
             elseif drag and drag.kind == "resize" then
-                local s = silhouette(drag.w)
+                local s = silhouette(drag.w, drag.h)
                 bb:darkenRect(s.x, s.y, s.w, s.h, 0.15)
                 bb:paintBorder(s.x, s.y, s.w, s.h, border, black, radius)
-            elseif #Editor.widths(editing.id) > 1 then
+            elseif resizable(editing.id) then
                 local g = grip_rect()
                 bb:paintRoundedRect(g.x, g.y, g.w, g.h, black, radius)
             end
@@ -401,8 +426,8 @@ return function(ctx)
             body_h = math.max(1, body_h - edit_row.dimen.h)
         end
         local standard_gap = spacing.gap
-        local capacity = type(Registry.capacityUnits) == "function"
-            and Registry.capacityUnits(Screen:getWidth(), Screen:getHeight())
+        local capacity = type(Registry.pageCapacity) == "function"
+            and Registry.pageCapacity(Screen:getWidth(), Screen:getHeight())
             or tonumber(Registry.CAPACITY_UNITS) or 10
         local max_page_pad = math.max(0, math.floor((body_h - capacity) / 2))
         local page_pad = math.min(spacing.edge, max_page_pad)
@@ -447,6 +472,13 @@ return function(ctx)
         for r, packed_row in ipairs(packed) do row_components[r] = packed_row.component end
         local row_heights = compute_row_heights(
             row_components, layout_h, row_gap, capacity, content_w, dcfg.modules, dcfg, data_provider)
+        -- The grid steps each widget shows at, for edit mode's height buttons.
+        menu._zen_home_item_units = {}
+        for r, packed_row in ipairs(packed) do
+            for _k, comp in ipairs(packed_row.items) do
+                menu._zen_home_item_units[comp.id] = row_heights[r] and row_heights[r].units
+            end
+        end
         menu._zen_home_page_padding = page_pad
         menu._zen_home_row_gap = row_gap
         menu._zen_home_capacity_units = capacity
@@ -986,6 +1018,7 @@ return function(ctx)
             local layer = build_edit_layer(menu, body, {
                 w = body_w, h = body_h, item_frames = item_frames, add_frames = add_frames, editing = editing,
                 content_x = side_pad, content_w = content_w, gap = row_gap,
+                pitch = (layout_h + row_gap) / math.max(1, capacity),
                 width = function(id) return Editor.width(dcfg, ctx.home_page, id) end,
             })
             body = edit_row and VerticalGroup:new{ edit_row, layer } or layer

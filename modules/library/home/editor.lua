@@ -76,6 +76,14 @@ function M.widths(id)
     return widths
 end
 
+-- Heights in grid steps a widget can be set to.
+---@param id string
+---@return integer[]
+function M.heights(id)
+    local comp = Registry.get(id)
+    return comp and Registry.heights(comp) or {}
+end
+
 ---@param dcfg table
 ---@param page integer
 ---@param id string
@@ -85,36 +93,60 @@ function M.width(dcfg, page, id)
     return comp and Registry.itemWidth(comp, modules(dcfg, page)[id]) or Layout.COLUMNS
 end
 
--- Packs a page as Home packs it (side by side included); `extra` is one more widget, `widths` overrides.
-local function packs(dcfg, page, extra, widths)
+-- Packs a page as Home packs it (side by side included); `extra` is one more widget, `override` one
+-- widget's size to try (`{ id, width?, height? }`, height false for automatic).
+local function packs(dcfg, page, extra, override)
     local mods = modules(dcfg, page)
     local items = {}
     local function push(item_id)
         local comp = Registry.get(item_id)
         if not comp then return end
-        items[#items + 1] = setmetatable({ id = item_id, type = comp.id,
-            _home_units = Registry.sizeUnits(comp, mods[item_id]),
-            _home_w = widths and widths[item_id] or Registry.itemWidth(comp, mods[item_id]) }, { __index = comp })
+        items[#items + 1] = Registry.resolveItem(item_id, comp, mods[item_id],
+            override and override.id == item_id and override or nil)
     end
     for _i, item_id in ipairs(M.ids(dcfg, page)) do
         if item_id ~= extra then push(item_id) end
     end
     if extra then push(extra) end
-    local _rows, overflow = Layout.pack(items, Registry.capacityUnits(), 0)
+    local _rows, overflow = Layout.pack(items, Registry.pageCapacity(), 0)
     return #overflow == 0
 end
 
--- Sets a widget's width when the page still has room for every widget at it.
+---@param dcfg table
+---@param page integer
+---@param id string
+---@return integer? units, nil when automatic
+function M.height(dcfg, page, id)
+    local comp = Registry.get(id)
+    return comp and Registry.itemHeight(comp, modules(dcfg, page)[id]) or nil
+end
+
+-- Sets a widget's width and height (nil keeps one, height false for automatic) when the page still has
+-- room for every widget at them.
+---@param dcfg table
+---@param page integer
+---@param id string
+---@param w integer?
+---@param h integer|false|nil
+---@return boolean changed, boolean fits
+function M.setSize(dcfg, page, id, w, h)
+    if w == M.width(dcfg, page, id) then w = nil end
+    if h ~= nil and (h or nil) == M.height(dcfg, page, id) then h = nil end
+    if w == nil and h == nil then return false, true end
+    if not packs(dcfg, page, nil, { id = id, width = w, height = h }) then return false, false end
+    local cfg = module_cfg(dcfg, page, id)
+    if w then cfg.width = w end
+    if h ~= nil then cfg.height = h or nil end
+    return true, true
+end
+
 ---@param dcfg table
 ---@param page integer
 ---@param id string
 ---@param w integer
 ---@return boolean changed, boolean fits
 function M.setWidth(dcfg, page, id, w)
-    if w == M.width(dcfg, page, id) then return false, true end
-    if not packs(dcfg, page, nil, { [id] = w }) then return false, false end
-    module_cfg(dcfg, page, id).width = w
-    return true, true
+    return M.setSize(dcfg, page, id, w, nil)
 end
 
 -- Whether a page has room for one more widget.

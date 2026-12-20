@@ -250,6 +250,19 @@ return function(ctx)
                 end
                 buttons[#buttons + 1] = row
             end
+            -- Height: a step down or up from what it shows at, or back to automatic.
+            local heights = Editor.heights(id)
+            if #heights > 0 then
+                local fixed = Editor.height(dcfg, page, id)
+                local shown = fixed or math.floor(((menu._zen_home_item_units or {})[id] or heights[1]) + 0.5)
+                local lower, higher = math.max(heights[1], shown - 1), math.min(heights[#heights], shown + 1)
+                buttons[#buttons + 1] = {
+                    { text = "\u{2212}", enabled = lower < shown or not fixed, callback = run("height", lower) },
+                    { text = fixed and T(_("Height: %1"), fixed) or _("Height: Automatic"),
+                        enabled = fixed ~= nil, callback = run("height", false) },
+                    { text = "+", enabled = higher > shown or not fixed, callback = run("height", higher) },
+                }
+            end
             for i = 1, Pages.count(dcfg) do
                 if i ~= page then
                     buttons[#buttons + 1] = { { text = T(_("Move to %1"), Pages.title(dcfg, i)), callback = run("page", i) } }
@@ -286,7 +299,8 @@ return function(ctx)
             request_home_repaint(self, "ui")
         end
         -- action: done, add, menu, settings, move_to (arg: the widget dropped on), width (arg: columns),
-        -- page (arg: the page to move to), remove. refresh_type: "full" after a drag, to clear its outlines.
+        -- height (arg: steps, false for automatic), size (arg: { w, h? }), page (arg: the page to move to),
+        -- remove. refresh_type: "full" after a drag, to clear its outlines.
         function menu:_zen_home_edit(action, arg, refresh_type)
             local editing = self._zen_home_editing
             if not editing then return end
@@ -305,10 +319,12 @@ return function(ctx)
             local changed
             if action == "move_to" then
                 changed = Editor.moveTo(dcfg, page, id, arg)
-            elseif action == "width" then
+            elseif action == "width" or action == "height" or action == "size" then
+                local w, h = arg, nil
+                if action == "height" then w, h = nil, arg elseif action == "size" then w, h = arg.w, arg.h end
                 local fits
-                changed, fits = Editor.setWidth(dcfg, page, id, arg)
-                if not fits then tell(_("No room on this page at that width.")) end
+                changed, fits = Editor.setSize(dcfg, page, id, w, h)
+                if not fits then tell(_("No room on this page at that size.")) end
             elseif action == "page" then
                 local new_id, why = Editor.moveToPage(dcfg, page, arg, id)
                 if not new_id then

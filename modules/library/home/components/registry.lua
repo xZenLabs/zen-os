@@ -71,6 +71,14 @@ function M.capacityUnits(width, height)
     return math.max(M.CAPACITY_UNITS, math.min(M.MAX_CAPACITY_UNITS, capacity))
 end
 
+-- The units Home packs a page into on this screen.
+---@param width number?
+---@param height number?
+---@return integer
+function M.pageCapacity(width, height)
+    return M.capacityUnits(width, height)
+end
+
 local MIN_LAYOUT_UNITS = {
     datetime = 1,
     featured = 2,
@@ -96,6 +104,33 @@ function M.widths(component)
     return component.widths or LAYOUT_WIDTHS[component.type or component.id] or { 3, 4, 6 }
 end
 
+-- A widget's minimum before any height of its own, from its definition.
+local function own_min_units(component)
+    return tonumber(component.min_units) or MIN_LAYOUT_UNITS[component.type or component.id] or 1
+end
+
+M.MAX_ITEM_UNITS = 8
+
+-- Heights in layout units a widget can be set to: from its minimum up to MAX_ITEM_UNITS.
+---@param component table
+---@return integer[]
+function M.heights(component)
+    local out = {}
+    for units = math.max(1, math.ceil(own_min_units(component))), M.MAX_ITEM_UNITS do out[#out + 1] = units end
+    return out
+end
+
+-- A widget's height from its settings, nil when automatic (it grows to fill the page).
+---@param component table
+---@param module_cfg table?
+---@return integer?
+function M.itemHeight(component, module_cfg)
+    local h = tonumber(type(module_cfg) == "table" and module_cfg.height)
+    if not h then return nil end
+    local heights = M.heights(component)
+    return math.max(heights[1], math.min(heights[#heights], math.floor(h + 0.5)))
+end
+
 -- A widget's width from its settings, full when unset or not one it lays out at.
 ---@param component table
 ---@param module_cfg table?
@@ -109,6 +144,7 @@ function M.itemWidth(component, module_cfg)
 end
 
 local function layout_growth(component)
+    if component._home_fixed then return nil end
     if component.growth ~= nil then return component.growth or nil end
     return LAYOUT_GROWTH[component.type or component.id]
 end
@@ -172,12 +208,11 @@ end
 -- Smallest height a widget draws in without clipping; scales with an expanded size.
 function M.minUnits(component)
     if tonumber(component._home_min_units) then return component._home_min_units end
+    if tonumber(component._home_fixed) then return component._home_fixed end
     local base = M.baseSizeUnits(component)
     local requested = math.max(base, tonumber(component._home_units) or base)
     local multiplier = requested > base and requested / base or 1
-    local minimum = tonumber(component.min_units)
-        or MIN_LAYOUT_UNITS[component.type or component.id] or 1
-    return math.min(requested, minimum * multiplier)
+    return math.min(requested, own_min_units(component) * multiplier)
 end
 
 function M.layoutUnits(components, capacity)
@@ -191,7 +226,7 @@ function M.layoutUnits(components, capacity)
     local priorities = {}
     local seen_priorities = {}
     for i, component in ipairs(components) do
-        local base = M.baseSizeUnits(component)
+        local base = tonumber(component._home_fixed) or M.baseSizeUnits(component)
         units[i] = base
         total = total + base
         requested[i] = math.max(base, tonumber(component._home_units) or base)
@@ -523,6 +558,25 @@ function M.get(id)
     local base = id:match("^(.-)_%d+$")
     comp = base and (builtin_by_id[base] or external_by_id[base])
     return comp and comp.multiple and comp or nil
+end
+
+-- A Home item: its widget definition under the item's id, with `type` naming the widget. `override`
+-- replaces settings (width, height; height false for automatic) to try a size before keeping it.
+---@param id string
+---@param comp table
+---@param module_cfg table?
+---@param override table?
+---@return table
+function M.resolveItem(id, comp, module_cfg, override)
+    local cfg = module_cfg
+    if override then
+        cfg = {}
+        for key, value in pairs(type(module_cfg) == "table" and module_cfg or {}) do cfg[key] = value end
+        for key, value in pairs(override) do cfg[key] = value end
+    end
+    local fixed = M.itemHeight(comp, cfg)
+    return setmetatable({ id = id, type = comp.id, _home_units = fixed or M.sizeUnits(comp, cfg),
+        _home_fixed = fixed, _home_w = M.itemWidth(comp, cfg) }, { __index = comp })
 end
 
 -- A widget's name in lists, from its own settings when its type names it (`title`).

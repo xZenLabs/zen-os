@@ -36,15 +36,22 @@ local function row_component(row, gap)
     end
     if #sized == 0 then sized = row.items end
     if #sized == 1 then return sized[1] end
-    local lead, lead_units, min_units = sized[1], 0, 0
+    -- A row of widgets with their own heights takes the tallest; any automatic one makes it automatic.
+    local lead, lead_units, min_units, fixed, any_fixed = sized[1], 0, 0, 0, false
     for _i, item in ipairs(sized) do
         local units = math.max(Registry.baseSizeUnits(item), tonumber(item._home_units) or 0)
         if units > lead_units then lead, lead_units = item, units end
         min_units = math.max(min_units, Registry.minUnits(item))
+        local own = tonumber(item._home_fixed)
+        any_fixed = any_fixed or own ~= nil
+        fixed = fixed and own and math.max(fixed, own) or nil
     end
     return setmetatable({
         _home_min_units = min_units,
+        _home_fixed = fixed or false,
+        _home_units = lead_units,
         preferredHeight = function(args)
+            if any_fixed then return nil end -- the automatic ones grow to the fixed one's height
             local tallest = 0
             for _i, item in ipairs(sized) do
                 if type(item.preferredHeight) ~= "function" then return nil end
