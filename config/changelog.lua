@@ -579,6 +579,8 @@ return {
         "Home widgets with their own height keep it beside a taller one, and the next ones fill the room under them like a mosaic, e.g. two short stats beside To be read (Home > Edit layout)",
         "Drag a Home widget onto blank room to push widgets in its way down, or onto another widget to swap them (Home > Edit layout)",
         "New Home widgets go into blank room, at their own width or the widest that fits, and Add widget grays out once nothing more fits (Home > Edit layout > Add widget)",
+        "Brightness and warmth follow your finger as you slide along the screen edge, instead of changing after you lift it",
+        "Hide the slider that shows at the top when a gesture changes the light (Reader > Appearance > Show brightness and warmth slider)",
         "Fix: 100% progress text overlapping the cover badge border",
         "Fix: Date/time and Stat widgets shrinking their text to fit a long date or label",
         "Fix: Widget settings and Edit layout missing when holding a Kindle library book on Home",

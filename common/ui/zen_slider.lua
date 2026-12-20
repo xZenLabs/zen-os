@@ -137,6 +137,13 @@ function ZenSlider:setValue(v)
                   math.min(self.value_max, Math.round(v)))
 end
 
+--- Show a value set elsewhere, keeping dirtyDimen() to the knob's move.
+---@param v number
+function ZenSlider:follow(v)
+    self._prev_knob_abs_x = self:_knobAbsX()
+    self:setValue(v)
+end
+
 --- Update value from an absolute screen X; force_redraw repaints the whole slider.
 ---@param abs_x number
 ---@param force_redraw? boolean

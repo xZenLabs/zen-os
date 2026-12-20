@@ -533,6 +533,7 @@ modules/settings/zen_updater/state.lua|integration
 modules/settings/zenpm_installer.lua|integration
 modules/system/cloud_storage_home.lua|integration
 modules/system/frontlight_bar.lua|unit
+modules/system/frontlight_bar/edge_slide.lua|unit
 modules/system/incognito_mode.lua|integration
 modules/system/keyboard.lua|unit
 modules/system/kindle/autosuspend_resume.lua|unit

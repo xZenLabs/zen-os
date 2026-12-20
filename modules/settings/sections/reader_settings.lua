@@ -220,6 +220,14 @@ function M.build(ctx)
         cfg = features, key = "reader_flash_cbz", on_change = save_config,
     }, icons.reader_flash_cbz))
 
+    if require("device"):hasFrontlight() then
+        table.insert(appearance_items, IconItem.decorate(Items.toggle{
+            text = _("Show brightness and warmth slider"),
+            help_text = _("The slider at the top of the page when a gesture changes the light."),
+            cfg = features, key = "reader_light_slider", default_on = true, on_change = save_config,
+        }, icons.schedule_brightness))
+    end
+
     table.insert(appearance_items, 3, IconItem.decorate(Items.toggle{
         text = _("Align status bars with book margins"),
         cfg = features, key = "reader_status_bar_margins",

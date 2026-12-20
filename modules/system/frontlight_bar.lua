@@ -1,9 +1,11 @@
 -- Top slider shown in place of KOReader's text toast after a brightness/warmth dispatch action.
+-- frontlight_bar/edge_slide makes the edge swipes bound to those actions follow the finger.
 
 local Blitbuffer      = require("ffi/blitbuffer")
 local Accent          = require("common/ui/accent")
 local CenterContainer = require("ui/widget/container/centercontainer")
 local Device          = require("device")
+local Features        = require("common/core/features")
 local Font            = require("ui/font")
 local FrameContainer  = require("ui/widget/container/framecontainer")
 local Geom            = require("ui/geometry")
@@ -21,6 +23,7 @@ local icon_utils = require("common/ui/icons/icon_utils")
 local Screen          = Device.screen
 
 local TIMEOUT = 3
+local FOLLOW_INTERVAL = 0.1 -- e-ink lags behind a finger: the light changes on every step, the bar less often
 local ICONS_DIR = icon_utils.pluginDir()
 
 -- `set` is the silent drag write; `commit` (default: set) is the final one.
@@ -97,6 +100,11 @@ function Bar:init()
     self.slider = slider
     self.number = TextWidget:new{ text = tostring(slider:getValue()), face = face }
     self.close = function() UIManager:close(self) end
+    self.redraw = function()
+        self.redraw_due = nil
+        slider:follow(mode.get(powerd))
+        self:refresh(true)
+    end
     self.frame = FrameContainer:new{
         background = Blitbuffer.COLOR_WHITE,
         radius = Size.radius.window,
@@ -137,6 +145,13 @@ function Bar:refresh(dragging)
     else
         UIManager:setDirty(self, "ui", frame)
     end
+end
+
+--- Catch up with a light changed by an edge slide.
+function Bar:follow()
+    if self.redraw_due then return end
+    self.redraw_due = true
+    UIManager:scheduleIn(FOLLOW_INTERVAL, self.redraw)
 end
 
 --- True when the gesture belongs to the bar.
@@ -183,6 +198,7 @@ end
 
 function Bar:onCloseWidget()
     UIManager:unschedule(self.close)
+    UIManager:unschedule(self.redraw)
     if shown == self then shown = nil end
     self.closing = nil
     self.commit()
@@ -192,7 +208,8 @@ end
 local function show(mode)
     local bar = shown
     if bar and bar.mode == mode then
-        bar.closing = nil
+        bar.closing, bar.redraw_due = nil, nil
+        UIManager:unschedule(bar.redraw)
         bar.slider:setValue(MODES[mode].get(Device:getPowerDevice()))
         bar:refresh()
     else
@@ -206,15 +223,20 @@ end
 
 local M = {}
 
-function M.apply()
+---@param plugin ZenPlugin
+function M.apply(plugin)
     local DeviceListener = require("device/devicelistener")
     if DeviceListener._zen_frontlight_bar then return end
     DeviceListener._zen_frontlight_bar = true
+    local function hidden()
+        local ReaderUI = package.loaded["apps/reader/readerui"]
+        return ReaderUI and ReaderUI.instance and not Features.not_disabled(plugin, "reader_light_slider")
+    end
     local function replace(name, mode, capability)
         local orig = DeviceListener[name]
         if not orig then return end
         DeviceListener[name] = function(listener)
-            if not Device[capability](Device) then return true end
+            if not Device[capability](Device) or hidden() then return true end
             local ok, err = pcall(show, mode)
             if ok then return true end
             logger.warn("falling back to notification:", err)
@@ -223,6 +245,16 @@ function M.apply()
     end
     replace("onShowIntensity", "brightness", "hasFrontlight")
     replace("onShowWarmth", "warmth", "hasNaturalLight")
+
+    require("modules/system/frontlight_bar/edge_slide").install(MODES, {
+        start = function(mode)
+            if hidden() then return end
+            local ok, err = pcall(show, mode)
+            if ok then UIManager:unschedule(shown.close) else logger.warn("no bar for this slide:", err) end
+        end,
+        follow = function() if shown then shown:follow() end end,
+        finish = function(mode) if shown then show(mode) end end,
+    })
 end
 
 return M

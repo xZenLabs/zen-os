@@ -124,7 +124,8 @@ def test_reader_settings_hierarchy_icons_and_bottom_swipe(configured):
             assert "reader_controls" in state()["ids"]
             assert driver.command("settings_page_back")["ok"]
             driver.select("appearance")
-            assert state()["ids"] == ["reader_top_status_bar", "bottom_status_bar", "reader_status_bar_margins", "reader_themes", "reader_flash_cbz"]
+            assert state()["ids"] == ["reader_top_status_bar", "bottom_status_bar", "reader_status_bar_margins", "reader_themes", "reader_flash_cbz",
+                                      "reader_light_slider"]
             driver.screenshot(Path(__file__).resolve().parents[2] / ".artifacts/reader-appearance.png")
             driver.select("bottom_status_bar", "status_bar_items", "chapter_time_format", "chapter_time_format")
             assert state()["ids"] == ["chapter_time_format:" + key for key in ("full", "compact", "number", "koreader")]

@@ -8,8 +8,9 @@ describe("frontlight bar", function()
         "ui/widget/container/widgetcontainer", "ui/widget/horizontalgroup", "ui/widget/horizontalspan",
         "ui/widget/iconwidget", "ui/widget/textwidget", "common/ui/accent", "common/ui/zen_slider",
         "common/core/utils", "common/ui/icons/icon_utils", "common/ui/badges", "modules/system/frontlight_bar",
+        "modules/system/frontlight_bar/edge_slide", "apps/reader/readerui",
     }
-    local originals, powerd, DeviceListener, shown, closed, timers, ticks, stock, has_warmth, broken_icon
+    local originals, powerd, DeviceListener, shown, closed, timers, ticks, stock, has_warmth, broken_icon, features
 
     local function widget_class(methods)
         methods = methods or {}
@@ -117,7 +118,8 @@ describe("frontlight bar", function()
             resolveIcon = function(_dir, name) return name end,
         })
         DeviceListener = require("device/devicelistener")
-        ZenSpec.applyFeature("modules/system/frontlight_bar")
+        features = {}
+        ZenSpec.applyFeature("modules/system/frontlight_bar", { config = { features = features } })
     end)
 
     after_each(function()
@@ -154,6 +156,16 @@ describe("frontlight bar", function()
         DeviceListener:onShowIntensity()
         assert.same({ "intensity" }, stock)
         assert.are.equal(0, #shown)
+    end)
+
+    it("stays hidden in the reader with its setting off", function()
+        features.reader_light_slider = false
+        DeviceListener:onShowIntensity()
+        assert.are.equal(1, #shown)
+        ZenSpec.replace("apps/reader/readerui", { instance = {} })
+        assert.is_true(DeviceListener:onShowWarmth())
+        assert.are.equal(1, #shown)
+        assert.same({}, stock)
     end)
 
     it("applies a touch on the bar and keeps it from the UI below", function()

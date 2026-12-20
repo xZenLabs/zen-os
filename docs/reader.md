@@ -34,6 +34,16 @@ Choose what swiping up from the bottom does: Zen page browser, Reader controls, 
 
 **Where:** Zen Settings > Reader > Navigation > Bottom swipe gesture
 
+## Brightness and warmth gestures
+
+Slide a finger up or down the left edge for brightness, or the right edge for warmth on devices that have it. The light follows your finger, and about 70% of the screen height covers the full range. This works in the Library too.
+
+The edges come from KOReader's gesture manager. Any edge set to only **Increase/Decrease frontlight brightness** or **warmth**, with the amount left to the gesture, follows your finger. Edges with other actions or a fixed amount work as before.
+
+A slider at the top shows the level. Turn it off while reading with **Show brightness and warmth slider**.
+
+**Where:** Zen Settings > Reader > Appearance > Show brightness and warmth slider
+
 ## Reader controls
 
 ![Reader menu](/images/zen_os/reader_menu.webp)

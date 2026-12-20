@@ -68,6 +68,37 @@ return {
         if type(params.output) ~= "string" then return unknown() end
         return screenshot(params.output)
     end,
+    -- One finger through `points` (shares of the screen), `step_ms` apart, fed to the gesture detector.
+    -- `levels` is the brightness after each point, `bar` the light slider at the end.
+    finger_slide = function(params)
+        local Device = require("device")
+        local time = require("ui/time")
+        local detector, powerd = Device.input.gesture_detector, Device:getPowerDevice()
+        local w, h = Device.screen:getWidth(), Device.screen:getHeight()
+        if params.level then powerd:setIntensity(params.level) end
+        local tev = { slot = Device.input.main_finger_slot, id = 1 } -- the detector keeps this table
+        local now, levels, kinds = time.now(), {}, {}
+        local function feed(id)
+            tev.id, tev.timev = id, now
+            for _i, ges in ipairs(detector:feedEvent({ tev })) do
+                kinds[#kinds + 1] = ges.ges
+                UIManager:sendEvent(Event:new("Gesture", detector:adjustGesCoordinate(ges)))
+            end
+        end
+        for _i, point in ipairs(params.points) do
+            tev.x, tev.y = math.floor(point[1] * w), math.floor(point[2] * h)
+            feed(1)
+            levels[#levels + 1] = powerd:frontlightIntensity()
+            now = now + time.ms(params.step_ms or 100)
+        end
+        feed(-1)
+        local bar = false
+        for _i, window in ipairs(UIManager._window_stack) do
+            if window.widget.toast and window.widget.slider then bar = window.widget.slider:getValue() end
+        end
+        return { ok = true, levels = levels, level = powerd:frontlightIntensity(), kinds = kinds, bar = bar,
+            on_level = powerd.fl_intensity }
+    end,
     -- Rotates as a rotation gesture does: the top widget (a standalone page) gets the event first.
     set_orientation = function(params)
         if params.orientation ~= "portrait" and params.orientation ~= "landscape" then return unknown() end
