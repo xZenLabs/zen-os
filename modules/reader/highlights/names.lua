@@ -36,6 +36,7 @@ end
 local function apply(plugin)
     local ReaderHighlight = require("apps/reader/modules/readerhighlight")
     ReaderHighlight._zen_ui_highlight_names_plugin = plugin
+    require("modules/reader/highlights/names/color_grid").apply(plugin)
 
     local original_names = rawget(ReaderHighlight, "_zen_ui_highlight_original_names")
     if type(original_names) ~= "table" then

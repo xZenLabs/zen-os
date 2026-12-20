@@ -9,6 +9,7 @@ return function(pctx, ctx)
     local getFullRefreshMode = require("common/ui/refresh")
     local ReaderThemes = require("common/reader/themes")
     local HighlightColors = require("modules/reader/highlights/names/colors")
+    local ColorGrid = require("modules/reader/highlights/names/color_grid")
     local Screen = require("device").screen
     local icons = require("common/ui/icons/inline_icon_map")
     local Items = require("modules/settings/items")
@@ -305,6 +306,26 @@ return function(pctx, ctx)
                 _zen_settings_submenu = true,
                 keep_menu_open = true,
                 callback = show_colors,
+            },
+            {
+                text_func = function()
+                    return T(_("Color picker layout: %1 × %2"), ColorGrid.size(highlight_settings()))
+                end,
+                zen_id = "color_grid", keep_menu_open = true,
+                callback = function(touchmenu_instance)
+                    local settings = highlight_settings()
+                    local hexes = {}
+                    for i, key in ipairs(HighlightColors.keys(settings)) do
+                        hexes[i] = settings.color_codes[key] or HighlightColors.defaultHex(key) or "#cccccc"
+                    end
+                    local columns, rows = ColorGrid.size(settings)
+                    require("modules/settings/sections/reader_settings/color_grid_dialog").show(hexes, columns, rows,
+                        function(new_columns, new_rows)
+                            settings.color_columns, settings.color_rows = new_columns, new_rows
+                            save_config()
+                            touchmenu_instance:updateItems()
+                        end)
+                end,
             },
             Items.toggle{
                 text = _("Choose color when highlighting"),

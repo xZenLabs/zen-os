@@ -376,7 +376,7 @@ def test_highlight_colors_arrange_list_orders_reader_colors() -> None:
             assert driver.command("open_settings_page")["ok"]
             driver.select("reader", "highlight")
             labels = driver.command("settings_page_state")["settings"]["labels"]
-            assert labels[1:4] == ["Menu items", "Colors", "Choose color when highlighting"]
+            assert labels[1:5] == ["Menu items", "Colors", "Color picker layout: 1 × 12", "Choose color when highlighting"]
             driver.select("colors")
             arrange = driver.command("arrange_page_state")["arrange"]
             assert arrange["title"] == "Colors"
@@ -388,6 +388,25 @@ def test_highlight_colors_arrange_list_orders_reader_colors() -> None:
             assert driver.command("close_arrange_page")["ok"]
             keys = driver.command("highlight_color_keys")["keys"]
             assert keys[:3] == ["yellow", "red", "orange"] and len(keys) == 9
+            driver.select("color_grid")
+            driver.command("slider_preview_dialog", field="columns", value=2)
+            state = driver.command("slider_preview_dialog", field="rows", value=3)
+            assert state["values"] == {"columns": 2, "rows": 3} and state["preview"]["rows"] == 3
+            driver.screenshot(Path(__file__).resolve().parents[2] / ".artifacts" / "highlight-color-grid-dialog.png",
+                              golden=False)
+            assert driver.command("slider_preview_dialog", button="accept")["ok"]
+            assert driver.command("close_settings_page")["ok"]
+            assert driver.command("highlight_tools", action="seed", saved=True)["ok"]
+            driver.tap_id("zen_highlight_color")
+            # Column by column: yellow, red, orange, then green, olive, cyan; the rest on page 2.
+            found = driver.wait_ids("yellow", "orange", "green", "zen_color_next")
+            assert found["green"]["bounds"]["y"] == found["yellow"]["bounds"]["y"]
+            assert found["green"]["bounds"]["x"] > found["orange"]["bounds"]["x"]
+            assert "blue" not in found
+            driver.screenshot(Path(__file__).resolve().parents[2] / ".artifacts" / "highlight-color-grid.png",
+                              golden=False)
+            driver.tap_id("zen_color_next")
+            assert "yellow" not in driver.wait_ids("blue", "gray", "zen_color_prev")
         finally:
             stop(process)
 

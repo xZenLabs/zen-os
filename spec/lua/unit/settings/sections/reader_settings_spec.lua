@@ -401,12 +401,12 @@ describe("reader settings", function()
         assert.are.equal("Zen highlight menu", table.remove(highlights, 1).text)
         assert.is_true(highlights[1]._zen_settings_submenu)
         assert.are.equal("Menu items", highlights[1].text)
-        assert.are.equal("Show labels", highlights[4].text)
-        assert.is_false(highlights[4].checked_func())
+        assert.are.equal("Show labels", highlights[5].text)
+        assert.is_false(highlights[5].checked_func())
         local lookups = by_text["Lookup"].sub_item_table
         assert.are.same({ "Zen quick lookup", "Show labels", "Dock to bottom", "Swipe gesture to close",
             "Show other items" }, { lookups[1].text, lookups[2].text, lookups[3].text, lookups[4].text, lookups[5].text })
-        local other, lookup_other = highlights[5], lookups[5]
+        local other, lookup_other = highlights[6], lookups[5]
         assert.are.equal("Show other items", other.text)
         assert.are.equal("Show other items", lookup_other.text)
         assert.is_false(other.checked_func())
@@ -418,7 +418,7 @@ describe("reader settings", function()
         other.callback()
         assert.is_false(other.checked_func())
         assert.is_true(lookup_other.checked_func())
-        local invert = highlights[6]
+        local invert = highlights[7]
         assert.are.equal("Invert colors in night mode", invert.text)
         local invert_key = "highlight_selection_invert_highlight_color"
         local prev_invert = G_reader_settings:readSetting(invert_key)
@@ -431,7 +431,7 @@ describe("reader settings", function()
         assert.is_false(G_reader_settings:isTrue(invert_key))
         G_reader_settings:saveSetting(invert_key, prev_invert)
         saved = 0
-        local choose = highlights[3]
+        local choose = highlights[4]
         assert.are.equal("Choose color when highlighting", choose.text)
         assert.is_false(choose.checked_func())
         choose.callback()
@@ -442,6 +442,7 @@ describe("reader settings", function()
         saved = 0
         assert.are.equal("Colors", highlights[2].text)
         assert.is_true(highlights[2]._zen_settings_submenu)
+        assert.are.equal("Color picker layout: 1 × 12", highlights[3].text_func())
         local colors = open_colors(highlights).item_table
         assert.are.equal(10, #colors)
         local reset, red = colors[#colors], colors[1]
@@ -494,12 +495,12 @@ describe("reader settings", function()
 
         local lookup_labels = lookups[2]
         assert.is_false(lookup_labels.checked_func())
-        highlights[4].callback()
+        highlights[5].callback()
         assert.is_true(config.highlight_lookup.show_labels)
         assert.is_false(lookup_labels.checked_func())
         lookup_labels.callback()
         assert.is_true(config.dict_quick_lookup.show_labels)
-        highlights[4].callback()
+        highlights[5].callback()
         assert.is_false(config.highlight_lookup.show_labels)
     end)
 
@@ -896,7 +897,7 @@ describe("reader settings", function()
         for _i, item in ipairs(items) do menus[item.text] = item end
         local by_text, highlight_rows = {}, {}
         for _i, item in ipairs(menus["Lookup"].sub_item_table) do by_text[item.text] = item end
-        for _i, item in ipairs(menus["Highlight"].sub_item_table_func()) do highlight_rows[item.text] = item end
+        for _i, item in ipairs(menus["Highlight"].sub_item_table_func()) do highlight_rows[item.text or item.zen_id] = item end
 
         assert.is_true(by_text["Show X-Ray"].show_func())
         assert.is_true(by_text["Show KOAssistant"].show_func())

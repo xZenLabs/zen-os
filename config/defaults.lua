@@ -500,6 +500,8 @@ local defaults = {
     highlight_lookup = {
         show_labels         = false,
         choose_color        = false,
+        color_columns       = 1, -- color picker grid, filled column by column
+        color_rows          = 12,
         submenu_order       = { "style", "color", "note", "start_prev", "start_next", "end_prev", "end_next",
             "delete", "more" },
         submenu_enabled     = {},

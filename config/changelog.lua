@@ -525,6 +525,7 @@ return {
         "Swipe to close the dictionary popup (Reader > Lookup > Swipe gesture to close)",
         "Add, delete and arrange highlight colors (Reader > Highlight > Colors)",
         "Pick a color right after tapping Highlight (Reader > Highlight > Choose color when highlighting)",
+        "Lay out the highlight color picker in columns, with a preview (Reader > Highlight > Color picker layout)",
         "Optionally split the top swipe down so each half opens Controls or Launcher, and turn off swipe right to go back (Interface > Gestures)",
         "Add ZenLabs creator credit (Zen Settings > About)",
         "Add Support ZenOS donation QR code (Zen Settings > About)",

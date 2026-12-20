@@ -419,6 +419,7 @@ modules/reader/footer/time_format.lua|integration
 modules/reader/highlights/menu.lua|integration
 modules/reader/highlights/menu/handles.lua|integration
 modules/reader/highlights/names.lua|integration
+modules/reader/highlights/names/color_grid.lua|unit
 modules/reader/highlights/names/colors.lua|unit
 modules/reader/highlights/night_highlights.lua|unit
 modules/reader/library_navigation.lua|integration
@@ -523,6 +524,7 @@ modules/settings/sections/navbar_settings/tabs.lua|integration
 modules/settings/sections/reader_controls_settings.lua|unit
 modules/settings/sections/reader_settings.lua|integration
 modules/settings/sections/reader_settings/bottom_status_bar.lua|integration
+modules/settings/sections/reader_settings/color_grid_dialog.lua|integration
 modules/settings/sections/reader_settings/highlights.lua|integration
 modules/settings/sections/reader_settings/themes.lua|integration
 modules/settings/sections/reader_settings/top_status_bar.lua|integration
