@@ -1181,7 +1181,8 @@ local function navbar_state()
     }
 end
 
-local function tap_navbar_tab(label, tab_id, y_ratio)
+-- `ges`: the gesture sent, a tap by default.
+local function tap_navbar_tab(label, tab_id, y_ratio, ges)
     local stack = UIManager._window_stack
     if not (stack and stack[#stack] and stack[#stack].widget) then
         return false, "top widget unavailable"
@@ -1236,7 +1237,7 @@ local function tap_navbar_tab(label, tab_id, y_ratio)
         h = 0,
     }
     return event_target:handleEvent(Event:new("Gesture", {
-        ges = "tap",
+        ges = ges or "tap",
         pos = require("ui/geometry"):new(pos),
     })) == true
 end

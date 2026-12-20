@@ -177,19 +177,33 @@ return function(ctx)
         end
 
         local show_underline = styled and ctx.config.active_tab_underline and not filled and not outlined
+        -- Home's tab shows a dot per Home page in the underline's place, read at paint so it follows them.
+        local home_dots = is_active and tab.id == "home"
         local underline
-        if show_underline then
-            local underline_w = show_label and label:getSize().w or icon:getSize().w
-            local underline_color = Blitbuffer.COLOR_BLACK
-            local c = Accent.navbarColor(zen_plugin.config, "active_tab_color", config_default.active_tab_color)
-            if c and type(c) == "table" then
-                underline_color = Blitbuffer.ColorRGB32(c[1], c[2], c[3], 0xFF)
+        if show_underline or home_dots then
+            local underline_color
+            if show_underline then
+                underline_color = Blitbuffer.COLOR_BLACK
+                local c = Accent.navbarColor(zen_plugin.config, "active_tab_color", config_default.active_tab_color)
+                if c and type(c) == "table" then
+                    underline_color = Blitbuffer.ColorRGB32(c[1], c[2], c[3], 0xFF)
+                end
             end
             local Widget = require("ui/widget/widget")
             local color_line = Widget:new{
-                dimen = Geom:new{ w = underline_w, h = underline_thickness },
+                dimen = Geom:new{ w = show_label and label:getSize().w or icon:getSize().w, h = underline_thickness },
             }
             function color_line:paintTo(bb, x, y)
+                if home_dots then
+                    local home = ctx.get_shared("home")
+                    local page, pages = 1, 1
+                    if home and home.pages then page, pages = home.pages() end
+                    if pages > 1 then -- taller than the slot: they spill evenly into the tab's padding
+                        return require("common/ui/zen_pager").paint(bb, x, y, self.dimen.w, self.dimen.h,
+                            page, pages, "dots", nil, Screen:scaleBySize(5))
+                    end
+                end
+                if not underline_color then return end
                 local color = Screen.night_mode and underline_color ~= Blitbuffer.COLOR_BLACK
                     and underline_color:invert() or underline_color
                 bb:paintRectRGB32(x, y, self.dimen.w, self.dimen.h, color)

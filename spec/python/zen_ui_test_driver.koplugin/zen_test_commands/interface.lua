@@ -246,7 +246,8 @@ return {
         local ok, err = tap_navbar_tab(
             params.label,
             type(params.id) == "string" and params.id or nil,
-            tonumber(params.y_ratio)
+            tonumber(params.y_ratio),
+            params.ges == "hold" and "hold" or nil
         )
         return { ok = ok == true, error = err }
     end,

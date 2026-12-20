@@ -169,7 +169,14 @@ return function(ctx)
         -- While editing the navbar shows Add widget and Done at its own size, so widgets keep theirs.
         menu._zen_navbar_override = function(nb)
             menu._zen_home_has_navbar = true
-            if not menu._zen_home_editing then return end
+            if not menu._zen_home_editing then
+                local hold = nb.onHoldNavBar
+                nb.onHoldNavBar = function(self_nb, arg, ges)
+                    if self_nb:getTappedTabId(ges.pos) == "home" and menu:_zen_home_list_pages() then return true end
+                    return hold and hold(self_nb, arg, ges)
+                end
+                return
+            end
             local size = nb[1]:getSize()
             nb[1]:free()
             nb[1] = menu:_zen_home_edit_buttons(size.w, size.h)
@@ -196,14 +203,12 @@ return function(ctx)
         -- The shown page's view of the settings, for its widgets and data.
         local function page_cfg() return Pages.view(dcfg, ctx.home_page) end
         menu._zen_home_has_strip = rows_have_component(rows, "strip")
-        -- Several pages: tabs at the top switch them (swipes belong to the widgets).
-        local function page_tabs()
-            local n = Pages.count(dcfg)
-            if n < 2 then return nil end
-            local titles = {}
-            for i = 1, n do titles[i] = Pages.title(dcfg, i) end
-            return { titles = titles, selected = Pages.clamp(dcfg, ctx.home_page) }
+        -- The shown page and how many there are, for the navbar's dots.
+        function menu:_zen_home_pages()
+            return Pages.clamp(dcfg, ctx.home_page), Pages.count(dcfg)
         end
+        -- Pages switch from the Home button pressed again, its hold list and the page keys (swipes belong
+        -- to the widgets).
         function menu:_zen_home_show_page(i)
             local n = Pages.count(dcfg)
             i = (i - 1) % n + 1
@@ -211,6 +216,24 @@ return function(ctx)
             ctx.home_page = i
             self:_zen_home_page_changed()
             return self:_home_rebuild(false, false, "ui")
+        end
+        -- Holding Home's tab: the pages by name, the shown one ticked.
+        function menu:_zen_home_list_pages()
+            local shown, count = self:_zen_home_pages()
+            if count < 2 then return false end
+            local buttons, dialog = {}, nil
+            for i = 1, count do
+                buttons[i] = { {
+                    text = (i == shown and "\u{2713} " or "") .. Pages.title(dcfg, i),
+                    callback = function()
+                        UIManager:close(dialog)
+                        self:_zen_home_show_page(i)
+                    end,
+                } }
+            end
+            dialog = require("ui/widget/buttondialog"):new{ buttons = buttons }
+            UIManager:show(dialog)
+            return true
         end
         -- Edit mode: the bar's actions change dcfg in place, save it and rebuild.
         local function edit_page() return Pages.clamp(dcfg, ctx.home_page) end
@@ -387,7 +410,6 @@ return function(ctx)
             end
             local stats_ms = (os.clock() - stats_started_at) * 1000
             menu._zen_home_component_ms = {}
-            menu._zen_home_tabs = page_tabs()
             local build_started_at = os.clock()
             local content = build_home_content(menu, cfg, page_cfg(), rows, data_provider)
             local build_ms = (os.clock() - build_started_at) * 1000

@@ -16,7 +16,7 @@ return function(ctx)
     local preventStandaloneSwipeClose = ctx.preventStandaloneSwipeClose
     local refreshAfterNavbarPageSwitch = ctx.refreshAfterNavbarPageSwitch
     local refreshStandaloneAfterResize = ctx.refreshStandaloneAfterResize
-    local resetHomeStripPages, retainHomeBelowFileManager = ctx.resetHomeStripPages, ctx.retainHomeBelowFileManager
+    local retainHomeBelowFileManager = ctx.retainHomeBelowFileManager
     local runTabCallback, setActiveTab = ctx.runTabCallback, ctx.setActiveTab
     local setSelectedWidgetFocus = ctx.setSelectedWidgetFocus
     local shouldCloseStandaloneBeforeAction = ctx.shouldCloseStandaloneBeforeAction
@@ -69,7 +69,7 @@ return function(ctx)
 
             -- Already in this view: close detail to return to group, or scroll to first page
             if tapped_id == view_tab_id then
-                if view_tab_id == "home" and resetHomeStripPages() then
+                if view_tab_id == "home" and State.home_advance and State.home_advance() then
                     return true
                 end
                 local is_collection_detail = menu._zen_collection_detail == true
@@ -359,6 +359,7 @@ return function(ctx)
                 if not tab then return end
                 local tapped_id = tab.id
                 if tapped_id == view_tab_id then
+                    if view_tab_id == "home" and State.home_advance and State.home_advance() then return end
                     local page_changed = (menu.page or 1) ~= 1
                     menu.page = 1; menu:updateItems()
                     if page_changed then refreshAfterNavbarPageSwitch() end

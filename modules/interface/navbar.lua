@@ -1064,6 +1064,13 @@ local function apply_navbar(zen_plugin)
     -- For callers outside the navbar: end of book, OPDS, Cloud storage, library navigation, dispatch.
     State.navbar_open_default_tab = open_default_tab
     State.navbar_open_tab = open_tab
+    State.navbar_shows_tab = function(id)
+        if not is_navbar_enabled() then return false end
+        for _i, tab in ipairs(ctx.getVisibleTabs()) do
+            if tab.id == id then return true end
+        end
+        return false
+    end
     State.navbar_open_folder = function(path)
         local tab_id = tabForFileManagerPath(path) or "books"
         local opened = openFileManagerFolder(path, tab_id)

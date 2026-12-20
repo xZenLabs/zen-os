@@ -359,31 +359,6 @@ return function(ctx)
         local side_pad = spacing.side
         local content_w = math.max(1, body_w - side_pad * 2)
         local right_pad = math.max(0, body_w - content_w - side_pad)
-        -- Page tabs over the widgets; beside a tab a tap opens the menu as the top strip does.
-        local page_tabs, open_top_menu
-        if menu._zen_home_tabs then
-            local ZenTabBar = require("common/ui/zen_tab_bar")
-            local items = {}
-            for i, title in ipairs(menu._zen_home_tabs.titles) do
-                items[i] = { text = title, callback = function() menu:_zen_home_show_page(i) end }
-            end
-            local bar = ZenTabBar:new{ items = items, selected = menu._zen_home_tabs.selected,
-                max_width = content_w, font_size = 16, padding_v = Screen:scaleBySize(4) }
-            local tabs_dimen = Geom:new{ w = body_w, h = bar:getSize().h + Screen:scaleBySize(8) }
-            page_tabs = InputContainer:new{ dimen = tabs_dimen, CenterContainer:new{ dimen = tabs_dimen:copy(), bar } }
-            page_tabs.ges_events = { ZenHomePageTab = { GestureRange:new{ ges = "tap",
-                range = function() return page_tabs.dimen end } } }
-            function page_tabs:onZenHomePageTab(_arg, ges)
-                for _i, cell in ipairs(bar.cells) do
-                    if cell.dimen and ges.pos:intersectWith(cell.dimen) then
-                        cell.callback()
-                        return true
-                    end
-                end
-                return open_top_menu(ges)
-            end
-            body_h = math.max(1, body_h - tabs_dimen.h)
-        end
         -- Edit mode: taps and holds on widgets edit instead of acting. Add widget and Done take the navbar's
         -- place, or get a bar of their own under the widgets when the navbar is off.
         local editing, edit_bar = menu._zen_home_editing, nil
@@ -615,7 +590,7 @@ return function(ctx)
         end
 
         local top_tap_zone_h = math.max(1, math.floor(Screen:getHeight() * 0.07))
-        open_top_menu = function(ges)
+        local function open_top_menu(ges)
             if not (ges and ges.pos and ges.pos.y < top_tap_zone_h) then return false end
             local fm = FileManager.instance
             local fm_menu = fm and fm.menu
@@ -975,7 +950,20 @@ return function(ctx)
             })
             body = edit_bar and VerticalGroup:new{ layer, edit_bar } or layer
         end
-        return page_tabs and VerticalGroup:new{ page_tabs, body } or body
+        -- Page dots over the bottom margin while Home's tab can't show them (no tab, or editing).
+        local page, pages = 1, 1
+        if menu._zen_home_pages then page, pages = menu:_zen_home_pages() end
+        if pages > 1 and (editing or not (State.navbar_shows_tab and State.navbar_shows_tab("home"))) then
+            local paint = body.paintTo
+            local dot = Screen:scaleBySize(5)
+            local band = math.max(dot, page_pad)
+            function body:paintTo(bb, x, y)
+                paint(self, bb, x, y)
+                require("common/ui/zen_pager").paint(bb, x + side_pad, y + body_h - band, content_w, band,
+                    page, pages, "dots", nil, dot)
+            end
+        end
+        return body
     end
 
     ctx.build_home_content = build_home_content

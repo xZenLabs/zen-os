@@ -184,6 +184,8 @@ end
 function M.execute(entry, plugin)
     if type(entry) ~= "table" then return false end
     if by_id[entry.id] then
+        -- Home's button pressed on Home: its next page.
+        if entry.id == "home" and State.home_advance and State.home_advance() then return true end
         local open_tab = State.navbar_open_tab
         return type(open_tab) == "function" and open_tab(entry.id) == true
     end

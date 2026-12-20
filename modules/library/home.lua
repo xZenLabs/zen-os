@@ -312,6 +312,28 @@ function M.shownPage()
     return ctx.home_page or 1
 end
 
+-- The page Home shows and how many it has; 1, 1 while Home is closed.
+---@return integer page
+---@return integer count
+function M.pages()
+    local menu = ctx.home_menu
+    if not (menu and menu._zen_home_pages) then return 1, 1 end
+    return menu:_zen_home_pages()
+end
+
+-- Home's button pressed while Home shows: a paged strip goes back to its first page, else the next
+-- Home page shows. False when Home isn't showing, so the caller opens it.
+---@return boolean
+function M.advance()
+    local menu = ctx.home_menu
+    if not (menu and M.isActiveOnTop() and menu._zen_home_show_page) then return false end
+    -- Strip offsets outlive a page switch, so only a strip that shows is reset.
+    if menu._zen_home_has_strip == true and M.resetStripPages() then return true end
+    local page, count = M.pages()
+    if count > 1 then menu:_zen_home_show_page(page + 1) end
+    return true
+end
+
 function M.getActiveWidgets()
     return ctx.home_menu and { ctx.home_menu } or {}
 end
@@ -585,6 +607,7 @@ local function register_home_api(zen_plugin)
     if not zen_plugin or type(zen_plugin.config) ~= "table" then return end
     ctx.zen_shared = SharedState.register(zen_plugin, { home = M })
     ctx.zen_plugin = zen_plugin
+    State.home_advance = M.advance
 end
 
 SharedState.registerLoader("home", register_home_api)

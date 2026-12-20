@@ -492,6 +492,37 @@ describe("home data and book caches", function()
         assert.are.same({ "next", "previous" }, fallback)
     end)
 
+    it("turns Home pages with the page keys unless a book strip takes them", function()
+        local internals = select(2, fx.load_home())
+        local shown, count = 1, 3
+        local menu = {
+            key_events = { NextPage = { { "PgFwd" } }, PrevPage = { { "PgBack" } } },
+            onNextPage = function() return "next fallback" end,
+            onPrevPage = function() return "previous fallback" end,
+            _zen_home_pages = function() return shown, count end,
+            _zen_home_show_page = function(_self, i) shown = (i - 1) % count + 1 end,
+        }
+        internals.install_home_key_handlers(menu)
+        assert.are.same({ { "PgFwd" }, event = "ZenHomePageKey", args = 1 }, menu.key_events.NextPage)
+
+        assert.is_true(menu:onZenHomePageKey(1))
+        assert.are.equal(2, shown)
+        assert.is_true(menu:onZenHomePageKey(-1))
+        assert.is_true(menu:onZenHomePageKey(-1))
+        assert.are.equal(3, shown)
+
+        local shifted = {}
+        menu._zen_home_strip_page_handler = function(direction) shifted[#shifted + 1] = direction end
+        assert.is_true(menu:onZenHomePageKey(1))
+        assert.are.same({ "next" }, shifted)
+        assert.are.equal(3, shown)
+
+        -- A strip-less page after a strip page: its handler is gone and the keys turn pages again.
+        menu._zen_home_strip_page_handler = nil
+        count = 1
+        assert.are.equal("next fallback", menu:onZenHomePageKey(1))
+    end)
+
     it("reports quote selection and layout work separately", function()
         ZenSpec.replace("modules/library/home/quotes", {
             selectQuote = function()

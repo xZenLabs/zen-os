@@ -84,12 +84,8 @@ local function tab_fallback(plugin, tab_id)
 end
 
 local function show_tab_from_filemanager(plugin, tab_id)
-    if tab_id == "home" then
-        local home = require("common/core/shared_state").get(plugin, "home")
-        if home and type(home.isActiveOnTop) == "function" and home.isActiveOnTop() then
-            return true
-        end
-    end
+    -- Already on Home: its next page.
+    if tab_id == "home" and State.home_advance and State.home_advance() then return true end
     local ok_fm, FileManager = pcall(require, "apps/filemanager/filemanager")
     local fm = ok_fm and FileManager and FileManager.instance
     if fm then

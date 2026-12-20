@@ -552,7 +552,7 @@ return {
         "Add Reading heatmap widget in the accent color, with a streak and best header, filling the row with your latest weeks (Home > Pages > a page > Widgets)",
         "Add Reading activity widget with today by hour and this week by day (Home > Pages > a page > Widgets)",
         "Add a box around the widgets of a Home page: a black or darker-shade border, and a background color, mixed or custom, with opacity (Home > Pages > a page > Box)",
-        "Add Home pages, each with its own widgets, widget settings and preset, switched by tabs at the top (Home > Pages)",
+        "Add Home pages, each with its own widgets, widget settings and preset: press Home again or use the page keys for the next page, hold the Home icon for the list (Home > Pages)",
         "Add a width per Home widget, so narrower ones sit side by side (Home > Pages > a page > Widgets > a widget > Width)",
         "Add Home edit mode: hold and drag a widget to move it, drag its corner to resize it (the widget beside it narrows to make room), tap it for width, page, settings or remove (Home > Edit layout, or hold a widget > Edit layout)",
         "Add Stat widget, one number in its own box such as books, authors, series or time read today, this week or all time, as often as you like (Home > Edit layout > Add widget)",

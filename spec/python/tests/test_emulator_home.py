@@ -745,7 +745,7 @@ def test_fixed_stats_font_too_big_for_its_row_never_overlaps_neighbours() -> Non
             stop(process)
 
 
-def test_home_pages_switch_by_tab_tap_not_swipe() -> None:
+def test_home_pages_switch_from_the_home_button_not_a_swipe() -> None:
     runtime = Path(os.environ["KOREADER_DIR"])
     with tempfile.TemporaryDirectory(prefix="zen-ui-home-pages-") as temporary:
         root = Path(temporary)
@@ -778,25 +778,38 @@ def test_home_pages_switch_by_tab_tap_not_swipe() -> None:
             wait_for_socket(socket_path)
             driver = ZenDriver(socket_path)
             assert driver.command("activate_navbar_tab", id="home")["ok"] is True
-            _wait_for_home(driver, required_texts={"Main", "Numbers", "Alpha Home"}, minimum_widget_count=2)
-            tab = _painted_home_texts(driver, {"Numbers"})["Numbers"]
-            tapped = driver.command("send_gesture", ges="tap", x=tab["x"] + tab["w"] // 2, y=tab["y"] + tab["h"] // 2)
-            assert tapped["ok"] is True and tapped["menu_open"] is False, tapped
-            home = _wait_for_home(driver, minimum_widget_count=2, required_state_keys={"widget_ids"})
-            deadline = time.monotonic() + 10
-            while "stats_triplet" not in home["widget_ids"] and time.monotonic() < deadline:
-                time.sleep(0.25)
-                home = driver.command("home_state")["home"]
+            home = _wait_for_home(driver, required_texts={"Alpha Home"}, minimum_widget_count=2)
+            assert home.get("home_page") == 1
+            # No tab bar: the page names aren't painted and the widgets start at the top margin.
+            painted = _painted_home_texts(driver, {"Home"})
+            assert "Main" not in painted and "Numbers" not in painted
+            assert min(rect["y"] for rect in home["widget_rects"].values()) < 80, home["widget_rects"]
+
+            def press_home(ges: str = "tap") -> None:
+                assert driver.command("tap_navbar_tab", label="Home", id="home", ges=ges)["ok"] is True
+
+            # Home pressed on Home: the next page, wrapping round.
+            press_home()
+            home = _home_until(driver, lambda h: h.get("home_page") == 2 and "stats_triplet" in h["widget_ids"],
+                               "page 2")
             assert set(home["widget_ids"]) == {"stats_triplet", "quotes"}, home["widget_ids"]
-            # Swipes belong to the widgets: one on the body stays on the page; the tab goes back.
+            # Swipes belong to the widgets: one on the body stays on the page.
             mid = home["widget_rects"]["stats_triplet"]
             assert driver.command("send_gesture", ges="swipe", direction="east",
                                   x=mid["x"] + mid["w"] // 2, y=mid["y"] + mid["h"] // 2)["ok"] is True
             time.sleep(1)
-            assert "stats_triplet" in driver.command("home_state")["home"]["widget_ids"]
-            _tap_text(driver, "Main")
-            _wait_for_home(driver, required_texts={"Alpha Home"}, minimum_widget_count=2)
-            assert "stats_triplet" not in driver.command("home_state")["home"]["widget_ids"]
+            assert driver.command("home_state")["home"].get("home_page") == 2
+            # Opening Home from elsewhere in code leaves the page as it is.
+            assert driver.command("activate_navbar_tab", id="home")["ok"] is True
+            time.sleep(1)
+            assert driver.command("home_state")["home"].get("home_page") == 2
+            press_home()
+            _home_until(driver, lambda h: h.get("home_page") == 1 and "stats_triplet" not in h["widget_ids"],
+                        "back to page 1")
+            # Holding it lists the pages by name.
+            press_home("hold")
+            _tap_text(driver, "Numbers")
+            _home_until(driver, lambda h: h.get("home_page") == 2, "page 2 from the list")
         finally:
             stop(process)
 
@@ -978,7 +991,7 @@ def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
             painted = _painted_home_texts(driver, {"Done", "+ Add widget"})
             done = painted["Done"]
             assert done["y"] > editing_quotes["y"] + editing_quotes["h"]
-            assert "Library" not in painted and "Reading" in painted  # the navbar's tabs are gone, page tabs stay
+            assert "Library" not in painted  # the navbar's tabs are gone
             # Add widget in the navbar lists what fits.
             _tap_rect(driver, painted["+ Add widget"])
             _painted_home_texts(driver, {"Date/time"})
@@ -1003,11 +1016,8 @@ def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
             assert home["widget_rects"] == edit_rects
             assert "Spacer" not in _painted_home_texts(driver, {"Library"})
 
-            # Each page shows its own copy; Home keeps its quotes. Its tab is the one left of Reading (the
-            # status bar title reads Home too).
-            tab = _painted_home_texts(driver, {"Reading"})["Reading"]
-            assert driver.command("send_gesture", ges="tap", x=tab["x"] + tab["w"] // 2 - tab["w"] - 10,
-                                  y=tab["y"] + tab["h"] // 2)["ok"] is True
+            # Each page shows its own copy; Home keeps its quotes. Home pressed again wraps to page 1.
+            assert driver.command("tap_navbar_tab", label="Home", id="home")["ok"] is True
             home = _home_until(driver, lambda h: h.get("home_page") == 1 and len(h["widget_ids"]) >= 4, "page 1")
             assert "quotes" in home["widget_ids"]
 
@@ -1026,13 +1036,9 @@ def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
                 if not driver.command("arrange_page_state").get("ok"):
                     break
                 driver.command("close_arrange_page")
-            stats_tab = _painted_home_texts(driver, {"Stats"})["Stats"]
-            assert driver.command("send_gesture", ges="tap", x=stats_tab["x"] + stats_tab["w"] // 2,
-                                  y=stats_tab["y"] + stats_tab["h"] // 2)["ok"] is True
+            assert driver.command("tap_navbar_tab", label="Home", id="home", ges="hold")["ok"] is True
+            _tap_text(driver, "Stats")
             _home_until(driver, lambda h: h.get("home_page") == 3 and "stat" in h["widget_ids"], "preset page")
-            # Beside the tabs the top strip still opens the menu.
-            beside = driver.command("send_gesture", ges="tap", x=4, y=tab["y"] + tab["h"] // 2)
-            assert beside["menu_open"] is True, beside
         finally:
             stop(process)
 

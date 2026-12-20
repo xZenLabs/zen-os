@@ -17,6 +17,7 @@
 ---@field force_default_library_tab true?
 ---@field force_source_tab_restore any
 ---@field hidden_home_bootstrap boolean?
+---@field home_advance (fun(): boolean)?
 ---@field keep_book_location true?
 ---@field kindle_network_profile_guard true?
 ---@field last_read_file string?
@@ -29,6 +30,7 @@
 ---@field navbar_open_folder function?
 ---@field navbar_open_tab function?
 ---@field navbar_open_tag function?
+---@field navbar_shows_tab (fun(id: string): boolean)?
 ---@field navbar_resolve_default_tab function?
 ---@field night_schedule table?
 ---@field open_app_launcher function?
