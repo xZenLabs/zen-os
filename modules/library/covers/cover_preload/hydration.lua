@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Revealing extracted covers in place: hydration chunks, refresh regions and deferred launches.
 return function(ctx)
     local BookInfoManager = require("bookinfomanager")

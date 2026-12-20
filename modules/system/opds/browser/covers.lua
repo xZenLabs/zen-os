@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Covers in the list: a decoded cache for the visible pages and one background fetch at a time.
 return function(ctx)
     local ffi             = require("ffi")

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- This companion plugin is copied only into the isolated test runtime.
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local Event = require("ui/event")

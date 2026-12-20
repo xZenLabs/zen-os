@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Builds the three-slot header widgets, fitted to the screen and cached on the view.
 return function(ctx)
     local ColorTextWidget = require("common/ui/color_text_widget")

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- "Hide connection alerts": drops routine Wi-Fi and Bluetooth state notices; problems still show.
 local _ = require("gettext")
 

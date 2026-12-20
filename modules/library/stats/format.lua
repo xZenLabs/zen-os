@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Stats page part: block titles, styles, calendar month config, and time and date labels.
 local Blitbuffer = require("ffi/blitbuffer")
 local DateFormat = require("common/core/date_format")

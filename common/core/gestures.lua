@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- User-configurable edge gestures, read live so settings apply without a restart.
 ---@class ZenGestures
 local M = {}

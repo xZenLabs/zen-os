@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Page turns refresh the whole screen with "partial", which REAGL/Kaleido panels run as a full
 -- update that re-drives unchanged bar pixels. Bars get "ui" (changed pixels only); flashes stay whole.
 local function apply_reader_bar_refresh()

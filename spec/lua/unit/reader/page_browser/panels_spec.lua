@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 describe("embedded page-browser lists", function()
     local Panels, saved_modules, saved_settings, saved_plugin
     local font_scopes, updates, closes, browser, focus_rebuilds

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Setup guide and update page definitions. A page: { title, image, description }; interactive pages
 -- add choice_type, choices and on_apply.
 

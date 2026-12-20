@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- TBR index part: the one-time move of legacy "abandoned" statuses into the TBR collection.
 ---@param ctx table
 ---@return fun()

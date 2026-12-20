@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Plain menu-item constructors for the settings sections. An item gets the keys the caller passes
 -- plus the ones its builder writes; the builder options below are never copied into it.
 -- Labels come in already translated (`text = _("...")`), so extraction still sees each literal.

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Display mode and status row for every group menu, and the root group lists' items.
 return function(ctx)
     local author_sort = require("common/books/author_sort")

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- "Report a Bug" flow: reads crash.log, uploads it via the Worker,
 -- prompts for title/description, then POSTs a GitHub issue with a log link.
 -- Falls back to inline log if upload fails.

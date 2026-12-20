@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- ZenOS convention lint: the rules LuaCheck cannot express. Run through ./luacheck.sh.
 -- Plain Lua 5.1 on LuaCheck's parser, so it runs under CI's Lua and LuaJIT alike.
 local decoder = require("luacheck.decoder")

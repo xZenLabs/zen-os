@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Built-in sleep screen presets shipped with ZenOS.
 -- icons_dir is resolved at runtime so paths work on any device.
 

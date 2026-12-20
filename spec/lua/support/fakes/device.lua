@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- A device that answers false to every capability question (is*, has*, can*, ...) with a 600x800
 -- screen. The spec's own fields win; a `screen` table it passes keeps the default screen behind it.
 -- The screen answers nothing it is not given: code tells old KOReader screens by missing methods.

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Library settings part: Appearance > Layout, list and mosaic density, and the scroll bar.
 return function(pctx, ctx)
     local _ = require("gettext")

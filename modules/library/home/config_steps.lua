@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Home's part of config load (config/migrations): its store, the quotes file and one-time fixes.
 local HomePresets = require("modules/library/home/presets")
 local HomeQuotes = require("modules/library/home/quotes")

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- The real Zen Settings tree from settings.build, with the device and outward actions stubbed.
 -- Call it inside a test: every stub is undone after it. `opts` turns on hardware and features
 -- (bt, color, light, android, rakuyomi, zenpm, features = { name = true }); `opts.rich` turns on all.

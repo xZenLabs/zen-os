@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 ---@param zen_plugin ZenPlugin
 local function apply_context_menu(zen_plugin)
     -- Replaces the long-hold file/folder context menu with a minimal layout. Always active; delegates to stock

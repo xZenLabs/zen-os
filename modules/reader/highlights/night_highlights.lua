@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Night mode: lighten highlights keep their day color and dark text instead of inverting with the page,
 -- unless KOReader's "Invert highlight color in night mode" is on (stock behavior).
 local function intersect(a, b)

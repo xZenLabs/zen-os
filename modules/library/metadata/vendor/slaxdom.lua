@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: MIT
+-- Copyright (c) 2013-2018 Gavin Kistner
+
 -- Optional parser that creates a flat DOM from parsing
 local SLAXML = require("modules/library/metadata/vendor/slaxml")
 function SLAXML:dom(xml,opts)

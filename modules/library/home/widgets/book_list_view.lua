@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Small book widgets: a title over a mosaic of covers, or over a list of books with their progress.
 local Background = require("common/ui/background")
 local BookOpenTap = require("common/ui/book_open_tap")

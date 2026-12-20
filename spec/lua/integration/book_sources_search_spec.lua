@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- BookSources.searchResults copies parts of KOReader's FileSearcher:getList
 -- (locals there): which folders its walk enters, the system folders it skips
 -- and how it prepares the search text. This runs KOReader's real getList

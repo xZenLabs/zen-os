@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Group view settings: display mode, sort and order per tab and per group, read and saved through the plugin.
 return function(ctx)
     local ConfigManager = require("config/manager")

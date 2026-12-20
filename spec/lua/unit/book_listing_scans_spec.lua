@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Every place ZenOS reads a folder's entries (lfs.dir, BookWalker.walk) is
 -- classified here. Book sources' books without a file (a catalog's books
 -- not downloaded yet, see common/books/book_sources.lua) are only listed, counted

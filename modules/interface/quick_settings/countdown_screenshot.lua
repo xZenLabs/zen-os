@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Slim 3-2-1 countdown bar at the bottom of the screen, then a screenshot and the standard save dialog.
 
 local BD               = require("ui/bidi")

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- TBR index part: the library scan, its inventory and result sorting; loads with the first query.
 ---@param ctx table
 return function(ctx)

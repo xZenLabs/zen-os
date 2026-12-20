@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 describe("connection alerts", function()
     local originals, plugin_global, shown, UIManager, Alerts, developer
     local names = { "gettext", "ui/uimanager", "modules/system/wifi/connection_alerts" }

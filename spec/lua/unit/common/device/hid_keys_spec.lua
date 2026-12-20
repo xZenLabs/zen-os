@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 describe("HID button mappings", function()
     local names = { "device", "ui/uimanager", "config/manager", "dispatcher", "common/core/zen_logger",
         "common/device/hid_keys", "common/device/hid_pads", "apps/reader/readerui", "ffi/util", "libs/libkoreader-lfs",

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Builds the Book Info editor on first use; keeps the 1k-line editor off the boot path.
 local function build_show_from_book_details(zen_plugin)
     -- Shared with the parts: each builder reads what it needs and adds what it defines.

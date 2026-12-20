@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Load order is behaviour: what the loaders require and apply, in order, and which features
 -- they mark in State.runtime_patches. The expected timelines are recorded data.
 -- Tokens: "id" = file loaded and applied on the spot; "require id" / "apply id" = only that;

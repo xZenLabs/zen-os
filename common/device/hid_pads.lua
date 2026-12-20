@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Button names for known Bluetooth gamepads and Android's keys. A mapping keeps its pad's layout, so it
 -- reads the same with the pad switched off. Names printed on a pad or a keyboard stay as printed.
 local _ = require("gettext")

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local DataStorage = require("datastorage")
 local lfs = require("libs/libkoreader-lfs")
 local BrandMigration = require("common/core/brand_migration")

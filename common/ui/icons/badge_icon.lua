@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Icons drawn on cover badges in the badge's colours. A pack or the custom icons folder can replace the marks
 -- (favorite_badge, complete_badge, tbr_badge, on_hold_badge); only an icon's dark, opaque pixels are painted.
 

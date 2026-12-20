@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Classic HID (gamepads, keyboards, page turners) on the stock ACE stack.
 -- btfd bonds them fine but hides them from discovery and only knows audio connects.
 local lfs = require("libs/libkoreader-lfs")

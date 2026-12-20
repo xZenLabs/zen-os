@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Battery page (quick settings Battery button and the dispatcher action): level, curve, 2 x 4 tiles and
 -- the ⋮ details menu. Data: common/device/battery_stats.lua (snapshot + curve); nothing is computed twice.
 

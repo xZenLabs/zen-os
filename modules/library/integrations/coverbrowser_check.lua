@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Show a one-time alert per session if KOReader's CoverBrowser plugin is not enabled.
 
 local function apply_coverbrowser_check()

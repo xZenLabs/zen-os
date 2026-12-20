@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 """Capture the screenshot net several times and admit only the screens that never change.
 
     KOREADER_DIR=... python3 spec/python/golden_admit.py OUTPUT_DIR

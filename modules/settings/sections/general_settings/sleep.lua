@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- General settings part: the Sleep row (KOReader's sleep screen menu, presets, auto dim and suspend).
 return function()
     local _ = require("gettext")

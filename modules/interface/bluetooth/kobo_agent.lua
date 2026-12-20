@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Pairing agent for Kobo's MTK Bluetooth service. A device that wants a passkey makes the service
 -- broadcast it and wait for an acknowledgement, which only counts from the connection that
 -- registered the agent. dbus-send opens one per call, so this keeps its own through libdbus.

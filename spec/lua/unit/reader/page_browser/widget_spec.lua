@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Characterises the PageBrowserWidget patches against a fake native widget: construction,
 -- updateLayout per tab and layout mode, the scrub path, focus, gestures, mirror and close.
 describe("page browser widget", function()

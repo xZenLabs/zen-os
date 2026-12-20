@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- The crash-loop guard's count and actions (ARCHITECTURE.md > Recovery). Needs nothing of ZenOS's but
 -- third_party, so the guard patch ZenOS writes can start it before any other patch runs; without
 -- the guard, ZenOS starts it while its main.lua loads.

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Book completion counts from sidecar summary.status (KOReader keeps it in no database), walking ReadHistory.
 -- Summaries are cached per sidecar by mtime/size: DocSettings:open() would stat ten paths and parse it all.
 

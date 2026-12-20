@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Process-wide ZenOS state that features share, in place of internal `__ZEN_*` globals
 -- (ARCHITECTURE.md > State). A plain table: any field may be nil, including on a fresh load.
 

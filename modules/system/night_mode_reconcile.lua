@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- On HW-invert devices (e.g. Kindle) the EPDC inversion flag survives restarts, but night_mode is saved only on a
 -- clean exit. After a crash the saved setting wins and the HW flag is rewritten to match.
 local function apply_night_mode_reconcile()

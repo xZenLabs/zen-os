@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Rakuyomi part: a chapter's series cover and its comic metadata.
 return function(M, ctx)
     local find_recent_series, get_storage_path = ctx.find_recent_series, ctx.get_storage_path

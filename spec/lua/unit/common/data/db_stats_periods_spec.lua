@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Compares the combined period scan and probe-based streak against the previous queries.
 expose("statistics period and streak equivalence", function()
     require("ffi/loadlib")

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Stats page part: stat cards, card rows, day book cards and block panels.
 local Blitbuffer = require("ffi/blitbuffer")
 local Scale = require("common/ui/scale")

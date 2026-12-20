@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Helpers the other parts share: tab kinds, content direction, dividers and the forced grid size.
 return function(ctx)
     local BD = require("ui/bidi")

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Home pages: page 1 keeps its settings at the top of dcfg (as before pages, so older versions still
 -- read it), the others in dcfg.pages[i]. Each page has its own widgets, box, widget settings and preset.
 local _ = require("gettext")

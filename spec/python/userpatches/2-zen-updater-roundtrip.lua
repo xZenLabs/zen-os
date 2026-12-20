@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Updater round trip: an installed release updates from disk instead of GitHub, its own files untouched.
 local dir = os.getenv("ZEN_UI_UPDATER_ROUNDTRIP_DIR")
 if not dir then return end

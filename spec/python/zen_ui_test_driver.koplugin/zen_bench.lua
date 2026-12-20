@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- In-process benchmark harness. Mirrors the kindle_benchmark measurement contract
 -- (github.com/d1-m4ss/kindle_benchmark, SCENARIOS.md); raw samples only, Python aggregates.
 local UIManager = require("ui/uimanager")

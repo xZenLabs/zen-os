@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Home settings part: a widget's width and height, a page's box (border, background colour and opacity, padding), and
 -- its spacing (margin, gap).
 return function(pctx)

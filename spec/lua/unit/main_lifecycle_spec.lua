@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local Sandbox = require("runtime_sandbox")
 -- The started process's State: like the globals it replaced, each start begins without one.
 local function zen_state() return require("common/core/state") end

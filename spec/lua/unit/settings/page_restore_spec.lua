@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Settings page: closing, the refresh after it, and restoring the last page.
 describe("Zen settings page", function()
     local ctx = require("fixtures/settings_page")()

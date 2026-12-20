@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Navbar settings part: adding custom tabs, their pickers and each custom tab's settings.
 return function(pctx, ctx)
     local _ = require("gettext")

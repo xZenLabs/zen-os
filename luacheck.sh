@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 # The one lint command: LuaCheck, then the convention lint, over one path list.
 # The pre-commit hook, CI's luacheck-gate action and spec/run all call this.
 set -euo pipefail

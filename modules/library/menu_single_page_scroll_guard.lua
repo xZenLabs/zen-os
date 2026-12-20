@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local State = require("common/core/state")
 local function apply_menu_single_page_scroll_guard()
     -- On a single-page Menu, onNextPage/onPrevPage resolve to page 1 and repaint everything (a visible flash), so

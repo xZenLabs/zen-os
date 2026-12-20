@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Warming the next pages' covers in bounded idle chunks after a page settles.
 return function(ctx)
     local UIManager = require("ui/uimanager")

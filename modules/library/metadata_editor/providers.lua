@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Metadata editor part: providers, service calls, errors, the request runner and result labels.
 return function(ctx)
     local Service = require("modules/library/metadata/service")

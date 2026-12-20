@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Fails a spec file that leaves shared state changed when it ends. Busted puts _G's and
 -- package.loaded's keys back after each file, but not the tables that outlive it (the standard
 -- library, modules loaded before it, G_reader_settings), and a stub left in package.loaded still

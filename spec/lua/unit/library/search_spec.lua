@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 describe("file browser search", function()
     local close_button, close_count, closed, dialog, input_widget, search_files, searched_paths, stock_calls
 

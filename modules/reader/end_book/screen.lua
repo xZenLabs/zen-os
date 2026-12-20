@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local Blitbuffer = require("ffi/blitbuffer")
 local Scale = require("common/ui/scale")
 local CenterContainer = require("ui/widget/container/centercontainer")

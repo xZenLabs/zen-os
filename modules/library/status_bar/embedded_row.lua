@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Item rows embedded in other panels, their changed-item refresh regions, and TouchMenu panel refreshes.
 return function(ctx)
     local Device = require("device")

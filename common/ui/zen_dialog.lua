@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Zen-styled InputDialog: close (X) in the title bar, one primary button carrying the action icon, outside tap closes.
 
 local InputDialog = require("ui/widget/inputdialog")

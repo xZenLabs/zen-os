@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local Background = require("common/ui/background")
 local BookProgress = require("common/ui/book_progress")
 local ChartInk = require("common/ui/chart_ink")

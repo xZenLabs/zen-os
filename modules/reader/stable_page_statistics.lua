@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local PAGE_COUNT_KEY = "_zen_statistics_page_count"
 
 local function raw_page_count(stats)

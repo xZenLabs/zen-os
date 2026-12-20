@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Reader controls part: the rows of each section, as descriptors.
 return function(ctx)
     local Settings = require("common/reader/config_options")

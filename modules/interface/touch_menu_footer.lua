@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- TouchMenu footer for every tab: left slot cleared, a wide up chevron in the center (up a level, or close
 -- at the top), pagination on the right.
 

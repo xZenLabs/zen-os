@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local function apply_add_sort_title_natural()
     local BookList = require("ui/widget/booklist")
     local title_sort = require("common/books/title_sort")

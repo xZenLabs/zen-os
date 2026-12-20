@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Full-screen paginated icon grid picker; swipe west/east to change pages. icons_list items are
 -- { name, file }: file nil renders the KOReader icon by name, else the absolute path.
 

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Paints rounded RGB32 frame backgrounds raw so their corners match the fill on Android at night.
 return { apply = function()
     local Blitbuffer = require("ffi/blitbuffer")

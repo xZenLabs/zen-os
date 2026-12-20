@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Quick settings defaults, and the load that fills them in and migrates the legacy layout.
 local filebrowser_slots = { "filebrowser", "FilebrowserPlus", "filebrowserplus" }
 

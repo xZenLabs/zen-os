@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 # Archive a stable release and its pinned KOReader set to archive.org.
 # Usage: archive_release.sh <tag>
 # Env: GH_TOKEN, IA_ACCESS_KEY_ID, IA_SECRET_ACCESS_KEY,

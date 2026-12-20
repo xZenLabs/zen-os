@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Every feature, in the order it loads. Order is behaviour: features wrap the same KOReader
 -- methods, so a row's position decides who wraps whom (ARCHITECTURE.md > Load order).
 -- Row fields (id, file or run, when, after_require, track, toggle, safe): ARCHITECTURE.md > Load order.

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Recorded from api.open-meteo.com / geocoding-api.open-meteo.com on 2026-12-19.
 local FORECAST = table.concat{
     [[{"latitude":52.512604,"longitude":13.419517,"generationtime_ms":0.18,"utc_offset_seconds":3600,]],

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- The plugin class's start order and KOReader event handlers, installed on main.lua's class.
 -- main.lua requires this right after config loads, so these requires keep their load order.
 local BrandMigration = require("common/core/brand_migration")

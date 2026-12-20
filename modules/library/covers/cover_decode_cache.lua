@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Avoid repeated zstd decompression of CoverBrowser thumbnail BLOBs.
 local State = require("common/core/state")
 local function apply_cover_decode_cache()

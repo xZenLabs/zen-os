@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Putting the bar under the file browser, with key and hold handling.
 return function(ctx)
     local Device = require("device")

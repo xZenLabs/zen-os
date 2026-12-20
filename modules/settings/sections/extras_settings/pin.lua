@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local _ = require("gettext")
 local Items = require("modules/settings/items")
 local Pin = require("modules/system/lockdown_mode/pin")

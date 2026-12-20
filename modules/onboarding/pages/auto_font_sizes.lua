@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Hands text sizing back to Zen: size overrides return to their shipped values (unset where Zen
 -- sizes the text itself) and automatic sizing is switched on. Font faces and weights are kept.
 local M = {}

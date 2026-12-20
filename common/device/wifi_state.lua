@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Cached Wi-Fi status ("on", "off", "searching") for status bars, so paints skip sysfs/getifaddrs.
 -- Network events and resume invalidate it; TTLs bound changes upstream makes without an event.
 ---@class ZenWifiState

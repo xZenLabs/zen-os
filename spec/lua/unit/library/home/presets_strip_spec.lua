@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 describe("unified Home strip configuration", function()
     before_each(function()
         ZenSpec.unload("modules/library/home/presets")

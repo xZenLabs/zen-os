@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Inline glyphs from KOReader's bundled nerdfonts/symbols.ttf (Font.fallbacks).
 -- Settings rows and aligned button dialogs swap mapped glyphs for SVGs (glyph_icons.SVG);
 -- keep codepoints unique per SVG so that reverse lookup stays unambiguous.

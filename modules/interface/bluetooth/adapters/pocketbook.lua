@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Power is netagent's. Reads and device actions go to BlueZ over D-Bus; scanning needs a client that
 -- stays on the bus and pairing an agent, which a one-shot dbus-send is neither, so bluetoothctl does those.
 local UIManager = require("ui/uimanager")

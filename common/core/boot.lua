@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Once-per-process start-up that main.lua runs as it loads: icons, bundled fonts, the timer guard.
 local logger = require("common/core/zen_logger").new("common/core/boot")
 

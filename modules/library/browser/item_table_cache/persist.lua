@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Item table cache part: the on-disk listing snapshot, written on flush events.
 ---@param ctx table
 return function(ctx)

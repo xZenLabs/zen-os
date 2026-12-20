@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- What ZenOS tells the user when start-up goes wrong (ARCHITECTURE.md > Recovery). The crash count and
 -- what it turns off are in common/core/crash_marker.
 local _ = require("gettext")

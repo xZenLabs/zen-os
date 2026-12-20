@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 describe("detailed list fields", function()
     it("preserves defaults and normalizes saved ordering without duplicates", function()
         local fields = require("common/ui/library_list_fields")

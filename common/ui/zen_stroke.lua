@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Anti-aliased chart strokes: lines of any thickness with round ends, and dots.
 -- Coverage collects in a buffer first, so the overlapping segments of a polyline do not
 -- darken each other's edges; paint() then blends it in one color.

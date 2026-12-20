@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 describe("Bluetooth switcher", function()
     local originals, menu, shown, scheduled, events, adapter, state, changed, conflict, decline
     local paired = "11:22:33:44:55:66"

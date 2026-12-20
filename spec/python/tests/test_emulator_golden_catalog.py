@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 """The website-screenshot catalog as screenshot-net frames, on committed fixture books only."""
 
 import os

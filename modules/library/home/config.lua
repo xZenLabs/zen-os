@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Home settings: defaults, per-widget normalization, rows and the stats they need.
 return function(ctx)
     local ConfigManager = require("config/manager")

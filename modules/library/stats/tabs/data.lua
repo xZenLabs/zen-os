@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Statistics maths, testable outside KOReader. fetch(sql) returns rows (arrays of values), or calls on_row(row)
 -- per row with one reused table; books_meta is books.lua's sidecar records.
 

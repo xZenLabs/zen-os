@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 describe("reader font family menu", function()
     local Menus, reader, anchor, shown, calls, original, has_layout
     local modules = { "modules/interface/reader_controls/menus", "common/reader/config_options",

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local sort_key = require("common/books/sort_key")
 local key_cache = require("common/data/sort_key_cache")
 local icons = require("common/ui/icons/inline_icon_map")

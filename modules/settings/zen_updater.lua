@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Checks the GitHub releases API for a newer ZenOS version, downloads the
 -- matching plugin asset, unpacks it in-place, and prompts for a KOReader restart.
 

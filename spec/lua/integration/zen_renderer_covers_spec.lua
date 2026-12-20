@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Zen renderer: cover sources, hydration and extraction.
 describe("Zen renderer", function()
     local ctx = require("fixtures/zen_renderer")()

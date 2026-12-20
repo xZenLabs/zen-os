@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Warming a folder's covers while the library is hidden under Home.
 return function(ctx)
     local Device = require("device")

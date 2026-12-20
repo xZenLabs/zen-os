@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 describe("Kindle wakeup recovery", function()
     local originals, Device, UIManager, powerd, scheduled, events
     local state, fresh_state, reconnects, resumes, alarm_checks, wakeups, open_error

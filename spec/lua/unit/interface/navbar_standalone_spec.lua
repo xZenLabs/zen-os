@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Navbar: retained Home, standalone pages, keys and holds.
 describe("file browser navbar navigation", function()
     local ctx = require("fixtures/navbar_navigation")()

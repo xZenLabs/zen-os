@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Settings page on a D-pad device (#1000): where the cursor lands after a redraw, Back and the page edge.
 describe("Zen settings page with a D-pad", function()
     local ctx = require("fixtures/settings_page")()

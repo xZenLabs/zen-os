@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Wi-Fi switcher on Kobo: connections, reconnects, scans and Forget.
 describe("network switcher", function()
     local ctx = require("fixtures/network_switcher")()

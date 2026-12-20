@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Per-day reading minutes for SERIES_MAX_DAYS days, shared by Home's heatmap and streak widgets and
 -- cached for the reading day. Today's row is re-read (one day of rows) when Home's today stats move.
 

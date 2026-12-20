@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 require("ffi/loadlib")
 require("luasettings") -- loaded by KOReader before plugins
 local lfs = require("libs/libkoreader-lfs")

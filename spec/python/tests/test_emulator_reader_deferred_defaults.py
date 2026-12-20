@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 """ZenOS reader defaults deferred to the next open reach a book already read, without a reload prompt."""
 import json
 import os

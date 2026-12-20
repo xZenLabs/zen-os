@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 """Zen Settings on a touchless D-pad device, keys only (#1000): every row reachable, pages, toggles,
 submenus, search and Back. DISABLE_TOUCH gives the emulator a Kindle 3's caps: keyboard, Sym key, D-pad."""
 

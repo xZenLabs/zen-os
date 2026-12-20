@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Proves each convention-lint rule fires. The real tree is linted by ./luacheck.sh.
 local lfs = require("lfs")
 

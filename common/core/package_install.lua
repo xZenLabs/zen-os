@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Downloads, verifies, unpacks and swaps in a plugin package: the ZenOS updater and the ZenPM installer.
 -- Loaded on demand; ffi/archiver too.
 local Files = require("common/core/files")

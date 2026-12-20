@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Slot-scoped header refreshes: the dogear refresh region, minute, charging, network and resume timers.
 return function(ctx)
     local Blitbuffer = require("ffi/blitbuffer")

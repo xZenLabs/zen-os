@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Home settings part: the book strip's Controls tabs, their arrange list and add menu.
 return function(pctx, ctx)
     local _ = require("gettext")

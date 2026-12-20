@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- The reader rows of the manifest through the loader. feature_order_spec pins the full order.
 local State = require("common/core/state")
 describe("reader features at boot", function()

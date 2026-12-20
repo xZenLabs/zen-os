@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Horizontal battery icon for the status bars, drawn so its fill steps every 10%.
 local Blitbuffer = require("ffi/blitbuffer")
 local Geom = require("ui/geometry")

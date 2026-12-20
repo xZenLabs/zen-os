@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 describe("reader profile integration", function()
     local Profiles, reader, dispatcher, original_modules, applied, plugin
     local modules = { "common/reader/themes", "common/reader/config_options", "dispatcher",

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 describe("battery stats", function()
     local originals, original_time, now, level, charging, charged, stored, writes, scheduled, battery_path, log_path
     local BatteryStats, settings_path, history_path

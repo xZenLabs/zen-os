@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Up next in series: per series in the reading history, most recent first, the first unread book
 -- after the last one finished or in progress.
 local normPath = require("common/core/paths").normPath

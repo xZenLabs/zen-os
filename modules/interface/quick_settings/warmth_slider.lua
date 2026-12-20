@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Warmth (natural light) slider section for Quick Settings; callers check Device:hasNaturalLight() first.
 
 local Blitbuffer      = require("ffi/blitbuffer")

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Themable inline glyphs: maps NerdFont glyphs to bundled SVGs resolved through icon packs.
 local CenterContainer = require("ui/widget/container/centercontainer")
 local Device = require("device")

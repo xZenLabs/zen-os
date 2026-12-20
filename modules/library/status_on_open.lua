@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Marks new, on-hold, and explicit TBR books as reading when opened.
 -- A book source's book (common/books/book_sources) is opened by its source when
 -- the source handles it, wherever ZenOS opens it from.

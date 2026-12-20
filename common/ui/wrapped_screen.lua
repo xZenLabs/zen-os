@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Paged ZenScreen for Reading Wrapped: each slide stacks covers or an icon and a text card over a backdrop.
 -- With `fill`, `pages` is only the opening slide: fill() returns the whole deck once that slide is on screen.
 -- A page's `load()` fetches its covers once, while the slide before it is being read.

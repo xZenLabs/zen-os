@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- The EPUB as a ZIP: container lookup, safe scans, inspection, and the repack that swaps in a new OPF.
 local Archiver = require("ffi/archiver")
 local ffi = require("ffi")

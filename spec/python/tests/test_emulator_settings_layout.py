@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 """Zen Settings after the 5.0.0 regroup: every menu opens and returns, search lands on moved rows,
 the page resumes, and a config saved by v4.5.0 shows the same state in the new places."""
 

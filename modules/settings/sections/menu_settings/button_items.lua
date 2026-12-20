@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Controls settings part: each button's own rows, labels and icon picker.
 return function(pctx, ctx)
     local _ = require("gettext")

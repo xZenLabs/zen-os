@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Setup guide font page: live preview above reader-controls style size and family rows.
 -- Each row's three-dot menu resets it to `default` (Zen's); the size one also sets an exact value.
 --   size    = { value, default, min, max, step, limit (largest exact value, default max) }

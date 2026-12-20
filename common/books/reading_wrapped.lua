@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Yearly Reading Wrapped: StatsDB.queryWrapped() as WrappedScreen slides, one stat and quip each. Auto-shows
 -- once after its release and every December (also in Zen Settings > Extras); covers load a slide ahead.
 

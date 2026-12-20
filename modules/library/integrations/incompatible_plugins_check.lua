@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Detects incompatible plugins and user patches: MANUAL_BLOCK (user informed, init halts), AUTO_DISABLE
 -- (disabled, restart prompted), USER_CHOICE (Kindle HID Passthrough or ZenOS Bluetooth, asked once).
 

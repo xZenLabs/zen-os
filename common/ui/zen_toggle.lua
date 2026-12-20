@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Pill-shaped boolean toggle for e-ink. Visual only: the parent handles input through hitTest() and its callback.
 
 local Blitbuffer = require("ffi/blitbuffer")

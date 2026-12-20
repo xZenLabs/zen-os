@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local function defaults_pending(plugin)
     local meta = plugin and plugin.config and plugin.config._meta
     return type(meta) == "table" and meta.reader_defaults_apply_on_next_open == true

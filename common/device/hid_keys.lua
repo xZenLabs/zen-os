@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Button mappings for HID input devices (Bluetooth remotes, gamepads, keyboards).
 -- config.hid_keys[address] = { { code, reader = <dispatcher actions>, library = ...,
 --     keys = { reader = <key name> }, entries = { library = <launcher entry> }, layout = <gamepad> } }

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Opt-in sampling profiler (jit.profile, 1 ms) collecting folded stacks.
 -- Also installed as an early userpatch so ZEN_UI_BENCH_JITP=startup covers plugin loading.
 -- The sampling timer only runs between start/stop: forked children (CoverBrowser) must not inherit it.

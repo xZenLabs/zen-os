@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Classic display mode outside home_dir, the preferred mode back on return. changeToPath() renders through
 -- refreshPath() before PathChanged, so both switches happen in its wrapper, avoiding a double-render flash.
 local State = require("common/core/state")

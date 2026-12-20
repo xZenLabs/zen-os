@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND MIT
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- OPF editing is adapted from Rebind (MIT); see LICENSES.md.
 
 local lfs = require("libs/libkoreader-lfs")

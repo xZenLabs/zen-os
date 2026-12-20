@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Navbar settings part: the tab list, tab lookups and limits, and the default tab choices.
 return function(pctx, ctx)
     local _ = require("gettext")

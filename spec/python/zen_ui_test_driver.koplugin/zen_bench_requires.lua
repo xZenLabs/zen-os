@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Times every first require() and every dofile(): wall time, own and with children.
 -- Installed as an early userpatch so frontend and plugin loading are covered.
 local R = rawget(_G, "__ZEN_BENCH_REQUIRES") -- lint: allow globals shared by the early userpatch and the driver plugin

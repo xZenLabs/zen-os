@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- A reading default set by the user is stamped here; each book drops its older saved value on open.
 ---@class ZenReaderDefaultSync
 local M = {}

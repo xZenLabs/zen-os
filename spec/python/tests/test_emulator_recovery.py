@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 """What ZenOS does when start-up goes wrong: failed features, a damaged config, a crash loop."""
 
 import os

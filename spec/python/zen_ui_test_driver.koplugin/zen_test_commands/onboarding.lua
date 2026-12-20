@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Quickstart commands.
 local H = require("zen_test_commands/helpers")
 local get_zen_plugin, open_quickstart, quickstart_action = H.get_zen_plugin, H.open_quickstart, H.quickstart_action

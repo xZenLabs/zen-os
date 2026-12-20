@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Cover jobs for a page: book covers, folder covers and their sizes.
 return function(ctx)
     local CoverUtils = require("common/books/cover_utils")

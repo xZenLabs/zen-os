@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- OPDS browser: title-bar navigation, covers in the list, a context-style download dialog and a background
 -- download queue with cover badge progress.
 

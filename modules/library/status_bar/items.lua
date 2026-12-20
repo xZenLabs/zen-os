@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Bar fonts, the item fetchers, and the group that draws an ordered list of items.
 return function(ctx)
     local BatteryIcon = require("common/ui/battery_icon")

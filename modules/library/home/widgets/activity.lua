@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Reading activity: today's reading per hour and this week's per day as small bar charts, each
 -- with its pages and time at the right.
 local Background = require("common/ui/background")

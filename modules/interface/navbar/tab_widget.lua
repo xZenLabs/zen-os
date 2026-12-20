@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- One tab: its icon, tinted or not, and its label at a size every tab shares.
 return function(ctx)
     local Blitbuffer = require("ffi/blitbuffer")

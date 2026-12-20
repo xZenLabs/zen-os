@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Run the on-disk identity bridge before loading any normal Zen modules. The
 -- legacy package returns an inert plugin for this boot, then restarts as ZenOS.
 local BrandMigration = require("common/core/brand_migration")

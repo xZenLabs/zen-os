@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Context menu: hidden files, path choosers and folder cover slots.
 describe("folder cover context-menu integration", function()
     local ctx = require("fixtures/context_menu")()

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND MIT
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Ported from zenos-heatmap v0.1.3 spec/heatmap_spec.lua (github.com/Pixxel123/zenos-heatmap):
 --
 -- MIT License

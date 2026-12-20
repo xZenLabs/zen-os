@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Finds ZenOS's own modules in its folder before package.path is searched. Once plugins have
 -- loaded, KOReader appends every plugin folder to package.path, so a ZenOS require otherwise
 -- misses through all the folders ahead of ours first (about 4 ms a module on a Kindle).

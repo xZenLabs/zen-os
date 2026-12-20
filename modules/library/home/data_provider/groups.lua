@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Provider part: collections, folders and tag, author, series and language groups.
 return function(pctx, ctx)
     local author_sort = require("common/books/author_sort")

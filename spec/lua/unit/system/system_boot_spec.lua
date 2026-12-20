@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- The system rows of the manifest through the loader.
 local State = require("common/core/state")
 describe("system features at boot", function()

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Injects the plugin's .po translations into KOReader's GetText tables and keeps ZenOS's catalog outermost,
 -- so another plugin's catalog cannot take priority. install() runs early in main.lua, before menus are built.
 

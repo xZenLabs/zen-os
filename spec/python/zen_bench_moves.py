@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 """The layout move (phase 1 of the 5.0.0 refactor) as it ran: old path -> new path, frozen.
 
 zen_bench reads it to rename module names in baselines taken before the move. Later phases

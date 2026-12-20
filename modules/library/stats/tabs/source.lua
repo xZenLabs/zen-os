@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Loads the data for the Stats tabs: KOReader's statistics database, the book
 -- sidecars and (optionally) zen_stats_legacy.lua with books finished before
 -- the statistics plugin was used. Returns the table built by data.lua.

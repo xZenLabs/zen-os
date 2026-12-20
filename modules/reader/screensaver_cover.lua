@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local function apply_screensaver_cover()
     -- When a book has no cover (or the user hasn't set a screensaver folder),
     -- KOReader falls back to "resources/koreader.png".  Replace that with the

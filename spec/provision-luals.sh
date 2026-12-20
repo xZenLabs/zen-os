@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 # Fetches the type checker's pinned inputs (spec/koreader-lock.json > luals) into spec/.cache/luals and prints
 # that path: the lua-language-server release for this platform, checked against its sha256, and KOReader's
 # frontend/ and base ffi/ sources at their pinned commits. Any failure exits non-zero; nothing is half-installed.

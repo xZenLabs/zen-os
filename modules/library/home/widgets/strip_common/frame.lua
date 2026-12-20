@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Home strip part: one page's frame of cover rows, titles, page dots and focus targets.
 return function(shared)
     local Background = require("common/ui/background")

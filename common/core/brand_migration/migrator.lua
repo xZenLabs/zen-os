@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- The parts of the brand migration that copy and rewrite: loaded only while one is pending.
 local M = require("common/core/brand_migration")
 local H = M._shared

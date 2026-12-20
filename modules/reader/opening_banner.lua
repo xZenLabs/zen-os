@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Stores the screen dimen of the last tapped MosaicMenuItem so
 -- showReaderCoroutine can position the banner over that specific cover cell.
 local State = require("common/core/state")

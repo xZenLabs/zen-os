@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Rendering: update() around the native one, tile refresh suppression, preloads and the page badges.
 return function(ctx)
     local UIManager = require("ui/uimanager")

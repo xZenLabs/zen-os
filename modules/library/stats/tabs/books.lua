@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Book records for the statistics: finished and reading books come from the status index (tbr_index); only
 -- their sidecars are opened, for page counts and the md5 linking them to statistics. Cached per path+mtime+size.
 

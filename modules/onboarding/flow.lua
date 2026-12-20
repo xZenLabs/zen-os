@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- What a start shows first: the quickstart on a fresh install, the changelog after an update,
 -- else a pending menu tour or Reading Wrapped.
 local _ = require("gettext")

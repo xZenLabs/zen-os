@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Stateless helpers for painting filled and outlined rounded-rect buttons.
 -- Each function paints to an existing blitbuffer and returns a hit-rect table.
 

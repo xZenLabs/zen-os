@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Ink for charts and progress fills: the accent where one shows, else the caller's grays.
 local Accent = require("common/ui/accent")
 local Blitbuffer = require("ffi/blitbuffer")

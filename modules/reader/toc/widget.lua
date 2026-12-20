@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- ZenTocWidget: popup table of contents for the page browser. Tap a chapter to go there, the fold arrow
 -- (or D-pad Right/Left) to fold, outside or ‹ to close; swipe left/right pages the list.
 

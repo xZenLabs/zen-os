@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Modal ZenSlider dialog with +/- buttons, a live value label and Close/Apply, after KOReader's SpinWidget.
 
 local Blitbuffer      = require("ffi/blitbuffer")

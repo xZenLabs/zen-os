@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND MIT
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Reading heatmap: the year, three months or month as one shaded cell per day, from the
 -- statistics day series. Ported from zenos-heatmap v0.1.3 (github.com/Pixxel123/zenos-heatmap):
 --

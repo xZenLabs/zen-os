@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 describe("Kindle ACE Bluetooth CLI host", function()
     local HOST = ZenSpec.root .. "/modules/interface/bluetooth/adapters/kindle_ace_cli.lua"
 

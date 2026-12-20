@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 describe("device system statistics", function()
     local originals, settings, files, disk_usage, disk_path, Utils
     local module_names = { "device", "util", "datastorage", "ui/uimanager", "modules/settings/utils" }

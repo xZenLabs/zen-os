@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Physical Home in KOReader's Cloud storage browser, which registers no Home key handler: close it at any
 -- depth and return to the default navbar tab, as the library views do.
 

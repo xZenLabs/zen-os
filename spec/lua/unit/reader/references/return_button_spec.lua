@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 describe("temporary reader return button", function()
     local saved, Button, button, ui, enabled, timers, queued, dirty, returns
     local painted_frame, saved_settings

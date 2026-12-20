@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Description:  Don't modify this to use `BookInfoManager:extractBookInfo`—it's extremely slow,
 --               causes the app to freeze, and it won't cache data in many cases (87% of test cases fail).
 -- Author:       Tachibana Shin <tachibshin@duck.com>

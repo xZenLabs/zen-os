@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 """An installed release updates itself, with its own updater, to a package built from this tree.
 
 The other way round too: this tree's updater installs a newer build of itself."""

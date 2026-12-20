@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 """Deterministic local-library fixtures for KOReader emulator scenarios."""
 
 from __future__ import annotations

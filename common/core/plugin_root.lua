@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Absolute path of the plugin root. debug.getinfo gives a relative source path on some installs,
 -- so it is resolved against lfs.currentdir().
 local src = debug.getinfo(1, "S").source or ""

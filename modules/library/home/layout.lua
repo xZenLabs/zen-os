@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Packs Home items into rows over a six-column grid; rows past capacity are left out.
 local Registry = require("modules/library/home/components/registry")
 

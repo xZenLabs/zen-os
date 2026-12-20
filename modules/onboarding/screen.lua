@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Full-screen setup guide and "what's new" slideshow. Interactive pages add choice_type ("radio" or
 -- "checkbox"), choices = {{ id, text, checked }} and on_apply(sel_set), or embed(...) -> widget with onApply().
 

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Arrange list part: submenus, their tap handlers and the settings row hold.
 ---@param pctx table
 return function(pctx)

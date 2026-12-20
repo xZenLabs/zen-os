@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Stands in for /usr/bin/ace_bt_cli where the firmware dropped it (5.19+): hosts its commands where
 -- they ship as a module, else (Paperwhite 5) makes the same library calls itself. Run by KOReader's
 -- luajit, never required: init makes the process the bluetooth user. One command per stdin line;

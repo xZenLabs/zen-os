@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 ---@param zen_plugin ZenPlugin
 local function apply_reader_footer_time_format(zen_plugin)
     -- chapter_time_to_read and book_time_to_read footer items in the selected Zen format.

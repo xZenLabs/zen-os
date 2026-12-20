@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Notes widget storage: one plain UTF-8 file per instance under <ZenOS settings>/notes/, editable over USB.
 local lfs = require("libs/libkoreader-lfs")
 local PresetStore = require("config/preset_store")

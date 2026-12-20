@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Open-Meteo weather (no key): last result cached per location, fetched in a subprocess only when already online.
 local _ = require("gettext")
 local logger = require("common/core/zen_logger").new("weather")

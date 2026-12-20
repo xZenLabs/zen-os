@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- A logger that keeps what it is given: `logged.warn[1]` holds the first warning's arguments.
 -- Serves both KOReader's `logger` and `common/core/zen_logger`, whose `new` hands it out.
 local LEVELS = { "dbg", "info", "warn", "err", "perf", "measure" }

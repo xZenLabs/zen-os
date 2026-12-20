@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 """Write the README's shields.io endpoint files: passing tests and languages for one branch, all-time downloads."""
 import json
 import os

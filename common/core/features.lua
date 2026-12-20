@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Feature flags live in plugin.config.features. Most features are on only when their flag is
 -- true; a few (keyboard, OPDS, series grouping) are on unless it is false.
 ---@class ZenFeatures

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local BookInfo = require("modules/interface/reader_controls/book_info")
 local DateFormat = require("common/core/date_format")
 local Scale = require("common/ui/scale")

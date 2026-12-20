@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Website showcase fixtures and their state.
 local H = require("zen_test_commands/helpers")
 local configure_showcase, configure_showcase_navbar = H.configure_showcase, H.configure_showcase_navbar

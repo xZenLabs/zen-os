@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Rules for the whole Zen Settings tree, checked on the real build with no features, with all of
 -- them and on Android. KOReader's own section is not ours and is skipped. An offence is keyed by
 -- the menu it happens in, cut at four levels; KNOWN lists today's offenders and must match exactly,

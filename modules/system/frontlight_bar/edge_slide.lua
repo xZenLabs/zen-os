@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Edge swipes bound to a brightness or warmth action change the light while the finger moves.
 -- KOReader measures the whole swipe after the lift, and drops one slower than its swipe interval.
 local Device    = require("device")

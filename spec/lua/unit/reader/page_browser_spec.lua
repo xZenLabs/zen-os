@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Page browser: opening, gestures, focus, carousel and held-page actions.
 describe("page browser entry", function()
     local ctx = require("fixtures/page_browser")()

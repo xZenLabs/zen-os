@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Stock getGlyph renders in the face before checking coverage: symbol fonts whose hinted
 -- missing glyph fails assert there (e.g. "…" for a truncated name in the font chooser).
 return { apply = function()

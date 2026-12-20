@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local State = require("common/core/state")
 local function apply_browser_folder_sort()
     -- Per-folder sort overrides in config.folder_sort: swaps self.collate and reverse_collate for the path.

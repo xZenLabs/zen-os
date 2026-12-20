@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Filesystem primitives for the EPUB transaction: durable writes, copies, renames and JSON state.
 local ffi = require("ffi")
 local ffiutil = require("ffi/util")

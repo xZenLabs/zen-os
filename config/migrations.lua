@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- The steps config load runs over the stored settings, in order (ARCHITECTURE.md, Settings migrations).
 local PresetStore = require("config/preset_store")
 local plugin_root = require("common/core/plugin_root") or ""

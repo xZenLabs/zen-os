@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Key focus across Home's widgets, and the key handlers that move and activate it.
 return function(ctx)
     local Blitbuffer = require("ffi/blitbuffer")

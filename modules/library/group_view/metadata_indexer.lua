@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Indexes library books missing from CoverBrowser's cache. Stock only extracts the
 -- pages listed in the file browser, so metadata tabs never see books added while
 -- the Library tab goes unused.

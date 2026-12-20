@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- The Zen Settings and Library tabs in KOReader's top menu, placed around Controls and the Launcher.
 -- Patches each menu class once per process so the tabs survive menu rebuilds.
 local Features = require("common/core/features")

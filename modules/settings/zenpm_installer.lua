@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Installs the ZenPM KOReader plugin from its signed GitHub release asset.
 
 local _ = require("gettext")

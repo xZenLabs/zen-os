@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 # CI's lint gate. Enable once per clone: git config core.hooksPath .githooks
 # Lints the tree being committed, which with worktrees is not always this file's checkout.
 exec bash "$(git rev-parse --show-toplevel)/luacheck.sh"

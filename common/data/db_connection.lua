@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Shared SQLite path resolution and connections, so each database module does not duplicate them.
 
 local SQ3 = require("lua-ljsqlite3/init")

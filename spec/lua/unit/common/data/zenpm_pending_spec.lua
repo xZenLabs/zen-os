@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 describe("ZenPM launcher pending database", function()
     before_each(function()
         ZenSpec.unload("common/data/zenpm_pending")

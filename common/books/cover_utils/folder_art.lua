@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Cover utils part: folder art from book covers: gallery, stack, single and no-image.
 ---@param M ZenCoverUtils
 return function(M)

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Long-press file/folder dialog for context_menu.lua; loaded on first hold
 -- so its ~2k lines aren't compiled at boot. Each hold builds a fresh ctx
 -- (the context menu's fields, the held item and its flags) for the parts.

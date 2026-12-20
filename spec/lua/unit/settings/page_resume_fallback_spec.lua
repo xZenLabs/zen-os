@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Settings reopens on its saved rows by label; when they have moved or gone, it opens on what is left.
 describe("Zen settings resume after a move", function()
     local ctx = require("fixtures/settings_page")()

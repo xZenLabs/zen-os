@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Shared folder/group cover provider for Zen's mosaic and list renderers.
 local CoverUtils = require("common/books/cover_utils")
 local FolderCoverFiles = require("common/books/folder_cover_files")

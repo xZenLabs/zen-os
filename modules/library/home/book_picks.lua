@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Picks for Home's Discover, Recently added and Pick back up book lists, from lists the data provider
 -- hands in. `keep` is asked only about the books a list would show, since it reads the file system.
 local M = {}

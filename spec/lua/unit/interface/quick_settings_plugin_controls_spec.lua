@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Controls panel: plugin-backed controls (Tailscale, ZenPM, ZenFM, Airplane mode) and Zen mode.
 describe("quick settings plugin controls", function()
     local ctx = require("fixtures/quick_settings_controls")()

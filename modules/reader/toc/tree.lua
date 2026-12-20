@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Pure TOC hierarchy and folding helpers shared by the chapters modal and the page-browser panel.
 -- Mirrors KOReader's ReaderToc: only top-level entries show until a parent is unfolded, the
 -- current chapter's ancestors start open, and a chapter's length runs to the next entry at its

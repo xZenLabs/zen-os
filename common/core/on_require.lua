@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Defers class patches until KOReader first requires the patched module, so boot does not load it early.
 local logger = require("common/core/zen_logger").new("on_require")
 

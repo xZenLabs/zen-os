@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- A faster cover poll while CoverBrowser extracts the visible page.
 return function(ctx)
     local BookInfoManager = require("bookinfomanager")

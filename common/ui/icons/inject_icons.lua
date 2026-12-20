@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
 
 -- ZenOS: Register all plugin icons into KOReader's icon cache at startup.
 -- Copies SVGs to the user icons dir so they resolve on cold starts too.

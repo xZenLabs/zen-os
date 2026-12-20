@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- The crash-safe replace: backup and state files, the recovery marker, rollback and commit.
 local ffi = require("ffi")
 local Files = require("modules/library/metadata/epub/files")

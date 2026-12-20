@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local function apply_margin_hold_guard()
     -- Swallows holds in page margins against accidental word selection (CRE only; paged documents untouched).
     -- Left/right margins always; top/bottom only in page (not scroll) mode.

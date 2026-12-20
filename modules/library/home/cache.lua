@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Home's dataset, book and stats caches, keyed on history, sidecar and library signatures.
 return function(ctx)
     local book_status = require("common/books/book_status")

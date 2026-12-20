@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Reading Wrapped slide backdrops: flat light-gray shapes from clipped runs (no dithering, cheap on e-ink).
 -- paint(bb, page_index, page_count, x, y, w, h, clear): confetti avoids `clear`; neighbouring slides never match.
 -- Shapes end inside the box or bleed off its top and sides, never its bottom edge.

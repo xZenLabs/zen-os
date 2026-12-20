@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- TBR index part: the custom order, set from the Order page and kept through moves.
 ---@param M ZenTbrIndex
 ---@param ctx table

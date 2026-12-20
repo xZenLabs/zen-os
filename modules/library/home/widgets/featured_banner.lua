@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- The featured book as a banner, which it is when set one or two steps high: cover, title, progress
 -- and a round play button, white on black unless the dark banner is off.
 local _ = require("gettext")

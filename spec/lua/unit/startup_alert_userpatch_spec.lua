@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 describe("startup alert userpatch", function()
     local patch = ZenSpec.root
         .. "/spec/python/userpatches/2-zen-ui-suppress-startup-alerts.lua"

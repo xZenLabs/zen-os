@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Returns a single menu-item table: { text = _("Status bar"), sub_item_table = {...} }
 -- Receives ctx: { config, save_and_apply }
 

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Android's C blitter ignores the night invert flag (the frame is inverted at flip), while Lua
 -- setPixel paths such as RGB32 rounded corners honor it and end up double-inverted.
 ---@class ZenRawPaint

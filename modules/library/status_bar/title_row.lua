@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- The File Manager title row (back chevron, items, folder title) and its repaint.
 return function(ctx)
     local Device = require("device")

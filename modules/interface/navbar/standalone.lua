@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Putting the bar under standalone views such as History, Favorites and Collections.
 return function(ctx)
     local Blitbuffer = require("ffi/blitbuffer")

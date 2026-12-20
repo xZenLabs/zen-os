@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local logger = require("common/core/zen_logger").new("optional_provider")
 ---@class ZenOptionalProvider
 local M = {}

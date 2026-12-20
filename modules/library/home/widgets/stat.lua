@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- One stat in its own box: a count from the library or reading time and pages over a period.
 local Triplet = require("modules/library/home/widgets/stats_triplet")
 local _ = require("gettext")

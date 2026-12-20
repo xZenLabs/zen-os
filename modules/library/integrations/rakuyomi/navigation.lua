@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Rakuyomi part: opening and closing its library view and chapter list, and the close guard.
 return function(M, ctx)
     local _ = require("gettext")

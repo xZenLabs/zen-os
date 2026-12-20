@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Applies the library font to all KOReader UI text by rewriting Font.fontmap (named faces to TTF files),
 -- and overrides the class faces of widgets loaded before it.
 -- Approach adapted from sebdelsol/KOReader.patches (2--ui-font.lua).

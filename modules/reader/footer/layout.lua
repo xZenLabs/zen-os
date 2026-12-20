@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 ---@param zen_plugin ZenPlugin
 local function apply_reader_footer(zen_plugin)
     -- Adds "dynamic_filler2" on older KOReader so presets get left | center | right sections, drawn by

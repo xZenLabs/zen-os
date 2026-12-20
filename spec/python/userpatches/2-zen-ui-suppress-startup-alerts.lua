@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- ZenOS test harness: suppress KOReader first-run dialogs.
 if G_reader_settings then
     if not G_reader_settings:has("quickstart_shown_version") then

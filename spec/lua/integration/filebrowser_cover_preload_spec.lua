@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- File browser covers: idle warming and next-page preload.
 describe("filebrowser cover preloading", function()
     local ctx = require("fixtures/filebrowser_cover_preload")()

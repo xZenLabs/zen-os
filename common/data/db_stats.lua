@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Queries KOReader's statistics.sqlite3 database.
 -- Returns aggregated reading stats without touching library status,
 -- which is handled by db_library.lua.

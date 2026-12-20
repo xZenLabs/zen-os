@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Pure arrange-list state helpers shared by the widget and its specs.
 ---@class ZenArrangeState
 local M = {}

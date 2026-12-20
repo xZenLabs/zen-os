@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local Device = require("device")
 local ZenIconButton = require("common/ui/zen_icon_button")
 local icon_utils = require("common/ui/icons/icon_utils")

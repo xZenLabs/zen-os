@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Adapted from appearance.koplugin colorwheelwidget.lua (GPL-3.0).
 -- Source revision: 9f180d842d7055a3821bbf141ab3e0fd6da73fd8
 local Blitbuffer = require("ffi/blitbuffer")

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- "Map buttons" for a HID device: capture a press, pick what it does in the reader and the library.
 local State = require("common/core/state")
 local M = {}

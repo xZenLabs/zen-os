@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 describe("Zen anchored menus", function()
     local Menu, original, native_left, native_top
     local modules = { "common/ui/zen_anchored_menu", "common/ui/button_labels", "ui/widget/buttondialog", "ui/geometry",

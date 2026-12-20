@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Every place that opens Zen Settings at a given row, resolved against the real tree with all
 -- features on. A settings move that strands one fails here: update the call site and its row
 -- below. A file that starts linking into Settings fails the scan until it is listed. `stale` marks

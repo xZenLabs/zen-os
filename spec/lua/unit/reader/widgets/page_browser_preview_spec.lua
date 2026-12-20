@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 describe("full-size page-browser preview", function()
     local Preview, saved_modules, buffers, rendered, document, ui, target
     local module_names = {

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- The header's bottom border: a plain line, or footer-style book progress with chapter ticks.
 return function(ctx)
     local Blitbuffer = require("ffi/blitbuffer")

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Reader controls part: tap targets, page dots and slider rows.
 return function(ctx)
     local UIManager = require("ui/uimanager")

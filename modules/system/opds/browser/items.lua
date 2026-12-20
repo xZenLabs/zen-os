@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- List rows and mosaic cells, with their covers, rounded corners and download badges.
 return function(ctx)
     local BD              = require("ui/bidi")

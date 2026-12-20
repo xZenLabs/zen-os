@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Font:getFace applies Screen:scaleBySize itself: never hand it device pixels.
 ---@class ZenScale
 local M = {}

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local LuaSettings = require("luasettings")
 local PresetStore = require("config/preset_store")
 local PagePlan = require("modules/interface/app_launcher/page_plan")

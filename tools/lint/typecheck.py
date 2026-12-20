@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 """LuaLS type check of the plugin, held to stored totals per warning code (CONTRIBUTING.md > Type annotations).
 
 ./spec/run types                          check; a total above tools/lint/type_baseline.json fails

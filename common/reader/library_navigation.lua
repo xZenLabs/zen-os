@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local Features = require("common/core/features")
 local paths = require("common/core/paths")
 local State = require("common/core/state")

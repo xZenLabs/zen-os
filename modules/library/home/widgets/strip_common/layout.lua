@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Home strip part: cover sizes, rows per width and the strip's layout metrics.
 return function(M)
     local TextBoxWidget = require("ui/widget/textboxwidget")

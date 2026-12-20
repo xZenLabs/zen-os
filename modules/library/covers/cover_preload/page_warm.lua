@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Decoding and rendering a whole page of covers ahead of a page turn.
 return function(ctx)
     local BookInfoManager = require("bookinfomanager")

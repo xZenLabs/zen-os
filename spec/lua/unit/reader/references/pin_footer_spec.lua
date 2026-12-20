@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 describe("bottom status-bar pin control", function()
     local saved, saved_settings, PinFooter, Footer, screen, painted, color_screen, pins
     local names = { "modules/reader/references/pin_footer", "modules/reader/references/api", "device", "ui/font", "ui/geometry",

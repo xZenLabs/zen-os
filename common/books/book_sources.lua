@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Books that are not rows in KOReader's bookinfo cache but should still appear
 -- in the Authors, Series, Languages and Tags views (and everything built on
 -- db_bookinfo: Home rows, end-of-book suggestions, detail sorting). A library

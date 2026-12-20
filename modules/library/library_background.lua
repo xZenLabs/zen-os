@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Paints the configured library background image behind the file browser.
 -- The hook lives on FileManager because FileChooser and its root frame are
 -- rebuilt during navigation and menu refreshes.

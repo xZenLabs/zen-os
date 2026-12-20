@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- FileManager hooks that build the title row and refresh it on events, the minute heartbeat and resume.
 return function(ctx)
     local FileManager = require("apps/filemanager/filemanager")

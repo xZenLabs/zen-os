@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Top slider shown in place of KOReader's text toast after a brightness/warmth dispatch action.
 -- frontlight_bar/edge_slide makes the edge swipes bound to those actions follow the finger.
 

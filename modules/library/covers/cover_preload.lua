@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Measure cover-page work and warm adjacent pages in bounded idle chunks.
 local State = require("common/core/state")
 local function apply_cover_preload()

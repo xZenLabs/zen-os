@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Shared by the command areas; loading it pins the clock and wraps UIManager.setDirty.
 local Event = require("ui/event")
 local UIManager = require("ui/uimanager")

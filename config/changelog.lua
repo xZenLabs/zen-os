@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local icons = require("common/ui/icons/inline_icon_map")
 -- Post-update "What's New" bullet lists, keyed by version string; a version without one shows no changelog.
 

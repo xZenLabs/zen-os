@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Zen renderer: status, progress, favorite and series badges.
 describe("Zen renderer", function()
     local ctx = require("fixtures/zen_renderer")()

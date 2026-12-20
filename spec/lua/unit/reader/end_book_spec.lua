@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local State = require("common/core/state")
 describe("end of book", function()
     local saved, settings, default_settings, plugin, status, shown, native_calls, menu, top

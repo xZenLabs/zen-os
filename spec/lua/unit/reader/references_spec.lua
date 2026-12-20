@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 describe("reader references", function()
     local References, ui, config, saved, saved_settings
     local names = { "gettext", "ffi/util", "modules/reader/references/api", "modules/reader/references/drawer",

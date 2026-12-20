@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Applies the features a manifest lists (modules/manifest.lua), in its order.
 local Features = require("common/core/features")
 local OnRequire = require("common/core/on_require")

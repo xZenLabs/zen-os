@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- IconButton that also takes a `file` path (preferred over `icon`), so icons load without global registration.
 
 local IconButton = require("ui/widget/iconbutton")

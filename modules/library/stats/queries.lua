@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Stats page part: the statistics database queries behind the blocks.
 local PluginLoader = require("pluginloader")
 local StatsDB = require("common/data/db_stats")

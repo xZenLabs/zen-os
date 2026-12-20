@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- BlueZ over dbus-send: Kobo (BlueZ, and the MTK service that mirrors it) and PocketBook.
 local M = { ADAPTER = "/org/bluez/hci0" }
 local DEVICE_PATH = "^" .. M.ADAPTER .. "/dev_[%x_]+$"

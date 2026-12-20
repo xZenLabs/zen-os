@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Settings page: opening, navigation, rows and the header.
 describe("Zen settings page", function()
     local ctx = require("fixtures/settings_page")()

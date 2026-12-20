@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Cover-fit background image (scaled to fill, overflow cropped, centered) for the library and the Zen pages.
 -- ImageWidget's scale_factor 0 is "contain", so the cover scale is computed here and ImageWidget center-crops.
 

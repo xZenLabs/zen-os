@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- The real KOReader frontend over a fake device and a private data dir, so ZenOS
 -- modules load as shipped. leave() puts the module tables, _G and the disk back.
 require("ffi/loadlib")

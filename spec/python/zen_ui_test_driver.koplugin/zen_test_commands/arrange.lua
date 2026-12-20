@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Arrange page commands.
 local H = require("zen_test_commands/helpers")
 local Event = require("ui/event")

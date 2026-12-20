@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- The dialog's header: cover beside title, authors, series, tags and pages (or a folder's book count).
 return function(ctx)
     local BD = require("ui/bidi")

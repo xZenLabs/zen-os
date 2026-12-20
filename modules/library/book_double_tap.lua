@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local function apply_book_double_tap()
     local BookOpenTap = require("common/ui/book_open_tap")
     local Cover = require("common/books/cover_utils")

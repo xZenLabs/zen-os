@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Stats page body (navbar Stats): a ZenTabBar over Overview, Books and Calendar, hand-painted from data.lua's
 -- table on a 1264 px design grid, scaled, drawn offscreen and centred when the body is wider.
 

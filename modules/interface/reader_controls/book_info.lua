@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Reader controls "Book info" card fields, stored in config.reader_controls.book_info.
 local _ = require("gettext")
 

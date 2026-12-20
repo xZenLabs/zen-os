@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local Annotations = require("modules/reader/annotations/annotations")
 local BookNote = require("modules/reader/annotations/book_note")
 local Blitbuffer = require("ffi/blitbuffer")

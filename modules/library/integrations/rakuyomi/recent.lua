@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Rakuyomi part: recently read series, their Home books and resuming them.
 return function(M, ctx)
     local get_zen_config, find_recent_series = ctx.get_zen_config, ctx.find_recent_series

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Controls panel: visibility, Settings, Home and Launcher tabs, and hold actions.
 describe("quick settings plugin controls", function()
     local ctx = require("fixtures/quick_settings_controls")()

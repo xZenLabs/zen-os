@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- UIManager without a screen: each call is recorded on the fake (shown, closed, dirty, scheduled,
 -- ticks, events). A spec's own fields win, and the table it passes stays the one installed.
 local function push(self, list, value)

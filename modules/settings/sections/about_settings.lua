@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- "About" items: version, credit, device details, setup guide, bug report and support.
 -- Receives ctx: { plugin, config, save_and_apply, settings_apply }
 

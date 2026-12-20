@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Queries KOReader's bookinfo_cache.sqlite3 to group books by metadata.
 -- Used by the Authors, Series, Tags, and Languages navbar tabs.
 

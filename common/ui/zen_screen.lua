@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Fullscreen update / splash screen: ZenOS logo, optional title and action button; tap or swipe dismisses.
 
 local InputContainer = require("ui/widget/container/inputcontainer")

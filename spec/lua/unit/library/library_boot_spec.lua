@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- The library rows of the manifest through the loader, with the two optional providers broken.
 describe("library features at boot", function()
     local PROVIDERS = { "modules/library/integrations/rakuyomi", "modules/library/integrations/kindle_library" }

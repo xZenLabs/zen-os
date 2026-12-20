@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- updateLayout: reserves the bottom panel, runs the native layout around it, then builds the tab's view.
 return function(ctx)
     local Event = require("ui/event")

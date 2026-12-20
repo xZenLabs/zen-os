@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local icons = require("common/ui/icons/inline_icon_map")
 local State = require("common/core/state")
 -- Opens KOReader's native PageBrowserWidget from the bottom swipe zone

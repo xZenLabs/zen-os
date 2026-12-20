@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 # Also catches code that arrives without pre-commit: rebases, merges, --no-verify. Then the type check, too slow
 # for every commit.
 sh "$(dirname "$0")/pre-commit" || exit 1

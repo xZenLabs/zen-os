@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local ffiUtil = require("ffi/util")
 local lfs = require("libs/libkoreader-lfs")
 local paths = require("common/core/paths")

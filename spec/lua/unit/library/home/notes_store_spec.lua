@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 require("ffi/loadlib")
 require("util") -- as luasettings does; without it a lone run of this file segfaulted on exit
 describe("home notes store", function()

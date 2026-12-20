@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Home settings part: the Pages arrange list (add blank or from a preset, reorder; per page its widgets,
 -- box, spacing, preset, rename, remove).
 return function(pctx, ctx)

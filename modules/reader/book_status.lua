@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 local State = require("common/core/state")
 local function patch_widget(zen_plugin)
     -- Always use the ZenOS custom Book Status layout (home + close buttons, cleaner stats)

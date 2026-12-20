@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
+
 -- Rounded box around a widget: a background painted under it, so text and covers stay on top,
 -- and an optional border. The widget's white fills are cleared so the background shows.
 local Blitbuffer = require("ffi/blitbuffer")
