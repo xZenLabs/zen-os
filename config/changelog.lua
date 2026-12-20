@@ -606,5 +606,6 @@ return {
         "Fix: Home squeezing widgets that don't fit until they clip; it now names the ones left out",
         "Fix: status bar items overlapping in a narrow Home featured widget and other small panels; the ones that don't fit are left out",
         "Fix: folder pickers, e.g. Home folder or ZenFM's folder, showing as a slow mosaic; they're a plain list now",
+        "Fix: New ribbon on images in the wallpaper and sleep screen pickers",
     },
 }

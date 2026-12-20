@@ -819,6 +819,8 @@ local function apply_zen_renderer(plugin_ref)
     paint_new_banner = function(item, bb, config, frame)
         local badge = config.browser_cover_badges or {}
         if badge.show_new_banner ~= true or item._zen_effective_status ~= "new" then return end
+        -- Pickers (wallpaper, sleep screen) list files to choose, not books to read.
+        if item.menu.select_file ~= nil or item.menu.select_directory ~= nil then return end
         if not frame or not frame.dimen then return end
         local CornerBanner = require("modules/library/cover_art/corner_banner")
         local _ = require("gettext")

@@ -274,5 +274,9 @@ describe("Zen renderer", function()
         assert.are.same({ "New" }, ctx.banner_labels)
         assert.are.same({ { span = 100, thick = 35 } }, ctx.banner_sizes)
         assert.are.same({ "cover", "border", "cover", "New", "border" }, ctx.cover_paint_order)
+
+        menu.select_file = true
+        item:paintTo(bb, 0, 0)
+        assert.are.same({ "New" }, ctx.banner_labels)
     end)
 end)
