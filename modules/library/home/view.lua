@@ -129,7 +129,7 @@ return function(ctx)
         end
         menu._zen_home_editing, ctx.home_edit_carry = ctx.home_edit_carry, nil
         -- Add widget and Done as filled buttons under a divider: in the navbar's place (`width` x `height`),
-        -- or sized to their text as a bar of their own.
+        -- or sized to their text as a bar of their own. Add widget is grayed out once nothing more fits.
         function menu:_zen_home_edit_buttons(width, height)
             local Font = require("ui/font")
             local Geom = require("ui/geometry")
@@ -139,7 +139,9 @@ return function(ctx)
             local ZenActionButton = require("common/ui/zen_action_button")
             local pad, vpad = Screen:scaleBySize(10), Screen:scaleBySize(5)
             local font_size = 18
-            local labels = { add = "+ " .. _("Add widget"), done = _("Done") }
+            local icons = require("common/ui/icons/inline_icon_map")
+            local labels = { add = _("Add widget"), done = _("Done") }
+            local glyphs = { add = icons.add, done = icons.done }
             local function text_size(text)
                 local tw = TextWidget:new{ text = text, face = Font:getFace("cfont", font_size), bold = true }
                 local size = tw:getSize()
@@ -151,6 +153,8 @@ return function(ctx)
             local function button(action, button_w)
                 local b
                 b = ZenActionButton:new{ width = button_w, height = button_h, text = labels[action],
+                    icon = glyphs[action],
+                    enabled = action ~= "add" or Editor.canAdd(dcfg, Pages.clamp(dcfg, ctx.home_page)),
                     font_size = font_size, radius = Screen:scaleBySize(10),
                     corner_bg = false, -- the wallpaper shows in its corners
                     callback = function()
@@ -173,6 +177,10 @@ return function(ctx)
                 },
                 not height and VerticalSpan:new{ width = vpad } or nil,
             }
+        end
+        -- Add widget grays out with the page: the navbar holding it is rebuilt (a bar of its own is, with Home).
+        function menu:_zen_home_edit_bar_changed()
+            if self._zen_home_editing and self._zen_rebuild_navbar_in_place then self._zen_rebuild_navbar_in_place() end
         end
         -- While editing the navbar shows Add widget and Done at its own size, so widgets keep theirs.
         menu._zen_navbar_override = function(nb)
@@ -223,6 +231,7 @@ return function(ctx)
             if i == Pages.clamp(dcfg, ctx.home_page) then return false end
             ctx.home_page = i
             self:_zen_home_page_changed()
+            self:_zen_home_edit_bar_changed()
             -- As a navbar tab switch refreshes, so a page of covers doesn't ghost.
             return self:_home_rebuild(false, false, G_reader_settings:isTrue("avoid_flashing_ui") and "ui" or "partial")
         end
@@ -261,6 +270,7 @@ return function(ctx)
         end
         local function save_edit(refresh_type)
             require("modules/settings/sections/home_settings").saveEdited(ctx.zen_plugin, dcfg, edit_page())
+            menu:_zen_home_edit_bar_changed()
             if home_shell_is_compatible(menu, dcfg) then return menu:_home_rebuild(false, false, refresh_type or "ui") end
             M.rebuildActive() -- a clock added or removed with the status bar off needs a new view
         end

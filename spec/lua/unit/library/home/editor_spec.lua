@@ -201,6 +201,34 @@ describe("home edit mode", function()
         assert.are.same({ quotes = { 1, 0, 6 }, featured = { 2, 3, 3 }, datetime = { 3, 0, 3 } }, spots(dcfg))
     end)
 
+    it("puts a new widget in blank room, at its own width first, else the widest that fits", function()
+        local dcfg = home()
+        -- Room for it at the end leaves a page that flows flowing.
+        Editor.place(dcfg, 1, "notes")
+        assert.is_nil(Pages.places(dcfg, 1))
+        Editor.remove(dcfg, 1, "notes")
+        for _i, id in ipairs({ "datetime", "featured", "quotes" }) do Editor.setWidth(dcfg, 1, id, 3) end
+        dcfg.modules.stat = { width = 3 }
+        Editor.place(dcfg, 1, "stat")
+        assert.are.same({ 2, 3, 3 }, spots(dcfg).stat)
+        local last
+        for _i = 1, 20 do
+            local id = Editor.newId(dcfg, 1, "stat")
+            dcfg.modules[id] = { width = 6 }
+            if not Editor.fits(dcfg, 1, id) then break end
+            Editor.place(dcfg, 1, id)
+            last = id
+        end
+        assert.equals(6, Editor.width(dcfg, 1, last))
+        Editor.setWidth(dcfg, 1, last, 3)
+        local id = Editor.newId(dcfg, 1, "stat")
+        dcfg.modules[id] = { width = 6 }
+        assert.is_true(Editor.fits(dcfg, 1, id))
+        Editor.place(dcfg, 1, id)
+        assert.are.same({ spots(dcfg)[last][1], 3, 3 }, spots(dcfg)[id])
+        assert.is_false(Editor.canAdd(dcfg, 1))
+    end)
+
     it("keeps landscape's layout apart from portrait's once edited there", function()
         local w, h = 1448, 1072
         ZenSpec.fake("device", { screen = { getWidth = function() return w end, getHeight = function() return h end } })

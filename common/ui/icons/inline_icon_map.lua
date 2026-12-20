@@ -76,6 +76,7 @@ return {
 
     -- network / sync
     add          = "\u{F067}",
+    done         = "\u{F00C}",
     search       = "\u{EA48}",
     sync         = "\u{EBE5}",
     download     = "\u{E8D9}",

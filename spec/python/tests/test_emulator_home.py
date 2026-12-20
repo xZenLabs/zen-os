@@ -978,7 +978,7 @@ def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
             # A blank page opens in edit mode, with Add widget and Done in the navbar's place.
             _home_until(driver, lambda h: h.get("on_top") and h.get("home_page") == 2
                         and h.get("edit_mode") and not h["widget_ids"], "blank page editing")
-            _painted_home_texts(driver, {"Done", "+ Add widget"})
+            _painted_home_texts(driver, {"Done", "Add widget"})
             # Leaving Home ends edit mode and gives the navbar back.
             assert driver.command("activate_navbar_tab", id="books")["ok"] is True
             _home_until(driver, lambda h: not h.get("on_top"), "library on top")
@@ -989,24 +989,24 @@ def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
             # Edit layout, then Add widget lists what fits.
             _open_edit_layout(driver)
             _home_until(driver, lambda h: h.get("edit_mode") and h.get("on_top"), "edit mode again")
-            _tap_rect(driver, _painted_home_texts(driver, {"+ Add widget"})["+ Add widget"])
+            _tap_rect(driver, _painted_home_texts(driver, {"Add widget"})["Add widget"])
             _tap_text(driver, "Quotes")
             # Adding keeps edit mode with the new widget selected.
             home = _home_until(driver, lambda h: h["widget_ids"][:1] == ["quotes"], "quotes added")
             assert home["edit_mode"] and home["editing"] == "quotes"
             editing_quotes = home["widget_rects"]["quotes"]
-            painted = _painted_home_texts(driver, {"Done", "+ Add widget"})
+            painted = _painted_home_texts(driver, {"Done", "Add widget"})
             done = painted["Done"]
             assert done["y"] > editing_quotes["y"] + editing_quotes["h"]
             assert "Library" not in painted  # the navbar's tabs are gone
             # Add widget in the navbar lists what fits.
-            _tap_rect(driver, painted["+ Add widget"])
+            _tap_rect(driver, painted["Add widget"])
             _painted_home_texts(driver, {"Date/time"})
             _tap_text(driver, "Date/time")
             home = _home_until(driver, lambda h: "datetime" in h["widget_ids"], "clock added")
             assert home["edit_mode"]
             # A spacer is outlined and labelled only in edit mode.
-            _tap_rect(driver, _painted_home_texts(driver, {"+ Add widget"})["+ Add widget"])
+            _tap_rect(driver, _painted_home_texts(driver, {"Add widget"})["Add widget"])
             _tap_text(driver, "Spacer")
             home = _home_until(driver, lambda h: "spacer" in h["widget_ids"], "spacer added")
             spacer_label = _painted_home_texts(driver, {"Spacer"})["Spacer"]
@@ -1117,9 +1117,9 @@ def test_home_edit_mode_shows_its_bar_without_the_navbar() -> None:
             _open_edit_layout(driver)
             home = _home_until(driver, lambda h: h.get("edit_mode") and h.get("on_top"), "edit mode")
             # Add widget and Done get a bar of their own under the widgets.
-            painted = _painted_home_texts(driver, {"Done", "+ Add widget"})
+            painted = _painted_home_texts(driver, {"Done", "Add widget"})
             bottom = max(rect["y"] + rect["h"] for rect in home["widget_rects"].values())
-            assert painted["Done"]["y"] > bottom and painted["+ Add widget"]["y"] > bottom
+            assert painted["Done"]["y"] > bottom and painted["Add widget"]["y"] > bottom
             _tap_rect(driver, painted["Done"])
             home = _home_until(driver, lambda h: not h.get("edit_mode"), "done")
             assert "Done" not in home["visible_texts"]
@@ -1437,7 +1437,7 @@ def test_home_edit_mode_reopens_widget_settings_after_close() -> None:
             _tap_rect(driver, menu["Edit layout"])
             edit = _home_until(driver, lambda h: h.get("editing") == "strip", "edit mode")
             strip_rect = edit["widget_rects"]["strip"]
-            home_texts = {"+ Add widget", "Done", "Daily", "Pages today"}  # edit mode's Home, under the settings
+            home_texts = {"Add widget", "Done", "Daily", "Pages today"}  # edit mode's Home, under the settings
             assert driver.command("send_gesture", ges="tap", x=strip_rect["x"] + strip_rect["w"] // 2,
                                   y=strip_rect["y"] + strip_rect["h"] // 2)["ok"]
             _tap_rect(driver, _painted_suffixes(driver, {"Widget settings"})["Widget settings"])

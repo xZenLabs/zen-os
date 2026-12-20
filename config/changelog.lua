@@ -577,6 +577,7 @@ return {
         "Home stats of one widget size share an icon and label size, only a long number shrinks, and say one word such as Today, Week or Total when narrow; finished-book stats show a checkmark, page stats a page icon",
         "Home widgets with their own height keep it beside a taller one, and the next ones fill the room under them like a mosaic, e.g. two short stats beside To be read (Home > Edit layout)",
         "Drag a Home widget onto blank room to put it there, an outline showing where it goes; the room it leaves stays blank, and dropping it on another widget swaps the two (Home > Edit layout)",
+        "New Home widgets go into blank room, at their own width or the widest that fits, and Add widget grays out once nothing more fits (Home > Edit layout > Add widget)",
         "Fix: 100% progress text overlapping the cover badge border",
         "Fix: Date/time and Stat widgets shrinking their text to fit a long date or label",
         "Fix: Widget settings and Edit layout missing when holding a Kindle library book on Home",

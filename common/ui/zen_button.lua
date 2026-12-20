@@ -82,11 +82,14 @@ local M = {}
 ---@param corner_r? number
 ---@param max_text_width? number
 ---@param corner_bg? ZenBlitbuffer|false Colour cut into the corners (white); false keeps what is under them.
+---@param opts? { icon?: string, dimmed?: boolean } an icon left of the label, larger; gray when dimmed
 ---@return { x: number, y: number, w: number, h: number }
-function M.paintFilled(bb, bx, by, bw, bh, label, font_size, corner_r, max_text_width, corner_bg)
+function M.paintFilled(bb, bx, by, bw, bh, label, font_size, corner_r, max_text_width, corner_bg, opts)
     corner_r  = corner_r  or Screen:scaleBySize(10)
     font_size = font_size or 22
-    local color = Accent.color()
+    opts = opts or {}
+    local color = opts.dimmed and Blitbuffer.COLOR_LIGHT_GRAY or Accent.color()
+    local fg = opts.dimmed and Blitbuffer.COLOR_DARK_GRAY or Accent.foreground()
     if corner_bg == false then
         if Blitbuffer.isColor8(color) then
             bb:paintRoundedRect(bx, by, bw, bh, color, corner_r)
@@ -96,18 +99,26 @@ function M.paintFilled(bb, bx, by, bw, bh, label, font_size, corner_r, max_text_
     else
         paintRoundedRect(bb, bx, by, bw, bh, color, corner_r, corner_bg or Blitbuffer.COLOR_WHITE)
     end
+    local icon = opts.icon and TextWidget:new{
+        text = opts.icon, face = Font:getFace("cfont", math.floor(font_size * 1.4 + 0.5)), fgcolor = fg, padding = 0,
+    }
+    local isz = icon and icon:getSize() or { w = 0, h = 0 }
+    local gap = icon and Screen:scaleBySize(6) or 0
     local tw = TextWidget:new{
         text    = label,
         face    = Font:getFace("cfont", font_size),
         bold    = true,
-        fgcolor = Accent.foreground(),
-        max_width = max_text_width,
+        fgcolor = fg,
+        max_width = max_text_width and math.max(1, max_text_width - isz.w - gap),
         padding = 0,
     }
     local tsz = tw:getSize()
-    tw:paintTo(bb,
-        bx + math.floor((bw - tsz.w) / 2),
-        by + math.floor((bh - tsz.h) / 2))
+    local x = bx + math.floor((bw - isz.w - gap - tsz.w) / 2)
+    if icon then
+        icon:paintTo(bb, x, by + math.floor((bh - isz.h) / 2))
+        icon:free()
+    end
+    tw:paintTo(bb, x + isz.w + gap, by + math.floor((bh - tsz.h) / 2))
     tw:free()
     return { x = bx, y = by, w = bw, h = bh }
 end

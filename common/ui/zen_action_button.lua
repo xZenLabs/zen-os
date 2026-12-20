@@ -4,6 +4,7 @@ local InputContainer = require("ui/widget/container/inputcontainer")
 local UIManager = require("ui/uimanager")
 local ZenButton = require("common/ui/zen_button")
 
+-- A filled (or `outlined`) button; `icon` sits larger left of `text`, `enabled = false` grays it out.
 ---@class ZenActionButton: ZenWidget
 local ZenActionButton = InputContainer:extend{}
 
@@ -21,14 +22,14 @@ function ZenActionButton:paintTo(bb, x, y)
         ZenButton.paintOutlined(bb, x, y, self.width, self.height, self.text, self.font_size, self.radius, nil, self.width)
     else
         ZenButton.paintFilled(bb, x, y, self.width, self.height, self.text, self.font_size, self.radius, self.width,
-            self.corner_bg)
+            self.corner_bg, { icon = self.icon, dimmed = self.enabled == false })
     end
     if self.invert then bb:invertRect(x, y, self.width, self.height) end
 end
 
 ---@return boolean
 function ZenActionButton:onTapSelect()
-    if self.callback then self.callback() end
+    if self.callback and self.enabled ~= false then self.callback() end
     return true
 end
 

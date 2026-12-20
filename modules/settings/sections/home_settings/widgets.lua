@@ -44,7 +44,7 @@ return function(pctx, ctx)
                 no_room_message(cid)
                 return false
             end
-            rows.enabled[cid] = true
+            if ctx.widget_config then rows.enabled[cid] = true else Editor.place(pctx.dcfg, pctx.page, cid) end
         end
         save_home("reinit")
         return true
