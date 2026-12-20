@@ -20,7 +20,14 @@ Home is your start page. Pick the widgets you want, stack them how you like, and
 
 Six built-in widgets: **Date and time**, **Featured book**, **Reading stats**, **Reading goals**, **Book strip**, and **Quotes**. Each one takes up a bit of the screen, so you can only enable what fits. At least one stays on.
 
-With **Edit mode** on (default), tap a widget on Home to jump straight to its settings.
+With **Edit mode** on (default), hold a widget and choose **Edit layout**, or hold blank room. Then:
+
+- **Swipe** a widget to move it a step that way, or swipe it onto another place. Holding first is optional.
+- **Drag** it slowly to see an outline of where it will go.
+- **Drag its corner** to resize it.
+- **Tap** it for its settings or to remove it.
+
+Swipes don't change Home pages until you tap **Done**.
 
 **Where:** Zen Settings > Home > Widgets
 

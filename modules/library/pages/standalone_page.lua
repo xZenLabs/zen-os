@@ -153,7 +153,8 @@ function M.enable_gesture_manager_dispatch(menu)
             local_checked = true
             if orig_handleEvent and orig_handleEvent(self, event) then return true end
         end
-        if not navbar_gesture and ges and dispatch_gesture_manager(ges) then
+        -- Home's edit mode keeps its swipes: they move widgets.
+        if not navbar_gesture and ges and not self._zen_home_editing and dispatch_gesture_manager(ges) then
             return true
         end
         if not local_checked and orig_handleEvent then

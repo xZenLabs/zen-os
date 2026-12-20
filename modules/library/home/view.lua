@@ -239,6 +239,7 @@ return function(ctx)
         function menu:onSwipe(arg, ges)
             local dir = ges and ges.direction
             local page, count = self:_zen_home_pages()
+            if self._zen_home_editing and (dir == "west" or dir == "east") then return true end
             if count > 1 and (dir == "west" or dir == "east") then
                 self:_zen_home_show_page(page + (dir == "west" and 1 or -1))
                 return true
@@ -365,8 +366,9 @@ return function(ctx)
             return editing and editing.id and Editor.spot(dcfg, edit_page(), editing.id, row, center, level)
         end
         -- action: done, add, menu, settings, move_to (arg: the widget dropped on), move_spot (arg: a spot
-        -- from _zen_home_edit_spot), width (arg: columns), height (arg: steps, false for automatic), size
-        -- (arg: { w, h? }), remove. refresh_type: "full" after a drag, to clear its outlines.
+        -- from _zen_home_edit_spot), step (arg: { dx, dy }, see Editor.step), width (arg: columns),
+        -- height (arg: steps, false for automatic), size (arg: { w, h? }), remove. refresh_type: "full" after a drag, to clear its outlines. Returns whether
+        -- the page changed.
         function menu:_zen_home_edit(action, arg, refresh_type)
             local editing = self._zen_home_editing
             if not editing then return end
@@ -389,6 +391,10 @@ return function(ctx)
                 if not fits then tell(_("No room on this page.")) end
             elseif action == "move_spot" then
                 changed = Editor.moveToSpot(dcfg, page, id, arg)
+            elseif action == "step" then
+                local fits
+                changed, fits = Editor.step(dcfg, page, id, arg[1], arg[2])
+                if not fits then tell(_("No room on this page.")) end
             elseif action == "width" or action == "height" or action == "size" then
                 local w, h = arg, nil
                 if action == "height" then w, h = nil, arg elseif action == "size" then w, h = arg.w, arg.h end
@@ -406,6 +412,7 @@ return function(ctx)
             elseif refresh_type then
                 UIManager:setDirty(self, refresh_type) -- a drag that changed nothing: clear its outline
             end
+            return changed
         end
         local data_provider = build_data_provider(cfg, page_cfg(), ctx.home_strip_page_state)
         local function remember_strip_pages()

@@ -280,6 +280,79 @@ function M.moveToSpot(dcfg, page, id, spot)
     return true
 end
 
+-- Moves a widget one step, `dx` columns' way or `dy` rows' way (-1, 0 or 1). Sideways: into the blank room
+-- beside it, else past the widget there. Up or down: past what is stacked or in the next row there; from
+-- the page's first or last row, out of a shared row into one of its own.
+---@param dcfg table
+---@param page integer
+---@param id string
+---@param dx integer
+---@param dy integer
+---@return boolean moved, boolean fits
+function M.step(dcfg, page, id, dx, dy)
+    local rows = pack(dcfg, page)
+    local pins = pins_of(rows)
+    local r, item = pins[id] and pins[id].row, nil
+    for _i, other in ipairs(r and rows[r].items or {}) do
+        if other.id == id then item = other end
+    end
+    if not item then return false, true end
+    local col, w = item._home_col, item._home_w
+    local function apply(packed, overflow)
+        if #overflow > 0 then return false, false end
+        keep(dcfg, page, packed)
+        return true, true
+    end
+
+    local function bottom(other) return other._home_y + (other._home_fixed or math.huge) end
+    local near, dist
+    for _i, other in ipairs(rows[r].items) do
+        local gap
+        if dx ~= 0 and other._home_y < bottom(item) and item._home_y < bottom(other) then
+            gap = dx > 0 and other._home_col - col - w or dx < 0 and col - other._home_col - other._home_w
+        elseif dy ~= 0 and overlaps(other, col, w) then
+            gap = (other._home_y - item._home_y) * dy - 1
+        end
+        if other ~= item and gap and gap >= 0 and (not dist or gap < dist) then near, dist = other, gap end
+    end
+
+    if dx ~= 0 then
+        local free = dist or dx > 0 and Layout.COLUMNS - col - w or dx < 0 and col or 0
+        if free > 0 then
+            pins[id].col = col + dx * math.min(free, w)
+            return apply(pack_placed(dcfg, page, pins))
+        elseif not near then
+            return false, true
+        elseif not Pages.places(dcfg, page) then
+            return M.moveTo(dcfg, page, id, near.id)
+        end
+        pins[id].col, pins[near.id].col = col + dx * near._home_w, near._home_col - dx * w
+        return apply(pack_placed(dcfg, page, pins))
+    end
+
+    if near then return M.moveTo(dcfg, page, id, near.id) end
+    local alone, beyond = #rows[r].items == 1, rows[r + dy]
+    if not beyond then
+        if alone then return false, true end
+        pins[id].row = r + dy / 2
+        return apply(pack_placed(dcfg, page, pins))
+    end
+    local placed = Pages.places(dcfg, page) ~= nil
+    local first, last
+    for _i, other in ipairs(beyond.items) do
+        if overlaps(other, col, w) then first, last = first or other, other end
+    end
+    if first and placed and alone then -- the two rows trade places
+        for _i, other in ipairs(beyond.items) do pins[other.id].row = r end
+        pins[id].row = r + dy
+        return apply(pack_placed(dcfg, page, pins))
+    end
+    if first and (not placed or first == last and first._home_w == w) then
+        return M.moveTo(dcfg, page, id, (dy > 0 and last or first).id)
+    end
+    return apply(drop(dcfg, page, rows, id, r + dy, col, w, 0))
+end
+
 -- Narrower widths for the widgets beside `id` that keep them in its row at `w` columns: those on its line
 -- to its right first, each by as little as its widths allow, and those stacked in the same columns with
 -- them. Nil when they can't narrow enough.

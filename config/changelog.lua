@@ -556,7 +556,7 @@ return {
         "Add a box around the widgets of a Home page: a black or darker-shade border, and a background color, mixed or custom, with opacity (Home > Pages > a page > Box)",
         "Add Home pages, each with its own widgets, widget settings and preset: press Home again, swipe or use the page keys for the next page, hold the Home icon for the list (Home > Pages)",
         "Add a width per Home widget, so narrower ones sit side by side: drag its corner in edit mode, or without a touch screen set it under Home > Pages > a page > Widgets > a widget > Width",
-        "Add Home edit mode: hold and drag a widget to move it, drag its corner to resize it (the widget beside it narrows to make room), tap it for its settings or to remove it (Home > Edit layout, hold a widget > Edit layout, or hold blank room)",
+        "Add Home edit mode: swipe or drag a widget to move it, drag its corner to resize it (the widget beside it narrows to make room), tap it for its settings or to remove it (Home > Edit layout, hold a widget > Edit layout, or hold blank room)",
         "Add Stat widget, one number in its own box such as books, authors, series, collections or time read today, this week or all time, as often as you like; a library count or Search opens its view on a tap (Home > Edit layout > Add widget)",
         "Add Continue reading, To be read and Up next in series widgets, as a row of large covers (two rows when tall) or a list, with mosaic alignment and book titles (Home > Edit layout > Add)",
         "Add Dashboard preset: Home widgets as tiles in mixed-color boxes, with a row of stats (Home > Pages > a page > Preset)",

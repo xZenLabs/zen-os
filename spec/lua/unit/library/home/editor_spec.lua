@@ -235,6 +235,61 @@ describe("home edit mode", function()
         assert.are.same({ quotes = { 1, 0, 6 }, featured = { 2, 3, 3 }, datetime = { 3, 0, 3 } }, spots(dcfg))
     end)
 
+    it("steps past the row next to it, keeping a page that flows flowing", function()
+        local dcfg = home()
+        Editor.setWidth(dcfg, 1, "featured", 3)
+        Editor.setWidth(dcfg, 1, "quotes", 3)
+        -- datetime over featured and quotes: down past both, and back up.
+        assert.are.same({ true, true }, { Editor.step(dcfg, 1, "datetime", 0, 1) })
+        assert.are.same({ "featured", "quotes", "datetime" }, Editor.ids(dcfg, 1))
+        assert.are.same({ false, true }, { Editor.step(dcfg, 1, "datetime", 0, 1) })
+        assert.are.same({ false, true }, { Editor.step(dcfg, 1, "datetime", 1, 0) })
+        assert.are.same({ true, true }, { Editor.step(dcfg, 1, "datetime", 0, -1) })
+        assert.are.same({ "datetime", "featured", "quotes" }, Editor.ids(dcfg, 1))
+        -- Sideways the two halves trade places; nothing is past the edge.
+        assert.are.same({ true, true }, { Editor.step(dcfg, 1, "featured", 1, 0) })
+        assert.are.same({ datetime = { 1, 0, 6 }, quotes = { 2, 0, 3 }, featured = { 2, 3, 3 } }, spots(dcfg))
+        assert.are.same({ false, true }, { Editor.step(dcfg, 1, "featured", 1, 0) })
+        assert.is_nil(Pages.places(dcfg, 1))
+    end)
+
+    it("steps into blank room, out of a shared row, and past rows on a page placed by hand", function()
+        local dcfg = home()
+        Editor.setWidth(dcfg, 1, "datetime", 2)
+        Editor.setWidth(dcfg, 1, "featured", 3)
+        assert.are.same({ datetime = { 1, 0, 2 }, featured = { 1, 2, 3 }, quotes = { 2, 0, 6 } }, spots(dcfg))
+        assert.is_true(Editor.step(dcfg, 1, "featured", 1, 0)) -- the one blank column
+        assert.are.same({ 1, 3, 3 }, spots(dcfg).featured)
+        assert.is_true(Editor.step(dcfg, 1, "datetime", 1, 0))
+        assert.are.same({ 1, 1, 2 }, spots(dcfg).datetime)
+        -- Widgets of different widths trade places without overlapping.
+        assert.is_true(Editor.step(dcfg, 1, "datetime", 1, 0))
+        assert.are.same({ datetime = { 1, 4, 2 }, featured = { 1, 1, 3 }, quotes = { 2, 0, 6 } }, spots(dcfg))
+        -- Alone in its row, quotes trades places with the whole row above.
+        assert.is_true(Editor.step(dcfg, 1, "quotes", 0, -1))
+        assert.are.same({ quotes = { 1, 0, 6 }, datetime = { 2, 4, 2 }, featured = { 2, 1, 3 } }, spots(dcfg))
+        -- Nothing is below datetime: it leaves its row, then comes back up beside featured.
+        assert.is_true(Editor.step(dcfg, 1, "datetime", 0, 1))
+        assert.are.same({ quotes = { 1, 0, 6 }, featured = { 2, 1, 3 }, datetime = { 3, 4, 2 } }, spots(dcfg))
+        assert.are.same({ false, true }, { Editor.step(dcfg, 1, "datetime", 0, 1) })
+        assert.is_true(Editor.step(dcfg, 1, "datetime", 0, -1))
+        assert.are.same({ quotes = { 1, 0, 6 }, featured = { 2, 1, 3 }, datetime = { 2, 4, 2 } }, spots(dcfg))
+    end)
+
+    it("steps over a widget stacked in its row, and stays put when the page has no room", function()
+        local dcfg = home()
+        dcfg.modules = { datetime = { width = 3, height = 4 }, featured = { width = 3, height = 2 },
+            quotes = { width = 3, height = 2 } }
+        assert.are.same({ datetime = { 1, 0, 3 }, featured = { 1, 3, 3 }, quotes = { 1, 3, 3 } }, spots(dcfg))
+        assert.is_true(Editor.step(dcfg, 1, "quotes", 0, -1))
+        assert.are.same({ "datetime", "quotes", "featured" }, Editor.ids(dcfg, 1))
+        local registry = require("modules/library/home/components/registry")
+        stub(registry, "pageCapacity", function() return 4 end)
+        assert.are.same({ false, false }, { Editor.step(dcfg, 1, "datetime", 0, 1) })
+        registry.pageCapacity:revert()
+        assert.are.same({ "datetime", "quotes", "featured" }, Editor.ids(dcfg, 1))
+    end)
+
     it("puts a new widget in blank room, at its own width first, else the widest that fits", function()
         local dcfg = home()
         -- Room for it at the end leaves a page that flows flowing.

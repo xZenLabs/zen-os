@@ -1563,6 +1563,7 @@ def test_home_edit_layout_drops_a_widget_on_blank_room() -> None:
             # Hold the first stat and drag it onto the blank third right of the second: an outline shows there.
             assert driver.command("send_gesture", ges="hold", x=first["x"] + 20, y=blank[1])["ok"]
             assert driver.command("send_gesture", ges="hold_pan", x=blank[0], y=blank[1])["ok"]
+            time.sleep(0.5)  # the outline waits for the finger to slow
             artifacts = Path(__file__).resolve().parents[2] / ".artifacts"
             artifacts.mkdir(parents=True, exist_ok=True)
             driver.screenshot(artifacts / "home-blank-drop-outline.png")
@@ -1589,6 +1590,91 @@ def test_home_edit_layout_drops_a_widget_on_blank_room() -> None:
 
         saved = settings_path.read_text(encoding="utf-8")
         assert "place" in saved
+
+
+def test_home_edit_mode_swipes_move_widgets_and_keep_the_page() -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-ui-home-edit-swipe-") as temporary:
+        root = Path(temporary)
+        ko_home = root / "home"
+        ko_home.mkdir()
+        build_library(root / "library")
+        _seed_home_settings(ko_home)
+        settings_path = ko_home / "settings" / "ZenOS" / "home.lua"
+        settings_path.write_text(settings_path.read_text(encoding="utf-8").replace(
+            'order = { "featured", "strip", "quotes", "reading_goals", "stats_triplet" },',
+            'order = { "datetime", "stats_triplet", "quotes", "strip" },',
+        ).replace(
+            "featured = true, strip = true, quotes = true,\n"
+            "        reading_goals = true, stats_triplet = true,",
+            "datetime = true, stats_triplet = true, quotes = true, strip = true,",
+        ).replace(
+            "    modules = {\n",
+            '    pages = { {}, { title = "Two", rows = { order = { "quotes" }, enabled = { quotes = true } } } },\n'
+            "    modules = {\n",
+            1,
+        ), encoding="utf-8")
+        socket_path = root / "driver.sock"
+        process = launch(runtime, ko_home, socket_path, root / "library")
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+            assert driver.command("activate_navbar_tab", id="home")["ok"] is True
+            _wait_for_home(driver, minimum_widget_count=4)
+            _open_edit_layout(driver)
+            home = _home_until(driver, lambda h: h.get("editing") and h.get("on_top"), "edit mode")
+            assert home["widget_ids"] == ["datetime", "stats_triplet", "quotes", "strip"]
+
+            def center(widget_id: str) -> tuple[int, int]:
+                rect = driver.command("home_state")["home"]["widget_rects"][widget_id]
+                return rect["x"] + rect["w"] // 2, rect["y"] + rect["h"] // 2
+
+            def swipe(start: tuple[int, int], end: tuple[int, int], direction: str) -> None:
+                # As KOReader sends it: pans while the finger moves, then the swipe, placed where it started.
+                for part in (0.6, 1):
+                    x, y = (round(a + (b - a) * part) for a, b in zip(start, end))
+                    assert driver.command("send_gesture", ges="pan", x=x, y=y,
+                                          start_x=start[0], start_y=start[1])["ok"]
+                assert driver.command("send_gesture", ges="swipe", direction=direction, x=start[0], y=start[1],
+                                      end_x=end[0], end_y=end[1])["ok"]
+
+            def order(expected: list[str], what: str) -> None:
+                home = _home_until(driver, lambda h: h["widget_ids"] == expected, what)
+                assert home["page"] == 1
+
+            # A short swipe, lifted on the widget it started on, steps it past the next row.
+            rects = driver.command("home_state")["home"]["widget_rects"]
+            x, y = center("strip")
+            swipe((x, y), (x, y - rects["strip"]["h"] // 3), "north")
+            order(["datetime", "stats_triplet", "strip", "quotes"], "stepped up")
+            assert driver.command("home_state")["home"]["editing"] == "strip"
+            # A long one lands where the finger lifts.
+            swipe(center("quotes"), center("datetime"), "north")
+            order(["quotes", "datetime", "stats_triplet", "strip"], "swiped to the top")
+            # A short hold, then a swipe: no pause needed over the outline.
+            x, y = center("strip")
+            for ges, to in (("hold", y), ("hold_pan", y - 40), ("hold_pan", y - rects["strip"]["h"] // 3),
+                            ("hold_release", y - rects["strip"]["h"] // 3)):
+                assert driver.command("send_gesture", ges=ges, x=x, y=to)["ok"]
+            order(["quotes", "datetime", "strip", "stats_triplet"], "held and swiped")
+
+            # Sideways swipes don't turn the page: on the book strip, with nowhere to go, or over the status bar.
+            x, y = center("strip")
+            swipe((x, y), (x - 150, y), "west")
+            assert driver.command("send_gesture", ges="swipe", direction="west", x=x, y=3, end_x=x - 150, end_y=3)["ok"]
+            time.sleep(0.5)
+            home = driver.command("home_state")["home"]
+            assert home["page"] == 1 and home["home_page"] == 1
+            assert home["widget_ids"] == ["quotes", "datetime", "strip", "stats_triplet"]
+
+            # Out of edit mode they turn it again.
+            driver.tap_id("home_done")
+            _home_until(driver, lambda h: h.get("editing") is None, "done")
+            x, y = center("datetime")
+            assert driver.command("send_gesture", ges="swipe", direction="west", x=x, y=y, end_x=x - 150, end_y=y)["ok"]
+            _home_until(driver, lambda h: h.get("home_page") == 2, "turned the page")
+        finally:
+            stop(process)
 
 
 def test_home_edit_layout_taps_drags_resizes_and_removes_widgets() -> None:

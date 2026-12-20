@@ -93,10 +93,12 @@ return function(ctx)
 
     M.computeRowHeights = compute_row_heights
 
-    -- Edit mode over the widgets. Tap: select and open its menu. Hold and drag onto another widget:
-    -- move it there; onto blank room: an outline shows where it would go. Drag the corner handle: an outline snaps to each width it lays out at and, once the
-    -- finger moves half a grid step up or down, to whole steps of height. Outlines repaint only
-    -- when the drop target or snapped size changes; Home rebuilds on release.
+    -- Edit mode over the widgets. Tap: select and open its menu. Drag, held first or not, onto another
+    -- widget: move it there; onto blank room: an outline shows where it would go. A quick swipe paints no
+    -- outline, and one lifted short of another place moves the widget a step its way. Drag
+    -- the corner handle: an outline snaps to each width it lays out at and, once the finger moves half a
+    -- grid step up or down, to whole steps of height. Outlines repaint only when the drop target or
+    -- snapped size changes; Home rebuilds on release.
     local function build_edit_layer(menu, body, o)
         local Blitbuffer = require("ffi/blitbuffer")
         local Geom = require("ui/geometry")
@@ -106,7 +108,11 @@ return function(ctx)
         local frames, editing = o.item_frames, o.editing
         local border, radius, grip = Screen:scaleBySize(3), Screen:scaleBySize(8), Screen:scaleBySize(26)
         local layer = InputContainer:new{ dimen = Geom:new{ w = o.w, h = o.h }, body }
-        local drag -- { kind = "move", key, target?, spot?, rect? } or { kind = "resize", from, w, h }
+        -- { kind = "move", from, old?, quick?, outlined?, key, target?, spot?, rect? } or
+        -- { kind = "resize", from, w, h }
+        local drag
+        local QUICK = 0.3 -- seconds a moving finger goes without an outline
+        local min_swipe, menu_zone = Screen:scaleBySize(20), math.floor(Screen:getHeight() * 0.07)
 
         local function dimen_of(id) return id and frames[id] and frames[id].dimen end
         local function frame_at(pos)
@@ -240,14 +246,33 @@ return function(ctx)
             editing.id = id
             redraw(old, dimen_of(id))
         end
+        local function drop_dimen() return drag.rect or drag.target ~= editing.id and dimen_of(drag.target) or nil end
+        local function settle()
+            if not (drag and drag.quick) then return end
+            drag.quick, drag.outlined = false, drop_dimen() ~= nil
+            if drag.old or drag.outlined then redraw(dimen_of(editing.id), dimen_of(drag.old), drop_dimen()) end
+            drag.old = nil
+        end
+        local function cancel()
+            UIManager:unschedule(settle)
+            local old, rect = drag.old, drag.kind == "move" and drop_dimen() or silhouette(drag.w, drag.h)
+            drag = nil
+            redraw(dimen_of(editing.id), dimen_of(old), rect)
+        end
         local function follow(pos)
             if drag.kind == "move" then
+                if drag.quick == nil then
+                    drag.quick = true
+                    UIManager:scheduleIn(QUICK, settle)
+                end
                 local target = frame_at(pos)
                 local key, spot, rect = target, nil, nil
                 if not target then key, spot, rect = blank_spot(pos) end
                 if key == drag.key then return end
                 local old = drag.rect or dimen_of(drag.target)
                 drag.key, drag.target, drag.spot, drag.rect = key, target, spot, rect
+                if drag.quick then return end
+                drag.outlined = drag.outlined or drop_dimen() ~= nil
                 redraw(old, rect or dimen_of(target))
             else
                 local d = dimen_of(editing.id)
@@ -260,15 +285,32 @@ return function(ctx)
                 redraw(old, silhouette(w, h))
             end
         end
-        -- A drop flashes the page, clearing the outline.
-        local function finish()
+        local function finish_move(done, pos, swiped)
+            local refresh = done.outlined and "full" or nil
+            local dx, dy = pos.x - done.from.x, pos.y - done.from.y
+            local far = math.max(math.abs(dx), math.abs(dy))
+            local changed
+            if done.spot then
+                changed = menu:_zen_home_edit("move_spot", done.spot, refresh)
+            elseif done.target and done.target ~= editing.id then
+                changed = menu:_zen_home_edit("move_to", done.target, refresh)
+            elseif not done.outlined and (done.quick or swiped) and far >= min_swipe then
+                local sideways = math.abs(dx) > math.abs(dy)
+                if o.mirrored then dx = -dx end
+                changed = menu:_zen_home_edit("step",
+                    sideways and { dx > 0 and 1 or -1, 0 } or { 0, dy > 0 and 1 or -1 })
+            elseif refresh then
+                UIManager:setDirty(menu, refresh)
+            end
+            if not (changed or refresh) and done.old then redraw(dimen_of(done.old), dimen_of(editing.id)) end
+        end
+        -- A drop flashes the page when there is an outline to clear.
+        local function finish(pos, swiped)
             local done = drag
             drag = nil
-            if done.kind == "move" and done.spot then
-                return menu:_zen_home_edit("move_spot", done.spot, "full")
-            elseif done.kind == "move" and done.target and done.target ~= editing.id then
-                return menu:_zen_home_edit("move_to", done.target, "full")
-            elseif done.kind == "resize" and (done.w ~= done.from or done.h) then
+            UIManager:unschedule(settle)
+            if done.kind == "move" then return finish_move(done, pos, swiped) end
+            if done.w ~= done.from or done.h then
                 return menu:_zen_home_edit("size", { w = done.w, h = done.h }, "full")
             end
             UIManager:setDirty(menu, "full")
@@ -278,12 +320,17 @@ return function(ctx)
             local ges = event.handler == "onGesture" and event.args and event.args[1]
             if not ges or not ges.ges then return InputContainer.handleEvent(self, event) end
             local kind = ges.ges
+            local swiped = kind == "swipe" or kind == "multiswipe"
+            if drag and kind == "touch" then cancel() end -- a second finger, or the lift went elsewhere
             if drag then -- a drag takes every gesture until the finger lifts
                 if kind == "pan" or kind == "hold_pan" then
                     follow(ges.pos)
-                elseif kind == "pan_release" or kind == "hold_release" or kind == "swipe" or kind == "multiswipe" then
-                    follow(ges.end_pos or ges.pos) -- a swipe's pos is where it started
-                    finish()
+                elseif kind == "hold_release" and drag.kind == "move" and drag.quick == nil then
+                    drag = nil -- held without moving
+                elseif kind == "pan_release" or kind == "hold_release" or swiped then
+                    local pos = ges.end_pos or ges.pos -- a swipe's pos is where it started
+                    follow(pos)
+                    finish(pos, swiped)
                 end
                 return true
             end
@@ -303,7 +350,7 @@ return function(ctx)
             if kind == "hold" then
                 if id then
                     select_id(id)
-                    drag = { kind = "move" }
+                    drag = { kind = "move", from = pos }
                 end
                 return true
             elseif kind == "tap" then
@@ -312,18 +359,29 @@ return function(ctx)
                     menu:_zen_home_edit("menu")
                 end
                 return true
-            elseif kind == "pan" or kind == "hold_pan" or kind == "hold_release" or kind == "pan_release" then
+            elseif kind == "pan" or swiped then
+                local to = swiped and ges.end_pos or ges.pos
+                if pos.y < menu_zone and to.y - pos.y > math.abs(to.x - pos.x) then -- down from the top: the menu's
+                    return kind == "pan" or InputContainer.handleEvent(self, event)
+                end
+                if id and not ges.mousewheel_direction then
+                    drag = { kind = "move", from = pos, old = id ~= editing.id and editing.id or nil }
+                    editing.id = id -- shown once the finger slows or lifts
+                    follow(to)
+                    if swiped then finish(to, true) end
+                end
+                return true
+            elseif kind == "hold_pan" or kind == "hold_release" or kind == "pan_release" then
                 return true
             end
-            return InputContainer.handleEvent(self, event) -- swipes still reach the widgets
+            return InputContainer.handleEvent(self, event)
         end
 
         function layer:paintTo(bb, x, y)
             InputContainer.paintTo(self, bb, x, y)
             local d = dimen_of(editing.id)
             if not d then return end
-            local target = drag and drag.kind == "move"
-                and (drag.rect or drag.target ~= editing.id and dimen_of(drag.target))
+            local target = drag and drag.kind == "move" and drop_dimen()
             local black = Blitbuffer.COLOR_BLACK
             -- Solid fill hides the widget under it: the accent when set, light gray otherwise.
             local function fill(r)
