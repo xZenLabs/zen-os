@@ -413,11 +413,11 @@ local function build_goal_body(goal_rows, l)
         local value_text = tostring(row.current) .. " / " .. tostring(row.target)
             .. " " .. row.unit .. " (" .. tostring(pct) .. "%)"
         local left_text = TextWidget:new{
-            text = row.label, face = chosen_face, fgcolor = Blitbuffer.COLOR_GRAY_3,
+            text = row.label, face = chosen_face, fgcolor = Blitbuffer.COLOR_BLACK,
             max_width = left_w, truncate_with_ellipsis = true,
         }
         local right_text = TextWidget:new{
-            text = value_text, face = chosen_face, fgcolor = Blitbuffer.COLOR_GRAY_3,
+            text = value_text, face = chosen_face, fgcolor = Blitbuffer.COLOR_BLACK,
             max_width = right_w, truncate_with_ellipsis = true,
         }
         local left_top, left_bottom = text_ink_bounds(left_text)

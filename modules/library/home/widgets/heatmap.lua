@@ -59,7 +59,6 @@ local FILL_EDGE = Blitbuffer.COLOR_LIGHT_GRAY
 local FILL_LIGHT = Blitbuffer.COLOR_GRAY
 local FILL_MID = Blitbuffer.COLOR_GRAY_5
 local FILL_BIG = Blitbuffer.COLOR_BLACK
-local TEXT_MUTED = Blitbuffer.COLOR_GRAY_3
 local FILLS = { [1] = FILL_LIGHT, [2] = FILL_MID, [3] = FILL_BIG }
 local FILL_EMPTY = Blitbuffer.COLOR_GRAY_E or FILL_EDGE
 
@@ -583,8 +582,8 @@ function M.paint(ctx, cfg, activity, stats, now, start)
     local spans = {}
     for range in pairs(RANGE_STEPS) do spans[range] = M.spanFor(range, now, start) end
     local resources = {}
-    local function text(str, f, bold, color)
-        local w = TextWidget:new{ text = str, face = f, bold = bold, fgcolor = color or TEXT_MUTED }
+    local function text(str, f, bold)
+        local w = TextWidget:new{ text = str, face = f, bold = bold }
         resources[#resources + 1] = w
         local size = w:getSize()
         return { widget = w, w = size.w or 0, h = size.h or 0 }
@@ -594,7 +593,7 @@ function M.paint(ctx, cfg, activity, stats, now, start)
     -- Title left, streak and best right; dropped when the graph would not fit under it.
     if cfg.header ~= false then
         local right = text(T(_("Streak %1 · Best %2"), (stats or {}).streak or 0, activity.best_streak or 0),
-            face(HEADER_FACE), true, Blitbuffer.COLOR_BLACK)
+            face(HEADER_FACE), true)
         local left = text(_("Reading heatmap"), face(HEADER_FACE), true)
         local inner_w = width - S(6) * 2
         if right.w <= inner_w then
@@ -623,7 +622,7 @@ function M.paint(ctx, cfg, activity, stats, now, start)
 
     -- A value with its caption beneath, spaced as stat_h counts them.
     local function stat(role)
-        local value = text(texts[role .. "_value"], m.value_face, true, Blitbuffer.COLOR_BLACK)
+        local value = text(texts[role .. "_value"], m.value_face, true)
         local s = { value = value, caption = text(texts[role .. "_label"], m.label_face),
             caption_dy = value.h - math.floor(value.h * 0.18) + 1 }
         if texts[role .. "_icon"] then

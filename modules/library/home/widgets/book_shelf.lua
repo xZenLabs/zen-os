@@ -176,8 +176,7 @@ end
 local function empty(ctx, l, message)
     return compose(ctx, l, CenterContainer:new{
         dimen = Geom:new{ w = l.inner_w, h = l.body_h },
-        TextBoxWidget:new{ text = message, face = face(8), width = l.inner_w, alignment = "center",
-            fgcolor = Blitbuffer.COLOR_GRAY_5 },
+        TextBoxWidget:new{ text = message, face = face(8), width = l.inner_w, alignment = "center" },
     })
 end
 

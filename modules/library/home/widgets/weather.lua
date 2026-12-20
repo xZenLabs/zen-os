@@ -21,7 +21,6 @@ local _ = require("gettext")
 
 local MAX_SIZE = 44
 local MIN_SIZE = { row = 20, stack = 20, main = 18, compact = 4 } -- smallest temperature size per layout
-local MUTED = Blitbuffer.COLOR_GRAY_5
 
 local icon_paths = {}
 local function icon(name, size)
@@ -35,8 +34,8 @@ local function face(size)
     return library_font.getStyleFace("default", Scale.font(size))
 end
 
-local function text(value, size, bold, color)
-    return TextWidget:new{ text = value, face = face(size), bold = bold, fgcolor = color or Blitbuffer.COLOR_BLACK }
+local function text(value, size, bold)
+    return TextWidget:new{ text = value, face = face(size), bold = bold }
 end
 
 local function degrees(celsius, unit)
@@ -98,7 +97,7 @@ local function main_block(view, size, with_text)
     if not with_text then return group end
     local column = VerticalGroup:new{ align = "left", text(view.label, math.floor(size * 0.42), true) }
     if view.hilo then column[#column + 1] = text(view.hilo, math.floor(size * 0.42)) end
-    if view.meta then column[#column + 1] = text(view.meta, math.floor(size * 0.36), false, MUTED) end
+    if view.meta then column[#column + 1] = text(view.meta, math.floor(size * 0.36)) end
     group[#group + 1] = HorizontalSpan:new{ width = gap * 2 }
     group[#group + 1] = column
     return group
@@ -108,7 +107,7 @@ local function forecast_block(view, size)
     local small = math.floor(size * 0.36)
     local row = HorizontalGroup:new{ align = "top" }
     for i, day in ipairs(view.days) do
-        local name = text(day.name, small, false, MUTED)
+        local name = text(day.name, small)
         local line_h = name:getSize().h
         if i > 1 then row[#row + 1] = HorizontalSpan:new{ width = line_h } end
         row[#row + 1] = VerticalGroup:new{ align = "center",
@@ -161,12 +160,12 @@ end
 
 local function message(value, w, h)
     for size = 14, 7, -1 do
-        local box = TextBoxWidget:new{ text = value, face = face(size), width = w, alignment = "center", fgcolor = MUTED }
+        local box = TextBoxWidget:new{ text = value, face = face(size), width = w, alignment = "center" }
         if box:getSize().h <= h then return box end
         WidgetResources.free(box)
     end
     return TextBoxWidget:new{ text = value, face = face(7), width = w, height = h, alignment = "center",
-        height_overflow_show_ellipsis = true, fgcolor = MUTED }
+        height_overflow_show_ellipsis = true }
 end
 
 local function settings_items(item)

@@ -64,7 +64,7 @@ local function new_row(block, face, width, height, ellipsis)
         face = face,
         width = math.max(1, width - check_w),
         height = height,
-        fgcolor = (block.checked or block.placeholder) and Blitbuffer.COLOR_DARK_GRAY
+        fgcolor = block.checked and Blitbuffer.COLOR_DARK_GRAY
             or Blitbuffer.COLOR_BLACK,
         height_overflow_show_ellipsis = true,
     }

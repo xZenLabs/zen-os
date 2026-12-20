@@ -125,7 +125,7 @@ describe("reading goals widget", function()
         ZenSpec.fake("gettext")
         ZenSpec.replace("common/ui/background", { tile_bg = function(color) return color end })
         ZenSpec.replace("ffi/blitbuffer", {
-            COLOR_GRAY_3 = "gray3", COLOR_GRAY_5 = "gray5",
+            COLOR_BLACK = "black", COLOR_GRAY_3 = "gray3", COLOR_GRAY_5 = "gray5",
             COLOR_LIGHT_GRAY = "lightgray", COLOR_WHITE = "white",
         })
         ZenSpec.replace("ui/geometry", {

@@ -28,7 +28,6 @@ local VALUE_MAX, VALUE_MIN = 14, 5
 local BAR = Blitbuffer.COLOR_DARK_GRAY
 local NOW_BAR = Blitbuffer.COLOR_BLACK
 local EDGE = Blitbuffer.COLOR_LIGHT_GRAY
-local MUTED = Blitbuffer.COLOR_GRAY_3
 local WDAYS = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" }
 
 local function S(v) return Device.screen:scaleBySize(v) end
@@ -181,8 +180,8 @@ function M.paint(ctx, cfg, data, stats)
     local rw = width - 2 * pad_x
     local rh = math.floor((height - 2 * pad_y - gap * (#rows - 1)) / #rows)
     local resources = {}
-    local function text(str, f, bold, color, max_w)
-        local w = TextWidget:new{ text = str, face = f, bold = bold, fgcolor = color or Blitbuffer.COLOR_BLACK,
+    local function text(str, f, bold, max_w)
+        local w = TextWidget:new{ text = str, face = f, bold = bold,
             max_width = max_w, truncate_with_ellipsis = max_w and true or nil }
         resources[#resources + 1] = w
         local size = w:getSize()
@@ -194,12 +193,12 @@ function M.paint(ctx, cfg, data, stats)
         local fit = row.fit
         if fit then
             row.v1 = text(row.values[1], fit.value_face, true)
-            row.v2 = text(row.values[2], fit.value_face, false, fit.stacked and MUTED or nil)
-            row.title = fit.label and text(row.label, fit.label_face, false, MUTED, fit.chart_w) or nil
+            row.v2 = text(row.values[2], fit.value_face)
+            row.title = fit.label and text(row.label, fit.label_face, false, fit.chart_w) or nil
             if fit.axis then
                 row.tick_labels = {}
                 for _k, tick in ipairs(row.ticks) do
-                    row.tick_labels[#row.tick_labels + 1] = { tick[1], text(tick[2], fit.label_face, false, MUTED) }
+                    row.tick_labels[#row.tick_labels + 1] = { tick[1], text(tick[2], fit.label_face) }
                 end
             end
         end

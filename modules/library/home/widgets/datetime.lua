@@ -47,7 +47,6 @@ local function new_date_widget(font_name, text, px, width)
         local dw = TextWidget:new{
             text = text,
             face = library_font.getStyleFace(font_name, Scale.font(px)),
-            fgcolor = Blitbuffer.COLOR_GRAY_3,
         }
         local w = dw:getSize().w or 0
         if w <= width or px <= 4 then return dw end
