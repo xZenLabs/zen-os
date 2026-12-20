@@ -5,7 +5,9 @@ local _ = require("gettext")
 local M = {}
 local active
 
-local KEYS = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "cancel", "0", "erase" }
+local MIN_DIGITS, MAX_DIGITS = 4, 6
+local DONE = 13 -- slot of the button below the keys
+local KEYS = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "cancel", "0", "erase", [DONE + 1] = "done" }
 local MOVES = { Up = { 0, -1 }, Down = { 0, 1 }, Left = { -1, 0 }, Right = { 1, 0 } }
 local KEY_ACTIONS = { Back = "cancel", Backspace = "erase", Del = "erase" }
 
@@ -23,54 +25,8 @@ local function digest(salt, digits)
     return require("ffi/sha2").sha256(salt .. digits)
 end
 
--- The custom keypad background; nil shows the sleep screen's image.
-local function custom_image(cfg)
-    local path = cfg.image
-    if cfg.custom_image and type(path) == "string" and path ~= "" and require("libs/libkoreader-lfs").attributes(path, "mode") == "file" then
-        return path
-    end
-end
-
--- The image KOReader would sleep with now, for startup: painted as Screensaver:show() does.
-local IMAGE_MODES = { cover = true, document_cover = true, random_image = true }
-local function paint_sleep_image(bb, w, h)
-    if not IMAGE_MODES[G_reader_settings:readSetting("screensaver_type")] then return false end
-    local Screensaver = require("ui/screensaver")
-    if Screensaver.screensaver_widget or require("device").screen_saver_mode then return false end
-    Screensaver:setup()
-    local image, file = Screensaver.image, Screensaver.image_file
-    if image or file then
-        if Screensaver.screensaver_background == "black" then bb:fill(require("ffi/blitbuffer").COLOR_BLACK) end
-        local widget = require("ui/widget/imagewidget"):new{
-            image = image, image_disposable = image ~= nil,
-            file = not image and file or nil, file_do_cache = false, alpha = true,
-            width = w, height = h,
-            scale_factor = G_reader_settings:isFalse("screensaver_stretch_images") and 0 or nil,
-            stretch_limit_percentage = G_reader_settings:readSetting("screensaver_stretch_limit_percentage"),
-        }
-        widget:paintTo(bb, 0, 0)
-        widget:free()
-    end
-    Screensaver:cleanup()
-    return image ~= nil or file ~= nil
-end
-
--- A full-screen buffer behind the keypad, or false for a plain page.
-local function render_backdrop(picture, w, h, bb_type)
-    local Blitbuffer = require("ffi/blitbuffer")
-    local bb = Blitbuffer.new(w, h, bb_type)
-    bb:fill(Blitbuffer.COLOR_WHITE)
-    local ok, painted
-    if picture then ok, painted = true, require("common/ui/background").paint(bb, 0, 0, w, h, picture, true)
-    else ok, painted = pcall(paint_sleep_image, bb, w, h) end
-    if ok and painted then return bb end
-    if not ok then require("common/core/zen_logger").new("pin").warn("sleep image failed:", painted) end
-    bb:free()
-    return false
-end
-
 -- The same modal handles enrollment, verification and wake/startup. Only wake has no cancel.
-local function prompt(cfg, length, wake, done, image)
+local function prompt(cfg, setup, wake, done, image)
     if not M.supported() then return end
     local Device = require("device")
     if active then
@@ -84,73 +40,187 @@ local function prompt(cfg, length, wake, done, image)
     local Font = require("ui/font")
     local Geom = require("ui/geometry")
     local Blitbuffer = require("ffi/blitbuffer")
+    local Backdrop = require("modules/system/lockdown_mode/pin_backdrop")
+    local Throttle = require("modules/system/lockdown_mode/pin_throttle")
     local screen = Device.screen
-    local picture = wake and custom_image(cfg) or nil
+    local picture = wake and Backdrop.customImage(cfg) or nil
     local covers = picture ~= nil or not image -- else the sleep screen still shows around the keypad
-    local backdrop -- rendered on first paint and kept: every digit repaints the pad
-    local pad = Container:new{ modal = true, covers_fullscreen = covers, wake = wake, dithered = wake, zen_id = "pin_pad" }
+    local backdrop -- rendered on first paint and kept for later repaints
+    local pad = Container:new{ modal = true, covers_fullscreen = covers, wake = wake, dithered = wake,
+        allow_concurrent_taps = true, zen_id = "pin_pad" }
     local digits, first = "", nil
-    local setup = length ~= nil
-    length = length or (cfg.length == 6 and 6 or 4)
-    local initial_title = setup and (length == 6 and _("Set a 6-digit PIN") or _("Set a 4-digit PIN")) or _("Enter PIN")
+    local saved_length = math.max(MIN_DIGITS, math.min(MAX_DIGITS, tonumber(cfg.length) or MIN_DIGITS))
+    local initial_title = setup and _("Set a 4-6 digit PIN") or _("Enter PIN")
     local title = initial_title
-    local header, dots, area, step, left, top
-    local buttons = {}
+    local labels, buttons, releases = {}, {}, {} -- labels: title, dots; the others by slot
+    local step, left, top, painted
+    local rows = setup and 5.75 or 5 -- two label rows of half a step, the keys, Done
     local focus = not Device:isTouchDevice() and 4 or nil -- slot; touch screens show it on the first arrow key
 
-    local function free_backdrop()
+    local function cell(slot)
+        if slot == DONE then
+            return Geom:new{ x = left, y = top + 5 * step, w = 3 * step, h = math.floor(0.75 * step) }
+        end
+        return Geom:new{ x = left + slot % 3 * step, y = top + (math.floor(slot / 3) + 1) * step, w = step, h = step }
+    end
+    local function label_row(i)
+        return Geom:new{ x = wake and left or 0, y = top + math.floor((i - 1) * step / 2),
+            w = wake and 3 * step or pad.dimen.w, h = math.floor(step / 2) }
+    end
+    -- White first: the keypad is always on white, and an undone highlight leaves its corners behind.
+    local function paint_in(bb, x, y, widget, box)
+        local size = widget:getSize()
+        bb:paintRect(x + box.x, y + box.y, box.w, box.h, Blitbuffer.COLOR_WHITE)
+        local center = left + step * 1.5
+        local cx = widget.slot and box.x + box.w / 2
+            or math.max(size.w / 2, math.min(pad.dimen.w - size.w / 2, center))
+        widget:paintTo(bb, x + math.floor(cx - size.w / 2), y + math.floor(box.y + (box.h - size.h) / 2))
+    end
+    -- Repaints one part alone, without waiting for the screen, so fast typing is not held up.
+    local function refresh(widget, box, mode)
+        if not painted then return end
+        if UIManager:getTopmostVisibleWidget() == pad then
+            paint_in(screen.bb, 0, 0, widget, box)
+            UIManager:setDirty(nil, mode, box)
+        else
+            UIManager:setDirty(pad, mode, box)
+        end
+    end
+    local function highlight(slot, on)
+        local button = buttons[slot]
+        if slot == DONE then button.outlined = on else button.frame.invert = on end -- Done is black already
+        refresh(button, cell(slot), "fast")
+    end
+
+    local function update(message)
+        local filled = setup and (first and #first or MAX_DIGITS) or saved_length
+        for i, text in ipairs({ message or title, ("● "):rep(#digits) .. ("○ "):rep(filled - #digits) }) do
+            if labels[i].text ~= text then
+                labels[i]:setText(text)
+                refresh(labels[i], label_row(i), i == 1 and "ui" or "fast")
+            end
+        end
+        local button = buttons[DONE]
+        local ready = #digits >= MIN_DIGITS
+        if button and button.enabled ~= ready then
+            button.enabled = ready
+            refresh(button, cell(DONE), "ui")
+        end
+    end
+    local function countdown()
+        local seconds = Throttle.left()
+        if seconds == 0 then return update() end
+        update(require("ffi/util").template(_("Try again in %1 s"), seconds))
+        UIManager:scheduleIn(1, countdown)
+    end
+
+    local function layout()
+        pad:clear()
+        buttons, painted = {}, false
         if backdrop then backdrop:free() end
         backdrop = nil
+        local w, h = screen:getWidth(), screen:getHeight()
+        pad.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
+        local scale = math.max(50, math.min(150, tonumber(cfg.scale) or 100))
+        step = math.floor(math.min(w / 3.4, h / (rows + 0.6)) * scale / 150)
+        local pos = math.floor(tonumber(cfg.position) or 5)
+        if pos < 1 or pos > 9 then pos = 5 end
+        local margin = math.floor(step / 6)
+        left = margin + math.floor((w - 3 * step - 2 * margin) * ((pos - 1) % 3) / 2)
+        top = margin + math.floor((h - rows * step - 2 * margin) * math.floor((pos - 1) / 3) / 2)
+        local size = math.max(12, math.floor(step * 0.32 / screen:scaleBySize(100) * 100))
+        for i, id in ipairs({ "pin_title", "pin_dots" }) do
+            labels[i] = TextWidget:new{ zen_id = id, face = Font:getFace("cfont", size), text = "",
+                max_width = label_row(i).w - 2 * margin }
+            pad[i] = labels[i]
+        end
+        local gap = math.floor(step / 12)
+        for slot = 0, 11 do
+            local key = KEYS[slot + 1]
+            if key ~= "cancel" or not wake then
+                buttons[slot] = Button:new{
+                    zen_id = "pin_" .. key, slot = slot, show_parent = pad,
+                    text = key == "cancel" and _("Cancel") or key == "erase" and "⌫" or key,
+                    text_font_size = key == "cancel" and math.floor(size * 0.62) or size,
+                    width = step - gap, height = step - gap - 2, bordersize = 1, radius = gap, padding = 0,
+                    callback = function() end, -- the pad takes the taps
+                }
+                pad[#pad + 1] = buttons[slot]
+            end
+        end
+        if setup and not first then
+            buttons[DONE] = require("common/ui/zen_action_button"):new{
+                zen_id = "pin_done", slot = DONE, text = _("Done"), enabled = false,
+                width = 3 * step - gap, height = math.floor(0.75 * step) - 2 * gap,
+                font_size = math.floor(size * 0.8), radius = gap,
+            }
+            pad[#pad + 1] = buttons[DONE]
+        end
+        if focus and not buttons[focus] then focus = 4 end
+        if focus then highlight(focus, true) end
+        update()
     end
+
     local function close()
         digits, first, active = "", nil, nil
-        free_backdrop()
+        UIManager:unschedule(countdown)
+        if backdrop then backdrop:free() end
+        backdrop = nil
         UIManager:close(pad, "full")
     end
     function pad:cancel()
         if not wake then close() end
     end
-    local function update(message)
-        header:setText(message or title)
-        dots:setText(("● "):rep(#digits) .. ("○ "):rep(length - #digits))
-        UIManager:setDirty(pad, "ui", area)
+    -- Between entering the new PIN and confirming it.
+    local function stage(new_first, new_title, message)
+        first, digits, title = new_first, "", new_title
+        layout()
+        update(message)
+        UIManager:setDirty(pad, "ui")
     end
-    local function enter(key)
-        if key == "cancel" then return pad:cancel() end
-        if key == "erase" then digits = digits:sub(1, -2) else digits = digits .. key end
-        if #digits < length then return update() end
+    local function submit()
         if setup then
-            if not first then
-                first, digits, title = digits, "", _("Confirm PIN")
-                return update()
-            elseif first ~= digits then
-                first, digits, title = nil, "", initial_title
-                return update(_("PINs differ. Start again."))
-            end
+            if not first then return stage(digits, _("Confirm PIN")) end
+            if first ~= digits then return stage(nil, initial_title, _("PINs differ. Start again.")) end
             local salt = require("random").uuid()
-            cfg.salt, cfg.digest, cfg.length = salt, digest(salt, digits), length
+            cfg.salt, cfg.digest, cfg.length = salt, digest(salt, digits), #digits
         elseif digest(cfg.salt, digits) ~= cfg.digest then
             digits = ""
+            Throttle.fail()
+            if Throttle.left() > 0 then return countdown() end
             return update(_("Incorrect PIN"))
+        else
+            Throttle.reset()
         end
         close()
         if done then done() end
     end
+    local function enter(key)
+        if key == "cancel" then return pad:cancel() end
+        if not setup and Throttle.left() > 0 then return end
+        if key == "done" then
+            if buttons[DONE].enabled then submit() end
+            return
+        end
+        if key == "erase" then digits = digits:sub(1, -2) else digits = digits .. key end
+        update()
+        if #digits == (setup and (first and #first or MAX_DIGITS) or saved_length) then submit() end
+    end
 
-    local function cell(slot)
-        return Geom:new{ x = left + slot % 3 * step, y = top + (math.floor(slot / 3) + 1) * step, w = step, h = step }
+    local function usable(slot)
+        return buttons[slot] and buttons[slot].enabled ~= false
     end
     local function move(dx, dy)
-        local slot = focus or 4
+        local slot, key_rows = focus or 4, usable(DONE) and 5 or 4
         if focus then
             repeat
-                slot = (math.floor(slot / 3) + dy) % 4 * 3 + (slot % 3 + dx) % 3
-            until buttons[slot]
-            buttons[focus]:onUnfocus()
+                slot = (math.floor(slot / 3) + dy) % key_rows * 3 + (slot % 3 + dx) % 3
+                if slot > 11 then slot = DONE end
+            until usable(slot)
+            highlight(focus, false)
         end
-        buttons[slot]:onFocus()
-        UIManager:setDirty(pad, "fast", cell(focus or slot):combine(cell(slot)))
         focus = slot
+        highlight(slot, true)
     end
     local function press(key)
         if MOVES[key] then move(unpack(MOVES[key]))
@@ -158,47 +228,37 @@ local function prompt(cfg, length, wake, done, image)
         elseif KEY_ACTIONS[key] then enter(KEY_ACTIONS[key])
         elseif key:match("^%d$") then enter(key) end
     end
-
-    local function layout()
-        pad:clear()
-        free_backdrop()
-        local w, h = screen:getWidth(), screen:getHeight()
-        pad.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
-        local scale = math.max(50, math.min(150, tonumber(cfg.scale) or 100))
-        step = math.floor(math.min(w / 3.4, h / 5.6) * scale / 150)
-        local pos = math.floor(tonumber(cfg.position) or 5)
-        if pos < 1 or pos > 9 then pos = 5 end
-        local margin = math.floor(step / 6)
-        left = margin + math.floor((w - 3 * step - 2 * margin) * ((pos - 1) % 3) / 2)
-        top = margin + math.floor((h - 5 * step - 2 * margin) * math.floor((pos - 1) / 3) / 2)
-        area = Geom:new{ x = wake and left or 0, y = top, w = wake and 3 * step or w, h = step }
-        local size = math.max(12, math.floor(step * 0.32 / screen:scaleBySize(100) * 100))
-        local function label(id)
-            return TextWidget:new{ zen_id = id, face = Font:getFace("cfont", size), text = "", max_width = area.w - 2 * margin }
+    local function slot_at(pos)
+        for slot in pairs(buttons) do
+            if pos and usable(slot) and pos:intersectWith(cell(slot)) then return slot end
         end
-        header, dots = label("pin_title"), label("pin_dots")
-        pad[1], pad[2] = header, dots
-        local gap = math.floor(step / 12)
-        for i, key in ipairs(KEYS) do
-            if key ~= "cancel" or not wake then
-                local button = Button:new{
-                    zen_id = "pin_" .. key, slot = i - 1, show_parent = pad,
-                    text = key == "cancel" and _("Cancel") or key == "erase" and "⌫" or key,
-                    text_font_size = key == "cancel" and math.floor(size * 0.62) or size,
-                    width = step - gap, height = step - gap - 2, bordersize = 1, radius = gap, padding = 0,
-                    callback = function() enter(key) end,
-                }
-                pad[#pad + 1] = button
-                buttons[i - 1] = button
-            end
-        end
-        if focus then buttons[focus]:onFocus() end
-        update()
     end
+    local function tap(slot)
+        if not slot then return end
+        Device:performHapticFeedback("KEYBOARD_TAP")
+        if not G_reader_settings:isFalse("flash_ui") then
+            local button = buttons[slot]
+            if releases[slot] then UIManager:unschedule(releases[slot]) end
+            releases[slot] = function()
+                if active == pad and buttons[slot] == button then highlight(slot, focus == slot) end
+            end
+            highlight(slot, true)
+            UIManager:scheduleIn(0.15, releases[slot])
+        end
+        enter(KEYS[slot + 1])
+    end
+    -- Quick typing also arrives as holds, and as swipes from one key to the next.
+    local function gesture(ges)
+        if ges.ges ~= "tap" and ges.ges ~= "hold" and ges.ges ~= "swipe" then return end
+        local from, to = slot_at(ges.pos), ges.ges == "swipe" and slot_at(ges.end_pos)
+        tap(from)
+        if to and to ~= from and active == pad then tap(to) end
+    end
+
     function pad:paintTo(bb, x, y)
         if wake and covers then
             local w, h = self.dimen.w, self.dimen.h
-            if backdrop == nil then backdrop = render_backdrop(picture, w, h, bb:getType()) end
+            if backdrop == nil then backdrop = Backdrop.render(picture, w, h, bb:getType()) end
             if backdrop then bb:blitFrom(backdrop, x, y, 0, 0, w, h) end
         end
         if backdrop or image and UIManager:isWidgetShown(image) then
@@ -210,23 +270,14 @@ local function prompt(cfg, length, wake, done, image)
         else
             bb:paintRect(x, y, self.dimen.w, self.dimen.h, Blitbuffer.COLOR_WHITE)
         end
-        for i, child in ipairs(self) do
-            local size = child:getSize()
-            local cx, cy
-            if child.slot then
-                local center = cell(child.slot):center()
-                cx, cy = center.x, center.y
-            else
-                cx = math.max(size.w / 2, math.min(self.dimen.w - size.w / 2, left + step * 1.5))
-                cy = top + (i - 0.5) * step / 2
-            end
-            child:paintTo(bb, x + math.floor(cx - size.w / 2), y + math.floor(cy - size.h / 2))
-        end
+        for i, label in ipairs(labels) do paint_in(bb, x, y, label, label_row(i)) end
+        for slot, button in pairs(buttons) do paint_in(bb, x, y, button, cell(slot)) end
+        painted = true
     end
     function pad:handleEvent(event)
         local name = event.handler
         if name == "onGesture" then
-            self:propagateEvent(event)
+            gesture(event.args[1])
             return true
         elseif name == "onKeyPress" then
             press(event.args[1].key)
@@ -247,27 +298,15 @@ local function prompt(cfg, length, wake, done, image)
     layout()
     active = pad
     UIManager:show(pad, "full")
+    if not setup and Throttle.left() > 0 then countdown() end
 end
 
 function M.verify(cfg, done)
-    if M.configured(cfg) then prompt(cfg, nil, false, done) else done() end
+    if M.configured(cfg) then prompt(cfg, false, false, done) else done() end
 end
 
 function M.setup(cfg, done)
-    local UIManager = require("ui/uimanager")
-    local dialog
-    local function choice(length, text)
-        return { id = "pin_length_" .. length, text = text, callback = function()
-            UIManager:close(dialog)
-            prompt(cfg, length, false, done)
-        end }
-    end
-    dialog = require("ui/widget/buttondialog"):new{
-        title = _("PIN length"),
-        buttons = {{ choice(4, _("4 digits")), choice(6, _("6 digits")) }},
-        onSuspend = function(self) self:onClose() end,
-    }
-    UIManager:show(dialog)
+    prompt(cfg, true, false, done)
 end
 
 local function sleep_image()
@@ -296,7 +335,7 @@ function M.resume(cfg)
     local image, saver = sleep_image()
     -- KOReader paints its gesture hint straight onto the screen: clear it now, repeat it after the PIN.
     if image and saver.screensaver_lock_widget then UIManager:setDirty(image) end
-    prompt(cfg, nil, true, function()
+    prompt(cfg, false, true, function()
         local lock = saver and saver.screensaver_lock_widget
         if lock then
             UIManager:forceRePaint()

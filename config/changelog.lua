@@ -507,7 +507,7 @@ return {
         "Polish Traditional Chinese (Taiwan) UI terminology",
     },
     ["5.0.0"] = {
-        "Add a 4- or 6-digit PIN at startup and on wake, over the sleep screen image or your own, and an option to require it to turn off Lockdown (General > Screen lock PIN)",
+        "Add a 4-6 digit PIN at startup and on wake, over the sleep screen image or your own, and an option to require it to turn off Lockdown (General > Screen lock PIN)",
         "Edit custom hidden flows by holding a page in the page browser (Reader > Navigation > Page Browser > Edit hidden flows)",
         "Change the icon of any Controls button, and Tailscale uses its own logo (Controls > Buttons)",
         "Hold Rotate in Controls or the Launcher to rotate once by a different amount",

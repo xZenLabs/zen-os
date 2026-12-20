@@ -553,6 +553,8 @@ modules/system/kindle/wakeup_recovery.lua|unit
 modules/system/kobo_bluetooth_fix.lua|unit
 modules/system/lockdown_mode.lua|integration
 modules/system/lockdown_mode/pin.lua|integration
+modules/system/lockdown_mode/pin_backdrop.lua|integration
+modules/system/lockdown_mode/pin_throttle.lua|unit
 modules/system/menu_top_swipe.lua|integration
 modules/system/night_mode_reconcile.lua|integration
 modules/system/opds.lua|integration

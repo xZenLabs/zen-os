@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import tempfile
+import time
 from pathlib import Path
 
 import pytest
@@ -40,14 +41,20 @@ def test_pin_enrollment_wake_and_lockdown(pin):
 
             assert driver.command("open_settings_page", direct=True)["ok"]
             driver.select("general", "pin", "wake")
-            driver.tap_id("pin_length_4")
-            enter("0123")
+            enter("012")
+            driver.tap_id("pin_done")  # too short yet
+            assert not driver.wait_ids("pin_done")["pin_done"]["enabled"]
+            enter("3")
+            driver.screenshot(Path(__file__).resolve().parents[2] / ".artifacts" / f"pin-setup-{len(pin)}.png", golden=False)
+            driver.tap_id("pin_done")
+            assert "pin_done" not in driver.ids()
             enter("1111")
             assert not driver.command("pin_event")["wake"]
             driver.tap_id("pin_cancel")
             driver.select("wake")
-            driver.tap_id("pin_length_4")
-            enter("01230123")
+            enter("0123")
+            driver.tap_id("pin_done")
+            enter("0123")
             driver.wait_ids(gone=("pin_pad",))
             assert driver.command("pin_event")["wake"]
             driver.select("lockdown")
@@ -55,12 +62,10 @@ def test_pin_enrollment_wake_and_lockdown(pin):
             assert driver.command("pin_event")["guard"]
             driver.select("change_pin")
             enter("0123")
-            driver.tap_id("pin_length_6")
             enter("987654")
             driver.tap_id("pin_cancel")
             driver.select("change_pin")
             enter("0123")
-            driver.tap_id("pin_length_6")
             enter("987654987654")
             driver.wait_ids(gone=("pin_pad",))
             driver.select("remove_pin")
@@ -71,8 +76,10 @@ def test_pin_enrollment_wake_and_lockdown(pin):
             assert not cleared["wake"] and not cleared["guard"]
             assert "pin_pad" not in driver.ids()
             driver.select("lockdown")
-            driver.tap_id(f"pin_length_{len(pin)}")
-            enter(pin * 2)
+            enter(pin)
+            if len(pin) < 6:
+                driver.tap_id("pin_done")
+            enter(pin)
             assert not driver.command("pin_event", event="resume")["wake"]
             assert "pin_pad" not in driver.ids()
             driver.select("wake")
@@ -199,6 +206,12 @@ def test_pin_startup_and_dpad():
             driver.screenshot(shot, golden=False)
             with Image.open(shot) as pad:
                 assert pad.convert("L").crop((0, 0, pad.width, 100)).getextrema() != (255, 255)
+            # Every 4th wrong PIN makes the next try wait, right or not.
+            keys(*"1111" * 4)
+            assert "Try again" in driver.wait_ids("pin_title")["pin_title"]["text"]
+            keys(*"1590")
+            driver.wait_ids("pin_pad")
+            time.sleep(11)
             # Back cannot dismiss it; number keys enter digits.
             keys("Back", "1", "5", "8", "Backspace", "9", "0")
             driver.wait_ids(gone=("pin_pad",))
@@ -218,7 +231,17 @@ def test_pin_startup_and_dpad():
             driver.wait_ids(gone=("pin_pad",))
 
             assert driver.command("open_settings_page", direct=True)["ok"]
-            driver.select("general", "pin", "image")
+            driver.select("general", "pin", "change_pin")
+            keys(*"1590", *"12345")
+            # Down from 5 to 8, 0 and Done; highlights are painted one key at a time.
+            keys("Down", "Down", "Down")
+            driver.screenshot(artifacts / "pin-setup-dpad.png", golden=False)
+            keys("Press")
+            assert driver.wait_ids("pin_title")["pin_title"]["text"] == "Confirm PIN"
+            keys(*"12345")
+            driver.wait_ids(gone=("pin_pad",))
+
+            driver.select("image")
             # Going back to the sleep image keeps the chosen file.
             for choice in (False, True):
                 driver.select(f"custom_image:{str(choice).lower()}")

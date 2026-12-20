@@ -40,9 +40,11 @@ Sleep screen, sleep presets, auto dim, and auto suspend.
 
 ## Screen lock PIN
 
-Ask for a PIN before KOReader can be used. Turn on the startup and sleep option, the Lockdown option, or both. Choose **4 digits** or **6 digits** and enter the shared PIN twice. To switch lengths later, use **Change PIN**. You can position the keypad in the center, along an edge, or in a corner and scale it from 50% to 150%.
+Ask for a PIN before KOReader can be used. Turn on the startup and sleep option, the Lockdown option, or both. Enter a shared PIN of 4 to 6 digits, tap **Done** if it has fewer than 6, then enter it again to confirm. You can position the keypad in the center, along an edge, or in a corner and scale it from 50% to 150%.
 
 Without a touchscreen, move around the keypad with the arrow keys and choose with the center button. Number keys work too.
+
+After 4 wrong PINs the keypad locks for 10 seconds, then 30 seconds, then a minute after every 4 more. The right PIN clears this, and so do 5 quiet minutes.
 
 KOReader asks for the PIN when it starts and when the device wakes. Under **Background image**, choose what shows behind the keypad: **Sleep screen image** is the book cover or picture KOReader sleeps with, and **Custom image** is a JPG or PNG of your own. With a sleep screen that has no image, such as a message, the background is plain. If you also configured a KOReader unlock gesture, use it after entering the PIN.
 
