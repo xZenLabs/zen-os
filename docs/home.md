@@ -52,11 +52,11 @@ Turn on **Controls** to add up to seven tabs above the strip. Tabs can switch th
 
 **Where:** Zen Settings > Home > Widgets > Reading stats / Reading goals
 
-## Currently reading and shelves
+## Currently reading and book lists
 
 **Currently reading** is a banner for the book you opened last: cover, title, progress and a play button, white on black by default, one or two steps high. Tap it to carry on reading.
 
-Shelves show covers as a mosaic or a list:
+Book lists show a set of books as a **Mosaic** of covers or a **List** with titles:
 
 - **Continue reading**: your other books in progress.
 - **To be read** and **Up next in series**.
