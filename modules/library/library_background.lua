@@ -129,7 +129,8 @@ local function apply_library_background(zen_plugin)
         local orig_textbox_paintTo = TextBoxWidget.paintTo
         TextBoxWidget._zen_bg_patched = true
         TextBoxWidget.paintTo = function(tbw_self, bb, x, y)
-            if not (is_active() and Background.isWhite(tbw_self.bgcolor)) then
+            -- Text only, over the wallpaper or a Home box's color.
+            if not ((is_active() or Background.fill_depth > 0) and Background.isWhite(tbw_self.bgcolor)) then
                 return orig_textbox_paintTo(tbw_self, bb, x, y)
             end
             if not tbw_self._bb then

@@ -298,6 +298,9 @@ end
 
 M.isWhite = is_white
 
+-- Above 0 while a colored Home box paints its contents: white text boxes then draw only their text.
+M.fill_depth = 0
+
 ---@param widget table?
 ---@param max_depth? number
 function M.clearWhiteBackgrounds(widget, max_depth)

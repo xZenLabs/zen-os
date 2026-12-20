@@ -169,7 +169,11 @@ function M:paintTo(bb, x, y)
             require("common/ui/background").clearWhiteBackgrounds(child)
             self._cleared = child
         end
+        local Background = require("common/ui/background")
+        local filled = fill_color(self.style) and 1 or 0 -- cdata: never compared with nil
+        Background.fill_depth = Background.fill_depth + filled
         child:paintTo(bb, x + self.padding, y + self.padding)
+        Background.fill_depth = Background.fill_depth - filled
     end
     M.paintBorder(bb, x, y, self.width, self.height, self.style)
 end
