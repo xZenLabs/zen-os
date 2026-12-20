@@ -272,8 +272,7 @@ describe("home featured widget", function()
         }, "recently_read")
 
         assert.is_table(widget)
-        assert.are.equal("ui/widget/container/centercontainer", widget[1].kind)
-        assert.are.equal("ui/widget/container/topcontainer", widget[1][1].kind)
+        assert.are.equal("ui/widget/container/topcontainer", widget[1].kind)
         assert.are.equal(1, #cover_calls)
         assert.are.equal(book, cover_calls[1].book)
         -- The provider gets the exact size make_cover_widget renders, to probe RenderCache.
@@ -391,7 +390,7 @@ describe("home featured widget", function()
             }, "recently_read")
         end
 
-        assert.are.same({ 12, 12, 8 }, tops)
+        assert.are.same({ 12, 12, 0 }, tops)
     end)
 
     it("titles the book by its source where the cover leaves room, and not when turned off", function()
@@ -412,13 +411,13 @@ describe("home featured widget", function()
             return false
         end
         build(600, "recently_read")
-        assert.is_true(shown("Continue reading"))
+        assert.is_true(shown("Currently reading"))
         build(600, "to_be_read")
         assert.is_true(shown("To be read"))
         build(600, "recently_read", { show_title = false })
-        assert.is_false(shown("Continue reading"))
+        assert.is_false(shown("Currently reading"))
         build(200, "recently_read") -- the cover fills the height
-        assert.is_false(shown("Continue reading"))
+        assert.is_false(shown("Currently reading"))
     end)
 
     it("wraps actual description overflow below the cover when enabled", function()

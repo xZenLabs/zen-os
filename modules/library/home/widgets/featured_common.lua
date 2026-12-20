@@ -37,7 +37,7 @@ local COVER_WIDTH_SHARE = 0.40
 local NARROW_SHARE = 0.6
 local NARROW_COVER_SHARE = 0.46
 local DETAILS_REF_W = 400 -- reference px of details width at full text size
-local HEADERS = { recently_read = _("Continue reading"), to_be_read = _("To be read"), custom_featured = _("Featured book") }
+local HEADERS = { recently_read = _("Currently reading"), to_be_read = _("To be read"), custom_featured = _("Featured book") }
 
 ---@param outer_width number
 ---@return boolean
@@ -746,7 +746,7 @@ p { margin: 0; }
     else
         local desc_available = math.max(0, spacer_h - v_pad * 2)
         local can_show_desc = show_description and desc_text ~= ""
-            and desc_available >= desc_line_h
+            and desc_available >= desc_line_h * 2 -- a lone line reads as clutter
         local desc_h = can_show_desc
             and math.floor(desc_available / desc_line_h) * desc_line_h or 0
         local detail_children = { align = "left" }
@@ -809,13 +809,15 @@ function M.build(ctx, source_key)
     local Shelf = require("modules/library/home/widgets/shelf_widget")
     local title_top, header_gap = Shelf.titleSpacing()
     local header
+    local top = padding -- room above the content
     if module_cfg.show_title ~= false and not ctx.showBookStatus then
         header = Shelf.header(HEADERS[source] or HEADERS.recently_read, width)
-        -- A title sits nearer the top than the cover would, as on the shelves beside it.
-        local need = math.max(header_gap, header:getSize().h + header_gap - (col_top_pad - title_top))
+        -- A title sits at the top as on the shelves beside it, the padding above going to the cover.
+        local need = math.max(header_gap, header:getSize().h + header_gap + title_top - padding - col_top_pad)
         if col_h - target_h >= need then
             col_h = col_h - need
-            col_top_pad = title_top
+            top, col_top_pad = 0, title_top
+            height = math.max(1, outer_height - padding)
         else
             WidgetResources.free(header)
             header = nil
@@ -921,9 +923,8 @@ function M.build(ctx, source_key)
         return original_content_paint(self, bb, x, y + visual_shift)
     end
     if type(ctx.setContentBounds) == "function" then
-        local outer_top = math.floor(math.max(0, outer_height - height) / 2)
-        local visual_top = outer_top + col_top_pad
-        local visual_bottom = outer_top + (visual_size.h or height)
+        local visual_top = top + col_top_pad
+        local visual_bottom = top + (visual_size.h or height)
         ctx.setContentBounds{
             top = visual_top,
             bottom = visual_bottom,
@@ -937,12 +938,11 @@ function M.build(ctx, source_key)
         width = outer_width,
         height = outer_height,
         padding = 0,
+        padding_top = top,
+        padding_left = math.floor((outer_width - width) / 2),
         bordersize = 0,
         background = Background.tile_bg(Blitbuffer.COLOR_WHITE),
-        CenterContainer:new{
-            dimen = Geom:new{ w = outer_width, h = outer_height },
-            content_container,
-        },
+        content_container,
     }
 
     if not Device:isTouchDevice() or not interactive and not ctx.openCover then
