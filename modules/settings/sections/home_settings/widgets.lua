@@ -131,11 +131,13 @@ return function(pctx, ctx)
             end or nil,
             plugin = ctx.plugin,
             callback = function()
-                local new_order = {}
-                for _i, item in ipairs(sort_items) do
+                local new_order, moved = {}, false
+                for i, item in ipairs(sort_items) do
                     new_order[#new_order + 1] = item.orig_item
+                    moved = moved or rows.order[i] ~= item.orig_item
                 end
                 rows.order = new_order
+                if moved then rows.place = nil end -- reordered here, widgets flow in this order again
                 save_home("reinit")
             end,
         }

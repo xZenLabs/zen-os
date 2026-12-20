@@ -164,6 +164,52 @@ describe("home edit mode", function()
         assert.are.same({ { "featured", 0, 0 }, { "stat", 4, 0 }, { "stat_2", 4, 2 } }, row_of("stat"))
     end)
 
+    local function spots(dcfg)
+        local items = {}
+        for _i, item_id in ipairs(Editor.ids(dcfg, 1)) do items[#items + 1] = Pages.item(dcfg, 1, item_id) end
+        local out = {}
+        for r, row in ipairs((require("modules/library/home/layout").pack(items, 20, 0))) do
+            for _k, item in ipairs(row.items) do out[item.id] = { r, item._home_col, item._home_w } end
+        end
+        return out
+    end
+
+    it("drops a widget on blank room, keeping the room it leaves blank", function()
+        local dcfg = home()
+        Editor.setWidth(dcfg, 1, "datetime", 3)
+        Editor.setWidth(dcfg, 1, "featured", 3)
+        Editor.setWidth(dcfg, 1, "quotes", 3)
+        -- datetime and featured share row 1; quotes has row 2 to itself, blank on its right.
+        assert.is_nil(Editor.spot(dcfg, 1, "quotes", 1, 4.5)) -- taken
+        assert.is_nil(Editor.spot(dcfg, 1, "quotes", 2, 1)) -- where it is
+        local spot = Editor.spot(dcfg, 1, "quotes", 2, 4.5)
+        assert.are.same({ 2, 3, 3, 0 }, { spot.row, spot.col, spot.w, spot.y })
+        assert.is_true(Editor.moveToSpot(dcfg, 1, "quotes", spot))
+        assert.are.same({ 2, 3, 3 }, spots(dcfg).quotes)
+        -- Moving featured down leaves its half of row 1 blank rather than pulling quotes up.
+        assert.is_true(Editor.moveToSpot(dcfg, 1, "featured", Editor.spot(dcfg, 1, "featured", 2, 1)))
+        assert.are.same({ datetime = { 1, 0, 3 }, featured = { 2, 0, 3 }, quotes = { 2, 3, 3 } }, spots(dcfg))
+        -- A widget too wide for the room it is dropped on takes the widest width that fits.
+        Editor.setWidth(dcfg, 1, "datetime", 2)
+        Editor.place(dcfg, 1, "stat")
+        Editor.setWidth(dcfg, 1, "stat", 6)
+        spot = Editor.spot(dcfg, 1, "stat", 1, 5)
+        assert.are.same({ 1, 3, 3 }, { spot.row, spot.col, spot.w })
+    end)
+
+    it("widens into blank room and swaps widgets dropped on one another once the page is placed by hand", function()
+        local dcfg = home()
+        Editor.setWidth(dcfg, 1, "datetime", 2)
+        Editor.setWidth(dcfg, 1, "featured", 3)
+        assert.is_true(Editor.moveToSpot(dcfg, 1, "featured", Editor.spot(dcfg, 1, "featured", 1, 4.5)))
+        assert.are.same({ { 1, 0, 2 }, { 1, 3, 3 } }, { spots(dcfg).datetime, spots(dcfg).featured })
+        assert.are.same({ true, true }, { Editor.setWidth(dcfg, 1, "datetime", 3) })
+        assert.are.same({ { 1, 0, 3 }, { 1, 3, 3 } }, { spots(dcfg).datetime, spots(dcfg).featured })
+        -- Full-width quotes takes datetime's row, so featured beside it goes to a row of its own.
+        assert.are.same({ true, true }, { Editor.moveTo(dcfg, 1, "datetime", "quotes") })
+        assert.are.same({ quotes = { 1, 0, 6 }, featured = { 2, 3, 3 }, datetime = { 3, 0, 3 } }, spots(dcfg))
+    end)
+
     it("keeps landscape's layout apart from portrait's once edited there", function()
         local w, h = 1448, 1072
         ZenSpec.fake("device", { screen = { getWidth = function() return w end, getHeight = function() return h end } })

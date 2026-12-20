@@ -94,7 +94,7 @@ return function(ctx)
     M.computeRowHeights = compute_row_heights
 
     -- Edit mode over the widgets. Tap: select and open its menu. Hold and drag onto another widget:
-    -- move it there. Drag the corner handle: an outline snaps to each width it lays out at and, once the
+    -- move it there; onto blank room: an outline shows where it would go. Drag the corner handle: an outline snaps to each width it lays out at and, once the
     -- finger moves half a grid step up or down, to whole steps of height. Outlines repaint only
     -- when the drop target or snapped size changes; Home rebuilds on release.
     local function build_edit_layer(menu, body, o)
@@ -106,7 +106,7 @@ return function(ctx)
         local frames, editing = o.item_frames, o.editing
         local border, radius, grip = Screen:scaleBySize(3), Screen:scaleBySize(8), Screen:scaleBySize(26)
         local layer = InputContainer:new{ dimen = Geom:new{ w = o.w, h = o.h }, body }
-        local drag -- { kind = "move", target } or { kind = "resize", from, w, h }
+        local drag -- { kind = "move", key, target?, spot?, rect? } or { kind = "resize", from, w, h }
 
         local function dimen_of(id) return id and frames[id] and frames[id].dimen end
         local function frame_at(pos)
@@ -163,6 +163,40 @@ return function(ctx)
             return Geom:new{ x = math.max(left, math.min(d.x, left + o.content_w - px)), y = d.y, w = px,
                 h = h and px_height(h) or d.h }
         end
+        -- The spot and outline for the selected widget dropped on blank room at `pos`, keyed by the row and
+        -- half column under the finger. Nil when the finger's column has a widget at that height.
+        local function blank_spot(pos)
+            local left, top = layer.dimen.x + o.content_x, layer.dimen.y
+            local rx, ry = pos.x - left, pos.y - top
+            if rx < 0 or rx >= o.content_w or ry < 0 or ry >= o.h then return end
+            if o.mirrored then rx = o.content_w - 1 - rx end
+            local center = rx * Layout.COLUMNS / o.content_w
+            local cx, cw = Layout.columns(o.content_w, o.gap, math.floor(center), 1)
+            if o.mirrored then cx = o.content_w - cx - cw end
+            for _id, frame in pairs(frames) do
+                local d = frame.dimen
+                if d and pos.y >= d.y and pos.y < d.y + d.h and d.x < left + cx + cw and left + cx < d.x + d.w then
+                    return
+                end
+            end
+            local row = #o.rows + 1
+            for r, span in ipairs(o.rows) do
+                if ry < span.y + span.h + o.gap then
+                    row = r
+                    break
+                end
+            end
+            local key = row .. ":" .. math.floor(center * 2)
+            local spot = menu:_zen_home_edit_spot(row, center)
+            if not spot then return key end
+            local x, w = Layout.columns(o.content_w, o.gap, spot.col, spot.w)
+            if o.mirrored then x = o.content_w - x - w end
+            local span, last = o.rows[row], o.rows[#o.rows]
+            local y = span and span.y + math.floor(spot.y * o.pitch + 0.5) or last and last.y + last.h + o.gap or 0
+            local h = spot.units and px_height(spot.units) or span and span.y + span.h - y or dimen_of(editing.id).h
+            h = math.max(1, math.min(h, o.h - y))
+            return key, spot, Geom:new{ x = left + x, y = top + y, w = w, h = h }
+        end
         local function resizable(id)
             return id and (#Editor.widths(id) > 1 or #Editor.heights(id) > 1)
         end
@@ -202,10 +236,12 @@ return function(ctx)
         local function follow(pos)
             if drag.kind == "move" then
                 local target = frame_at(pos)
-                if target == drag.target then return end
-                local old = dimen_of(drag.target)
-                drag.target = target
-                redraw(old, dimen_of(target))
+                local key, spot, rect = target, nil, nil
+                if not target then key, spot, rect = blank_spot(pos) end
+                if key == drag.key then return end
+                local old = drag.rect or dimen_of(drag.target)
+                drag.key, drag.target, drag.spot, drag.rect = key, target, spot, rect
+                redraw(old, rect or dimen_of(target))
             else
                 local d = dimen_of(editing.id)
                 local w = snap(pos.x - d.x)
@@ -221,7 +257,9 @@ return function(ctx)
         local function finish()
             local done = drag
             drag = nil
-            if done.kind == "move" and done.target and done.target ~= editing.id then
+            if done.kind == "move" and done.spot then
+                return menu:_zen_home_edit("move_spot", done.spot, "full")
+            elseif done.kind == "move" and done.target and done.target ~= editing.id then
                 return menu:_zen_home_edit("move_to", done.target, "full")
             elseif done.kind == "resize" and (done.w ~= done.from or done.h) then
                 return menu:_zen_home_edit("size", { w = done.w, h = done.h }, "full")
@@ -277,7 +315,8 @@ return function(ctx)
             InputContainer.paintTo(self, bb, x, y)
             local d = dimen_of(editing.id)
             if not d then return end
-            local target = drag and drag.kind == "move" and drag.target ~= editing.id and dimen_of(drag.target)
+            local target = drag and drag.kind == "move"
+                and (drag.rect or drag.target ~= editing.id and dimen_of(drag.target))
             local black = Blitbuffer.COLOR_BLACK
             -- Solid fill hides the widget under it: the accent when set, light gray otherwise.
             local function fill(r)
@@ -641,7 +680,7 @@ return function(ctx)
         local top_pad = page_pad
         -- One state per item lets _zen_home_rebuild_rows swap single items in place.
         local item_states = {}
-        local item_frames, item_widths = {}, {}
+        local item_frames, item_widths, row_spans = {}, {}, {}
         local row_count = #packed
         menu._zen_home_clock_refreshers = {}
         if top_pad > 0 then
@@ -799,6 +838,7 @@ return function(ctx)
         for r, packed_row in ipairs(packed) do
             local row_h = row_heights[r] and row_heights[r].h or 120
             local full = #packed_row.items == 1 and packed_row.items[1]._home_w == Layout.COLUMNS
+            row_spans[r] = { y = used_h, h = row_h }
             -- Placed by offset, so widgets can stack; mirrored here as HorizontalGroup would.
             local row = { allow_mirroring = false, dimen = Geom:new{ w = content_w, h = row_h } }
             for _k, comp in ipairs(packed_row.items) do
@@ -982,7 +1022,7 @@ return function(ctx)
             local layer = build_edit_layer(menu, body, {
                 w = body_w, h = body_h, item_frames = item_frames, editing = editing,
                 content_x = side_pad, content_w = content_w, gap = row_gap,
-                pitch = pitch,
+                pitch = pitch, rows = row_spans, mirrored = mirrored,
                 width = function(id) return item_widths[id] end,
             })
             body = edit_bar and VerticalGroup:new{ layer, edit_bar } or layer

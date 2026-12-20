@@ -49,24 +49,6 @@ function M.ids(dcfg, page)
     return out
 end
 
--- Puts a widget where another one is: before it when coming from below, after it from above.
----@param dcfg table
----@param page integer
----@param id string
----@param target string
----@return boolean moved
-function M.moveTo(dcfg, page, id, target)
-    local order = Pages.layout(dcfg, page).order
-    local from, to = index_of(order, id), index_of(order, target)
-    if not (from and to) or from == to then return false end
-    order = Pages.editLayout(dcfg, page).order
-    from, to = index_of(order, id), index_of(order, target)
-    if not (from and to) or from == to then return false end
-    table.remove(order, from)
-    table.insert(order, to, id)
-    return true
-end
-
 -- Width settings a widget lays out at, narrowest first.
 ---@param id string
 ---@return integer[]
@@ -96,6 +78,15 @@ function M.width(dcfg, page, id)
     return item and item._home_w or Layout.COLUMNS
 end
 
+---@param dcfg table
+---@param page integer
+---@param id string
+---@return integer? units, nil when automatic
+function M.height(dcfg, page, id)
+    local item = Pages.item(dcfg, page, id)
+    return item and item._home_fixed or nil
+end
+
 -- Packs a page as Home packs it (side by side included); `extra` is one more widget, `overrides` sizes
 -- to try by id (`{ width?, height? }`, height false for automatic).
 local function pack(dcfg, page, extra, overrides)
@@ -113,6 +104,147 @@ end
 local function packs(dcfg, page, extra, overrides)
     local _rows, overflow = pack(dcfg, page, extra, overrides)
     return #overflow == 0
+end
+
+-- Each packed widget's row and column.
+local function pins_of(rows)
+    local pins = {}
+    for r, row in ipairs(rows) do
+        for _k, item in ipairs(row.items) do pins[item.id] = { row = r, col = item._home_col } end
+    end
+    return pins
+end
+
+-- Packs a page with each widget placed at `pins`, in page order within a row unless `rank` gives one.
+local function pack_placed(dcfg, page, pins, overrides, rank)
+    local list = {}
+    for i, item_id in ipairs(M.ids(dcfg, page)) do
+        local item, pin = Pages.item(dcfg, page, item_id, overrides and overrides[item_id]), pins[item_id]
+        if item then
+            item._home_at = pin
+            list[#list + 1] = { item = item, row = pin and pin.row or math.huge, rank = rank and rank[item_id] or i }
+        end
+    end
+    table.sort(list, function(a, b)
+        if a.row ~= b.row then return a.row < b.row end
+        return a.rank < b.rank
+    end)
+    local items = {}
+    for i, entry in ipairs(list) do items[i] = entry.item end
+    return Layout.pack(items, Registry.pageCapacity(), 0)
+end
+
+-- Keeps every widget where `rows` packs it: its row and column, the page's order following.
+local function keep(dcfg, page, rows)
+    local layout = Pages.editLayout(dcfg, page)
+    local order, seen = {}, {}
+    for _r, row in ipairs(rows) do
+        for _k, item in ipairs(row.items) do
+            order[#order + 1], seen[item.id] = item.id, true
+        end
+    end
+    for _k, item_id in ipairs(layout.order) do
+        if not seen[item_id] then order[#order + 1] = item_id end
+    end
+    layout.order, layout.place = order, pins_of(rows)
+end
+
+local function store_size(dcfg, page, id, size)
+    -- Landscape sizes are its own, kept with its layout (copied first, as laid out); settings keep portrait's.
+    local sizes = Pages.editLayout(dcfg, page).sizes
+    local cfg
+    if sizes then
+        sizes[id] = sizes[id] or { width = M.width(dcfg, page, id), height = M.height(dcfg, page, id) }
+        cfg = sizes[id]
+    else
+        cfg = module_cfg(dcfg, page, id)
+    end
+    if size.width then cfg.width = size.width end
+    if size.height ~= nil then cfg.height = size.height or nil end
+end
+
+-- Puts a widget where another one is. Flowing, it goes before it when coming from below, after it from
+-- above; on a page placed by hand the two trade places.
+---@param dcfg table
+---@param page integer
+---@param id string
+---@param target string
+---@return boolean moved, boolean fits
+function M.moveTo(dcfg, page, id, target)
+    if Pages.places(dcfg, page) then
+        local pins = pins_of((pack(dcfg, page)))
+        local a, b = pins[id], pins[target]
+        if not (a and b) or id == target then return false, true end
+        pins[id], pins[target] = b, a
+        local ids = M.ids(dcfg, page)
+        local rows, overflow = pack_placed(dcfg, page, pins, nil,
+            { [id] = index_of(ids, target), [target] = index_of(ids, id) })
+        if #overflow > 0 then return false, false end
+        keep(dcfg, page, rows)
+        return true, true
+    end
+    local order = Pages.layout(dcfg, page).order
+    local from, to = index_of(order, id), index_of(order, target)
+    if not (from and to) or from == to then return false, true end
+    order = Pages.editLayout(dcfg, page).order
+    from, to = index_of(order, id), index_of(order, target)
+    if not (from and to) or from == to then return false, true end
+    table.remove(order, from)
+    table.insert(order, to, id)
+    return true, true
+end
+
+-- Where a widget dropped on blank room would go: in packed row `row` (past the last: a row of its own),
+-- centred on column `center`, at its width or else the widest that fits there without moving another.
+---@param dcfg table
+---@param page integer
+---@param id string
+---@param row integer
+---@param center number
+---@return { row: integer, col: integer, w: integer, y: number, units: number? }?
+function M.spot(dcfg, page, id, row, center)
+    local pins = pins_of((pack(dcfg, page)))
+    local from = pins[id]
+    if not from then return nil end
+    local widths, current = M.widths(id), M.width(dcfg, page, id)
+    for k = #widths, 1, -1 do
+        local w = widths[k]
+        local col = math.max(0, math.min(Layout.COLUMNS - w, math.floor(center - w / 2 + 0.5)))
+        if w <= current and not (row == from.row and col == from.col and w == current) then
+            pins[id] = { row = row, col = col }
+            local rows, overflow = pack_placed(dcfg, page, pins,
+                w ~= current and { [id] = { width = w } } or nil, { [id] = math.huge })
+            local found, clash, key = nil, false, nil
+            for _r, packed in ipairs(rows) do
+                clash, key = clash or packed.key == key, packed.key
+                for _j, item in ipairs(packed.items) do
+                    if item.id == id and packed.key == row and item._home_col == col then found = item end
+                end
+            end
+            if found and not clash and #overflow == 0 then
+                return { row = row, col = col, w = w, y = found._home_y, units = tonumber(found._home_fixed) }
+            end
+        end
+    end
+end
+
+-- Moves a widget to a spot from M.spot. From then on the page keeps every widget where it was put, so
+-- the room it leaves stays blank.
+---@param dcfg table
+---@param page integer
+---@param id string
+---@param spot table
+---@return boolean moved
+function M.moveToSpot(dcfg, page, id, spot)
+    local pins = pins_of((pack(dcfg, page)))
+    if not pins[id] then return false end
+    pins[id] = { row = spot.row, col = spot.col }
+    local size = spot.w ~= M.width(dcfg, page, id) and { width = spot.w } or nil
+    local rows, overflow = pack_placed(dcfg, page, pins, size and { [id] = size }, { [id] = math.huge })
+    if #overflow > 0 then return false end
+    if size then store_size(dcfg, page, id, size) end
+    keep(dcfg, page, rows)
+    return true
 end
 
 -- Narrower widths for the widgets beside `id` that keep them in its row at `w` columns: those on its line
@@ -164,13 +296,31 @@ local function make_room(dcfg, page, id, w)
     end
 end
 
----@param dcfg table
----@param page integer
----@param id string
----@return integer? units, nil when automatic
-function M.height(dcfg, page, id)
-    local item = Pages.item(dcfg, page, id)
-    return item and item._home_fixed or nil
+-- On a page placed by hand: where its widgets go with `overrides`, those on `id`'s line moved aside so
+-- `id` and the narrowed ones beside it sit side by side, `id` kept within the page.
+local function placed_aside(dcfg, page, id, overrides)
+    local rows = pack(dcfg, page)
+    local pins = pins_of(rows)
+    for _i, row in ipairs(rows) do
+        local line, at = {}, nil
+        for _k, item in ipairs(row.items) do
+            if item.id == id then at = item end
+        end
+        if at then
+            for _k, item in ipairs(row.items) do
+                if item._home_y == at._home_y then line[#line + 1] = item end
+            end
+            table.sort(line, function(a, b) return a._home_col < b._home_col end)
+            local function w(item) return overrides[item.id] and overrides[item.id].width or item._home_w end
+            local k0 = index_of(line, at)
+            local cols = { [k0] = math.min(at._home_col, Layout.COLUMNS - w(at)) }
+            for k = k0 + 1, #line do cols[k] = math.max(line[k]._home_col, cols[k - 1] + w(line[k - 1])) end
+            for k = k0 - 1, 1, -1 do cols[k] = math.min(line[k]._home_col, cols[k + 1] - w(line[k])) end
+            for k, item in ipairs(line) do pins[item.id].col = cols[k] end
+            break
+        end
+    end
+    return pack_placed(dcfg, page, pins, overrides)
 end
 
 -- Sets a widget's width and height (nil keeps one, height false for automatic) when the page still has
@@ -182,32 +332,28 @@ end
 ---@param h integer|false|nil
 ---@return boolean changed, boolean fits
 function M.setSize(dcfg, page, id, w, h)
-    -- Landscape sizes are its own, kept with its layout (copied first, as laid out); settings keep portrait's.
-    local sizes = Pages.editLayout(dcfg, page).sizes
     if w == M.width(dcfg, page, id) then w = nil end
     if h ~= nil and (h or nil) == M.height(dcfg, page, id) then h = nil end
     if w == nil and h == nil then return false, true end
+    local placed = Pages.places(dcfg, page) ~= nil
+    local function try(overrides)
+        local rows, overflow
+        if placed then rows, overflow = placed_aside(dcfg, page, id, overrides)
+        else rows, overflow = pack(dcfg, page, nil, overrides) end
+        return #overflow == 0 and rows or nil
+    end
     local overrides = { [id] = { width = w, height = h } }
     local room = w and w > M.width(dcfg, page, id) and make_room(dcfg, page, id, w)
+    local rows
     if room then
         for other, ow in pairs(room) do overrides[other] = { width = ow } end
-        if not packs(dcfg, page, nil, overrides) then
-            room, overrides = nil, { [id] = overrides[id] }
-        end
+        rows = try(overrides)
+        if not rows then overrides = { [id] = overrides[id] } end
     end
-    if not room and not packs(dcfg, page, nil, overrides) then return false, false end
-    for item_id, size in pairs(overrides) do
-        local cfg
-        if sizes then
-            sizes[item_id] = sizes[item_id]
-                or { width = M.width(dcfg, page, item_id), height = M.height(dcfg, page, item_id) }
-            cfg = sizes[item_id]
-        else
-            cfg = module_cfg(dcfg, page, item_id)
-        end
-        if size.width then cfg.width = size.width end
-        if size.height ~= nil then cfg.height = size.height or nil end
-    end
+    rows = rows or try(overrides)
+    if not rows then return false, false end
+    for item_id, size in pairs(overrides) do store_size(dcfg, page, item_id, size) end
+    if placed then keep(dcfg, page, rows) end
     return true, true
 end
 
@@ -244,11 +390,18 @@ function M.newId(dcfg, page, type_id)
     return id
 end
 
+-- A widget forgets where it was put, so it comes back at the end.
+local function unplace(dcfg, page, id)
+    local places = Pages.places(dcfg, page)
+    if places then places[id] = nil end
+end
+
 -- Puts a widget on a page, at the end unless it was ordered there before.
 ---@param dcfg table
 ---@param page integer
 ---@param id string
 function M.place(dcfg, page, id)
+    unplace(dcfg, page, id)
     local rows = Pages.editLayout(dcfg, page)
     rows.enabled[id] = true
     if not index_of(rows.order, id) then rows.order[#rows.order + 1] = id end
@@ -268,11 +421,13 @@ function M.moveToPage(dcfg, from, to, id)
     local mods = modules(dcfg, to)
     local old = mods[new_id]
     mods[new_id] = utils.deepcopy(modules(dcfg, from)[id])
+    unplace(dcfg, to, new_id)
     if not M.fits(dcfg, to, new_id) then
         mods[new_id] = old
         return nil, "full"
     end
     Pages.editLayout(dcfg, from).enabled[id] = false
+    unplace(dcfg, from, id)
     M.place(dcfg, to, new_id)
     return new_id
 end
@@ -289,6 +444,7 @@ function M.remove(dcfg, page, id)
         if entry == id then next_id = ids[i + 1] or ids[i - 1] end
     end
     Pages.editLayout(dcfg, page).enabled[id] = false
+    unplace(dcfg, page, id)
     return next_id
 end
 

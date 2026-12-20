@@ -73,7 +73,7 @@ function M.rows(dcfg, i)
 end
 
 -- Landscape keeps a layout of its own once edited there (`landscape`: order, enabled, sizes[id] = { width,
--- height }); until then it shows the page's portrait one, wide widgets in two columns.
+-- height }, place?); until then it shows the page's portrait one, wide widgets in two columns.
 ---@param dcfg table
 ---@param i integer
 ---@return table layout `{ order, enabled, sizes? }`
@@ -82,6 +82,17 @@ function M.layout(dcfg, i)
     local own = Registry.isLandscape() and view.landscape
     if type(own) == "table" and type(own.order) == "table" and type(own.enabled) == "table" then return own end
     return view.rows
+end
+
+-- Where page i's widgets were put by hand on this screen (`place[id] = { row, col }`), nil while they flow.
+-- Landscape follows portrait's only by its order.
+---@param dcfg table
+---@param i integer
+---@return table<string, { row: integer, col: integer }>?
+function M.places(dcfg, i)
+    local layout = M.layout(dcfg, i)
+    if Registry.isLandscape() and layout == M.view(dcfg, i).rows then return nil end
+    return type(layout.place) == "table" and layout.place or nil
 end
 
 -- Page i's widget as this screen lays it out; `size` tries one (`{ width?, height? }`, height false for
@@ -104,7 +115,10 @@ function M.item(dcfg, i, id, size)
             size = { own = true, width = size and size.width or own and own.width, height = h }
         end
     end
-    return Registry.resolveItem(id, comp, type(mods) == "table" and mods[id] or nil, size)
+    local item = Registry.resolveItem(id, comp, type(mods) == "table" and mods[id] or nil, size)
+    local places = M.places(dcfg, i)
+    item._home_at = places and places[id]
+    return item
 end
 
 -- The layout an edit on this screen changes. Landscape's own starts as a copy of what landscape shows.

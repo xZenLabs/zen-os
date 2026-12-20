@@ -188,6 +188,30 @@ describe("home layout packing", function()
         assert.are.same({ 0, 420 }, { Layout.span(rows[1].items[2], rows[1], 420, 100, 10) })
     end)
 
+    it("keeps placed widgets at their row and column, leaving the room around them blank", function()
+        local function at(row, col) return { _home_at = { row = row, col = col } } end
+        local rows = Layout.pack({
+            item("a", 3, "s", at(1, 3)), item("b", 2, "s", at(2, 0)), item("c", 2, "s", at(2, 4)), item("d", 2),
+        }, 20)
+        assert.are.same({ { "a" }, { "b", "c" }, { "d" } }, { ids(rows[1]), ids(rows[2]), ids(rows[3]) })
+        assert.are.same({ 3, 0, 4, 0 }, { rows[1].items[1]._home_col, rows[2].items[1]._home_col,
+            rows[2].items[2]._home_col, rows[3].items[1]._home_col })
+        -- A placed widget over another starts a row of its own; one past the edge stays within it.
+        rows = Layout.pack({ item("a", 3, "s", at(1, 2)), item("b", 3, "s", at(1, 3)), item("c", 4, "s", at(2, 5)) }, 20)
+        assert.are.same({ { "a" }, { "b" }, { "c" } }, { ids(rows[1]), ids(rows[2]), ids(rows[3]) })
+        assert.equals(2, rows[3].items[1]._home_col)
+    end)
+
+    it("stacks a placed widget with its own height under a shorter one in its columns", function()
+        local rows = Layout.pack({
+            item("a", 3, "s", { _home_fixed = 4, _home_at = { row = 1, col = 0 } }),
+            item("b", 2, "s", { _home_fixed = 2, _home_at = { row = 1, col = 4 } }),
+            item("c", 2, "s", { _home_fixed = 2, _home_at = { row = 1, col = 4 } }),
+        }, 20)
+        assert.equals(1, #rows)
+        assert.are.same({ 0, 2 }, { rows[1].items[2]._home_y, rows[1].items[3]._home_y })
+    end)
+
     it("keeps a full-width single item as its own row component", function()
         local entry = item("quotes", 6, { units = 1.5 })
         local rows = Layout.pack({ entry }, 10)

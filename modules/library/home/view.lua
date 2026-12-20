@@ -341,9 +341,15 @@ return function(ctx)
             editing.id = id
             request_home_repaint(self, "ui")
         end
-        -- action: done, add, menu, settings, move_to (arg: the widget dropped on), width (arg: columns),
-        -- height (arg: steps, false for automatic), size (arg: { w, h? }), page (arg: the page to move to),
-        -- remove. refresh_type: "full" after a drag, to clear its outlines.
+        -- Where the selected widget would go dropped on blank room (Editor.spot), for the drag's outline.
+        function menu:_zen_home_edit_spot(row, center)
+            local editing = self._zen_home_editing
+            return editing and editing.id and Editor.spot(dcfg, edit_page(), editing.id, row, center)
+        end
+        -- action: done, add, menu, settings, move_to (arg: the widget dropped on), move_spot (arg: a spot
+        -- from _zen_home_edit_spot), width (arg: columns), height (arg: steps, false for automatic), size
+        -- (arg: { w, h? }), page (arg: the page to move to), remove. refresh_type: "full" after a drag, to
+        -- clear its outlines.
         function menu:_zen_home_edit(action, arg, refresh_type)
             local editing = self._zen_home_editing
             if not editing then return end
@@ -361,7 +367,11 @@ return function(ctx)
             end
             local changed
             if action == "move_to" then
-                changed = Editor.moveTo(dcfg, page, id, arg)
+                local fits
+                changed, fits = Editor.moveTo(dcfg, page, id, arg)
+                if not fits then tell(_("No room on this page.")) end
+            elseif action == "move_spot" then
+                changed = Editor.moveToSpot(dcfg, page, id, arg)
             elseif action == "width" or action == "height" or action == "size" then
                 local w, h = arg, nil
                 if action == "height" then w, h = nil, arg elseif action == "size" then w, h = arg.w, arg.h end

@@ -71,6 +71,7 @@ end
 ---@field items table[] items in this row, in placing order
 ---@field units number its tallest stack, in steps
 ---@field component table what Registry.layoutUnits sizes the row by
+---@field key number? the row its placed items name
 
 -- The lowest flush spot `w` columns wide in a row's skyline, leftmost on a tie.
 local function lowest_spot(tops, w)
@@ -83,9 +84,17 @@ local function lowest_spot(tops, w)
     return col, y
 end
 
+-- A placed item's row and column (`_home_at`), nil when it flows.
+local function placed(item)
+    local at = item._home_at
+    return type(at) == "table" and tonumber(at.row) and tonumber(at.col) and at or nil
+end
+
 -- Rows fill left to right, mosaic-like: a widget with its own height also goes under a shorter one when
 -- it starts above the row's bottom. Nothing goes under an automatic widget; one that fits nowhere starts
--- the next row. Rows whose minimum heights no longer fit `capacity` go to `overflow`, with all after them.
+-- the next row. A placed widget (`_home_at`) keeps its column and shares a row only with those placed in
+-- it, so the room around it stays blank. Rows whose minimum heights no longer fit `capacity` go to
+-- `overflow`, with all after them.
 ---@param items table[] resolved Home items; `_home_w` (columns) defaults to full width
 ---@param capacity number
 ---@param gap? number column gap in px, for side-by-side preferred heights
@@ -94,11 +103,19 @@ function M.pack(items, capacity, gap)
     local rows, overflow = {}, {}
     local row, tops
     for _i, item in ipairs(items or {}) do
-        local w, fixed = M.width(item._home_w), tonumber(item._home_fixed)
+        local w, fixed, at = M.width(item._home_w), tonumber(item._home_fixed), placed(item)
         local col, y
-        if row then col, y = lowest_spot(tops, w) end
+        if at then
+            col = math.max(0, math.min(M.COLUMNS - w, math.floor(at.col)))
+            if row and row.key == at.row then
+                y = 0
+                for k = col, col + w - 1 do y = math.max(y, tops[k]) end
+            end
+        elseif row and not row.key then
+            col, y = lowest_spot(tops, w)
+        end
         if not (y and (y == 0 or fixed and y < row.units)) then
-            row, tops, col, y = { items = {}, units = 0 }, {}, 0, 0
+            row, tops, col, y = { items = {}, units = 0, key = at and at.row }, {}, at and col or 0, 0
             for k = 0, M.COLUMNS - 1 do tops[k] = 0 end
             rows[#rows + 1] = row
         end
@@ -112,7 +129,10 @@ function M.pack(items, capacity, gap)
     for i, packed in ipairs(rows) do
         -- A widget narrowed for landscape takes its own width back when nothing shares its row.
         local only = #packed.items == 1 and packed.items[1]
-        if only and only._home_wide then only._home_w = M.width(only._home_wide) end
+        if only and only._home_wide then
+            only._home_w = M.width(only._home_wide)
+            only._home_col = math.min(only._home_col, M.COLUMNS - only._home_w)
+        end
         packed.component = row_component(packed, gap or 0)
         min_total = min_total + Registry.minUnits(packed.component)
         if min_total > capacity then

@@ -1223,6 +1223,62 @@ def test_home_stacks_short_widgets_beside_a_tall_one() -> None:
             stop(process)
 
 
+def test_home_edit_layout_drops_a_widget_on_blank_room() -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-ui-home-blank-") as temporary:
+        root = Path(temporary)
+        ko_home = root / "home"
+        ko_home.mkdir()
+        build_library(root / "library")
+        _seed_home_settings(ko_home)
+        settings_path = ko_home / "settings" / "ZenOS" / "home.lua"
+        settings_path.write_text(settings_path.read_text(encoding="utf-8").replace(
+            'order = { "featured", "strip", "quotes", "reading_goals", "stats_triplet" },',
+            'order = { "stat", "stat_2", "quotes" },',
+        ).replace(
+            "featured = true, strip = true, quotes = true,\n"
+            "        reading_goals = true, stats_triplet = true,",
+            "stat = true, stat_2 = true, quotes = true,",
+        ).replace(
+            "    modules = {\n",
+            "    modules = {\n"
+            '      stat = { width = 2, field = "library_books" },\n'
+            '      stat_2 = { width = 2, field = "library_authors" },\n',
+            1,
+        ), encoding="utf-8")
+        socket_path = root / "driver.sock"
+        process = launch(runtime, ko_home, socket_path, root / "library")
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+            assert driver.command("activate_navbar_tab", id="home")["ok"] is True
+            rects = _wait_for_home(driver, minimum_widget_count=3)["widget_rects"]
+            first, second = rects["stat"], rects["stat_2"]
+            assert first["y"] == second["y"] and first["x"] < second["x"]
+            _open_edit_layout(driver)
+            _home_until(driver, lambda h: h.get("edit_mode") and h.get("on_top"), "edit mode")
+
+            # Hold the first stat and drag it onto the blank third right of the second: an outline shows there.
+            blank = (second["x"] + second["w"] * 2, second["y"] + second["h"] // 2)
+            assert driver.command("send_gesture", ges="hold", x=first["x"] + 20, y=blank[1])["ok"]
+            assert driver.command("send_gesture", ges="hold_pan", x=blank[0], y=blank[1])["ok"]
+            artifacts = Path(__file__).resolve().parents[2] / ".artifacts"
+            artifacts.mkdir(parents=True, exist_ok=True)
+            driver.screenshot(artifacts / "home-blank-drop-outline.png")
+            assert driver.command("send_gesture", ges="hold_release", x=blank[0], y=blank[1])["ok"]
+            rects = _home_until(driver, lambda h: h["widget_rects"]["stat"]["x"] > second["x"],
+                                "dropped on blank")["widget_rects"]
+            # The second stat stays put, the room the first left blank, and both keep their row.
+            assert rects["stat_2"] == second
+            assert rects["stat"]["y"] == second["y"] and rects["stat"]["x"] > second["x"] + second["w"]
+            assert rects["quotes"]["y"] > second["y"] + second["h"]
+        finally:
+            stop(process)
+
+        saved = settings_path.read_text(encoding="utf-8")
+        assert "place" in saved
+
+
 def test_home_edit_layout_taps_drags_resizes_and_removes_widgets() -> None:
     runtime = Path(os.environ["KOREADER_DIR"])
     with tempfile.TemporaryDirectory(prefix="zen-ui-home-edit-layout-") as temporary:
