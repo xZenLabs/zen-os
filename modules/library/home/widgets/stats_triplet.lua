@@ -21,6 +21,7 @@ local _icons_dir = icon_utils.pluginDir()
 local calendar_icon_path = icon_utils.resolveIcon(_icons_dir, "calendar")
 local tbr_icon_path = icon_utils.resolveIcon(_icons_dir, "tab_to_be_read")
 local timer_icon_path = icon_utils.resolveIcon(_icons_dir, "timer")
+local check_icon_path = icon_utils.resolveIcon(_icons_dir, "settings_check")
 local stat_icon_paths = {
     book_days = calendar_icon_path,
     book_duration = tbr_icon_path,
@@ -36,8 +37,9 @@ local stat_icon_paths = {
     month_duration = timer_icon_path,
     year_duration = timer_icon_path,
     lifetime_duration = timer_icon_path,
-    finished_this_month = calendar_icon_path,
-    finished_this_year = calendar_icon_path,
+    finished_this_month = check_icon_path,
+    finished_this_year = check_icon_path,
+    finished_total = check_icon_path,
 }
 local ICON_GAP = Device.screen:scaleBySize(5)
 local MIN_FONT_SIZE = 8
@@ -50,7 +52,8 @@ local DEFAULT_LABEL_SCALE = 0.6
 local function count(key) return function(s) return tostring(s[key] or 0) end end
 local function duration(key) return function(s) return DateFormat.duration(s[key] or 0) end end
 
--- `library` fields come from the data provider's library counts, the others from its stats.
+-- `library` fields come from the data provider's library counts, the others from its stats. `label` names
+-- the stat in menus; `text` replaces it on the widget, `short` when that doesn't fit.
 local FIELD_MAP = {
     book_days = { id = "book_days", label = _("Days"), get = function(s) return s.book_days or "—" end },
     book_duration = { id = "book_duration", label = _("Total time"), get = function(s) return s.book_duration or "—" end },
@@ -67,11 +70,12 @@ local FIELD_MAP = {
     year_duration = { id = "year_duration", label = _("Time this year"), get = duration("year_duration") },
     lifetime_pages = { id = "lifetime_pages", label = _("Pages read"), get = count("lifetime_pages") },
     lifetime_duration = { id = "lifetime_duration", label = _("Time read"), get = duration("lifetime_duration") },
-    finished_this_month = { id = "finished_this_month", label = _("Finished this month"),
-        get = count("finished_this_month") },
-    finished_this_year = { id = "finished_this_year", label = _("Finished this year"),
-        get = count("finished_this_year") },
-    finished_total = { id = "finished_total", label = _("Books finished"), get = count("finished_total") },
+    finished_this_month = { id = "finished_this_month", label = _("Finished this month"), text = _("This month"),
+        short = _("Month"), get = count("finished_this_month") },
+    finished_this_year = { id = "finished_this_year", label = _("Finished this year"), text = _("This year"),
+        short = _("Year"), get = count("finished_this_year") },
+    finished_total = { id = "finished_total", label = _("Books finished"), text = _("All time"),
+        short = _("Total"), get = count("finished_total") },
     reading_books = { id = "reading_books", label = _("Reading now"), get = count("reading_books") },
     library_books = { id = "library_books", label = _("Books"), get = count("library_books") },
     library_authors = { id = "library_authors", label = _("Authors"), get = count("library_authors"), library = true },
@@ -88,8 +92,8 @@ end
 
 -- The label, shrunk to the width on its own so a long one doesn't shrink the value, and the height of
 -- its unshrunk line and (given value_text, for a tight fit) blank below it, which it keeps so values
--- line up across stats.
-local function fitted_label(text, size, width, value_text)
+-- line up across stats. A `short` text, given, is tried at full size before shrinking.
+local function fitted_label(text, size, width, value_text, short)
     local slot_h, slot_below
     while true do
         local label = TextWidget:new{ text = text, face = Font:getFace("smallinfofont", Scale.font(size)),
@@ -101,7 +105,11 @@ local function fitted_label(text, size, width, value_text)
         end
         if w <= width or size <= 1 then return label, slot_h, slot_below end
         WidgetResources.free(label)
-        size = math.max(1, math.min(size - 1, math.floor(size * width / w)))
+        if short then
+            text, short = short, nil
+        else
+            size = math.max(1, math.min(size - 1, math.floor(size * width / w)))
+        end
     end
 end
 
@@ -277,8 +285,8 @@ local function build_stats(ctx, fields, tight)
             bold = true,
             fgcolor = Blitbuffer.COLOR_BLACK,
         }
-        local label_widget, label_slot_h, slot_below = fitted_label(field.label, label_size, fit_w,
-            tight and value_widget or nil)
+        local label_widget, label_slot_h, slot_below = fitted_label(field.text or field.label, label_size, fit_w,
+            tight and value_widget or nil, field.short)
         local edges = tight and { (blank_edges(value_widget, label_widget)), slot_below } or nil
         if show_icons and stat_icon_paths[field.id] then
             local value_size = value_widget:getSize()
