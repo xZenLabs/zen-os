@@ -83,6 +83,9 @@ function M.build(ctx)
 
     table.insert(items, require(PARTS .. "schedules")(ctx))
     table.insert(items, require(PARTS .. "sleep")(ctx))
+    if ctx.config.pin and require("modules/system/lockdown_mode/pin").supported() then
+        table.insert(items, require(PARTS .. "pin")(ctx))
+    end
 
     table.insert(items, IconItem.decorate({
         text = _("Battery"), zen_id = "battery",

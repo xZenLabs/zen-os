@@ -39,7 +39,7 @@ def test_pin_enrollment_wake_and_lockdown(pin):
                     driver.tap_id("pin_" + digit)
 
             assert driver.command("open_settings_page", direct=True)["ok"]
-            driver.select("extras", "pin", "wake")
+            driver.select("general", "pin", "wake")
             driver.tap_id("pin_length_4")
             enter("0123")
             enter("1111")
@@ -218,7 +218,7 @@ def test_pin_startup_and_dpad():
             driver.wait_ids(gone=("pin_pad",))
 
             assert driver.command("open_settings_page", direct=True)["ok"]
-            driver.select("extras", "pin", "image")
+            driver.select("general", "pin", "image")
             # Going back to the sleep image keeps the chosen file.
             for choice in (False, True):
                 driver.select(f"custom_image:{str(choice).lower()}")

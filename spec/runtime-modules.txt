@@ -480,10 +480,10 @@ modules/settings/sections/app_launcher_settings.lua|integration
 modules/settings/sections/end_book_settings.lua|integration
 modules/settings/sections/extras_settings.lua|integration
 modules/settings/sections/extras_settings/lockdown.lua|integration
-modules/settings/sections/extras_settings/pin.lua|integration
 modules/settings/sections/extras_settings/zen_keyboard.lua|integration
 modules/settings/sections/extras_settings/zen_search.lua|integration
 modules/settings/sections/general_settings.lua|unit
+modules/settings/sections/general_settings/pin.lua|integration
 modules/settings/sections/general_settings/schedules.lua|integration
 modules/settings/sections/general_settings/sleep.lua|integration
 modules/settings/sections/home_settings.lua|integration

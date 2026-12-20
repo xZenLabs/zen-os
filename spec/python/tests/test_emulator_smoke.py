@@ -662,7 +662,7 @@ def test_clean_emulator_renders_fixture_library_and_reader_goldens() -> None:
             assert driver.command("settings_page_back")["ok"] is True
             driver.select("general")
             general_ids = driver.command("settings_page_state")["settings"]["ids"]
-            expected_general = ["wifi", "schedules", "sleep", "battery", "language", "time", "advanced", "updates"]
+            expected_general = ["wifi", "schedules", "sleep", "pin", "battery", "language", "time", "advanced", "updates"]
             if "bluetooth" in general_ids:
                 expected_general.insert(1, "bluetooth")
             assert general_ids == expected_general

@@ -14,17 +14,7 @@ Lockdown Mode locks things down so you (or a kid, or a guest) can just read. It 
 
 Toggle it with the **Lockdown** button in Controls or the `ZenOS: Toggle Lockdown Mode` action.
 
-## Screen lock PIN
-
-Open **Zen Settings > Extras > Screen lock PIN**. Turn on the startup and sleep option, the Lockdown option, or both. Choose **4 digits** or **6 digits** and enter the shared PIN twice. To switch lengths later, use **Change PIN**. You can position the keypad in the center, along an edge, or in a corner and scale it from 50% to 150%.
-
-Without a touchscreen, move around the keypad with the arrow keys and choose with the center button. Number keys work too.
-
-KOReader asks for the PIN when it starts and when the device wakes. Under **Background image**, choose what shows behind the keypad: **Sleep screen image** is the book cover or picture KOReader sleeps with, and **Custom image** is a JPG or PNG of your own. With a sleep screen that has no image, such as a message, the background is plain. If you also configured a KOReader unlock gesture, use it after entering the PIN.
-
-The Lockdown option asks for the PIN when you turn off Lockdown through Controls or an action. Changing or removing a PIN requires the current one. Removing it turns off both prompts.
-
-This is a convenience lock for shared readers. It only covers KOReader: files stay accessible over USB and from the device’s own software. If you forget the PIN, quit KOReader, remove the entire `["pin"]` table from `settings/ZenOS/config.lua`, and restart KOReader. Your other settings and Lockdown mode stay in place.
+To require a PIN to turn Lockdown off, set one under **Zen Settings > General > Screen lock PIN**. [General](/zen-os/docs/general) explains the PIN and what to do if you forget it.
 
 ## What you can lock
 
