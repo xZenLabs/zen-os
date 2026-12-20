@@ -275,6 +275,7 @@ modules/library/group_view/root.lua|integration
 modules/library/group_view/tbr.lua|integration
 modules/library/history.lua|integration
 modules/library/home.lua|integration
+modules/library/home/book_picks.lua|unit
 modules/library/home/cache.lua|integration
 modules/library/home/components/registry.lua|integration
 modules/library/home/config.lua|integration
@@ -295,10 +296,10 @@ modules/library/home/presets.lua|integration
 modules/library/home/quote_list.lua|integration
 modules/library/home/quotes.lua|integration
 modules/library/home/series_next.lua|unit
-modules/library/home/shelf_picks.lua|unit
 modules/library/home/view.lua|integration
 modules/library/home/widgets/activity.lua|unit
-modules/library/home/widgets/book_shelf.lua|integration
+modules/library/home/widgets/book_list.lua|unit
+modules/library/home/widgets/book_list_view.lua|integration
 modules/library/home/widgets/current_book.lua|unit
 modules/library/home/widgets/datetime.lua|integration
 modules/library/home/widgets/discover.lua|integration
@@ -312,7 +313,6 @@ modules/library/home/widgets/quotes.lua|integration
 modules/library/home/widgets/reading.lua|integration
 modules/library/home/widgets/recently_added.lua|integration
 modules/library/home/widgets/reading_goals.lua|integration
-modules/library/home/widgets/shelf_widget.lua|unit
 modules/library/home/widgets/spacer.lua|unit
 modules/library/home/widgets/stat.lua|unit
 modules/library/home/widgets/stats_triplet.lua|integration

@@ -1380,10 +1380,10 @@ def test_home_quote_card_fills_a_narrow_tile_from_the_left(width: int) -> None:
             assert driver.command("activate_navbar_tab", id="home")["ok"] is True
             home = _wait_for_home(driver, minimum_widget_count=2)
             rects = home["widget_rects"]
-            tile, shelf = rects["quotes"], rects["tbr"]
-            # Beside the shelf, in its row.
-            assert tile["y"] == shelf["y"] and tile["x"] > shelf["x"] + shelf["w"]
-            assert abs(tile["w"] * (6 - width) - shelf["w"] * width) < shelf["w"] * 0.2
+            tile, book_list = rects["quotes"], rects["tbr"]
+            # Beside the book list, in its row.
+            assert tile["y"] == book_list["y"] and tile["x"] > book_list["x"] + book_list["w"]
+            assert abs(tile["w"] * (6 - width) - book_list["w"] * width) < book_list["w"] * 0.2
             artifacts = Path(__file__).resolve().parents[2] / ".artifacts"
             artifacts.mkdir(parents=True, exist_ok=True)
             driver.screenshot(artifacts / f"home-quote-card-{width}.png")
@@ -1455,9 +1455,9 @@ def test_home_streak_tile_shows_the_week_as_dots(height: int) -> None:
     ("finished_year", ["Finale"]),
     ("pick_back_up", ["Alpha"]),
 ])
-def test_home_shelf_shows_its_books(kind: str, titles: list[str]) -> None:
+def test_home_book_list_shows_its_books(kind: str, titles: list[str]) -> None:
     runtime = Path(os.environ["KOREADER_DIR"])
-    with tempfile.TemporaryDirectory(prefix="zen-ui-home-shelf-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="zen-ui-home-book-list-") as temporary:
         root = Path(temporary)
         ko_home = root / "home"
         ko_home.mkdir()
@@ -1508,7 +1508,7 @@ def test_home_shelf_shows_its_books(kind: str, titles: list[str]) -> None:
 
             artifacts = Path(__file__).resolve().parents[2] / ".artifacts"
             artifacts.mkdir(parents=True, exist_ok=True)
-            driver.screenshot(artifacts / f"home-shelf-{kind}.png")
+            driver.screenshot(artifacts / f"home-book-list-{kind}.png")
             if kind == "discover":
                 assert shown() == titles
                 # The shuffle button deals again without opening a book.

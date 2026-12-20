@@ -1,5 +1,5 @@
--- Picks for Home's Discover, Recently added and Pick back up shelves, from lists the data provider
--- hands in. `keep` is asked only about the books a shelf would show, since it reads the file system.
+-- Picks for Home's Discover, Recently added and Pick back up book lists, from lists the data provider
+-- hands in. `keep` is asked only about the books a list would show, since it reads the file system.
 local M = {}
 
 -- The first `count` of `files` that pass `keep`, in order, or with a `seed` in a shuffle that is the

@@ -1,19 +1,19 @@
-describe("home shelf widget", function()
-    local Shelf
+describe("home book list widget", function()
+    local BookList
     local drawn
 
     before_each(function()
         drawn = nil
-        ZenSpec.replace("modules/library/home/widgets/book_shelf", {
+        ZenSpec.replace("modules/library/home/widgets/book_list_view", {
             mosaic = function(_ctx, spec) drawn = { "mosaic", spec.kind } return "mosaic" end,
             list = function(_ctx, spec) drawn = { "list", spec.kind } return "list" end,
         })
-        ZenSpec.unload("modules/library/home/widgets/shelf_widget")
-        Shelf = require("modules/library/home/widgets/shelf_widget")
+        ZenSpec.unload("modules/library/home/widgets/book_list")
+        BookList = require("modules/library/home/widgets/book_list")
     end)
 
     local function widget(layout)
-        return Shelf.new{ id = "tbr", size = { units = 3 }, min_units = 2, layout = layout,
+        return BookList.new{ id = "tbr", size = { units = 3 }, min_units = 2, layout = layout,
             spec = { kind = "to_be_read", title = "To be read", empty = "None" } }
     end
 
@@ -23,7 +23,7 @@ describe("home shelf widget", function()
         assert.same({ "mosaic", "to_be_read" }, drawn)
         comp.build({ module_cfg = { layout = "list" } })
         assert.same({ "list", "to_be_read" }, drawn)
-        comp.build({ module_cfg = { layout = "shelf" } })
+        comp.build({ module_cfg = { layout = "unknown" } })
         assert.same({ "mosaic", "to_be_read" }, drawn)
         widget("list").build({})
         assert.same({ "list", "to_be_read" }, drawn)
@@ -54,7 +54,7 @@ describe("home shelf widget", function()
     local function fit(w, h) return math.min(w, math.floor(h * 2 / 3)) end
 
     local function grid(...)
-        local g = Shelf.mosaic(...)
+        local g = BookList.mosaic(...)
         return { g.n, g.cols, g.w }
     end
 

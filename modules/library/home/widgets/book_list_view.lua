@@ -59,8 +59,8 @@ function M.touchable(ctx, frame, spots, source)
     local tap = InputContainer:new{
         dimen = frame:getSize():copy(),
         ges_events = {
-            TapShelfBook = { GestureRange:new{ ges = "tap", range = whole } },
-            HoldShelfBook = { GestureRange:new{ ges = "hold", range = whole } },
+            TapListBook = { GestureRange:new{ ges = "tap", range = whole } },
+            HoldListBook = { GestureRange:new{ ges = "hold", range = whole } },
         },
         frame,
     }
@@ -71,7 +71,7 @@ function M.touchable(ctx, frame, spots, source)
         end
         return false
     end
-    function tap:onTapShelfBook(_arg, ges)
+    function tap:onTapListBook(_arg, ges)
         if ctx.openTopMenu and ctx.openTopMenu(ges) then return true end
         local spot = spot_at(ges)
         if not spot then return spot ~= nil end
@@ -81,14 +81,14 @@ function M.touchable(ctx, frame, spots, source)
         end
         local path = spot.path
         if ges.time ~= nil and not BookOpenTap.shouldOpen(path, ges.time,
-                function() tap:onHoldShelfBook(nil, ges) end, function() tap:onTapShelfBook(nil, ges) end) then
+                function() tap:onHoldListBook(nil, ges) end, function() tap:onTapListBook(nil, ges) end) then
             return true
         end
         ctx.openBook(path)
         return true
     end
     -- Blank space is left to Home, which opens the widget's settings.
-    function tap:onHoldShelfBook(_arg, ges)
+    function tap:onHoldListBook(_arg, ges)
         local spot = spot_at(ges)
         local path = spot and spot.path
         if not (path and ctx.showBookMenu) then return false end
@@ -110,10 +110,10 @@ end
 -- row's right, given back as a spot for touchable.
 local function layout(ctx, spec)
     local Screen = Device.screen
-    local Shelf = require("modules/library/home/widgets/shelf_widget")
+    local BookList = require("modules/library/home/widgets/book_list")
     local pad = Screen:scaleBySize(6)
     local inner_w = math.max(1, ctx.width - pad * 2)
-    local header = options(ctx).show_title ~= false and Shelf.header(spec.title, inner_w) or nil
+    local header = options(ctx).show_title ~= false and BookList.header(spec.title, inner_w) or nil
     local action_spot
     local icon = header and spec.action
         and require("common/ui/icons/icon_utils").resolveIcon(require("common/ui/icons/icon_utils").pluginDir(),
@@ -123,7 +123,7 @@ local function layout(ctx, spec)
         local line_h = header:getSize().h
         local icon_px, box_w = math.floor(line_h * 0.8), math.min(Screen:scaleBySize(44), math.floor(inner_w / 3))
         WidgetResources.free(header)
-        local title = Shelf.header(spec.title, inner_w - box_w)
+        local title = BookList.header(spec.title, inner_w - box_w)
         local button = FrameContainer:new{
             zen_id = spec.kind .. "_action", width = box_w, height = line_h, padding = 0, bordersize = 0,
             RightContainer:new{ dimen = Geom:new{ w = box_w, h = line_h },
@@ -133,7 +133,7 @@ local function layout(ctx, spec)
             HorizontalSpan:new{ width = inner_w - box_w - title:getSize().w }, button }
         action_spot = { widget = button, run = function() spec.action.run(ctx) end }
     end
-    local title_top, title_gap = Shelf.titleSpacing()
+    local title_top, title_gap = BookList.titleSpacing()
     local top = header and title_top or pad
     local body_h = math.max(1, ctx.height - top - pad - (header and header:getSize().h + title_gap or 0))
     return { pad = pad, top = top, gap = Screen:scaleBySize(6), title_gap = title_gap, inner_w = inner_w,
@@ -161,7 +161,7 @@ local function empty(ctx, l, message)
     })
 end
 
----@class ZenHomeShelfSpec
+---@class ZenHomeBookListSpec
 ---@field kind string a getWidgetPaths kind
 ---@field title string
 ---@field empty string shown without books
@@ -169,7 +169,7 @@ end
 
 -- A mosaic: one row of large covers with their titles below, two in a tall widget.
 ---@param ctx table
----@param spec ZenHomeShelfSpec
+---@param spec ZenHomeBookListSpec
 ---@return table
 function M.mosaic(ctx, spec)
     local l = layout(ctx, spec)
@@ -184,7 +184,7 @@ function M.mosaic(ctx, spec)
         WidgetResources.free(probe)
     end
     -- Two rows from covers 96dp wide, about 144dp tall.
-    local g = require("modules/library/home/widgets/shelf_widget").mosaic(#paths, l.inner_w, l.body_h, gap,
+    local g = require("modules/library/home/widgets/book_list").mosaic(#paths, l.inner_w, l.body_h, gap,
         title_h, Screen:scaleBySize(96), function(w, ch) return (cover_common.target_dims(nil, w, ch)) end)
     local target_w, target_h = cover_common.target_dims(nil, g.cell_w, g.cell_h)
     local mosaic, row, spots = VerticalGroup:new{ align = "left" }, nil, {}
@@ -213,7 +213,7 @@ end
 
 -- Books one per row: a small cover, the title and a progress bar with the percentage.
 ---@param ctx table
----@param spec ZenHomeShelfSpec
+---@param spec ZenHomeBookListSpec
 ---@return table
 function M.list(ctx, spec)
     local Screen = Device.screen

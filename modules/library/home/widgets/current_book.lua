@@ -177,7 +177,7 @@ local function build(ctx)
     row[#row + 1] = HorizontalSpan:new{ width = gap }
     row[#row + 1] = button
     local frame = framed(row)
-    return require("modules/library/home/widgets/book_shelf").touchable(ctx, frame,
+    return require("modules/library/home/widgets/book_list_view").touchable(ctx, frame,
         { { widget = frame, path = book.path } }, "currently_reading")
 end
 

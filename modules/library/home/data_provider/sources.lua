@@ -490,66 +490,66 @@ return function(pctx, ctx)
         end
     end
 
-    -- Discover, Recently added, Finished this year and Pick back up: a shelf's worth of books each,
+    -- Discover, Recently added, Finished this year and Pick back up: a list's worth of books each,
     -- kept for the day or until a book or the library changes.
-    local SHELF_BOOKS, STALE_DAYS, STALE_SCAN = 12, 14, 200
+    local LIST_BOOKS, STALE_DAYS, STALE_SCAN = 12, 14, 200
     local function in_library(path)
         return LibraryPaths.isInHomeDir(path) and require("libs/libkoreader-lfs").attributes(path, "mode") == "file"
             or require("common/books/book_sources").owns(path)
     end
-    local SHELVES = {
+    local BOOK_LISTS = {
         -- Books neither in progress nor finished, shuffled by the day and each reshuffle.
         discover = function(day)
-            return require("modules/library/home/shelf_picks").pick(
-                require("common/data/db_bookinfo").getIndexedFiles(), SHELF_BOOKS, function(path)
+            return require("modules/library/home/book_picks").pick(
+                require("common/data/db_bookinfo").getIndexedFiles(), LIST_BOOKS, function(path)
                     if not in_library(path) then return false end
                     local status = get_effective_status(path)
                     return status ~= "reading" and status ~= "complete"
                 end, tonumber(day) + (ctx.discover_salt or 0))
         end,
         recently_added = function()
-            return require("modules/library/home/shelf_picks").pick(
-                require("common/data/db_bookinfo").getIndexedFiles(), SHELF_BOOKS, in_library)
+            return require("modules/library/home/book_picks").pick(
+                require("common/data/db_bookinfo").getIndexedFiles(), LIST_BOOKS, in_library)
         end,
         finished_year = function(day)
             local out = {}
             for _i, book in ipairs(require("common/data/db_library").finishedIn(math.floor((tonumber(day) or 0) / 10000))) do
                 out[#out + 1] = book.file
-                if #out >= SHELF_BOOKS then break end
+                if #out >= LIST_BOOKS then break end
             end
             return out
         end,
         -- In progress and not opened for two weeks.
         pick_back_up = function()
             local ok, ReadHistory = pcall(require, "readhistory")
-            return require("modules/library/home/shelf_picks").stale(ok and ReadHistory.hist or {},
-                os.time() - STALE_DAYS * 86400, SHELF_BOOKS, function(path)
+            return require("modules/library/home/book_picks").stale(ok and ReadHistory.hist or {},
+                os.time() - STALE_DAYS * 86400, LIST_BOOKS, function(path)
                     return in_library(path) and get_effective_status(path) == "reading"
                 end, STALE_SCAN)
         end,
     }
-    local function get_shelf_paths(kind)
+    local function get_list_paths(kind)
         local day = os.date("%Y%m%d")
-        dataset.shelves = dataset.shelves or {}
-        local shelf = dataset.shelves[kind]
-        if not (shelf and shelf.day == day) then
-            shelf = { day = day, paths = SHELVES[kind](day) }
-            dataset.shelves[kind] = shelf
+        dataset.book_lists = dataset.book_lists or {}
+        local book_list = dataset.book_lists[kind]
+        if not (book_list and book_list.day == day) then
+            book_list = { day = day, paths = BOOK_LISTS[kind](day) }
+            dataset.book_lists[kind] = book_list
         end
-        return shelf.paths
+        return book_list.paths
     end
 
     -- Another shuffle for Discover, until the next day's.
     function provider:reshuffleDiscover()
         ctx.discover_salt = (ctx.discover_salt or 0) + 1
-        if dataset.shelves then dataset.shelves.discover = nil end
+        if dataset.book_lists then dataset.book_lists.discover = nil end
     end
 
-    -- Paths for the shelf widgets, by kind; the reading list leaves out the books a Featured book or
+    -- Paths for the book list widgets, by kind; the reading list leaves out the books a Featured book or
     -- Currently reading widget on the page already shows.
     function provider:getWidgetPaths(kind, limit)
         local paths = kind == "up_next" and get_up_next_paths()
-            or SHELVES[kind] and get_shelf_paths(kind)
+            or BOOK_LISTS[kind] and get_list_paths(kind)
             or get_ordered_paths(kind, HOME_STRIP_MAX_BOOKS)
         local skip = {}
         if kind == "currently_reading" and is_widget_visible("featured") then

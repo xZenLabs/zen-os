@@ -1,5 +1,5 @@
-describe("home shelf picks", function()
-    local Picks = require("modules/library/home/shelf_picks")
+describe("home book picks", function()
+    local Picks = require("modules/library/home/book_picks")
 
     local function files(n)
         local out = {}

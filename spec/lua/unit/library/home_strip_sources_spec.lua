@@ -312,7 +312,7 @@ describe("home data and book caches", function()
         assert.are.equal(1, fx.history_reload_count)
     end)
 
-    it("fills the Discover, Recently added, Finished this year and Pick back up shelves", function()
+    it("fills the Discover, Recently added, Finished this year and Pick back up book lists", function()
         local status = { ["/library/reading.epub"] = "reading", ["/library/done.epub"] = "complete",
             ["/library/stale.epub"] = "reading", ["/library/dropped.epub"] = "complete" }
         local indexed = { "/library/newest.epub", "/elsewhere/gone.epub", "/library/reading.epub",

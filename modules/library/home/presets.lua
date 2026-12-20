@@ -262,8 +262,8 @@ local function deepcopy(value, seen)
     return out
 end
 
--- Tiles in mixed-colour boxes: featured book and reading list, clock and quote, two cover
--- shelves, then a row of six stats.
+-- Tiles in mixed-colour boxes: featured book and reading list, clock and quote, two book
+-- lists, then a row of six stats.
 local DASHBOARD_STATS = {
     "library_books", "library_authors", "library_series", "today_duration", "finished_this_year", "streak",
 }

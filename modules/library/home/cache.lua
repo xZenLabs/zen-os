@@ -78,7 +78,7 @@ return function(ctx)
         dataset.kindle_paths = nil
         dataset.tbr = nil
         dataset.up_next = nil
-        dataset.shelves = nil
+        dataset.book_lists = nil
     end
 
     local function invalidate_home_dataset_path(path, history_changed)

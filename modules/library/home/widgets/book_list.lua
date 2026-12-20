@@ -6,7 +6,7 @@ local M = {}
 local LAYOUTS = { { "mosaic", _("Mosaic") }, { "list", _("List") } }
 local ALIGNS = { { "left", _("Left") }, { "center", _("Center") } }
 
--- A Home tile's title, shared by the shelves and Continue reading.
+-- A Home tile's title, shared by the book lists and Continue reading.
 ---@param title string
 ---@param width integer
 ---@return table
@@ -26,7 +26,7 @@ function M.titleSpacing()
     return 0, require("device").screen:scaleBySize(4)
 end
 
----@class ZenHomeShelfMosaic
+---@class ZenHomeBookListMosaic
 ---@field n integer books shown
 ---@field cols integer
 ---@field cell_w integer
@@ -42,7 +42,7 @@ end
 ---@param title_h integer below each cover
 ---@param min_w integer
 ---@param fit fun(max_w: integer, max_h: integer): integer
----@return ZenHomeShelfMosaic
+---@return ZenHomeBookListMosaic
 function M.mosaic(count, box_w, box_h, gap, title_h, min_w, fit)
     count = math.max(1, count)
     -- Without `cols`, the nearest number of full-height covers to the box's width.
@@ -70,14 +70,14 @@ local function layout_of(mcfg, default)
     return (mcfg.layout == "list" or mcfg.layout == "mosaic") and mcfg.layout or default
 end
 
----@class ZenHomeShelfWidget
+---@class ZenHomeBookListWidget
 ---@field id string
 ---@field size table
 ---@field min_units number
 ---@field layout string "mosaic" or "list" by default
----@field spec ZenHomeShelfSpec
+---@field spec ZenHomeBookListSpec
 
----@param o ZenHomeShelfWidget
+---@param o ZenHomeBookListWidget
 ---@return table component
 function M.new(o)
     return {
@@ -116,7 +116,7 @@ function M.new(o)
         -- Loaded with the first build: it draws covers, which needs the screen.
         build = function(ctx)
             local mcfg = type(ctx.module_cfg) == "table" and ctx.module_cfg or {}
-            return require("modules/library/home/widgets/book_shelf")[layout_of(mcfg, o.layout)](ctx, o.spec)
+            return require("modules/library/home/widgets/book_list_view")[layout_of(mcfg, o.layout)](ctx, o.spec)
         end,
     }
 end

@@ -102,7 +102,7 @@ describe("home currently reading banner", function()
                 return cover, cover.width, h
             end,
         })
-        ZenSpec.replace("modules/library/home/widgets/book_shelf", { touchable = function(_ctx, frame, spots, source)
+        ZenSpec.replace("modules/library/home/widgets/book_list_view", { touchable = function(_ctx, frame, spots, source)
             touched = { frame = frame, spots = spots, source = source }
             return frame
         end })
