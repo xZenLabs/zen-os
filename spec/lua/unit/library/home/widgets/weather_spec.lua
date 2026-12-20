@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
 
 describe("home weather widget", function()
-    local created, store, connected, Widget
+    local created, store, connected, color_screen, pack_icon, Widget
 
     local SCREEN_W = 600
     local UNIT_H = 80 -- one Home unit on the 600x800 fake screen
@@ -104,18 +104,24 @@ describe("home weather widget", function()
 
     before_each(function()
         created = {}
-        connected = false
+        connected, color_screen, pack_icon = false, false, nil
         ZenSpec.fake("gettext")
         ZenSpec.fake("ui/uimanager")
-        ZenSpec.fake("device", { screen = { getWidth = function() return SCREEN_W end } })
+        ZenSpec.fake("device", { screen = {
+            getWidth = function() return SCREEN_W end,
+            isColorEnabled = function() return color_screen end,
+        } })
         ZenSpec.replace("common/ui/background", { tile_bg = function(color) return color end })
         ZenSpec.replace("common/ui/scale", { font = function(n) return n end, growth = function() return 1 end })
         ZenSpec.replace("common/ui/fonts/library_font", {
             getStyleFace = function(_face, size) return { size = size } end,
         })
         ZenSpec.replace("common/ui/icons/icon_utils", {
-            resolveIcon = function(_dir, name) return "icons/" .. name .. ".svg" end,
+            pluginDir = function() return "icons/" end,
+            resolveIcon = function(dir, name) return name == pack_icon and "pack/" .. name .. ".svg" or dir .. name .. ".svg" end,
+            resolveLocalIcon = function(dir, name) return dir .. name .. ".svg" end,
         })
+        ZenSpec.replace("common/ui/icons/icon_packs", { isPackIcon = function(path) return path:match("^pack/") ~= nil end })
         ZenSpec.replace("datetime", {
             weekDays = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" },
             shortDayOfWeekTranslation = {
@@ -198,6 +204,19 @@ describe("home weather widget", function()
         assert.is_true(icons["icons/weather_cloud.svg"])
         assert.is_true(icons["icons/weather_rain.svg"])
         assert.is_true(icons["icons/weather_snow.svg"])
+    end)
+
+    it("colors its icons on a color screen, keeping custom ones", function()
+        color_screen, pack_icon = true, "weather_rain"
+        seed(600)
+        build(berlin(), 6, 2)
+        local icons = {}
+        for _i, widget in ipairs(created) do
+            if widget.kind == "icon" and not widget.freed then icons[widget.file] = widget end
+        end
+        assert.is_function(icons["icons/color/weather_cloud.svg"].paintTo)
+        assert.is_table(icons["icons/color/weather_snow.svg"])
+        assert.is_nil(icons["pack/weather_rain.svg"].paintTo)
     end)
 
     it("shows the age of stale weather and converts to Fahrenheit", function()

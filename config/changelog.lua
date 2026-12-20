@@ -552,7 +552,7 @@ return {
         "Icons for the KOReader, Device, Firmware and IP address rows (Zen Settings > About > Device)",
         "Split Highlight / Lookup into Highlight and Lookup, each with its own Wikipedia and plugin buttons (Reader > Highlight, Reader > Lookup)",
         "Move the highlight menu's Wikipedia toggle into its buttons list (Reader > Highlight > Menu items)",
-        "Add Weather widget (Home > Pages > a page > Widgets)",
+        "Add Weather widget, with color icons on color screens (Home > Pages > a page > Widgets)",
         "Add Notes widget with tick-box to-dos (Home > Pages > a page > Widgets)",
         "Add Reading heatmap widget in the accent color, with a streak and best header, filling the row with your latest weeks (Home > Pages > a page > Widgets)",
         "Add Reading activity widget with today by hour and this week by day (Home > Pages > a page > Widgets)",

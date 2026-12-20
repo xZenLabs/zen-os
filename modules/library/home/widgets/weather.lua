@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: AGPL-3.0-only
 -- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
 
+local Accent = require("common/ui/accent")
 local Background = require("common/ui/background")
 local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
@@ -10,6 +11,7 @@ local CenterContainer = require("ui/widget/container/centercontainer")
 local FrameContainer = require("ui/widget/container/framecontainer")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
 local HorizontalSpan = require("ui/widget/horizontalspan")
+local IconPacks = require("common/ui/icons/icon_packs")
 local IconWidget = require("ui/widget/iconwidget")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local TextWidget = require("ui/widget/textwidget")
@@ -25,12 +27,26 @@ local _ = require("gettext")
 local MAX_SIZE = 44
 local MIN_SIZE = { row = 20, stack = 20, tall_days = 20, main = 18, tall = 18, line = 16, compact = 4 } -- smallest temperature size per layout
 
+-- Dark mode inverts the screen: paints a colored icon so its colors come out as drawn.
+local function paint_true_colors(self, bb, x, y)
+    if not Device.screen.night_mode then return IconWidget.paintTo(self, bb, x, y) end
+    local size, inverse = self:getSize(), bb:getInverse() == 1
+    if inverse then bb:setInverse(0) else bb:invertRect(x, y, size.w, size.h) end
+    IconWidget.paintTo(self, bb, x, y)
+    if inverse then bb:setInverse(1) else bb:invertRect(x, y, size.w, size.h) end
+end
+
+-- In color on a color screen, unless a custom icon replaces it.
 local icon_paths = {}
 local function icon(name, size)
     if icon_paths[name] == nil then
         icon_paths[name] = icon_utils.resolveIcon(icon_utils.pluginDir(), name) or false
     end
-    return IconWidget:new{ file = icon_paths[name] or nil, width = size, height = size, alpha = true }
+    local path = icon_paths[name] or nil
+    local colored = path and Accent.isSupported() and not IconPacks.isPackIcon(path)
+        and icon_utils.resolveLocalIcon(icon_utils.pluginDir() .. "color/", name)
+    return IconWidget:new{ file = colored or path, width = size, height = size, alpha = true,
+        paintTo = colored and paint_true_colors or nil }
 end
 
 local function face(size)
