@@ -10,6 +10,8 @@ return function(pctx)
 
     local Editor = require("modules/library/home/editor")
     local Pages = require("modules/library/home/pages")
+    -- Touch screens size widgets with edit mode's corner handle; these menus are for key-only devices.
+    local sized_by_menu = not require("device"):isTouchDevice()
 
     -- A widget's size on this screen. Landscape's comes from its own layout, which the first change made in
     -- landscape creates; until then landscape shows what it lays out. Portrait's is in the widget's settings.
@@ -32,7 +34,7 @@ return function(pctx)
 
     -- Nil when the widget only lays out at full width.
     function pctx.build_width_item(id)
-        local comp = Registry.get(id)
+        local comp = sized_by_menu and Registry.get(id)
         if not comp then return nil end
         local widths = Registry.widths(comp)
         if #widths < 2 then return nil end
@@ -50,9 +52,9 @@ return function(pctx)
         }
     end
 
-    -- Automatic grows the widget to fill the page; a number of grid steps keeps it that tall.
+    -- Automatic grows the widget to fill the page; a number of steps keeps it that tall.
     function pctx.build_height_item(id)
-        local comp = Registry.get(id)
+        local comp = sized_by_menu and Registry.get(id)
         if not comp then return nil end
         local mcfg = size_cfg(id)
         local options = { { false, _("Automatic") } }
@@ -62,7 +64,7 @@ return function(pctx)
                 local units = Registry.itemHeight(comp, mcfg())
                 return T(_("Height: %1"), units and tostring(units) or _("Automatic"))
             end,
-            help_text = _("Automatic grows the widget to fill the page. A number keeps it that many grid steps tall. Set in landscape, it applies to landscape only."),
+            help_text = _("Automatic grows the widget to fill the page. A number keeps it that many steps tall. Set in landscape, it applies to landscape only."),
             sub_item_table = Items.radios{
                 cfg = mcfg, key = "height", options = options, default = false, on_change = reinit_refresh,
             },

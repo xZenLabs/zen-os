@@ -274,7 +274,9 @@ return function(ctx)
                     menu:_zen_home_edit(action, arg)
                 end
             end
-            local buttons, widths = {}, Editor.widths(id)
+            -- Width and height: on touch screens the corner handle sizes it instead.
+            local by_menu = not require("device"):isTouchDevice()
+            local buttons, widths = {}, by_menu and Editor.widths(id) or {}
             if #widths > 1 then
                 local row, current = {}, Editor.width(dcfg, page, id)
                 for i = #widths, 1, -1 do
@@ -285,7 +287,7 @@ return function(ctx)
                 buttons[#buttons + 1] = row
             end
             -- Height: a step down or up from what it shows at, or back to automatic.
-            local heights = Editor.heights(id)
+            local heights = by_menu and Editor.heights(id) or {}
             if #heights > 0 then
                 local fixed = Editor.height(dcfg, page, id)
                 local shown = fixed or math.floor(((menu._zen_home_item_units or {})[id] or heights[1]) + 0.5)
@@ -296,6 +298,8 @@ return function(ctx)
                         enabled = fixed ~= nil, callback = run("height", false) },
                     { text = "+", enabled = higher > shown or not fixed, callback = run("height", higher) },
                 }
+            elseif not by_menu and Editor.height(dcfg, page, id) then -- a dragged height, back to automatic
+                buttons[#buttons + 1] = { { text = _("Reset height"), callback = run("height", false) } }
             end
             for i = 1, Pages.count(dcfg) do
                 if i ~= page then

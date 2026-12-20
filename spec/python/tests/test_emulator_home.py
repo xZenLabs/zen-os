@@ -1221,11 +1221,19 @@ def test_home_edit_layout_taps_drags_resizes_and_removes_widgets() -> None:
             assert painted["Done"]["y"] > max(rect["y"] + rect["h"] for rect in rects.values())
             assert rects == before
 
-            # Tap selects and opens the widget's menu; a width there narrows it.
+            # Tap selects and opens the widget's menu, without width or height on a touch screen.
             gesture("tap", *center(stats))
             _home_until(driver, lambda h: h.get("editing") == "stats_triplet", "tap selects")
             assert driver.command("home_state")["home"]["menu_name"] == "home"
-            _tap_text(driver, "Half")
+            menu_texts = _painted_home_texts(driver, {"Remove"})
+            assert "Half" not in menu_texts and not any(t.startswith("Height") for t in menu_texts), menu_texts
+            gesture("tap", 2, 2)  # outside the menu closes it
+            # Dragging the corner handle narrows it.
+            corner = (stats["x"] + stats["w"] - 4, stats["y"] + stats["h"] - 4)
+            middle = stats["x"] + stats["w"] // 2
+            gesture("hold", *corner)
+            gesture("hold_pan", middle, corner[1])
+            gesture("hold_release", middle, corner[1])
             home = _home_until(
                 driver, lambda h: h["widget_rects"]["stats_triplet"]["w"] < stats["w"] * 0.8, "narrower")
             assert home["editing"] == "stats_triplet"
@@ -1261,7 +1269,7 @@ def test_home_edit_layout_taps_drags_resizes_and_removes_widgets() -> None:
                 driver, lambda h: h["widget_rects"]["stats_triplet"]["w"] < stats["w"] * 0.8, "narrowed by pan")
             assert home["editing"] == "stats_triplet" and home["page"] == 1
 
-            # Dragging the corner down sets a height in whole grid steps; its menu goes back to automatic.
+            # Dragging the corner down sets a height in whole steps; Reset height in its menu goes back.
             stats = home["widget_rects"]["stats_triplet"]
             corner = (stats["x"] + stats["w"] - 4, stats["y"] + stats["h"] - 4)
             gesture("hold", *corner)
@@ -1271,14 +1279,7 @@ def test_home_edit_layout_taps_drags_resizes_and_removes_widgets() -> None:
             home = _home_until(
                 driver, lambda h: h["widget_rects"]["stats_triplet"]["h"] > stats["h"] + 60, "taller")
             gesture("tap", *center(home["widget_rects"]["stats_triplet"]))
-            deadline = time.monotonic() + 10
-            height_button = None
-            while height_button is None and time.monotonic() < deadline:
-                rects = driver.command("home_state")["home"]["text_rects"]
-                height_button = next((r for t, r in rects.items() if t.startswith("Height: ") and t != "Height: Automatic"), None)
-                time.sleep(0.2)
-            assert height_button, "fixed height button"
-            _tap_rect(driver, height_button)
+            _tap_text(driver, "Reset height")
             home = _home_until(
                 driver, lambda h: h["widget_rects"]["stats_triplet"]["h"] < stats["h"] + 60, "automatic again")
 
