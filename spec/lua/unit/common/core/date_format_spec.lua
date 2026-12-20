@@ -8,6 +8,7 @@ describe("date format", function()
             day = day, month = month, year = year, wday = 7,
         })
         date_stub.on_call_with("%B").returns(month_name)
+        date_stub.on_call_with("%b").returns(month_name:sub(1, 3))
         date_stub.on_call_with("%A").returns(weekday or "Saturday")
     end
 
@@ -25,6 +26,7 @@ describe("date format", function()
             weekDays = { [7] = "Sat" },
             shortDayOfWeekTranslation = { Sat = language == "de" and "Sa" or "Sat" },
             shortDayOfWeekToLongTranslation = { Sat = "Saturday" },
+            shortMonthTranslation = { Aug = translated_month and translated_month:sub(1, 3) or "Aug" },
             longMonthTranslation = { August = translated_month or "August", October = translated_month or "October" },
         })
         ZenSpec.unload("common/core/date_format")
@@ -62,6 +64,7 @@ describe("date format", function()
 
         assert.are.equal("August 8th", formatter.format("long"))
         assert.are.equal("Saturday, August 8", formatter.formatLongWithWeekday())
+        assert.are.equal("Sat, Aug 8", formatter.formatShortWithWeekday())
     end)
 
     it("formats short weekday with day of month", function()
@@ -75,6 +78,7 @@ describe("date format", function()
         local formatter = load_formatter("es", "%1, %3 de %2", "Agosto")
 
         assert.are.equal("15 de agosto", formatter.format("long"))
+        assert.are.equal("Sat, 15 de ago", formatter.formatShortWithWeekday())
     end)
 
     it("removes trailing weekday punctuation in Chinese", function()

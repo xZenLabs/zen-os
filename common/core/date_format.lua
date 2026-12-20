@@ -29,15 +29,16 @@ local function date_value(format, timestamp)
     return os.date(format)
 end
 
+local function localized_month(month)
+    if not LOWERCASE_MONTH_LANGUAGES[current_language()] then return month end
+    return (month:gsub("^%u", string.lower))
+end
+
 local function translated_parts(timestamp)
     local datetime = require("datetime")
     local date = date_value("*t", timestamp)
     local month_name = date_value("%B", timestamp) --[[@as string]] -- else the checker's guess between os.date's results varies by run
-    local month = datetime.longMonthTranslation[month_name] or month_name
-    if LOWERCASE_MONTH_LANGUAGES[current_language()] then
-        month = month:gsub("^%u", string.lower)
-    end
-    return datetime, date, month
+    return datetime, date, localized_month(datetime.longMonthTranslation[month_name] or month_name)
 end
 
 local function ordinal_day(day)
@@ -102,6 +103,18 @@ function M.formatLongWithWeekday(timestamp)
     local weekday = datetime.shortDayOfWeekToLongTranslation[datetime.weekDays[date.wday]]
         or date_value("%A", timestamp)
     return BaseUtil.template(_("%1, %2 %3"), weekday, month, tostring(date.day))
+end
+
+-- The same with short names, e.g. "Sun, Dec 20".
+---@param timestamp? number
+---@return string
+function M.formatShortWithWeekday(timestamp)
+    local datetime = require("datetime")
+    local date = date_value("*t", timestamp)
+    local weekday = datetime.weekDays[date.wday]
+    local month_name = date_value("%b", timestamp) --[[@as string]]
+    return BaseUtil.template(_("%1, %2 %3"), datetime.shortDayOfWeekTranslation[weekday] or weekday,
+        localized_month(datetime.shortMonthTranslation[month_name] or month_name), tostring(date.day))
 end
 
 ---@param value string

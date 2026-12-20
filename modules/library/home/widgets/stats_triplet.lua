@@ -56,6 +56,7 @@ local MAX_FONT_SIZE = 64
 local DEFAULT_FONT_SIZE = 16
 local DEFAULT_MAX_FONT_SIZE = 18
 local DEFAULT_LABEL_SCALE = 0.6
+local TIGHT_LABEL_SCALE = 0.7
 
 local function count(key) return function(s) return tostring(s[key] or 0) end end
 local function duration(key) return function(s) return DateFormat.duration(s[key] or 0) end end
@@ -113,11 +114,13 @@ end
 
 -- The label, shrunk to the width on its own so a long one doesn't shrink the value, and the height of
 -- its unshrunk line and (given value_text, for a tight fit) blank below it, which it keeps so values
--- line up across stats. A `short` text, given, is tried at full size before shrinking.
-local function fitted_label(text, size, width, value_text, short)
+-- line up across stats. A `short` text, given, replaces one that doesn't fit at min_size (default: size).
+local function fitted_label(text, size, width, value_text, short, min_size)
+    local full_size = size
+    min_size = min_size or size
     local slot_h, slot_below
     while true do
-        local label = TextWidget:new{ text = text, face = Font:getFace("smallinfofont", Scale.font(size)),
+        local label = TextWidget:new{ text = text, face = Font:getFace("smallinfofont", size),
             fgcolor = Blitbuffer.COLOR_BLACK }
         local w = label:getSize().w or 0
         if not slot_h then
@@ -126,10 +129,10 @@ local function fitted_label(text, size, width, value_text, short)
         end
         if w <= width or size <= 1 then return label, slot_h, slot_below end
         WidgetResources.free(label)
-        if short then
-            text, short = short, nil
+        if short and size <= min_size then
+            text, short, size = short, nil, full_size
         else
-            size = math.max(1, math.min(size - 1, math.floor(size * width / w)))
+            size = math.max(short and min_size or 1, math.min(size - 1, math.floor(size * width / w)))
         end
     end
 end
@@ -178,9 +181,10 @@ local function configured_max_font_size(ctx)
         tonumber(module_cfg.max_font_size) or DEFAULT_MAX_FONT_SIZE))
 end
 
-local function label_font_size(module_cfg, font_size)
-    return math.max(module_cfg.automatic_font_size ~= false and 1 or 6,
-        math.floor(font_size * (tonumber(module_cfg.label_scale) or DEFAULT_LABEL_SCALE)))
+-- The getFace size of the label under a number of font_size.
+local function label_face_size(module_cfg, font_size)
+    return Scale.font(math.max(module_cfg.automatic_font_size ~= false and 1 or 6,
+        math.floor(font_size * (tonumber(module_cfg.label_scale) or DEFAULT_LABEL_SCALE))))
 end
 
 -- Sizes the icon, number and label of every stat in a box this size, so they match across stats.
@@ -188,11 +192,11 @@ local REFERENCE_VALUE = "000"
 
 local function icon_size(value_h) return math.max(8, math.floor(value_h * 0.62)) end
 
-local function font_size_fits(candidate, inner_w, inner_h, show_icons, module_cfg, tight)
+local function font_size_fits(candidate, inner_w, inner_h, show_icons, label_size, tight)
     local value_probe = TextWidget:new{ text = REFERENCE_VALUE, bold = true,
         face = Font:getFace("smallinfofont", Scale.font(candidate)) }
     local label_probe = TextWidget:new{ text = "A",
-        face = Font:getFace("smallinfofont", Scale.font(label_font_size(module_cfg, candidate))) }
+        face = Font:getFace("smallinfofont", label_size) }
     local value_w = value_probe:getSize().w or 0
     local value_h = value_probe:getSize().h or 1
     if show_icons then value_w = value_w + icon_size(value_h) + ICON_GAP end
@@ -211,7 +215,7 @@ local function fitting_font_size(inner_w, inner_h, max_font_size, show_icons, mo
     local best = 1
     while low <= high do
         local candidate = math.floor((low + high) / 2)
-        if font_size_fits(candidate, inner_w, inner_h, show_icons, module_cfg, tight) then
+        if font_size_fits(candidate, inner_w, inner_h, show_icons, label_face_size(module_cfg, candidate), tight) then
             best = candidate
             low = candidate + 1
         else
@@ -245,7 +249,7 @@ local function preferred_height(ctx)
     }
     local label_probe = TextWidget:new{
         text = "A",
-        face = Font:getFace("smallinfofont", Scale.font(label_font_size(module_cfg, font_size))),
+        face = Font:getFace("smallinfofont", label_face_size(module_cfg, font_size)),
     }
     local value_h = value_probe:getSize().h or 1
     local label_h = label_probe:getSize().h or 1
@@ -295,7 +299,17 @@ local function build_stats(ctx, fields, tight)
     local font_size = fitting_font_size(fit_w, inner_h,
         module_cfg.automatic_font_size ~= false and configured_max_font_size(ctx)
             or configured_font_size(ctx), show_icons, module_cfg, tight)
-    local label_size = label_font_size(module_cfg, font_size)
+    local min_label_size = label_face_size(module_cfg, font_size)
+    local label_size, label_w = min_label_size, fit_w
+    if tight then
+        -- The label grows into the height the number leaves, and nearly to the box's edges.
+        label_w = math.max(1, inner_w - Device.screen:scaleBySize(2))
+        label_size = math.max(min_label_size, Scale.font(font_size * TIGHT_LABEL_SCALE))
+        while label_size > min_label_size
+                and not font_size_fits(font_size, fit_w, inner_h, show_icons, label_size, tight) do
+            label_size = label_size - 1
+        end
+    end
     local base_value = TextWidget:new{ text = REFERENCE_VALUE, bold = true,
         face = Font:getFace("smallinfofont", Scale.font(font_size)) }
     local base_h = base_value:getSize().h or 1
@@ -310,8 +324,8 @@ local function build_stats(ctx, fields, tight)
         local icon = show_icons and stat_icon_paths[field.id]
         local value_widget = fitted_value(field.get(stats), font_size,
             fit_w - (icon and icon_px + ICON_GAP or 0))
-        local label_widget, label_slot_h, slot_below = fitted_label(field.text or field.label, label_size, fit_w,
-            tight and base_value or nil, field.short)
+        local label_widget, label_slot_h, slot_below = fitted_label(field.text or field.label, label_size, label_w,
+            tight and base_value or nil, field.short, min_label_size)
         local edges = tight and { (blank_edges(base_value, label_widget)), slot_below } or nil
         if icon then
             value_widget = HorizontalGroup:new{

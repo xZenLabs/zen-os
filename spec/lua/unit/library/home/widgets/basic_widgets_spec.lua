@@ -25,8 +25,8 @@ describe("home basic widgets", function()
                         and (select(2, values.text:gsub("\n", "")) + 1) * 12 or 12),
                 }
                 values.getSize = values.getSize or function(self) return self.dimen end
+                values.getBaseline = values.getBaseline or function() return 9 end
                 if kind == "ui/widget/textboxwidget" then
-                    values.getBaseline = values.getBaseline or function() return 9 end
                     values.getLineHeight = values.getLineHeight or function() return 12 end
                 end
                 values.paintTo = values.paintTo or function(self, _bb, x, y)
@@ -218,6 +218,59 @@ describe("home basic widgets", function()
             width = 300, height = 60,
         })
         assert.is_true(has_text("Viernes, 15 de agosto"))
+    end)
+
+    it("centers the clock in a narrow tile, with short names where the long date would be tiny", function()
+        date_stub = stub(os, "date")
+        date_stub.on_call_with("%H:%M").returns("21:07")
+        date_stub.on_call_with("*t").returns({ wday = 2, year = 2026, month = 9, day = 28 })
+        date_stub.on_call_with("%B").returns("September")
+        date_stub.on_call_with("%b").returns("Sep")
+        ZenSpec.replace("datetime", {
+            weekDays = { [2] = "Mon" },
+            shortDayOfWeekTranslation = { Mon = "Mon" },
+            shortDayOfWeekToLongTranslation = { Mon = "Monday" },
+            shortMonthTranslation = { Sep = "Sep" },
+            longMonthTranslation = { September = "September" },
+        })
+        local text_class = widget_class("ui/widget/textwidget")
+        ZenSpec.replace("ui/widget/textwidget", {
+            new = function(_self, values)
+                local size = values.face.size
+                values.dimen = { w = #values.text * size * 0.5, h = size }
+                values.getBaseline = function() return size * 0.8 end
+                return text_class:new(values)
+            end,
+        })
+        ZenSpec.replace("ui/rendertext", {
+            sizeUtf8Text = function(_self, _x, _width, face)
+                return { y_top = face.size * 0.7, y_bottom = face.size * 0.1 }
+            end,
+        })
+        ZenSpec.unload("modules/library/home/widgets/datetime")
+        local function painted(width, height)
+            created = {}
+            require("modules/library/home/widgets/datetime").build({ width = width, height = height })[1]
+                :paintTo(nil, 0, 0)
+            local found = {}
+            for _i, child in ipairs(created) do
+                if child.paint_y then found[#found + 1] = child end
+            end
+            return found[1], found[2]
+        end
+
+        local time, date = painted(100, 120)
+        assert.are.equal("Mon, Sep 28", date.text)
+        -- The time leaves room at the sides; the date is close to half its size.
+        assert.is_true(time.dimen.w <= 88 * 0.88 and date.face.size / time.face.size > 0.4)
+        local above = time.paint_y + time.face.size * 0.1
+        local below = 120 - date.paint_y - date.face.size * 0.9
+        assert.is_true(math.abs(above - below) <= 1)
+
+        time, date = painted(400, 120)
+        assert.are.equal("Monday, September 28", date.text)
+        assert.are.equal(17, date.face.size)
+        assert.are.equal(36, time.face.size)
     end)
 
     it("applies separate Date/time font faces and sizes", function()
@@ -463,6 +516,37 @@ describe("home basic widgets", function()
         ctx.module_cfg.automatic_font_size = true
         component.build(ctx)
         assert.are.equal(10, rendered_label_size())
+    end)
+
+    it("grows the label of a stat alone in its box, and shortens it only when the small size is too wide", function()
+        local text_class = widget_class("ui/widget/textwidget")
+        ZenSpec.replace("ui/widget/textwidget", {
+            new = function(_self, values)
+                local size = values.face.size
+                values.dimen = { w = #values.text * size * 0.5, h = size }
+                values.getBaseline = function() return size * 0.8 end
+                return text_class:new(values)
+            end,
+        })
+        ZenSpec.unload("modules/library/home/widgets/stats_triplet")
+        local Triplet = require("modules/library/home/widgets/stats_triplet")
+        local function label(width, height, text, tight)
+            created = {}
+            Triplet.buildStats({ width = width, height = height, data = { stats = {} },
+                module_cfg = { max_font_size = 20, show_icons = false, stat_style = "none" } },
+                { { id = "x", label = text, short = "Short", get = function() return "1" end } }, tight)
+            for i = #created, 1, -1 do
+                local w = created[i]
+                if w.text == text or w.text == "Short" then return { w.text, w.face.size } end
+            end
+        end
+        assert.are.same({ "Label", 12 }, label(100, 60, "Label", false))
+        assert.are.same({ "Label", 14 }, label(100, 60, "Label", true))
+        -- No spare height: the number keeps its size and the label its own.
+        assert.are.same({ "Label", 12 }, label(100, 28, "Label", true))
+        -- 16 letters fit 98 px at 12, 17 don't.
+        assert.are.same({ "Sixteen letters.", 12 }, label(100, 60, "Sixteen letters.", true))
+        assert.are.same({ "Short", 14 }, label(100, 60, "Seventeen letters", true))
     end)
 
     it("insets outlined stats cards to the shared home content width", function()

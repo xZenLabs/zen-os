@@ -5,6 +5,7 @@ local Device = require("device")
 local Geom = require("ui/geometry")
 local Scale = require("common/ui/scale")
 local FrameContainer = require("ui/widget/container/framecontainer")
+local RenderText = require("ui/rendertext")
 local TextWidget = require("ui/widget/textwidget")
 local WidgetResources = require("common/ui/widget_resources")
 local utils = require("common/core/utils")
@@ -13,6 +14,11 @@ local _ = require("gettext")
 
 local DEFAULT_MAX_TIME_SIZE = 36
 local MAX_TIME_SIZE = 52
+local DATE_RATIO = 0.36 -- date size to time size
+-- A tile up to half the screen wide: a larger date under a time that leaves room at the sides.
+local TILE_MAX_WIDTH = 0.6
+local TILE_DATE_RATIO = 0.48
+local TILE_TIME_WIDTH = 0.88
 
 -- Rounded, and the minimum when the setting is not a number.
 local function clamp(value, minimum, maximum)
@@ -41,18 +47,34 @@ local function clock_styles(module_cfg)
     return time_style, date_style, time_font_name, date_font_name
 end
 
--- The date shrinks to the width on its own, so a long date never holds the time back.
-local function new_date_widget(font_name, text, px, width)
+local function fit_text(font_name, text, px, width)
     while true do
-        local dw = TextWidget:new{
+        local widget = TextWidget:new{
             text = text,
             face = library_font.getStyleFace(font_name, Scale.font(px)),
         }
-        local w = dw:getSize().w or 0
-        if w <= width or px <= 4 then return dw end
-        WidgetResources.free(dw)
+        local w = widget:getSize().w or 0
+        if w <= width or px <= 4 then return widget, px end
+        WidgetResources.free(widget)
         px = math.max(4, math.min(px - 1, math.floor(px * width / w)))
     end
+end
+
+-- The date fits the width on its own, so a long one never holds the time back: a little smaller,
+-- else with short names.
+local function new_date_widget(fonts, px, width)
+    local dw, fitted = fit_text(fonts.date_font, fonts.date_str, px, width)
+    if fitted >= px * 0.8 then return dw end
+    WidgetResources.free(dw)
+    fonts.short_date_str = fonts.short_date_str or DateFormat.formatShortWithWeekday()
+    return (fit_text(fonts.date_font, fonts.short_date_str, px, width))
+end
+
+-- Painted top and bottom of a line, without the font's blank room.
+local function ink_bounds(widget)
+    local baseline = widget:getBaseline()
+    local metrics = RenderText:sizeUtf8Text(0, false, widget.face, widget.text, true, widget.bold)
+    return baseline - metrics.y_top, baseline + metrics.y_bottom
 end
 
 local function new_clock_widgets(fonts, time_px, date_px, width, date_gap)
@@ -61,8 +83,7 @@ local function new_clock_widgets(fonts, time_px, date_px, width, date_gap)
         face = library_font.getStyleFace(fonts.time_font, Scale.font(time_px)),
         bold = true,
     }
-    local dw = new_date_widget(fonts.date_font, fonts.date_str,
-        date_px or math.max(4, math.floor(time_px * 0.36)), width)
+    local dw = new_date_widget(fonts, date_px or math.max(4, math.floor(time_px * fonts.date_ratio)), width)
     local ts, ds = tw:getSize(), dw:getSize()
     local th, dh = ts.h or 18, ds.h or 10
     local overlap = math.floor(th * 0.16)
@@ -73,14 +94,18 @@ end
 -- The largest clock within width (and max_h when given); the caller frees its widgets.
 local function fit_clock(module_cfg, width, max_h)
     local time_style, date_style, time_font, date_font = clock_styles(module_cfg)
+    local tile = module_cfg.automatic_font_size ~= false
+        and width <= Device.screen:getWidth() * TILE_MAX_WIDTH
     local fonts = { time_font = time_font, date_font = date_font,
+        date_ratio = tile and TILE_DATE_RATIO or DATE_RATIO,
         time_str = time_text(), date_str = DateFormat.formatLongWithWeekday() }
     local date_gap = math.max(1, Device.screen:scaleBySize(2))
     width = math.max(1, width - Device.screen:scaleBySize(12)) -- a margin at the sides
+    local time_width = tile and math.floor(width * TILE_TIME_WIDTH) or width
     local best
     local function keep_if_fits(time_px, date_px)
         local c = new_clock_widgets(fonts, time_px, date_px, width, date_gap)
-        if (c.ts.w or 0) <= width and (not max_h or c.ch <= max_h) then
+        if (c.ts.w or 0) <= time_width and (not max_h or c.ch <= max_h) then
             if best then
                 WidgetResources.free(best.tw)
                 WidgetResources.free(best.dw)
@@ -166,8 +191,10 @@ return {
             resources[1] = time_widget
             resources[2] = date_widget
 
-            local spare_h = math.max(0, height - content_h)
-            top = math.floor(spare_h * 0.70)
+            local ink_top = ink_bounds(time_widget)
+            local _date_top, date_bottom = ink_bounds(date_widget)
+            local ink_bottom = content_h - date_h + date_bottom
+            top = math.floor((height - ink_top - ink_bottom) / 2)
         end
 
         rebuild_clock_widgets()
