@@ -482,14 +482,6 @@ return function(pctx, ctx)
         return self:getBooksForStripPage(source_key, count, order_key, component_id, 0)
     end
 
-    -- The latest book in progress with its time left, for the Currently reading banner.
-    function provider:getCurrentBook(cover_dims, metadata_only)
-        for _i, path in ipairs(self:getContinuePaths()) do
-            local book = get_book(path, not metadata_only, metadata_only == true, cover_dims)
-            if book then return book end
-        end
-    end
-
     -- Discover, Recently added, Finished this year and Pick back up: a list's worth of books each,
     -- kept for the day or until a book or the library changes.
     local LIST_BOOKS, STALE_DAYS, STALE_SCAN = 12, 14, 200
@@ -545,8 +537,8 @@ return function(pctx, ctx)
         if dataset.book_lists then dataset.book_lists.discover = nil end
     end
 
-    -- Paths for the book list widgets, by kind; the reading list leaves out the books a Featured book or
-    -- Currently reading widget on the page already shows.
+    -- Paths for the book list widgets, by kind; the reading list leaves out the book a Featured book on
+    -- the page already shows.
     function provider:getWidgetPaths(kind, limit)
         local paths = kind == "up_next" and get_up_next_paths()
             or BOOK_LISTS[kind] and get_list_paths(kind)
@@ -557,10 +549,6 @@ return function(pctx, ctx)
             local featured = self:getFeaturedBook(require("modules/library/home/presets")
                 .featuredSourceKey(mcfg.default_source), "default", true)
             if featured then skip[featured.path] = true end
-        end
-        if kind == "currently_reading" and is_widget_visible("current_book") then
-            local current = self:getCurrentBook(nil, true)
-            if current then skip[current.path] = true end
         end
         local out = {}
         for _i, path in ipairs(paths) do

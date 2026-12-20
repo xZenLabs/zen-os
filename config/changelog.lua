@@ -564,7 +564,7 @@ return {
         "Add a margin, widget gap and box padding per Home page (Home > Pages > a page > Spacing, and Box > Padding)",
         "Add a height per Home widget, automatic or in steps: drag a widget's corner in edit mode, Reset height in its menu goes back; without a touch screen set it under Home > Pages > a page > Widgets > a widget > Height",
         "Add a Spacer widget to leave empty room on a Home page (Home > Edit layout > Add widget)",
-        "Add Currently reading widget: the book in progress as a banner with its cover, progress and a play button, white on black, one or two steps high (Home > Edit layout > Add widget)",
+        "Featured book set one or two steps high becomes a banner with its cover, progress and a play button, white on black (Home > Edit layout, drag its corner; Home > Pages > a page > Widgets > Featured book > Dark banner)",
         "Add a Card style to Quotes, with a label, the quote from the left and its book and author at the bottom, and let Quotes be a third of the page wide (Home > Pages > a page > Widgets > Quotes > Style)",
         "Add Streak widget: the days read in a row, with the last seven days as dots (Home > Edit layout > Add widget)",
         "Add Discover, Recently added, Finished this year and Pick back up widgets: unread books in a daily shuffle you can deal again, the newest files, this year's finished books and books left unopened for two weeks (Home > Edit layout > Add widget)",

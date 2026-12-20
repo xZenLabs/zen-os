@@ -2,7 +2,6 @@ describe("home component registry", function()
     local module_names = {
         "datetime",
         "featured",
-        "current_book",
         "stats_triplet",
         "reading_goals",
         "strip",
@@ -25,7 +24,6 @@ describe("home component registry", function()
     local module_sizes = {
         datetime = "xs",
         featured = { units = 3.5 },
-        current_book = { units = 1 },
         stats_triplet = "xs",
         reading_goals = "xs",
         strip = { units = 2.5 },
@@ -121,7 +119,7 @@ describe("home component registry", function()
         assert.are.equal(10, rows.capacity_units)
         assert.are.same({
             "quotes", "external_missing", "datetime", "featured",
-            "current_book", "stats_triplet", "reading_goals",
+            "stats_triplet", "reading_goals",
             "strip", "weather", "notes", "heatmap", "activity", "stat", "streak",
             "reading", "tbr", "up_next", "discover", "recently_added", "finished_year", "pick_back_up",
             "spacer", "dormant",

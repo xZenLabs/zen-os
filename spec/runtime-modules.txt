@@ -300,10 +300,10 @@ modules/library/home/view.lua|integration
 modules/library/home/widgets/activity.lua|unit
 modules/library/home/widgets/book_list.lua|unit
 modules/library/home/widgets/book_list_view.lua|integration
-modules/library/home/widgets/current_book.lua|unit
 modules/library/home/widgets/datetime.lua|integration
 modules/library/home/widgets/discover.lua|integration
 modules/library/home/widgets/featured.lua|integration
+modules/library/home/widgets/featured_banner.lua|unit
 modules/library/home/widgets/featured_common.lua|integration
 modules/library/home/widgets/finished_year.lua|integration
 modules/library/home/widgets/heatmap.lua|unit

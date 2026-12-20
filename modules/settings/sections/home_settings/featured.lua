@@ -207,6 +207,11 @@ return function(pctx, ctx)
                 text = _("Title"), help_text = _("Shown above the book where the widget has room for it."),
                 cfg = mcfg, key = "show_title", default_on = true, on_change = reinit,
             })
+            table.insert(items, 3, Items.toggle{
+                text = _("Dark banner"),
+                help_text = _("Set one or two steps high, the widget is a banner with a play button. This draws it white on black."),
+                cfg = mcfg, key = "banner_dark", default_on = true, on_change = reinit,
+            })
         end
         if not ctx.widget_config and mcfg.default_source.kind == "custom" then
             items[#items + 1] = {

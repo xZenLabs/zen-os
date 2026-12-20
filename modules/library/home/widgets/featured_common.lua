@@ -38,6 +38,7 @@ local NARROW_SHARE = 0.6
 local NARROW_COVER_SHARE = 0.46
 local DETAILS_REF_W = 400 -- reference px of details width at full text size
 local HEADERS = { recently_read = _("Currently reading"), to_be_read = _("To be read"), custom_featured = _("Featured book") }
+M.HEADERS = HEADERS
 
 ---@param outer_width number
 ---@return boolean

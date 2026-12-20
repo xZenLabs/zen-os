@@ -1,17 +1,32 @@
--- The book in progress as a banner: cover, title, progress and a round play button, white on black
--- unless the dark background is off.
+-- The featured book as a banner, which it is when set one or two steps high: cover, title, progress
+-- and a round play button, white on black unless the dark banner is off.
 local _ = require("gettext")
 
+local M = {}
+
+local MAX_UNITS = 2
 local TALL = 110 -- dp from which the banner has room for the author and a bar of its own
 local MIN_TEXT_W = 60 -- dp of text the cover and button leave, or they go
+local EMPTY = { to_be_read = _("No books to be read"), custom_featured = _("No book chosen") }
 
-local function is_dark(mcfg)
-    return not (type(mcfg) == "table" and mcfg.dark == false)
+-- Whether a featured widget with these settings shows as a banner: a height set by hand, not one the
+-- page shrank it to.
+---@param mcfg table?
+---@return boolean
+function M.is_banner(mcfg)
+    local height = tonumber(type(mcfg) == "table" and mcfg.height)
+    return height ~= nil and height <= MAX_UNITS
+end
+
+---@param mcfg table?
+---@return boolean
+function M.is_dark(mcfg)
+    return not (type(mcfg) == "table" and mcfg.banner_dark == false)
 end
 
 ---@param ctx table
 ---@return table
-local function build(ctx)
+function M.build(ctx)
     -- Loaded with the first build: drawing needs the screen.
     local Background = require("common/ui/background")
     local BookProgress = require("common/ui/book_progress")
@@ -38,7 +53,8 @@ local function build(ctx)
     local T = require("ffi/util").template
     local Screen = Device.screen
     local mcfg = type(ctx.module_cfg) == "table" and ctx.module_cfg or {}
-    local dark = is_dark(mcfg)
+    local dark = M.is_dark(mcfg)
+    local source = require("modules/library/home/presets").featuredSourceKey(mcfg.default_source)
     local fg = dark and Blitbuffer.COLOR_WHITE or Blitbuffer.COLOR_BLACK
     local bg = dark and Blitbuffer.COLOR_BLACK or Background.tile_bg(Blitbuffer.COLOR_WHITE)
     local w, h = ctx.width, ctx.height
@@ -54,19 +70,18 @@ local function build(ctx)
     end
     local function framed(content)
         return FrameContainer:new{
-            zen_id = "current_book", width = w, height = h, padding = 0, bordersize = 0, background = bg,
+            zen_id = "featured_banner", width = w, height = h, padding = 0, bordersize = 0, background = bg,
             radius = dark and Screen:scaleBySize(require("common/ui/zen_card").RADIUS) or nil,
             CenterContainer:new{ dimen = Geom:new{ w = w, h = h }, content },
         }
     end
 
-    local paths = ctx.data:getContinuePaths()
     local cover_max_w = math.floor(inner_w * 0.3)
     local target_w, target_h = cover_common.target_dims(nil, cover_max_w, inner_h)
-    local book = ctx.data:getCurrentBook({ w = target_w, h = target_h })
+    local book = ctx.data:getFeaturedBook(source, "default", nil, { w = target_w, h = target_h })
     if not book then
-        return framed(TextBoxWidget:new{ text = _("No book in progress"), face = face(8), width = inner_w,
-            alignment = "center", fgcolor = fg, bgcolor = bg })
+        return framed(TextBoxWidget:new{ text = EMPTY[source] or _("No book in progress"), face = face(8),
+            width = inner_w, alignment = "center", fgcolor = fg, bgcolor = bg })
     end
 
     local button_d = math.min(inner_h, Screen:scaleBySize(tall and 48 or 40))
@@ -98,15 +113,24 @@ local function build(ctx)
     end
 
     local column = VerticalGroup:new{ align = "left" }
-    local label = #paths > 1 and T(_("Currently reading \194\183 %1 of %2"), 1, #paths) or _("Currently reading")
-    local label_widget = text(label, 7, nil, true)
-    if label_widget:getSize().w > text_w then
-        WidgetResources.free(label_widget)
-        label_widget = text(_("Currently reading"), 7, text_w, true)
+    -- The widget's title, with its place among the books in progress when it is the latest of several.
+    local HEADERS = require("modules/library/home/widgets/featured_common").HEADERS
+    local label = HEADERS[source] or HEADERS.recently_read
+    local paths = source == "recently_read" and ctx.data:getContinuePaths() or {}
+    local label_widget
+    if mcfg.show_title ~= false then
+        label_widget = text(#paths > 1 and paths[1] == book.path
+            and T(_("%1 \194\183 %2 of %3"), label, 1, #paths) or label, 7, nil, true)
+        if label_widget:getSize().w > text_w then
+            WidgetResources.free(label_widget)
+            label_widget = text(label, 7, text_w, true)
+        end
     end
     local span = Screen:scaleBySize(2)
     local progress
-    if tall then
+    if mcfg.show_progress == false then
+        progress = VerticalSpan:new{ width = 0 }
+    elseif tall then
         progress = VerticalGroup:new{ align = "left", bar(text_w), VerticalSpan:new{ width = span * 2 }, meta(text_w) }
     else
         local m = meta(math.floor(text_w * 0.65))
@@ -114,7 +138,7 @@ local function build(ctx)
             bar(math.max(1, text_w - m:getSize().w - gap)), HorizontalSpan:new{ width = gap }, m }
     end
     local title_face = face(tall and 11 or 10)
-    local title = TextWidget:new{ zen_id = "current_book_title", text = book.title, face = title_face, bold = true,
+    local title = TextWidget:new{ zen_id = "featured_banner_title", text = book.title, face = title_face, bold = true,
         fgcolor = fg, padding = 0 }
     -- The title and progress come first; the label, then the author, take the room they leave.
     local used = title:getSize().h + span * 2 + progress:getSize().h
@@ -135,11 +159,11 @@ local function build(ctx)
         local lines = math.min(tall and 3 or 2, 1 + math.floor((inner_h - used) / line_h))
         WidgetResources.free(title)
         if lines > 1 then
-            title = TextBoxWidget:new{ zen_id = "current_book_title", text = book.title, face = title_face, bold = true,
+            title = TextBoxWidget:new{ zen_id = "featured_banner_title", text = book.title, face = title_face, bold = true,
                 width = text_w, height = lines * line_h, height_adjust = true, height_overflow_show_ellipsis = true,
                 fgcolor = fg, bgcolor = bg }
         else
-            title = TextWidget:new{ zen_id = "current_book_title", text = book.title, face = title_face, bold = true,
+            title = TextWidget:new{ zen_id = "featured_banner_title", text = book.title, face = title_face, bold = true,
                 max_width = text_w, fgcolor = fg, padding = 0 }
         end
     end
@@ -157,7 +181,7 @@ local function build(ctx)
 
     local glyph = math.floor(button_d * 0.5)
     local button = SolidCircle:new{
-        zen_id = "current_book_play", width = button_d, height = button_d,
+        zen_id = "featured_banner_play", width = button_d, height = button_d,
         background = Blitbuffer.COLOR_WHITE, bordersize = dark and 0 or require("ui/size").border.thick,
         _zen_keep_background = true, -- Home clears white fills
     }
@@ -177,28 +201,9 @@ local function build(ctx)
     row[#row + 1] = HorizontalSpan:new{ width = gap }
     row[#row + 1] = button
     local frame = framed(row)
+    if mcfg.interactive == false then return frame end
     return require("modules/library/home/widgets/book_list_view").touchable(ctx, frame,
-        { { widget = frame, path = book.path } }, "currently_reading")
+        { { widget = frame, path = book.path } }, source)
 end
 
-return {
-    id = "current_book",
-    label = _("Currently reading"),
-    size = { units = 1 },
-    min_units = 1,
-    widths = { 3, 4, 6 },
-    growth = false,
-    book_dependent = true,
-    -- The dark banner is its own box.
-    no_box = is_dark,
-    settings = function(s)
-        return { require("modules/settings/items").toggle{
-            text = _("Dark background"), cfg = s.cfg, key = "dark", default_on = true,
-            on_change = function(touchmenu_instance)
-                s.save()
-                if touchmenu_instance then touchmenu_instance:updateItems() end
-            end,
-        } }
-    end,
-    build = build,
-}
+return M

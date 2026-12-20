@@ -1,5 +1,5 @@
-describe("home currently reading banner", function()
-    local Banner, created, bars, touched, book, paths, cover_calls
+describe("home featured book banner", function()
+    local Banner, created, bars, touched, book, paths, cover_calls, asked
 
     -- Text is 6 px a character and twice its font size tall; groups add their children up.
     local function class(kind)
@@ -53,7 +53,10 @@ describe("home currently reading banner", function()
             width = width, height = height, module_cfg = mcfg,
             data = {
                 getContinuePaths = function() return paths end,
-                getCurrentBook = function() return book end,
+                getFeaturedBook = function(_self, source, order, metadata_only)
+                    asked = { source, order, metadata_only }
+                    return book
+                end,
             },
         })
     end
@@ -106,19 +109,38 @@ describe("home currently reading banner", function()
             touched = { frame = frame, spots = spots, source = source }
             return frame
         end })
-        ZenSpec.unload("modules/library/home/widgets/current_book")
-        Banner = require("modules/library/home/widgets/current_book")
+        ZenSpec.replace("modules/library/home/presets", { featuredSourceKey = function(source)
+            return source and source.kind == "to_be_read" and "to_be_read" or "recently_read"
+        end })
+        ZenSpec.replace("modules/library/home/widgets/featured_common", {
+            SIZE = { units = 3.5 }, HEADERS = { recently_read = "Currently reading", to_be_read = "To be read" },
+            build = function() return "standard" end,
+        })
+        ZenSpec.unload("modules/library/home/widgets/featured_banner")
+        ZenSpec.unload("modules/library/home/widgets/featured")
+        Banner = require("modules/library/home/widgets/featured_banner")
     end)
 
-    it("is one unit high from half width up, keeps its height, and is its own box while dark", function()
-        assert.same({ units = 1 }, Banner.size)
-        assert.equals(1, Banner.min_units)
-        assert.same({ 3, 4, 6 }, Banner.widths)
-        assert.is_false(Banner.growth)
-        assert.is_true(Banner.book_dependent)
-        assert.is_true(Banner.no_box(nil))
-        assert.is_true(Banner.no_box({}))
-        assert.is_false(Banner.no_box({ dark = false }))
+    it("is what Featured book draws when set one or two steps high, in its own box while dark", function()
+        local Featured = require("modules/library/home/widgets/featured")
+        assert.equals(1, Featured.min_height)
+        for _i, mcfg in ipairs({ {}, { height = 3 }, { height = "tall" } }) do
+            assert.is_false(Banner.is_banner(mcfg))
+            assert.is_false(Featured.no_box(mcfg))
+            assert.equals("standard", Featured.build({ module_cfg = mcfg }))
+        end
+        assert.is_false(Banner.is_banner(nil))
+        for height = 1, 2 do
+            assert.is_true(Banner.is_banner({ height = height }))
+            assert.is_true(Featured.no_box({ height = height }))
+            assert.is_false(Featured.no_box({ height = height, banner_dark = false }))
+        end
+        created, bars = {}, {}
+        local frame = Featured.build({ width = 600, height = 70, module_cfg = { height = 1 }, data = {
+            getContinuePaths = function() return paths end,
+            getFeaturedBook = function() return book end,
+        } })
+        assert.equals("featured_banner", frame.zen_id)
     end)
 
     it("shows cover, label with the count, title, progress with time left and a play button, white on black", function()
@@ -127,16 +149,40 @@ describe("home currently reading banner", function()
         assert.equals(10, frame.radius)
         assert.equals(1, #cover_calls)
         assert.equals("white", shown("Currently reading \194\183 1 of 3").fgcolor)
-        assert.equals("Le lupe di Pompei", by_id("current_book_title").text)
-        assert.equals("white", by_id("current_book_title").fgcolor)
+        assert.equals("Le lupe di Pompei", by_id("featured_banner_title").text)
+        assert.equals("white", by_id("featured_banner_title").fgcolor)
         assert.truthy(shown("2% \194\183 808 min left"))
         assert.is_nil(shown("Elodie Harper"))
         assert.same({ 0.02, "white", "gray5" }, { bars[1].ratio, bars[1].fill, bars[1].track })
-        local play = by_id("current_book_play")
+        local play = by_id("featured_banner_play")
         assert.same({ 40, "white", 0 }, { play.width, play.background, play.bordersize })
         assert.is_true(play._zen_keep_background)
         assert.equals("settings_play.svg", play[1][1].file)
-        assert.same({ frame, "/a.epub", "currently_reading" }, { touched.frame, touched.spots[1].path, touched.source })
+        assert.same({ frame, "/a.epub", "recently_read" }, { touched.frame, touched.spots[1].path, touched.source })
+        assert.same({ "recently_read", "default" }, asked)
+    end)
+
+    it("shows the book of Featured's content under its title, without a count", function()
+        build(600, 70, { default_source = { kind = "to_be_read" } })
+        assert.equals("to_be_read", asked[1])
+        assert.truthy(shown("To be read"))
+        assert.equals("to_be_read", touched.source)
+        -- Recently read counts only while its book is the latest in progress.
+        paths = { "/b.epub", "/a.epub" }
+        build(600, 70)
+        assert.truthy(shown("Currently reading"))
+        assert.is_nil(shown("Currently reading \194\183 1 of 2"))
+    end)
+
+    it("follows Featured's title, progress and interactive settings", function()
+        build(600, 70, { show_title = false, show_progress = false, interactive = false })
+        assert.is_nil(shown("Currently reading \194\183 1 of 3"))
+        assert.is_nil(shown("Currently reading"))
+        assert.equals(0, #bars)
+        assert.is_nil(shown("2% \194\183 808 min left"))
+        assert.truthy(by_id("featured_banner_title"))
+        assert.truthy(by_id("featured_banner_play"))
+        assert.is_nil(touched)
     end)
 
     it("adds the author and gives the bar its own line from two units", function()
@@ -149,16 +195,16 @@ describe("home currently reading banner", function()
     it("gives a short tile's room to the title and progress before the label", function()
         build(600, 50)
         assert.is_nil(shown("Currently reading \194\183 1 of 3"))
-        assert.truthy(by_id("current_book_title"))
+        assert.truthy(by_id("featured_banner_title"))
         assert.truthy(shown("2% \194\183 808 min left"))
     end)
 
     it("wraps a long title over the lines the height leaves", function()
         book.title = string.rep("A long title ", 8)
         build(600, 70)
-        assert.equals("text", by_id("current_book_title").kind) -- one line of room: truncated
+        assert.equals("text", by_id("featured_banner_title").kind) -- one line of room: truncated
         build(600, 150)
-        local title = by_id("current_book_title")
+        local title = by_id("featured_banner_title")
         assert.equals("textbox", title.kind)
         assert.same({ "white", "black" }, { title.fgcolor, title.bgcolor })
     end)
@@ -172,8 +218,8 @@ describe("home currently reading banner", function()
         assert.is_false(cover_calls[#cover_calls].freed == true)
         build(140, 70)
         assert.is_true(cover_calls[#cover_calls].freed)
-        assert.truthy(by_id("current_book_title"))
-        assert.truthy(by_id("current_book_play"))
+        assert.truthy(by_id("featured_banner_title"))
+        assert.truthy(by_id("featured_banner_play"))
     end)
 
     it("leaves the count out with one book in progress and the time left when unknown", function()
@@ -184,27 +230,19 @@ describe("home currently reading banner", function()
     end)
 
     it("draws black on the tile background with an outlined button when dark is off", function()
-        local frame = build(600, 70, { dark = false })
+        local frame = build(600, 70, { banner_dark = false })
         assert.equals("tile", frame.background)
         assert.is_nil(frame.radius)
-        assert.equals("black", by_id("current_book_title").fgcolor)
+        assert.equals("black", by_id("featured_banner_title").fgcolor)
         assert.same({ "accent", nil }, { bars[1].fill, bars[1].track })
-        assert.equals(2, by_id("current_book_play").bordersize)
+        assert.equals(2, by_id("featured_banner_play").bordersize)
     end)
 
-    it("says so without a book in progress", function()
+    it("says so without a book", function()
         book, paths = nil, {}
         local frame = build(600, 70)
         assert.equals("No book in progress", frame[1][1].text)
         assert.is_nil(touched)
-    end)
-
-    it("has a dark background setting that saves", function()
-        local cfg, saves = {}, 0
-        local items = Banner.settings({ cfg = cfg, save = function() saves = saves + 1 end })
-        assert.is_true(items[1].checked_func())
-        items[1].callback()
-        assert.is_false(cfg.dark)
-        assert.equals(1, saves)
+        assert.equals("No books to be read", build(600, 70, { default_source = { kind = "to_be_read" } })[1][1].text)
     end)
 end)

@@ -1072,8 +1072,8 @@ def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
             # A spacer is outlined and labelled only in edit mode. It is last in a list long enough to go two
             # to a row, which keeps it above the Done bar.
             driver.tap_id("home_add")
-            offered = driver.wait_ids("home_add_spacer", "home_add_featured", "home_add_current_book")
-            assert offered["home_add_featured"]["bounds"]["y"] == offered["home_add_current_book"]["bounds"]["y"]
+            offered = driver.wait_ids("home_add_spacer", "home_add_featured", "home_add_stats_triplet")
+            assert offered["home_add_featured"]["bounds"]["y"] == offered["home_add_stats_triplet"]["bounds"]["y"]
             assert offered["home_add_spacer"]["bounds"]["y"] < done["y"]
             driver.screenshot(Path(__file__).resolve().parents[2] / ".artifacts" / "home-add-widget.png")
             driver.tap_id("home_add_spacer")
@@ -1271,8 +1271,8 @@ def test_home_stacks_short_widgets_beside_a_tall_one() -> None:
             stop(process)
 
 
-@pytest.mark.parametrize("height", [1, 2])
-def test_home_currently_reading_banner_opens_the_book(height: int) -> None:
+@pytest.mark.parametrize("height", [1, 2, 3])
+def test_home_featured_book_set_short_is_a_banner_that_opens_the_book(height: int) -> None:
     runtime = Path(os.environ["KOREADER_DIR"])
     with tempfile.TemporaryDirectory(prefix="zen-ui-home-banner-") as temporary:
         root = Path(temporary)
@@ -1283,15 +1283,14 @@ def test_home_currently_reading_banner_opens_the_book(height: int) -> None:
         settings_path = ko_home / "settings" / "ZenOS" / "home.lua"
         settings_path.write_text(settings_path.read_text(encoding="utf-8").replace(
             'order = { "featured", "strip", "quotes", "reading_goals", "stats_triplet" },',
-            'order = { "quotes", "current_book", "reading" },',
+            'order = { "quotes", "featured", "reading" },',
         ).replace(
             "featured = true, strip = true, quotes = true,\n"
             "        reading_goals = true, stats_triplet = true,",
-            "current_book = true, reading = true, quotes = true,",
+            "featured = true, reading = true, quotes = true,",
         ).replace(
-            "    modules = {\n",
-            "    modules = {\n"
-            f"      current_book = {{ height = {height} }},\n",
+            "      featured = {\n",
+            f"      featured = {{\n        height = {height},\n",
             1,
         ), encoding="utf-8")
         books = [fixture["epub"], fixture["finale"]]
@@ -1312,24 +1311,28 @@ def test_home_currently_reading_banner_opens_the_book(height: int) -> None:
             driver = ZenDriver(socket_path)
             assert driver.command("activate_navbar_tab", id="home")["ok"] is True
             home = _wait_for_home(driver, minimum_widget_count=3)
-            ids = driver.wait_ids("current_book", "current_book_title", "current_book_play")
             artifacts = Path(__file__).resolve().parents[2] / ".artifacts"
             artifacts.mkdir(parents=True, exist_ok=True)
-            driver.screenshot(artifacts / f"home-current-book-{height}.png")
-            assert ids["current_book_title"]["text"] == "Alpha Home"
+            driver.screenshot(artifacts / f"home-featured-banner-{height}.png")
             texts = set(home["visible_texts"])
+            if height == 3:
+                # From three steps it is the featured book as before.
+                assert "Alpha Home" in texts and "featured_banner" not in driver.ids(), sorted(texts)
+                return
+            ids = driver.wait_ids("featured_banner", "featured_banner_title", "featured_banner_play")
+            assert ids["featured_banner_title"]["text"] == "Alpha Home"
             assert "40%" in texts, sorted(texts)
             # One step has room for the title and progress; two add the label and author.
             assert ("Currently reading \u00b7 1 of 2" in texts) == (height == 2), sorted(texts)
             assert ("Zen Author" in texts) == (height == 2), sorted(texts)
-            banner, play = home["widget_rects"]["current_book"], ids["current_book_play"]["bounds"]
+            banner, play = home["widget_rects"]["featured"], ids["featured_banner_play"]["bounds"]
             assert banner["y"] <= play["y"] and play["y"] + play["h"] <= banner["y"] + banner["h"]
-            assert play["x"] > ids["current_book_title"]["bounds"]["x"]
+            assert play["x"] > ids["featured_banner_title"]["bounds"]["x"]
             # Under the quote: a tap at the top of Home opens the menu instead.
             assert banner["y"] > home["widget_rects"]["quotes"]["y"]
             # The list of the other books leaves the banner's book out.
             assert "Continue reading" in texts and "03 - Finale" in texts, texts
-            driver.tap_id("current_book_play")
+            driver.tap_id("featured_banner_play")
             deadline = time.monotonic() + 15
             reader: dict[str, object] = {}
             while time.monotonic() < deadline:

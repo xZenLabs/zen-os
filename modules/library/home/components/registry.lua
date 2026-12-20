@@ -1,7 +1,6 @@
 local builtin_components = {
     require("modules/library/home/widgets/datetime"),
     require("modules/library/home/widgets/featured"),
-    require("modules/library/home/widgets/current_book"),
     require("modules/library/home/widgets/stats_triplet"),
     require("modules/library/home/widgets/reading_goals"),
     require("modules/library/home/widgets/strip"),
@@ -131,12 +130,14 @@ end
 
 M.MAX_ITEM_UNITS = 8
 
--- Heights in layout units a widget can be set to: from its minimum up to MAX_ITEM_UNITS.
+-- Heights in layout units a widget can be set to: from its minimum, or a lower `min_height` it only
+-- takes when set, up to MAX_ITEM_UNITS.
 ---@param component table
 ---@return integer[]
 function M.heights(component)
     local out = {}
-    for units = math.max(1, math.ceil(own_min_units(component))), M.MAX_ITEM_UNITS do out[#out + 1] = units end
+    local lowest = tonumber(component.min_height) or own_min_units(component)
+    for units = math.max(1, math.ceil(lowest)), M.MAX_ITEM_UNITS do out[#out + 1] = units end
     return out
 end
 
