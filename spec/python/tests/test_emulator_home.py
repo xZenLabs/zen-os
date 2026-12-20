@@ -745,7 +745,7 @@ def test_fixed_stats_font_too_big_for_its_row_never_overlaps_neighbours() -> Non
             stop(process)
 
 
-def test_home_pages_switch_by_tab_tap_and_swipe() -> None:
+def test_home_pages_switch_by_tab_tap_not_swipe() -> None:
     runtime = Path(os.environ["KOREADER_DIR"])
     with tempfile.TemporaryDirectory(prefix="zen-ui-home-pages-") as temporary:
         root = Path(temporary)
@@ -788,9 +788,13 @@ def test_home_pages_switch_by_tab_tap_and_swipe() -> None:
                 time.sleep(0.25)
                 home = driver.command("home_state")["home"]
             assert set(home["widget_ids"]) == {"stats_triplet", "quotes"}, home["widget_ids"]
-            mid = home["widget_rects"]["stats_triplet"]  # quotes keeps its own swipe
+            # Swipes belong to the widgets: one on the body stays on the page; the tab goes back.
+            mid = home["widget_rects"]["stats_triplet"]
             assert driver.command("send_gesture", ges="swipe", direction="east",
                                   x=mid["x"] + mid["w"] // 2, y=mid["y"] + mid["h"] // 2)["ok"] is True
+            time.sleep(1)
+            assert "stats_triplet" in driver.command("home_state")["home"]["widget_ids"]
+            _tap_text(driver, "Main")
             _wait_for_home(driver, required_texts={"Alpha Home"}, minimum_widget_count=2)
             assert "stats_triplet" not in driver.command("home_state")["home"]["widget_ids"]
         finally:
@@ -999,10 +1003,11 @@ def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
             assert home["widget_rects"] == edit_rects
             assert "Spacer" not in _painted_home_texts(driver, {"Library"})
 
-            # Each page shows its own copy; Home keeps its quotes. Quotes keeps its own swipe: swipe on the tabs.
+            # Each page shows its own copy; Home keeps its quotes. Its tab is the one left of Reading (the
+            # status bar title reads Home too).
             tab = _painted_home_texts(driver, {"Reading"})["Reading"]
-            assert driver.command("send_gesture", ges="swipe", direction="east",
-                                  x=tab["x"], y=tab["y"] + tab["h"] // 2)["ok"] is True
+            assert driver.command("send_gesture", ges="tap", x=tab["x"] + tab["w"] // 2 - tab["w"] - 10,
+                                  y=tab["y"] + tab["h"] // 2)["ok"] is True
             home = _home_until(driver, lambda h: h.get("home_page") == 1 and len(h["widget_ids"]) >= 4, "page 1")
             assert "quotes" in home["widget_ids"]
 

@@ -235,7 +235,7 @@ return function(ctx)
             elseif kind == "pan" or kind == "hold_pan" or kind == "hold_release" or kind == "pan_release" then
                 return true
             end
-            return InputContainer.handleEvent(self, event) -- swipes still switch pages
+            return InputContainer.handleEvent(self, event) -- swipes still reach the widgets
         end
 
         function layer:paintTo(bb, x, y)

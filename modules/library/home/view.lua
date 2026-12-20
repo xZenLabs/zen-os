@@ -196,7 +196,7 @@ return function(ctx)
         -- The shown page's view of the settings, for its widgets and data.
         local function page_cfg() return Pages.view(dcfg, ctx.home_page) end
         menu._zen_home_has_strip = rows_have_component(rows, "strip")
-        -- Several pages: tabs at the top, a horizontal swipe on the body pages through them.
+        -- Several pages: tabs at the top switch them (swipes belong to the widgets).
         local function page_tabs()
             local n = Pages.count(dcfg)
             if n < 2 then return nil end
@@ -349,15 +349,6 @@ return function(ctx)
             elseif refresh_type then
                 UIManager:setDirty(self, refresh_type) -- a drag that changed nothing: clear its outline
             end
-        end
-        local block_swipe = menu.onSwipe
-        function menu:onSwipe(arg, ges)
-            local dir = ges and ges.direction
-            if (dir == "west" or dir == "east") and Pages.count(dcfg) > 1 then
-                self:_zen_home_show_page(Pages.clamp(dcfg, ctx.home_page) + (dir == "west" and 1 or -1))
-                return true
-            end
-            if block_swipe then return block_swipe(self, arg, ges) end
         end
         local data_provider = build_data_provider(cfg, page_cfg(), ctx.home_strip_page_state)
         local function remember_strip_pages()
