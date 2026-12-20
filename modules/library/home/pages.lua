@@ -2,13 +2,14 @@
 -- read it), the others in dcfg.pages[i]. Each page has its own widgets, box, widget settings and preset.
 local _ = require("gettext")
 local T = require("ffi/util").template
+local Layout = require("modules/library/home/layout")
 local Registry = require("modules/library/home/components/registry")
 local utils = require("common/core/utils")
 
 local M = { MAX = 5 }
 
 -- Settings each page keeps for itself; the rest (status bar, edit mode, goals) are Home's.
-M.KEYS = { "rows", "modules", "quotes", "middle_stats_triplet", "active_preset", "strip_memory" }
+M.KEYS = { "rows", "modules", "quotes", "middle_stats_triplet", "active_preset", "strip_memory", "landscape" }
 local PAGE_KEY = {}
 for _i, key in ipairs(M.KEYS) do PAGE_KEY[key] = true end
 
@@ -69,6 +70,64 @@ end
 ---@return table rows `{ order, enabled, box }`
 function M.rows(dcfg, i)
     return M.view(dcfg, i).rows
+end
+
+-- Landscape keeps a layout of its own once edited there (`landscape`: order, enabled, sizes[id] = { width,
+-- height }); until then it shows the page's portrait one, wide widgets in two columns.
+---@param dcfg table
+---@param i integer
+---@return table layout `{ order, enabled, sizes? }`
+function M.layout(dcfg, i)
+    local view = M.view(dcfg, i)
+    local own = Registry.isLandscape() and view.landscape
+    if type(own) == "table" and type(own.order) == "table" and type(own.enabled) == "table" then return own end
+    return view.rows
+end
+
+-- Page i's widget as this screen lays it out; `size` tries one (`{ width?, height? }`, height false for
+-- automatic).
+---@param dcfg table
+---@param i integer
+---@param id string
+---@param size table?
+---@return table?
+function M.item(dcfg, i, id, size)
+    local comp = Registry.get(id)
+    if not comp then return nil end
+    local mods = M.view(dcfg, i).modules
+    local sizes = M.layout(dcfg, i).sizes
+    if type(sizes) == "table" then
+        local own = type(sizes[id]) == "table" and sizes[id] or nil
+        if own or size then
+            local h = own and (own.height or false) or nil
+            if size and size.height ~= nil then h = size.height end
+            size = { own = true, width = size and size.width or own and own.width, height = h }
+        end
+    end
+    return Registry.resolveItem(id, comp, type(mods) == "table" and mods[id] or nil, size)
+end
+
+-- The layout an edit on this screen changes. Landscape's own starts as a copy of what landscape shows.
+---@param dcfg table
+---@param i integer
+---@return table layout `{ order, enabled, sizes? }`
+function M.editLayout(dcfg, i)
+    local view = M.view(dcfg, i)
+    local layout = M.layout(dcfg, i)
+    if layout ~= view.rows or not Registry.isLandscape() then return layout end
+    local items = {}
+    for _k, id in ipairs(layout.order) do
+        items[#items + 1] = layout.enabled[id] == true and M.item(dcfg, i, id) or nil
+    end
+    local own = { order = utils.deepcopy(layout.order), enabled = {}, sizes = {} }
+    for _k, row in ipairs((Layout.pack(items, Registry.pageCapacity(), 0))) do
+        for _j, item in ipairs(row.items) do
+            own.enabled[item.id] = true
+            own.sizes[item.id] = { width = item._home_w, height = item._home_fixed or nil }
+        end
+    end
+    view.landscape = own
+    return own
 end
 
 ---@param dcfg table

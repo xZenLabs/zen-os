@@ -69,6 +69,7 @@ return function()
             baseSizeUnits = function() return 2 end,
             minUnits = function() return 1 end,
             itemWidth = function() return 6 end,
+            isLandscape = function() return false end,
             resolveItem = function(id, comp)
                 return setmetatable({ id = id, type = comp.id, _home_units = 2, _home_w = 6 }, { __index = comp })
             end,

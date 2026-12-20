@@ -127,18 +127,26 @@ describe("home edit mode", function()
         assert.are.same({ 3, nil }, { Editor.width(dcfg, 1, "featured"), Editor.height(dcfg, 1, "featured") })
     end)
 
-    it("keeps a width set in landscape apart from the portrait one", function()
+    it("keeps landscape's layout apart from portrait's once edited there", function()
         local w, h = 1448, 1072
         ZenSpec.fake("device", { screen = { getWidth = function() return w end, getHeight = function() return h end } })
         local dcfg = home()
-        -- Landscape lays a full-width widget out at half width until a width is set there.
+        -- Until edited, landscape shows portrait's layout, a full-width widget at half width.
         assert.equals(3, Editor.width(dcfg, 1, "featured"))
-        assert.are.same({ true, true }, { Editor.setSize(dcfg, 1, "featured", 3, nil) })
-        assert.are.same({ false, true }, { Editor.setSize(dcfg, 1, "featured", 3, nil) })
         assert.are.same({ true, true }, { Editor.setSize(dcfg, 1, "featured", 4, nil) })
+        assert.is_true(Editor.moveTo(dcfg, 1, "quotes", "datetime"))
+        Editor.remove(dcfg, 1, "datetime")
+        assert.are.same({ "quotes", "featured" }, Editor.ids(dcfg, 1))
         assert.equals(4, Editor.width(dcfg, 1, "featured"))
+
         w, h = h, w
+        assert.are.same({ "datetime", "featured", "quotes" }, Editor.ids(dcfg, 1))
         assert.equals(6, Editor.width(dcfg, 1, "featured"))
-        assert.equals(4, Pages.view(dcfg, 1).modules.featured.landscape_width)
+        assert.is_nil((Pages.view(dcfg, 1).modules.featured or {}).width)
+        assert.are.same({ true, true }, { Editor.setSize(dcfg, 1, "featured", 3, nil) })
+
+        w, h = h, w
+        assert.equals(4, Editor.width(dcfg, 1, "featured"))
+        assert.are.same({ "quotes", "featured" }, Editor.ids(dcfg, 1))
     end)
 end)

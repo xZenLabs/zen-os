@@ -192,6 +192,7 @@ describe("Home widget content settings", function()
             sizeUnits = function() return 2 end,
             widths = function() return { 6 } end,
             itemWidth = function() return 6 end,
+            isLandscape = function() return false end,
             resolveItem = function(id, comp)
                 return setmetatable({ id = id, type = comp.id, _home_units = 2, _home_w = 6 }, { __index = comp })
             end,

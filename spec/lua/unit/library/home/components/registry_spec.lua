@@ -212,13 +212,10 @@ describe("home component registry", function()
         assert.are.equal(3, Registry.resolveItem("quotes", quotes, { width = 4 })._home_w)
         assert.are.equal(4, Registry.resolveItem("quotes", quotes, { width = 4 })._home_wide)
         assert.are.equal(6, Registry.resolveItem("strip", strip, {})._home_w)
-        -- A width set in landscape is its own, and isn't widened when alone.
-        local own = Registry.resolveItem("quotes", quotes, { width = 6, landscape_width = 4 })
+        -- Landscape's own size is kept as is, and isn't widened when alone.
+        local own = Registry.resolveItem("quotes", quotes, { width = 6 }, { own = true, width = 4 })
         assert.are.same({ 4, nil }, { own._home_w, own._home_wide })
-        assert.are.equal("landscape_width", Registry.widthKey())
-        width, height = 1072, 1448
-        assert.are.equal("width", Registry.widthKey())
-        assert.are.equal(6, Registry.resolveItem("quotes", quotes, { width = 6, landscape_width = 4 })._home_w)
+        assert.are.equal(6, Registry.resolveItem("quotes", quotes, {}, { own = true })._home_w)
     end)
 
     it("adds layout capacity on tall screens without shrinking other devices", function()

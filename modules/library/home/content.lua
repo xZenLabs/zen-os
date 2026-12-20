@@ -405,7 +405,8 @@ return function(ctx)
         local card_pad = spacing.padding
         local face_label = Font:getFace("smallinfofont", Scale.font(16))
         local overflow_notice
-        if #overflow > 0 then
+        -- Landscape leaves out what doesn't fit without a word: turning the device shouldn't nag.
+        if #overflow > 0 and not Registry.isLandscape() then
             local TextWidget = require("ui/widget/textwidget")
             local T = require("ffi/util").template
             local _ = require("gettext")

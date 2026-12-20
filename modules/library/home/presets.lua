@@ -376,6 +376,7 @@ function M.applyPagePreset(view, preset)
     local source = type(preset.home_page) == "table" and preset.home_page or preset
     for _i, key in ipairs(PAGE_PRESET_KEYS) do view[key] = deepcopy(source[key]) end
     view.active_preset = preset.name
+    view.landscape = nil -- landscape starts over from the preset's layout
     M.normalizeFeaturedConfig(view)
     M.normalizeStripConfig(view)
     M.normalizeLayoutGrid(view)

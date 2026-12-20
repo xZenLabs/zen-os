@@ -160,10 +160,9 @@ function M.itemWidth(component, module_cfg)
     return allowed_width(component, type(module_cfg) == "table" and module_cfg.width) or 6
 end
 
--- The setting a width set on this screen is kept under: landscape keeps its own.
----@return "width"|"landscape_width"
-function M.widthKey()
-    return is_landscape() and "landscape_width" or "width"
+---@return boolean
+function M.isLandscape()
+    return is_landscape()
 end
 
 local function layout_growth(component)
@@ -599,15 +598,10 @@ function M.resolveItem(id, comp, module_cfg, override)
     end
     local fixed = M.itemHeight(comp, cfg)
     local w, wide = M.itemWidth(comp, cfg), nil
-    -- Landscape uses its own width once set, else packs wide widgets in two columns (Layout.pack widens
-    -- one left alone in its row).
-    if is_landscape() then
-        local own = allowed_width(comp, type(cfg) == "table" and cfg.landscape_width)
-        if own then
-            w = own
-        elseif w > 3 and allowed_width(comp, 3) then
-            w, wide = 3, w
-        end
+    -- Landscape packs wide widgets in two columns (Layout.pack widens one left alone in its row), unless
+    -- the size is landscape's own (`override.own`).
+    if is_landscape() and not (override and override.own) and w > 3 and allowed_width(comp, 3) then
+        w, wide = 3, w
     end
     return setmetatable({ id = id, type = comp.id, _home_units = fixed or M.sizeUnits(comp, cfg),
         _home_fixed = fixed, _home_w = w, _home_wide = wide }, { __index = comp })

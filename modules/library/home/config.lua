@@ -261,15 +261,10 @@ return function(ctx)
         return dcfg
     end
 
-    -- A Home item: its widget definition under the item's id, with `type` naming the widget.
-    local function resolve_item(id, comp, module_cfg)
-        return Registry.resolveItem(id, comp, module_cfg)
-    end
-
     -- The items of a page, by default the one Home shows.
     local function resolve_rows(dcfg, page)
         page = Pages.clamp(dcfg, page or ctx.home_page)
-        local rows_cfg = Pages.rows(dcfg, page) or {}
+        local rows_cfg = Pages.layout(dcfg, page) or {}
         local order = rows_cfg.order or DEFAULT_ROW_ORDER
         local enabled = rows_cfg.enabled or {}
         local view_modules = Pages.view(dcfg, page).modules
@@ -286,7 +281,7 @@ return function(ctx)
             selected_count = selected_count + 1
             local comp = Registry.get(id)
             if not comp then return end
-            out[#out + 1] = resolve_item(id, comp, modules[id])
+            out[#out + 1] = Pages.item(dcfg, page, id)
         end
 
         for _i, id in ipairs(order) do
@@ -301,7 +296,7 @@ return function(ctx)
             for _i, id in ipairs(DEFAULT_ROW_ORDER) do
                 if DEFAULT_ROW_ENABLED[id] then
                     local comp = Registry.get(id)
-                    if comp then out[#out + 1] = resolve_item(id, comp, modules[id]) end
+                    if comp then out[#out + 1] = Registry.resolveItem(id, comp, modules[id]) end
                 end
             end
         end

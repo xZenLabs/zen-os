@@ -241,10 +241,10 @@ function M.build(ctx)
             or tostring(id) .. " (" .. _("Unavailable") .. ")"
     end
 
-    -- The rows of the page being edited; the end-of-book screen has one.
+    -- The widgets of the page being edited, as this screen shows them; the end-of-book screen has one set.
     function pctx.rows()
         if ctx.widget_config then return pctx.dcfg.rows end
-        return Pages.rows(pctx.dcfg, pctx.page)
+        return Pages.layout(pctx.dcfg, pctx.page)
     end
     function pctx.shown_page()
         local apply = ctx.settings_apply

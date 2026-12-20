@@ -1153,6 +1153,9 @@ def test_home_landscape_packs_wide_widgets_in_two_columns() -> None:
 
             assert driver.command("set_orientation", orientation="portrait")["ok"] is True
             _home_until(driver, lambda h: h.get("widget_rects") == portrait, "portrait again")
+            # Landscape keeps its own layout.
+            assert driver.command("set_orientation", orientation="landscape")["ok"] is True
+            _home_until(driver, lambda h: h["widget_rects"]["quotes"]["w"] > goals["w"] * 1.5, "landscape kept")
         finally:
             stop(process)
 
