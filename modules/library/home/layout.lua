@@ -95,6 +95,9 @@ function M.pack(items, capacity, gap)
 
     local min_total = 0
     for i, packed in ipairs(rows) do
+        -- A widget narrowed for landscape takes its own width back when nothing shares its row.
+        local only = #packed.items == 1 and packed.items[1]
+        if only and only._home_wide then only._home_w = M.width(only._home_wide) end
         packed.component = row_component(packed, gap or 0)
         min_total = min_total + Registry.minUnits(packed.component)
         if min_total > capacity then

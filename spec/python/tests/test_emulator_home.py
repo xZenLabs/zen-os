@@ -1068,6 +1068,40 @@ def _home_until(driver: ZenDriver, check, what: str) -> dict[str, object]:
     raise AssertionError(f"{what}: {home}")
 
 
+def test_home_landscape_packs_wide_widgets_in_two_columns() -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-ui-home-landscape-") as temporary:
+        root = Path(temporary)
+        ko_home = root / "home"
+        ko_home.mkdir()
+        build_library(root / "library")
+        _seed_home_settings(ko_home)
+        socket_path = root / "driver.sock"
+        process = launch(runtime, ko_home, socket_path, root / "library")
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+            assert driver.command("activate_navbar_tab", id="home")["ok"] is True
+            portrait = _wait_for_home(driver)["widget_rects"]
+            assert driver.command("set_orientation", orientation="landscape")["ok"] is True
+
+            # Quotes and goals share a row; featured, the strip and the stats keep it to themselves.
+            def paired(h):
+                rects = h.get("widget_rects", {})
+                return "quotes" in rects and "reading_goals" in rects \
+                    and rects["quotes"]["y"] == rects["reading_goals"]["y"]
+            rects = _home_until(driver, paired, "landscape two columns")["widget_rects"]
+            quotes, goals = rects["quotes"], rects["reading_goals"]
+            assert quotes["x"] + quotes["w"] < goals["x"]
+            for wide in ("featured", "strip", "stats_triplet"):
+                assert rects[wide]["w"] > quotes["w"] + goals["w"], wide
+
+            assert driver.command("set_orientation", orientation="portrait")["ok"] is True
+            _home_until(driver, lambda h: h.get("widget_rects") == portrait, "portrait again")
+        finally:
+            stop(process)
+
+
 def test_home_edit_layout_taps_drags_resizes_and_removes_widgets() -> None:
     runtime = Path(os.environ["KOREADER_DIR"])
     with tempfile.TemporaryDirectory(prefix="zen-ui-home-edit-layout-") as temporary:

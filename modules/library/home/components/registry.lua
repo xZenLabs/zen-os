@@ -52,7 +52,7 @@ local function clamp_units(value)
     return math.max(1, math.min(M.CAPACITY_UNITS, units))
 end
 
-function M.capacityUnits(width, height)
+local function screen_size(width, height)
     width, height = tonumber(width), tonumber(height)
     if not width or not height then
         local ok, Device = pcall(require, "device")
@@ -62,6 +62,16 @@ function M.capacityUnits(width, height)
             height = tonumber(screen:getHeight())
         end
     end
+    return width, height
+end
+
+local function is_landscape(width, height)
+    width, height = screen_size(width, height)
+    return width ~= nil and height ~= nil and width > height
+end
+
+function M.capacityUnits(width, height)
+    width, height = screen_size(width, height)
     if not width or width <= 0 or not height or height <= 0 then
         return M.CAPACITY_UNITS
     end
@@ -72,12 +82,15 @@ function M.capacityUnits(width, height)
     return math.max(M.CAPACITY_UNITS, math.min(M.MAX_CAPACITY_UNITS, capacity))
 end
 
--- The units Home packs a page into on this screen.
+-- The units Home packs a page into on this screen; landscape keeps portrait's unit height, in two columns.
 ---@param width number?
 ---@param height number?
 ---@return integer
 function M.pageCapacity(width, height)
-    return M.capacityUnits(width, height)
+    width, height = screen_size(width, height)
+    local capacity = M.capacityUnits(width, height)
+    if not is_landscape(width, height) then return capacity end
+    return math.max(4, math.floor(capacity * height / width + 0.5))
 end
 
 local MIN_LAYOUT_UNITS = {
@@ -576,8 +589,15 @@ function M.resolveItem(id, comp, module_cfg, override)
         for key, value in pairs(override) do cfg[key] = value end
     end
     local fixed = M.itemHeight(comp, cfg)
+    local w, wide = M.itemWidth(comp, cfg), nil
+    -- Landscape packs wide widgets in two columns; Layout.pack widens one left alone in its row.
+    if w > 3 and is_landscape() then
+        for _i, allowed in ipairs(M.widths(comp)) do
+            if allowed == 3 then w, wide = 3, w end
+        end
+    end
     return setmetatable({ id = id, type = comp.id, _home_units = fixed or M.sizeUnits(comp, cfg),
-        _home_fixed = fixed, _home_w = M.itemWidth(comp, cfg) }, { __index = comp })
+        _home_fixed = fixed, _home_w = w, _home_wide = wide }, { __index = comp })
 end
 
 -- A widget's name in lists, from its own settings when its type names it (`title`).

@@ -40,6 +40,18 @@ describe("home layout packing", function()
         assert.are.same({ 0, 3 }, { rows[2].items[1]._home_col, rows[2].items[2]._home_col })
     end)
 
+    it("gives a widget narrowed for landscape its width back when it is alone in its row", function()
+        local rows = Layout.pack({
+            item("featured", 3, "s", { _home_wide = 6 }), item("strip", 6),
+            item("quotes", 3, "s", { _home_wide = 6 }), item("reading_goals", 3, "s", { _home_wide = 4 }),
+            item("stats_triplet", 3, "s", { _home_wide = 4 }),
+        }, 20, 0)
+        assert.same({ 6, 6, 3, 3, 4 }, {
+            rows[1].items[1]._home_w, rows[2].items[1]._home_w,
+            rows[3].items[1]._home_w, rows[3].items[2]._home_w, rows[4].items[1]._home_w,
+        })
+    end)
+
     it("never lets columns overlap or leave the content width", function()
         for _i, content_w in ipairs({ 300, 599, 1000, 1263 }) do
             for _j, gap in ipairs({ 0, 4, 9 }) do

@@ -68,4 +68,15 @@ return {
         if type(params.output) ~= "string" then return unknown() end
         return screenshot(params.output)
     end,
+    -- Rotates as a rotation gesture does: the top widget (a standalone page) gets the event first.
+    set_orientation = function(params)
+        if params.orientation ~= "portrait" and params.orientation ~= "landscape" then return unknown() end
+        local Screen = require("device").screen
+        if (Screen:getWidth() > Screen:getHeight()) ~= (params.orientation == "landscape") then
+            local current = tonumber(Screen:getRotationMode()) or Screen.DEVICE_ROTATED_UPRIGHT
+            UIManager:sendEvent(Event:new("SetRotationMode", current % 2 == 0
+                and Screen.DEVICE_ROTATED_CLOCKWISE or Screen.DEVICE_ROTATED_UPRIGHT))
+        end
+        return { ok = (Screen:getWidth() > Screen:getHeight()) == (params.orientation == "landscape") }
+    end,
 }

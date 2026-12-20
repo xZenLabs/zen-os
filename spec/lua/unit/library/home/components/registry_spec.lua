@@ -190,6 +190,30 @@ describe("home component registry", function()
         assert.are.same({ 394, 596 }, Registry.gridHeights({ 4, 6 }, 1000, 10))
     end)
 
+    it("packs landscape pages in fewer units with wide widgets at half width", function()
+        local Registry = require("modules/library/home/components/registry")
+        local width, height = 1072, 1448
+        ZenSpec.fake("device", { screen = {
+            getWidth = function() return width end,
+            getHeight = function() return height end,
+        } })
+        local quotes = { id = "quotes", label = "Quotes", widths = { 3, 4, 6 } }
+        local strip = { id = "strip", label = "Strip", widths = { 6 } }
+
+        assert.are.equal(10, Registry.pageCapacity())
+        assert.are.equal(6, Registry.resolveItem("quotes", quotes, {})._home_w)
+        assert.is_nil(Registry.resolveItem("quotes", quotes, {})._home_wide)
+        assert.are.equal(4, Registry.resolveItem("quotes", quotes, { width = 4 })._home_w)
+
+        width, height = 1448, 1072
+        assert.are.equal(7, Registry.pageCapacity())
+        assert.are.equal(8, Registry.pageCapacity(2400, 1080))
+        assert.are.equal(3, Registry.resolveItem("quotes", quotes, {})._home_w)
+        assert.are.equal(3, Registry.resolveItem("quotes", quotes, { width = 4 })._home_w)
+        assert.are.equal(4, Registry.resolveItem("quotes", quotes, { width = 4 })._home_wide)
+        assert.are.equal(6, Registry.resolveItem("strip", strip, {})._home_w)
+    end)
+
     it("adds layout capacity on tall screens without shrinking other devices", function()
         local Registry = require("modules/library/home/components/registry")
 
