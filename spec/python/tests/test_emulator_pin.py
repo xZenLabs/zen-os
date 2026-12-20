@@ -45,8 +45,16 @@ def test_pin_enrollment_wake_and_lockdown(pin):
                 for digit in digits:
                     driver.tap_id("pin_" + digit)
 
+            def switch():  # the checkbox on the Screen lock PIN row in General
+                assert driver.command("settings_page_select", id="pin", control=True)["ok"]
+
+            def back(times=1):
+                for _i in range(times):
+                    assert driver.command("settings_page_back")["ok"]
+
             assert driver.command("open_settings_page", direct=True)["ok"]
-            driver.select("general", "pin", "enabled")
+            driver.select("general")
+            switch()
             enter("012")
             driver.tap_id("pin_done")  # too short yet
             assert not driver.wait_ids("pin_done")["pin_done"]["enabled"]
@@ -57,15 +65,16 @@ def test_pin_enrollment_wake_and_lockdown(pin):
             enter("1111")
             assert not driver.command("pin_event")["wake"]
             driver.tap_id("pin_cancel")
-            driver.select("enabled")
+            switch()
             enter("0123")
             driver.tap_id("pin_done")
             enter("0123")
             driver.wait_ids(gone=("pin_pad",))
             assert driver.command("pin_event")["wake"]
-            driver.select("lockdown")
+            driver.select("pin", "when", "lockdown")
             enter("0123")
             assert driver.command("pin_event")["guard"]
+            back()
             driver.select("change_pin")
             enter("0123")
             enter("987654")
@@ -83,16 +92,18 @@ def test_pin_enrollment_wake_and_lockdown(pin):
             cleared = driver.command("pin_event", event="resume")
             assert not cleared["wake"] and not cleared["guard"]
             assert "pin_pad" not in driver.ids()
-            driver.select("lockdown")
+            driver.select("when", "lockdown")
             enter(pin)
             driver.tap_id("pin_done")
             enter(pin)
             assert not driver.command("pin_event", event="resume")["wake"]
             assert "pin_pad" not in driver.ids()
-            driver.select("enabled")  # a PIN is set: turning on needs none
+            back(2)
+            switch()  # a PIN is set: turning on needs none
             assert driver.command("pin_event")["wake"]
-            driver.select("on_boot")
+            driver.select("pin", "when", "on_boot")
             enter(pin)
+            back()
             driver.select("options", "pos_x", "pos_x:0")
             driver.command("settings_page_back")
             driver.select("pos_y", "pos_y:0")
@@ -247,7 +258,17 @@ def test_pin_startup_and_dpad():
             driver.wait_ids(gone=("pin_pad",))
 
             assert driver.command("open_settings_page", direct=True)["ok"]
-            driver.select("general", "pin", "change_pin")
+            driver.select("general")
+            driver.screenshot(artifacts / "pin-settings-general.png", golden=False)
+            driver.select("pin")
+            driver.screenshot(artifacts / "pin-settings.png", golden=False)
+            driver.select("when")
+            driver.screenshot(artifacts / "pin-settings-when.png", golden=False)
+            assert driver.command("settings_page_back")["ok"]
+            driver.select("options")
+            driver.screenshot(artifacts / "pin-settings-options.png", golden=False)
+            assert driver.command("settings_page_back")["ok"]
+            driver.select("change_pin")
             keys(*"1590", *"12345")
             # Down from 5 to 8, 0 and Done; highlights are painted one key at a time.
             keys("Down", "Down", "Down")
@@ -310,7 +331,7 @@ def test_pin_lock_screen_options():
         library.mkdir()
         process = launch(Path(os.environ["KOREADER_DIR"]), root / "home", socket, library,
                          zen_config_source=f'return {{ pin = {{ enabled = true, on_boot = true, salt = "{salt}", digest = "{digest}", '
-                                           'on_boot = true, note_mode = "below", note_text = "If found, call 555 0100", size = 100 }, '
+                                           'on_boot = true, message = true, message_text = "If found, call 555 0100", size = 100 }, '
                                            "updater = { update_auto_check = false } }")
         try:
             wait_for_socket(socket)
@@ -329,7 +350,7 @@ def test_pin_lock_screen_options():
             driver.wait_ids(gone=("pin_pad",))
 
             # As a button in the empty key; Ctrl+Alt+L locks. The clock follows KOReader's 12-hour setting.
-            pin(event="config", pin={"note_mode": "button"}, twelve=True)
+            pin(event="config", pin={"message_mode": "button"}, twelve=True)
             assert pin(event="hotkey")["locked"]
             assert re.search(r"\d:\d\d [AP]M$", driver.wait_ids("pin_status")["pin_status"]["text"])
             driver.tap_id("pin_note")
@@ -347,7 +368,7 @@ def test_pin_lock_screen_options():
             assert "pin_pad" not in driver.ids() and not pin()["screensaver"]
             pin(event="config", pin={"grace": 0})
             assert driver.command("open_settings_page", direct=True)["ok"]
-            driver.select("general", "pin", "next_lock")
+            driver.select("general", "pin", "when", "next_lock")
             assert not pin()["next"]
             assert driver.command("close_settings_page")["ok"]
             pin(event="suspend")

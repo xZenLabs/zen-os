@@ -61,7 +61,7 @@ local function prompt(cfg, mode, opts)
     local keys = lock and LOCK_KEYS or KEYS
     local labels, buttons, releases = {}, {}, {} -- labels: title, dots, status; the others by slot
     local step, left, top, size, painted
-    local note, note_box, note_view
+    local note, note_box, note_view, place -- the message: preview widget, its box, the full view, where it shows
     -- Two label rows of half a step and the keys, then Done or the status.
     local rows = setup and 5.75 or lock and 5.5 or 5
     local focus = not Device:isTouchDevice() and 4 or nil -- slot; touch screens show it on the first arrow key
@@ -157,7 +157,8 @@ local function prompt(cfg, mode, opts)
         local function percent(key, default)
             return math.max(0, math.min(100, tonumber(cfg[key]) or default)) / 100
         end
-        local space = lock and (cfg.note_mode == "below" or cfg.note_mode == "above") and Info.hasNote(cfg) and 2 or 0
+        place = lock and Info.placement(cfg)
+        local space = (place == "below" or place == "above") and 2 or 0
         step = math.floor(math.min(w / 3.4, h / (rows + space + 0.6)) * (0.4 + 0.6 * percent("size", 40)))
         size = math.max(12, math.floor(step * 0.32 / screen:scaleBySize(100) * 100))
         local margin = math.floor(step / 6)
@@ -169,10 +170,10 @@ local function prompt(cfg, mode, opts)
         local extra = note and note_h + margin or 0
         left = left + math.floor(math.max(0, w - 3 * step - 2 * margin) * percent("pos_x", 50))
         top = top + math.floor(math.max(0, h - rows * step - 2 * margin - extra) * (1 - percent("pos_y", 50)))
-        if cfg.note_mode == "above" then top = top + extra end
+        if place == "above" then top = top + extra end
         frame = panel()
         note_box = note and Geom:new{ x = frame.x, w = frame.w, h = note_h,
-            y = cfg.note_mode == "above" and frame.y - extra or frame.y + frame.h + margin }
+            y = place == "above" and frame.y - extra or frame.y + frame.h + margin }
         for i, id in ipairs({ "pin_title", "pin_dots" }) do
             labels[i] = TextWidget:new{ zen_id = id, face = Font:getFace("cfont", size), text = "",
                 max_width = label_row(i).w - 2 * margin }
@@ -188,7 +189,7 @@ local function prompt(cfg, mode, opts)
         local gap = math.floor(step / 12)
         for slot = 0, 11 do
             local key = keys[slot + 1]
-            if key ~= "note" or cfg.note_mode == "button" and Info.hasNote(cfg) then
+            if key ~= "note" or place == "button" then
                 buttons[slot] = Button:new{
                     zen_id = "pin_" .. key, slot = slot, show_parent = pad,
                     text = key == "cancel" and _("Cancel") or key == "erase" and icons.backspace
@@ -317,8 +318,8 @@ local function prompt(cfg, mode, opts)
     end
     -- Beside the keypad, the upper half of the screen is brighter and the lower half dimmer.
     local function light(ges)
-        local allowed, held = cfg.frontlight, ges.ges == "hold"
-        if not Device:hasFrontlight() or allowed == "off" or allowed == "hold" and not held then return end
+        local allowed, held = cfg.brightness, ges.ges == "hold"
+        if not Device:hasFrontlight() or allowed ~= "on" and not (allowed == "hold" and held) then return end
         local powerd = Device:getPowerDevice()
         local up = ges.pos.y < pad.dimen.h / 2
         local level

@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: AGPL-3.0-only
 -- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
 
--- What the lock screen shows besides the keypad: light, battery and time, and the owner's note.
+-- What the lock screen shows besides the keypad: light, battery and time, and the owner's message.
 local M = {}
 local NOTE_LINES = 5
 
@@ -59,24 +59,26 @@ function M.status(face)
     return row
 end
 
+-- Where the message shows: "below", "above" or "button"; nil when off or empty.
 ---@param cfg ZenConfig.Pin
----@return boolean
-function M.hasNote(cfg)
-    return cfg.note_mode ~= "off" and filled(cfg.note_text) ~= nil
+---@return string?
+function M.placement(cfg)
+    return cfg.message == true and filled(cfg.message_text) and cfg.message_mode or nil
 end
 
--- The note next to the keypad, at most five lines; nil when there is none to show there.
+-- The message next to the keypad, at most five lines; nil when there is none to show there.
 ---@param cfg ZenConfig.Pin
 ---@param width number
 ---@param face? table
 ---@return table?
 function M.preview(cfg, width, face)
-    if cfg.note_mode ~= "below" and cfg.note_mode ~= "above" then return end
-    local text = filled(cfg.note_preview) or filled(cfg.note_text)
+    local place = M.placement(cfg)
+    if place ~= "below" and place ~= "above" then return end
+    local text = filled(cfg.message_preview) or filled(cfg.message_text)
     if not text then return end
     local TextBox = require("ui/widget/textboxwidget")
     local function box(height)
-        return TextBox:new{ text = text, face = face, width = width, alignment = cfg.note_align,
+        return TextBox:new{ text = text, face = face, width = width, alignment = cfg.message_align,
             height = height, height_overflow_show_ellipsis = true, zen_id = "pin_note" }
     end
     local note = box()
@@ -86,7 +88,7 @@ function M.preview(cfg, width, face)
     return box(height)
 end
 
--- The full note over the keypad; any key or a tap closes it, swipes scroll.
+-- The full message over the keypad; any key or a tap closes it, swipes scroll.
 ---@param cfg ZenConfig.Pin
 ---@param box table
 ---@param face? table
@@ -99,7 +101,7 @@ function M.show(cfg, box, face)
     local border = require("device").screen:scaleBySize(2)
     local inner = 2 * (padding + border)
     local view = require("ui/widget/container/widgetcontainer"):new{ modal = true, zen_id = "pin_note_view", dimen = box:copy() }
-    local scroll = ScrollText:new{ dialog = view, text = cfg.note_text, face = face,
+    local scroll = ScrollText:new{ dialog = view, text = cfg.message_text, face = face,
         width = box.w - inner, height = box.h - inner }
     view[1] = Frame:new{ background = require("ffi/blitbuffer").COLOR_WHITE, padding = padding, bordersize = border,
         radius = math.floor(padding / 2), width = box.w, height = box.h, scroll }

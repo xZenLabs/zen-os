@@ -118,6 +118,7 @@ function M.setEnabled(plugin, on)
 end
 
 -- For Settings, Controls and actions: sets a PIN first when there is none, and asks for it before turning off.
+-- Without after (an action) a notification says what changed; Settings and Controls show it themselves.
 ---@param plugin ZenPlugin
 ---@param on? boolean
 ---@param after? fun()
@@ -126,8 +127,7 @@ function M.toggle(plugin, on, after)
     if on == nil then on = not M.isEnabled(cfg) end
     local function apply()
         M.setEnabled(plugin, on)
-        notify(on and _("Screen lock PIN on") or _("Screen lock PIN off"))
-        if after then after() end
+        if after then after() else notify(on and _("Screen lock PIN on") or _("Screen lock PIN off")) end
     end
     if on and not Pin.configured(cfg) then Pin.setup(cfg, apply)
     elseif on then apply()
@@ -143,8 +143,8 @@ function M.toggleNext(plugin, after)
         if cfg.next_lock then cfg.next_lock = nil
         else cfg.next_lock = M.asksNext(cfg) and "skip" or "ask" end
         plugin:saveConfig()
+        if after then return after() end
         notify(M.asksNext(cfg) and _("The next lock asks for the PIN") or _("The next lock does not ask for a PIN"))
-        if after then after() end
     end
     if Pin.configured(cfg) then apply() else Pin.setup(cfg, apply) end
 end

@@ -507,7 +507,7 @@ return {
         "Polish Traditional Chinese (Taiwan) UI terminology",
     },
     ["5.0.0"] = {
-        "Add a 4-12 digit PIN at startup and on wake, with the settings of the ScreenLockPin plugin: position, size, notes, light control, lockless suspend, lock now, and an option to require it to turn off Lockdown (General > Screen lock PIN)",
+        "Add a 4-12 digit PIN at startup and on wake, with ScreenLockPin's options: position, size, a message, brightness control, no PIN after a short sleep, lock now, and requiring it to turn off Lockdown (General > Screen lock PIN)",
         "Add PIN lock and PIN next lock buttons, Ctrl+Alt+L to lock, and actions to lock, unlock and switch the PIN (Controls > Buttons)",
         "Edit custom hidden flows by holding a page in the page browser (Reader > Navigation > Page Browser > Edit hidden flows)",
         "Change the icon of any Controls button, and Tailscale uses its own logo (Controls > Buttons)",

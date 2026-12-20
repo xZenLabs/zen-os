@@ -615,14 +615,15 @@ local defaults = {
         size = 40,
         custom_image = false,
         image = "",
-        note_mode = "off", -- "button" | "below" | "above"
-        note_text = "",
-        note_preview = "",
-        note_align = "center",
+        message = false,
+        message_mode = "below", -- "button" | "above"
+        message_text = "",
+        message_preview = "",
+        message_align = "center",
         screenshots = false,
         flash_buttons = true,
-        frontlight = "on", -- "off" | "hold"
-        grace = 0, -- seconds asleep without asking again
+        brightness = "off", -- "hold" | "on"
+        grace = 0, -- seconds asleep that wake without the PIN
     },
     ---@class ZenConfig.Lockdown
     lockdown = {

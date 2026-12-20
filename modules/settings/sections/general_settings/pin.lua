@@ -65,31 +65,32 @@ return function(ctx)
             }
         end
         return { text_func = function() return T(_("%1: %2"), o.text, name()) end, zen_id = key,
-            enabled_func = o.enabled_func, separator = o.separator, sub_item_table = rows }
+            enabled_func = o.enabled_func, help_text = o.help, sub_item_table = rows }
     end
     local function percent(info) return { max = 100, step = 2, hold = 10, unit = "%", info = info } end
-    local function text_row(key, text, title, enabled_func)
-        return {
-            text = text, zen_id = key, keep_menu_open = true, enabled_func = enabled_func,
-            callback = function(menu)
-                local UIManager = require("ui/uimanager")
-                local dialog
-                dialog = require("ui/widget/inputdialog"):new{
-                    title = title, input = cfg[key], scroll = true, allow_newline = true,
-                    text_height = Device.screen:scaleBySize(150),
-                    buttons = { {
-                        { text = _("Cancel"), id = "close", callback = function() UIManager:close(dialog) end },
-                        { text = _("Save"), callback = function()
-                            cfg[key] = dialog:getInputText() or ""
-                            UIManager:close(dialog)
-                            save(menu)
-                        end },
-                    } },
-                }
-                UIManager:show(dialog)
-                dialog:onShowKeyboard()
-            end,
+    -- Edits cfg[key] in a text box; on_save runs after a save.
+    local function edit_text(key, title, menu, on_save)
+        local UIManager = require("ui/uimanager")
+        local dialog
+        dialog = require("ui/widget/inputdialog"):new{
+            title = title, input = cfg[key], scroll = true, allow_newline = true,
+            text_height = Device.screen:scaleBySize(150),
+            buttons = { {
+                { text = _("Cancel"), id = "close", callback = function() UIManager:close(dialog) end },
+                { text = _("Save"), callback = function()
+                    cfg[key] = dialog:getInputText() or ""
+                    UIManager:close(dialog)
+                    if on_save then on_save() end
+                    save(menu)
+                end },
+            } },
         }
+        UIManager:show(dialog)
+        dialog:onShowKeyboard()
+    end
+    local function text_row(key, text, title, enabled_func)
+        return { text = text, zen_id = key, keep_menu_open = true, enabled_func = enabled_func,
+            callback = function(menu) edit_text(key, title, menu) end }
     end
     local function choose_image(menu)
         local dir = require("datastorage"):getFullDataDir() .. "/resources/screensavers"
@@ -98,19 +99,19 @@ return function(ctx)
             save(menu)
         end)
     end
-    local function noted() return cfg.note_mode ~= "off" end
-    local function previewed() return cfg.note_mode == "below" or cfg.note_mode == "above" end
+    local function beside() return cfg.message_mode ~= "button" end
+    local message_title = _("Message on the lock screen, such as how to reach you")
 
-    local options = {
+    local look = {
         choice{ key = "pos_y", text = _("Vertical position"), spin = percent(_("0 = bottom, 100 = top")),
             options = { { 100, _("Top") }, { 50, _("Center") }, { 0, _("Bottom") } } },
         choice{ key = "pos_x", text = _("Horizontal position"), spin = percent(_("0 = left, 100 = right")),
             options = { { 0, _("Left") }, { 50, _("Center") }, { 100, _("Right") } } },
-        choice{ key = "size", text = _("Panel size"), spin = percent(_("0 = small, 100 = large")), separator = true,
+        choice{ key = "size", text = _("Keypad size"), spin = percent(_("0 = small, 100 = large")), separator = true,
             options = { { 0, _("Small") }, { 40, _("Medium") }, { 100, _("Large") } } },
         {
-            text = _("Custom image instead of the sleep screen"), zen_id = "custom_image",
-            help_text = _("Shows your own image behind the PIN. The sleep screen itself stays as it is."),
+            text = _("Custom background image"), zen_id = "custom_image",
+            help_text = _("Shows your own image behind the PIN instead of the sleep screen image. The sleep screen itself stays as it is."),
             checked_func = function() return cfg.custom_image == true end,
             callback = function(menu)
                 if not cfg.custom_image and cfg.image == "" then return choose_image(menu) end
@@ -120,49 +121,69 @@ return function(ctx)
         },
         {
             text_func = function()
-                return cfg.image == "" and _("Choose image") or T(_("Image: %1"), ImagePicker.name(cfg.image))
+                return cfg.image == "" and _("Choose image") or ImagePicker.name(cfg.image)
             end,
             zen_id = "choose_image", keep_menu_open = true, separator = true,
             callback = choose_image,
         },
-        choice{ key = "note_mode", text = _("Show notes"),
-            options = { { "off", _("Off") }, { "button", _("Button") }, { "below", _("Below") }, { "above", _("Above") } } },
-        text_row("note_text", _("Notes text"), _("Lock screen notes, such as how to reach you"), noted),
-        text_row("note_preview", _("Preview text"), _("Short note beside the keypad (empty = the notes, 5 lines at most)"), previewed),
-        choice{ key = "note_align", text = _("Preview text align"), enabled_func = previewed, separator = true,
-            options = { { "left", _("Left") }, { "center", _("Center") }, { "right", _("Right") } } },
-        Items.toggle{ text = _("Allow screenshots"), cfg = cfg, key = "screenshots", on_change = save },
-        Items.toggle{ text = _("Flash buttons"), cfg = cfg, key = "flash_buttons", default_on = true, on_change = save },
     }
     if Device:hasFrontlight() and Device:isTouchDevice() then
-        options[#options + 1] = choice{ key = "frontlight", text = _("Frontlight control"),
-            options = { { "off", _("Off") }, { "hold", _("Long press only") }, { "on", _("On") } } }
+        look[#look + 1] = choice{ key = "brightness", text = _("Brightness control"),
+            help = _("Tap beside the keypad: the upper half is brighter, the lower half dimmer. Hold for full or off."),
+            options = { { "off", _("Off") }, { "hold", _("Hold only") }, { "on", _("On") } } }
     end
+    look[#look + 1] = Items.toggle{ text = _("Allow screenshots"), cfg = cfg, key = "screenshots", on_change = save }
+    look[#look + 1] = Items.toggle{ text = _("Flash buttons"), cfg = cfg, key = "flash_buttons",
+        default_on = true, on_change = save }
+
+    local when = {}
+    if Device:canSuspend() then when[1] = toggle("on_wake", _("Lock on wakeup"), enabled) end
+    when[#when + 1] = toggle("on_boot", _("Lock on boot"), enabled)
     if Device:canSuspend() then
-        options[#options + 1] = choice{ key = "grace", text = _("Lockless suspend"), ask = true,
-            spin = { max = 24 * 3600, step = 5, hold = 60, unit = _("s"), info = _("Sleeps up to this long end without the PIN.") },
+        when[#when + 1] = choice{ key = "grace", text = _("Skip PIN after a short sleep"), ask = true, enabled_func = enabled,
+            help = _("Waking from a sleep this short does not ask for the PIN."),
+            spin = { max = 24 * 3600, step = 5, hold = 60, unit = _("s"), info = _("Seconds asleep") },
             options = { { 0, _("Off") }, { 30, _("30 s") }, { 300, _("5 min") }, { 1200, _("20 min") } } }
     end
+    when[#when].separator = true
+    when[#when + 1] = {
+        text = _("PIN on next lock"), zen_id = "next_lock",
+        help_text = _("Changes only the next time the device sleeps or restarts."),
+        checked_func = function() return Lock.asksNext(cfg) end,
+        callback = function(menu) Lock.toggleNext(ctx.plugin, function() menu:updateItems() end) end,
+    }
+    when[#when + 1] = toggle("lockdown", _("Require PIN to turn off Lockdown mode"))
 
     local rows = {
+        { text = _("When to ask"), zen_id = "when", sub_item_table = when },
+        { text = _("Lock screen options"), zen_id = "options", sub_item_table = look },
         {
-            text = _("Enable"), zen_id = "enabled", checked_func = enabled, separator = true,
-            callback = function(menu) Lock.toggle(ctx.plugin, nil, function() menu:updateItems() end) end,
+            text = _("Message"), zen_id = "message",
+            checked_func = function() return cfg.message == true end,
+            -- Turning it on without a message asks for one first.
+            checkmark_callback = function(menu)
+                if not cfg.message and not cfg.message_text:match("%S") then
+                    return edit_text("message_text", message_title, menu, function() cfg.message = true end)
+                end
+                cfg.message = not cfg.message
+                save(menu)
+            end,
+            sub_item_table = {
+                text_row("message_text", _("Message text"), message_title),
+                choice{ key = "message_mode", text = _("Show"),
+                    options = { { "below", _("Below the keypad") }, { "above", _("Above the keypad") },
+                        { "button", _("Behind a button") } } },
+                text_row("message_preview", _("Short version"),
+                    _("Shown beside the keypad; tap it for the whole message. Empty shows the message, 5 lines at most."), beside),
+                choice{ key = "message_align", text = _("Alignment"), enabled_func = beside,
+                    options = { { "left", _("Left") }, { "center", _("Center") }, { "right", _("Right") } } },
+            },
+            separator = true,
         },
     }
-    if Device:canSuspend() then rows[2] = toggle("on_wake", _("Lock on wakeup"), enabled) end
     for _i, row in ipairs({
-        toggle("on_boot", _("Lock on boot"), enabled),
-        toggle("lockdown", _("Require PIN to turn off Lockdown mode")),
         {
-            text = _("PIN on next lock"), zen_id = "next_lock", separator = true,
-            help_text = _("Changes only the next time the device sleeps or restarts."),
-            checked_func = function() return Lock.asksNext(cfg) end,
-            callback = function(menu) Lock.toggleNext(ctx.plugin, function() menu:updateItems() end) end,
-        },
-        { text = _("Lock screen options"), zen_id = "options", sub_item_table = options },
-        {
-            text = _("Lock now"), zen_id = "lock_now", enabled_func = configured, separator = true,
+            text = _("Lock now"), zen_id = "lock_now", enabled_func = configured,
             callback = function() Lock.lockNow(ctx.plugin) end,
         },
         {
@@ -185,9 +206,12 @@ return function(ctx)
         },
     }) do rows[#rows + 1] = row end
 
+    -- The switch is on the row itself, as for Wi-Fi; a first switch-on sets the PIN.
     return {
         text = _("Screen lock PIN"), zen_id = "pin",
         icon_glyph = require("common/ui/icons/inline_icon_map").settings_lockdown,
+        checked_func = enabled,
+        checkmark_callback = function(menu) Lock.toggle(ctx.plugin, nil, function() menu:updateItems() end) end,
         sub_item_table = rows,
     }
 end

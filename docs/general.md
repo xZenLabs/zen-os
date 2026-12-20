@@ -40,27 +40,29 @@ Sleep screen, sleep presets, auto dim, and auto suspend.
 
 ## Screen lock PIN
 
-Ask for a PIN before KOReader can be used. Turn on **Enable** and enter a PIN of 4 to 12 digits, tap **Done**, then enter it again to confirm. **Lock on wakeup** and **Lock on boot** choose when it asks. **Lock now** (also **Lock** in KOReader's exit menu, an action, or Ctrl+Alt+L on a keyboard) asks right away. **Restart KOReader (skip lock screen)** in the exit menu restarts without asking.
+Ask for a PIN before KOReader can be used. Turn on **Screen lock PIN** with the switch on its row and enter a PIN of 4 to 12 digits, tap **Done**, then enter it again to confirm. Under **When to ask**, **Lock on wakeup** and **Lock on boot** choose when it asks. **Lock now** (also **Lock** in KOReader's exit menu, an action, or Ctrl+Alt+L on a keyboard) asks right away. **Restart KOReader (skip lock screen)** in the exit menu restarts without asking.
 
-**PIN on next lock** changes only the next sleep or restart: it asks once while the lock is off, or skips once while it is on. The **PIN lock** and **PIN next lock** buttons in Controls do the same.
+**PIN on next lock** (under **When to ask**) changes only the next sleep or restart: it asks once while the lock is off, or skips once while it is on. The **PIN lock** and **PIN next lock** buttons in Controls do the same.
 
 Without a touchscreen, move around the keypad with the arrow keys and choose with the center button. Number keys work too.
 
 After 4 wrong PINs the keypad locks for 10 seconds, then 30 seconds, then a minute after every 4 more. The right PIN clears this, and so do 5 quiet minutes. After 8 or more wrong PINs, unlocking tells you how many there were.
 
-The PIN shows over the image KOReader sleeps with, such as the book cover. Turn on **Custom image instead of the sleep screen** under **Lock screen options** to show a JPG or PNG of your own behind the PIN instead; the sleep screen stays as it is. With a sleep screen that has no image, such as a message, the background is plain. If you also configured a KOReader unlock gesture, use it after entering the PIN.
+The PIN shows over the image KOReader sleeps with, such as the book cover. Turn on **Custom background image** under **Lock screen options** to show a JPG or PNG of your own behind the PIN instead; the sleep screen stays as it is. With a sleep screen that has no image, such as a message, the background is plain. If you also configured a KOReader unlock gesture, use it after entering the PIN.
 
-**Lock screen options** also has:
+**When to ask** also has **Skip PIN after a short sleep**: waking from a sleep up to this long does not ask, and changing it asks for the PIN.
 
-- **Vertical position**, **Horizontal position** and **Panel size**, as presets or any percentage.
-- **Show notes**: a note such as how to reach you, below or above the keypad (with a shorter **Preview text** if you like) or behind a button in the empty key. Tapping it shows the whole note.
+**Lock screen options** has:
+
+- **Vertical position**, **Horizontal position** and **Keypad size**, as presets or any percentage.
+- **Brightness control** (off by default): tap beside the keypad, in the upper half for brighter and the lower half for dimmer; hold for full or off. **Hold only** steps on holds alone.
 - **Allow screenshots** while locked, and **Flash buttons** when tapped.
-- **Frontlight control**: tap beside the keypad, in the upper half for brighter and the lower half for dimmer; hold for full or off. **Long press only** steps on holds alone.
-- **Lockless suspend**: sleeps up to this long end without the PIN. Changing it asks for the PIN.
+
+**Message** shows a message such as how to reach you, below or above the keypad (with a **Short version** if you like) or behind a button in the empty key. Tapping it shows the whole message. Switch it on or off on its row.
 
 The lock screen shows the light level, battery, and time under the keys.
 
-**Require PIN to turn off Lockdown mode** asks for the PIN when you turn off [Lockdown Mode](/zen-os/docs/lockdown-mode) through Controls or an action. Turning the lock off, changing or removing the PIN requires the current one. Removing it turns off both.
+**Require PIN to turn off Lockdown mode** (under **When to ask**) asks for the PIN when you turn off [Lockdown Mode](/zen-os/docs/lockdown-mode) through Controls or an action. Turning the lock off, changing or removing the PIN requires the current one. Removing it turns off both.
 
 Other plugins that work with ScreenLockPin can lock and unlock through ZenOS the same way, unless ScreenLockPin itself is installed.
 
