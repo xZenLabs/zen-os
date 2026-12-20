@@ -484,6 +484,7 @@ modules/settings/sections/extras_settings/zen_keyboard.lua|integration
 modules/settings/sections/extras_settings/zen_search.lua|integration
 modules/settings/sections/general_settings.lua|unit
 modules/settings/sections/general_settings/pin.lua|integration
+modules/settings/sections/general_settings/pin_position_dialog.lua|integration
 modules/settings/sections/general_settings/schedules.lua|integration
 modules/settings/sections/general_settings/sleep.lua|integration
 modules/settings/sections/home_settings.lua|integration
@@ -529,6 +530,7 @@ modules/settings/sections/stats_settings.lua|integration
 modules/settings/sections/status_bar_settings.lua|integration
 modules/settings/sections/updates_settings.lua|integration
 modules/settings/settings.lua|integration
+modules/settings/slider_preview_dialog.lua|unit
 modules/settings/utils.lua|integration
 modules/settings/zen_bugreporter.lua|integration
 modules/settings/zen_icon_picker.lua|unit

@@ -7,7 +7,8 @@ describe("mosaic layout preview", function()
         "gettext", "device", "ffi/blitbuffer", "ui/font", "ui/uimanager", "ui/geometry", "ui/gesturerange",
         "ui/widget/buttondialog", "ui/widget/textwidget", "ui/widget/verticalgroup", "ui/widget/verticalspan",
         "ui/widget/container/centercontainer", "ui/widget/container/widgetcontainer", "common/books/cover_utils",
-        "common/ui/zen_slider", "modules/settings/sections/library_settings/mosaic_layout_dialog",
+        "common/ui/zen_slider", "modules/settings/slider_preview_dialog",
+        "modules/settings/sections/library_settings/mosaic_layout_dialog",
     }
     before_each(function()
         saved = {}
@@ -41,6 +42,7 @@ describe("mosaic layout preview", function()
         end
         ZenSpec.replace("ui/widget/buttondialog", button_dialog)
         ZenSpec.unload("common/ui/zen_slider")
+        ZenSpec.unload("modules/settings/slider_preview_dialog")
         ZenSpec.unload("modules/settings/sections/library_settings/mosaic_layout_dialog")
     end)
     after_each(function()

@@ -120,11 +120,11 @@ return {
         return { ok = true, prefix = config.options.prefix, values = values, defaults = defaults,
             font = font, margins = reader.rolling and reader.document:getPageMargins() }
     end,
-    mosaic_layout_dialog = function(params)
+    slider_preview_dialog = function(params)
         local Geom = require("ui/geometry")
         local dialog = UIManager:getTopmostVisibleWidget()
         if not (dialog and dialog._sliders and dialog._preview) then
-            return { ok = false, error = "mosaic layout dialog unavailable" }
+            return { ok = false, error = "slider preview dialog unavailable" }
         end
         local slider = dialog._sliders[params.field]
         if slider and type(params.value) == "number" then
@@ -140,14 +140,13 @@ return {
         end
         if type(params.button) == "string" then
             local button = dialog:getButtonById(params.button)
-            if not button then return { ok = false, error = "mosaic button unavailable" } end
+            if not button then return { ok = false, error = "slider preview button unavailable" } end
             button.callback()
         end
-        return { ok = true,
-            columns = dialog._sliders.columns:getValue(), rows = dialog._sliders.rows:getValue(),
-            preview_columns = dialog._preview.columns, preview_rows = dialog._preview.rows,
-            preview_width = dialog._preview.dimen.w, preview_height = dialog._preview.dimen.h,
-        }
+        local values, preview = {}, {}
+        for id, s in pairs(dialog._sliders) do values[id], preview[id] = s:getValue(), dialog._preview[id] end
+        return { ok = true, values = values, preview = preview,
+            preview_width = dialog._preview.dimen.w, preview_height = dialog._preview.dimen.h }
     end,
     settings_page_state = function(params)
         local page = state_field("settings_page")

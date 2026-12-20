@@ -9,6 +9,7 @@ local ImagePicker = require("modules/settings/image_picker")
 local Items = require("modules/settings/items")
 local Lock = require("modules/system/lockdown_mode/pin_lock")
 local Pin = require("modules/system/lockdown_mode/pin")
+local Position = require("modules/settings/sections/general_settings/pin_position_dialog")
 
 return function(ctx)
     local cfg = ctx.config.pin
@@ -103,10 +104,20 @@ return function(ctx)
     local message_title = _("Message on the lock screen, such as how to reach you")
 
     local look = {
-        choice{ key = "pos_y", text = _("Vertical position"), spin = percent(_("0 = bottom, 100 = top")),
-            options = { { 100, _("Top") }, { 50, _("Center") }, { 0, _("Bottom") } } },
-        choice{ key = "pos_x", text = _("Horizontal position"), spin = percent(_("0 = left, 100 = right")),
-            options = { { 0, _("Left") }, { 50, _("Center") }, { 100, _("Right") } } },
+        {
+            text_func = function()
+                local centered = cfg.pos_x == 50 and cfg.pos_y == 50
+                return T(_("Position: %1"), centered and _("Center")
+                    or T(_("%1, %2"), Position.vertical(cfg.pos_y), Position.horizontal(cfg.pos_x)))
+            end,
+            zen_id = "position", keep_menu_open = true,
+            callback = function(menu)
+                Position.show(cfg, function(pos_x, pos_y)
+                    cfg.pos_x, cfg.pos_y = pos_x, pos_y
+                    save(menu)
+                end)
+            end,
+        },
         choice{ key = "size", text = _("Keypad size"), spin = percent(_("0 = small, 100 = large")), separator = true,
             options = { { 0, _("Small") }, { 40, _("Medium") }, { 100, _("Large") } } },
         {

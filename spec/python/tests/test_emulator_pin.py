@@ -104,9 +104,12 @@ def test_pin_enrollment_wake_and_lockdown(pin):
             driver.select("pin", "when", "on_boot")
             enter(pin)
             back()
-            driver.select("options", "pos_x", "pos_x:0")
-            driver.command("settings_page_back")
-            driver.select("pos_y", "pos_y:0")
+            driver.select("options", "position")
+            driver.command("slider_preview_dialog", field="pos_x", value=0)
+            state = driver.command("slider_preview_dialog", field="pos_y", value=0)
+            assert state["values"] == state["preview"] == {"pos_x": 0, "pos_y": 0}
+            driver.screenshot(Path(__file__).resolve().parents[2] / ".artifacts" / "pin-position-dialog.png", golden=False)
+            assert driver.command("slider_preview_dialog", button="accept")["ok"]
             assert driver.command("close_settings_page")["ok"]
             stop(process)
             config = home / "settings" / "ZenOS" / "config.lua"

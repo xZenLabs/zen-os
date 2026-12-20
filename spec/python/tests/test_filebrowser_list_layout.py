@@ -226,22 +226,22 @@ def test_metadata_list_rows_follow_detailed_item_settings(display_mode: str, cus
                 orientation = "portrait" if display_mode == "list_image_meta" else "landscape"
                 assert driver.command("settings_page_state")["settings"]["ids"] == ["portrait", "landscape", "reset"]
                 driver.select(orientation)
-                state = driver.command("mosaic_layout_dialog")
+                state = driver.command("slider_preview_dialog")
                 assert state["ok"], state
                 assert (state["preview_width"] < state["preview_height"]) == (orientation == "portrait")
                 artifact = Path(__file__).parents[2] / ".artifacts" / "goldens" / f"mosaic-layout-{orientation}.png"
                 artifact.parent.mkdir(parents=True, exist_ok=True)
                 driver.screenshot(artifact)
-                state = driver.command("mosaic_layout_dialog", field="columns", value=8)
-                assert state["columns"] == state["preview_columns"] == 8
-                state = driver.command("mosaic_layout_dialog", field="rows", value=8)
-                assert state["rows"] == state["preview_rows"] == 8
-                driver.command("mosaic_layout_dialog", field="columns", value=2)
-                driver.command("mosaic_layout_dialog", field="rows", value=5)
-                assert driver.command("mosaic_layout_dialog", button="accept")["ok"]
+                state = driver.command("slider_preview_dialog", field="columns", value=8)
+                assert state["values"]["columns"] == state["preview"]["columns"] == 8
+                state = driver.command("slider_preview_dialog", field="rows", value=8)
+                assert state["values"]["rows"] == state["preview"]["rows"] == 8
+                driver.command("slider_preview_dialog", field="columns", value=2)
+                driver.command("slider_preview_dialog", field="rows", value=5)
+                assert driver.command("slider_preview_dialog", button="accept")["ok"]
                 driver.select(orientation)
-                driver.command("mosaic_layout_dialog", field="columns", value=8)
-                assert driver.command("mosaic_layout_dialog", button="cancel")["ok"]
+                driver.command("slider_preview_dialog", field="columns", value=8)
+                assert driver.command("slider_preview_dialog", button="cancel")["ok"]
                 with sqlite3.connect(ko_home / "settings" / "bookinfo_cache.sqlite3") as connection:
                     for key, expected_value in (("nb_cols_", 2), ("nb_rows_", 5)):
                         value = connection.execute("SELECT value FROM config WHERE key = ?", (key + orientation,)).fetchone()[0]
