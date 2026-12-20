@@ -577,6 +577,48 @@ describe("home basic widgets", function()
         assert.are.equal(53, author_widget.paint_y)
     end)
 
+    it("draws the card style from the left under a label, with the book and author at the bottom", function()
+        ZenSpec.unload("modules/library/home/widgets/quotes")
+        local component = require("modules/library/home/widgets/quotes")
+        local bounds_set = false
+        local function build(height, quotes)
+            created = {}
+            return component.build({
+                width = 300, height = height, config = { quotes = quotes },
+                data = { getCurrentQuote = function()
+                    return { text = "Read deeply.", author = "Zen Tester", title = "The Test Book",
+                        is_annotation = true, page_label = "12" }
+                end },
+                setContentBounds = function() bounds_set = true end,
+            })
+        end
+        local function painted_y(text)
+            for _i, child in ipairs(created) do
+                if child.text == text and child.painted then return child.paint_y end
+            end
+        end
+
+        local widget = build(160, { style = "card" })
+        widget[1][1]:paintTo(nil, 0, 0)
+        assert.is_false(bounds_set) -- a card fills its tile
+        assert.is_false(has_text('"Read deeply."'))
+        -- 8 of padding, 12 a line, 4 between the label, the quote and the lines under it
+        assert.are.same({ 8, 24, 128, 140 }, { painted_y("Highlight of the day"), painted_y("Read deeply."),
+            painted_y("The Test Book"), painted_y("Zen Tester,  Page 12") })
+
+        -- A short tile keeps the quote and its book.
+        widget = build(60, { style = "card" })
+        widget[1][1]:paintTo(nil, 0, 0)
+        assert.are.same({ 8, 40 }, { painted_y("Read deeply."), painted_y("The Test Book") })
+        assert.is_nil(painted_y("Highlight of the day"))
+        assert.is_nil(painted_y("Zen Tester,  Page 12"))
+
+        widget = build(160, { style = "card", rotation = "refresh", show_title = false })
+        widget[1][1]:paintTo(nil, 0, 0)
+        assert.are.same({ 8, 140 }, { painted_y("Highlight"), painted_y("Zen Tester,  Page 12") })
+        assert.is_nil(painted_y("The Test Book"))
+    end)
+
     it("swaps the next quote into its own row without a Home rebuild", function()
         ZenSpec.unload("modules/library/home/widgets/quotes")
         local quotes_list = { { text = "First.", author = "A" }, { text = "Second.", author = "B" } }

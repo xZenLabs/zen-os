@@ -1270,6 +1270,65 @@ def test_home_currently_reading_banner_opens_the_book(height: int) -> None:
             stop(process)
 
 
+@pytest.mark.parametrize("width", [2, 3])
+def test_home_quote_card_fills_a_narrow_tile_from_the_left(width: int) -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-ui-home-quote-card-") as temporary:
+        root = Path(temporary)
+        ko_home = root / "home"
+        ko_home.mkdir()
+        build_library(root / "library")
+        _seed_home_settings(ko_home)
+        settings_path = ko_home / "settings" / "ZenOS" / "home.lua"
+        settings_path.write_text(settings_path.read_text(encoding="utf-8").replace(
+            'order = { "featured", "strip", "quotes", "reading_goals", "stats_triplet" },',
+            'order = { "tbr", "quotes" },',
+        ).replace(
+            "featured = true, strip = true, quotes = true,\n"
+            "        reading_goals = true, stats_triplet = true,",
+            "tbr = true, quotes = true,",
+        ).replace(
+            "    modules = {\n",
+            "    modules = {\n"
+            f"      tbr = {{ width = {6 - width}, height = 3 }},\n",
+            1,
+        ).replace(
+            "      quotes = {},\n",
+            f"      quotes = {{ width = {width}, height = 3 }},\n",
+        ).replace(
+            'rotation = "daily", show_author = true, show_title = true,',
+            'rotation = "daily", show_author = true, show_title = true, style = "card",',
+        ), encoding="utf-8")
+        socket_path = root / "driver.sock"
+        process = launch(runtime, ko_home, socket_path, root / "library")
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+            assert driver.command("activate_navbar_tab", id="home")["ok"] is True
+            home = _wait_for_home(driver, minimum_widget_count=2)
+            rects = home["widget_rects"]
+            tile, shelf = rects["quotes"], rects["tbr"]
+            # Beside the shelf, in its row.
+            assert tile["y"] == shelf["y"] and tile["x"] > shelf["x"] + shelf["w"]
+            assert abs(tile["w"] * (6 - width) - shelf["w"] * width) < shelf["w"] * 0.2
+            artifacts = Path(__file__).resolve().parents[2] / ".artifacts"
+            artifacts.mkdir(parents=True, exist_ok=True)
+            driver.screenshot(artifacts / f"home-quote-card-{width}.png")
+            painted = _painted_home_texts(driver, {"Quote of the day"})
+            label = painted["Quote of the day"]
+            # The label sits at the tile's top left; the author is the last line at its bottom left.
+            assert tile["x"] < label["x"] < tile["x"] + tile["w"] * 0.3
+            assert tile["y"] < label["y"] < tile["y"] + tile["h"] * 0.2
+            inside = [rect for text, rect in painted.items() if text != "Quote of the day"
+                      and tile["x"] <= rect["x"] and rect["x"] + rect["w"] <= tile["x"] + tile["w"]
+                      and tile["y"] <= rect["y"] and rect["y"] + rect["h"] <= tile["y"] + tile["h"]]
+            assert inside, painted  # who said it
+            assert all(rect["x"] < tile["x"] + tile["w"] * 0.2 for rect in inside), inside
+            assert max(rect["y"] + rect["h"] for rect in inside) > tile["y"] + tile["h"] * 0.8, inside
+        finally:
+            stop(process)
+
+
 def test_home_edit_layout_drops_a_widget_on_blank_room() -> None:
     runtime = Path(os.environ["KOREADER_DIR"])
     with tempfile.TemporaryDirectory(prefix="zen-ui-home-blank-") as temporary:

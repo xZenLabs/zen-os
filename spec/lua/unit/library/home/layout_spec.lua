@@ -28,6 +28,7 @@ describe("home layout packing", function()
         assert.equals(6, Registry.itemWidth(Registry.get("featured"), { width = 2 }))
         assert.equals(6, Registry.itemWidth(Registry.get("strip"), { width = 3 }))
         assert.equals(6, Registry.itemWidth(Registry.get("quotes"), nil))
+        assert.equals(2, Registry.itemWidth(Registry.get("quotes"), { width = 2 }))
         assert.equals(2, Registry.itemWidth({ id = "x", widths = { 2, 6 } }, { width = 2 }))
     end)
 

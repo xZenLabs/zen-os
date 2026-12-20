@@ -5,12 +5,17 @@ local Device = require("device")
 local Font = require("ui/font")
 local Geom = require("ui/geometry")
 local RenderText = require("ui/rendertext")
+local IconWidget = require("ui/widget/iconwidget")
 local TextBoxWidget = require("ui/widget/textboxwidget")
+local TextWidget = require("ui/widget/textwidget")
 local FrameContainer = require("ui/widget/container/framecontainer")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local GestureRange = require("ui/gesturerange")
 local WidgetResources = require("common/ui/widget_resources")
+local icon_utils = require("common/ui/icons/icon_utils")
 local _ = require("gettext")
+
+local quote_icon = icon_utils.resolveIcon(icon_utils.pluginDir(), "quote")
 
 local AUTOMATIC_MIN_LINE_HEIGHT = 0.1
 local QUOTE_LINE_HEIGHT = 0.55
@@ -162,11 +167,105 @@ local function largest_fitting(minimum, maximum, fits)
     return best
 end
 
+-- The book, then who wrote it and the page; a quote without a book names its author.
+local function card_lines(quote, quotes)
+    local lines, by = {}, {}
+    if quotes.show_title ~= false and (quote.title or "") ~= "" then lines[1] = quote.title end
+    if quotes.show_author ~= false and (quote.author or "") ~= "" then by[1] = quote.author end
+    if quote.page_label and quotes.show_page ~= false then by[#by + 1] = string.format(_("Page %s"), quote.page_label) end
+    if #by > 0 then lines[#lines + 1] = table.concat(by, ",  ") end
+    if #lines == 0 and quotes.show_author ~= false and (quote.attribution or "") ~= "" then
+        lines[1] = quote.attribution
+    end
+    return lines
+end
+
+-- Card style: a label, the quote from the left in italics and its book at the bottom, for a tile
+-- beside others. The label, then the second line under the quote, go when it is short.
+local function card_content(quote, quotes, width, height)
+    local Screen = Device.screen
+    local pad, gap = Screen:scaleBySize(8), Screen:scaleBySize(4)
+    local content_w, inner_h = math.max(30, width - pad * 2), math.max(20, height - pad * 2)
+    local function small(text, bold, max_width)
+        return TextWidget:new{ text = text, face = Font:getFace("smallinfofont", Scale.font(7)), bold = bold,
+            max_width = max_width or content_w, fgcolor = Blitbuffer.COLOR_BLACK, padding = 0 }
+    end
+    local function face(size)
+        return Font:getFace("NotoSerif-Italic.ttf", Scale.font(size)) or Font:getFace("smallinfofont", Scale.font(size))
+    end
+    local function text_height(text, size)
+        local probe = TextBoxWidget:new{ text = text, width = content_w, face = face(size) }
+        local h = probe:getSize().h or 0
+        WidgetResources.free(probe)
+        return h
+    end
+
+    local daily = quotes.rotation ~= "refresh"
+    local label = quote.is_annotation and (daily and _("Highlight of the day") or _("Highlight"))
+        or daily and _("Quote of the day") or _("Quote")
+    local lines = quote.is_empty and {} or card_lines(quote, quotes)
+    local probe = small("A")
+    local small_h = probe:getSize().h
+    WidgetResources.free(probe)
+    local automatic = quotes.automatic_font_size == true
+    local size = automatic and math.min(10, max_quote_font_size(quotes)) or configured_quote_font_size(quotes)
+    local two_lines = text_height("A\nA", size)
+    local show_label, count = true, #lines
+    local function room()
+        return inner_h - (show_label and small_h + gap or 0) - (count > 0 and count * small_h + gap or 0)
+    end
+    if room() < two_lines then show_label = false end
+    if room() < two_lines then count = math.min(count, 1) end
+    local quote_h = math.max(10, room())
+    local text = quote.text or ""
+    if automatic then
+        local key = table.concat({ "card", text, tostring(content_w), tostring(quote_h),
+            tostring(quotes.max_font_size) }, "\30")
+        size = get_cached_layout(key)
+        if not size then
+            size = largest_fitting(4, max_quote_font_size(quotes), function(candidate)
+                return text_height(text, candidate) <= quote_h
+            end)
+            cache_layout(key, size)
+        end
+    end
+
+    local icon_w = quote_icon and math.floor(small_h * 0.8) or 0
+    local icon = show_label and quote_icon
+        and IconWidget:new{ file = quote_icon, width = icon_w, height = icon_w, alpha = true } or nil
+    local label_widget = show_label and small(label, true, content_w - icon_w - gap) or nil
+    local quote_widget = TextBoxWidget:new{
+        text = text, width = content_w, height = quote_h, height_adjust = true,
+        height_overflow_show_ellipsis = true, face = face(size), fgcolor = Blitbuffer.COLOR_BLACK,
+    }
+    local under = {}
+    for i = 1, count do under[i] = small(lines[i], i == 1) end
+    local resources = { icon, label_widget, quote_widget }
+    for _i, widget in ipairs(under) do resources[#resources + 1] = widget end
+    return WidgetResources.managedPaintWidget{
+        dimen = Geom:new{ w = width, h = height },
+        resources = resources,
+        paintTo = function(_self, bb, x, y)
+            local left, top = x + pad, y + pad
+            if label_widget then
+                if icon then icon:paintTo(bb, left, top + math.floor((small_h - icon_w) / 2)) end
+                label_widget:paintTo(bb, left + (icon and icon_w + gap or 0), top)
+                top = top + small_h + gap
+            end
+            quote_widget:paintTo(bb, left, top)
+            for i, widget in ipairs(under) do
+                widget:paintTo(bb, left, y + height - pad - (#under - i + 1) * small_h)
+            end
+        end,
+    }
+end
+
 local function preferred_height(ctx)
     ctx = type(ctx) == "table" and ctx or {}
     if ctx.is_last_row ~= true or (tonumber(ctx.row_count) or 0) < 3 then return nil end
     local config = type(ctx.config) == "table" and ctx.config or {}
     local quotes = type(config.quotes) == "table" and config.quotes or {}
+    if quotes.style == "card" then return nil end
     local Screen = Device.screen
     local automatic_font_size = quotes.automatic_font_size == true
     local quote_font_size = automatic_font_size and max_quote_font_size(quotes)
@@ -216,7 +315,8 @@ return {
         -- Slot bounds ignore the quote text, so swapped quotes keep the row's alignment.
         local visual_shift = 0
         local slot_probes = 0
-        if type(ctx.setContentBounds) == "function" then
+        local card = quotes.style == "card"
+        if not card and type(ctx.setContentBounds) == "function" then
             local slot
             slot, slot_probes = slot_bounds(quotes, content_w, height, inner_h)
             ctx.setContentBounds{
@@ -447,7 +547,7 @@ return {
             padding = 0,
             bordersize = 0,
             background = Background.tile_bg(Blitbuffer.COLOR_WHITE),
-            layout_content(first_text, first_attribution),
+            card and card_content(quote, quotes, width, height) or layout_content(first_text, first_attribution),
         }
 
         -- Swap only this row's content; Home rebuilds everything when it can't repaint one row.
@@ -460,7 +560,7 @@ return {
                     local next_quote, _quotes, text, attribution = quote_content(ctx)
                     quote = next_quote
                     local old = body[1]
-                    body[1] = layout_content(text, attribution)
+                    body[1] = card and card_content(quote, quotes, width, height) or layout_content(text, attribution)
                     WidgetResources.free(old)
                     local dimen = body.dimen
                     ctx.refreshRow(dimen and Geom:new{

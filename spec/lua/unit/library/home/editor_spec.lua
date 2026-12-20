@@ -7,6 +7,9 @@ describe("home edit mode", function()
                 "weather", "notes", "heatmap", "activity" }) do
             ZenSpec.replace("modules/library/home/widgets/" .. id, { id = id, label = id, size = "s", build = function() end })
         end
+        -- Half width at its narrowest, so a drop where it is has no narrower spot to offer.
+        ZenSpec.replace("modules/library/home/widgets/quotes",
+            { id = "quotes", label = "quotes", size = "s", widths = { 3, 4, 6 }, build = function() end })
         ZenSpec.replace("modules/library/home/widgets/stat",
             { id = "stat", label = "stat", size = "xs", multiple = true, widths = { 1, 2, 3, 6 }, build = function() end })
         ZenSpec.unload("modules/library/home/components/registry")

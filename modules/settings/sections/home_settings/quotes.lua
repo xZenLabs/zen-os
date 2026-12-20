@@ -1,6 +1,7 @@
 -- Home settings part: the Quotes widget's settings.
 return function(pctx, ctx)
     local _ = require("gettext")
+    local T = require("ffi/util").template
     local HomeQuotes = require("modules/library/home/quotes")
     local Items = require("modules/settings/items")
     local save_home, reinit, reinit_refresh = pctx.save_home, pctx.reinit, pctx.reinit_refresh
@@ -172,6 +173,15 @@ return function(pctx, ctx)
             end,
         }
 
+        -- Card: a label, the quote from the left and its book under it, for a tile beside others.
+        local styles = { { "centered", _("Centered") }, { "card", _("Card") } }
+        table.insert(items, 1, {
+            text_func = function()
+                return T(_("Style: %1"), pctx.dcfg.quotes.style == "card" and styles[2][2] or styles[1][2])
+            end,
+            sub_item_table = Items.radios{ cfg = quotes, key = "style", options = styles, default = "centered",
+                on_change = reinit_refresh },
+        })
         items[#items + 1] = Items.toggle{
             text = _("Show author"), cfg = quotes, key = "show_author", default_on = true, on_change = reinit,
         }
