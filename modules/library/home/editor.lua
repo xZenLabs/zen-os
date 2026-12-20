@@ -115,21 +115,28 @@ local function packs(dcfg, page, extra, overrides)
     return #overflow == 0
 end
 
--- Narrower widths for the widgets beside `id` that keep them in its row at `w` columns: those to its
--- right first, each by as little as its widths allow. Nil when they can't narrow enough.
+-- Narrower widths for the widgets beside `id` that keep them in its row at `w` columns: those on its line
+-- to its right first, each by as little as its widths allow, and those stacked in the same columns with
+-- them. Nil when they can't narrow enough.
 local function make_room(dcfg, page, id, w)
     for _i, row in ipairs((pack(dcfg, page))) do
-        local at
-        for k, item in ipairs(row.items) do
-            if item.id == id then at = k end
+        local target
+        for _k, item in ipairs(row.items) do
+            if item.id == id then target = item end
         end
-        if at then
-            local excess = w - row.items[at]._home_w
-            for _k, item in ipairs(row.items) do excess = excess + item._home_w end
-            excess = excess - Layout.COLUMNS
+        if target then
+            local line, at = {}, nil
+            for _k, item in ipairs(row.items) do
+                if item._home_y == target._home_y then
+                    line[#line + 1] = item
+                    if item == target then at = #line end
+                end
+            end
+            local excess = w - target._home_w - Layout.COLUMNS
+            for _k, item in ipairs(line) do excess = excess + item._home_w end
             local order, room = {}, {}
-            for k = at + 1, #row.items do order[#order + 1] = row.items[k] end
-            for k = at - 1, 1, -1 do order[#order + 1] = row.items[k] end
+            for k = at + 1, #line do order[#order + 1] = line[k] end
+            for k = at - 1, 1, -1 do order[#order + 1] = line[k] end
             for _k, item in ipairs(order) do
                 if excess <= 0 then break end
                 -- The widest width that makes all the room, else the narrowest.
@@ -142,7 +149,17 @@ local function make_room(dcfg, page, id, w)
                     room[item.id] = pick
                 end
             end
-            return excess <= 0 and room or nil
+            if excess > 0 then return nil end
+            for _k, item in ipairs(row.items) do
+                for _j, narrowed in ipairs(line) do
+                    local nw = room[narrowed.id]
+                    if nw and item._home_y ~= narrowed._home_y and item._home_col == narrowed._home_col
+                            and item._home_w == narrowed._home_w and index_of(M.widths(item.id), nw) then
+                        room[item.id] = nw
+                    end
+                end
+            end
+            return room
         end
     end
 end

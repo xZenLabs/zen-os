@@ -8,7 +8,7 @@ describe("home edit mode", function()
             ZenSpec.replace("modules/library/home/widgets/" .. id, { id = id, label = id, size = "s", build = function() end })
         end
         ZenSpec.replace("modules/library/home/widgets/stat",
-            { id = "stat", label = "stat", size = "xs", multiple = true, build = function() end })
+            { id = "stat", label = "stat", size = "xs", multiple = true, widths = { 1, 2, 3, 6 }, build = function() end })
         ZenSpec.unload("modules/library/home/components/registry")
         ZenSpec.unload("modules/library/home/pages")
         ZenSpec.unload("modules/library/home/editor")
@@ -136,6 +136,32 @@ describe("home edit mode", function()
         -- Full width leaves no room at datetime's narrowest: it moves to a row of its own instead.
         assert.are.same({ true, true }, { Editor.setWidth(dcfg, 1, "featured", 6) })
         assert.are.same({ 2, 6 }, { Editor.width(dcfg, 1, "datetime"), Editor.width(dcfg, 1, "featured") })
+    end)
+
+    it("keeps a widget's own height beside a taller one, stacks the next under it, and narrows the stack together", function()
+        local dcfg = home()
+        assert.are.same({ true, true }, { Editor.setSize(dcfg, 1, "featured", 3, 4) })
+        for _i, id in ipairs({ "stat", "stat_2" }) do
+            Editor.place(dcfg, 1, id)
+            assert.is_true(Editor.moveTo(dcfg, 1, id, "quotes"))
+            assert.are.same({ true, true }, { Editor.setSize(dcfg, 1, id, 3, 2) })
+        end
+        local function row_of(id)
+            local items = {}
+            for _i, item_id in ipairs(Editor.ids(dcfg, 1)) do items[#items + 1] = Pages.item(dcfg, 1, item_id) end
+            for _i, row in ipairs((require("modules/library/home/layout").pack(items, 20, 0))) do
+                local spots, found = {}, false
+                for _k, item in ipairs(row.items) do
+                    spots[#spots + 1] = { item.id, item._home_col, item._home_y }
+                    found = found or item.id == id
+                end
+                if found then return spots end
+            end
+        end
+        assert.are.same({ { "featured", 0, 0 }, { "stat", 3, 0 }, { "stat_2", 3, 2 } }, row_of("stat"))
+        assert.are.same({ 2, 2 }, { Editor.height(dcfg, 1, "stat"), Editor.height(dcfg, 1, "stat_2") })
+        assert.are.same({ true, true }, { Editor.setWidth(dcfg, 1, "featured", 4) })
+        assert.are.same({ { "featured", 0, 0 }, { "stat", 4, 0 }, { "stat_2", 4, 2 } }, row_of("stat"))
     end)
 
     it("keeps landscape's layout apart from portrait's once edited there", function()

@@ -122,7 +122,7 @@ describe("home layout packing", function()
     it("fixes a side-by-side row only when every widget in it has its own height", function()
         local function prefer(h) return function() return h end end
         local rows = Layout.pack({
-            item("a", 3, "s", { _home_fixed = 2, _home_units = 2 }), item("b", 3, "s", { _home_fixed = 4, _home_units = 4 }),
+            item("a", 3, "s", { _home_fixed = 4, _home_units = 4 }), item("b", 3, "s", { _home_fixed = 4, _home_units = 4 }),
             item("c", 3, "s", { _home_fixed = 3, _home_units = 3, preferredHeight = prefer(80) }),
             item("d", 3, "s", { preferredHeight = prefer(80) }),
         }, 20)
@@ -130,7 +130,62 @@ describe("home layout packing", function()
         assert.equals(4, Registry.minUnits(rows[1].component))
         assert.is_false(rows[2].component._home_fixed)
         assert.equals(3, Registry.minUnits(rows[2].component))
+        assert.equals(3, Registry.baseSizeUnits(rows[2].component)) -- never shorter than its fixed widget
         assert.is_nil(rows[2].component.preferredHeight({ width = 600, config = {} }))
+    end)
+
+    local function fixed(id, w, h) return item(id, w, "s", { _home_fixed = h, _home_units = h }) end
+    local function spots(row)
+        local out = {}
+        for _i, entry in ipairs(row.items) do out[#out + 1] = { entry._home_col, entry._home_y } end
+        return out
+    end
+
+    it("stacks shorter widgets with their own heights beside a taller one, mosaic-like", function()
+        local rows = Layout.pack({ fixed("tbr", 4, 4), fixed("s1", 2, 2), fixed("s2", 2, 2), fixed("s3", 2, 2) }, 20)
+        assert.equals(2, #rows)
+        assert.are.same({ { 0, 0 }, { 4, 0 }, { 4, 2 } }, spots(rows[1]))
+        assert.are.same({ 4, 4 }, { rows[1].units, rows[1].component._home_fixed })
+        assert.equals("tbr", rows[1].component.id)
+
+        rows = Layout.pack({ fixed("big", 3, 4), fixed("a", 1, 2), fixed("b", 1, 2), fixed("c", 1, 2),
+            fixed("d", 1, 2), fixed("e", 1, 2), fixed("f", 1, 2) }, 20)
+        assert.equals(1, #rows)
+        assert.are.same({ { 0, 0 }, { 3, 0 }, { 4, 0 }, { 5, 0 }, { 3, 2 }, { 4, 2 }, { 5, 2 } }, spots(rows[1]))
+    end)
+
+    it("raises the row for a stacked widget that reaches past it", function()
+        local rows = Layout.pack({ fixed("a", 4, 4), fixed("b", 2, 2), fixed("c", 2, 3) }, 20)
+        assert.equals(1, #rows)
+        assert.are.same({ 5, 5, 5 },
+            { rows[1].units, rows[1].component._home_fixed, Registry.minUnits(rows[1].component) })
+    end)
+
+    it("starts a new row rather than stack at the row's bottom, under an automatic widget or over a gap", function()
+        local rows = Layout.pack({ fixed("a", 3, 2), fixed("b", 3, 2), fixed("c", 3, 2) }, 20)
+        assert.equals(2, #rows)
+        rows = Layout.pack({ item("a", 3, "l"), item("b", 3, "l"), fixed("c", 3, 2) }, 20)
+        assert.equals(2, #rows)
+        rows = Layout.pack({ fixed("a", 3, 4), fixed("b", 3, 2), item("c", 3) }, 20)
+        assert.equals(2, #rows)
+        rows = Layout.pack({ fixed("a", 4, 4), fixed("b", 1, 2), fixed("c", 2, 2) }, 20)
+        assert.equals(2, #rows)
+    end)
+
+    it("places stacked widgets at their own heights, the tallest stack ending on the row's bottom", function()
+        local rows = Layout.pack({ fixed("tbr", 4, 4), fixed("s1", 2, 2), fixed("s2", 2, 2) }, 20)
+        local row = rows[1]
+        assert.are.same({ 0, 390 }, { Layout.span(row.items[1], row, 390, 100, 10) })
+        assert.are.same({ 0, 190 }, { Layout.span(row.items[2], row, 390, 100, 10) })
+        assert.are.same({ 200, 190 }, { Layout.span(row.items[3], row, 390, 100, 10) })
+        -- A squeezed row scales its steps down to fit.
+        assert.are.same({ 0, 140 }, { Layout.span(row.items[2], row, 290, 100, 10) })
+        assert.are.same({ 150, 140 }, { Layout.span(row.items[3], row, 290, 100, 10) })
+        -- A shorter widget with nothing under it keeps its height; an automatic one fills the row.
+        rows = Layout.pack({ fixed("a", 4, 4), fixed("b", 2, 2) }, 20)
+        assert.are.same({ 0, 190 }, { Layout.span(rows[1].items[2], rows[1], 390, 100, 10) })
+        rows = Layout.pack({ fixed("a", 4, 4), item("b", 2) }, 20)
+        assert.are.same({ 0, 420 }, { Layout.span(rows[1].items[2], rows[1], 420, 100, 10) })
     end)
 
     it("keeps a full-width single item as its own row component", function()

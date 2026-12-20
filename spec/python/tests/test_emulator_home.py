@@ -1178,6 +1178,51 @@ def test_home_edit_layout_taps_drags_resizes_and_removes_widgets() -> None:
         ko_home = root / "home"
         ko_home.mkdir()
         library = root / "library"
+def test_home_stacks_short_widgets_beside_a_tall_one() -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-ui-home-mosaic-") as temporary:
+        root = Path(temporary)
+        ko_home = root / "home"
+        ko_home.mkdir()
+        build_library(root / "library")
+        _seed_home_settings(ko_home)
+        settings_path = ko_home / "settings" / "ZenOS" / "home.lua"
+        settings_path.write_text(settings_path.read_text(encoding="utf-8").replace(
+            'order = { "featured", "strip", "quotes", "reading_goals", "stats_triplet" },',
+            'order = { "tbr", "stat", "stat_2", "quotes" },',
+        ).replace(
+            "featured = true, strip = true, quotes = true,\n"
+            "        reading_goals = true, stats_triplet = true,",
+            "tbr = true, stat = true, stat_2 = true, quotes = true,",
+        ).replace(
+            "    modules = {\n",
+            "    modules = {\n"
+            "      tbr = { width = 4, height = 4 },\n"
+            '      stat = { width = 2, height = 2, field = "library_books" },\n'
+            '      stat_2 = { width = 2, height = 2, field = "library_authors" },\n',
+            1,
+        ), encoding="utf-8")
+        socket_path = root / "driver.sock"
+        process = launch(runtime, ko_home, socket_path, root / "library")
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+            assert driver.command("activate_navbar_tab", id="home")["ok"] is True
+            rects = _wait_for_home(driver, minimum_widget_count=4)["widget_rects"]
+            tbr, first, second = rects["tbr"], rects["stat"], rects["stat_2"]
+            # Both stats keep their two steps, one under the other beside To be read, filling its height.
+            assert first["x"] == second["x"] > tbr["x"] + tbr["w"]
+            assert first["y"] == tbr["y"] and second["y"] > first["y"] + first["h"]
+            assert abs(second["y"] + second["h"] - (tbr["y"] + tbr["h"])) <= 1
+            assert abs(first["h"] - second["h"]) <= 1 and first["h"] < tbr["h"] / 2
+            assert rects["quotes"]["y"] > tbr["y"] + tbr["h"]
+            artifacts = Path(__file__).resolve().parents[2] / ".artifacts"
+            artifacts.mkdir(parents=True, exist_ok=True)
+            driver.screenshot(artifacts / "home-mosaic.png")
+        finally:
+            stop(process)
+
+
         fixture = build_library(library)
         _seed_home_settings(ko_home)
         settings_path = ko_home / "settings" / "ZenOS" / "home.lua"

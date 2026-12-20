@@ -436,9 +436,10 @@ return function(ctx)
         menu._zen_home_item_units = {}
         for r, packed_row in ipairs(packed) do
             for _k, comp in ipairs(packed_row.items) do
-                menu._zen_home_item_units[comp.id] = row_heights[r] and row_heights[r].units
+                menu._zen_home_item_units[comp.id] = tonumber(comp._home_fixed) or row_heights[r] and row_heights[r].units
             end
         end
+        local pitch = (layout_h + row_gap) / math.max(1, capacity)
         menu._zen_home_page_padding = page_pad
         menu._zen_home_row_gap = row_gap
         menu._zen_home_capacity_units = capacity
@@ -653,7 +654,7 @@ return function(ctx)
             local row_y, w, h = state.row_y, state.w, state.h
             local content_bounds
             local module_cfg = type(dcfg.modules) == "table" and dcfg.modules[comp.id] or nil
-            local row_focus_base = r * 10
+            local row_focus_base = r * 100 + (comp._home_y or 0) * 10 -- stacked widgets order top to bottom
             local row_focus_actions = {}
             local row_ctx = {
                 width = w,
@@ -793,18 +794,21 @@ return function(ctx)
         end
 
         local page_box = ZenCard.active(type(page_rows) == "table" and page_rows.box)
+        local OverlapGroup = require("ui/widget/overlapgroup")
+        local mirrored = require("ui/bidi").mirroredUILayout()
         for r, packed_row in ipairs(packed) do
-            local h = row_heights[r] and row_heights[r].h or 120
+            local row_h = row_heights[r] and row_heights[r].h or 120
             local full = #packed_row.items == 1 and packed_row.items[1]._home_w == Layout.COLUMNS
-            local row = { align = "top" }
-            local right = 0
+            -- Placed by offset, so widgets can stack; mirrored here as HorizontalGroup would.
+            local row = { allow_mirroring = false, dimen = Geom:new{ w = content_w, h = row_h } }
             for _k, comp in ipairs(packed_row.items) do
                 local x, w = Layout.columns(content_w, row_gap, comp._home_col, comp._home_w)
+                local y, h = Layout.span(comp, packed_row, row_h, pitch, row_gap)
                 local card = page_box and not comp.no_box and ZenCard.itemStyle(page_box, #item_states + 1)
                 local inset = card and math.min(card_pad, math.floor(math.min(w, h) / 8)) or 0
                 -- Boxed items build inside the box and keep their content where it is.
                 local state = {
-                    comp = comp, row = r, row_y = used_h + inset,
+                    comp = comp, row = r, row_y = used_h + y + inset,
                     w = math.max(1, w - inset * 2), h = math.max(1, h - inset * 2), full = full and not card,
                 }
                 item_states[#item_states + 1] = state
@@ -825,12 +829,11 @@ return function(ctx)
                 state.card = card and child or nil
                 state.holder = state.card or state.frame
                 state.bounds = bounds
-                if x > right then row[#row + 1] = HorizontalSpan:new{ width = x - right } end
+                state.frame.overlap_offset = { mirrored and content_w - x - w or x, y }
                 row[#row + 1] = state.frame
-                right = x + w
             end
-            table.insert(children, full and row[1] or HorizontalGroup:new(row))
-            used_h = used_h + h
+            table.insert(children, full and row[1] or OverlapGroup:new(row))
+            used_h = used_h + row_h
             if row_gap > 0 and r < row_count then
                 table.insert(children, VerticalSpan:new{ width = row_gap })
                 used_h = used_h + row_gap
@@ -979,7 +982,7 @@ return function(ctx)
             local layer = build_edit_layer(menu, body, {
                 w = body_w, h = body_h, item_frames = item_frames, editing = editing,
                 content_x = side_pad, content_w = content_w, gap = row_gap,
-                pitch = (layout_h + row_gap) / math.max(1, capacity),
+                pitch = pitch,
                 width = function(id) return item_widths[id] end,
             })
             body = edit_bar and VerticalGroup:new{ layer, edit_bar } or layer

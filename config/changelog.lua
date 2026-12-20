@@ -575,6 +575,7 @@ return {
         "Home widget text is black, including the Date/time date, empty messages, labels and captions",
         "Slightly taller progress bars on Home and in the Library list view",
         "Finished-book stats on Home show a checkmark and say This month, This year or All time, or Month, Year or Total when narrow",
+        "Home widgets with their own height keep it beside a taller one, and the next ones fill the room under them like a mosaic, e.g. two short stats beside To be read (Home > Edit layout)",
         "Fix: 100% progress text overlapping the cover badge border",
         "Fix: Date/time and Stat widgets shrinking their text to fit a long date or label",
         "Fix: Widget settings and Edit layout missing when holding a Kindle library book on Home",
