@@ -50,8 +50,11 @@ describe("home featured book banner", function()
         end
     end
 
+    -- Dark unless a test says otherwise.
     local function build(width, height, mcfg)
         created, bars = {}, {}
+        mcfg = mcfg or {}
+        if mcfg.banner_dark == nil then mcfg.banner_dark = true end
         return Banner.build({
             width = width, height = height, module_cfg = mcfg,
             data = {
@@ -124,7 +127,7 @@ describe("home featured book banner", function()
         Banner = require("modules/library/home/widgets/featured_banner")
     end)
 
-    it("is what Featured book draws when set one or two steps high, in its own box while dark", function()
+    it("is what Featured book draws when set one or two steps high, in its own box when dark", function()
         local Featured = require("modules/library/home/widgets/featured")
         assert.equals(1, Featured.min_height)
         for _i, mcfg in ipairs({ {}, { height = 3 }, { height = "tall" } }) do
@@ -135,8 +138,8 @@ describe("home featured book banner", function()
         assert.is_false(Banner.is_banner(nil))
         for height = 1, 2 do
             assert.is_true(Banner.is_banner({ height = height }))
-            assert.is_true(Featured.no_box({ height = height }))
-            assert.is_false(Featured.no_box({ height = height, banner_dark = false }))
+            assert.is_false(Featured.no_box({ height = height }))
+            assert.is_true(Featured.no_box({ height = height, banner_dark = true }))
         end
         created, bars = {}, {}
         local frame = Featured.build({ width = 600, height = 70, module_cfg = { height = 1 }, data = {
@@ -144,6 +147,7 @@ describe("home featured book banner", function()
             getFeaturedBook = function() return book end,
         } })
         assert.equals("featured_banner", frame.zen_id)
+        assert.equals("tile", frame.background) -- black on the page's own background by default
     end)
 
     it("shows cover, label with the count, title, progress with time left and a play button, white on black", function()
@@ -232,7 +236,7 @@ describe("home featured book banner", function()
         assert.truthy(shown("2%"))
     end)
 
-    it("draws black on the tile background with an outlined button when dark is off", function()
+    it("draws black on the tile background with an outlined button unless dark", function()
         local frame = build(600, 70, { banner_dark = false })
         assert.equals("tile", frame.background)
         assert.is_nil(frame.radius)

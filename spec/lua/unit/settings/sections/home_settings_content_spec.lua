@@ -370,11 +370,11 @@ describe("Home widget content settings", function()
         assert.is_true(open_widget("featured"))
         local featured_status = find_item(arrange_options.item_table, "Top status bar")
         assert.is_nil(find_item(featured_status.sub_item_table, "Show top status bar"))
-        -- The banner a short Featured book shows is dark until turned off.
+        -- The banner a short Featured book shows turns white on black on request.
         local dark = find_item(arrange_options.item_table, "Dark banner")
-        assert.is_true(dark.checked_func())
+        assert.is_false(dark.checked_func())
         dark.callback()
-        assert.is_false(home_page.modules.featured.banner_dark)
+        assert.is_true(home_page.modules.featured.banner_dark)
 
         featured_status.checkmark_callback()
         assert.is_false(home_status.checked_func())

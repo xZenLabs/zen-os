@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
 
 -- The featured book as a banner, which it is when set one or two steps high: cover, title, progress
--- and a round play button, white on black unless the dark banner is off.
+-- and a round play button, white on black with the dark banner on.
 local _ = require("gettext")
 
 local M = {}
@@ -24,7 +24,7 @@ end
 ---@param mcfg table?
 ---@return boolean
 function M.is_dark(mcfg)
-    return not (type(mcfg) == "table" and mcfg.banner_dark == false)
+    return type(mcfg) == "table" and mcfg.banner_dark == true
 end
 
 ---@param ctx table

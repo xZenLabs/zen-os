@@ -213,7 +213,7 @@ return function(pctx, ctx)
             table.insert(items, 3, Items.toggle{
                 text = _("Dark banner"),
                 help_text = _("Set one or two steps high, the widget is a banner with a play button. This draws it white on black."),
-                cfg = mcfg, key = "banner_dark", default_on = true, on_change = reinit,
+                cfg = mcfg, key = "banner_dark", on_change = reinit,
             })
         end
         if not ctx.widget_config and mcfg.default_source.kind == "custom" then

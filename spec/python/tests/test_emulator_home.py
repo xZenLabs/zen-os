@@ -1274,8 +1274,8 @@ def test_home_stacks_short_widgets_beside_a_tall_one() -> None:
             stop(process)
 
 
-@pytest.mark.parametrize("height", [1, 2, 3])
-def test_home_featured_book_set_short_is_a_banner_that_opens_the_book(height: int) -> None:
+@pytest.mark.parametrize(("height", "dark"), [(1, False), (2, False), (2, True), (3, False)])
+def test_home_featured_book_set_short_is_a_banner_that_opens_the_book(height: int, dark: bool) -> None:
     runtime = Path(os.environ["KOREADER_DIR"])
     with tempfile.TemporaryDirectory(prefix="zen-ui-home-banner-") as temporary:
         root = Path(temporary)
@@ -1293,7 +1293,7 @@ def test_home_featured_book_set_short_is_a_banner_that_opens_the_book(height: in
             "featured = true, reading = true, quotes = true,",
         ).replace(
             "      featured = {\n",
-            f"      featured = {{\n        height = {height},\n",
+            f"      featured = {{\n        height = {height}, banner_dark = {str(dark).lower()},\n",
             1,
         ), encoding="utf-8")
         books = [fixture["epub"], fixture["finale"]]
@@ -1316,7 +1316,7 @@ def test_home_featured_book_set_short_is_a_banner_that_opens_the_book(height: in
             home = _wait_for_home(driver, minimum_widget_count=3)
             artifacts = Path(__file__).resolve().parents[2] / ".artifacts"
             artifacts.mkdir(parents=True, exist_ok=True)
-            driver.screenshot(artifacts / f"home-featured-banner-{height}.png")
+            driver.screenshot(artifacts / f"home-featured-banner-{height}{'-dark' if dark else ''}.png")
             texts = set(home["visible_texts"])
             if height == 3:
                 # From three steps it is the featured book as before.

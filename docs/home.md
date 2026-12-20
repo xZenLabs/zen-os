@@ -41,7 +41,7 @@ Apply one of the built-in layouts or save your own. Editing a built-in preset ma
 
 Shows one big book with cover, details, and progress. Choose **Recently read**, **To Be Read**, or pick a specific book. You can show the description, wrap it under the cover, style the text, and pick what the left and right progress labels show (percent, time left, pages).
 
-Set one or two steps high in **Edit layout**, it becomes a banner: cover, title, progress and a play button, white on black unless you turn **Dark banner** off.
+Set one or two steps high in **Edit layout**, it becomes a banner: cover, title, progress and a play button. Turn **Dark banner** on to draw it white on black.
 
 **Where:** Zen Settings > Home > Widgets > Featured book
 
