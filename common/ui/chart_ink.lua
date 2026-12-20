@@ -53,6 +53,20 @@ function M.fill(bb, x, y, w, h, color, r, top_only)
     end
 end
 
+-- A filled circle in a gray or an RGB colour; a rounded rect this small looks octagonal.
+---@param bb ZenBlitbuffer
+---@param x integer
+---@param y integer
+---@param size integer diameter
+---@param color ZenBlitbuffer
+function M.dot(bb, x, y, size, color)
+    for row = 0, size - 1 do
+        local dy = row + 0.5 - size / 2
+        local cut = math.floor(size / 2 - math.sqrt(size * size / 4 - dy * dy) + 0.5)
+        M.fill(bb, x + cut, y + row, size - cut * 2, 1, color)
+    end
+end
+
 -- A pill in a gray or an RGB colour.
 ---@param bb ZenBlitbuffer
 ---@param x integer

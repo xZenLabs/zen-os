@@ -24,8 +24,9 @@ end
 -- The triplet's ctx with a larger font size cap unless one is set; none is stored for a fresh install.
 local function stat_ctx(ctx)
     local mcfg = type(ctx.module_cfg) == "table" and ctx.module_cfg or {}
+    local Scale = require("common/ui/scale")
     return setmetatable({ module_cfg = setmetatable(
-        { max_font_size = mcfg.max_font_size or DEFAULT_MAX_FONT_SIZE }, { __index = mcfg }) }, { __index = ctx })
+        { max_font_size = mcfg.max_font_size or math.floor(DEFAULT_MAX_FONT_SIZE * Scale.growth(ctx.height)) }, { __index = mcfg }) }, { __index = ctx })
 end
 
 -- A library count or shortcut opens its view on a tap.

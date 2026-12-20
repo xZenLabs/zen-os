@@ -46,7 +46,8 @@ local function build(ctx)
         return { widget = w, w = size, h = size }
     end
 
-    local label = text(_("Streak"), LABEL_SIZE, true)
+    local growth = Scale.growth(height)
+    local label = text(_("Streak"), math.floor(LABEL_SIZE * growth), true)
     local dot = math.max(S(4), math.min(math.floor(label.h * 0.8), math.floor(inner_w / (DAYS * 1.5 - 0.5))))
     local dot_gap = math.floor(dot / 2)
     local dots_w = DAYS * dot + (DAYS - 1) * dot_gap
@@ -54,7 +55,7 @@ local function build(ctx)
     -- The count as large as the room allows, down to `min_size`; nil when it does not fit.
     local count = streak == 1 and _("1 day") or T(_("%1 days"), streak)
     local function fitted_value(room_w, room_h, min_size, with_icon)
-        for size = VALUE_MAX, min_size, -1 do
+        for size = math.floor(VALUE_MAX * growth), min_size, -1 do
             local value = text(count, size, true)
             local icon_w = with_icon and flame_file and math.floor(value.h * 0.62) or 0
             if value.h <= room_h and value.w + (icon_w > 0 and icon_w + gap or 0) <= room_w then return value, icon_w end
@@ -110,7 +111,7 @@ local function build(ctx)
                 local day = days[n - DAYS + i]
                 local dx = x + dots_x + (i - 1) * (dot + dot_gap)
                 if day and day.minutes > 0 then
-                    ChartInk.fill(bb, dx, y + dots_y, dot, dot, fill, math.floor(dot / 2))
+                    ChartInk.dot(bb, dx, y + dots_y, dot, fill)
                 else
                     ChartInk.border(bb, dx, y + dots_y, dot, dot, math.max(1, S(1)), Blitbuffer.COLOR_BLACK,
                         math.floor(dot / 2))

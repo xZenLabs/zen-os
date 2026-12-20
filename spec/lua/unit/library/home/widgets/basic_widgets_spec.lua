@@ -407,7 +407,7 @@ describe("home basic widgets", function()
                 icon_width = icon_width or child[1].width
                 assert.are.equal(icon_width, child[1].width)
                 assert.are.equal(5, child[2].width)
-                assert.is_true(child[1].width + child[2].width + child[3]:getSize().w <= 94)
+                assert.is_true(child[1].width + child[2].width + child[3]:getSize().w <= 88) -- clear of the dividers
             end
         end
         assert.are.same({ "3", "12345h 45m", "1.5" }, values)
@@ -428,7 +428,7 @@ describe("home basic widgets", function()
             assert.are_not.equal("ui/widget/iconwidget", child.kind)
             if child.text == "12345h 45m" then value_size = child.face.size end
         end
-        assert.are.equal(18, value_size)
+        assert.are.equal(16, value_size)
     end)
 
     it("uses pack icons for all metrics", function()
@@ -1015,5 +1015,46 @@ describe("home basic widgets", function()
             end
         end
         assert.fail("quote widget was not created")
+    end)
+
+    it("shows a whole quote in a tile of its own height, smaller when it must", function()
+        ZenSpec.unload("modules/library/home/widgets/quotes")
+        local component = require("modules/library/home/widgets/quotes")
+        local text = "First\nSecond\nThird\nFourth"
+        local function shown(height)
+            created = {}
+            component.build({
+                width = 400, height = height,
+                config = { quotes = { show_author = false, show_title = false } },
+                data = { getCurrentQuote = function() return { text = text, author = "" } end },
+            })
+            for _i, child in ipairs(created) do
+                if child.text == '"' .. text .. '"' and child.height then return child end
+            end
+        end
+        local tall, short = shown(160), shown(50)
+        assert.are.equal(48, tall.height) -- four lines
+        assert.are.equal(12, tall.face.size)
+        assert.is_true(short.face.size < 12)
+    end)
+
+    it("stacks the stats in a tile about as tall as it is wide", function()
+        ZenSpec.unload("modules/library/home/widgets/stats_triplet")
+        local component = require("modules/library/home/widgets/stats_triplet")
+        -- Dividers lie flat between stacked stats and stand between those side by side.
+        local function flat_dividers(width, height, bounds)
+            created = {}
+            component.build({ width = width, height = height,
+                config = { middle_stats_triplet = { "today_pages", "today_duration", "streak" } },
+                data = { stats = {} }, setContentBounds = bounds })
+            local n = 0
+            for _i, child in ipairs(created) do
+                if child.kind == "ui/widget/linewidget" and child.dimen.w > child.dimen.h then n = n + 1 end
+            end
+            return n
+        end
+        assert.are.equal(2, flat_dividers(300, 400))
+        assert.are.equal(0, flat_dividers(600, 120))
+        assert.are.equal(0, flat_dividers(300, 400, function() end)) -- a row Home shifts
     end)
 end)

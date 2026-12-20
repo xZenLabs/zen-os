@@ -41,4 +41,13 @@ function M.px(n)
     return math.max(1, math.floor(n * M.factor() / M.REFERENCE + 0.5))
 end
 
+--- How much larger a Home widget's type may get in a tall tile: 1 up to about two steps high, then up to `most`.
+---@param height number? device pixels
+---@param most number?
+---@return number
+function M.growth(height, most)
+    local steps = (tonumber(height) or 0) / require("device").screen:scaleBySize(140)
+    return math.max(1, math.min(most or 1.8, steps))
+end
+
 return M

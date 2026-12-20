@@ -22,6 +22,7 @@ local quote_icon = icon_utils.resolveIcon(icon_utils.pluginDir(), "quote")
 
 local AUTOMATIC_MIN_LINE_HEIGHT = 0.1
 local QUOTE_LINE_HEIGHT = 0.55
+local OWN_TILE_MIN_SIZE = 7
 local LAYOUT_CACHE_MAX = 32
 local layout_cache = { values = {}, order = {} }
 
@@ -319,7 +320,10 @@ return {
         local visual_shift = 0
         local slot_probes = 0
         local card = quotes.style == "card"
-        if not card and type(ctx.setContentBounds) == "function" then
+        -- A tile of its own size shows the whole quote: its set size is then the largest, stepped down to fit.
+        local own_tile = type(ctx.setContentBounds) ~= "function"
+        local fitted = automatic_font_size or own_tile
+        if not card and not own_tile then
             local slot
             slot, slot_probes = slot_bounds(quotes, content_w, height, inner_h)
             ctx.setContentBounds{
@@ -349,15 +353,16 @@ return {
             local layout_key = table.concat({
                 quote_text, attribution, tostring(content_w), tostring(inner_h),
                 tostring(automatic_font_size), tostring(quote_font_size),
-                tostring(quotes.max_font_size),
+                tostring(quotes.max_font_size), tostring(own_tile),
             }, "\30")
             local cached_layout = get_cached_layout(layout_key)
             local layout_cache_hit = cached_layout ~= nil
             if cached_layout then
                 quote_font_size = cached_layout.quote_font_size
                 quote_line_height = cached_layout.quote_line_height
-            elseif automatic_font_size then
-                local max_font_size = max_quote_font_size(quotes)
+            elseif fitted then
+                local max_font_size = automatic_font_size and max_quote_font_size(quotes) or quote_font_size
+                local min_font_size = automatic_font_size and 4 or math.min(OWN_TILE_MIN_SIZE, max_font_size)
                 local font_measurements = {}
                 local function font_fits(candidate)
                     local measured = font_measurements[candidate]
@@ -391,7 +396,8 @@ return {
                     return measured.fits
                 end
 
-                quote_font_size = largest_fitting(4, max_font_size, font_fits)
+                quote_font_size = largest_fitting(min_font_size, max_font_size, font_fits)
+                font_fits(quote_font_size)
                 local chosen = font_measurements[quote_font_size]
                 local min_line_height_step = AUTOMATIC_MIN_LINE_HEIGHT * 20
                 local function line_height_fits(step)
@@ -468,7 +474,7 @@ return {
             local author_gap = 0
             local max_quote_h = math.max(10, inner_h - author_h - author_gap)
             local quote_h
-            if automatic_font_size then
+            if fitted then
                 quote_h = math.min(natural_quote_h, max_quote_h)
             else
                 quote_h = math.min(natural_quote_h, three_quote_lines_h, max_quote_h)
@@ -478,7 +484,7 @@ return {
                     and quote_h >= quote_face.size * 3 then
                 line_height_target = 3
             end
-            if not automatic_font_size and natural_quote_h > quote_line_h
+            if not fitted and natural_quote_h > quote_line_h
                     and quote_h < (line_height_target == 3
                     and three_quote_lines_h or two_quote_lines_h) then
                 quote_line_height = math.max(0, math.min(

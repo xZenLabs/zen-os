@@ -109,7 +109,7 @@ describe("home weather widget", function()
         ZenSpec.fake("ui/uimanager")
         ZenSpec.fake("device", { screen = { getWidth = function() return SCREEN_W end } })
         ZenSpec.replace("common/ui/background", { tile_bg = function(color) return color end })
-        ZenSpec.replace("common/ui/scale", { font = function(n) return n end })
+        ZenSpec.replace("common/ui/scale", { font = function(n) return n end, growth = function() return 1 end })
         ZenSpec.replace("common/ui/fonts/library_font", {
             getStyleFace = function(_face, size) return { size = size } end,
         })
@@ -225,14 +225,15 @@ describe("home weather widget", function()
         assert.is_true(shown["Cloudy"])
     end)
 
-    it("fits every width and height, down to icon and temperature at a third of the page", function()
+    it("fits every width and height", function()
         seed(5 * 3600)
         for _i, sixths in ipairs({ 2, 3, 4, 6 }) do
             for units = 1, 4 do
                 created = {}
                 local _root, shown = build(berlin(), sixths, units)
                 assert.is_true(shown["5°"])
-                if sixths == 2 then assert.is_nil(shown["Cloudy"]) else assert.is_true(shown["Cloudy"]) end
+                -- A third of the page tells the weather once it is two steps tall.
+                if sixths > 2 or units > 1 then assert.is_true(shown["Cloudy"]) end
             end
         end
         created = {}

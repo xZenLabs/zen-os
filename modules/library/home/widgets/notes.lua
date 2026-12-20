@@ -59,7 +59,7 @@ end
 
 -- One row: a text box, behind a tick box for tasks. ellipsis marks rows cut after this one.
 local function new_row(block, face, width, height, ellipsis)
-    local text = block.text .. (ellipsis and "…" or "")
+    local text = ellipsis and block.text:gsub("[%s.,;:]+$", "") .. "…" or block.text
     local check = block.line and CheckMark:new{ checked = block.checked, face = face } or nil
     local check_w = check and check:getSize().w or 0
     local box = TextBoxWidget:new{

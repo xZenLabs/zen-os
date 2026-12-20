@@ -34,6 +34,7 @@ local Screen = Device.screen
 local MIN_FONT_SIZE = 10
 local DEFAULT_FONT_SIZE = 11
 local MAX_FONT_SIZE = 16
+local STACKED_ROW_H = 110 -- dp, from which a goal's bar goes under its text
 
 local function text_ink_bounds(widget)
     local baseline = widget:getBaseline()
@@ -290,8 +291,14 @@ local function build_goal_rows(stats, metrics, legacy_metric, periods, t)
     return goal_rows
 end
 
+-- A row's figures, with its percentage (or the widest, 100%) when `pct` is given.
+local function value_text(row, pct)
+    local text = tostring(row.current) .. " / " .. tostring(row.target) .. " " .. row.unit
+    return pct and text .. " (" .. tostring(pct) .. "%)" or text
+end
+
 -- Largest font size whose text ink fits the row, else the smallest; widest label and value at that size.
-local function fit_font(goal_rows, max_px, min_px, row_h)
+local function fit_font(goal_rows, max_px, min_px, row_h, with_pct)
     local chosen_face
     local chosen_line_h
     local chosen_bar_h
@@ -307,10 +314,7 @@ local function fit_font(goal_rows, max_px, min_px, row_h)
         local candidate_ink_bottom
         for _i, row in ipairs(goal_rows) do
             local left_probe = TextWidget:new{ text = row.label, face = face }
-            local right_probe = TextWidget:new{
-                text = tostring(row.current) .. " / " .. tostring(row.target) .. " " .. row.unit .. " (100%)",
-                face = face,
-            }
+            local right_probe = TextWidget:new{ text = value_text(row, with_pct and 100), face = face }
             lw = math.max(lw, left_probe:getSize().w or 0)
             rw = math.max(rw, right_probe:getSize().w or 0)
             local left_top, left_bottom = text_ink_bounds(left_probe)
@@ -344,10 +348,7 @@ local function fit_font(goal_rows, max_px, min_px, row_h)
         chosen_face = Font:getFace("smallinfofont", Scale.font(min_px))
         for _i, row in ipairs(goal_rows) do
             local left_probe = TextWidget:new{ text = row.label, face = chosen_face }
-            local right_probe = TextWidget:new{
-                text = tostring(row.current) .. " / " .. tostring(row.target) .. " " .. row.unit .. " (100%)",
-                face = chosen_face,
-            }
+            local right_probe = TextWidget:new{ text = value_text(row, with_pct and 100), face = chosen_face }
             left_text_w = math.max(left_text_w, left_probe:getSize().w or 0)
             right_text_w = math.max(right_text_w, right_probe:getSize().w or 0)
             local left_top, left_bottom = text_ink_bounds(left_probe)
@@ -413,14 +414,12 @@ local function build_goal_body(goal_rows, l)
     local row_y = 0
     for i, row in ipairs(goal_rows) do
         local bar, pct = progress_bar(bar_w, row.current, row.target, bar_h)
-        local value_text = tostring(row.current) .. " / " .. tostring(row.target)
-            .. " " .. row.unit .. " (" .. tostring(pct) .. "%)"
         local left_text = TextWidget:new{
             text = row.label, face = chosen_face, fgcolor = Blitbuffer.COLOR_BLACK,
             max_width = left_w, truncate_with_ellipsis = true,
         }
         local right_text = TextWidget:new{
-            text = value_text, face = chosen_face, fgcolor = Blitbuffer.COLOR_BLACK,
+            text = value_text(row, l.with_pct and pct), face = chosen_face, fgcolor = Blitbuffer.COLOR_BLACK,
             max_width = right_w, truncate_with_ellipsis = true,
         }
         local left_top, left_bottom = text_ink_bounds(left_text)
@@ -458,6 +457,58 @@ local function build_goal_body(goal_rows, l)
         end
     end
     return rows, body_ink_top, body_ink_bottom
+end
+
+-- Label and figures over a full-width bar, where a line of all three is too wide or leaves much of the
+-- height empty; nil when that does not fit.
+local function build_stacked_body(goal_rows, content_w, row_h, max_px)
+    local gap = Screen:scaleBySize(4)
+    local function line(row, face, with_pct)
+        local ratio = row.target > 0 and math.min(1, math.max(0, row.current / row.target)) or 0
+        return TextWidget:new{ text = row.label, face = face, bold = true, fgcolor = Blitbuffer.COLOR_BLACK },
+            TextWidget:new{ text = value_text(row, with_pct and math.floor(ratio * 100 + 0.5)), face = face,
+                fgcolor = Blitbuffer.COLOR_BLACK }
+    end
+    local function fits(face, with_pct)
+        for _i, row in ipairs(goal_rows) do
+            local label, value = line(row, face, with_pct)
+            local w, h = label:getSize().w + value:getSize().w + gap * 2, label:getSize().h
+            WidgetResources.free(label)
+            WidgetResources.free(value)
+            if w > content_w or h + gap + bar_height(h) > row_h then return false end
+        end
+        return true
+    end
+    for _i, with_pct in ipairs({ true, false }) do
+        for px = max_px, MIN_FONT_SIZE, -1 do
+            local face = Font:getFace("smallinfofont", Scale.font(px))
+            if fits(face, with_pct) then
+                local rows, ink_top, ink_bottom = {}, nil, nil
+                for i, row in ipairs(goal_rows) do
+                    local label, value = line(row, face, with_pct)
+                    local label_w, line_h = label:getSize().w, label:getSize().h
+                    local bar_h = bar_height(line_h)
+                    local top = math.floor((row_h - line_h - gap - bar_h) / 2)
+                    rows[i] = CenterContainer:new{
+                        dimen = Geom:new{ w = content_w, h = row_h },
+                        VerticalGroup:new{
+                            align = "left",
+                            HorizontalGroup:new{
+                                label,
+                                HorizontalSpan:new{ width = content_w - label_w - value:getSize().w },
+                                value,
+                            },
+                            VerticalSpan:new{ width = gap },
+                            (progress_bar(content_w, row.current, row.target, bar_h)),
+                        },
+                    }
+                    ink_top = ink_top or top
+                    ink_bottom = (i - 1) * row_h + top + line_h + gap + bar_h
+                end
+                return rows, ink_top, ink_bottom
+            end
+        end
+    end
 end
 
 -- The body centred in the cell, shiftable by Home, with tap for the summary and hold for settings.
@@ -560,7 +611,17 @@ return {
         local gap = math.max(2, math.floor(content_w * 0.01))
         local row_h = math.max(1, math.floor(height / #goal_rows))
         local chosen_face, chosen_line_h, chosen_bar_h, chosen_ink_top, chosen_ink_bottom, left_text_w, right_text_w =
-            fit_font(goal_rows, max_px, min_px, row_h)
+            fit_font(goal_rows, max_px, min_px, row_h, true)
+        local too_wide = left_text_w + right_text_w + 4 > content_w - min_bar_w - gap * 2
+        if too_wide or row_h >= Screen:scaleBySize(STACKED_ROW_H) then
+            local growth = module_cfg.font_size and 1 or Scale.growth(row_h, 1.5)
+            local stacked, top, bottom = build_stacked_body(goal_rows, content_w, row_h, math.floor(max_px * growth))
+            if stacked then return wrap_goal_body(ctx, width, height, stacked, top, bottom, goal_rows) end
+        end
+        if too_wide then -- without its percentage
+            chosen_face, chosen_line_h, chosen_bar_h, chosen_ink_top, chosen_ink_bottom, left_text_w, right_text_w =
+                fit_font(goal_rows, max_px, min_px, row_h, false)
+        end
         local line_h = chosen_line_h
         local bar_h = chosen_bar_h
         local ink_h = math.max(1, chosen_ink_bottom - chosen_ink_top)
@@ -569,6 +630,7 @@ return {
         local rows, body_ink_top, body_ink_bottom = build_goal_body(goal_rows, {
             left_text_w = left_text_w, right_text_w = right_text_w, content_w = content_w, min_bar_w = min_bar_w,
             gap = gap, bar_h = bar_h, chosen_face = chosen_face, row_h = row_h, line_h = line_h, row_gap_h = row_gap_h,
+            with_pct = not too_wide,
         })
         return wrap_goal_body(ctx, width, height, rows, body_ink_top, body_ink_bottom, goal_rows)
     end,

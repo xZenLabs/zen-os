@@ -58,10 +58,10 @@ describe("home streak widget", function()
         ZenSpec.fake("device")
         ZenSpec.fake("gettext")
         ZenSpec.replace("ui/font", { getFace = function(_self, _name, size) return { size = size } end })
-        ZenSpec.replace("common/ui/scale", { font = function(n) return n end })
+        ZenSpec.replace("common/ui/scale", { font = function(n) return n end, growth = function() return 1 end })
         ZenSpec.replace("common/ui/chart_ink", {
             tint = function() return nil end,
-            fill = function(_bb, x, y, w, _h, color, r) dots.filled[#dots.filled + 1] = { x = x, y = y, w = w, color = color, r = r } end,
+            dot = function(_bb, x, y, w, color) dots.filled[#dots.filled + 1] = { x = x, y = y, w = w, color = color } end,
             border = function(_bb, x, y, w) dots.empty[#dots.empty + 1] = { x = x, y = y, w = w } end,
         })
         ZenSpec.replace("common/ui/icons/icon_utils", {
@@ -93,7 +93,6 @@ describe("home streak widget", function()
         assert.equals(3, #dots.filled)
         assert.equals(4, #dots.empty)
         assert.equals("black", dots.filled[1].color)
-        assert.equals(math.floor(dots.filled[1].w / 2), dots.filled[1].r)
         -- Oldest first: the days read are the last three, along the bottom.
         assert.is_true(dots.empty[4].x < dots.filled[1].x)
         assert.equals(120 - 8, dots.filled[1].y + dots.filled[1].w)

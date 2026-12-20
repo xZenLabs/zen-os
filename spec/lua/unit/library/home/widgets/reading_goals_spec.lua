@@ -310,14 +310,29 @@ describe("reading goals widget", function()
         })
 
         for _i, item in ipairs(created) do
-            if item.text == "1 / 30 pages (3%)" then
+            if item.text == "1 / 30 pages" and item.truncate_with_ellipsis then -- its percentage goes first
                 assert.are.equal(10, item.face.size)
-                assert.is_true(item.truncate_with_ellipsis)
                 assert.is_true(item.max_width > 0)
                 return
             end
         end
         assert.fail("Reading goals value was not rendered")
+    end)
+
+    it("puts a goal's bar under its text where one line of both is too wide", function()
+        local widget = require("modules/library/home/widgets/reading_goals")
+        widget.build({
+            width = 170,
+            height = 60,
+            config = { goals = { periods = { "daily" } } },
+            data = { stats = { today_pages = 1 } },
+        })
+        local value
+        for _i, item in ipairs(created) do
+            assert.is_nil(item.truncate_with_ellipsis)
+            if item.text == "1 / 30 pages (3%)" then value = item end
+        end
+        assert.is_table(value)
     end)
 
     it("uses the eleven-point 3.3 default font size", function()

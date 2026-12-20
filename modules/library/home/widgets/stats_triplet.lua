@@ -8,6 +8,7 @@ local Blitbuffer = require("ffi/blitbuffer")
 local Geom = require("ui/geometry")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
 local HorizontalSpan = require("ui/widget/horizontalspan")
+local VerticalGroup = require("ui/widget/verticalgroup")
 local LineWidget = require("ui/widget/linewidget")
 local TextWidget = require("ui/widget/textwidget")
 local IconWidget = require("ui/widget/iconwidget")
@@ -180,8 +181,9 @@ end
 
 local function configured_max_font_size(ctx)
     local module_cfg = type(ctx.module_cfg) == "table" and ctx.module_cfg or {}
-    return math.max(MIN_FONT_SIZE, math.min(MAX_FONT_SIZE,
-        tonumber(module_cfg.max_font_size) or DEFAULT_MAX_FONT_SIZE))
+    local size = tonumber(module_cfg.max_font_size) or DEFAULT_MAX_FONT_SIZE
+    if size == DEFAULT_MAX_FONT_SIZE then size = math.floor(size * Scale.growth(ctx.height, 1.4)) end
+    return math.max(MIN_FONT_SIZE, math.min(MAX_FONT_SIZE, size))
 end
 
 -- The getFace size of the label under a number of font_size.
@@ -302,7 +304,7 @@ local function build_stats(ctx, fields, tight)
     local card_h = math.max(20, height)
     local border_size = stat_style == "outline" and 2 or 0
     local inner_w = math.max(1, cell_w - border_size * 2)
-    local fit_w = tight and math.max(1, inner_w - Device.screen:scaleBySize(2)) or inner_w
+    local fit_w = math.max(1, inner_w - Device.screen:scaleBySize(tight and 2 or 12)) -- clear of the dividers
     local inner_h = math.max(1, card_h - border_size * 2)
     local Screen = Device.screen
     local shift_state = { value = 0 }
@@ -435,6 +437,33 @@ local function build_stats(ctx, fields, tight)
     }
 end
 
+-- The stats one under another, for a tile about as tall as it is wide.
+local function build_stacked(ctx, fields)
+    local n = #fields
+    local divider = (ctx.module_cfg or {}).stat_style ~= "outline" and (ctx.module_cfg or {}).stat_style ~= "none"
+    local gap = Device.screen:scaleBySize(8)
+    local cell_h = math.floor((ctx.height - gap * (n - 1)) / n)
+    local cell_ctx = setmetatable({ height = cell_h }, { __index = ctx })
+    local column = VerticalGroup:new{ align = "center" }
+    for i, field in ipairs(fields) do
+        if i > 1 then
+            column[#column + 1] = CenterContainer:new{
+                dimen = Geom:new{ w = ctx.width, h = gap },
+                LineWidget:new{
+                    dimen = Geom:new{ w = divider and math.floor(ctx.width / 3) or 0, h = divider and 2 or 0 },
+                    background = Blitbuffer.COLOR_DARK_GRAY,
+                },
+            }
+        end
+        column[#column + 1] = build_stats(cell_ctx, { field })
+    end
+    return FrameContainer:new{
+        width = ctx.width, height = ctx.height, padding = 0, bordersize = 0,
+        background = Background.tile_bg(Blitbuffer.COLOR_WHITE),
+        column,
+    }
+end
+
 local function triplet_fields(config)
     local fields = {}
     for _i, fid in ipairs(config.middle_stats_triplet or { "today_pages", "today_duration", "streak" }) do
@@ -459,7 +488,11 @@ return {
         return fields
     end,
     preferredHeight = preferred_height,
-    build = function(ctx) return build_stats(ctx, triplet_fields(ctx.config)) end,
+    build = function(ctx)
+        -- A row that Home shifts stays a row.
+        local stacked = not ctx.setContentBounds and ctx.height * 1.35 >= ctx.width
+        return (stacked and build_stacked or build_stats)(ctx, triplet_fields(ctx.config))
+    end,
     -- Shared with the single stat widget.
     FIELDS = FIELD_MAP,
     buildStats = build_stats,

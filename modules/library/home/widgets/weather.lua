@@ -23,7 +23,7 @@ local T = require("ffi/util").template
 local _ = require("gettext")
 
 local MAX_SIZE = 44
-local MIN_SIZE = { row = 20, stack = 20, main = 18, compact = 4 } -- smallest temperature size per layout
+local MIN_SIZE = { row = 20, stack = 20, tall_days = 20, main = 18, tall = 18, line = 16, compact = 4 } -- smallest temperature size per layout
 
 local icon_paths = {}
 local function icon(name, size)
@@ -91,7 +91,8 @@ local function view_of(result, age, cfg)
     return view
 end
 
-local function main_block(view, size, with_text)
+-- The icon and temperature, with the rest beside them: in three lines, or two with `line`.
+local function main_block(view, size, with_text, line)
     local temp = text(view.temp, size, true)
     local temp_h = temp:getSize().h
     local gap = math.max(2, math.floor(temp_h * 0.12))
@@ -99,8 +100,13 @@ local function main_block(view, size, with_text)
         icon(view.icon, math.floor(temp_h * 0.85)), HorizontalSpan:new{ width = gap }, temp }
     if not with_text then return group end
     local column = VerticalGroup:new{ align = "left", text(view.label, math.floor(size * 0.42), true) }
-    if view.hilo then column[#column + 1] = text(view.hilo, math.floor(size * 0.42)) end
-    if view.meta then column[#column + 1] = text(view.meta, math.floor(size * 0.36)) end
+    if line then
+        local rest = view.hilo and view.meta and view.hilo .. " · " .. view.meta or view.hilo or view.meta
+        if rest then column[2] = text(rest, math.floor(size * 0.42)) end
+    else
+        if view.hilo then column[#column + 1] = text(view.hilo, math.floor(size * 0.42)) end
+        if view.meta then column[#column + 1] = text(view.meta, math.floor(size * 0.36)) end
+    end
     group[#group + 1] = HorizontalSpan:new{ width = gap * 2 }
     group[#group + 1] = column
     return group
@@ -119,8 +125,25 @@ local function forecast_block(view, size)
     return row
 end
 
+-- All of it one under another, for a tile taller than it is wide.
+local function tall_block(view, size, with_days)
+    local main = main_block(view, size)
+    local sep = math.floor(main:getSize().h * 0.3)
+    local column = VerticalGroup:new{ align = "center", main, text(view.label, math.floor(size * 0.42), true) }
+    if view.hilo then column[#column + 1] = text(view.hilo, math.floor(size * 0.42)) end
+    if view.meta then column[#column + 1] = text(view.meta, math.floor(size * 0.36)) end
+    if with_days then
+        column[#column + 1] = VerticalSpan:new{ width = sep }
+        column[#column + 1] = forecast_block(view, size)
+    end
+    return column
+end
+
 local function arrange(mode, view, size)
-    if mode == "compact" or mode == "main" then return main_block(view, size, mode == "main") end
+    if mode == "compact" or mode == "main" or mode == "line" then
+        return main_block(view, size, mode ~= "compact", mode == "line")
+    end
+    if mode == "tall" or mode == "tall_days" then return tall_block(view, size, mode == "tall_days") end
     local main, forecast = main_block(view, size, true), forecast_block(view, size)
     local sep = math.floor(main:getSize().h * 0.3)
     if mode == "row" then
@@ -131,7 +154,7 @@ end
 
 -- Largest size of a layout that fits, or nil below its minimum.
 local function fit(mode, view, w, h)
-    local low, high, best, best_size = MIN_SIZE[mode], MAX_SIZE, nil, nil
+    local low, high, best, best_size = MIN_SIZE[mode], math.floor(MAX_SIZE * Scale.growth(h, 1.6)), nil, nil
     while low <= high do
         local size = math.floor((low + high) / 2)
         local widget = arrange(mode, view, size)
@@ -147,18 +170,27 @@ local function fit(mode, view, w, h)
     return best, best_size
 end
 
-local function layout(view, w, h, narrow)
-    if not narrow and #view.days > 0 then
-        local row, row_size = fit("row", view, w, h)
-        local stack, stack_size = fit("stack", view, w, h)
-        if row and (not stack or row_size >= stack_size) then
-            WidgetResources.free(stack)
-            return row
+-- The first of `modes` that fits, unless a later one is over a fifth larger.
+local function largest(modes, view, w, h)
+    local best, best_size
+    for _i, mode in ipairs(modes) do
+        local widget, size = fit(mode, view, w, h)
+        if widget and (not best or size > best_size * 1.2) then
+            WidgetResources.free(best)
+            best, best_size = widget, size
+        else
+            WidgetResources.free(widget)
         end
-        if stack then return stack end
     end
-    local main = not narrow and fit("main", view, w, h)
-    return main or fit("compact", view, w, h) or arrange("compact", view, MIN_SIZE.compact)
+    return best
+end
+
+local function layout(view, w, h, narrow)
+    local days = #view.days > 0
+    return days and largest(narrow and { "tall_days" } or { "row", "stack", "tall_days" }, view, w, h)
+        or largest(narrow and { "tall" } or { "main", "tall" }, view, w, h)
+        or not narrow and fit("line", view, w, h)
+        or fit("compact", view, w, h) or arrange("compact", view, MIN_SIZE.compact)
 end
 
 local function message(value, w, h)

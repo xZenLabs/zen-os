@@ -122,7 +122,8 @@ local function fit_clock(module_cfg, width, max_h)
     end
     if module_cfg.automatic_font_size ~= false then
         local low = 4
-        local high = clamp(tonumber(module_cfg.max_font_size) or DEFAULT_MAX_TIME_SIZE, 8, MAX_TIME_SIZE)
+        local own = tonumber(module_cfg.max_font_size)
+        local high = own and clamp(own, 8, MAX_TIME_SIZE) or math.floor(DEFAULT_MAX_TIME_SIZE * Scale.growth(max_h))
         while low <= high do
             local time_px = math.floor((low + high) / 2)
             if keep_if_fits(time_px) then low = time_px + 1 else high = time_px - 1 end

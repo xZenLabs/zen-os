@@ -833,12 +833,14 @@ return function(ctx)
                 setWidgetActions = function(actions)
                     row_focus_actions = type(actions) == "table" and actions or {}
                 end,
-                setContentBounds = function(bounds)
+                -- Spacing shifts are for full-width rows: side by side, or set taller than its content needs, a
+                -- widget keeps its content in the middle and gets no setter.
+                setContentBounds = state.shifts and function(bounds)
                     if type(bounds) == "table"
                             and type(bounds.set_shift) == "function" then
                         content_bounds = bounds
                     end
-                end,
+                end or nil,
                 registerHomeFocusTarget = function(target, widget)
                     if not target then return widget end
                     target.component_id = comp.id
@@ -889,8 +891,6 @@ return function(ctx)
                 logger.warn("failed to build component:", comp.id, widget)
                 return nil
             end
-            -- Spacing shifts only apply to full-width rows; side-by-side items stay put.
-            if not state.full then content_bounds = nil end
             -- Holds the widget itself leaves (blank space, an empty widget) open its settings.
             local final_widget = add_widget_settings_hold(widget, comp.id, w, h)
             final_widget = wrap_home_focus_target(menu, {
@@ -938,7 +938,9 @@ return function(ctx)
                 -- Boxed items build inside the box and keep their content where it is.
                 local state = {
                     comp = comp, row = r, row_y = used_h + y + inset,
-                    w = math.max(1, w - inset * 2), h = math.max(1, h - inset * 2), full = full and not card,
+                    w = math.max(1, w - inset * 2), h = math.max(1, h - inset * 2),
+                    shifts = full and not card
+                        and (tonumber(comp._home_fixed) or 0) <= Registry.baseSizeUnits(comp),
                 }
                 item_states[#item_states + 1] = state
                 local widget, bounds = build_item(state)
