@@ -629,11 +629,19 @@ function M.onToggleLockdownMode(plugin)
     local features = plugin and plugin.config and plugin.config.features
     if type(features) ~= "table" then return false end
     local enabling = not features.lockdown_mode
-    features.lockdown_mode = enabling
-    if enabling then features.zen_mode = true end
-    OptionalProvider.get("lockdown_mode").apply_magnify_layout(plugin, enabling)
-    save_config(plugin)
-    OptionalProvider.get("settings_apply").prompt_restart()
+    local function toggle()
+        features.lockdown_mode = enabling
+        if enabling then features.zen_mode = true end
+        OptionalProvider.get("lockdown_mode").apply_magnify_layout(plugin, enabling)
+        save_config(plugin)
+        OptionalProvider.get("settings_apply").prompt_restart()
+    end
+    local pin = plugin.config.pin
+    if pin and pin.lockdown and not enabling then
+        OptionalProvider.get("pin").verify(pin, toggle)
+    else
+        toggle()
+    end
     return true
 end
 

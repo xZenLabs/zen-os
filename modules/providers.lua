@@ -13,6 +13,7 @@ return {
     menu_top_swipe = "modules/system/menu_top_swipe",
     native_menu = "modules/interface/app_launcher/native_menu",
     plugin_scan = "modules/interface/app_launcher/plugin_scan",
+    pin = "modules/system/lockdown_mode/pin",
     rakuyomi = "modules/library/integrations/rakuyomi",
     references_api = "modules/reader/references/api",
     settings_apply = "modules/settings/apply",

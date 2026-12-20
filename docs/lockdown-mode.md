@@ -14,6 +14,14 @@ Lockdown Mode locks things down so you (or a kid, or a guest) can just read. It 
 
 Toggle it with the **Lockdown** button in Controls or the `ZenOS: Toggle Lockdown Mode` action.
 
+## Screen lock PIN
+
+On a touchscreen, open **Zen Settings > Extras > Screen lock PIN**. Turn on the wake option, the Lockdown option, or both. Enter four digits twice to set the shared PIN. You can position the keypad in the center, along an edge, or in a corner and scale it from 50% to 150%.
+
+The wake option asks for the PIN when KOReader resumes from sleep. The Lockdown option asks for it when you turn off Lockdown through Controls or an action. Changing or removing a PIN requires the current one. Removing it turns off both prompts.
+
+This is a convenience lock for shared readers. It leaves files accessible and does not protect startup. If you forget the PIN, quit KOReader, remove the entire `["pin"]` table from `settings/ZenOS/config.lua`, and restart KOReader. Your other settings and Lockdown mode stay in place.
+
 ## What you can lock
 
 - **Magnify UI**: switches the Library to a 2×2 grid and 3-item list for bigger targets, then puts your old layout back when Lockdown turns off.

@@ -471,6 +471,7 @@ modules/settings/sections/app_launcher_settings.lua|integration
 modules/settings/sections/end_book_settings.lua|integration
 modules/settings/sections/extras_settings.lua|integration
 modules/settings/sections/extras_settings/lockdown.lua|integration
+modules/settings/sections/extras_settings/pin.lua|integration
 modules/settings/sections/extras_settings/zen_keyboard.lua|integration
 modules/settings/sections/extras_settings/zen_search.lua|integration
 modules/settings/sections/general_settings.lua|unit
@@ -541,6 +542,7 @@ modules/system/kindle/network_profile_guard.lua|integration
 modules/system/kindle/wakeup_recovery.lua|unit
 modules/system/kobo_bluetooth_fix.lua|unit
 modules/system/lockdown_mode.lua|integration
+modules/system/lockdown_mode/pin.lua|integration
 modules/system/menu_top_swipe.lua|integration
 modules/system/night_mode_reconcile.lua|integration
 modules/system/opds.lua|integration

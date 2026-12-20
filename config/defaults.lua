@@ -593,6 +593,10 @@ local defaults = {
             to_be_read = {},
         },
     },
+    ---@class ZenConfig.Pin
+    ---@field salt? string
+    ---@field digest? string
+    pin = { wake = false, lockdown = false, position = 5, scale = 100 },
     ---@class ZenConfig.Lockdown
     lockdown = {
         disable_context_menu      = false,

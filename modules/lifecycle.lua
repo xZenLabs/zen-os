@@ -101,6 +101,11 @@ local function wifi_changed() BatteryStats.wifiChanged() end
 local HANDLERS = {
     -- On resume: schedule a background update check (if due + Wi-Fi on).
     onResume = function(self)
+        local pin = self.config and self.config.pin
+        if pin and pin.wake and not Recovery.safe_mode then
+            local ok, Pin = pcall(require, "modules/system/lockdown_mode/pin") -- lint: allow pcall-require rule 7
+            if ok and Pin.resume then Pin.resume(pin) end
+        end
         BatteryStats.resume()
         zen_updater.schedule_wakeup_check()
         local ok_incognito, Incognito = pcall(require, "modules/system/incognito_mode") -- lint: allow pcall-require rule 7
