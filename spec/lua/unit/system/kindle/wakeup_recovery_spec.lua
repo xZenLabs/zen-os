@@ -108,6 +108,15 @@ describe("Kindle wakeup recovery", function()
         assert.is_nil(old_handle.closed)
     end)
 
+    it("leaves a resumed sleep screen alone while it waits for a PIN or gesture", function()
+        state, Device.screen_saver_lock = "active", true
+        ZenSpec.applyFeature("modules/system/kindle/wakeup_recovery")
+        finish_wakeup()
+        assert.is_true(Device.screen_saver_mode)
+        assert.are.equal(0, resumes)
+        assert.are.same({}, events)
+    end)
+
     it("preserves background wakeup alarms without resuming the UI", function()
         fresh_state = "screenSaver"
         ZenSpec.applyFeature("modules/system/kindle/wakeup_recovery")

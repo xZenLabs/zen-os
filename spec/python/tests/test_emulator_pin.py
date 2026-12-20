@@ -4,8 +4,14 @@ import tempfile
 from pathlib import Path
 
 import pytest
+from PIL import Image, ImageChops
 
 from zen_driver import ZenDriver, launch, stop, wait_for_socket
+
+
+def same(first, second):
+    with Image.open(first) as a, Image.open(second) as b:
+        return ImageChops.difference(a.convert("RGB"), b.convert("RGB")).getbbox() is None
 
 
 @pytest.mark.skipif(os.environ.get("ZEN_UI_RUN_EMULATOR") != "1", reason="requires emulator")
@@ -77,22 +83,60 @@ def test_pin_enrollment_wake_and_lockdown(pin):
                 config.write_text(saved)
             process = launch(Path(os.environ["KOREADER_DIR"]), home, socket, library, initialize_settings=False)
             wait_for_socket(socket)
-            driver.command("pin_event", event="resume")
+            spec = Path(__file__).resolve().parents[2]
+            delay = "disable" if len(pin) == 4 else "0.1"
+            image = str(spec / "fixtures" / "mountain_gray.jpg")
+            assert driver.command("pin_event", event="sleep", delay=delay, image=image)["screensaver"]
+            before = root / "asleep.png"
+            driver.screenshot(before, golden=False)
+            assert driver.command("pin_event", event="wake")["screensaver"]
             keys = driver.wait_ids("pin_pad", "pin_1", "pin_0")
             assert "pin_cancel" not in keys
             assert keys["pin_1"]["bounds"]["x"] < keys["pin_pad"]["bounds"]["w"] // 10
             assert keys["pin_0"]["bounds"]["y"] > keys["pin_pad"]["bounds"]["h"] * 2 // 3
-            if len(pin) == 4:
-                driver.screenshot(Path(__file__).parents[2] / ".artifacts" / "pin-pad.png", golden=False)
+            overlay = spec / ".artifacts" / f"pin-pad-{len(pin)}.png"
+            driver.screenshot(overlay, golden=False)
+            with Image.open(before) as asleep, Image.open(overlay) as awake:
+                bounds = ImageChops.difference(asleep.convert("RGB"), awake.convert("RGB")).getbbox()
+                assert bounds and bounds[0] > 0 and bounds[1] > 0
+                assert bounds[2] < asleep.width and bounds[3] < asleep.height
+            assert driver.command("screen_tap", x=10, y=10)["ok"]
             enter("1" * len(pin))
             driver.wait_ids("pin_pad")
             enter("01")
-            driver.command("pin_event", event="suspend")
-            driver.command("pin_event", event="resume")
+            assert driver.command("pin_event", event="suspend")["screensaver"]
+            driver.wait_ids(gone=("pin_pad",))
+            assert driver.command("pin_event", event="wake")["screensaver"]
             enter("09")
             driver.tap_id("pin_erase")
             enter(pin[1:])
             driver.wait_ids(gone=("pin_pad",))
+            assert not driver.command("pin_event")["screensaver"]
+            if len(pin) == 4:
+                # The existing KOReader gesture lock remains a separate step.
+                assert driver.command("pin_event", event="sleep", delay="gesture", image=image)["screensaver"]
+                driver.command("pin_event", event="wake")
+                driver.wait_ids("pin_pad")
+                shot = root / "gesture.png"
+                driver.screenshot(shot, golden=False)
+                # KOReader's gesture hint stays hidden until the PIN is accepted.
+                assert same(shot, overlay)
+                enter(pin)
+                driver.wait_ids(gone=("pin_pad",))
+                assert driver.command("pin_event")["screensaver"]
+                driver.screenshot(shot, golden=False)
+                assert not same(shot, before)
+                assert driver.command("screen_tap", x=10, y=10)["ok"]
+                assert not driver.command("pin_event")["screensaver"]
+            else:
+                driver.command("pin_event", event="resume")
+                driver.wait_ids("pin_pad")
+                plain = root / "no-image.png"
+                driver.screenshot(plain, golden=False)
+                with Image.open(plain) as background:
+                    assert background.convert("L").crop((0, 0, background.width, 100)).getextrema() == (255, 255)
+                enter(pin)
+                driver.wait_ids(gone=("pin_pad",))
             assert driver.command("pin_event", event="lockdown")["lockdown"]
             enter("1" * len(pin))
             driver.tap_id("pin_cancel")

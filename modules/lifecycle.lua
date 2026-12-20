@@ -96,16 +96,19 @@ local function charging_changed() BatteryStats.chargingChanged() end
 local function bluetooth_changed() BatteryStats.bluetoothChanged() end
 local function wifi_changed() BatteryStats.wifiChanged() end
 
+local function pin_event(self, event)
+    local pin = self.config and self.config.pin
+    if not (pin and pin.wake) or Recovery.safe_mode then return end
+    local ok, Pin = pcall(require, "modules/system/lockdown_mode/pin") -- lint: allow pcall-require rule 7
+    if ok and Pin[event] then Pin[event](pin) end
+end
+
 -- KOReader events. Old code can meet a new tree after an update swap: the ZenOS requires
 -- that may fail there stay in pcall (ARCHITECTURE.md, rule 7).
 local HANDLERS = {
     -- On resume: schedule a background update check (if due + Wi-Fi on).
     onResume = function(self)
-        local pin = self.config and self.config.pin
-        if pin and pin.wake and not Recovery.safe_mode then
-            local ok, Pin = pcall(require, "modules/system/lockdown_mode/pin") -- lint: allow pcall-require rule 7
-            if ok and Pin.resume then Pin.resume(pin) end
-        end
+        pin_event(self, "resume")
         BatteryStats.resume()
         zen_updater.schedule_wakeup_check()
         local ok_incognito, Incognito = pcall(require, "modules/system/incognito_mode") -- lint: allow pcall-require rule 7
@@ -119,7 +122,8 @@ local HANDLERS = {
         require("common/device/hid_keys").rescanSoon()
     end,
     -- On suspend: cancel the pending timer so checks don't run while asleep.
-    onSuspend = function()
+    onSuspend = function(self)
+        pin_event(self, "suspend")
         BatteryStats.suspend()
         zen_updater.cancel_wakeup_check()
         item_table_cache_persist("flush")

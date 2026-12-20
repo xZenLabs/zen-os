@@ -10,7 +10,8 @@ return { apply = function()
     local logger = require("common/core/zen_logger").new("modules/system/kindle/wakeup_recovery")
     local orig_checkUnexpectedWakeup = powerd.checkUnexpectedWakeup
     powerd.checkUnexpectedWakeup = function(self, ...)
-        if Device.screen_saver_mode then
+        -- The lock flag means Resume already ran and the sleep screen awaits a PIN, tap or gesture.
+        if Device.screen_saver_mode and not Device.screen_saver_lock then
             local state = self:getPowerdState()
             if state == nil then
                 if self.lipc_handle then

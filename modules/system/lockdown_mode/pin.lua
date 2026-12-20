@@ -12,7 +12,7 @@ local function digest(salt, digits)
 end
 
 -- The same modal handles enrollment, verification and wake. Only wake has no cancel.
-local function prompt(cfg, length, wake, done)
+local function prompt(cfg, length, wake, done, image)
     local Device = require("device")
     if not Device:isTouchDevice() then return end
     if active then
@@ -25,9 +25,9 @@ local function prompt(cfg, length, wake, done)
     local TextWidget = require("ui/widget/textwidget")
     local Font = require("ui/font")
     local Geom = require("ui/geometry")
-    local white = require("ffi/blitbuffer").COLOR_WHITE
+    local Blitbuffer = require("ffi/blitbuffer")
     local screen = Device.screen
-    local pad = Container:new{ modal = true, covers_fullscreen = true, wake = wake, zen_id = "pin_pad" }
+    local pad = Container:new{ modal = true, covers_fullscreen = not image, wake = wake, zen_id = "pin_pad" }
     local digits, first = "", nil
     local setup = length ~= nil
     length = length or (cfg.length == 6 and 6 or 4)
@@ -80,10 +80,10 @@ local function prompt(cfg, length, wake, done)
         local margin = math.floor(step / 6)
         left = margin + math.floor((w - 3 * step - 2 * margin) * ((pos - 1) % 3) / 2)
         top = margin + math.floor((h - 5 * step - 2 * margin) * math.floor((pos - 1) / 3) / 2)
-        area = Geom:new{ x = 0, y = top, w = w, h = step }
+        area = Geom:new{ x = image and left or 0, y = top, w = image and 3 * step or w, h = step }
         local size = math.max(12, math.floor(step * 0.32 / screen:scaleBySize(100) * 100))
         local function label(id)
-            return TextWidget:new{ zen_id = id, face = Font:getFace("cfont", size), text = "", max_width = w - 2 * margin }
+            return TextWidget:new{ zen_id = id, face = Font:getFace("cfont", size), text = "", max_width = area.w - 2 * margin }
         end
         header, dots = label("pin_title"), label("pin_dots")
         pad[1], pad[2] = header, dots
@@ -103,7 +103,15 @@ local function prompt(cfg, length, wake, done)
         update()
     end
     function pad:paintTo(bb, x, y)
-        bb:paintRect(x, y, self.dimen.w, self.dimen.h, white)
+        if image and UIManager:isWidgetShown(image) then
+            local inset = math.floor(step / 10)
+            local px, py = x + left - inset, y + top - inset
+            local w, h = step * 3 + inset * 2, step * 5 + inset * 2
+            bb:paintRoundedRect(px, py, w, h, Blitbuffer.COLOR_WHITE, inset)
+            bb:paintBorder(px, py, w, h, screen:scaleBySize(2), Blitbuffer.COLOR_BLACK, inset)
+        else
+            bb:paintRect(x, y, self.dimen.w, self.dimen.h, Blitbuffer.COLOR_WHITE)
+        end
         for i, child in ipairs(self) do
             local size = child:getSize()
             local cx, cy
@@ -128,7 +136,7 @@ local function prompt(cfg, length, wake, done)
             layout()
             UIManager:setDirty(self, "full")
         elseif name == "onSuspend" then
-            if wake then digits = "" update() else close() end
+            if wake and not image then digits = "" update() else close() end
         else
             return Container.handleEvent(self, event)
         end
@@ -159,8 +167,40 @@ function M.setup(cfg, done)
     UIManager:show(dialog)
 end
 
+local function sleep_image()
+    local saver = package.loaded["ui/screensaver"]
+    local shown = saver and (saver.screensaver_type == "cover" or saver.screensaver_type == "random_image")
+    return shown and saver.screensaver_widget or nil, saver
+end
+
+-- KOReader calls Screensaver:close() before Resume. Defer just this image's dismissal.
+local deferred_close
+function M.suspend(cfg)
+    if deferred_close or not M.configured(cfg) or not require("device"):isTouchDevice() then return end
+    local image, saver = sleep_image()
+    if not image then return end
+    deferred_close = saver.close
+    function saver:close(...)
+        self.close, deferred_close = deferred_close, nil
+        if self.screensaver_widget ~= image then return self:close(...) end
+    end
+end
+
 function M.resume(cfg)
-    if M.configured(cfg) then prompt(cfg, nil, true) end
+    if not M.configured(cfg) then return end
+    local UIManager = require("ui/uimanager")
+    local image, saver = sleep_image()
+    -- KOReader paints its gesture hint straight onto the screen: clear it now, repeat it after the PIN.
+    if image and saver.screensaver_lock_widget then UIManager:setDirty(image) end
+    prompt(cfg, nil, true, function()
+        local lock = saver and saver.screensaver_lock_widget
+        if lock then
+            UIManager:forceRePaint()
+            lock:showWaitForGestureMessage()
+        elseif image and saver.screensaver_widget == image then
+            image:onClose()
+        end
+    end, image)
 end
 
 return M

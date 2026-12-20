@@ -33,11 +33,19 @@ end
 return {
     pin_event = function(params)
         local plugin = get_zen_plugin()
-        if params.event == "resume" then UIManager:broadcastEvent(Event:new("Resume"))
+        local Device = require("device")
+        if params.event == "sleep" then
+            G_reader_settings:saveSetting("screensaver_type", "document_cover")
+            G_reader_settings:saveSetting("screensaver_document_cover", params.image)
+            G_reader_settings:saveSetting("screensaver_delay", params.delay)
+            Device:simulateSuspend()
+        elseif params.event == "wake" then Device:simulateResume()
+        elseif params.event == "resume" then UIManager:broadcastEvent(Event:new("Resume"))
         elseif params.event == "suspend" then UIManager:broadcastEvent(Event:new("Suspend"))
         elseif params.event == "lockdown" then plugin:onToggleLockdownMode() end
         local cfg = plugin.config
-        return { ok = true, lockdown = cfg.features.lockdown_mode, wake = cfg.pin.wake, guard = cfg.pin.lockdown }
+        return { ok = true, lockdown = cfg.features.lockdown_mode, wake = cfg.pin.wake, guard = cfg.pin.lockdown,
+            screensaver = Device.screen_saver_mode == true }
     end,
     open_settings_page = function(params)
         -- direct: as the Zen Settings control does, when a Controls button replaces the tab
