@@ -26,6 +26,13 @@ return function(ctx)
             end,
         }
     end
+    local function choose_image(menu)
+        local dir = require("datastorage"):getFullDataDir() .. "/resources/screensavers"
+        ImagePicker.show(cfg.image, dir, function(path)
+            cfg.image, cfg.custom_image = path, true
+            save(menu)
+        end)
+    end
     local positions = {
         _("Top left"), _("Top"), _("Top right"),
         _("Left"), _("Center"), _("Right"),
@@ -60,21 +67,22 @@ return function(ctx)
             {
                 text = _("Background image"), zen_id = "image",
                 sub_item_table = {
-                    Items.radio{ text = _("Same as sleep screen"), zen_id = "sleep_image",
-                        cfg = cfg, key = "image", value = "", on_change = save },
+                    Items.radio{ text = _("Sleep screen image"), cfg = cfg, key = "custom_image", value = false, on_change = save },
+                    {
+                        text = _("Custom image"), zen_id = "custom_image:true", radio = true,
+                        checked_func = function() return cfg.custom_image == true end,
+                        callback = function(menu)
+                            if cfg.image == "" then return choose_image(menu) end
+                            cfg.custom_image = true
+                            save(menu)
+                        end,
+                    },
                     {
                         text_func = function()
                             return cfg.image == "" and _("Choose image") or ImagePicker.name(cfg.image)
                         end,
-                        zen_id = "choose_image", radio = true, keep_menu_open = true,
-                        checked_func = function() return cfg.image ~= "" end,
-                        callback = function(menu)
-                            local dir = require("datastorage"):getFullDataDir() .. "/resources/screensavers"
-                            ImagePicker.show(cfg.image, dir, function(path)
-                                cfg.image = path
-                                save(menu)
-                            end)
-                        end,
+                        zen_id = "choose_image", keep_menu_open = true,
+                        callback = choose_image,
                     },
                 },
             },

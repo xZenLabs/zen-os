@@ -20,7 +20,7 @@ Open **Zen Settings > Extras > Screen lock PIN**. Turn on the startup and sleep 
 
 Without a touchscreen, move around the keypad with the arrow keys and choose with the center button. Number keys work too.
 
-KOReader asks for the PIN when it starts and when the device wakes. The wake keypad appears over KOReader’s book cover or screensaver image. With no image it uses a plain background. To show your own JPG or PNG behind the keypad, at startup too, choose one under **Background image**. If you also configured a KOReader unlock gesture, use it after entering the PIN.
+KOReader asks for the PIN when it starts and when the device wakes. Under **Background image**, choose what shows behind the keypad: **Sleep screen image** is the book cover or picture KOReader sleeps with, and **Custom image** is a JPG or PNG of your own. With a sleep screen that has no image, such as a message, the background is plain. If you also configured a KOReader unlock gesture, use it after entering the PIN.
 
 The Lockdown option asks for the PIN when you turn off Lockdown through Controls or an action. Changing or removing a PIN requires the current one. Removing it turns off both prompts.
 

@@ -48,6 +48,7 @@ return {
         elseif params.event == "lockdown" then plugin:onToggleLockdownMode() end
         local cfg = plugin.config
         return { ok = true, lockdown = cfg.features.lockdown_mode, wake = cfg.pin.wake, guard = cfg.pin.lockdown,
+            pin_image = { custom = cfg.pin.custom_image, path = cfg.pin.image },
             screensaver = Device.screen_saver_mode == true }
     end,
     pin_keys = function(params)

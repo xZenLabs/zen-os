@@ -86,13 +86,20 @@ def test_pin_enrollment_wake_and_lockdown(pin):
                 saved, count = re.subn(r'\["length"\] = 4,', '', config.read_text())
                 assert count == 1
                 config.write_text(saved)
-            process = launch(Path(os.environ["KOREADER_DIR"]), home, socket, library, initialize_settings=False)
-            wait_for_socket(socket)
             spec = Path(__file__).resolve().parents[2]
             delay = "disable" if len(pin) == 4 else "0.1"
             image = str(spec / "fixtures" / "mountain_gray.jpg")
-            # KOReader asks at startup too; sleeping from there still shows the sleep screen.
+            if len(pin) == 6:
+                settings = home / "settings.reader.lua"
+                sleep = f'["screensaver_type"] = "document_cover", ["screensaver_document_cover"] = "{image}", '
+                kept = re.sub(r'\["screensaver_(type|document_cover)"\] = [^\n]*\n', '', settings.read_text())
+                settings.write_text(kept.replace("return {", "return { " + sleep, 1))
+            process = launch(Path(os.environ["KOREADER_DIR"]), home, socket, library, initialize_settings=False)
+            wait_for_socket(socket)
+            # KOReader asks at startup too, over the sleep image when there is one.
             assert "pin_cancel" not in driver.wait_ids("pin_pad", "pin_1")
+            startup = spec / ".artifacts" / f"pin-pad-startup-{len(pin)}.png"
+            driver.screenshot(startup, golden=False)
             assert driver.command("pin_event", event="sleep", delay=delay, image=image)["screensaver"]
             driver.wait_ids(gone=("pin_pad",))
             before = root / "asleep.png"
@@ -108,6 +115,7 @@ def test_pin_enrollment_wake_and_lockdown(pin):
                 bounds = ImageChops.difference(asleep.convert("RGB"), awake.convert("RGB")).getbbox()
                 assert bounds and bounds[0] > 0 and bounds[1] > 0
                 assert bounds[2] < asleep.width and bounds[3] < asleep.height
+            assert same(startup, overlay) == (len(pin) == 6)
             assert driver.command("screen_tap", x=10, y=10)["ok"]
             enter("1" * len(pin))
             driver.wait_ids("pin_pad")
@@ -139,10 +147,9 @@ def test_pin_enrollment_wake_and_lockdown(pin):
             else:
                 driver.command("pin_event", event="resume")
                 driver.wait_ids("pin_pad")
-                plain = root / "no-image.png"
-                driver.screenshot(plain, golden=False)
-                with Image.open(plain) as background:
-                    assert background.convert("L").crop((0, 0, background.width, 100)).getextrema() == (255, 255)
+                again = root / "again.png"
+                driver.screenshot(again, golden=False)
+                assert same(again, startup)
                 enter(pin)
                 driver.wait_ids(gone=("pin_pad",))
             assert driver.command("pin_event", event="lockdown")["lockdown"]
@@ -180,7 +187,7 @@ def test_pin_startup_and_dpad():
         shutil.copy(Path(__file__).resolve().parents[2] / "fixtures" / "mountain_gray.jpg", image)
         process = launch(Path(os.environ["KOREADER_DIR"]), root / "home", socket, library,
                          zen_config_source=f'return {{ pin = {{ wake = true, salt = "{salt}", digest = "{digest}", '
-                                           f'image = "{image}" }}, '
+                                           f'custom_image = true, image = "{image}" }}, '
                                            "updater = { update_auto_check = false } }")
         try:
             wait_for_socket(socket)
@@ -211,7 +218,44 @@ def test_pin_startup_and_dpad():
             driver.wait_ids(gone=("pin_pad",))
 
             assert driver.command("open_settings_page", direct=True)["ok"]
-            driver.select("extras", "pin", "image", "choose_image")
+            driver.select("extras", "pin", "image")
+            # Going back to the sleep image keeps the chosen file.
+            for choice in (False, True):
+                driver.select(f"custom_image:{str(choice).lower()}")
+                assert driver.command("pin_event")["pin_image"] == {"custom": choice, "path": str(image)}
+            driver.select("choose_image")
             driver.screenshot(artifacts / "pin-image-chooser.png", golden=False)
+        finally:
+            stop(process)
+
+
+@pytest.mark.skipif(os.environ.get("ZEN_UI_RUN_EMULATOR") != "1", reason="requires emulator")
+@pytest.mark.parametrize("start", ["filemanager", "last"])
+def test_pin_startup_shows_the_book_cover(start):
+    salt, digest = "0" * 32, "0" * 64
+    spec = Path(__file__).resolve().parents[2]
+    with tempfile.TemporaryDirectory(prefix="zen-pin-") as tmp:
+        root = Path(tmp)
+        home, socket, library = root / "home", root / "driver.sock", root / "library"
+        library.mkdir()
+        book = library / "book.epub"
+        shutil.copy(spec / "fixtures" / "library" / "wasteland123456789011.epub", book)
+        config = home / "settings" / "ZenOS" / "config.lua"
+        config.parent.mkdir(parents=True)
+        config.write_text(f'return {{ pin = {{ wake = true, salt = "{salt}", digest = "{digest}" }}, '
+                          "updater = { update_auto_check = false } }")
+        (home / "settings.reader.lua").write_text(
+            f'return {{ ["home_dir"] = "{library}", ["lastfile"] = "{book}", ["start_with"] = "{start}", '
+            '["quickstart_shown_version"] = 999999999999, ["screensaver_type"] = "cover", '
+            '["screensaver_img_background"] = "black" }')
+        process = launch(Path(os.environ["KOREADER_DIR"]), home, socket, library, initialize_settings=False)
+        try:
+            wait_for_socket(socket)
+            driver = ZenDriver(socket)
+            driver.wait_ids("pin_pad")
+            shot = spec / ".artifacts" / f"pin-pad-cover-{start}.png"
+            driver.screenshot(shot, golden=False)
+            with Image.open(shot) as pad:
+                assert pad.convert("L").crop((0, 0, pad.width, 100)).getextrema() != (255, 255)
         finally:
             stop(process)

@@ -600,7 +600,7 @@ local defaults = {
     ---@class ZenConfig.Pin
     ---@field salt? string
     ---@field digest? string
-    pin = { wake = false, lockdown = false, position = 5, scale = 100, image = "" },
+    pin = { wake = false, lockdown = false, position = 5, scale = 100, custom_image = false, image = "" },
     ---@class ZenConfig.Lockdown
     lockdown = {
         disable_context_menu      = false,
