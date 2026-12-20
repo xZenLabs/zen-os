@@ -204,7 +204,7 @@ function M.build(ctx)
         }
     end
     table.insert(appearance_items, {
-        text = _("Accent color"),
+        text = _("Accent color"), zen_id = "accent",
         show_func = Accent.isSupported,
         enabled_func = Accent.isSupported,
         checked_func = function() return config.accent_enabled ~= false end,
@@ -232,7 +232,7 @@ function M.build(ctx)
     IconItem.decorate(appearance_items[#appearance_items], icons.settings_accent)
     if ColorStyle.isSupported() then
         table.insert(appearance_items, IconItem.decorate({
-            text = _("Vivid colors"),
+            text = _("Vivid colors"), zen_id = "vivid_colors",
             help_text = _("Makes colors more saturated using the screen's built-in vivid mode."),
             checked_func = function() return ColorStyle.isVivid(config) end,
             callback = function()
@@ -241,7 +241,7 @@ function M.build(ctx)
         }, icons.navbar_styling))
     end
     table.insert(appearance_items, {
-        text = _("Font"),
+        text = _("Font"), zen_id = "font",
         text_func = function()
             local cfg = ensure_library_font_cfg(config)
             local ok_fc, FontChooser = pcall(require, "ui/widget/fontchooser")
@@ -251,6 +251,7 @@ function M.build(ctx)
         end,
         sub_item_table = {
             {
+                zen_id = "font_size",
                 text_func = function()
                     local cfg = ensure_library_font_cfg(config)
                     return string.format("%s %s", _("Font size") .. ":", tostring(cfg.font_size))
@@ -273,7 +274,7 @@ function M.build(ctx)
                 end,
             },
             {
-                _zen_search_text = _("Font"),
+                _zen_search_text = _("Font"), zen_id = "font_face",
                 text_func = function()
                     local cfg = ensure_library_font_cfg(config)
                     local ok_fc, FontChooser = pcall(require, "ui/widget/fontchooser")
@@ -352,7 +353,7 @@ function M.build(ctx)
                 end,
             },
             {
-                text = _("Reset font"),
+                text = _("Reset font"), zen_id = "reset_font",
                 keep_menu_open = true,
                 callback = function(touchmenu_instance)
                     local ConfirmBox = require("ui/widget/confirmbox")
@@ -429,7 +430,7 @@ function M.build(ctx)
     end
 
     table.insert(appearance_items, {
-        text = _("Wallpaper"),
+        text = _("Wallpaper"), zen_id = "wallpaper",
         checked_func = function()
             return ensure_lib_bg().enabled == true
         end,
@@ -535,7 +536,7 @@ function M.build(ctx)
     IconItem.decorate(appearance_items[#appearance_items], icons.settings_background)
     table.insert(appearance_items, require("modules/settings/sections/interface_settings/custom_icons")(ctx))
     table.insert(appearance_items, IconItem.decorate({
-        text = _("Blur menu background"),
+        text = _("Blur menu background"), zen_id = "blur",
         checked_func = function()
             return config.quick_settings.background_hatching == true
         end,

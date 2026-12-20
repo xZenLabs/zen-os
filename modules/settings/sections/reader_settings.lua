@@ -65,14 +65,14 @@ function M.build(ctx)
     }) do
         local mode = choice[1]
         swipe_items[#swipe_items + 1] = {
-            text = choice[2],
+            text = choice[2], zen_id = mode,
             radio = true,
             checked_func = function() return BottomSwipe.getMode(config) == mode end,
             callback = function() set_swipe_mode(mode) end,
         }
     end
     swipe_items[#swipe_items + 1] = {
-        text = _("Custom"),
+        text = _("Custom"), zen_id = "custom",
         sub_title = _("Bottom swipe gesture"),
         radio = true,
         checked_func = function() return BottomSwipe.getMode(config) == "custom" end,
@@ -96,14 +96,14 @@ function M.build(ctx)
         end,
     }
     table.insert(navigation_items, IconItem.decorate({
-        text = _("Bottom swipe gesture"),
+        text = _("Bottom swipe gesture"), zen_id = "bottom_swipe",
         sub_item_table = swipe_items,
     }, icons.bottom_swipe))
 
     table.insert(navigation_items, IconItem.decorate({
-        text = _("Page Browser"),
+        text = _("Page Browser"), zen_id = "page_browser",
         sub_item_table = {{
-            text = _("Top status bar"),
+            text = _("Top status bar"), zen_id = "top_status_bar",
             enabled_func = function()
                 return config.features.status_bar == true
                     and require("common/ui/status_bar_registry").hasItems(config.status_bar)
@@ -117,7 +117,7 @@ function M.build(ctx)
                 plugin:saveConfig()
             end,
         }, {
-            text = _("Tabs"),
+            text = _("Tabs"), zen_id = "tabs",
             _zen_settings_submenu = true,
             keep_menu_open = true,
             callback = function()
@@ -125,7 +125,7 @@ function M.build(ctx)
                     require("apps/reader/readerui").instance)
             end,
         }, {
-            text = _("Edit hidden flows"),
+            text = _("Edit hidden flows"), zen_id = "edit_hidden_flows",
             help_text = _("Long-press a page to start a hidden flow or restart the regular flow. Hidden pages stay visible while editing. Needs Custom hidden flows and its Edit mode enabled for the book."),
             checked_func = function()
                 return config.page_browser ~= nil and config.page_browser.edit_hidden_flows == true
@@ -140,7 +140,7 @@ function M.build(ctx)
     navigation_items[#navigation_items + 1] = require("modules/settings/sections/reader_controls_settings").build(ctx)
 
     table.insert(navigation_items, {
-        text = _("Show chapter page counts"),
+        text = _("Show chapter page counts"), zen_id = "chapter_counts",
         icon_name = "toc", -- Same icon as the page browser tab.
         checked_func = function()
             return config.page_browser ~= nil and config.page_browser.toc_show_page_counts == true

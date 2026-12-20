@@ -262,7 +262,7 @@ return function(pctx, ctx)
     local function make_highlight_items()
         local items = {
             {
-                text = _("Menu items"),
+                text = _("Menu items"), zen_id = "menu_items",
                 _zen_settings_submenu = true,
                 keep_menu_open = true,
                 callback = function()
@@ -298,7 +298,7 @@ return function(pctx, ctx)
                 end,
             },
             {
-                text = _("Colors"),
+                text = _("Colors"), zen_id = "colors",
                 _zen_settings_submenu = true,
                 keep_menu_open = true,
                 callback = show_colors,

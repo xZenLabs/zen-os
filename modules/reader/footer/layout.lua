@@ -217,7 +217,7 @@ local function apply_reader_footer(zen_plugin)
 
         local pin_item = {
             text = _("Pinned pages"),
-            label = "pinned_pages",
+            label = "pinned_pages", zen_id = "pinned_pages",
             arrange_pinned_first = true,
             checked_func = function() return self.settings.pinned_pages ~= false end,
             callback = function()

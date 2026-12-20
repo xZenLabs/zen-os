@@ -29,16 +29,14 @@ def test_bottom_bar_settings_apply_on_next_reader_open() -> None:
             driver = ZenDriver(socket)
             assert not driver.command("reader_state")["reader"]["open"]
             assert driver.command("open_settings_page")["ok"]
-            assert driver.command("settings_page_select", label="Reader")["ok"]
+            driver.select("reader")
             items = driver.command("settings_page_state")["settings"]["items"]
-            annotation = next(item for item in items if item["label"] == "Annotation viewer")
+            annotation = next(item for item in items if item["id"] == "annotation_viewer")
             assert annotation["icon_file"].endswith("/icons/bookmark.svg")
-            for label in ("Appearance", "Bottom status bar", "Status bar items"):
-                result = driver.command("settings_page_select", label=label)
-                assert result["ok"], result
+            driver.select("appearance", "bottom_status_bar", "status_bar_items")
             items = driver.command("settings_page_state")["settings"]["items"]
-            assert items[0]["label"] == "Pinned pages" and items[0]["checked"]
-            assert driver.command("settings_page_select", label="Pinned pages")["ok"]
+            assert items[0]["id"] == "pinned_pages" and items[0]["checked"]
+            driver.select("pinned_pages")
             clock = next(item for item in items if item["label"].startswith("Current time"))
             title = next(item for item in items if item["label"] == "Book title")
             assert driver.command("settings_page_select", label=clock["label"])["ok"]

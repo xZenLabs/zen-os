@@ -51,8 +51,7 @@ def test_native_settings_context_layout_selectors_and_defaults(format):
             driver = ZenDriver(socket)
             assert driver.command("open_settings_page")["ok"]
             _wait(driver, "settings_page_state", lambda result: result.get("ok") is True)
-            labels = driver.command("settings_page_state")["settings"]["labels"]
-            assert labels[-2] == "KOReader"
+            assert driver.command("settings_page_state")["settings"]["ids"][-2] == "koreader"
             settings = driver.command("settings_page_state")["settings"]
             while settings["page"] < settings["page_count"]:
                 assert driver.command("settings_page_footer_tap", zone="right")["ok"]
@@ -67,7 +66,7 @@ def test_native_settings_context_layout_selectors_and_defaults(format):
             artifact = Path(__file__).parents[2] / ".artifacts" / "goldens" / f"koreader-logo-{format}.png"
             artifact.parent.mkdir(parents=True, exist_ok=True)
             driver.screenshot(artifact)
-            _select(driver, "KOReader")
+            driver.select("koreader")
             labels = driver.command("settings_page_state")["settings"]["labels"]
             assert labels == ["File browser", "Settings", "Tools", "Search", "Main menu", "Quit KOReader"]
             assert driver.command("close_settings_page")["ok"]
@@ -76,7 +75,7 @@ def test_native_settings_context_layout_selectors_and_defaults(format):
             assert driver.command("open_settings_page")["ok"]
             _wait(driver, "settings_page_state", lambda result: result.get("ok") is True)
             # Opening a book must discard the previous browser route.
-            _select(driver, "KOReader")
+            driver.select("koreader")
             labels = driver.command("settings_page_state")["settings"]["labels"]
             assert labels == ["Navigation", "Typesetting", "Settings", "Tools", "Search", "Main menu", "Quit KOReader"]
             _select(driver, "Typesetting")

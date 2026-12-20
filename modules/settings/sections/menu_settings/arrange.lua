@@ -134,7 +134,7 @@ return function(pctx, ctx)
                     callback = addControlButton,
                 }, icons.settings_quick),
                 IconItem.decorate({
-                    text = _("Action"),
+                    text = _("Action"), zen_id = "action",
                     keep_menu_open = true,
                     callback = addActionButton,
                 }, icons.action),

@@ -192,6 +192,7 @@ return function(pctx, ctx)
                 end
             end)
             table.insert(items, IconItem.decorate({
+                zen_id = "action",
                 text_func = function()
                     if cb.action and next(cb.action) then
                         return _("Action") .. ": " .. Dispatcher:menuTextFunc(cb.action)

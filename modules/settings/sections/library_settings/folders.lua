@@ -12,10 +12,10 @@ return function(pctx, ctx)
         sub_item_table = {
             -- Cover mode subsection
             IconItem.decorate({
-                text = _("Covers"),
+                text = _("Covers"), zen_id = "covers",
                 sub_item_table = {
                     {
-                        text = _("Gallery"),
+                        text = _("Gallery"), zen_id = "gallery",
                         radio = true,
                         checked_func = function() return fbc().cover_mode == "gallery" end,
                         callback = function()
@@ -24,7 +24,7 @@ return function(pctx, ctx)
                         end,
                     },
                     {
-                        text = _("First cover image"),
+                        text = _("First cover image"), zen_id = "normal",
                         radio = true,
                         checked_func = function() return fbc().cover_mode == "normal" end,
                         callback = function()
@@ -33,7 +33,7 @@ return function(pctx, ctx)
                         end,
                     },
                     {
-                        text = _("Stack"),
+                        text = _("Stack"), zen_id = "stack",
                         radio = true,
                         checked_func = function() return fbc().cover_mode == "stack" end,
                         callback = function()
@@ -42,7 +42,7 @@ return function(pctx, ctx)
                         end,
                     },
                     {
-                        text = _("None (folder name only)"),
+                        text = _("None (folder name only)"), zen_id = "none",
                         radio = true,
                         checked_func = function() return fbc().cover_mode == "none" end,
                         callback = function()

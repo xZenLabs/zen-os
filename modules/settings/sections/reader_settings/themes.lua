@@ -102,6 +102,7 @@ return function(pctx, ctx)
 
     local function make_theme_mode_item(mode, label)
         return {
+            zen_id = mode,
             text_func = function()
                 return label .. ": " .. theme_name(get_theme(mode))
             end,
@@ -110,7 +111,7 @@ return function(pctx, ctx)
                 for _i, theme in ipairs(builtin_themes) do
                     local key = theme.key
                     table.insert(theme_items, {
-                        text = theme.text,
+                        text = theme.text, zen_id = key,
                         _zen_settings_content_func = theme_preview_content(key, theme.text),
                         checked_func = function() return get_theme(mode) == key end,
                         callback = function(touchmenu_instance)

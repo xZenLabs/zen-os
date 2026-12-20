@@ -23,7 +23,7 @@ return function(ctx)
     end
 
     local custom_icons_item = IconItem.decorate({
-        text = _("Custom icons"),
+        text = _("Custom icons"), zen_id = "custom_icons",
         help_text = _("When enabled, loose icons or a selected ZenOS icon pack override supported icons. Missing icons fall back to ZenOS, then KOReader."),
         checked_func = function()
             return config.features.custom_icons_enabled == true

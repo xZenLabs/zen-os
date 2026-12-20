@@ -35,7 +35,7 @@ function M.build(ctx)
         return items
     end
     return {
-        text = _("Reader controls"),
+        text = _("Reader controls"), zen_id = "reader_controls",
         icon_glyph = icons.settings_reader,
         help_text = _("Bottom menu containing reader settings and tools."),
         _zen_settings_submenu = true,

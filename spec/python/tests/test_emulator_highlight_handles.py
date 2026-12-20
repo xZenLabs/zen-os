@@ -328,14 +328,12 @@ def test_highlight_menu_arrange_settings_persist() -> None:
             driver = ZenDriver(socket)
             assert driver.open_book(book)["ok"]
             assert driver.command("open_settings_page")["ok"]
-            for label in ("Reader", "Highlight", "Show labels", "Menu items"):
-                assert driver.command("settings_page_select", label=label)["ok"]
+            driver.select("reader", "highlight", "show_labels", "menu_items")
             arrange = driver.command("arrange_page_state")["arrange"]
-            assert arrange["labels"] == ["Style", "Color", "Note", "Extend start", "Contract start",
-                                         "Contract end", "Extend end", "Delete", "More", "Wikipedia"]
+            assert arrange["ids"] == ["style", "color", "note", "start_prev", "start_next",
+                                      "end_prev", "end_next", "delete", "more", "show_wikipedia"]
             assert arrange["checked"] == [True] * 3 + [False] * 4 + [True] * 2 + [False]
-            assert driver.command("arrange_page_select", index=1, toggle=True)["ok"]
-            assert driver.command("arrange_page_select", index=4, toggle=True)["ok"]
+            driver.arrange("style", "start_prev", toggle=True)
             assert driver.command("arrange_page_drag", **{"from": 3, "to": 1})["ok"]
             assert driver.command("close_arrange_page")["ok"]
             state = driver.command("highlight_tools", action="seed", saved=True)
@@ -373,11 +371,10 @@ def test_highlight_colors_arrange_list_orders_reader_colors() -> None:
             driver = ZenDriver(socket)
             assert driver.open_book(book)["ok"]
             assert driver.command("open_settings_page")["ok"]
-            for label in ("Reader", "Highlight"):
-                assert driver.command("settings_page_select", label=label)["ok"]
+            driver.select("reader", "highlight")
             labels = driver.command("settings_page_state")["settings"]["labels"]
             assert labels[1:4] == ["Menu items", "Colors", "Choose color when highlighting"]
-            assert driver.command("settings_page_select", label="Colors")["ok"]
+            driver.select("colors")
             arrange = driver.command("arrange_page_state")["arrange"]
             assert arrange["title"] == "Colors"
             assert arrange["labels"] == ["Red", "Orange", "Yellow", "Green", "Olive", "Cyan", "Blue",
@@ -486,7 +483,7 @@ def test_highlight_menu_icons_and_settings_shortcut(use_pack: bool, show_labels:
                                      result.get("settings", {}).get("title") == "Highlight")["settings"]
             assert settings["labels"][:3] == ["Zen highlight menu", "Menu items", "Colors"]
             assert settings["items"][1]["submenu"]
-            assert driver.command("settings_page_select", label="Menu items")["ok"]
+            driver.select("menu_items")
             assert driver.command("arrange_page_state")["arrange"]["labels"][:3] == ["Style", "Color", "Note"]
         finally:
             stop(process)

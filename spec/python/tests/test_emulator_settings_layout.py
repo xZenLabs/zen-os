@@ -18,7 +18,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 FIXTURES = Path(__file__).parents[2] / "fixtures"
-SECTIONS = ["Home", "Library", "Reader", "Interface", "General", "Extras", "About"]
+SECTIONS = ["home", "library", "reader", "interface", "general", "extras", "about"]
 # Moved rows: search label -> (breadcrumb, settings title it lands on, path, row it lands on).
 MOVED = {
     "Language": ("General", "Language", ["General", "Language"], None),
@@ -63,11 +63,6 @@ def _state(driver: ZenDriver) -> dict:
     return result["settings"]
 
 
-def _select(driver: ZenDriver, label: str) -> None:
-    result = driver.command("settings_page_select", label=label)
-    assert result["ok"], (label, result)
-
-
 def _items(driver: ZenDriver) -> dict:
     return {item["label"]: item for item in _state(driver)["items"]}
 
@@ -91,12 +86,12 @@ def _launch(root: Path, **kwargs):
 
 def _visit(driver: ZenDriver, title: str, depth: int, opened: list[str]) -> None:
     """Open every row with a caret on this page, two levels down, and come back each time."""
-    for item in _state(driver)["items"]:
+    for index, item in enumerate(_state(driver)["items"], 1):
         label = item["label"]
         if not item["submenu"] or not item["enabled"]:
             continue
         opened.append(f"{title} > {label}")
-        _select(driver, label)
+        assert driver.command("settings_page_select", index=index)["ok"]
         state = _state(driver)
         if not state["standalone"] and state["depth"] == depth + 1:
             assert state["title"] == (item.get("sub_title") or label), (label, state["title"])
@@ -149,11 +144,13 @@ def test_every_section_opens_searches_and_resumes() -> None:
             assert driver.command("open_settings_page")["ok"]
             _wait(driver, "settings_page_state", lambda result: result.get("ok") is True)
             opened: list[str] = []
-            for section in SECTIONS:
-                _select(driver, section)
+            root_page = _state(driver)
+            for row_id in SECTIONS:
+                section = root_page["labels"][root_page["ids"].index(row_id)]
+                driver.select(row_id)
                 assert (_state(driver)["title"], _state(driver)["depth"]) == (section, 1)
                 _visit(driver, section, 1, opened)
-                _back(driver, "Settings", 0)
+                _back(driver, root_page["title"], 0)
             assert len(opened) > 60, opened
 
             for label, (breadcrumb, title, path, row) in MOVED.items():
@@ -171,12 +168,12 @@ def test_every_section_opens_searches_and_resumes() -> None:
                     assert driver.command("settings_page_back")["ok"]
 
             # Resume: closed and reopened within the window, the page is back where it was.
-            _select(driver, "Reader")
-            _select(driver, "Navigation")
+            driver.select("reader", "navigation")
+            before = _state(driver)
             assert driver.command("close_settings_page")["ok"]
             assert driver.command("open_settings_page")["ok"]
             state = _wait(driver, "settings_page_state", lambda result: result.get("ok") is True)["settings"]
-            assert (state["title"], state["path"]) == ("Navigation", ["Reader", "Navigation"])
+            assert (state["title"], state["path"]) == (before["title"], before["path"])
             assert driver.command("close_settings_page")["ok"]
         finally:
             stop(process)
@@ -186,8 +183,7 @@ def _rows(driver: ZenDriver, *path: str) -> dict:
     """Label -> row of the menu at `path` from the root, left open."""
     while _state(driver)["depth"] > 0:
         assert driver.command("settings_page_back")["ok"]
-    for label in path:
-        _select(driver, label)
+    driver.select(*path)
     return _items(driver)
 
 
@@ -226,52 +222,51 @@ def test_v450_config_shows_the_same_state_in_the_new_places() -> None:
             assert driver.command("open_settings_page", direct=True)["ok"]
             _wait(driver, "settings_page_state", lambda result: result.get("ok") is True)
 
-            assert _rows(driver, "General", "Language")["English (United Kingdom)"]["checked"]
-            rows = _rows(driver, "General", "Time and date")
+            assert _rows(driver, "general", "language")["English (United Kingdom)"]["checked"]
+            rows = _rows(driver, "general", "time")
             assert rows["12-hour clock"]["checked"] and "Duration format: Modern" in rows
 
-            rows = _rows(driver, "Interface", "Appearance")
+            rows = _rows(driver, "interface", "appearance")
             assert [label for label in rows] == ["Accent color", "Vivid colors", "Font: default, 22", "Wallpaper",
                                                  "Custom icons", "Blur menu background"]
             assert [row.get("checked") for row in rows.values()] == [False, False, None, True, True, True]
-            _select(driver, "Accent color")
+            driver.select("accent")
             rows = _items(driver)
             assert "Accent color: #AA3355" in rows and rows["Night mode accent: #336699"]["checked"]
-            rows = _rows(driver, "Interface", "Appearance", "Wallpaper")
+            rows = _rows(driver, "interface", "appearance", "wallpaper")
             assert {"Image: mountain_gray.jpg", "Opacity: 70%"} < rows.keys()
             assert not rows["Invert with dark mode"]["checked"]
-            assert not _rows(driver, "Interface", "Appearance", "Custom icons")["Invert with dark mode"]["checked"]
+            assert not _rows(driver, "interface", "appearance", "custom_icons")["Invert with dark mode"]["checked"]
 
-            rows = _rows(driver, "Extras")
+            rows = _rows(driver, "extras")
             assert not rows["Zen Search"]["checked"] and not rows["Zen Keyboard"]["checked"]
-            assert not _rows(driver, "Extras", "Zen Search")["Match whole words"]["checked"]
-            rows = _rows(driver, "Extras", "Lockdown mode")
+            assert not _rows(driver, "extras", "zen_search")["Match whole words"]["checked"]
+            rows = _rows(driver, "extras", "lockdown")
             assert len(rows) == 7 and all(row["checked"] for row in rows.values())
-            assert _rows(driver, "Interface", "Navbar", "Styling", "Active tab")["Underline above icon"]["checked"]
+            assert _rows(driver, "interface", "navbar", "styling", "active_tab")["Underline above icon"]["checked"]
 
-            rows = _rows(driver, "Interface", "Controls")
+            rows = _rows(driver, "interface", "controls")
             assert "Sliders: Warmth" in rows
-            _select(driver, "Buttons")
-            for index, toggle in ((6, "Show Home in Controls"), (7, "Show Launcher in Controls"),
-                                  (8, "Show Zen Settings in Controls")):
-                assert driver.command("arrange_page_select", index=index)["ok"]
+            driver.select("buttons")
+            for row_id in ("library_home", "launcher", "zen_settings"):
+                driver.arrange(row_id)
                 entry = _wait(driver, "arrange_page_state",
-                              lambda result: toggle in result.get("arrange", {}).get("labels", []))["arrange"]
-                assert entry["checked"][entry["labels"].index(toggle)], (toggle, entry)
+                              lambda result: "show_in_controls" in result.get("arrange", {}).get("ids", []))["arrange"]
+                assert entry["checked"][entry["ids"].index("show_in_controls")], (row_id, entry)
                 assert driver.command("arrange_page_back")["ok"]
             assert driver.command("close_arrange_page")["ok"]
 
-            rows = _rows(driver, "Library", "Folders")
+            rows = _rows(driver, "library", "folders")
             assert not rows["Group book series into folders"]["checked"]
             assert rows["Hide grouped series"]["checked"] and not rows["Hide grouped series"]["enabled"]
 
-            rows = _rows(driver, "Reader", "Navigation")
+            rows = _rows(driver, "reader", "navigation")
             assert rows["Show chapter page counts"]["checked"]
-            _select(driver, "Reader controls")
+            driver.select("reader_controls")
             buttons = _arrange(driver)
-            checked = dict(zip(buttons["labels"], buttons["checked"]))
-            assert buttons["labels"][0] == "Book switcher", buttons["labels"]
-            assert (checked["Book switcher"], checked["Font"], checked["Chapters"]) == (True, False, True)
+            checked = dict(zip(buttons["ids"], buttons["checked"]))
+            assert buttons["ids"][0] == "reader_book_switcher", buttons["ids"]
+            assert (checked["reader_book_switcher"], checked["reader_font"], checked["reader_toc"]) == (True, False, True)
             assert driver.command("close_arrange_page")["ok"]
             assert driver.command("close_settings_page")["ok"]
         finally:

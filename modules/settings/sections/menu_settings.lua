@@ -167,7 +167,7 @@ function M.build(ctx)
                 separator = true,
             }, icons.enable),
             IconItem.decorate({
-                text = _("Buttons") .. " \u{25B8}",
+                zen_id = "buttons", text = _("Buttons") .. " \u{25B8}",
                 keep_menu_open = true,
                 callback = showButtonsArrange,
             }, icons.action),

@@ -315,7 +315,7 @@ return function(pctx, ctx)
     }
     local function tabButtonToggle(id)
         return IconItem.decorate({
-            text = tab_buttons[id].text,
+            text = tab_buttons[id].text, zen_id = "show_in_controls",
             help_text = _("Turning this on removes its tab from the top menu."),
             checked_func = function() return config.quick_settings.show_buttons[id] == true end,
             callback = function(touch_menu)

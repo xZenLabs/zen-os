@@ -40,7 +40,7 @@ function M.build(ctx)
 
     if Bluetooth.isAvailable() then
         table.insert(items, IconItem.decorate({
-            text = _("Bluetooth"),
+            text = _("Bluetooth"), zen_id = "bluetooth",
             checked_func = function()
                 local state = Bluetooth.getCachedState()
                 if state ~= nil then return state end
@@ -92,10 +92,12 @@ function M.build(ctx)
 
     local language_setting = require("ui/language"):getLangMenuTable()
     table.insert(items, IconItem.decorate({
-        text = language_setting.text,
+        text = language_setting.text, zen_id = "language",
         sub_item_table = language_setting.sub_item_table,
     }, icons.language))
-    table.insert(items, IconItem.decorate(require("ui/elements/common_settings_menu_table").time, icons.tbr))
+    local time_item = IconItem.decorate(require("ui/elements/common_settings_menu_table").time, icons.tbr)
+    time_item.zen_id = "time"
+    table.insert(items, time_item)
 
     table.insert(items, IconItem.decorate({
         text = _("Advanced"), zen_id = "advanced",

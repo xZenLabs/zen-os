@@ -24,15 +24,15 @@ def _keys(driver: ZenDriver, *keys: str, text: str = "") -> dict:
     return result
 
 
-def _labels(driver: ZenDriver) -> list[str]:
-    return driver.command("settings_page_state")["settings"]["labels"]
+def _ids(driver: ZenDriver) -> list[str]:
+    return driver.command("settings_page_state")["settings"]["ids"]
 
 
 def _walk_down(driver: ZenDriver, start: dict) -> dict:
     """Down from the first row through every row of every page, back round to the header."""
-    labels, state = _labels(driver), start
-    for label in labels:
-        assert state.get("focused") == label, (label, state)
+    ids, state = _ids(driver), start
+    for row_id in ids:
+        assert state.get("focused_id") == row_id, (row_id, state)
         state = _keys(driver, "Down")
     assert state.get("control") and state["page"] == state["page_count"], state
     return state
@@ -53,47 +53,47 @@ def test_d_pad_reaches_every_settings_row() -> None:
             driver = ZenDriver(socket)
             assert driver.command("open_settings_page", direct=True)["ok"]
             deadline = time.monotonic() + 10
-            while not driver.command("settings_page_keys").get("focused") and time.monotonic() < deadline:
+            while not driver.command("settings_page_keys").get("focused_id") and time.monotonic() < deadline:
                 time.sleep(0.1)
 
             # Root: every section in turn, then round to the header and on to the first row.
-            root_labels = _labels(driver)
+            root_ids = _ids(driver)
             header = _walk_down(driver, _keys(driver))
-            assert _keys(driver, "Down")["focused"] == root_labels[0], header
-            interface = root_labels.index("Interface")
+            assert _keys(driver, "Down")["focused_id"] == root_ids[0], header
+            interface = root_ids.index("interface")
             state = _keys(driver, *["Down"] * interface)
-            assert state.get("focused") == "Interface", state
+            assert state.get("focused_id") == "interface", state
 
             # Interface: Down through its rows and over its pages, Up back over the page edge, page keys, Back.
             state = _keys(driver, "Press")
-            assert (state["title"], state["depth"], state["page"]) == ("Interface", 1, 1), state
-            labels, perpage = _labels(driver), state["rows"]
+            assert (state["depth"], state["page"]) == (1, 1), state
+            ids, perpage = _ids(driver), state["rows"]
             last_page = _walk_down(driver, state)["page_count"]
             state = _keys(driver, "Down")
-            assert state.get("focused") == labels[(last_page - 1) * perpage], state
+            assert state.get("focused_id") == ids[(last_page - 1) * perpage], state
             if last_page > 1:
                 state = _keys(driver, "Up")
-                above = labels[(last_page - 1) * perpage - 1]
-                assert (state["page"], state.get("focused")) == (last_page - 1, above), state
+                above = ids[(last_page - 1) * perpage - 1]
+                assert (state["page"], state.get("focused_id")) == (last_page - 1, above), state
                 state = _keys(driver, "RPgFwd")
-                assert (state["page"], state.get("focused")) == (last_page, labels[(last_page - 1) * perpage]), state
+                assert (state["page"], state.get("focused_id")) == (last_page, ids[(last_page - 1) * perpage]), state
                 state = _keys(driver, *["RPgBack"] * (last_page - 1))
-                assert (state["page"], state.get("focused")) == (1, labels[0]), state
+                assert (state["page"], state.get("focused_id")) == (1, ids[0]), state
             state = _keys(driver, "Back")
-            assert (state["title"], state["depth"], state.get("focused")) == ("Settings", 0, "Interface"), state
+            assert (state["depth"], state.get("focused_id")) == (0, "interface"), state
 
             # A toggle keeps the cursor on its row: Interface > Appearance > Blur menu background.
             _keys(driver, "Press")
-            state = _keys(driver, *["Down"] * _labels(driver).index("Appearance"), "Press")
-            assert state["title"] == "Appearance", state
-            state = _keys(driver, *["Down"] * _labels(driver).index("Blur menu background"))
-            assert state.get("focused") == "Blur menu background", state
+            state = _keys(driver, *["Down"] * _ids(driver).index("appearance"), "Press")
+            assert "blur" in _ids(driver), state
+            state = _keys(driver, *["Down"] * _ids(driver).index("blur"))
+            assert state.get("focused_id") == "blur", state
             state = _keys(driver, "Press")
-            assert (state["title"], state.get("focused")) == ("Appearance", "Blur menu background"), state
+            assert (state["depth"], state.get("focused_id")) == (2, "blur"), state
             state = _keys(driver, "Back")
-            assert (state["title"], state.get("focused")) == ("Interface", "Appearance"), state
+            assert (state["depth"], state.get("focused_id")) == (1, "appearance"), state
             state = _keys(driver, "Back")
-            assert (state["title"], state.get("focused")) == ("Settings", "Interface"), state
+            assert (state["depth"], state.get("focused_id")) == (0, "interface"), state
 
             # Search: Up to the header, open it, type, then Down into the results and over their pages.
             state = _keys(driver, *["Up"] * (interface + 1))
@@ -104,7 +104,7 @@ def test_d_pad_reaches_every_settings_row() -> None:
             while _keys(driver)["page_count"] < 2:
                 assert time.monotonic() < deadline, driver.command("settings_page_state")
                 time.sleep(0.1)
-            results = _labels(driver)
+            results = driver.command("settings_page_state")["settings"]["labels"]
             state = _keys(driver, "Down")
             assert state.get("focused") == results[0], state
             perpage = state["rows"]
@@ -112,6 +112,6 @@ def test_d_pad_reaches_every_settings_row() -> None:
             assert (state["page"], state.get("focused")) == (2, results[perpage]), state
             state = _keys(driver, "Back")
             assert (state["title"], state["depth"]) == ("Settings", 0), state
-            assert _labels(driver) == root_labels
+            assert _ids(driver) == root_ids
         finally:
             stop(process)

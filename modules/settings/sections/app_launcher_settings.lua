@@ -574,28 +574,28 @@ function M.build(ctx)
     local function arrange_add_items(folder)
         local items = {
             IconItem.decorate({
-                text = _("Action"),
+                text = _("Action"), zen_id = "action",
                 keep_menu_open = true,
                 callback = function(touch_menu)
                     open_new_action_picker(folder, touch_menu)
                 end,
             }, icons.action),
             IconItem.decorate({
-                text = _("Control"),
+                text = _("Control"), zen_id = "control",
                 keep_menu_open = true,
                 callback = function(touch_menu)
                     add_quick_setting(folder, touch_menu)
                 end,
             }, icons.settings_quick),
             IconItem.decorate({
-                text = _("Plugin Menu"),
+                text = _("Plugin Menu"), zen_id = "plugin_menu",
                 keep_menu_open = true,
                 callback = function(touch_menu)
                     add_plugin(folder, touch_menu)
                 end,
             }, icons.plugin),
             {
-                text = _("KOReader menu"),
+                text = _("KOReader menu"), zen_id = "koreader_menu",
                 icon_file = plugin_root .. "/icons/koreader.png",
                 keep_menu_open = true,
                 callback = function(touch_menu)
@@ -660,6 +660,7 @@ function M.build(ctx)
             end
         end)
         return IconItem.decorate({
+            zen_id = "action",
             text_func = function()
                 if entry.action and next(entry.action) then
                     return _("Action") .. ": " .. Dispatcher:menuTextFunc(entry.action)
@@ -921,7 +922,7 @@ function M.build(ctx)
         end
         if entry.type == "reader_control" then return items end
         items[#items + 1] = IconItem.decorate({
-            text = _("Delete"),
+            text = _("Delete"), zen_id = "delete",
             separator = true,
             callback = function(touch_menu)
                 if is_draft_entry(entry) then
@@ -1065,7 +1066,7 @@ function M.build(ctx)
         },
         {
             icon_glyph = icons.action,
-            text = _("Buttons") .. " \u{25B8}",
+            zen_id = "buttons", text = _("Buttons") .. " \u{25B8}",
             separator = true,
             keep_menu_open = true,
             _zen_launcher_buttons = true,

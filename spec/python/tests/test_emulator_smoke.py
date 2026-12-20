@@ -95,12 +95,12 @@ def _open_buttons_arrange(driver: ZenDriver) -> None:
         if arrange.get("ok") is True:
             return
         settings = driver.command("settings_page_state")
-        labels = settings["settings"]["labels"]
-        target = "Interface" if "Interface" in labels else "Controls" if "Controls" in labels else "Buttons"
-        selected = driver.command("settings_page_select", label=target)
+        ids = settings["settings"]["ids"]
+        target = "interface" if "interface" in ids else "controls" if "controls" in ids else "buttons"
+        selected = driver.command("settings_page_select", id=target)
         attempts.append({
             "arrange": arrange,
-            "labels": labels,
+            "ids": ids,
             "target": target,
             "selected": selected,
         })
@@ -110,9 +110,9 @@ def _open_buttons_arrange(driver: ZenDriver) -> None:
 
 def _toggle_launcher_in_controls(driver: ZenDriver) -> None:
     _open_buttons_arrange(driver)
-    if driver.command("arrange_page_state")["arrange"]["title"] == "Buttons":
-        _select_arrange_label(driver, "Launcher")  # otherwise settings resumed inside the entry
-    _select_arrange_label(driver, "Show Launcher in Controls")
+    if "launcher" in driver.command("arrange_page_state")["arrange"]["ids"]:
+        driver.arrange("launcher")  # otherwise settings resumed inside the entry
+    driver.arrange("show_in_controls")
     while driver.command("arrange_page_state").get("ok") is True:
         assert driver.command("arrange_page_back")["ok"] is True
     assert driver.command("close_settings_page")["ok"] is True
@@ -454,7 +454,7 @@ def test_pt_br_settings_root_labels_are_localized() -> None:
             labels = driver.command("settings_page_state")["settings"]["labels"]
             assert {"Biblioteca", "Interface", "Geral", "Adicionais"}.issubset(labels)
             assert {"Library", "Navbar", "General", "Extras"}.isdisjoint(labels)
-            assert driver.command("settings_page_select", label="Interface")["ok"] is True
+            driver.select("interface")
             labels = driver.command("settings_page_state")["settings"]["labels"]
             assert {"Controles", "Inicializador", "Barra de navegação", "Aparência"}.issubset(labels)
             assert {"Controls", "Launcher", "Navbar", "Appearance"}.isdisjoint(labels)
@@ -476,8 +476,7 @@ def test_action_selection_saves_immediately_and_x_closes_settings_stack() -> Non
             driver = ZenDriver(socket_path)
             _open_buttons_arrange(driver)
             assert driver.command("arrange_page_action")["ok"] is True
-            _select_arrange_label(driver, "Action")
-            _select_arrange_label(driver, "Action: (none)")
+            driver.arrange("action", "action")
             _select_arrange_label(driver, "General")
             _select_arrange_label(driver, "History")
 
@@ -513,8 +512,7 @@ def test_action_selection_saves_immediately_and_x_closes_settings_stack() -> Non
             assert driver.command("close_history")["ok"] is True
 
             _open_buttons_arrange(driver)
-            _select_arrange_label(driver, "History")
-            _select_arrange_label(driver, "Action: History")
+            driver.arrange(actions[0]["id"], "action")
             _select_arrange_label(driver, "General")
             _select_arrange_label(driver, "History")
             _select_arrange_label(driver, "File browser")
@@ -629,7 +627,8 @@ def test_clean_emulator_renders_fixture_library_and_reader_goldens() -> None:
                     settings = response["settings"]
                     break
                 time.sleep(0.1)
-            assert settings.get("title") == "Settings"
+            root_title = settings["title"]
+            assert root_title
             assert settings.get("back_visible") is False
             assert settings.get("search_focused") is False
             assert settings.get("has_search_input") is False
@@ -646,46 +645,35 @@ def test_clean_emulator_renders_fixture_library_and_reader_goldens() -> None:
             assert settings.get("row_style") == settings.get("standard_style")
             assert settings.get("title_font_size") == settings["row_style"]["font_size"]
             assert settings.get("title_bold") is True
-            assert settings.get("labels") == [
-                "Home", "Library", "Reader", "Interface", "General", "Extras", "KOReader", "About",
-            ]
-            assert driver.command("settings_page_select", label="Interface")["ok"] is True
-            interface_labels = driver.command("settings_page_state")["settings"]["labels"]
-            assert interface_labels == [
-                "Controls", "Launcher", "Navbar", "Status bar", "Gestures", "Appearance", "Zen mode",
-            ]
-            assert driver.command("settings_page_select", label="Appearance")["ok"] is True
-            appearance_labels = driver.command("settings_page_state")["settings"]["labels"]
-            assert appearance_labels[0] == "Accent color"
-            assert appearance_labels[1].startswith("Font:")
-            assert appearance_labels[2:] == ["Wallpaper", "Custom icons", "Blur menu background"]
-            assert driver.command("settings_page_select", label=appearance_labels[1])["ok"] is True
-            font_labels = driver.command("settings_page_state")["settings"]["labels"]
-            assert font_labels[0].startswith("Font size:")
-            assert font_labels[1].startswith("Font:")
-            assert font_labels[2] == "Reset font"
+            assert settings["ids"] == ["home", "library", "reader", "interface", "general", "extras", "koreader", "about"]
+            driver.select("interface")
+            assert driver.command("settings_page_state")["settings"]["ids"] == [
+                "controls", "launcher", "navbar", "status_bar", "gestures", "appearance", "zen_mode"]
+            driver.select("appearance")
+            assert driver.command("settings_page_state")["settings"]["ids"] == [
+                "accent", "font", "wallpaper", "custom_icons", "blur"]
+            driver.select("font")
+            assert driver.command("settings_page_state")["settings"]["ids"] == ["font_size", "font_face", "reset_font"]
             assert driver.command("settings_page_back")["ok"] is True
             assert driver.command("settings_page_back")["ok"] is True
             assert driver.command("settings_page_back")["ok"] is True
-            assert driver.command("settings_page_select", label="General")["ok"] is True
-            general_labels = driver.command("settings_page_state")["settings"]["labels"]
-            expected_general = [
-                "Wi-Fi", "Schedules", "Sleep", "Battery", "Language", "Time and date", "Advanced", "Updates",
-            ]
-            if "Bluetooth" in general_labels:
-                expected_general.insert(1, "Bluetooth")
-            assert general_labels == expected_general
-            assert driver.command("settings_page_select", label="Advanced")["ok"] is True
+            driver.select("general")
+            general_ids = driver.command("settings_page_state")["settings"]["ids"]
+            expected_general = ["wifi", "schedules", "sleep", "battery", "language", "time", "advanced", "updates"]
+            if "bluetooth" in general_ids:
+                expected_general.insert(1, "bluetooth")
+            assert general_ids == expected_general
+            driver.select("advanced")
             advanced_labels = driver.command("settings_page_state")["settings"]["labels"]
             assert "Double tap to open books" not in advanced_labels
             assert driver.command("settings_page_back")["ok"] is True
             assert driver.command("settings_page_back")["ok"] is True
-            assert driver.command("settings_page_select", label="About")["ok"] is True
+            driver.select("about")
             about_labels = driver.command("settings_page_state")["settings"]["labels"]
             assert about_labels[1] == "Created by Anthony @ ZenLabs"
             assert about_labels[-1] == "Support ZenOS"
             windows_before = len(driver.visible_ui()["ui"]["windows"])
-            assert driver.command("settings_page_select", label="Support ZenOS")["ok"] is True
+            driver.select("support")
             qr_card = driver.visible_ui()["ui"]["windows"][0]
             assert find_text(qr_card, "https://ko-fi.com/xzenlabs") is not None
             assert driver.command(
@@ -694,7 +682,7 @@ def test_clean_emulator_renders_fixture_library_and_reader_goldens() -> None:
                 y=int(qr_card["y"]) + int(qr_card["height"]) // 2,
             )["ok"] is True
             assert len(driver.visible_ui()["ui"]["windows"]) == windows_before
-            assert driver.command("settings_page_select", label="Device")["ok"] is True
+            driver.select("device")
             device_labels = driver.command("settings_page_state")["settings"]["labels"]
             assert {"Language", "Time and date"}.isdisjoint(device_labels)
             assert driver.command("settings_page_back")["ok"] is True
@@ -704,38 +692,38 @@ def test_clean_emulator_renders_fixture_library_and_reader_goldens() -> None:
             )["ok"] is True
             settings = driver.command("settings_page_state")["settings"]
             assert settings.get("has_search_input") is True
-            assert driver.command("settings_page_select", label="Library")["ok"] is True
+            driver.select("library")
             settings = driver.command("settings_page_state")["settings"]
-            assert settings.get("title") == "Library"
+            library_title = settings["title"]
             assert settings.get("back_visible") is True
-            assert not any(label.startswith("Font:") for label in settings["labels"])
-            assert settings["labels"] == ["Appearance", "Folders", "Books", "Context menu"]
-            assert driver.command("settings_page_select", label="Folders")["ok"] is True
+            assert settings["ids"] == ["appearance", "folders", "books", "context_menu"]
+            driver.select("folders")
             settings = driver.command("settings_page_state")["settings"]
-            assert settings.get("title") == "Folders"
+            folders_title = settings["title"]
+            covers_title = settings["labels"][settings["ids"].index("covers")]
             alignment_keys = {
                 "text_x", "toggle_x", "toggle_right", "caret_x", "caret_right",
             }
             settings_row_alignment = settings.get("row_alignment", {})
             assert alignment_keys.issubset(settings_row_alignment)
-            assert driver.command("settings_page_select", label="Covers")["ok"] is True
+            driver.select("covers")
             settings = driver.command("settings_page_state")["settings"]
-            assert settings.get("title") == "Covers"
+            assert settings.get("title") == covers_title
             radio_items = [item for item in settings.get("items", []) if item["radio"]]
             assert len(radio_items) > 1
             unchecked = next(item for item in radio_items if not item["checked"])
             assert driver.command(
-                "settings_page_select", label=unchecked["label"]
+                "settings_page_select", id=unchecked["id"]
             )["ok"] is True
             settings = driver.command("settings_page_state")["settings"]
             selected = next(
-                item for item in settings["items"] if item["label"] == unchecked["label"]
+                item for item in settings["items"] if item["id"] == unchecked["id"]
             )
             assert selected["checked"] is True
             driver.screenshot(settings_screenshot)
             assert settings_screenshot.stat().st_size > 0
 
-            for expected_title in ("Folders", "Library", "Settings"):
+            for expected_title in (folders_title, library_title, root_title):
                 assert driver.command("settings_page_back")["ok"] is True
                 settings = driver.command("settings_page_state")["settings"]
                 assert settings.get("title") == expected_title
@@ -761,10 +749,10 @@ def test_clean_emulator_renders_fixture_library_and_reader_goldens() -> None:
             assert settings.get("search_keyboard_visible") is False
 
             assert driver.command("settings_page_search", query="")["ok"] is True
-            assert driver.command("settings_page_select", label="Interface")["ok"] is True
-            assert driver.command("settings_page_select", label="Controls")["ok"] is True
+            driver.select("interface")
+            driver.select("controls")
             settings = driver.command("settings_page_state")["settings"]
-            assert "Blur menu background" not in settings["labels"]
+            assert "blur" not in settings["ids"]
             assert settings.get("has_search_input") is False
             assert settings.get("has_search_button") is True
             assert driver.command("settings_page_back")["ok"] is True
@@ -845,9 +833,9 @@ def test_clean_emulator_renders_fixture_library_and_reader_goldens() -> None:
 
             assert driver.command("open_settings_page")["ok"] is True
             time.sleep(0.2)
-            assert driver.command("settings_page_select", label="Interface")["ok"] is True
-            assert driver.command("settings_page_select", label="Launcher")["ok"] is True
-            assert driver.command("settings_page_select", label="Buttons")["ok"] is True
+            driver.select("interface")
+            driver.select("launcher")
+            driver.select("buttons")
             arrange = _wait_command(
                 driver,
                 "arrange_page_state",
@@ -874,7 +862,7 @@ def test_clean_emulator_renders_fixture_library_and_reader_goldens() -> None:
             assert arrange.get("footer_ok_hidden") is True
             driver.screenshot(arrange_screenshot)
             assert arrange_screenshot.stat().st_size > 0
-            if str(arrange.get("title", "")).startswith("Buttons"):
+            if "action" not in arrange["ids"]:
                 assert arrange.get("has_action") is True
                 assert arrange.get("action_focusable") is True
                 assert arrange.get("close_focusable") is True
@@ -886,7 +874,7 @@ def test_clean_emulator_renders_fixture_library_and_reader_goldens() -> None:
                 assert driver.command("arrange_page_action")["ok"] is True
                 time.sleep(0.2)
                 arrange = driver.command("arrange_page_state")["arrange"]
-            assert arrange.get("title") == "Add"
+            assert {"action", "control", "plugin_menu", "koreader_menu"} <= set(arrange["ids"])
             driver.screenshot(add_screenshot)
             assert add_screenshot.stat().st_size > 0
             assert driver.command(
@@ -897,7 +885,7 @@ def test_clean_emulator_renders_fixture_library_and_reader_goldens() -> None:
 
             assert driver.command("open_settings_page")["ok"] is True
             assert driver.command("settings_page_search", query="tabs interface")["ok"] is True
-            assert driver.command("settings_page_select", label="Tabs")["ok"] is True
+            driver.select("tabs")
             time.sleep(0.2)
             arrange = driver.command("arrange_page_state")["arrange"]
             initial_labels = arrange.get("labels", [])
@@ -1024,18 +1012,17 @@ def test_about_qr_rows_open_close_and_are_searchable(in_reader: bool) -> None:
                               lambda result: result.get("reader", {}).get("file") == str(book), timeout=30)
             assert driver.command("open_settings_page")["ok"] is True
             _wait_command(driver, "settings_page_state",
-                          lambda result: "About" in result.get("settings", {}).get("labels", []))
-            assert driver.command("settings_page_select", label="About")["ok"] is True
+                          lambda result: "about" in result.get("settings", {}).get("ids", []))
+            driver.select("about")
             windows_before = len(driver.visible_ui()["ui"]["windows"])
-            for label, url in (("Created by Anthony @ ZenLabs", "https://zen-labs.org"),
-                               ("Support ZenOS", "https://ko-fi.com/xzenlabs")):
-                assert driver.command("settings_page_select", label=label)["ok"] is True
+            for row_id, url in (("creator", "https://zen-labs.org"), ("support", "https://ko-fi.com/xzenlabs")):
+                driver.select(row_id)
                 card = driver.visible_ui()["ui"]["windows"][0]
                 assert find_text(card, url) is not None
                 assert driver.command("screen_tap", x=int(card["x"]) + int(card["width"]) // 2,
                                       y=int(card["y"]) + int(card["height"]) // 2)["ok"] is True
                 assert len(driver.visible_ui()["ui"]["windows"]) == windows_before
-                assert driver.command("settings_page_state")["settings"]["labels"][1] == "Created by Anthony @ ZenLabs"
+                assert driver.command("settings_page_state")["settings"]["ids"][1] == "creator"
             for query, label in (("created by", "Created by Anthony @ ZenLabs"), ("support zenos", "Support ZenOS"),
                                  ("donate", "Support ZenOS")):
                 assert driver.command("settings_page_search", query=query)["ok"] is True
@@ -1130,12 +1117,12 @@ def test_settings_page_keeps_enabled_status_bar_at_top() -> None:
             assert settings.get("status_spacer_height", 0) < settings.get("status_height", 0)
             settings_status_y = settings.get("status_y")
             settings_status_identity = settings.get("status_identity")
-            assert driver.command("settings_page_select", label="Interface")["ok"] is True
-            assert driver.command("settings_page_select", label="Launcher")["ok"] is True
+            driver.select("interface")
+            driver.select("launcher")
             settings = driver.command("settings_page_state")["settings"]
             assert settings.get("status_identity") == settings_status_identity
             assert settings.get("status_y") == settings_status_y
-            assert driver.command("settings_page_select", label="Buttons")["ok"] is True
+            driver.select("buttons")
             deadline = time.monotonic() + 5
             arrange: dict[str, object] = {}
             while time.monotonic() < deadline:

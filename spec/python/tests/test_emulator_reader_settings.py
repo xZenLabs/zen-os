@@ -46,16 +46,14 @@ def test_reader_and_launcher_add_buttons_share_the_active_plus_icon(custom_icons
             driver = ZenDriver(socket)
             assert driver.command("open_settings_page")["ok"]
             icons = []
-            for path in [("Reader", "Navigation", "Reader controls"), ("Interface", "Launcher", "Buttons")]:
-                while "Reader" not in driver.command("settings_page_state")["settings"]["labels"]:
+            for path in [("reader", "navigation", "reader_controls"), ("interface", "launcher", "buttons")]:
+                while "reader" not in driver.command("settings_page_state")["settings"]["ids"]:
                     assert driver.command("settings_page_back")["ok"]
-                for label in path:
-                    result = driver.command("settings_page_select", label=label)
-                    assert result["ok"], result
-                reader_buttons = {"Vocabulary builder", "Page Browser", "KOReader reader menu"}
-                if path[0] == "Reader":
-                    assert {"Font", *reader_buttons}.issubset(
-                        driver.command("arrange_page_state")["arrange"]["labels"]
+                driver.select(*path)
+                reader_buttons = {"reader_vocabulary", "reader_page_browser", "reader_koreader_menu"}
+                if path[0] == "reader":
+                    assert {"reader_font", *reader_buttons}.issubset(
+                        driver.command("arrange_page_state")["arrange"]["ids"]
                     )
                 icon = driver.command("arrange_page_state")["arrange"]["action_icon"]
                 icons.append(icon)
@@ -64,11 +62,10 @@ def test_reader_and_launcher_add_buttons_share_the_active_plus_icon(custom_icons
                 else:
                     assert icon.endswith("/plugins/zenos.koplugin/icons/plus.svg")
                 assert driver.command("arrange_page_action")["ok"]
-                assert {"Action", "Control", "Plugin Menu", "KOReader menu"}.issubset(
-                    driver.command("arrange_page_state")["arrange"]["labels"]
-                )
-                if path[0] == "Reader":
-                    assert reader_buttons.isdisjoint(driver.command("arrange_page_state")["arrange"]["labels"])
+                ids = driver.command("arrange_page_state")["arrange"]["ids"]
+                assert {"action", "control", "plugin_menu", "koreader_menu"}.issubset(ids)
+                if path[0] == "reader":
+                    assert reader_buttons.isdisjoint(ids)
                 assert driver.command("arrange_page_back")["ok"]
                 assert driver.command("arrange_page_back")["ok"]
             assert icons[0] == icons[1]
@@ -101,61 +98,49 @@ def test_reader_settings_hierarchy_icons_and_bottom_swipe(configured):
             def state():
                 return driver.command("settings_page_state")["settings"]
 
-            def select(label, **params):
-                result = driver.command("settings_page_select", label=label, **params)
-                assert result["ok"], result
-
             def open_reader():
                 assert driver.command("open_settings_page")["ok"]
-                while "Reader" not in state()["labels"]:
+                while "reader" not in state()["ids"]:
                     assert driver.command("settings_page_back")["ok"]
-                select("Reader")
+                driver.select("reader")
 
             def open_navigation():
                 open_reader()
-                select("Navigation")
+                driver.select("navigation")
 
             open_reader()
-            assert state()["labels"] == ["Appearance", "Highlight", "Lookup", "Navigation",
-                                          "Footnotes and pinned pages", "Annotation viewer", "End of book"]
+            assert state()["ids"] == ["appearance", "highlight", "lookup", "navigation", "footnotes", "annotation_viewer", "end_book"]
             assert [item.get("icon_glyph") for item in state()["items"]] == [
                 "\uead7", "\ueaec", "\uea48", "\ue7be", None, None, "\ue7c0",
             ]
-            select("Navigation")
-            assert state()["labels"] == ["Bottom swipe gesture", "Page Browser", "Reader controls",
-                                          "Show chapter page counts", "Restore library location on exit"]
+            driver.select("navigation")
+            assert state()["ids"] == ["bottom_swipe", "page_browser", "reader_controls", "chapter_counts", "restore_library_view"]
             assert [item.get("icon_glyph") for item in state()["items"]] == [
                 "\uee3e", "\uec6b", "\ue7bd", None, "\ue76e",
             ]
-            select("Reader controls")
-            assert driver.command("arrange_page_state")["arrange"]["title"] == "Buttons"
+            driver.select("reader_controls")
+            assert driver.command("arrange_page_state")["arrange"]["has_action"]
             assert driver.command("arrange_page_back")["ok"]
-            assert state()["title"] == "Navigation"
+            assert "reader_controls" in state()["ids"]
             assert driver.command("settings_page_back")["ok"]
-            select("Appearance")
-            assert state()["labels"] == ["Top status bar", "Bottom status bar", "Align status bars with book margins",
-                                          "Reader themes", "Flash on every CBZ page turn"]
+            driver.select("appearance")
+            assert state()["ids"] == ["reader_top_status_bar", "bottom_status_bar", "reader_status_bar_margins", "reader_themes", "reader_flash_cbz"]
             driver.screenshot(Path(__file__).resolve().parents[2] / ".artifacts/reader-appearance.png")
-            select("Bottom status bar")
-            select("Status bar items")
-            chapter = next(label for label in state()["labels"] if label.startswith("Time left to finish chapter"))
-            select(chapter)
-            assert state()["labels"] == ["Time until chapter end"]
-            select("Time until chapter end")
-            assert state()["labels"] == ["5 min left in chapter", "5 min left", "5m", "hh:mm"]
+            driver.select("bottom_status_bar", "status_bar_items", "chapter_time_format", "chapter_time_format")
+            assert state()["ids"] == ["chapter_time_format:" + key for key in ("full", "compact", "number", "koreader")]
             assert all(item["radio"] for item in state()["items"])
             assert driver.command("close_settings_page")["ok"]
             open_navigation()
-            select("Bottom swipe gesture")
-            assert state()["labels"] == ["KOReader reader menu", "Reader controls", "Zen page browser", "None", "Custom"]
+            driver.select("bottom_swipe")
+            assert state()["ids"] == ["koreader", "reader_controls", "page_browser", "none", "custom"]
             assert all(item["radio"] for item in state()["items"])
-            select("None")
+            driver.select("none")
             assert [item["checked"] for item in state()["items"]] == [False, False, False, True, False]
             assert driver.command("close_settings_page")["ok"]
             assert not driver.command("activate_reader_control", name="page_browser")["activated"]
             open_navigation()
-            select("Bottom swipe gesture")
-            select("Reader controls")
+            driver.select("bottom_swipe")
+            driver.select("reader_controls")
             assert [item["checked"] for item in state()["items"]] == [False, True, False, False, False]
             assert driver.command("close_settings_page")["ok"]
             assert driver.command("activate_reader_control", name="page_browser")["activated"]
@@ -164,37 +149,34 @@ def test_reader_settings_hierarchy_icons_and_bottom_swipe(configured):
             assert controls["menu_bottom"] == controls["screen_height"]
             driver.command("reader_controls", action="close")
             open_navigation()
-            select("Bottom swipe gesture")
-            select("None")
-            select("Custom", control=not configured)
-            assert state()["title"] == "Bottom swipe gesture"
+            driver.select("bottom_swipe")
+            driver.select("none")
+            swipe_title = state()["title"]
+            assert driver.command("settings_page_select", id="custom", control=not configured)["ok"]
+            assert state()["title"] == swipe_title
             assert driver.command("zen_settings_stack_state")["arrange_count"] == 0
-            assert state()["labels"] == [
-                "Action", "Control", "Plugin Menu", "KOReader menu",
-            ]
-            select("Action")
-            assert state()["title"] == "Bottom swipe gesture"
-            assert len(state()["labels"]) == 2
-            assert state()["labels"][0].startswith("Action:")
-            assert state()["labels"][1] == "Delete"
+            assert state()["ids"] == ["action", "control", "plugin_menu", "koreader_menu"]
+            driver.select("action")
+            assert state()["title"] == swipe_title
+            assert state()["ids"] == ["action", "delete"]
             assert driver.command("settings_page_back")["ok"]
-            assert state()["labels"] == ["Action", "Control", "Plugin Menu", "KOReader menu"]
+            assert state()["ids"] == ["action", "control", "plugin_menu", "koreader_menu"]
             assert driver.command("settings_page_back")["ok"]
-            assert state()["title"] == "Bottom swipe gesture"
-            assert state()["labels"] == ["KOReader reader menu", "Reader controls", "Zen page browser", "None", "Custom"]
+            assert state()["title"] == swipe_title
+            assert state()["ids"] == ["koreader", "reader_controls", "page_browser", "none", "custom"]
             assert [item["checked"] for item in state()["items"]] == [False, False, False, True, False]
             assert driver.command("close_settings_page")["ok"]
             assert not driver.command("activate_reader_control", name="page_browser")["activated"]
             open_navigation()
-            select("Bottom swipe gesture")
-            select("Custom", control=True)
-            select("Action")
-            select(state()["labels"][0])
-            select("Reader")
-            select("Page browser")
+            driver.select("bottom_swipe")
+            assert driver.command("settings_page_select", id="custom", control=True)["ok"]
+            driver.select("action")
+            driver.select("action")
+            for label in ("Reader", "Page browser"):
+                assert driver.command("settings_page_select", label=label)["ok"]
             for _level in range(4):
                 assert driver.command("settings_page_back")["ok"]
-            assert state()["labels"] == ["KOReader reader menu", "Reader controls", "Zen page browser", "None", "Custom"]
+            assert state()["ids"] == ["koreader", "reader_controls", "page_browser", "none", "custom"]
             assert [item["checked"] for item in state()["items"]] == [False, False, False, False, True]
             assert driver.command("close_settings_page")["ok"]
             assert driver.command("activate_reader_control", name="page_browser")["activated"]

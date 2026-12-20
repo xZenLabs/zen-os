@@ -186,7 +186,7 @@ return function(pctx, ctx)
         local format_items = Items.radios{
             cfg = footer_cfg, key = key, options = choices, on_change = function() plugin:saveConfig() end,
         }
-        return IconItem.decorate({ text = title, sub_item_table = format_items }, icons.chapter_time_format)
+        return IconItem.decorate({ text = title, zen_id = key, sub_item_table = format_items }, icons.chapter_time_format)
     end
     local time_format_items = {
         chapter_time_to_read = make_time_format_item(_("Time until chapter end"), "chapter_time_format", {
@@ -205,7 +205,7 @@ return function(pctx, ctx)
 
     return {
         icon_glyph = icons.settings_status,
-        text = _("Bottom status bar"),
+        text = _("Bottom status bar"), zen_id = "bottom_status_bar",
         checked_func = function()
             return dispatch_action.isBottomStatusBarEnabled(plugin)
         end,
@@ -361,6 +361,7 @@ return function(pctx, ctx)
             if mock.status_bar and mock.status_bar.sub_item_table then
                 for _i, item in ipairs(mock.status_bar.sub_item_table) do
                     if item.text == _("Status bar items") then
+                        item.zen_id = "status_bar_items"
                         local format_items = {}
                         for name, format_item in pairs(time_format_items) do
                             format_items[footer:textOptionTitles(name)] = format_item
@@ -369,6 +370,7 @@ return function(pctx, ctx)
                             local format_item = footer_item.text_func
                                 and format_items[footer_item.text_func()]
                             if format_item then
+                                footer_item.zen_id = format_item.zen_id
                                 footer_item.checkmark_callback = footer_item.callback
                                 footer_item.callback = nil
                                 footer_item.sub_item_table = { format_item }
