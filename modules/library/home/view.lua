@@ -277,8 +277,12 @@ return function(ctx)
         local function show_add(page)
             local ButtonDialog = require("ui/widget/buttondialog")
             local buttons, dialog = {}, nil
-            for _i, entry in ipairs(Editor.addable(dcfg, page, true)) do
-                buttons[#buttons + 1] = { {
+            local entries = Editor.addable(dcfg, page, true)
+            -- Two to a row once one each would outgrow the screen.
+            local per_row = #entries > 10 and 2 or 1
+            for i, entry in ipairs(entries) do
+                if (i - 1) % per_row == 0 then buttons[#buttons + 1] = {} end
+                table.insert(buttons[#buttons], {
                     id = "home_add_" .. entry.id, text = entry.label,
                     callback = function()
                         UIManager:close(dialog)
@@ -286,7 +290,7 @@ return function(ctx)
                         if menu._zen_home_editing then menu._zen_home_editing.id = entry.id end
                         save_edit()
                     end,
-                } }
+                })
             end
             if #buttons == 0 then return tell(_("No room on this page.")) end
             dialog = ButtonDialog:new{ title = _("Add widget"), buttons = buttons }

@@ -1069,8 +1069,13 @@ def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
             driver.tap_id("home_add_datetime")
             home = _home_until(driver, lambda h: "datetime" in h["widget_ids"], "clock added")
             assert home["edit_mode"]
-            # A spacer is outlined and labelled only in edit mode.
+            # A spacer is outlined and labelled only in edit mode. It is last in a list long enough to go two
+            # to a row, which keeps it above the Done bar.
             driver.tap_id("home_add")
+            offered = driver.wait_ids("home_add_spacer", "home_add_featured", "home_add_current_book")
+            assert offered["home_add_featured"]["bounds"]["y"] == offered["home_add_current_book"]["bounds"]["y"]
+            assert offered["home_add_spacer"]["bounds"]["y"] < done["y"]
+            driver.screenshot(Path(__file__).resolve().parents[2] / ".artifacts" / "home-add-widget.png")
             driver.tap_id("home_add_spacer")
             home = _home_until(driver, lambda h: "spacer" in h["widget_ids"], "spacer added")
             spacer_label = driver.wait_ids("spacer_label")["spacer_label"]["bounds"]
