@@ -538,8 +538,8 @@ describe("home basic widgets", function()
         }))
         assert.are.same({ 1, 1 }, { previous, next_quote })
         assert.is_false(widget:onTapQuote(nil, { pos = { x = 700, y = 40 } }))
-        assert.is_true(widget:onHoldQuote(nil, { pos = { x = 40, y = 40 } }))
-        assert.are.equal(1, opened_settings)
+        assert.is_nil(widget.onHoldQuote) -- a hold falls through to Home, which opens the settings
+        assert.are.equal(0, opened_settings)
         assert.is_true(has_text('"Read deeply."'))
         assert.is_true(has_text("\226\128\148 Zen Tester,  The Test Book"))
         for _i, child in ipairs(created) do

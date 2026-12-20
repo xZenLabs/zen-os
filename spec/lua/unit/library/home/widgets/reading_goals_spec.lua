@@ -236,8 +236,8 @@ describe("reading goals widget", function()
 
         goal_widget.dimen.x, goal_widget.dimen.y = 0, 0
         assert.is_true(goal_widget:onTapReadingGoals(nil, { pos = { x = 20, y = 20 } }))
-        assert.is_true(goal_widget:onHoldReadingGoals(nil, { pos = { x = 20, y = 20 } }))
-        assert.are.equal(1, opened_settings)
+        assert.is_nil(goal_widget.onHoldReadingGoals) -- a hold falls through to Home, which opens the settings
+        assert.are.equal(0, opened_settings)
         assert.are.equal("Reading goals", shown.widgets[1].title)
         assert.is_nil(shown.widgets[1].left_button)
         assert.are.equal("/zen-ui/icons/close.svg", shown.widgets[1].right_button.file)

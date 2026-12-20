@@ -475,10 +475,15 @@ return function(ctx)
         local function show_book_context_menu(path, source, component_id)
             if type(path) ~= "string" or path == "" then return false end
             local is_history = source == "recently_read"
+            local editable = dcfg.edit_mode == true
+            local open_settings = editable and function() return widget_settings(component_id) end or nil
+            local start_edit = editable and edit_layout(component_id) or nil
             if BookSources.showContextMenu(nil, {
                 file = path, path = path,
                 _zen_is_history = is_history,
                 _zen_history_path = is_history and path or nil,
+                _zen_widget_settings = open_settings,
+                _zen_edit_layout = start_edit,
             }, M.rebuildActive) then
                 return true
             end
@@ -501,10 +506,8 @@ return function(ctx)
                 _zen_hide_edit = is_rakuyomi,
                 _zen_is_history = is_history and not is_rakuyomi,
                 _zen_collection_name = explicit_collection,
-                _zen_widget_settings = dcfg.edit_mode == true and function()
-                    return widget_settings(component_id)
-                end or nil,
-                _zen_edit_layout = dcfg.edit_mode == true and edit_layout(component_id) or nil,
+                _zen_widget_settings = open_settings,
+                _zen_edit_layout = start_edit,
                 _zen_after_status_change = function(changed_path)
                     invalidate_home_book_cache(changed_path)
                     invalidate_home_dataset_path(changed_path, false)
@@ -752,10 +755,8 @@ return function(ctx)
             end
             -- Spacing shifts only apply to full-width rows; side-by-side items stay put.
             if not state.full then content_bounds = nil end
-            local final_widget = widget
-            if not comp.own_hold then
-                final_widget = add_widget_settings_hold(final_widget, comp.id, w, h)
-            end
+            -- Holds the widget itself leaves (blank space, an empty widget) open its settings.
+            local final_widget = add_widget_settings_hold(widget, comp.id, w, h)
             final_widget = wrap_home_focus_target(menu, {
                 key = "widget:" .. tostring(comp.id),
                 component_id = comp.id,

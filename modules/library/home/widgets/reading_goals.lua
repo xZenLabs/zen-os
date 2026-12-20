@@ -500,11 +500,6 @@ local function wrap_goal_body(ctx, width, height, rows, body_ink_top, body_ink_b
                     x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight(),
                 } },
             },
-            HoldReadingGoals = {
-                GestureRange:new{ ges = "hold", range = Geom:new{
-                    x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight(),
-                } },
-            },
         },
     }
     tap.onTapReadingGoals = function(tap_self, _arg, ges)
@@ -515,15 +510,6 @@ local function wrap_goal_body(ctx, width, height, rows, body_ink_top, body_ink_b
         show_goals_summary(goal_rows)
         return true
     end
-    tap.onHoldReadingGoals = function(tap_self, _arg, ges)
-        if not (tap_self.dimen and ges and ges.pos and tap_self.dimen:contains(ges.pos)) then
-            return false
-        end
-        if ctx.editMode and ctx.openWidgetSettings then
-            return ctx.openWidgetSettings()
-        end
-        return false
-    end
     tap[1] = body_frame
     return tap
 end
@@ -532,7 +518,6 @@ return {
     id = "reading_goals",
     label = _("Reading goals"),
     size = "xs",
-    own_hold = true,
     date_dependent = true,
     stats_fields = function(_mcfg, dcfg)
         local goals = dcfg and dcfg.goals or {}

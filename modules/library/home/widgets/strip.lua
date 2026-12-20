@@ -5,7 +5,6 @@ return {
     id = "strip",
     label = _("Book strip"),
     size = shared.SIZE,
-    own_hold = true,
     preferredHeight = function(ctx)
         return shared.preferred_height(ctx.width, ctx.module_cfg)
     end,

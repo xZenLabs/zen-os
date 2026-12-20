@@ -72,7 +72,8 @@
 --       -- wherever ZenOS shows a book's context menu
 --       -- (FileChooser:showFileDialog: the file browser, group views,
 --       -- Home, To Be Read, collections). item may carry ZenOS context
---       -- fields (_zen_is_history, _zen_history_path); a source that shows
+--       -- fields (_zen_is_history, _zen_history_path, and on Home
+--       -- _zen_widget_settings, _zen_edit_layout); a source that shows
 --       -- FileChooser:showFileDialog() itself (which then shows ZenOS's own
 --       -- dialog) should pass them through so the dialog keeps rows such as
 --       -- "Remove from history".

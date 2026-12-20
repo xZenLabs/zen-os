@@ -400,6 +400,9 @@ function M.showBookContextMenu(menu, item, after_change)
         -- book is long-pressed inside a collection view.
         _zen_collection_name = item._zen_collection_name,
         _zen_collection_refresh = item._zen_collection_refresh,
+        -- Home's Widget settings and Edit layout rows for the widget held.
+        _zen_widget_settings = item._zen_widget_settings,
+        _zen_edit_layout = item._zen_edit_layout,
         _zen_refresh = function()
             if type(library.refresh) == "function" then library:refresh(true) end
             refresh_view()

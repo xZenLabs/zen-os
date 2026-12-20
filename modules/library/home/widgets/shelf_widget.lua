@@ -74,7 +74,6 @@ function M.new(o)
         size = o.size,
         min_units = o.min_units,
         widths = { 2, 3, 4, 6 },
-        own_hold = true,
         book_dependent = true,
         settings = function(s)
             local Items = require("modules/settings/items")

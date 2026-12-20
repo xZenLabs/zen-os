@@ -201,7 +201,6 @@ return {
     id = "quotes",
     label = _("Quotes"),
     size = { units = 1.5 },
-    own_hold = true,
     date_dependent = true,
     preferredHeight = preferred_height,
     build = function(ctx)
@@ -484,12 +483,6 @@ return {
                         w = Screen:getWidth(), h = Screen:getHeight(),
                     } },
                 },
-                HoldQuote = {
-                    GestureRange:new{ ges = "hold", range = Geom:new{
-                        x = 0, y = 0,
-                        w = Screen:getWidth(), h = Screen:getHeight(),
-                    } },
-                },
                 SwipeQuote = {
                     GestureRange:new{ ges = "swipe", range = Geom:new{
                         x = 0, y = 0,
@@ -523,15 +516,6 @@ return {
             elseif ges.direction == "east" then
                 step_quote("prevQuote")
                 return true
-            end
-            return false
-        end
-        tap.onHoldQuote = function(tap_self, _arg, ges)
-            if not (tap_self.dimen and ges and ges.pos and tap_self.dimen:contains(ges.pos)) then
-                return false
-            end
-            if ctx.editMode and ctx.openWidgetSettings then
-                return ctx.openWidgetSettings()
             end
             return false
         end
