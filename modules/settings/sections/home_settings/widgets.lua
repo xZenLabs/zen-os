@@ -15,13 +15,6 @@ return function(pctx, ctx)
     local show_capacity_message = pctx.show_capacity_message
     local capacity_units = pctx.capacity_units
 
-    -- On another page (not in the end-of-book screen, which has one).
-    local function other_page(cid)
-        if ctx.widget_config then return nil end
-        local page = Pages.pageOf(pctx.dcfg, cid)
-        return page ~= pctx.page and page or nil
-    end
-
     -- Home packs side-by-side widgets; the end-of-book screen sums their units.
     local function has_room(cid)
         if not ctx.widget_config then return Editor.fits(pctx.dcfg, pctx.page, cid) end
@@ -36,7 +29,6 @@ return function(pctx, ctx)
         show_capacity_message(used_home_units(), component_units(cid))
     end
 
-    -- Turning a widget on that is on another page moves it here.
     local function toggle_widget_enabled(cid)
         local rows = pctx.rows()
         if rows.enabled[cid] == true then
@@ -52,8 +44,6 @@ return function(pctx, ctx)
                 no_room_message(cid)
                 return false
             end
-            local from = other_page(cid)
-            if from then Pages.rows(pctx.dcfg, from).enabled[cid] = false end
             rows.enabled[cid] = true
         end
         save_home("reinit")
@@ -70,7 +60,7 @@ return function(pctx, ctx)
                     text = comp.label or comp.id,
                     callback = function()
                         UIManager:close(dialog)
-                        local id = Editor.newId(pctx.dcfg, comp.id)
+                        local id = Editor.newId(pctx.dcfg, pctx.page, comp.id)
                         if not has_room(id) then return no_room_message(id) end
                         Editor.place(pctx.dcfg, pctx.page, id)
                         save_home("reinit")
@@ -89,9 +79,9 @@ return function(pctx, ctx)
         if ctx.widget_config then
             pctx.dcfg.rows = Registry.normalizeRows(pctx.dcfg.rows, DEFAULT_ORDER, DEFAULT_ENABLED)
         else
-            Pages.normalize(pctx.dcfg, DEFAULT_ORDER, DEFAULT_ENABLED)
+            Pages.normalize(pctx.home, DEFAULT_ORDER, DEFAULT_ENABLED)
         end
-        pctx.page = Pages.clamp(pctx.dcfg, page or pctx.shown_page())
+        pctx.set_page(page or pctx.shown_page())
         local rows = pctx.rows()
         local sort_items
         local function should_dim_widget(id)
@@ -106,11 +96,7 @@ return function(pctx, ctx)
         end
         local function new_item(id)
             local item = {
-                text_func = function()
-                    local from = other_page(id)
-                    return from and T(_("%1 (on %2)"), component_label(id), Pages.title(pctx.dcfg, from))
-                        or component_label(id)
-                end,
+                text_func = function() return component_label(id) end,
                 orig_item = id,
                 dim = should_dim_widget(id),
                 checked_func = function()

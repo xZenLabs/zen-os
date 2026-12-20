@@ -391,10 +391,18 @@ return function(pctx, ctx)
                 deferred_parent = settings_resume.deferred_parent,
             }
         else
-            settings_resume = select(2, settings_page.rememberStandaloneArrangeRoute({
-                { text = ctx.widget_config and _("Reader") or _("Home"), occurrence = 1 },
-                ctx.widget_config and { text = _("End of book") } or nil,
-            }, _("Widgets"), { "strip", _("Controls"), _("Tabs") }))
+            local tabs = { "strip", _("Controls"), _("Tabs") }
+            if ctx.widget_config then
+                settings_resume = select(2, settings_page.rememberStandaloneArrangeRoute({
+                    { text = _("Reader"), occurrence = 1 }, { text = _("End of book") },
+                }, _("Widgets"), tabs))
+            else
+                table.insert(tabs, 1, "page:" .. pctx.page)
+                table.insert(tabs, 2, "widgets")
+                settings_resume = select(2, settings_page.rememberStandaloneArrangeRoute({
+                    { text = _("Home"), occurrence = 1 },
+                }, _("Pages"), tabs))
+            end
         end
         local sort_items
         local function build_sort_items()

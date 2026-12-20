@@ -893,7 +893,7 @@ def _arrange(driver: ZenDriver, title: str) -> dict[str, object]:
     raise AssertionError(f"arrange page {title!r} not shown: {state}")
 
 
-def test_home_pages_add_move_a_widget_and_remove() -> None:
+def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
     runtime = Path(os.environ["KOREADER_DIR"])
     with tempfile.TemporaryDirectory(prefix="zen-ui-home-pages-settings-") as temporary:
         root = Path(temporary)
@@ -924,19 +924,19 @@ def test_home_pages_add_move_a_widget_and_remove() -> None:
             assert _arrange(driver, "Reading")["labels"][0] == "Widgets"
             assert driver.command("arrange_page_select", index=1)["ok"] is True
             widgets = _arrange(driver, "Widgets: Reading")
-            quotes = widgets["labels"].index("Quotes (on Home)") + 1
+            quotes = widgets["labels"].index("Quotes") + 1
             assert widgets["checked"][quotes - 1] is False
             assert driver.command("arrange_page_select", index=quotes, toggle=True)["ok"] is True
             widgets = _arrange(driver, "Widgets: Reading")
             assert widgets["checked"][quotes - 1] is True
-            assert widgets["labels"][quotes - 1] == "Quotes"
             for _attempt in range(3):
                 if not driver.command("arrange_page_state").get("ok"):
                     break
                 driver.command("close_arrange_page")
 
+            # Each page shows its own copy; Home keeps its quotes.
             home = _wait_for_home(driver, required_texts={"Home", "Reading"}, minimum_widget_count=4)
-            assert "quotes" not in home["widget_ids"]
+            assert "quotes" in home["widget_ids"]
             tab = _painted_home_texts(driver, {"Reading"})["Reading"]
             # Beside the tabs the top strip still opens the menu.
             beside = driver.command("send_gesture", ges="tap", x=4, y=tab["y"] + tab["h"] // 2)

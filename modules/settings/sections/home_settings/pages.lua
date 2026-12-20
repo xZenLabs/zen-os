@@ -1,4 +1,5 @@
--- Home settings part: the Pages arrange list (add, reorder; per page its widgets, box, rename, remove).
+-- Home settings part: the Pages arrange list (add, reorder; per page its widgets, box, preset, rename,
+-- remove).
 return function(pctx, ctx)
     local _ = require("gettext")
     local T = require("ffi/util").template
@@ -29,22 +30,34 @@ return function(pctx, ctx)
         if touchmenu_instance then touchmenu_instance:updateItems() end
     end
 
-    local function show_pages()
+    -- opts: settings_resume opens a route in it, back_callback replaces closing.
+    local function show_pages(opts)
+        opts = opts or {}
         local sort_items
         local function build_sort_items()
             sort_items = {}
             for i = 1, Pages.count(pctx.dcfg) do
                 -- orig_item is renumbered after a reorder, so rows read it rather than keep `i`.
-                local item = { orig_item = i }
+                local item = { orig_item = i, _zen_settings_resume_key = "page:" .. i }
                 item.text_func = function() return Pages.title(pctx.dcfg, item.orig_item) end
                 item.sub_item_table_func = function()
+                    pctx.set_page(item.orig_item)
                     return {
                         {
                             text = _("Widgets") .. " \u{25B8}",
                             keep_menu_open = true,
+                            _zen_settings_resume_key = "widgets",
+                            _zen_settings_submenu = true,
                             callback = function() pctx.arrange_widgets(item.orig_item) end,
                         },
                         pctx.build_box_item(function() return Pages.rows(pctx.dcfg, item.orig_item) end),
+                        {
+                            text_func = function()
+                                local name = Pages.view(pctx.home, item.orig_item).active_preset
+                                return T(_("Preset: %1"), name or _("None"))
+                            end,
+                            sub_item_table_func = function() return pctx.build_preset_items(item.orig_item) end,
+                        },
                         {
                             text = _("Rename"),
                             keep_menu_open = true,
@@ -83,7 +96,9 @@ return function(pctx, ctx)
         require("common/ui/zen_arrange_list").show{
             title = _("Pages"),
             item_table = build_sort_items(),
-            plugin = ctx.plugin,
+            plugin = opts.plugin or ctx.plugin,
+            settings_resume = opts.settings_resume,
+            back_callback = opts.back_callback,
             hide_footer_cancel = true,
             refresh_func = build_sort_items,
             add_callback = function(menu_proxy)

@@ -198,64 +198,66 @@ return function(ctx)
         end
     end
 
+    -- Older layouts and widget shapes, page 1's from before pages included.
+    local function normalize_legacy(view)
+        HomePresets.ensurePresetState(view)
+        HomePresets.normalizeFeaturedConfig(view)
+        HomePresets.normalizeStripConfig(view)
+        if HomePresets.normalizeLayoutGrid then HomePresets.normalizeLayoutGrid(view) end
+    end
+
+    -- A page's own settings: quotes, the stats triplet and each widget's, numbered copies included.
+    local function ensure_page_cfg(view)
+        if type(view.middle_stats_triplet) ~= "table" then
+            view.middle_stats_triplet = { "today_pages", "today_duration", "streak" }
+        end
+
+        if type(view.quotes) ~= "table" then view.quotes = {} end
+        local quotes = view.quotes
+        if quotes.show_author == nil then quotes.show_author = true end
+        if quotes.show_title == nil then quotes.show_title = true end
+        if type(quotes.sources) ~= "table" then quotes.sources = { default = true } end
+        if quotes.rotation ~= "refresh" then quotes.rotation = "daily" end
+        quotes.automatic_font_size = quotes.automatic_font_size == true
+        quotes.max_font_size = math.max(4, math.min(32, tonumber(quotes.max_font_size) or 14))
+        quotes.use_home_font_size = nil
+        local quote_font_size = tonumber(quotes.font_size)
+        local quote_font_override = quotes.font_size_override == true
+        if quote_font_size == 18 and not quote_font_override then quote_font_size = nil end
+        quotes.font_size = quote_font_size and (quote_font_override or quote_font_size ~= 12)
+            and math.max(4, math.min(32, math.floor(quote_font_size + 0.5))) or nil
+        quotes.font_size_override = quotes.font_size and true or nil
+
+        local defaulted = {}
+        local function widget_defaults(id, comp)
+            if defaulted[id] or not comp then return end
+            defaulted[id] = true
+            local mcfg = ensure_module_cfg(view, id)
+            if type(comp.defaults) == "function" then pcall(comp.defaults, mcfg) end
+        end
+        for _i, comp in ipairs(Registry.list()) do widget_defaults(comp.id, comp) end
+        for _i, id in ipairs(view.rows.order) do widget_defaults(id, Registry.get(id)) end
+        ensure_home_widget_cfg(view)
+    end
+
     local function ensure_home_cfg()
         local dcfg = PresetStore.getSettings("home")
         if type(dcfg) ~= "table" or next(dcfg) == nil then
             dcfg = HomePresets.defaultHomePage()
         end
-        HomePresets.ensurePresetState(dcfg)
-        HomePresets.normalizeFeaturedConfig(dcfg)
-        HomePresets.normalizeStripConfig(dcfg)
-        if type(HomePresets.normalizeLayoutGrid) == "function" then
-            HomePresets.normalizeLayoutGrid(dcfg)
-        end
-
+        normalize_legacy(dcfg)
         Pages.normalize(dcfg, DEFAULT_ROW_ORDER, DEFAULT_ROW_ENABLED)
 
         if dcfg.show_status_bar == nil then dcfg.show_status_bar = true end
         dcfg.edit_mode = dcfg.edit_mode ~= false
         dcfg.font_size = nil
         dcfg.font_size_override = nil
-
-        if type(dcfg.middle_stats_triplet) ~= "table" then
-            dcfg.middle_stats_triplet = { "today_pages", "today_duration", "streak" }
-        end
-
         dcfg.goals = ReadingGoals.normalize(dcfg.goals)
 
-        if type(dcfg.quotes) ~= "table" then dcfg.quotes = {} end
-        if dcfg.quotes.show_author == nil then dcfg.quotes.show_author = true end
-        if dcfg.quotes.show_title == nil then dcfg.quotes.show_title = true end
-        if type(dcfg.quotes.sources) ~= "table" then
-            dcfg.quotes.sources = { default = true }
-        end
-        if dcfg.quotes.rotation ~= "refresh" then dcfg.quotes.rotation = "daily" end
-        dcfg.quotes.automatic_font_size = dcfg.quotes.automatic_font_size == true
-        dcfg.quotes.max_font_size = math.max(
-            4, math.min(32, tonumber(dcfg.quotes.max_font_size) or 14)
-        )
-        dcfg.quotes.use_home_font_size = nil
-        local quote_font_size = tonumber(dcfg.quotes.font_size)
-        local quote_font_override = dcfg.quotes.font_size_override == true
-        if quote_font_size == 18 and not quote_font_override then quote_font_size = nil end
-        dcfg.quotes.font_size = quote_font_size and (quote_font_override or quote_font_size ~= 12)
-            and math.max(4, math.min(32, math.floor(quote_font_size + 0.5))) or nil
-        dcfg.quotes.font_size_override = dcfg.quotes.font_size and true or nil
-
-        -- Per-widget home settings, numbered copies of a widget included.
-        local defaulted = {}
-        local function widget_defaults(id, comp)
-            if defaulted[id] or not comp then return end
-            defaulted[id] = true
-            local mcfg = ensure_module_cfg(dcfg, id)
-            if type(comp.defaults) == "function" then pcall(comp.defaults, mcfg) end
-        end
-        for _i, comp in ipairs(Registry.list()) do widget_defaults(comp.id, comp) end
-        for i = 1, Pages.count(dcfg) do
-            for _i, id in ipairs(Pages.rows(dcfg, i).order) do widget_defaults(id, Registry.get(id)) end
-        end
-        ensure_home_widget_cfg(dcfg)
-
+        Pages.each(dcfg, function(view, i)
+            if i > 1 then normalize_legacy(view) end
+            ensure_page_cfg(view)
+        end)
         return dcfg
     end
 
@@ -272,7 +274,8 @@ return function(ctx)
         local rows_cfg = Pages.rows(dcfg, page) or {}
         local order = rows_cfg.order or DEFAULT_ROW_ORDER
         local enabled = rows_cfg.enabled or {}
-        local modules = type(dcfg.modules) == "table" and dcfg.modules or {}
+        local view_modules = Pages.view(dcfg, page).modules
+        local modules = type(view_modules) == "table" and view_modules or {}
 
         local seen = {}
         local out = {}

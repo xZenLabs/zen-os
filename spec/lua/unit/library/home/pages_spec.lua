@@ -35,16 +35,48 @@ describe("home pages", function()
         assert.equals("P2", Pages.title(dcfg, 2))
     end)
 
-    it("keeps a widget on the first page that has it", function()
+    it("lets a widget be on several pages", function()
         local dcfg = home()
         Pages.add(dcfg, "Two", ORDER)
         Pages.rows(dcfg, 2).enabled.featured = true
-        Pages.rows(dcfg, 2).enabled.quotes = true
         Pages.normalize(dcfg, ORDER)
-        assert.is_false(Pages.rows(dcfg, 2).enabled.featured)
-        assert.is_true(Pages.rows(dcfg, 2).enabled.quotes)
-        assert.equals(2, Pages.pageOf(dcfg, "quotes"))
-        assert.equals(1, Pages.pageOf(dcfg, "featured"))
+        assert.is_true(Pages.rows(dcfg, 1).enabled.featured)
+        assert.is_true(Pages.rows(dcfg, 2).enabled.featured)
+    end)
+
+    it("gives each page its own widget settings and preset through a view", function()
+        local dcfg = home()
+        dcfg.modules, dcfg.goals, dcfg.active_preset = { featured = { width = 3 } }, { daily = 1 }, "Zen Default"
+        Pages.add(dcfg, "Two", ORDER)
+        local view = Pages.view(dcfg, 2)
+        assert.equals(dcfg, Pages.view(dcfg, 1))
+        assert.equals(dcfg, Pages.root(view))
+        assert.equals(2, Pages.pageOfView(view))
+        assert.same({}, view.modules)
+        assert.is_nil(view.active_preset)
+        assert.equals(dcfg.goals, view.goals) -- Home's, shared with Stats
+        view.modules.featured = { width = 4 }
+        view.active_preset, view.show_status_bar = "Dashboard", false
+        assert.equals(3, dcfg.modules.featured.width)
+        assert.equals("Zen Default", dcfg.active_preset)
+        assert.equals("Dashboard", dcfg.pages[2].active_preset)
+        assert.is_false(dcfg.show_status_bar)
+        assert.equals(Pages.rows(view, 2), view.rows)
+    end)
+
+    it("copies page 1's settings of its widgets to a page from before pages had their own", function()
+        local dcfg = home()
+        dcfg.modules = { quotes = { width = 3 }, featured = { width = 4 } }
+        dcfg.quotes = { rotation = "refresh" }
+        dcfg.pages = { {}, { title = "Old", rows = { order = ORDER, enabled = { quotes = true } } } }
+        Pages.normalize(dcfg, ORDER)
+        local view = Pages.view(dcfg, 2)
+        assert.same({ quotes = { width = 3 } }, view.modules)
+        assert.same({ rotation = "refresh" }, view.quotes)
+        assert.are_not.equal(dcfg.modules.quotes, view.modules.quotes)
+        view.modules.quotes.width = 6
+        Pages.normalize(dcfg, ORDER)
+        assert.equals(6, Pages.view(dcfg, 2).modules.quotes.width)
     end)
 
     it("leaves an empty first page empty instead of taking the defaults back from other pages", function()
@@ -55,6 +87,23 @@ describe("home pages", function()
         assert.is_false(dcfg.rows.enabled.datetime)
         assert.equals(2, Pages.pageOf(dcfg, "datetime"))
         assert.equals(2, Pages.pageOf(dcfg, "featured"))
+    end)
+
+    it("moves each page's settings with it through reorder and remove", function()
+        local dcfg = home()
+        dcfg.modules, dcfg.active_preset = { featured = { width = 3 } }, "One"
+        Pages.add(dcfg, "Two", ORDER)
+        local second = Pages.view(dcfg, 2)
+        second.modules.featured, second.active_preset = { width = 4 }, "Two"
+        Pages.reorder(dcfg, { 2, 1 })
+        assert.equals(4, dcfg.modules.featured.width)
+        assert.equals("Two", dcfg.active_preset)
+        assert.equals(3, Pages.view(dcfg, 2).modules.featured.width)
+        assert.equals("One", second.active_preset) -- a view follows its index
+        Pages.remove(dcfg, 1)
+        assert.equals(3, dcfg.modules.featured.width)
+        assert.equals("One", dcfg.active_preset)
+        assert.is_nil(dcfg.pages)
     end)
 
     it("gives a sole page with no widget the defaults", function()

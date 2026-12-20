@@ -39,7 +39,7 @@ return function(ctx)
     -- Any page's: the minute tick and its hooks are bound once, whichever page shows.
     local function pages_have_clock_refreshers(dcfg)
         for i = 1, Pages.count(dcfg) do
-            if rows_have_clock_refreshers(resolve_rows(dcfg, i), dcfg) then return true end
+            if rows_have_clock_refreshers(resolve_rows(dcfg, i), Pages.view(dcfg, i)) then return true end
         end
         return false
     end
@@ -135,6 +135,8 @@ return function(ctx)
         menu._zen_home_screen_height = Screen:getHeight()
 
         local rows = resolve_rows(dcfg)
+        -- The shown page's view of the settings, for its widgets and data.
+        local function page_cfg() return Pages.view(dcfg, ctx.home_page) end
         menu._zen_home_has_strip = rows_have_component(rows, "strip")
         -- Several pages: tabs at the top, a horizontal swipe on the body pages through them.
         local function page_tabs()
@@ -149,6 +151,7 @@ return function(ctx)
             i = (i - 1) % n + 1
             if i == Pages.clamp(dcfg, ctx.home_page) then return false end
             ctx.home_page = i
+            self:_zen_home_page_changed()
             return self:_home_rebuild(false, false, "ui")
         end
         -- Edit mode: the bar's actions change dcfg in place, save it and rebuild.
@@ -157,7 +160,7 @@ return function(ctx)
             UIManager:show(require("ui/widget/infomessage"):new{ text = text, timeout = 3 })
         end
         local function save_edit()
-            require("modules/settings/sections/home_settings").saveEdited(ctx.zen_plugin, dcfg)
+            require("modules/settings/sections/home_settings").saveEdited(ctx.zen_plugin, dcfg, edit_page())
             if home_shell_is_compatible(menu, dcfg) then return menu:_home_rebuild(false, false, "ui") end
             -- A clock added or removed with the status bar off needs a new view; edit mode moves to it.
             local editing = menu._zen_home_editing
@@ -167,11 +170,10 @@ return function(ctx)
         end
         local function show_add(page)
             local ButtonDialog = require("ui/widget/buttondialog")
-            local T = require("ffi/util").template
             local buttons, dialog = {}, nil
             for _i, entry in ipairs(Editor.addable(dcfg, page)) do
                 buttons[#buttons + 1] = { {
-                    text = entry.page and T(_("%1 (on %2)"), entry.label, Pages.title(dcfg, entry.page)) or entry.label,
+                    text = entry.label,
                     callback = function()
                         UIManager:close(dialog)
                         if not Editor.fits(dcfg, page, entry.id) then return tell(_("No room on this page.")) end
@@ -213,14 +215,17 @@ return function(ctx)
             if action == "earlier" or action == "later" then
                 changed = Editor.move(dcfg, page, id, action == "earlier" and -1 or 1)
             elseif action == "width" then
-                changed = Editor.nextWidth(dcfg, id)
+                changed = Editor.nextWidth(dcfg, page, id)
                 if not changed then tell(_("This widget only fits the full width.")) end
             elseif action == "page" then
                 local to = page % Pages.count(dcfg) + 1
                 if to == page then return end
-                if not Editor.fits(dcfg, to, id) then return tell(_("No room on that page.")) end
-                Editor.place(dcfg, to, id)
-                ctx.home_page, changed = to, true
+                local new_id, why = Editor.moveToPage(dcfg, page, to, id)
+                if not new_id then
+                    return tell(why == "taken" and _("That page already has this widget.") or _("No room on that page."))
+                end
+                editing.id, ctx.home_page, changed = new_id, to, true
+                self:_zen_home_page_changed()
             elseif action == "remove" then
                 if Pages.count(dcfg) == 1 and #Editor.ids(dcfg, page) <= 1 then
                     return tell(_("Home keeps at least one widget."))
@@ -238,12 +243,21 @@ return function(ctx)
             end
             if block_swipe then return block_swipe(self, arg, ges) end
         end
-        local data_provider = build_data_provider(cfg, dcfg, ctx.home_strip_page_state)
+        local data_provider = build_data_provider(cfg, page_cfg(), ctx.home_strip_page_state)
         local function remember_strip_pages()
             if data_provider and type(data_provider.getStripPageState) == "function" then
                 ctx.home_strip_page_state = data_provider:getStripPageState()
             end
         end
+        local function new_data_provider()
+            remember_strip_pages()
+            if data_provider and type(data_provider.cancelTBRIndexAudit) == "function" then
+                data_provider:cancelTBRIndexAudit()
+            end
+            data_provider = build_data_provider(cfg, page_cfg(), ctx.home_strip_page_state)
+        end
+        -- Each page's widgets read its own settings.
+        function menu:_zen_home_page_changed() new_data_provider() end
         local has_clock_refreshers = pages_have_clock_refreshers(dcfg)
         local has_date_dependent = rows_have_date_dependent(rows)
         menu._zen_home_has_clock_refreshers = has_clock_refreshers
@@ -265,7 +279,7 @@ return function(ctx)
             menu._zen_home_component_ms = {}
             menu._zen_home_tabs = page_tabs()
             local build_started_at = os.clock()
-            local content = build_home_content(menu, cfg, dcfg, rows, data_provider)
+            local content = build_home_content(menu, cfg, page_cfg(), rows, data_provider)
             local build_ms = (os.clock() - build_started_at) * 1000
             local mount_started_at = os.clock()
             StandalonePage.mount_body(menu, content)
@@ -457,7 +471,7 @@ return function(ctx)
                     dcfg = ensure_home_cfg()
                     self._zen_home_strip_runtime = copy_home_strip_state(dcfg.strip_memory)
                     ctx.home_dataset_cache = new_home_dataset()
-                    data_provider = build_data_provider(cfg, dcfg, ctx.home_strip_page_state)
+                    data_provider = build_data_provider(cfg, page_cfg(), ctx.home_strip_page_state)
                 end
             end
             rows = resolve_rows(dcfg)
@@ -497,12 +511,13 @@ return function(ctx)
             local dataset_expired = data_provider ~= nil
                 and type(data_provider.isDatasetStale) == "function"
                 and data_provider:isDatasetStale()
-            local stats_expired = stats_fields_key(collect_stats_fields(rows, dcfg)) ~= ""
+            local stats_expired = stats_fields_key(collect_stats_fields(rows, page_cfg())) ~= ""
                 and (home_stats_stale(ctx.home_stats_cache) or home_stats_stale(ctx.home_goal_stats_cache))
+            local quotes = page_cfg().quotes
             local quote_refresh = was_suspended
                 and rows_have_component(rows, "quotes")
-                and type(dcfg.quotes) == "table"
-                and dcfg.quotes.rotation == "refresh"
+                and type(quotes) == "table"
+                and quotes.rotation == "refresh"
 
             local covers_stale = self._zen_home_cover_rows_stale == true
             if reload_config then reasons[#reasons + 1] = "config" end
@@ -517,7 +532,7 @@ return function(ctx)
             if dataset_expired and not reload_config then
                 remember_strip_pages()
                 ctx.home_dataset_cache = new_home_dataset()
-                data_provider = build_data_provider(cfg, dcfg, ctx.home_strip_page_state)
+                data_provider = build_data_provider(cfg, page_cfg(), ctx.home_strip_page_state)
             end
             if (day_changed or quote_refresh) and data_provider
                     and type(data_provider.clearQuote) == "function" then

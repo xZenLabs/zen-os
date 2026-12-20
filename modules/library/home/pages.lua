@@ -1,14 +1,29 @@
--- Home pages: page 1 keeps its widgets in dcfg.rows (as before pages, so older versions still read
--- it), the others in dcfg.pages[i].rows. A widget is on one page at most.
+-- Home pages: page 1 keeps its settings at the top of dcfg (as before pages, so older versions still
+-- read it), the others in dcfg.pages[i]. Each page has its own widgets, box, widget settings and preset.
 local _ = require("gettext")
 local T = require("ffi/util").template
 local Registry = require("modules/library/home/components/registry")
+local utils = require("common/core/utils")
 
 local M = { MAX = 5 }
+
+-- Settings each page keeps for itself; the rest (status bar, goals, strip memory) are Home's.
+M.KEYS = { "rows", "modules", "quotes", "middle_stats_triplet", "active_preset" }
+local PAGE_KEY = {}
+for _i, key in ipairs(M.KEYS) do PAGE_KEY[key] = true end
+
+-- The whole Home settings behind a page view.
+---@param dcfg table
+---@return table
+function M.root(dcfg)
+    local mt = getmetatable(dcfg)
+    return mt and mt.__zen_home_root or dcfg
+end
 
 ---@param dcfg table
 ---@return integer
 function M.count(dcfg)
+    dcfg = M.root(dcfg)
     return type(dcfg.pages) == "table" and math.max(1, #dcfg.pages) or 1
 end
 
@@ -19,26 +34,55 @@ function M.clamp(dcfg, i)
     return math.max(1, math.min(M.count(dcfg), math.floor(tonumber(i) or 1)))
 end
 
+-- Home settings as page i sees them: its own page keys, Home's for the rest. Page 1 is dcfg itself.
+-- Save M.root of a view, never the view.
+---@param dcfg table
+---@param i integer?
+---@return table
+function M.view(dcfg, i)
+    dcfg = M.root(dcfg)
+    i = M.clamp(dcfg, i)
+    if i == 1 then return dcfg end
+    -- Looked up each time, so a view follows reorders; a page since removed reads Home's.
+    local function owner(key)
+        local page = PAGE_KEY[key] and type(dcfg.pages) == "table" and dcfg.pages[i]
+        return type(page) == "table" and page or dcfg
+    end
+    return setmetatable({}, {
+        __zen_home_root = dcfg,
+        __zen_home_page = i,
+        __index = function(_t, key) return owner(key)[key] end,
+        __newindex = function(_t, key, value) owner(key)[key] = value end,
+    })
+end
+
+-- The page a view shows, 1 for dcfg itself.
+---@param dcfg table
+---@return integer
+function M.pageOfView(dcfg)
+    local mt = getmetatable(dcfg)
+    return mt and mt.__zen_home_page or 1
+end
+
 ---@param dcfg table
 ---@param i integer
----@return table rows `{ order, enabled }`
+---@return table rows `{ order, enabled, box }`
 function M.rows(dcfg, i)
-    i = M.clamp(dcfg, i)
-    if i == 1 then return dcfg.rows end
-    return dcfg.pages[i].rows
+    return M.view(dcfg, i).rows
 end
 
 ---@param dcfg table
 ---@param i integer
 ---@return string
 function M.title(dcfg, i)
+    dcfg = M.root(dcfg)
     local page = type(dcfg.pages) == "table" and dcfg.pages[M.clamp(dcfg, i)]
     local title = type(page) == "table" and page.title
     if type(title) == "string" and title ~= "" then return title end
     return i == 1 and _("Home") or T(_("Page %1"), i)
 end
 
--- The page a widget is on, or nil.
+-- The first page a widget is on, or nil.
 ---@param dcfg table
 ---@param id string
 ---@return integer?
@@ -49,12 +93,29 @@ function M.pageOf(dcfg, id)
     end
 end
 
--- Well-formed pages; a widget on more than one page stays on the first. A sole page with no
--- widget gets `default_enabled`; with several pages an empty page stays empty.
+-- A page's own settings, moved as one when pages are reordered or removed.
+local function take(dcfg, i)
+    local src = i == 1 and dcfg or dcfg.pages[i]
+    local out = { title = dcfg.pages[i].title }
+    for _k, key in ipairs(M.KEYS) do out[key] = src[key] end
+    return out
+end
+
+local function put(dcfg, pages)
+    for _k, key in ipairs(M.KEYS) do
+        dcfg[key] = pages[1][key]
+        pages[1][key] = nil
+    end
+    dcfg.pages = pages
+end
+
+-- Well-formed pages. A sole page with no widget gets `default_enabled`; with several pages an empty
+-- page stays empty. A page from before pages had their own settings copies its widgets' from page 1.
 ---@param dcfg table
 ---@param default_order string[]
 ---@param default_enabled table<string, boolean>?
 function M.normalize(dcfg, default_order, default_enabled)
+    dcfg = M.root(dcfg)
     local several = type(dcfg.pages) == "table" and #dcfg.pages > 1
     dcfg.rows = Registry.normalizeRows(dcfg.rows, default_order, not several and default_enabled or {})
     if not several then
@@ -66,19 +127,31 @@ function M.normalize(dcfg, default_order, default_enabled)
     for i = 1, math.min(M.MAX, #dcfg.pages) do
         local page = type(dcfg.pages[i]) == "table" and dcfg.pages[i] or {}
         local out = { title = type(page.title) == "string" and page.title or nil }
-        if i > 1 then out.rows = Registry.normalizeRows(page.rows, default_order, {}) end
+        if i > 1 then
+            for _k, key in ipairs(M.KEYS) do out[key] = page[key] end
+            out.rows = Registry.normalizeRows(page.rows, default_order, {})
+            if type(out.modules) ~= "table" then
+                out.modules = {}
+                local from = type(dcfg.modules) == "table" and dcfg.modules or {}
+                for id, on in pairs(out.rows.enabled) do
+                    if on == true and from[id] ~= nil then out.modules[id] = utils.deepcopy(from[id]) end
+                end
+                if out.quotes == nil then out.quotes = utils.deepcopy(dcfg.quotes) end
+                if out.middle_stats_triplet == nil then
+                    out.middle_stats_triplet = utils.deepcopy(dcfg.middle_stats_triplet)
+                end
+            end
+        end
         pages[i] = out
     end
     dcfg.pages = pages
-    local seen = {}
-    for i = 1, #pages do
-        local enabled = M.rows(dcfg, i).enabled
-        for id, on in pairs(enabled) do
-            if on == true then
-                if seen[id] then enabled[id] = false else seen[id] = true end
-            end
-        end
-    end
+end
+
+-- Calls fn with the view of each page.
+---@param dcfg table
+---@param fn fun(view: table, i: integer)
+function M.each(dcfg, fn)
+    for i = 1, M.count(dcfg) do fn(M.view(dcfg, i), i) end
 end
 
 ---@param dcfg table
@@ -86,10 +159,11 @@ end
 ---@param default_order string[]
 ---@return integer? index of the new page, nil when there are MAX already
 function M.add(dcfg, title, default_order)
+    dcfg = M.root(dcfg)
     local n = M.count(dcfg)
     if n >= M.MAX then return nil end
     if type(dcfg.pages) ~= "table" or #dcfg.pages == 0 then dcfg.pages = { {} } end
-    dcfg.pages[n + 1] = { title = title, rows = Registry.normalizeRows(nil, default_order, {}) }
+    dcfg.pages[n + 1] = { title = title, rows = Registry.normalizeRows(nil, default_order, {}), modules = {} }
     return n + 1
 end
 
@@ -97,30 +171,30 @@ end
 ---@param i integer
 ---@return boolean
 function M.remove(dcfg, i)
+    dcfg = M.root(dcfg)
     local n = M.count(dcfg)
     if n < 2 or i < 1 or i > n then return false end
-    if i == 1 then
-        dcfg.rows = dcfg.pages[2].rows
-        dcfg.pages[2].rows = nil
+    local pages = {}
+    for j = 1, n do
+        if j ~= i then pages[#pages + 1] = take(dcfg, j) end
     end
-    table.remove(dcfg.pages, i)
-    if #dcfg.pages < 2 then dcfg.pages = dcfg.pages[1].title and { { title = dcfg.pages[1].title } } or nil end
+    put(dcfg, pages)
+    if #pages < 2 then dcfg.pages = pages[1].title and { { title = pages[1].title } } or nil end
     return true
 end
 
--- Puts the pages in `order` (old indexes), keeping the first page's rows in dcfg.rows.
+-- Puts the pages in `order` (old indexes), keeping the first page's settings at the top.
 ---@param dcfg table
 ---@param order integer[]
 function M.reorder(dcfg, order)
+    dcfg = M.root(dcfg)
     local n = M.count(dcfg)
     if n < 2 or #order ~= n then return end
     local old = {}
-    for i = 1, n do old[i] = { title = dcfg.pages[i].title, rows = M.rows(dcfg, i) } end
+    for i = 1, n do old[i] = take(dcfg, i) end
     local pages = {}
     for i, from in ipairs(order) do pages[i] = old[from] end
-    dcfg.rows = pages[1].rows
-    pages[1].rows = nil
-    dcfg.pages = pages
+    put(dcfg, pages)
 end
 
 return M

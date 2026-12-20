@@ -43,6 +43,25 @@ describe("Home widget content settings", function()
         end
     end
 
+    local function find_key(items, key)
+        for _i, item in ipairs(items) do
+            if (item._zen_settings_resume_key or item.orig_item) == key then return item end
+        end
+    end
+
+    -- Widget settings open on Home > Pages > the page > Widgets > the widget: walks that route.
+    local function open_widget(id, plugin)
+        if not require("modules/settings/sections/home_settings").openWidgetSettings(id, plugin) then return false end
+        local pages = arrange_options
+        local route = pages.settings_resume.path
+        assert.are.same({ "page:1", "widgets", id }, route)
+        find_key(find_key(pages.item_table, route[1]).sub_item_table_func(), "widgets").callback()
+        local widget = find_key(arrange_options.item_table, id)
+        arrange_options = { title = widget.sub_title, item_table = widget.sub_item_table_func(),
+            plugin = pages.plugin, settings_resume = pages.settings_resume }
+        return true
+    end
+
     before_each(function()
         arrange_options = nil
         arrange_history = {}
@@ -62,7 +81,7 @@ describe("Home widget content settings", function()
                 source = { kind = "recent" },
             },
             rows = {
-                order = { "featured", "strip" },
+                order = { "featured", "strip", "datetime", "stats_triplet", "reading_goals", "quotes" },
                 enabled = { featured = true, strip = true },
             },
             modules = {
@@ -154,6 +173,9 @@ describe("Home widget content settings", function()
         })
         ZenSpec.replace("modules/library/home/components/registry", {
             CAPACITY_UNITS = 10,
+            capacityUnits = function() return 10 end,
+            baseSizeUnits = function() return 2 end,
+            minUnits = function() return 1 end,
             normalizeRows = function(rows) return rows end,
             list = function()
                 return {
@@ -294,9 +316,8 @@ describe("Home widget content settings", function()
     end)
 
     it("shows Featured book settings only for custom content", function()
-        local settings = require("modules/settings/sections/home_settings")
         local plugin = { config = {} }
-        assert.is_true(settings.openWidgetSettings("featured", plugin))
+        assert.is_true(open_widget("featured", plugin))
         assert.are.equal(plugin, arrange_options.plugin)
 
         local items = arrange_options.item_table
@@ -318,8 +339,7 @@ describe("Home widget content settings", function()
     end)
 
     it("keeps featured description wrapping disabled by default", function()
-        local settings = require("modules/settings/sections/home_settings")
-        assert.is_true(settings.openWidgetSettings("featured"))
+        assert.is_true(open_widget("featured"))
 
         local styles = find_item(arrange_options.item_table, "Text styles").sub_item_table_func()
         local description = find_item_prefix(styles, "Description:")
@@ -337,7 +357,7 @@ describe("Home widget content settings", function()
         local section = settings.build({ config = {}, settings_apply = {} })
         local home_status = find_item(section.sub_item_table, "Show top status bar")
 
-        assert.is_true(settings.openWidgetSettings("featured"))
+        assert.is_true(open_widget("featured"))
         local featured_status = find_item(arrange_options.item_table, "Top status bar")
         assert.is_nil(find_item(featured_status.sub_item_table, "Show top status bar"))
 
@@ -351,8 +371,7 @@ describe("Home widget content settings", function()
     end)
 
     it("puts the progress toggle on its settings entry", function()
-        local settings = require("modules/settings/sections/home_settings")
-        assert.is_true(settings.openWidgetSettings("featured"))
+        assert.is_true(open_widget("featured"))
 
         local progress = find_item(arrange_options.item_table, "Progress")
         assert.is_table(progress)
@@ -365,8 +384,7 @@ describe("Home widget content settings", function()
     end)
 
     it("puts featured metadata toggles and description options on their style entries", function()
-        local settings = require("modules/settings/sections/home_settings")
-        assert.is_true(settings.openWidgetSettings("featured"))
+        assert.is_true(open_widget("featured"))
 
         local items = arrange_options.item_table
         local styles = find_item(items, "Text styles").sub_item_table_func()
@@ -396,7 +414,7 @@ describe("Home widget content settings", function()
         assert.is_true(home_page.modules.featured.format_description_html)
     end)
 
-    it("keeps the plugin when Widgets is opened from the settings page", function()
+    it("keeps the plugin when Pages is opened from the settings page", function()
         local plugin = { config = {} }
         local section = require("modules/settings/sections/home_settings").build({
             plugin = plugin,
@@ -416,7 +434,9 @@ describe("Home widget content settings", function()
             settings_apply = {},
         })
 
-        local presets = find_item(section.sub_item_table, "Presets").sub_item_table_func()
+        find_item(section.sub_item_table, "Pages \u{25B8}").callback()
+        local page = arrange_options.item_table[1].sub_item_table_func()
+        local presets = find_item_prefix(page, "Preset:").sub_item_table_func()
         local builtin = find_item(presets, "Zen Default")
         local custom = find_item(presets, "My preset")
 
@@ -428,10 +448,9 @@ describe("Home widget content settings", function()
     end)
 
     it("removes widget-title settings and legacy values", function()
-        local settings = require("modules/settings/sections/home_settings")
         for _i, id in ipairs({ "featured", "strip", "reading_goals", "stats_triplet", "quotes" }) do
             assert.is_nil(home_page.modules[id].show_module_title)
-            assert.is_true(settings.openWidgetSettings(id))
+            assert.is_true(open_widget(id))
             assert.is_nil(find_item(arrange_options.item_table, "Show widget title"))
         end
     end)
@@ -449,7 +468,7 @@ describe("Home widget content settings", function()
         assert.is_nil(home_page.quotes.use_home_font_size)
         assert.is_false(has_item_prefix(section.sub_item_table, "Default font size:"))
         for _i, id in ipairs({ "reading_goals", "stats_triplet", "quotes" }) do
-            assert.is_true(settings.openWidgetSettings(id))
+            assert.is_true(open_widget(id))
             assert.is_nil(find_item(arrange_options.item_table, "Use default font size"))
             assert.is_nil(find_item(arrange_options.item_table, "Use Home default font size"))
         end
@@ -459,8 +478,7 @@ describe("Home widget content settings", function()
         ZenSpec.replace("ui/widget/spinwidget", {
             new = function(_self, values) return values end,
         })
-        local settings = require("modules/settings/sections/home_settings")
-        assert.is_true(settings.openWidgetSettings("reading_goals"))
+        assert.is_true(open_widget("reading_goals"))
 
         find_item(arrange_options.item_table, "Font size: 11").callback()
         assert.are.equal(16, shown[#shown].value_max)
@@ -469,8 +487,7 @@ describe("Home widget content settings", function()
     end)
 
     it("shows Strip filters and custom books only for their content", function()
-        local settings = require("modules/settings/sections/home_settings")
-        assert.is_true(settings.openWidgetSettings("strip"))
+        assert.is_true(open_widget("strip"))
 
         local items = arrange_options.item_table
         assert.are.equal("Content: Recent", item_text(items[1]))
@@ -497,8 +514,7 @@ describe("Home widget content settings", function()
         strip.controls.order = { "recent", "favorites" }
         strip.default_source = { kind = "favorites" }
 
-        local settings = require("modules/settings/sections/home_settings")
-        assert.is_true(settings.openWidgetSettings("strip"))
+        assert.is_true(open_widget("strip"))
 
         local items = arrange_options.item_table
         assert.is_false(has_item_prefix(items, "Content: "))
@@ -507,8 +523,7 @@ describe("Home widget content settings", function()
     end)
 
     it("toggles Strip controls from the Controls submenu row", function()
-        local settings = require("modules/settings/sections/home_settings")
-        assert.is_true(settings.openWidgetSettings("strip"))
+        assert.is_true(open_widget("strip"))
 
         local controls = find_item(arrange_options.item_table, "Controls")
         assert.is_false(controls.checked_func())
@@ -524,15 +539,14 @@ describe("Home widget content settings", function()
         strip.controls.order = { "recent", "to_be_read" }
         strip.controls.show_buttons.to_be_read = true
 
-        local settings = require("modules/settings/sections/home_settings")
-        assert.is_true(settings.openWidgetSettings("strip"))
+        assert.is_true(open_widget("strip"))
         local order = find_item(arrange_options.item_table, "Order")
         assert.is_table(order)
         order.callback()
         assert.is_function(tbr_order_options.on_change)
 
         strip.controls.enabled = true
-        assert.is_true(settings.openWidgetSettings("strip"))
+        assert.is_true(open_widget("strip"))
         local controls = find_item(arrange_options.item_table, "Controls")
         find_item(controls.sub_item_table_func(), "Tabs").callback({})
         local tbr = find_item(arrange_options.item_table, "To Be Read")
@@ -557,7 +571,7 @@ describe("Home widget content settings", function()
             plugin = { saveConfig = function() saves = saves + 1 end },
             settings_apply = {},
         })
-        assert.is_true(settings.openWidgetSettings("strip"))
+        assert.is_true(open_widget("strip"))
 
         local controls = find_item(arrange_options.item_table, "Controls")
         find_item(controls.sub_item_table_func(), "Tabs").callback({})
@@ -610,8 +624,7 @@ describe("Home widget content settings", function()
     end)
 
     it("exposes strip control font face, size, and weight settings", function()
-        local settings = require("modules/settings/sections/home_settings")
-        assert.is_true(settings.openWidgetSettings("strip"))
+        assert.is_true(open_widget("strip"))
 
         local controls = find_item(arrange_options.item_table, "Controls")
         local controls_items = controls.sub_item_table_func()
@@ -629,8 +642,7 @@ describe("Home widget content settings", function()
         ZenSpec.replace("ui/widget/spinwidget", {
             new = function(_self, values) return values end,
         })
-        local settings = require("modules/settings/sections/home_settings")
-        assert.is_true(settings.openWidgetSettings("strip"))
+        assert.is_true(open_widget("strip"))
 
         local maximum = find_item(arrange_options.item_table, "Max books shown: 4")
         assert.is_true(maximum.keep_menu_open)
@@ -652,8 +664,7 @@ describe("Home widget content settings", function()
         responsive_strip_per_row = 4
         home_page.modules.strip.two_rows = true
         home_page.modules.strip.count = 10
-        local settings = require("modules/settings/sections/home_settings")
-        assert.is_true(settings.openWidgetSettings("strip"))
+        assert.is_true(open_widget("strip"))
 
         local maximum = find_item(arrange_options.item_table, "Max books shown: 10")
         maximum.callback({ updateItems = function() end })
@@ -671,8 +682,7 @@ describe("Home widget content settings", function()
         ZenSpec.replace("ui/widget/spinwidget", {
             new = function(_self, values) return values end,
         })
-        local settings = require("modules/settings/sections/home_settings")
-        assert.is_true(settings.openWidgetSettings("datetime"))
+        assert.is_true(open_widget("datetime"))
 
         local items = arrange_options.item_table
         local automatic = find_item(items, "Automatic font size")
@@ -695,8 +705,7 @@ describe("Home widget content settings", function()
         ZenSpec.replace("ui/widget/spinwidget", {
             new = function(_self, values) return values end,
         })
-        local settings = require("modules/settings/sections/home_settings")
-        assert.is_true(settings.openWidgetSettings("stats_triplet"))
+        assert.is_true(open_widget("stats_triplet"))
 
         local items = arrange_options.item_table
         local automatic = find_item(items, "Automatic font size")
@@ -733,8 +742,7 @@ describe("Home widget content settings", function()
         })
         home_page.quotes.automatic_font_size = true
 
-        local settings = require("modules/settings/sections/home_settings")
-        assert.is_true(settings.openWidgetSettings("quotes"))
+        assert.is_true(open_widget("quotes"))
 
         local items = arrange_options.item_table
         local automatic = find_item(items, "Automatic font size")
@@ -753,8 +761,7 @@ describe("Home widget content settings", function()
     it("selects and combines named custom quote files", function()
         quote_files = { "quotes.lua", "wisdom.lua" }
 
-        local settings = require("modules/settings/sections/home_settings")
-        assert.is_true(settings.openWidgetSettings("quotes"))
+        assert.is_true(open_widget("quotes"))
 
         local sources = find_item(arrange_options.item_table, "Quote sources")
         local custom = find_item(sources.sub_item_table, "Custom quotes")
@@ -780,8 +787,7 @@ describe("Home widget content settings", function()
     it("keeps quotes.lua selected for legacy custom quote settings", function()
         home_page.quotes.sources = { custom = true }
 
-        local settings = require("modules/settings/sections/home_settings")
-        assert.is_true(settings.openWidgetSettings("quotes"))
+        assert.is_true(open_widget("quotes"))
 
         local sources = find_item(arrange_options.item_table, "Quote sources")
         local custom = find_item(sources.sub_item_table, "Custom quotes")
@@ -790,12 +796,11 @@ describe("Home widget content settings", function()
     end)
 
     it("confirms before deleting a Strip control tab and returns to Tabs", function()
-        local settings = require("modules/settings/sections/home_settings")
         home_page.strip_memory = {
             active_id = "favorites",
             source = { kind = "favorites" },
         }
-        assert.is_true(settings.openWidgetSettings("strip"))
+        assert.is_true(open_widget("strip"))
 
         local controls = find_item(arrange_options.item_table, "Controls")
         local controls_items = controls.sub_item_table_func()
@@ -807,7 +812,7 @@ describe("Home widget content settings", function()
             _zen_settings_resume = inherited_resume,
         })
 
-        assert.are.equal(2, #arrange_history)
+        assert.are.equal(3, #arrange_history) -- Pages, Widgets, Tabs
         assert.are.equal(inherited_resume.opener, arrange_options.settings_resume.opener)
         assert.are.same({ "strip", "Controls", "Tabs" },
             arrange_options.settings_resume.path)
@@ -846,8 +851,7 @@ describe("Home widget content settings", function()
             end,
         }
 
-        local settings = require("modules/settings/sections/home_settings")
-        assert.is_true(settings.openWidgetSettings("strip"))
+        assert.is_true(open_widget("strip"))
         local controls = find_item(arrange_options.item_table, "Controls")
         find_item(controls.sub_item_table_func(), "Tabs").callback({})
         local tailscale = find_item(arrange_options.item_table, "Tailscale")
@@ -858,8 +862,7 @@ describe("Home widget content settings", function()
     end)
 
     it("adds multiple folder sources and a specific-tag source to Strip controls", function()
-        local settings = require("modules/settings/sections/home_settings")
-        assert.is_true(settings.openWidgetSettings("strip"))
+        assert.is_true(open_widget("strip"))
         local controls_item = find_item(arrange_options.item_table, "Controls")
         find_item(controls_item.sub_item_table_func(), "Tabs").callback({})
         local add_folder = find_item(arrange_options.add_item_table, "Folder")
@@ -882,8 +885,7 @@ describe("Home widget content settings", function()
     end)
 
     it("adds a status source to Strip controls", function()
-        local settings = require("modules/settings/sections/home_settings")
-        assert.is_true(settings.openWidgetSettings("strip"))
+        assert.is_true(open_widget("strip"))
         local controls_item = find_item(arrange_options.item_table, "Controls")
         find_item(controls_item.sub_item_table_func(), "Tabs").callback({})
         local backs = 0
@@ -908,7 +910,6 @@ describe("Home widget content settings", function()
     end)
 
     it("preserves the enabled strip when adding Reading after Home settings changed", function()
-        local settings = require("modules/settings/sections/home_settings")
         local previous_page = home_page
         previous_page.rows.enabled.strip = false
         home_page = require("common/core/utils").deepcopy(previous_page)
@@ -916,7 +917,7 @@ describe("Home widget content settings", function()
         local saved
         require("config/preset_store").saveSettings = function(_kind, value) saved = value end
 
-        assert.is_true(settings.openWidgetSettings("strip", { config = {} }))
+        assert.is_true(open_widget("strip", { config = {} }))
         local controls_item = find_item(arrange_options.item_table, "Controls")
         find_item(controls_item.sub_item_table_func(), "Tabs").callback({})
         find_item(arrange_options.add_item_table, "Tab").callback({})
@@ -972,7 +973,7 @@ describe("Home widget content settings", function()
                 reinit_filemanager_on_menu_close = function() reinits = reinits + 1 end,
             },
         })
-        assert.is_true(settings.openWidgetSettings("strip"))
+        assert.is_true(open_widget("strip"))
         local controls = find_item(arrange_options.item_table, "Controls")
         find_item(controls.sub_item_table_func(), "Tabs").callback({})
         local add_tab = find_item(arrange_options.add_item_table, "Tab")
@@ -985,7 +986,7 @@ describe("Home widget content settings", function()
         picker_options.on_select(find_item(picker_options.items, "Kindle Library"))
         assert.are.equal("kindle", home_page.modules.strip.controls.order[#home_page.modules.strip.controls.order])
 
-        assert.is_true(settings.openWidgetSettings("strip"))
+        assert.is_true(open_widget("strip"))
         controls = find_item(arrange_options.item_table, "Controls")
         find_item(controls.sub_item_table_func(), "Tabs").callback({})
         local kindle = find_item(arrange_options.item_table, "Kindle Library")
@@ -1011,8 +1012,7 @@ describe("Home widget content settings", function()
             font_face = "custom", font_size = 13, bold = true,
         }
 
-        local settings = require("modules/settings/sections/home_settings")
-        assert.is_true(settings.openWidgetSettings("strip"))
+        assert.is_true(open_widget("strip"))
         local controls = find_item(arrange_options.item_table, "Controls")
         local controls_items = controls.sub_item_table_func()
         local updates = 0
@@ -1054,10 +1054,8 @@ describe("Home widget content settings", function()
         local strip = home_page.modules.strip
         table.insert(strip.controls.order, "to_be_read")
         strip.controls.show_buttons.to_be_read = true
-        local settings = require("modules/settings/sections/home_settings")
-        assert.is_true(settings.openWidgetSettings("strip"))
+        assert.is_true(open_widget("strip"))
         local root_resume = arrange_options.settings_resume
-        assert.are.same({ "strip" }, root_resume.path)
 
         local controls = find_item(arrange_options.item_table, "Controls")
         find_item(controls.sub_item_table_func(), "Tabs").callback({
@@ -1080,7 +1078,7 @@ describe("Home widget content settings", function()
         })
         assert.are.same({ "strip", "Controls", "Tabs", "to_be_read" },
             tbr_order_options.settings_resume.path)
-        assert.are.equal("Widgets", remembered.opener)
+        assert.are.equal("Pages", remembered.opener)
     end)
 
     it("shares visual widget settings with the end page without saving Home settings", function()

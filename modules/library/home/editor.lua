@@ -1,7 +1,8 @@
--- Home edit mode: the changes its bar makes to a page, made in place on the Home settings.
+-- Home edit mode: the changes it makes to a page, made in place on the Home settings.
 local Layout = require("modules/library/home/layout")
 local Pages = require("modules/library/home/pages")
 local Registry = require("modules/library/home/components/registry")
+local utils = require("common/core/utils")
 
 local M = {}
 
@@ -9,10 +10,22 @@ local function on(rows, id)
     return rows.enabled[id] == true and Registry.get(id) ~= nil
 end
 
-local function module_cfg(dcfg, id)
-    if type(dcfg.modules) ~= "table" then dcfg.modules = {} end
-    if type(dcfg.modules[id]) ~= "table" then dcfg.modules[id] = {} end
-    return dcfg.modules[id]
+local function modules(dcfg, page)
+    local view = Pages.view(dcfg, page)
+    if type(view.modules) ~= "table" then view.modules = {} end
+    return view.modules
+end
+
+local function module_cfg(dcfg, page, id)
+    local mods = modules(dcfg, page)
+    if type(mods[id]) ~= "table" then mods[id] = {} end
+    return mods[id]
+end
+
+local function index_of(list, value)
+    for i, entry in ipairs(list) do
+        if entry == value then return i end
+    end
 end
 
 -- The widgets on a page, in order.
@@ -35,10 +48,8 @@ end
 ---@return boolean moved
 function M.move(dcfg, page, id, step)
     local rows = Pages.rows(dcfg, page)
-    local order, at = rows.order, nil
-    for i, entry in ipairs(order) do
-        if entry == id then at = i end
-    end
+    local order = rows.order
+    local at = index_of(order, id)
     if not at then return false end
     local j = at + step
     while order[j] and not on(rows, order[j]) do j = j + step end
@@ -47,73 +58,145 @@ function M.move(dcfg, page, id, step)
     return true
 end
 
--- The next narrower width the widget lays out at, back to full after the narrowest.
----@param dcfg table
----@param id string
----@return boolean changed
-function M.nextWidth(dcfg, id)
-    local comp = Registry.get(id)
-    if not comp then return false end
-    local widths = Registry.widths(comp)
-    if #widths < 2 then return false end
-    local mcfg = module_cfg(dcfg, id)
-    local current, next_w = Registry.itemWidth(comp, mcfg), nil
-    for _i, w in ipairs(widths) do
-        if w < current and (not next_w or w > next_w) then next_w = w end
-    end
-    mcfg.width = next_w or 6
-    return true
-end
-
--- Whether a page has room for one more widget, packed as Home packs it (side by side included).
+-- Puts a widget where another one is: before it when coming from below, after it from above.
 ---@param dcfg table
 ---@param page integer
 ---@param id string
----@return boolean
-function M.fits(dcfg, page, id)
-    local modules = type(dcfg.modules) == "table" and dcfg.modules or {}
+---@param target string
+---@return boolean moved
+function M.moveTo(dcfg, page, id, target)
+    local order = Pages.rows(dcfg, page).order
+    local from, to = index_of(order, id), index_of(order, target)
+    if not (from and to) or from == to then return false end
+    table.remove(order, from)
+    table.insert(order, to, id)
+    return true
+end
+
+-- Width settings a widget lays out at, narrowest first.
+---@param id string
+---@return integer[]
+function M.widths(id)
+    local comp = Registry.get(id)
+    if not comp then return {} end
+    local widths = {}
+    for _i, w in ipairs(Registry.widths(comp)) do widths[#widths + 1] = w end
+    table.sort(widths)
+    return widths
+end
+
+---@param dcfg table
+---@param page integer
+---@param id string
+---@return integer
+function M.width(dcfg, page, id)
+    local comp = Registry.get(id)
+    return comp and Registry.itemWidth(comp, modules(dcfg, page)[id]) or Layout.COLUMNS
+end
+
+-- Packs a page as Home packs it (side by side included); `extra` is one more widget, `widths` overrides.
+local function packs(dcfg, page, extra, widths)
+    local mods = modules(dcfg, page)
     local items = {}
     local function push(item_id)
         local comp = Registry.get(item_id)
         if not comp then return end
         items[#items + 1] = setmetatable({ id = item_id, type = comp.id,
-            _home_units = Registry.sizeUnits(comp, modules[item_id]),
-            _home_w = Registry.itemWidth(comp, modules[item_id]) }, { __index = comp })
+            _home_units = Registry.sizeUnits(comp, mods[item_id]),
+            _home_w = widths and widths[item_id] or Registry.itemWidth(comp, mods[item_id]) }, { __index = comp })
     end
     for _i, item_id in ipairs(M.ids(dcfg, page)) do
-        if item_id ~= id then push(item_id) end
+        if item_id ~= extra then push(item_id) end
     end
-    push(id)
+    if extra then push(extra) end
     local _rows, overflow = Layout.pack(items, Registry.capacityUnits(), 0)
     return #overflow == 0
 end
 
--- An id for one more widget of a type with `multiple`: the type's own while no page has it.
+-- Sets a widget's width when the page still has room for every widget at it.
 ---@param dcfg table
+---@param page integer
+---@param id string
+---@param w integer
+---@return boolean changed, boolean fits
+function M.setWidth(dcfg, page, id, w)
+    if w == M.width(dcfg, page, id) then return false, true end
+    if not packs(dcfg, page, nil, { [id] = w }) then return false, false end
+    module_cfg(dcfg, page, id).width = w
+    return true, true
+end
+
+-- The next narrower width the widget lays out at, back to full after the narrowest.
+---@param dcfg table
+---@param page integer
+---@param id string
+---@return boolean changed
+function M.nextWidth(dcfg, page, id)
+    local widths = M.widths(id)
+    if #widths < 2 then return false end
+    local current, next_w = M.width(dcfg, page, id), nil
+    for _i, w in ipairs(widths) do
+        if w < current and (not next_w or w > next_w) then next_w = w end
+    end
+    module_cfg(dcfg, page, id).width = next_w or Layout.COLUMNS
+    return true
+end
+
+-- Whether a page has room for one more widget.
+---@param dcfg table
+---@param page integer
+---@param id string
+---@return boolean
+function M.fits(dcfg, page, id)
+    return packs(dcfg, page, id)
+end
+
+-- An id for one more widget of a type on a page: the type's own while the page doesn't show it.
+---@param dcfg table
+---@param page integer
 ---@param type_id string
 ---@return string
-function M.newId(dcfg, type_id)
+function M.newId(dcfg, page, type_id)
+    local enabled = Pages.rows(dcfg, page).enabled
     local id, n = type_id, 1
-    while Pages.pageOf(dcfg, id) do
+    while enabled[id] == true do
         n = n + 1
         id = type_id .. "_" .. n
     end
     return id
 end
 
--- Puts a widget on a page, taking it off the page it was on.
+-- Puts a widget on a page, at the end unless it was ordered there before.
 ---@param dcfg table
 ---@param page integer
 ---@param id string
 function M.place(dcfg, page, id)
-    local from = Pages.pageOf(dcfg, id)
-    if from then Pages.rows(dcfg, from).enabled[id] = false end
     local rows = Pages.rows(dcfg, page)
     rows.enabled[id] = true
-    for _i, entry in ipairs(rows.order) do
-        if entry == id then return end
+    if not index_of(rows.order, id) then rows.order[#rows.order + 1] = id end
+end
+
+-- Moves a widget and its settings to another page, under a new id there if that page shows its own.
+---@param dcfg table
+---@param from integer
+---@param to integer
+---@param id string
+---@return string? new_id, "taken"|"full"? why not
+function M.moveToPage(dcfg, from, to, id)
+    local comp = Registry.get(id)
+    if not comp then return nil end
+    if not comp.multiple and Pages.rows(dcfg, to).enabled[id] == true then return nil, "taken" end
+    local new_id = comp.multiple and M.newId(dcfg, to, comp.id) or id
+    local mods = modules(dcfg, to)
+    local old = mods[new_id]
+    mods[new_id] = utils.deepcopy(modules(dcfg, from)[id])
+    if not M.fits(dcfg, to, new_id) then
+        mods[new_id] = old
+        return nil, "full"
     end
-    rows.order[#rows.order + 1] = id
+    Pages.rows(dcfg, from).enabled[id] = false
+    M.place(dcfg, to, new_id)
+    return new_id
 end
 
 -- Takes a widget off its page; the widget after it, else before it, is the one to select next.
@@ -131,18 +214,15 @@ function M.remove(dcfg, page, id)
     return next_id
 end
 
--- Widgets that can be added to a page: those on no page, moved, those on another, and one more
--- of each type with `multiple`.
+-- Widgets that can be added to a page: those it doesn't show, and one more of each type with `multiple`.
 ---@param dcfg table
 ---@param page integer
----@return { id: string, label: string, page: integer? }[]
+---@return { id: string, label: string }[]
 function M.addable(dcfg, page)
-    local out = {}
+    local out, enabled = {}, Pages.rows(dcfg, page).enabled
     for _i, comp in ipairs(Registry.list()) do
-        local at = not comp.multiple and Pages.pageOf(dcfg, comp.id) or nil
-        if comp.multiple or at ~= page then
-            out[#out + 1] = { id = comp.multiple and M.newId(dcfg, comp.id) or comp.id,
-                label = comp.label or comp.id, page = at }
+        if comp.multiple or enabled[comp.id] ~= true then
+            out[#out + 1] = { id = M.newId(dcfg, page, comp.id), label = comp.label or comp.id }
         end
     end
     return out

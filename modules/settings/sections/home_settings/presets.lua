@@ -1,11 +1,11 @@
--- Home settings part: Home page presets (save, apply, rename, delete).
+-- Home settings part: a page's preset (save, switch, rename, delete).
 return function(pctx, ctx)
     local _ = require("gettext")
     local UIManager = require("ui/uimanager")
     local HomePresets = require("modules/library/home/presets")
     local PresetStore = require("config/preset_store")
-    local config = ctx.config
-    local ensure_cfg = pctx.H.ensure_cfg
+    local T = require("ffi/util").template
+    local Pages = require("modules/library/home/pages")
     local save_home = pctx.save_home
     local unique_user_preset_name = pctx.unique_user_preset_name
 
@@ -18,15 +18,31 @@ return function(pctx, ctx)
         return all
     end
 
+    local function set_store_preset(name)
+        if pctx.page == 1 then PresetStore.setActivePreset("home", name) end
+    end
+
     local function apply_home_preset(preset, touchmenu_instance)
-        local preset_name = preset and preset.name
-        HomePresets.applyHomePagePreset(pctx.dcfg, preset)
-        pctx.dcfg.strip_memory = nil
-        pctx.dcfg.active_preset = preset_name
-        PresetStore.setActivePreset("home", preset_name)
-        ensure_cfg(config)
+        HomePresets.applyPagePreset(pctx.dcfg, preset)
+        pctx.home.strip_memory = nil
+        set_store_preset(preset.name)
         save_home("reinit", { make_builtin_editable = false })
+        pctx.reload()
         if touchmenu_instance then touchmenu_instance:updateItems() end
+    end
+
+    -- Switching overwrites the page's widgets and their settings: asks first when it shows any.
+    local function switch_preset(preset, touchmenu_instance)
+        if pctx.dcfg.active_preset == preset.name then return end
+        local shows_any = false
+        for _id, on in pairs(pctx.rows().enabled) do shows_any = shows_any or on == true end
+        if not shows_any then return apply_home_preset(preset, touchmenu_instance) end
+        UIManager:show(require("ui/widget/confirmbox"):new{
+            text = T(_("Replace the widgets on %1 and their settings with %2?"),
+                Pages.title(pctx.home, pctx.page), preset.name),
+            ok_text = _("Replace"),
+            ok_callback = function() apply_home_preset(preset, touchmenu_instance) end,
+        })
     end
 
     local build_preset_items
@@ -78,12 +94,16 @@ return function(pctx, ctx)
                         UIManager:close(dlg)
                         PresetStore.save("home", name, preset)
                         PresetStore.delete("home", preset_name)
-                        if pctx.dcfg.active_preset == preset_name then
-                            pctx.dcfg.active_preset = name
-                            pctx.dcfg.title = name
-                            PresetStore.setActivePreset("home", name)
-                            save_home("reinit")
-                        end
+                        -- Every page on it follows the new name.
+                        local renamed = false
+                        Pages.each(pctx.home, function(view, page)
+                            if view.active_preset == preset_name then
+                                view.active_preset = name
+                                if page == 1 then PresetStore.setActivePreset("home", name) end
+                                renamed = true
+                            end
+                        end)
+                        if renamed then save_home("reinit") end
                         refresh_preset_menu(touchmenu_instance)
                     end,
                 },
@@ -100,22 +120,25 @@ return function(pctx, ctx)
             ok_text = _("Delete"),
             ok_callback = function()
                 PresetStore.delete("home", preset_name)
-                if pctx.dcfg.active_preset == preset_name then
-                    pctx.dcfg.active_preset = nil
-                    PresetStore.setActivePreset("home", nil)
-                end
+                Pages.each(pctx.home, function(view, page)
+                    if view.active_preset == preset_name then
+                        view.active_preset = nil
+                        if page == 1 then PresetStore.setActivePreset("home", nil) end
+                    end
+                end)
                 save_home("reinit")
                 refresh_preset_menu(touchmenu_instance)
             end,
         })
     end
 
-    function build_preset_items()
+    function build_preset_items(page)
+        if page then pctx.set_page(page) end
         local all = all_home_presets()
         local items = {}
 
         items[#items + 1] = {
-            text = _("Save current home page as preset"),
+            text = _("Save this page as preset"),
             keep_menu_open = true,
             callback = function(touchmenu_instance)
                 local InputDialog = require("ui/widget/inputdialog")
@@ -141,11 +164,11 @@ return function(pctx, ctx)
                                     name = unique_user_preset_name(HomePresets.CUSTOM_PRESET_NAME)
                                 end
                                 UIManager:close(dlg)
-                                local state = HomePresets.captureHomePage(pctx.dcfg)
+                                local state = HomePresets.capturePage(pctx.dcfg)
                                 state.title = name
                                 PresetStore.save("home", name, state)
                                 pctx.dcfg.active_preset = name
-                                PresetStore.setActivePreset("home", name)
+                                set_store_preset(name)
                                 save_home("reinit")
                                 refresh_preset_menu(touchmenu_instance)
                             end,
@@ -170,7 +193,7 @@ return function(pctx, ctx)
                     return pctx.dcfg.active_preset == preset_name
                 end,
                 callback = function(touchmenu_instance)
-                    apply_home_preset(preset, touchmenu_instance)
+                    switch_preset(preset, touchmenu_instance)
                 end,
                 hold_callback = not is_builtin and function(touchmenu_instance)
                     local ButtonDialog = require("ui/widget/buttondialog")

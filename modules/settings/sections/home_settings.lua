@@ -30,19 +30,20 @@ local function ensure_built(plugin)
     end
 end
 
-function M.openWidgetSettings(id, plugin)
+-- A widget's settings on a page, by default the one Home shows.
+function M.openWidgetSettings(id, plugin, page)
     ensure_built(plugin)
     if type(open_widget_settings) == "function" then
-        return open_widget_settings(id, plugin)
+        return open_widget_settings(id, plugin, page)
     end
     return false
 end
 
--- Saves Home's settings as Home edit mode changed them, a built-in preset as a custom copy.
-function M.saveEdited(plugin, dcfg)
+-- Saves Home's settings as Home edit mode changed a page, a built-in preset as a custom copy.
+function M.saveEdited(plugin, dcfg, page)
     ensure_built(plugin)
     if type(save_edited) ~= "function" then return false end
-    save_edited(dcfg)
+    save_edited(dcfg, page)
     return true
 end
 
@@ -147,8 +148,18 @@ end
 
 function M.build(ctx)
     local config = ctx.config
-    local pctx = { H = H, M = M }
-    pctx.dcfg = ctx.widget_config or ensure_cfg(config)
+    local pctx = { H = H, M = M, page = 1 }
+    -- pctx.home: all of Home's settings; pctx.dcfg: the page being edited's view of them.
+    function pctx.set_page(page)
+        pctx.page = ctx.widget_config and 1 or Pages.clamp(pctx.home, page)
+        pctx.dcfg = Pages.view(pctx.home, pctx.page)
+    end
+    -- Reloads instead of saving an older Home snapshot.
+    function pctx.reload(page)
+        pctx.home = ctx.widget_config or ensure_cfg(config)
+        pctx.set_page(page or pctx.page)
+    end
+    pctx.reload()
     local capacity_units = type(Registry.capacityUnits) == "function"
         and Registry.capacityUnits() or Registry.CAPACITY_UNITS
     local schedule_home_rebuild_on_menu_close
@@ -172,11 +183,10 @@ function M.build(ctx)
     local function copy_builtin_for_editing(preset_name)
         local name = unique_user_preset_name(editable_name_for_builtin(preset_name))
         pctx.dcfg.active_preset = name
-        pctx.dcfg.title = name
-        local state = HomePresets.captureHomePage(pctx.dcfg)
+        local state = HomePresets.capturePage(pctx.dcfg)
         state.title = name
         PresetStore.save("home", name, state)
-        PresetStore.setActivePreset("home", name)
+        if pctx.page == 1 then PresetStore.setActivePreset("home", name) end
         return name
     end
 
@@ -190,7 +200,7 @@ function M.build(ctx)
         if not (type(opts) == "table" and opts.make_builtin_editable == false) then
             make_builtin_editable()
         end
-        PresetStore.saveSettings("home", pctx.dcfg)
+        PresetStore.saveSettings("home", pctx.home)
         schedule_home_rebuild_on_menu_close()
     end
 
@@ -232,7 +242,6 @@ function M.build(ctx)
     end
 
     -- The rows of the page being edited; the end-of-book screen has one.
-    pctx.page = 1
     function pctx.rows()
         if ctx.widget_config then return pctx.dcfg.rows end
         return Pages.rows(pctx.dcfg, pctx.page)
@@ -277,8 +286,7 @@ function M.build(ctx)
 
     local function toggle_strip_rows(module_id, mcfg)
         local enable_two_rows = mcfg.two_rows ~= true
-        local page = not ctx.widget_config and Pages.pageOf(pctx.dcfg, module_id)
-        local rows = page and Pages.rows(pctx.dcfg, page) or pctx.rows()
+        local rows = pctx.rows()
         if enable_two_rows and rows.enabled[module_id] == true then
             local used = used_home_units(rows)
             local current_units = component_units(module_id, mcfg)
@@ -375,16 +383,16 @@ function M.build(ctx)
     end
 
     local function arrange_search_items()
-        Pages.normalize(pctx.dcfg, DEFAULT_ORDER, DEFAULT_ENABLED)
+        Pages.normalize(pctx.home, DEFAULT_ORDER, DEFAULT_ENABLED)
         local items = {}
-        for _i, id in ipairs(pctx.dcfg.rows.order) do
+        for _i, id in ipairs(pctx.home.rows.order) do
             if widget_ids_with_settings[id] then
                 local widget_id = id
                 items[#items + 1] = {
                     text = component_label(widget_id),
                     _zen_search_breadcrumb = _("Home"),
                     _zen_search_open = function()
-                        return open_widget_settings(widget_id)
+                        return open_widget_settings(widget_id, ctx.plugin, 1)
                     end,
                 }
             end
@@ -440,42 +448,30 @@ function M.build(ctx)
     if ctx.widget_id then return build_widget_settings_items(ctx.widget_id) end
 
     show_pages = function()
-        pctx.dcfg = ensure_cfg(config)
+        pctx.reload()
         pctx.show_pages()
     end
 
-    save_edited = function(dcfg)
-        pctx.dcfg = dcfg
+    save_edited = function(dcfg, page)
+        pctx.home = Pages.root(dcfg)
+        pctx.set_page(page)
         make_builtin_editable()
-        PresetStore.saveSettings("home", dcfg)
+        PresetStore.saveSettings("home", pctx.home)
     end
 
-    open_widget_settings = function(id, owning_plugin)
-        pctx.dcfg = ensure_cfg(config) -- Reload settings instead of saving an older Home snapshot.
+    -- Opens Home > Pages > the page > Widgets > the widget, so back walks up that route.
+    open_widget_settings = function(id, owning_plugin, page)
+        pctx.reload(page or pctx.shown_page())
+        local plugin = owning_plugin or ctx.plugin
         local settings_page = require("modules/settings/page")
-        local standalone_route, settings_resume = settings_page.rememberStandaloneArrangeRoute({
-            { text = _("Home"), occurrence = 1 },
-        }, _("Widgets"), { id })
-        local items = build_home_widget_items(id)
-        if type(items) ~= "table" or #items == 0 then
-            pctx.arrange_widgets()
-            return true
-        end
-        require("common/ui/zen_arrange_list").show{
-            title = component_label(id),
-            item_table = items,
-            plugin = owning_plugin or ctx.plugin,
-            allow_arrange = false,
-            hide_footer_cancel = true,
-            settings_resume = settings_resume,
-            back_callback = standalone_route and function()
-                settings_page.rememberStandaloneArrangeRoute({
-                    { text = _("Home"), occurrence = 1 },
-                }, _("Widgets"), {})
-                UIManager:nextTick(function()
-                    local plugin = ctx.plugin
-                    if plugin then settings_page.show(plugin) end
-                end)
+        local home_path = { { text = _("Home"), occurrence = 1 } }
+        local route = { "page:" .. pctx.page, "widgets", id }
+        local standalone, settings_resume = settings_page.rememberStandaloneArrangeRoute(home_path, _("Pages"), route)
+        pctx.show_pages{
+            plugin = plugin,
+            settings_resume = settings_resume or { opener = { text = _("Pages"), occurrence = 1 }, path = route },
+            back_callback = standalone and function()
+                UIManager:nextTick(function() settings_page.show(plugin, { path = home_path }) end)
                 return true
             end or nil,
         }
@@ -495,29 +491,19 @@ function M.build(ctx)
             UIManager:nextTick(home.edit)
         end,
     }
+    -- Widgets, box and preset are each page's, under Pages.
     local home_items = {
-        {
-            icon_glyph = icons.widgets,
-            text = _("Widgets") .. " \u{25B8}",
-            keep_menu_open = true,
-            callback = function() pctx.arrange_widgets() end,
-        },
         {
             icon_glyph = icons.copy,
             text = _("Pages") .. " \u{25B8}",
             keep_menu_open = true,
-            callback = pctx.show_pages,
+            callback = function() pctx.show_pages() end,
         },
         Items.toggle{
             icon_glyph = icons.edit,
             text = _("Edit mode"),
             help_text = _("Hold a widget to open settings directly"),
             cfg = home_cfg, key = "edit_mode", on_change = reinit,
-        },
-        {
-            icon_glyph = icons.save,
-            text = _("Presets"),
-            sub_item_table_func = pctx.build_preset_items,
         },
         Items.toggle{
             icon_glyph = icons.settings_status,

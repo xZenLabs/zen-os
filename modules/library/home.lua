@@ -83,7 +83,7 @@ local function save_home_strip_state(dcfg, state)
         remembered.source.drill.files = nil
     end
     dcfg.strip_memory = remembered
-    return PresetStore.saveSettings("home", dcfg)
+    return PresetStore.saveSettings("home", require("modules/library/home/pages").root(dcfg))
 end
 
 local function home_is_on_top(menu)

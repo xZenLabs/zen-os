@@ -356,12 +356,33 @@ function M.ensurePresetState(dcfg)
     end
 end
 
-function M.captureHomePage(dcfg)
+-- What a page preset holds: a page's widgets, box and widget settings.
+local PAGE_PRESET_KEYS = { "rows", "modules", "quotes", "middle_stats_triplet" }
+
+---@param view table a page's view of Home's settings (Pages.view)
+---@return table
+function M.capturePage(view)
     local out = {}
-    for _i, key in ipairs(HOME_KEYS) do
-        out[key] = deepcopy(dcfg[key])
-    end
+    for _i, key in ipairs(PAGE_PRESET_KEYS) do out[key] = deepcopy(view[key]) end
     return out
+end
+
+-- Puts a preset on one page; a whole-Home preset gives its first page. Home's status bar, goals and
+-- other pages stay as they are.
+---@param view table a page's view of Home's settings (Pages.view)
+---@param preset table
+function M.applyPagePreset(view, preset)
+    if type(view) ~= "table" or type(preset) ~= "table" then return end
+    local source = type(preset.home_page) == "table" and preset.home_page or preset
+    for _i, key in ipairs(PAGE_PRESET_KEYS) do view[key] = deepcopy(source[key]) end
+    view.active_preset = preset.name
+    M.normalizeFeaturedConfig(view)
+    M.normalizeStripConfig(view)
+    M.normalizeLayoutGrid(view)
+    -- One top bar at a time: Home's replaces the featured widget's.
+    if view.show_status_bar ~= false and type(view.modules.featured) == "table" then
+        view.modules.featured.show_status_bar = false
+    end
 end
 
 local LEGACY_FEATURED_MODULE_IDS = {

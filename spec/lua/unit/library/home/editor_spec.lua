@@ -34,11 +34,28 @@ describe("home edit mode", function()
         local dcfg = home()
         local seen = {}
         for _i = 1, 4 do
-            assert.is_true(Editor.nextWidth(dcfg, "featured"))
+            assert.is_true(Editor.nextWidth(dcfg, 1, "featured"))
             seen[#seen + 1] = dcfg.modules.featured.width
         end
         assert.are.same({ 4, 3, 6, 4 }, seen)
-        assert.is_false(Editor.nextWidth(dcfg, "strip"))
+        assert.is_false(Editor.nextWidth(dcfg, 1, "strip"))
+    end)
+
+    it("drops a widget where another one is, before it from below and after it from above", function()
+        local dcfg = home()
+        assert.is_true(Editor.moveTo(dcfg, 1, "quotes", "datetime"))
+        assert.are.same({ "quotes", "datetime", "featured" }, Editor.ids(dcfg, 1))
+        assert.is_true(Editor.moveTo(dcfg, 1, "quotes", "featured"))
+        assert.are.same({ "datetime", "featured", "quotes" }, Editor.ids(dcfg, 1))
+        assert.is_false(Editor.moveTo(dcfg, 1, "quotes", "quotes"))
+    end)
+
+    it("sets a width only while the page still packs", function()
+        local dcfg = home()
+        assert.are.same({ 3, 4, 6 }, Editor.widths("featured"))
+        assert.are.same({ true, true }, { Editor.setWidth(dcfg, 1, "featured", 3) })
+        assert.equals(3, Editor.width(dcfg, 1, "featured"))
+        assert.are.same({ false, true }, { Editor.setWidth(dcfg, 1, "featured", 3) })
     end)
 
     it("counts side-by-side widgets once when checking a page for room", function()
@@ -55,18 +72,35 @@ describe("home edit mode", function()
         assert.is_true(Editor.fits(dcfg, 1, spare))
     end)
 
-    it("moves a widget between pages and selects a neighbour after removing one", function()
+    it("shows a widget on several pages, each with its own settings", function()
         local dcfg = home()
         Pages.add(dcfg, "Two", ORDER)
         Editor.place(dcfg, 2, "featured")
-        assert.are.same({ "datetime", "quotes" }, Editor.ids(dcfg, 1))
+        Editor.setWidth(dcfg, 2, "featured", 3)
+        assert.are.same({ "datetime", "featured", "quotes" }, Editor.ids(dcfg, 1))
         assert.are.same({ "featured" }, Editor.ids(dcfg, 2))
-        assert.equals("quotes", Editor.remove(dcfg, 1, "datetime"))
-        assert.is_nil(Editor.remove(dcfg, 1, "quotes"))
+        assert.equals(6, Editor.width(dcfg, 1, "featured"))
+        assert.equals(3, Editor.width(dcfg, 2, "featured"))
         local addable = {}
-        for _i, entry in ipairs(Editor.addable(dcfg, 1)) do addable[entry.id] = entry.page or 0 end
-        assert.equals(2, addable.featured)
-        assert.equals(0, addable.quotes)
+        for _i, entry in ipairs(Editor.addable(dcfg, 2)) do addable[entry.id] = true end
+        assert.is_nil(addable.featured)
+        assert.is_true(addable.quotes)
+    end)
+
+    it("moves a widget and its settings to another page, unless that page shows its own", function()
+        local dcfg = home()
+        Pages.add(dcfg, "Two", ORDER)
+        dcfg.modules.quotes = { width = 4 }
+        assert.equals("quotes", Editor.moveToPage(dcfg, 1, 2, "quotes"))
+        assert.are.same({ "datetime", "featured" }, Editor.ids(dcfg, 1))
+        assert.equals(4, Editor.width(dcfg, 2, "quotes"))
+        Editor.place(dcfg, 2, "featured")
+        assert.are.same({ nil, "taken" }, { Editor.moveToPage(dcfg, 1, 2, "featured") })
+        Editor.place(dcfg, 1, "stat")
+        Editor.place(dcfg, 2, "stat")
+        assert.equals("stat_2", Editor.moveToPage(dcfg, 1, 2, "stat"))
+        assert.equals("featured", Editor.remove(dcfg, 1, "datetime"))
+        assert.is_nil(Editor.remove(dcfg, 1, "featured"))
     end)
 
     it("adds numbered copies of a widget that can be on Home more than once", function()
