@@ -20,7 +20,8 @@ function ZenActionButton:paintTo(bb, x, y)
     if self.outlined then
         ZenButton.paintOutlined(bb, x, y, self.width, self.height, self.text, self.font_size, self.radius, nil, self.width)
     else
-        ZenButton.paintFilled(bb, x, y, self.width, self.height, self.text, self.font_size, self.radius, self.width)
+        ZenButton.paintFilled(bb, x, y, self.width, self.height, self.text, self.font_size, self.radius, self.width,
+            self.corner_bg)
     end
     if self.invert then bb:invertRect(x, y, self.width, self.height) end
 end

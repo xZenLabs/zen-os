@@ -190,7 +190,9 @@ local function refresh_home_clock_widgets(menu, suppress_repaint, item_keys)
             if not ok then
                 logger.warn("embedded clock refresh failed:", tostring(did_refresh))
             elseif did_refresh and suppress_repaint ~= true then
-                if can_repaint and region and type(UIManager.widgetRepaint) == "function" then
+                if can_repaint and region and menu._zen_home_editing then
+                    UIManager:setDirty(menu, "ui", region) -- through the page, so edit outlines stay on top
+                elseif can_repaint and region and type(UIManager.widgetRepaint) == "function" then
                     local regions = { region }
                     if type(relative_regions) == "table" and #relative_regions > 0 then
                         regions = {}

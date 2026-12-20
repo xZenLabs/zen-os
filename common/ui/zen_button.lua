@@ -81,11 +81,21 @@ local M = {}
 ---@param font_size? number
 ---@param corner_r? number
 ---@param max_text_width? number
+---@param corner_bg? ZenBlitbuffer|false Colour cut into the corners (white); false keeps what is under them.
 ---@return { x: number, y: number, w: number, h: number }
-function M.paintFilled(bb, bx, by, bw, bh, label, font_size, corner_r, max_text_width)
+function M.paintFilled(bb, bx, by, bw, bh, label, font_size, corner_r, max_text_width, corner_bg)
     corner_r  = corner_r  or Screen:scaleBySize(10)
     font_size = font_size or 22
-    paintRoundedRect(bb, bx, by, bw, bh, Accent.color(), corner_r, Blitbuffer.COLOR_WHITE)
+    local color = Accent.color()
+    if corner_bg == false then
+        if Blitbuffer.isColor8(color) then
+            bb:paintRoundedRect(bx, by, bw, bh, color, corner_r)
+        else
+            bb:paintRoundedRectRGB32(bx, by, bw, bh, color, corner_r)
+        end
+    else
+        paintRoundedRect(bb, bx, by, bw, bh, color, corner_r, corner_bg or Blitbuffer.COLOR_WHITE)
+    end
     local tw = TextWidget:new{
         text    = label,
         face    = Font:getFace("cfont", font_size),

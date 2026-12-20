@@ -120,34 +120,47 @@ return function(ctx)
         }
         StandalonePage.prepare_shell(menu)
         menu._zen_home_editing, ctx.home_edit_carry = ctx.home_edit_carry, nil
-        -- Add widget and Done: spread over `width` (the navbar's), else side by side.
+        -- Add widget and Done as filled buttons: in the navbar's place (`width` x `height`) under a divider,
+        -- else compact, side by side.
         function menu:_zen_home_edit_buttons(width, height)
-            local Button = require("ui/widget/button")
+            local Font = require("ui/font")
             local Geom = require("ui/geometry")
             local HorizontalGroup = require("ui/widget/horizontalgroup")
-            local function button(text, bold, action)
-                local b = Button:new{ text = text, text_font_bold = bold, text_font_size = 20, bordersize = 0,
-                    padding = 0, callback = function() self:_zen_home_edit(action) end }
-                b.frame.background = nil -- the wallpaper shows through, as behind the back button
-                -- Taps a little around it still land on it, not on the top menu.
-                local reach = Screen:scaleBySize(16)
-                b.ges_events.TapSelectButton[1].range = function()
-                    local d = b.dimen
-                    if not d.x then return d end
-                    return Geom:new{ x = d.x - reach, y = d.y - reach, w = d.w + reach * 2, h = d.h + reach * 2 }
-                end
-                return b
+            local HorizontalSpan = require("ui/widget/horizontalspan")
+            local TextWidget = require("ui/widget/textwidget")
+            local ZenActionButton = require("common/ui/zen_action_button")
+            local pad, vpad = Screen:scaleBySize(width and 10 or 6), Screen:scaleBySize(width and 5 or 4)
+            local font_size = width and 18 or 16
+            local labels = { add = "+ " .. _("Add widget"), done = _("Done") }
+            local function text_size(text)
+                local tw = TextWidget:new{ text = text, face = Font:getFace("cfont", font_size), bold = true }
+                local size = tw:getSize()
+                tw:free()
+                return size
             end
-            local add, done = button("+ " .. _("Add widget"), false, "add"), button(_("Done"), true, "done")
+            local line_h = width and Screen:scaleBySize(1) or 0
+            local button_h = width and math.max(1, height - line_h - vpad * 2) or text_size(labels.done).h + vpad * 2
+            local function button(action, button_w)
+                button_w = button_w or text_size(labels[action]).w + pad * 4
+                return ZenActionButton:new{ width = button_w, height = button_h, text = labels[action],
+                    font_size = font_size, corner_bg = false, -- the wallpaper shows in its corners
+                    callback = function() self:_zen_home_edit(action) end }
+            end
             if not width then
-                return HorizontalGroup:new{ add, require("ui/widget/horizontalspan"):new{
-                    width = Screen:scaleBySize(24) }, done }
+                return HorizontalGroup:new{ button("add"), HorizontalSpan:new{ width = pad }, button("done") }
             end
-            local CenterContainer = require("ui/widget/container/centercontainer")
-            local half = math.floor(width / 2)
-            return HorizontalGroup:new{
-                CenterContainer:new{ dimen = Geom:new{ w = half, h = height }, add },
-                CenterContainer:new{ dimen = Geom:new{ w = width - half, h = height }, done },
+            local Blitbuffer = require("ffi/blitbuffer")
+            local LineWidget = require("ui/widget/linewidget")
+            local VerticalGroup = require("ui/widget/verticalgroup")
+            local VerticalSpan = require("ui/widget/verticalspan")
+            local half = math.floor((width - pad * 3) / 2)
+            return VerticalGroup:new{
+                LineWidget:new{ dimen = Geom:new{ w = width, h = line_h }, background = Blitbuffer.COLOR_DARK_GRAY },
+                VerticalSpan:new{ width = vpad },
+                HorizontalGroup:new{
+                    HorizontalSpan:new{ width = pad }, button("add", half),
+                    HorizontalSpan:new{ width = pad }, button("done", width - pad * 3 - half),
+                },
             }
         end
         -- While editing the navbar shows Add widget and Done at its own size, so widgets keep theirs.

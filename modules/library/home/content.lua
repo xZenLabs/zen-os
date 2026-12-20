@@ -95,7 +95,7 @@ return function(ctx)
 
     -- Edit mode over the widgets. Tap: select and open its menu. Hold and drag onto another widget:
     -- move it there. Drag the corner grip: an outline snaps to each width it lays out at and, once the
-    -- finger moves half a grid step up or down, to whole steps of height. Outlines repaint (fast) only
+    -- finger moves half a grid step up or down, to whole steps of height. Outlines repaint only
     -- when the drop target or snapped size changes; Home rebuilds on release.
     local function build_edit_layer(menu, body, o)
         local Blitbuffer = require("ffi/blitbuffer")
@@ -156,7 +156,7 @@ return function(ctx)
             if not region then return end
             local pad = border * 2
             region = Geom:new{ x = region.x - pad, y = region.y - pad, w = region.w + pad * 2, h = region.h + pad * 2 }
-            UIManager:setDirty(menu, function() return "fast", region end)
+            UIManager:setDirty(menu, function() return "ui", region end) -- "fast" would drop the gray fill
         end
         local function select_id(id)
             if id == editing.id then return end
@@ -250,19 +250,21 @@ return function(ctx)
             if not d then return end
             local target = drag and drag.kind == "move" and drag.target ~= editing.id and dimen_of(drag.target)
             local black = Blitbuffer.COLOR_BLACK
-            bb:paintBorder(d.x, d.y, d.w, d.h, border, target and Blitbuffer.COLOR_GRAY or black, radius)
-            if target then
-                bb:paintBorder(target.x, target.y, target.w, target.h, border, black, radius)
-            elseif drag and drag.kind == "resize" then
-                local s = silhouette(drag.w, drag.h)
-                -- Solid fill hides the widget under it: the accent when set, light gray otherwise.
+            -- Solid fill hides the widget under it: the accent when set, light gray otherwise.
+            local function fill(r)
                 local Accent = require("common/ui/accent")
                 if Accent.isEnabled() then
-                    bb:paintRoundedRectRGB32(s.x, s.y, s.w, s.h, Accent.color(), radius)
+                    bb:paintRoundedRectRGB32(r.x, r.y, r.w, r.h, Accent.color(), radius)
                 else
-                    bb:paintRoundedRect(s.x, s.y, s.w, s.h, Blitbuffer.COLOR_LIGHT_GRAY, radius)
+                    bb:paintRoundedRect(r.x, r.y, r.w, r.h, Blitbuffer.COLOR_LIGHT_GRAY, radius)
                 end
-                bb:paintBorder(s.x, s.y, s.w, s.h, border, black, radius)
+                bb:paintBorder(r.x, r.y, r.w, r.h, border, black, radius)
+            end
+            bb:paintBorder(d.x, d.y, d.w, d.h, border, target and Blitbuffer.COLOR_GRAY or black, radius)
+            if target then
+                fill(target)
+            elseif drag and drag.kind == "resize" then
+                fill(silhouette(drag.w, drag.h))
             elseif resizable(editing.id) then
                 local g = grip_rect()
                 bb:paintRoundedRect(g.x, g.y, g.w, g.h, black, radius)
