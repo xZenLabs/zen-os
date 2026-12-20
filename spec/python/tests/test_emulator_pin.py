@@ -225,6 +225,10 @@ def test_pin_startup_and_dpad():
             driver.screenshot(shot, golden=False)
             with Image.open(shot) as pad:
                 assert pad.convert("L").crop((0, 0, pad.width, 100)).getextrema() == (255, 255)
+                # The highlighted key is black up to its rounded corners.
+                key = driver.ids()["pin_5"]["bounds"]
+                assert pad.convert("L").getpixel((key["x"], key["y"])) == 255
+                assert pad.convert("L").getpixel((key["x"] + key["w"] // 2, key["y"] + 4)) == 0
             # From 5: 1, 5, 9, then 0 past the missing Cancel key, wrapping both ways.
             keys("Up", "Left", "Press", "Down", "Right", "Press", "Right", "Down", "Press",
                  "Down", "Right", "Press")

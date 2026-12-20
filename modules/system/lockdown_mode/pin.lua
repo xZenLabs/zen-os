@@ -67,7 +67,7 @@ local function prompt(cfg, setup, wake, done, image)
         return Geom:new{ x = wake and left or 0, y = top + math.floor((i - 1) * step / 2),
             w = wake and 3 * step or pad.dimen.w, h = math.floor(step / 2) }
     end
-    -- White first: the keypad is always on white, and an undone highlight leaves its corners behind.
+    -- White first: the keypad is always on white, and labels change width.
     local function paint_in(bb, x, y, widget, box)
         local size = widget:getSize()
         bb:paintRect(x + box.x, y + box.y, box.w, box.h, Blitbuffer.COLOR_WHITE)
@@ -88,7 +88,12 @@ local function prompt(cfg, setup, wake, done, image)
     end
     local function highlight(slot, on)
         local button = buttons[slot]
-        if slot == DONE then button.outlined = on else button.frame.invert = on end -- Done is black already
+        if slot == DONE then
+            button.outlined = on -- black already
+        else -- not frame.invert, which fills the rounded corners
+            button.frame.background = on and Blitbuffer.COLOR_BLACK or Blitbuffer.COLOR_WHITE
+            button.label_widget.fgcolor = on and Blitbuffer.COLOR_WHITE or Blitbuffer.COLOR_BLACK
+        end
         refresh(button, cell(slot), "fast")
     end
 
