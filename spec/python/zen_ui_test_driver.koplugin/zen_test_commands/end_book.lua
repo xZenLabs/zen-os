@@ -238,7 +238,7 @@ return {
             end)
             state.featured_status_size = status_text and status_text.face.orig_size
             local progress = find_descendant(page.body_widget[1][3], function(widget)
-                return type(widget.text) == "string" and widget.text:match("^%d+.*pages$") ~= nil
+                return type(widget.text) == "string" and widget.text:match("^%d+.*p%.$") ~= nil
             end)
             state.featured_progress_text = progress and progress.text
             state.featured_progress_size = progress and progress.face.orig_size

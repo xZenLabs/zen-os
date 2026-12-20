@@ -181,7 +181,7 @@ def _assert_fits(layout):
     assert not layout["has_scroll"], layout
     assert layout["featured_finished_icon"], layout["visible_texts"]
     assert "Finished" in layout["visible_texts"]
-    assert re.fullmatch(r"\d+\s+pages", layout["featured_progress_text"])
+    assert re.fullmatch(r"\d+\s+p\.", layout["featured_progress_text"])
     assert layout["featured_progress_lines"] == 1
     assert not layout["featured_progress_truncated"]
     assert layout["body_size"]["w"] <= layout["body_bounds"]["w"], layout
