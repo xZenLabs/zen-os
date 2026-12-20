@@ -132,7 +132,7 @@ return function(ctx)
                 repaintTitleBar = repaintTitleBar,
                 right_widget = function()
                     if not menu._zen_home_editing then return nil end
-                    return require("ui/widget/button"):new{
+                    local done = require("ui/widget/button"):new{
                         text = _("Done"),
                         text_font_bold = true,
                         text_font_size = 18,
@@ -140,6 +140,16 @@ return function(ctx)
                         padding = 0,
                         callback = function() menu:_zen_home_edit("done") end,
                     }
+                    done.frame.background = nil -- the wallpaper shows through, as behind the back button
+                    -- Taps a little around it still land on it, not on the top menu.
+                    local reach = Screen:scaleBySize(16)
+                    done.ges_events.TapSelectButton[1].range = function()
+                        local d = done.dimen
+                        if not d.x then return d end
+                        return require("ui/geometry"):new{ x = d.x - reach, y = d.y - reach,
+                            w = d.w + reach * 2, h = d.h + reach * 2 }
+                    end
+                    return done
                 end,
             })
         end

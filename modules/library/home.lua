@@ -321,9 +321,10 @@ function M.suspendActive()
     menu._zen_home_focus_id = nil
     menu._zen_home_focus_key = nil
     menu._zen_home_focus_suspended = nil
-    if menu._zen_home_editing then -- leaving Home ends edit mode
+    if menu._zen_home_editing then -- leaving Home ends edit mode, and takes Done off the status bar
         menu._zen_home_editing = nil
         menu._zen_home_needs_rebuild = true
+        if menu._zen_status_refresh then menu:_zen_status_refresh(true) end
     end
     if menu._zen_home_suspended ~= true then
         menu._zen_home_suspended = true
@@ -466,7 +467,7 @@ function M.rebuildActive()
         local cfg = load_zen_config()
         local dcfg = type(cfg) == "table" and ensure_home_cfg() or nil
         if dcfg and not home_shell_is_compatible(ctx.home_menu, dcfg) then
-            local old_menu = ctx.home_menu
+            local old_menu = ctx.home_menu ---@type table checked above
             ctx.home_menu = nil
             ctx.home_edit_carry = old_menu._zen_home_editing -- the new view stays in edit mode
             old_menu._zen_home_closing = true

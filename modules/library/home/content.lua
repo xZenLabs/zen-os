@@ -194,7 +194,7 @@ return function(ctx)
                 return true
             end
             for _i, tile in ipairs(o.add_frames) do
-                if tile.dimen and pos:intersectWith(tile.dimen) then
+                if kind ~= "swipe" and tile.dimen and pos:intersectWith(tile.dimen) then
                     if kind == "tap" then menu:_zen_home_edit("add") end
                     return true
                 end
@@ -267,7 +267,10 @@ return function(ctx)
             },
         }
         tile.ges_events = { ZenHomeAddTile = { GestureRange:new{ ges = "tap", range = function() return tile.dimen end } } }
-        tile.onZenHomeAddTile = add
+        function tile:onZenHomeAddTile()
+            add()
+            return true
+        end
         return tile
     end
 

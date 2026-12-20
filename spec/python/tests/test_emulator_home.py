@@ -954,9 +954,20 @@ def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
             # A blank page opens in edit mode: a + tile fills it, Done sits in the status bar.
             home = _home_until(driver, lambda h: h.get("on_top") and h.get("home_page") == 2
                                and h.get("edit_mode") and h["widget_ids"] == ["_zen_add"], "blank page editing")
+            _painted_home_texts(driver, {"Done"})
+            # Leaving Home ends edit mode and takes Done off the status bar.
+            assert driver.command("activate_navbar_tab", id="books")["ok"] is True
+            _home_until(driver, lambda h: not h.get("on_top"), "library on top")
+            assert driver.command("activate_navbar_tab", id="home")["ok"] is True
+            # Outside edit mode the blank page keeps its tile; a tap enters edit mode and lists widgets.
+            home = _home_until(driver, lambda h: h.get("on_top") and not h.get("edit_mode")
+                               and h["widget_ids"] == ["_zen_add"], "blank page after leaving")
+            assert "Done" not in _painted_home_texts(driver, {"Search"})
             tile = home["widget_rects"]["_zen_add"]
-            assert driver.command("send_gesture", ges="tap", x=tile["x"] + tile["w"] // 2,
-                                  y=tile["y"] + tile["h"] // 2)["ok"] is True
+            tapped = driver.command("send_gesture", ges="tap", x=tile["x"] + tile["w"] // 2,
+                                    y=tile["y"] + tile["h"] // 2)
+            assert tapped["ok"] is True and tapped["menu_open"] is False, tapped
+            _home_until(driver, lambda h: h.get("edit_mode"), "tile enters edit mode")
             _tap_text(driver, "Quotes")
             # Adding keeps edit mode, with the new widget selected and the tile after it.
             home = _home_until(driver, lambda h: h["widget_ids"][:1] == ["quotes"], "quotes added")
@@ -964,8 +975,8 @@ def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
             assert "_zen_add" in home["widget_ids"]
             done = _painted_home_texts(driver, {"Done"})["Done"]
             assert done["y"] < home["widget_rects"]["quotes"]["y"]
-            tapped = driver.command("send_gesture", ges="tap", x=done["x"] + done["w"] // 2,
-                                    y=done["y"] + done["h"] // 2)
+            # A near miss beside Done still ends edit mode instead of opening the top menu.
+            tapped = driver.command("send_gesture", ges="tap", x=done["x"] - 6, y=done["y"] + done["h"] // 2)
             assert tapped["ok"] is True and tapped["menu_open"] is False, tapped
             home = _home_until(driver, lambda h: not h.get("edit_mode"), "done")
             assert home["widget_ids"] == ["quotes"]
@@ -976,6 +987,27 @@ def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
                                   x=tab["x"], y=tab["y"] + tab["h"] // 2)["ok"] is True
             home = _home_until(driver, lambda h: h.get("home_page") == 1 and len(h["widget_ids"]) >= 4, "page 1")
             assert "quotes" in home["widget_ids"]
+
+            # A page from a preset opens with the preset's widgets.
+            assert driver.command("open_home_pages")["ok"] is True
+            assert driver.command("arrange_page_action")["ok"] is True
+            _tap_text(driver, "Dashboard")
+            assert driver.command("native_settings_input", text="Stats", button="Save")["ok"] is True
+            pages = _arrange(driver, "Pages")
+            deadline = time.monotonic() + 5
+            while pages["labels"] != ["Home", "Reading", "Stats"] and time.monotonic() < deadline:
+                time.sleep(0.1)
+                pages = _arrange(driver, "Pages")
+            assert pages["labels"] == ["Home", "Reading", "Stats"], pages
+            for _attempt in range(3):
+                if not driver.command("arrange_page_state").get("ok"):
+                    break
+                driver.command("close_arrange_page")
+            stats_tab = _painted_home_texts(driver, {"Stats"})["Stats"]
+            assert driver.command("send_gesture", ges="tap", x=stats_tab["x"] + stats_tab["w"] // 2,
+                                  y=stats_tab["y"] + stats_tab["h"] // 2)["ok"] is True
+            home = _home_until(driver, lambda h: h.get("home_page") == 3 and "stat" in h["widget_ids"], "preset page")
+            assert "_zen_add" not in home["widget_ids"]
             # Beside the tabs the top strip still opens the menu.
             beside = driver.command("send_gesture", ges="tap", x=4, y=tab["y"] + tab["h"] // 2)
             assert beside["menu_open"] is True, beside

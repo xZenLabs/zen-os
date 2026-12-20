@@ -555,7 +555,7 @@ return {
         "Add Home pages, each with its own widgets, widget settings and preset, switched by tabs at the top or a swipe (Home > Pages)",
         "Add a width per Home widget, so narrower ones sit side by side (Home > Pages > a page > Widgets > a widget > Width)",
         "Add Home edit mode: hold and drag a widget to move it, drag its corner to resize it, tap it for width, page, settings or remove (Home > Edit layout, or hold a widget > Edit layout)",
-        "Add Stat widget, one number in its own box such as books, authors, series or time read today, this week or all time, as often as you like (Home > Edit layout > Add)",
+        "Add Stat widget, one number in its own box such as books, authors, series or time read today, this week or all time, as often as you like (Home > Edit layout > +)",
         "Add Currently reading, To be read and Up next in series widgets, as a grid or a list, with grid alignment and book titles (Home > Edit layout > Add)",
         "Add Dashboard preset: Home widgets as tiles in mixed-color boxes, with a row of stats (Home > Pages > a page > Preset)",
         "Start a new Home page blank or from a preset; a + tile in edit mode adds widgets, and Done sits in the status bar (Home > Pages > +)",
