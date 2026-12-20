@@ -434,6 +434,11 @@ local function find_descendant(widget, predicate, seen)
     end
 end
 
+-- The widget a module names with `zen_id`: a stable handle, where its text changes with copy and locale.
+local function find_by_id(widget, id)
+    return find_descendant(widget, function(child) return child.zen_id == id end)
+end
+
 local function settings_row_alignment(rows)
     local alignment = {}
     local IconItem = require("common/ui/icon_menu_item")
@@ -2094,6 +2099,7 @@ return {
     filemanager_status_height = filemanager_status_height,
     filemanager_status_y = filemanager_status_y,
     find_descendant = find_descendant,
+    find_by_id = find_by_id,
     find_settings_row_style = find_settings_row_style,
     find_upvalue = find_upvalue,
     focus_position = focus_position,

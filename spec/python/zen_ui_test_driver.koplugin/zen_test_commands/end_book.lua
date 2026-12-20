@@ -3,7 +3,32 @@ local H = require("zen_test_commands/helpers")
 local Event = require("ui/event")
 local UIManager = require("ui/uimanager")
 local collect_texts, dimen_bounds, find_descendant = H.collect_texts, H.dimen_bounds, H.find_descendant
+local find_by_id = H.find_by_id
 local find_upvalue, get_zen_plugin = H.find_upvalue, H.get_zen_plugin
+
+-- The featured book's title, status and page count, found by their ids. What they show is compared with
+-- what the app shows for a finished book and for this page count, not with copy.
+local function featured_parts(state, featured, book)
+    local title = find_by_id(featured, "featured_title")
+    state.featured_title_size = title and title.face.orig_size
+    state.featured_title_bounds = title and dimen_bounds(title.dimen)
+    local status_icon = find_by_id(featured, "featured_status_icon")
+    state.featured_finished_icon = status_icon ~= nil
+        and status_icon.text == require("common/ui/icons/inline_icon_map").finished
+    local status_text = find_by_id(featured, "featured_status")
+    state.featured_status_size = status_text and status_text.face.orig_size
+    state.featured_status_finished = status_text ~= nil
+        and status_text.text == require("common/ui/nav_button_model").statusLabel("complete")
+    local progress = find_by_id(featured, "featured_progress")
+    local pages = tonumber(book.stable_pages) or tonumber(book.pages)
+    state.featured_progress_expected = pages and require("common/core/utils").formatPageCount(pages)
+    if progress then
+        state.featured_progress_text, state.featured_progress_size = progress.text, progress.face.orig_size
+        state.featured_progress_lines = #progress.vertical_string_list
+        state.featured_progress_truncated = #progress.vertical_string_list > progress.lines_per_page
+    end
+    return progress
+end
 
 return {
     end_book = function(params, driver)
@@ -165,15 +190,11 @@ return {
             state.source = page.source
             state.visible_texts = {}
             collect_texts(page, state.visible_texts, {}, 0)
-            local stats_config = plugin.config.end_book.modules.stats_triplet
-            -- lint: allow gettext-import resolved per call: the driver can load before ZenOS wraps gettext
-            local label_text = (stats_config.label or "") ~= "" and stats_config.label or require("gettext")("Statistics")
-            local stats_label = find_descendant(page, function(widget)
-                return widget.text == label_text and widget.face ~= nil
-            end)
+            local stats_label = find_by_id(page, "stats_label")
             if stats_label then
                 state.statistics_label = { font = stats_label.face.realname,
-                    size = stats_label.face.orig_size, bold = stats_label.bold == true }
+                    size = stats_label.face.orig_size, bold = stats_label.bold == true, text = stats_label.text,
+                    custom = (plugin.config.end_book.modules.stats_triplet.label or "") ~= "" }
             end
             state.status_header = dimen_bounds(page.header_widget.dimen)
             state.status_header_texts = {}
@@ -223,29 +244,8 @@ return {
             local featured_config = require("modules/reader/end_book/data").featuredConfig(plugin)
             state.featured_status_bar = featured_config.show_status_bar
             state.featured_description = featured_config.show_description
-            local title = find_descendant(page.body_widget[1][3], function(widget)
-                return widget.text == page.data:getFeaturedBook().title and widget.face ~= nil
-            end)
-            state.featured_title_size = title and title.face.orig_size
-            state.featured_title_bounds = title and dimen_bounds(title.dimen)
-            local finished_icon = find_descendant(page.body_widget[1][3], function(widget)
-                return widget.text == require("common/ui/icons/inline_icon_map").finished
-            end)
-            state.featured_finished_icon = finished_icon ~= nil
-            local book_status_label = require("common/ui/nav_button_model").statusLabel(state.book_status)
-            local status_text = find_descendant(page.body_widget[1][3], function(widget)
-                return widget.text == book_status_label and widget.face ~= nil
-            end)
-            state.featured_status_size = status_text and status_text.face.orig_size
-            local progress = find_descendant(page.body_widget[1][3], function(widget)
-                return type(widget.text) == "string" and widget.text:match("^%d+.*p%.$") ~= nil
-            end)
-            state.featured_progress_text = progress and progress.text
-            state.featured_progress_size = progress and progress.face.orig_size
-            if progress then
-                state.featured_progress_lines = #progress.vertical_string_list
-                state.featured_progress_truncated = #progress.vertical_string_list > progress.lines_per_page
-            end
+            local featured = page.body_widget[1][3]
+            local progress = featured_parts(state, featured, page.data:getFeaturedBook())
             local details = navigation and find_descendant(page.body_widget[1][3], function(widget)
                 return widget[#widget] == navigation
             end)
@@ -326,7 +326,6 @@ return {
                 cover:onTapCover(nil, { pos = pos })
             end
             if params.tap_cover then
-                local featured = page.body_widget[1][3]
                 local cover = find_descendant(featured, function(widget)
                     return widget.bordersize ~= nil and widget[1] and widget[1][1]
                         and widget[1][1].image ~= nil

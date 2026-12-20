@@ -342,7 +342,7 @@ local function measure_progress(layout, ctx)
         if end_progress_text then
             return TextBoxWidget:new{
                 text = end_progress_text, face = stats_face, bold = progress_style.bold == true,
-                width = progress_w, alignment = "left", alignment_strict = true,
+                width = progress_w, alignment = "left", alignment_strict = true, zen_id = "featured_progress",
             }
         end
         if has_progress_text then
@@ -416,12 +416,13 @@ local function build_top_block(layout, ctx)
     if status_label then
         local icons = require("common/ui/icons/inline_icon_map")
         local icon_key = { new = "status", reading = "reading", tbr = "tbr", abandoned = "on_hold", complete = "finished" }
-        local icon = TextWidget:new{ text = icons[icon_key[book.status]], face = status_face, padding = 0 }
+        local icon = TextWidget:new{ text = icons[icon_key[book.status]], face = status_face, padding = 0,
+            zen_id = "featured_status_icon" }
         local icon_gap = math.max(2, math.floor(status_face.size * 0.4))
         book_status = HorizontalGroup:new{
             align = "center",
             TextWidget:new{ text = status_label, face = status_face, bold = status_style.bold == true, padding = 0,
-                max_width = math.max(1, text_w - icon:getSize().w - icon_gap) },
+                max_width = math.max(1, text_w - icon:getSize().w - icon_gap), zen_id = "featured_status" },
             HorizontalSpan:new{ width = icon_gap }, icon,
         }
         top_budget = math.max(0, top_budget - book_status:getSize().h - book_status_gap * 2 - 1)
@@ -495,6 +496,7 @@ local function build_top_block(layout, ctx)
             alignment_strict = true,
             line_height = 0,
             height_overflow_show_ellipsis = true,
+            zen_id = "featured_title",
         })
     end
     if title_author_gap > 0 then

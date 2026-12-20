@@ -1,6 +1,5 @@
 import json
 import os
-import re
 import shutil
 import sqlite3
 import tempfile
@@ -180,8 +179,8 @@ def test_end_book_preview_shows_cbz_strip_cover_from_reader_and_library():
 def _assert_fits(layout):
     assert not layout["has_scroll"], layout
     assert layout["featured_finished_icon"], layout["visible_texts"]
-    assert "Finished" in layout["visible_texts"]
-    assert re.fullmatch(r"\d+\s+p\.", layout["featured_progress_text"])
+    assert layout["featured_status_finished"]
+    assert layout["featured_progress_text"] == layout["featured_progress_expected"]
     assert layout["featured_progress_lines"] == 1
     assert not layout["featured_progress_truncated"]
     assert layout["body_size"]["w"] <= layout["body_bounds"]["w"], layout
@@ -339,7 +338,6 @@ def test_end_book_renders_and_preserves_changed_default_after_restart(width, hei
                     str(books["no_cover"].resolve()), str(books["finale"].resolve()),
                 }
                 texts = set(state["visible_texts"])
-                assert "Statistics" not in texts
                 assert "statistics_label" not in state
                 driver.screenshot(Path(__file__).parents[2] / ".artifacts" / f"end-book-{width}x{height}-default.png")
                 assert driver.command("end_book", hold_widget="stats_triplet")["hold_handled"]
@@ -359,8 +357,8 @@ def test_end_book_renders_and_preserves_changed_default_after_restart(width, hei
                 assert driver.command("arrange_page_back")["ok"]
                 assert driver.command("arrange_page_back")["ok"]
                 renamed = _wait_command(driver, "end_book", lambda result:
-                                        "My reading" in result.get("visible_texts", []))
-                assert "Statistics" not in renamed["visible_texts"]
+                                        result.get("statistics_label", {}).get("text") == "My reading")
+                assert renamed["statistics_label"]["custom"] is True
                 assert renamed["statistics_label"]["bold"] is True
                 assert driver.command("end_book", hold_widget="stats_triplet")["hold_handled"]
                 assert driver.command("arrange_page_select", index=label_menu_index, toggle=True)["ok"]
@@ -369,7 +367,7 @@ def test_end_book_renders_and_preserves_changed_default_after_restart(width, hei
                 assert stats_menu["checked"][label_menu_index - 1] is False
                 assert driver.command("arrange_page_back")["ok"]
                 _wait_command(driver, "end_book", lambda result:
-                              "My reading" not in result.get("visible_texts", []))
+                              result.get("active") and "statistics_label" not in result)
                 assert driver.command("end_book", hold_widget="stats_triplet")["hold_handled"]
                 assert driver.command("arrange_page_select", index=label_menu_index, toggle=True)["ok"]
                 assert driver.command("arrange_page_select", index=label_menu_index)["ok"]
@@ -379,8 +377,10 @@ def test_end_book_renders_and_preserves_changed_default_after_restart(width, hei
                 assert driver.command("arrange_page_back")["ok"]
                 assert driver.command("arrange_page_back")["ok"]
                 restored = _wait_command(driver, "end_book", lambda result:
-                                         "Statistics" in result.get("visible_texts", []))
-                assert restored["statistics_label"] == dict(renamed["statistics_label"], bold=False)
+                                         result.get("statistics_label", {}).get("custom") is False)
+                assert restored["statistics_label"]["text"] != "My reading"
+                assert restored["statistics_label"] == dict(
+                    renamed["statistics_label"], bold=False, custom=False, text=restored["statistics_label"]["text"])
                 assert {"Library", "Series", "To Be Read", "Home", "Next in series", "More by Zen Author"} <= texts
                 assert not {"Back", "Widgets", "Book status"} & texts
                 assert not state["has_default_button"]
@@ -603,7 +603,7 @@ def test_end_book_renders_and_preserves_changed_default_after_restart(width, hei
                 assert state["source"] == "next_series"
                 assert not any(text.startswith("Finished reading") or text.startswith("Finished on")
                                for text in state["visible_texts"])
-                assert "Finished" in state["visible_texts"]
+                assert state["featured_status_finished"]
                 driver.command("end_book", widget="quotes", enabled=False)
                 driver.command("end_book", widget="quotes", enabled=True)
                 artifact = Path(__file__).parents[2] / ".artifacts" / f"end-book-{width}x{height}.png"

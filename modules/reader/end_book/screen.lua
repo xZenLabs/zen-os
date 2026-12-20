@@ -455,7 +455,7 @@ function EndBook:rebuild()
                     text = (label or "") ~= "" and label or _("Statistics"),
                     face = require("common/ui/fonts/library_font").getStyleFace(
                         style.font_face, Scale.font(style.font_size)),
-                    bold = style.bold == true, padding = 0, max_width = content_w,
+                    bold = style.bold == true, padding = 0, max_width = content_w, zen_id = "stats_label",
                 }
                 stats_label_h = stats_label:getSize().h + Screen:scaleBySize(4)
                 stats_index = #rows

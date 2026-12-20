@@ -107,6 +107,12 @@ with the current plugin source and test-only driver plugin; it never changes the
 emulator or plugin installation you use for development. See `spec/README.md`
 for pinned KOReader versions and golden-image workflow.
 
+Emulator tests find a widget by its id, not by the text it shows: text changes
+with wording and language. Give the widget a `zen_id` where it is built
+(`TextWidget:new{ ..., zen_id = "featured_status" }`) and look it up with the
+driver's `find_by_id`. To check what it shows, compare with the value the app
+itself produces (a formatter, a label function), not with a string in the test.
+
 ### Linting
 
 `./luacheck.sh` is the one lint command. It runs [LuaCheck](https://github.com/lunarmodules/luacheck) with the project's `.luacheckrc`, then the convention lint (`tools/lint/conventions.lua`) for the rules LuaCheck cannot express. CI runs the same script.
