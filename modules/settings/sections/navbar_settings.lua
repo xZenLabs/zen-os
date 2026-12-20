@@ -143,12 +143,12 @@ function M.build(ctx)
         _zen_search_items_func = arrange_search_items,
         sub_item_table = {
             IconItem.decorate({
-                text = _("Tabs") .. " \u{25B8}",
+                zen_id = "tabs", text = _("Tabs") .. " \u{25B8}",
                 keep_menu_open = true,
                 callback = showTabsArrange,
             }, icons.navbar_tabs),
             IconItem.decorate({
-                text = _("Styling"),
+                text = _("Styling"), zen_id = "styling",
                 sub_item_table = {
                     {
                         text = _("Labels"),
@@ -242,10 +242,10 @@ function M.build(ctx)
                         },
                     },
                     {
-                        text = _("Active tab"),
+                        text = _("Active tab"), zen_id = "active_tab",
                         sub_item_table = {
                             {
-                                text = _("Underline"),
+                                text = _("Underline"), zen_id = "underline",
                                 radio = true,
                                 checked_func = function()
                                     return config.navbar.active_tab_underline ~= false
@@ -272,7 +272,7 @@ function M.build(ctx)
                                 cfg = navbar, key = "underline_above", on_change = save_and_apply_navbar,
                             },
                             {
-                                text = _("Filled"),
+                                text = _("Filled"), zen_id = "filled",
                                 radio = true,
                                 checked_func = function() return config.navbar.active_tab_filled == true end,
                                 checkmark_callback = function()
@@ -288,7 +288,7 @@ function M.build(ctx)
                                 },
                             },
                             {
-                                text = _("Outlined"),
+                                text = _("Outlined"), zen_id = "outlined",
                                 radio = true,
                                 checked_func = function()
                                     return config.navbar.active_tab_outlined == true

@@ -26,7 +26,7 @@ return {
             color = Blitbuffer.COLOR_LIGHT_GRAY, radius = Screen:scaleBySize(8),
             CenterContainer:new{
                 dimen = Geom:new{ w = math.max(1, w - border * 2), h = math.max(1, h - border * 2) },
-                TextWidget:new{ text = _("Spacer"),
+                TextWidget:new{ zen_id = "spacer_label", text = _("Spacer"),
                     face = require("ui/font"):getFace("cfont", 14), max_width = math.max(1, w - border * 4) },
             },
         }

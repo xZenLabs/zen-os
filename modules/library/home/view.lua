@@ -153,7 +153,7 @@ return function(ctx)
             local function button(action, button_w)
                 local b
                 b = ZenActionButton:new{ width = button_w, height = button_h, text = labels[action],
-                    icon = glyphs[action],
+                    icon = glyphs[action], zen_id = "home_" .. action,
                     enabled = action ~= "add" or Editor.canAdd(dcfg, Pages.clamp(dcfg, ctx.home_page)),
                     font_size = font_size, radius = Screen:scaleBySize(10),
                     corner_bg = false, -- the wallpaper shows in its corners
@@ -252,7 +252,7 @@ return function(ctx)
             local buttons, dialog = {}, nil
             for i = 1, count do
                 buttons[i] = { {
-                    text = (i == shown and "\u{2713} " or "") .. Pages.title(dcfg, i),
+                    id = "home_page_" .. i, text = (i == shown and "\u{2713} " or "") .. Pages.title(dcfg, i),
                     callback = function()
                         UIManager:close(dialog)
                         self:_zen_home_show_page(i)
@@ -279,7 +279,7 @@ return function(ctx)
             local buttons, dialog = {}, nil
             for _i, entry in ipairs(Editor.addable(dcfg, page, true)) do
                 buttons[#buttons + 1] = { {
-                    text = entry.label,
+                    id = "home_add_" .. entry.id, text = entry.label,
                     callback = function()
                         UIManager:close(dialog)
                         Editor.place(dcfg, page, entry.id)
@@ -311,7 +311,7 @@ return function(ctx)
                 local row, current = {}, Editor.width(dcfg, page, id)
                 for i = #widths, 1, -1 do
                     local w = widths[i]
-                    row[#row + 1] = { text = (w == current and "\u{2713} " or "") .. Editor.widthLabel(w),
+                    row[#row + 1] = { id = "width_" .. w, text = (w == current and "\u{2713} " or "") .. Editor.widthLabel(w),
                         callback = run("width", w) }
                 end
                 buttons[#buttons + 1] = row
@@ -324,14 +324,14 @@ return function(ctx)
                 local lower, higher = math.max(heights[1], shown - 1), math.min(heights[#heights], shown + 1)
                 buttons[#buttons + 1] = {
                     { text = "\u{2212}", enabled = lower < shown or not fixed, callback = run("height", lower) },
-                    { text = fixed and T(_("Height: %1"), fixed) or _("Height: Automatic"),
+                    { id = "reset_height", text = fixed and T(_("Height: %1"), fixed) or _("Height: Automatic"),
                         enabled = fixed ~= nil, callback = run("height", false) },
                     { text = "+", enabled = higher > shown or not fixed, callback = run("height", higher) },
                 }
             end
             buttons[#buttons + 1] = {
-                { text = icons.settings .. "  " .. _("Widget settings"), callback = run("settings") },
-                { text = icons.delete .. "  " .. _("Remove"), callback = run("remove") },
+                { id = "widget_settings", text = icons.settings .. "  " .. _("Widget settings"), callback = run("settings") },
+                { id = "remove_widget", text = icons.delete .. "  " .. _("Remove"), callback = run("remove") },
             }
             dialog = ButtonDialog:new{
                 title = Registry.label(id, Pages.view(dcfg, page).modules[id]) or id,

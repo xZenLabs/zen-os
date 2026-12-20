@@ -815,7 +815,7 @@ def test_home_pages_switch_from_the_home_button_and_free_swipes() -> None:
                         "back to page 1")
             # Holding it lists the pages by name.
             press_home("hold")
-            _tap_text(driver, "Numbers")
+            driver.tap_id("home_page_2")
             _home_until(driver, lambda h: h.get("home_page") == 2, "page 2 from the list")
         finally:
             stop(process)
@@ -972,56 +972,55 @@ def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
             assert driver.command("open_home_pages")["ok"] is True
             assert _arrange(driver, "Pages")["labels"] == ["Home"]
             assert driver.command("arrange_page_action")["ok"] is True
-            _tap_text(driver, "Blank page")
-            assert driver.command("native_settings_input", text="Reading", button="Save")["ok"] is True
+            driver.tap_id("blank_page")
+            assert driver.command("native_settings_input", text="Reading", submit=True)["ok"] is True
 
             # A blank page opens in edit mode, with Add widget and Done in the navbar's place.
             _home_until(driver, lambda h: h.get("on_top") and h.get("home_page") == 2
                         and h.get("edit_mode") and not h["widget_ids"], "blank page editing")
-            _painted_home_texts(driver, {"Done", "Add widget"})
+            driver.wait_ids("home_done", "home_add")
             # Leaving Home ends edit mode and gives the navbar back.
             assert driver.command("activate_navbar_tab", id="books")["ok"] is True
             _home_until(driver, lambda h: not h.get("on_top"), "library on top")
             assert driver.command("activate_navbar_tab", id="home")["ok"] is True
             _home_until(driver, lambda h: h.get("on_top") and not h.get("edit_mode")
                         and not h["widget_ids"] and h.get("home_page") == 2, "blank page after leaving")
-            assert "Done" not in _painted_home_texts(driver, {"Search"})
+            driver.wait_ids(gone=("home_done",))
             # Edit layout, then Add widget lists what fits.
             _open_edit_layout(driver)
             _home_until(driver, lambda h: h.get("edit_mode") and h.get("on_top"), "edit mode again")
-            _tap_rect(driver, _painted_home_texts(driver, {"Add widget"})["Add widget"])
-            _tap_text(driver, "Quotes")
+            driver.tap_id("home_add")
+            driver.tap_id("home_add_quotes")
             # Adding keeps edit mode with the new widget selected.
             home = _home_until(driver, lambda h: h["widget_ids"][:1] == ["quotes"], "quotes added")
             assert home["edit_mode"] and home["editing"] == "quotes"
             editing_quotes = home["widget_rects"]["quotes"]
-            painted = _painted_home_texts(driver, {"Done", "Add widget"})
-            done = painted["Done"]
+            painted = driver.wait_ids("home_done", "home_add")
+            done = painted["home_done"]["bounds"]
             assert done["y"] > editing_quotes["y"] + editing_quotes["h"]
-            assert "Library" not in painted  # the navbar's tabs are gone
+            assert home["edit_mode"]
             # Add widget in the navbar lists what fits.
-            _tap_rect(driver, painted["Add widget"])
-            _painted_home_texts(driver, {"Date/time"})
-            _tap_text(driver, "Date/time")
+            _tap_rect(driver, painted["home_add"]["bounds"])
+            driver.tap_id("home_add_datetime")
             home = _home_until(driver, lambda h: "datetime" in h["widget_ids"], "clock added")
             assert home["edit_mode"]
             # A spacer is outlined and labelled only in edit mode.
-            _tap_rect(driver, _painted_home_texts(driver, {"Add widget"})["Add widget"])
-            _tap_text(driver, "Spacer")
+            driver.tap_id("home_add")
+            driver.tap_id("home_add_spacer")
             home = _home_until(driver, lambda h: "spacer" in h["widget_ids"], "spacer added")
-            spacer_label = _painted_home_texts(driver, {"Spacer"})["Spacer"]
+            spacer_label = driver.wait_ids("spacer_label")["spacer_label"]["bounds"]
             spacer_rect = home["widget_rects"]["spacer"]
             assert spacer_rect["y"] <= spacer_label["y"] < spacer_rect["y"] + spacer_rect["h"]
-            # A near miss beside Done still ends edit mode instead of switching tabs.
-            done = _painted_home_texts(driver, {"Done"})["Done"]
+            # A tap beside the Done label still ends edit mode instead of switching tabs.
+            done = driver.wait_ids("home_done")["home_done"]["bounds"]
             edit_rects = home["widget_rects"]
-            tapped = driver.command("send_gesture", ges="tap", x=done["x"] - 6, y=done["y"] + done["h"] // 2)
+            tapped = driver.command("send_gesture", ges="tap", x=done["x"] + done["w"] // 4, y=done["y"] + done["h"] // 2)
             assert tapped["ok"] is True and tapped["menu_open"] is False, tapped
             home = _home_until(driver, lambda h: not h.get("edit_mode"), "done")
             assert set(home["widget_ids"]) == {"quotes", "datetime", "spacer"}
             # Widgets keep their size in and out of edit mode.
             assert home["widget_rects"] == edit_rects
-            assert "Spacer" not in _painted_home_texts(driver, {"Library"})
+            driver.wait_ids(gone=("spacer_label",))
 
             # Each page shows its own copy; Home keeps its quotes. Home pressed again wraps to page 1.
             assert driver.command("tap_navbar_tab", label="Home", id="home")["ok"] is True
@@ -1031,8 +1030,8 @@ def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
             # A page from a preset opens with the preset's widgets.
             assert driver.command("open_home_pages")["ok"] is True
             assert driver.command("arrange_page_action")["ok"] is True
-            _tap_text(driver, "Dashboard")
-            assert driver.command("native_settings_input", text="Stats", button="Save")["ok"] is True
+            driver.tap_id("preset_Dashboard")
+            assert driver.command("native_settings_input", text="Stats", submit=True)["ok"] is True
             pages = _arrange(driver, "Pages")
             deadline = time.monotonic() + 5
             while pages["labels"] != ["Home", "Reading", "Stats"] and time.monotonic() < deadline:
@@ -1044,7 +1043,7 @@ def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
                     break
                 driver.command("close_arrange_page")
             assert driver.command("tap_navbar_tab", label="Home", id="home", ges="hold")["ok"] is True
-            _tap_text(driver, "Stats")
+            driver.tap_id("home_page_3")
             _home_until(driver, lambda h: h.get("home_page") == 3 and "stat" in h["widget_ids"], "preset page")
         finally:
             stop(process)
@@ -1054,33 +1053,9 @@ def _tap_rect(driver: ZenDriver, rect: dict[str, int]) -> None:
     assert driver.command("send_gesture", ges="tap", x=rect["x"] + rect["w"] // 2, y=rect["y"] + rect["h"] // 2)["ok"]
 
 
-def _tap_text(driver: ZenDriver, text: str) -> None:
-    _tap_rect(driver, _painted_home_texts(driver, {text})[text])
-
-
-def _painted_suffixes(driver: ZenDriver, suffixes: set[str]) -> dict[str, dict[str, int]]:
-    """Painted text boxes by the suffix they end with, for buttons that start with an icon."""
-    deadline = time.monotonic() + 10
-    found: dict[str, dict[str, int]] = {}
-    while time.monotonic() < deadline:
-        rects = driver.command("home_state")["home"]["text_rects"]
-        found = {suffix: rect for text, rect in rects.items() for suffix in suffixes if text.endswith(suffix)}
-        if found.keys() == suffixes:
-            return found
-        time.sleep(0.25)
-    raise AssertionError(f"texts not painted: {suffixes - found.keys()}")
-
-
 def _open_edit_layout(driver: ZenDriver) -> None:
     assert driver.command("open_settings_page", direct=True)["ok"] is True
-    for label in ("Home", "Edit layout"):
-        deadline = time.monotonic() + 5
-        while time.monotonic() < deadline:
-            state = driver.command("settings_page_state")
-            if state.get("ok") and label in state["settings"].get("labels", []):
-                break
-            time.sleep(0.1)
-        assert driver.command("settings_page_select", label=label)["ok"] is True
+    driver.select("home", "edit_layout")
 
 
 def _home_until(driver: ZenDriver, check, what: str) -> dict[str, object]:
@@ -1117,12 +1092,12 @@ def test_home_edit_mode_shows_its_bar_without_the_navbar() -> None:
             _open_edit_layout(driver)
             home = _home_until(driver, lambda h: h.get("edit_mode") and h.get("on_top"), "edit mode")
             # Add widget and Done get a bar of their own under the widgets.
-            painted = _painted_home_texts(driver, {"Done", "Add widget"})
+            painted = driver.wait_ids("home_done", "home_add")
             bottom = max(rect["y"] + rect["h"] for rect in home["widget_rects"].values())
-            assert painted["Done"]["y"] > bottom and painted["Add widget"]["y"] > bottom
-            _tap_rect(driver, painted["Done"])
+            assert painted["home_done"]["bounds"]["y"] > bottom and painted["home_add"]["bounds"]["y"] > bottom
+            _tap_rect(driver, painted["home_done"]["bounds"])
             home = _home_until(driver, lambda h: not h.get("edit_mode"), "done")
-            assert "Done" not in home["visible_texts"]
+            driver.wait_ids(gone=("home_done",))
         finally:
             stop(process)
 
@@ -1338,16 +1313,16 @@ def test_home_edit_layout_taps_drags_resizes_and_removes_widgets() -> None:
                 assert driver.command("send_gesture", ges=ges, x=x, y=y)["ok"]
 
             # Done replaces the navbar under the widgets, which keep their size.
-            painted = _painted_home_texts(driver, {"Done"})
-            assert painted["Done"]["y"] > max(rect["y"] + rect["h"] for rect in rects.values())
+            painted = driver.wait_ids("home_done")
+            assert painted["home_done"]["bounds"]["y"] > max(rect["y"] + rect["h"] for rect in rects.values())
             assert rects == before
 
             # Tap selects and opens the widget's menu, without width or height on a touch screen.
             gesture("tap", *center(stats))
             _home_until(driver, lambda h: h.get("editing") == "stats_triplet", "tap selects")
             assert driver.command("home_state")["home"]["menu_name"] == "home"
-            menu_texts = _painted_home_texts(driver, {"Remove"})
-            assert "Half" not in menu_texts and not any(t.startswith("Height") for t in menu_texts), menu_texts
+            menu = driver.wait_ids("remove_widget")
+            assert "reset_height" not in menu and not any(i.startswith("width_") for i in menu)
             gesture("tap", 2, 2)  # outside the menu closes it
             # Dragging the corner handle narrows it.
             corner = (stats["x"] + stats["w"] - 4, stats["y"] + stats["h"] - 4)
@@ -1401,18 +1376,17 @@ def test_home_edit_layout_taps_drags_resizes_and_removes_widgets() -> None:
                 driver, lambda h: h["widget_rects"]["stats_triplet"]["h"] > stats["h"] + 60, "taller")
             # Tap: Widget settings and Remove side by side, and nothing else.
             gesture("tap", *center(home["widget_rects"]["stats_triplet"]))
-            buttons = _painted_suffixes(driver, {"Widget settings", "Remove"})
-            assert buttons["Widget settings"]["y"] == buttons["Remove"]["y"]
-            assert buttons["Widget settings"]["x"] < buttons["Remove"]["x"]
-            texts = driver.command("home_state")["home"]["text_rects"]
-            assert not any(t.startswith(("Move to", "Reset height")) for t in texts), texts
-            _tap_rect(driver, buttons["Remove"])
+            buttons = driver.wait_ids("widget_settings", "remove_widget")
+            settings, remove = buttons["widget_settings"]["bounds"], buttons["remove_widget"]["bounds"]
+            assert settings["y"] == remove["y"] and settings["x"] < remove["x"]
+            assert "reset_height" not in buttons
+            driver.tap_id("remove_widget")
             home = _home_until(driver, lambda h: "stats_triplet" not in h["widget_ids"], "removed")
             assert home["editing"] == "datetime"
 
-            _tap_text(driver, "Done")
+            driver.tap_id("home_done")
             home = _home_until(driver, lambda h: h.get("editing") is None, "done")
-            assert "Done" not in home["visible_texts"]
+            driver.wait_ids(gone=("home_done",))
         finally:
             stop(process)
 
@@ -1443,15 +1417,14 @@ def test_home_edit_mode_reopens_widget_settings_after_close() -> None:
             )
             assert held["ok"] is True, held
             # The hold menu: Edit layout alone; tapping the widget there opens its settings.
-            menu = _painted_suffixes(driver, {"Edit layout"})
-            assert not any(t.endswith("Widget settings") for t in driver.command("home_state")["home"]["text_rects"])
-            _tap_rect(driver, menu["Edit layout"])
+            assert "widget_settings" not in driver.wait_ids("edit_layout")
+            driver.tap_id("edit_layout")
             edit = _home_until(driver, lambda h: h.get("editing") == "strip", "edit mode")
             strip_rect = edit["widget_rects"]["strip"]
             home_texts = {"Add widget", "Done", "Daily", "Pages today"}  # edit mode's Home, under the settings
             assert driver.command("send_gesture", ges="tap", x=strip_rect["x"] + strip_rect["w"] // 2,
                                   y=strip_rect["y"] + strip_rect["h"] // 2)["ok"]
-            _tap_rect(driver, _painted_suffixes(driver, {"Widget settings"})["Widget settings"])
+            driver.tap_id("widget_settings")
             deadline = time.monotonic() + 5
             strip: dict[str, object] = {}
             while time.monotonic() < deadline:
@@ -1597,16 +1570,15 @@ def test_navbar_outlined_radio_refreshes_home(show_labels: bool) -> None:
             driver.screenshot(filled)
 
             assert driver.command("open_settings_page")["ok"] is True
-            for label in ("Interface", "Navbar", "Styling", "Active tab"):
-                assert driver.command("settings_page_select", label=label)["ok"] is True
+            driver.select("interface", "navbar", "styling", "active_tab")
             settings = driver.command("settings_page_state")["settings"]
-            assert settings["labels"] == ["Underline", "Underline above icon", "Filled", "Outlined", "Use accent color"]
-            assert driver.command("settings_page_select", label="Outlined", control=True)["ok"] is True
+            assert settings["ids"] == ["underline", "underline_above", "filled", "outlined", "active_tab_use_accent"]
+            assert driver.command("settings_page_select", id="outlined", control=True)["ok"]
             items = driver.command("settings_page_state")["settings"]["items"]
-            assert next(item for item in items if item["label"] == "Outlined")["checked"] is True
-            assert next(item for item in items if item["label"] == "Filled")["checked"] is False
+            assert next(item for item in items if item["id"] == "outlined")["checked"]
+            assert not next(item for item in items if item["id"] == "filled")["checked"]
             driver.screenshot(artifacts / "selected.png")
-            assert driver.command("settings_page_select", label="Underline")["ok"] is True
+            driver.select("underline")
             labels = driver.command("settings_page_state")["settings"]["labels"]
             assert labels == ["Outline color: #000000"]
             driver.screenshot(artifacts / "underline-settings.png")

@@ -136,9 +136,9 @@ return function(pctx, ctx)
                         end)
                     end
                 end
-                local buttons = { { { text = _("Blank page"), callback = pick(nil) } } }
+                local buttons = { { { id = "blank_page", text = _("Blank page"), callback = pick(nil) } } }
                 for _i, preset in ipairs(pctx.all_home_presets()) do
-                    buttons[#buttons + 1] = { { text = preset.name, callback = pick(preset) } }
+                    buttons[#buttons + 1] = { { id = "preset_" .. preset.name, text = preset.name, callback = pick(preset) } }
                 end
                 dialog = ButtonDialog:new{ title = _("Start from"), title_align = "center", buttons = buttons }
                 UIManager:show(dialog)

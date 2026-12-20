@@ -589,7 +589,7 @@ return function(ctx)
                 title = Registry.label(id, type(dcfg.modules) == "table" and dcfg.modules[id] or nil),
                 title_align = "center",
                 buttons = {
-                    { { text = icons.move .. "  " .. _("Edit layout"), align = "left", callback = run(start_edit) } },
+                    { { id = "edit_layout", text = icons.move .. "  " .. _("Edit layout"), align = "left", callback = run(start_edit) } },
                 },
             }
             UIManager:show(dialog)
