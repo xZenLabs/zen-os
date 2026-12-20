@@ -283,6 +283,8 @@ function M.install(ZenUI, boot)
         end
         -- Startup update check; resume and NetworkConnected re-arm it later.
         if first_instance then zen_updater.schedule_wakeup_check() end
+        -- Last, so it covers the start-up screens; modal, so the library or book opens beneath it.
+        if first_instance then pin_event(self, "resume") end
 
         -- Signal that ZenOS is loaded while retaining the legacy integration event.
         local ok_um, UIManager = pcall(require, "ui/uimanager")

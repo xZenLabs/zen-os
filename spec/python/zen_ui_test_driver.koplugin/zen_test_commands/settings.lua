@@ -50,6 +50,15 @@ return {
         return { ok = true, lockdown = cfg.features.lockdown_mode, wake = cfg.pin.wake, guard = cfg.pin.lockdown,
             screensaver = Device.screen_saver_mode == true }
     end,
+    pin_keys = function(params)
+        local Key = require("device/key")
+        if params.no_touch then require("device").isTouchDevice = function() return false end end
+        for _i, name in ipairs(params.keys or {}) do
+            UIManager:sendEvent(Event:new("KeyPress", Key:new(name, {})))
+            UIManager:sendEvent(Event:new("KeyRelease", Key:new(name, {})))
+        end
+        return { ok = true }
+    end,
     open_settings_page = function(params)
         -- direct: as the Zen Settings control does, when a Controls button replaces the tab
         if params.direct then

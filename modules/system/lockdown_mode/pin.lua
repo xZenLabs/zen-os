@@ -5,6 +5,15 @@ local _ = require("gettext")
 local M = {}
 local active
 
+local KEYS = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "cancel", "0", "erase" }
+local MOVES = { Up = { 0, -1 }, Down = { 0, 1 }, Left = { -1, 0 }, Right = { 1, 0 } }
+local KEY_ACTIONS = { Back = "cancel", Backspace = "erase", Del = "erase" }
+
+function M.supported()
+    local Device = require("device")
+    return Device:isTouchDevice() or Device:hasDPad()
+end
+
 function M.configured(cfg)
     return type(cfg) == "table" and type(cfg.salt) == "string" and #cfg.salt == 32
         and type(cfg.digest) == "string" and #cfg.digest == 64 and cfg.digest:match("^%x+$") ~= nil
@@ -14,10 +23,10 @@ local function digest(salt, digits)
     return require("ffi/sha2").sha256(salt .. digits)
 end
 
--- The same modal handles enrollment, verification and wake. Only wake has no cancel.
+-- The same modal handles enrollment, verification and wake/startup. Only wake has no cancel.
 local function prompt(cfg, length, wake, done, image)
+    if not M.supported() then return end
     local Device = require("device")
-    if not Device:isTouchDevice() then return end
     if active then
         if not wake or active.wake then return end
         active:cancel()
@@ -37,6 +46,8 @@ local function prompt(cfg, length, wake, done, image)
     local initial_title = setup and (length == 6 and _("Set a 6-digit PIN") or _("Set a 4-digit PIN")) or _("Enter PIN")
     local title = initial_title
     local header, dots, area, step, left, top
+    local buttons = {}
+    local focus = not Device:isTouchDevice() and 4 or nil -- slot; touch screens show it on the first arrow key
 
     local function close()
         digits, first, active = "", nil, nil
@@ -72,6 +83,28 @@ local function prompt(cfg, length, wake, done, image)
         if done then done() end
     end
 
+    local function cell(slot)
+        return Geom:new{ x = left + slot % 3 * step, y = top + (math.floor(slot / 3) + 1) * step, w = step, h = step }
+    end
+    local function move(dx, dy)
+        local slot = focus or 4
+        if focus then
+            repeat
+                slot = (math.floor(slot / 3) + dy) % 4 * 3 + (slot % 3 + dx) % 3
+            until buttons[slot]
+            buttons[focus]:onUnfocus()
+        end
+        buttons[slot]:onFocus()
+        UIManager:setDirty(pad, "fast", cell(focus or slot):combine(cell(slot)))
+        focus = slot
+    end
+    local function press(key)
+        if MOVES[key] then move(unpack(MOVES[key]))
+        elseif key == "Press" then if focus then enter(KEYS[focus + 1]) end
+        elseif KEY_ACTIONS[key] then enter(KEY_ACTIONS[key])
+        elseif key:match("^%d$") then enter(key) end
+    end
+
     local function layout()
         pad:clear()
         local w, h = screen:getWidth(), screen:getHeight()
@@ -91,7 +124,7 @@ local function prompt(cfg, length, wake, done, image)
         header, dots = label("pin_title"), label("pin_dots")
         pad[1], pad[2] = header, dots
         local gap = math.floor(step / 12)
-        for i, key in ipairs({ "1", "2", "3", "4", "5", "6", "7", "8", "9", "cancel", "0", "erase" }) do
+        for i, key in ipairs(KEYS) do
             if key ~= "cancel" or not wake then
                 local button = Button:new{
                     zen_id = "pin_" .. key, slot = i - 1, show_parent = pad,
@@ -101,8 +134,10 @@ local function prompt(cfg, length, wake, done, image)
                     callback = function() enter(key) end,
                 }
                 pad[#pad + 1] = button
+                buttons[i - 1] = button
             end
         end
+        if focus then buttons[focus]:onFocus() end
         update()
     end
     function pad:paintTo(bb, x, y)
@@ -119,8 +154,8 @@ local function prompt(cfg, length, wake, done, image)
             local size = child:getSize()
             local cx, cy
             if child.slot then
-                cx = left + (child.slot % 3 + 0.5) * step
-                cy = top + (math.floor(child.slot / 3) + 1.5) * step
+                local center = cell(child.slot):center()
+                cx, cy = center.x, center.y
             else
                 cx = math.max(size.w / 2, math.min(self.dimen.w - size.w / 2, left + step * 1.5))
                 cy = top + (i - 0.5) * step / 2
@@ -133,13 +168,18 @@ local function prompt(cfg, length, wake, done, image)
         if name == "onGesture" then
             self:propagateEvent(event)
             return true
-        elseif name == "onKeyPress" or name == "onKeyRepeat" or name == "onKeyRelease" or name == "onBack" then
+        elseif name == "onKeyPress" then
+            press(event.args[1].key)
+            return true
+        elseif name == "onKeyRepeat" or name == "onKeyRelease" or name == "onTextInput" or name == "onBack" then
             return true
         elseif name == "onSetDimensions" then
             layout()
             UIManager:setDirty(self, "full")
         elseif name == "onSuspend" then
-            if wake and not image then digits = "" update() else close() end
+            -- Make way for the sleep screen; resume asks again.
+            local saver = package.loaded["ui/screensaver"]
+            if wake and not (saver and saver.screensaver_widget) then digits = "" update() else close() end
         else
             return Container.handleEvent(self, event)
         end
@@ -179,7 +219,7 @@ end
 -- KOReader calls Screensaver:close() before Resume. Defer just this image's dismissal.
 local deferred_close
 function M.suspend(cfg)
-    if deferred_close or not M.configured(cfg) or not require("device"):isTouchDevice() then return end
+    if deferred_close or not M.configured(cfg) or not M.supported() then return end
     local image, saver = sleep_image()
     if not image then return end
     deferred_close = saver.close
@@ -189,6 +229,7 @@ function M.suspend(cfg)
     end
 end
 
+-- Also the prompt at KOReader startup, where there is no sleep image.
 function M.resume(cfg)
     if not M.configured(cfg) then return end
     local UIManager = require("ui/uimanager")

@@ -16,13 +16,15 @@ Toggle it with the **Lockdown** button in Controls or the `ZenOS: Toggle Lockdow
 
 ## Screen lock PIN
 
-On a touchscreen, open **Zen Settings > Extras > Screen lock PIN**. Turn on the wake option, the Lockdown option, or both. Choose **4 digits** or **6 digits** and enter the shared PIN twice. To switch lengths later, use **Change PIN**. You can position the keypad in the center, along an edge, or in a corner and scale it from 50% to 150%.
+Open **Zen Settings > Extras > Screen lock PIN**. Turn on the startup and sleep option, the Lockdown option, or both. Choose **4 digits** or **6 digits** and enter the shared PIN twice. To switch lengths later, use **Change PIN**. You can position the keypad in the center, along an edge, or in a corner and scale it from 50% to 150%.
 
-The wake keypad appears over KOReader’s book cover or screensaver image. With no image it uses a plain background. If you also configured a KOReader unlock gesture, use it after entering the PIN.
+Without a touchscreen, move around the keypad with the arrow keys and choose with the center button. Number keys work too.
+
+KOReader asks for the PIN when it starts and when the device wakes. The wake keypad appears over KOReader’s book cover or screensaver image. With no image it uses a plain background. If you also configured a KOReader unlock gesture, use it after entering the PIN.
 
 The Lockdown option asks for the PIN when you turn off Lockdown through Controls or an action. Changing or removing a PIN requires the current one. Removing it turns off both prompts.
 
-This is a convenience lock for shared readers. It leaves files accessible and does not protect startup. If you forget the PIN, quit KOReader, remove the entire `["pin"]` table from `settings/ZenOS/config.lua`, and restart KOReader. Your other settings and Lockdown mode stay in place.
+This is a convenience lock for shared readers. It only covers KOReader: files stay accessible over USB and from the device’s own software. If you forget the PIN, quit KOReader, remove the entire `["pin"]` table from `settings/ZenOS/config.lua`, and restart KOReader. Your other settings and Lockdown mode stay in place.
 
 ## What you can lock
 

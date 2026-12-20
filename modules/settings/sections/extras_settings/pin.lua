@@ -36,7 +36,7 @@ return function(ctx)
         text = _("Screen lock PIN"), zen_id = "pin",
         icon_glyph = require("common/ui/icons/inline_icon_map").settings_lockdown,
         sub_item_table = {
-            toggle("wake", _("Require PIN after sleep")),
+            toggle("wake", _("Require PIN at startup and after sleep")),
             toggle("lockdown", _("Require PIN to turn off Lockdown mode")),
             {
                 text = _("Change PIN"), zen_id = "change_pin", keep_menu_open = true,

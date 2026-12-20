@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
 
+import hashlib
 import os
 import re
 import tempfile
@@ -89,7 +90,10 @@ def test_pin_enrollment_wake_and_lockdown(pin):
             spec = Path(__file__).resolve().parents[2]
             delay = "disable" if len(pin) == 4 else "0.1"
             image = str(spec / "fixtures" / "mountain_gray.jpg")
+            # KOReader asks at startup too; sleeping from there still shows the sleep screen.
+            assert "pin_cancel" not in driver.wait_ids("pin_pad", "pin_1")
             assert driver.command("pin_event", event="sleep", delay=delay, image=image)["screensaver"]
+            driver.wait_ids(gone=("pin_pad",))
             before = root / "asleep.png"
             driver.screenshot(before, golden=False)
             assert driver.command("pin_event", event="wake")["screensaver"]
@@ -158,5 +162,38 @@ def test_pin_enrollment_wake_and_lockdown(pin):
             wait_for_socket(socket)
             assert not driver.command("pin_event", event="resume")["wake"]
             assert "pin_pad" not in driver.ids()
+        finally:
+            stop(process)
+
+
+@pytest.mark.skipif(os.environ.get("ZEN_UI_RUN_EMULATOR") != "1", reason="requires emulator")
+def test_pin_startup_and_dpad():
+    salt = "0123456789abcdef0123456789abcdef"
+    digest = hashlib.sha256((salt + "1590").encode()).hexdigest()
+    with tempfile.TemporaryDirectory(prefix="zen-pin-") as tmp:
+        root = Path(tmp)
+        socket, library = root / "driver.sock", root / "library"
+        library.mkdir()
+        process = launch(Path(os.environ["KOREADER_DIR"]), root / "home", socket, library,
+                         zen_config_source=f'return {{ pin = {{ wake = true, salt = "{salt}", digest = "{digest}" }}, '
+                                           "updater = { update_auto_check = false } }")
+        try:
+            wait_for_socket(socket)
+            driver = ZenDriver(socket)
+            keys = lambda *names, **kw: driver.command("pin_keys", keys=names, **kw)
+            driver.wait_ids("pin_pad")
+            # Back cannot dismiss it; number keys enter digits.
+            keys("Back", "1", "5", "8", "Backspace", "9", "0")
+            driver.wait_ids(gone=("pin_pad",))
+
+            keys(no_touch=True)
+            driver.command("pin_event", event="resume")
+            driver.wait_ids("pin_pad")
+            shot = Path(__file__).resolve().parents[2] / ".artifacts" / "pin-pad-dpad.png"
+            driver.screenshot(shot, golden=False)
+            # From 5: 1, 5, 9, then 0 past the missing Cancel key, wrapping both ways.
+            keys("Up", "Left", "Press", "Down", "Right", "Press", "Right", "Down", "Press",
+                 "Down", "Right", "Press")
+            driver.wait_ids(gone=("pin_pad",))
         finally:
             stop(process)

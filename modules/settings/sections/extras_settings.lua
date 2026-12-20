@@ -187,7 +187,7 @@ function M.build(ctx)
             require("common/books/reading_wrapped").show()
         end,
     })
-    if config.pin and require("device"):isTouchDevice() then
+    if config.pin and require("modules/system/lockdown_mode/pin").supported() then
         table.insert(items, require("modules/settings/sections/extras_settings/pin")(ctx))
     end
     table.insert(items, require("modules/settings/sections/extras_settings/lockdown")(ctx))
