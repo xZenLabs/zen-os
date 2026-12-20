@@ -169,6 +169,22 @@ local function apply_browser_display_mode_by_path()
         return orig_changeToPath(self, path, ...)
     end
 
+    -- Folder pickers show no covers: a plain list in any library mode, unless the chooser sets its own layout.
+    local Menu = require("ui/widget/menu")
+    local PathChooser = require("ui/widget/pathchooser")
+    local orig_PathChooser_init = PathChooser.init
+    function PathChooser:init()
+        if self.show_files == false and self.display_mode_type and rawget(self, "_updateItemsBuildUI") == nil then
+            self.display_mode_type = false
+            self._recalculateDimen = Menu._recalculateDimen
+            self.updateItems = function(chooser, select_number, ...)
+                Menu.updateItems(chooser, select_number, ...)
+                chooser.path_items[chooser.path] = (chooser.page - 1) * chooser.perpage + (select_number or 1)
+            end
+        end
+        return orig_PathChooser_init(self)
+    end
+
     -- onPathChanged: only the title-bar update, no mode logic.
     local orig_onPathChanged = FileManager.onPathChanged
 

@@ -3,6 +3,8 @@ describe("filebrowser display mode by path patch", function()
     local BookInfoManager
     local FileChooser
     local FileManager
+    local Menu
+    local PathChooser
     local config
     local coverbrowser
     local persisted_mode
@@ -52,6 +54,13 @@ describe("filebrowser display mode by path patch", function()
         ZenSpec.replace("apps/filemanager/filemanager", FileManager)
         ZenSpec.replace("ui/widget/filechooser", FileChooser)
         ZenSpec.replace("bookinfomanager", BookInfoManager)
+        Menu = {
+            _recalculateDimen = function() end,
+            updateItems = function(self) self.menu_rendered = true end,
+        }
+        PathChooser = { init = function(self) self.inited = true end }
+        ZenSpec.replace("ui/widget/menu", Menu)
+        ZenSpec.replace("ui/widget/pathchooser", PathChooser)
         ZenSpec.replace("config/manager", {
             get = function() return config end,
             load = function() return config end,
@@ -177,5 +186,28 @@ describe("filebrowser display mode by path patch", function()
 
         assert.are.equal("mosaic_image", rendered_modes[1])
         assert.is_nil(State.preferred_display_mode)
+    end)
+
+    it("shows folder pickers as a plain list unless they set their own layout", function()
+        local cover_layout = function() end
+        local folder_picker = { show_files = false, display_mode_type = "mosaic", path_items = {},
+            path = "/library", page = 2, perpage = 10 }
+        PathChooser.init(folder_picker)
+        assert.is_true(folder_picker.inited)
+        assert.is_false(folder_picker.display_mode_type)
+        assert.are.equal(Menu._recalculateDimen, folder_picker._recalculateDimen)
+        folder_picker:updateItems(3)
+        assert.is_true(folder_picker.menu_rendered)
+        assert.are.equal(13, folder_picker.path_items["/library"])
+
+        local image_picker = { show_files = false, display_mode_type = "mosaic", _updateItemsBuildUI = cover_layout }
+        local file_picker = { show_files = true, display_mode_type = "mosaic" }
+        local classic_picker = { show_files = false }
+        for _i, picker in ipairs({ image_picker, file_picker, classic_picker }) do
+            PathChooser.init(picker)
+            assert.is_true(picker.inited)
+            assert.is_nil(picker.updateItems)
+        end
+        assert.are.equal("mosaic", image_picker.display_mode_type)
     end)
 end)
