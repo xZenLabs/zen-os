@@ -250,8 +250,8 @@ end
 -- One cell per field, side by side, sized to ctx.
 ---@param ctx table
 ---@param fields table[] FIELD_MAP entries
+---@param tight? boolean fit the visible glyphs for a stat alone in its box
 ---@return table widget
--- `tight` fits the visible glyphs instead of the line boxes, for a stat alone in its box.
 local function build_stats(ctx, fields, tight)
     local outer_width = ctx.width
     local height = ctx.height

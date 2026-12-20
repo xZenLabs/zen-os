@@ -130,6 +130,7 @@ end
 local function emit_measurement(feature, message, elapsed_ms, ...)
     if not _enabled.dbg then return end
     elapsed_ms = math.floor((tonumber(elapsed_ms) or 0) * 10 + 0.5) / 10
+    ---@type any[]
     local args = { "PERF: " .. tostring(message) }
     for i = 1, select("#", ...) do
         args[#args + 1] = select(i, ...)

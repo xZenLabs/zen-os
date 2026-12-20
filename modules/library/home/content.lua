@@ -276,8 +276,8 @@ return function(ctx)
 
         function layer:handleEvent(event)
             local ges = event.handler == "onGesture" and event.args and event.args[1]
-            local kind = ges and ges.ges
-            if not kind then return InputContainer.handleEvent(self, event) end
+            if not ges or not ges.ges then return InputContainer.handleEvent(self, event) end
+            local kind = ges.ges
             if drag then -- a drag takes every gesture until the finger lifts
                 if kind == "pan" or kind == "hold_pan" then
                     follow(ges.pos)

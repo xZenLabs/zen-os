@@ -332,12 +332,16 @@ function M.build(ctx)
                         }
                     end
                     local ffiUtil = require("ffi/util")
-                    table.sort(font_items, function(a, b)
+                    ---@param a {font_name: string, text: string}
+                    ---@param b {font_name: string, text: string}
+                    ---@return boolean
+                    local function by_name(a, b)
                         if a.font_name ~= b.font_name then
                             return ffiUtil.strcoll(a.font_name, b.font_name)
                         end
                         return ffiUtil.strcoll(a.text, b.text)
-                    end)
+                    end
+                    table.sort(font_items, by_name)
                     return font_items
                 end,
                 hold_callback = function()
