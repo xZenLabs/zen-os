@@ -571,6 +571,7 @@ return {
         "Add Annotations button to open the annotation viewer on all annotations (Interface > Controls/launcher > +)",
         "Fix: 100% progress text overlapping the cover badge border",
         "Fix: Date/time and Stat widgets shrinking their text to fit a long date or label",
+        "Fix: Widget settings and Edit layout missing when holding a Kindle library book on Home",
         "Fix: night mode schedule overriding a manual toggle after sleep",
         "Fix: books deleted outside KOReader, e.g. over USB, staying on Home",
         "Fix: page turns flashing unchanged parts of the status bars",
