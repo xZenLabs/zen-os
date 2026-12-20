@@ -79,15 +79,44 @@ local FIELD_MAP = {
     library_tbr = { id = "library_tbr", label = _("To be read"), get = count("library_tbr"), library = true },
 }
 
-local function metric_content(width, height, value_widget, label_widget, shift_state)
+-- Line-box space above the digits and below the label's descenders, which a tight fit leaves out.
+local function blank_edges(value_text, label)
+    local above = (value_text:getBaseline() or 0) - math.floor(value_text.face.size * 0.74)
+    local below = (label:getSize().h or 0) - (label:getBaseline() or 0) - math.floor(label.face.size * 0.24)
+    return math.max(0, above), math.max(0, below)
+end
+
+-- The label, shrunk to the width on its own so a long one doesn't shrink the value, and the height of
+-- its unshrunk line and (given value_text, for a tight fit) blank below it, which it keeps so values
+-- line up across stats.
+local function fitted_label(text, size, width, value_text)
+    local slot_h, slot_below
+    while true do
+        local label = TextWidget:new{ text = text, face = Font:getFace("smallinfofont", Scale.font(size)),
+            fgcolor = Blitbuffer.COLOR_BLACK }
+        local w = label:getSize().w or 0
+        if not slot_h then
+            slot_h = label:getSize().h
+            slot_below = value_text and select(2, blank_edges(value_text, label))
+        end
+        if w <= width or size <= 1 then return label, slot_h, slot_below end
+        WidgetResources.free(label)
+        size = math.max(1, math.min(size - 1, math.floor(size * width / w)))
+    end
+end
+
+local function metric_content(width, height, value_widget, label_widget, shift_state, edges, label_slot_h)
     local value_size = value_widget:getSize()
     local label_size = label_widget:getSize()
     local value_h = value_size.h or 1
-    local label_h = label_size.h or 1
+    local label_h = math.max(label_size.h or 1, label_slot_h or 0)
+    local label_drop = math.floor((label_h - (label_size.h or 1)) / 2)
     local overlap = math.floor(value_h * 0.18)
     local gap = 1
-    local content_h = value_h - overlap + gap + label_h
-    local top = math.floor(math.max(0, height - content_h) / 2)
+    local above, below = 0, 0
+    if edges then above, below = edges[1], edges[2] end
+    local content_h = value_h - overlap + gap + label_h - above - below
+    local top = math.floor(math.max(0, height - content_h) / 2) - above
 
     local content = WidgetResources.managedPaintWidget{
         dimen = Geom:new{ w = width, h = height },
@@ -96,7 +125,7 @@ local function metric_content(width, height, value_widget, label_widget, shift_s
             local value_x = x + math.floor((width - (value_size.w or 0)) / 2)
             local value_y = y + top + shift_state.value
             local label_x = x + math.floor((width - (label_size.w or 0)) / 2)
-            local label_y = value_y + value_h - overlap + gap
+            local label_y = value_y + value_h - overlap + gap + label_drop
             value_widget:paintTo(bb, value_x, value_y)
             label_widget:paintTo(bb, label_x, label_y)
         end,
@@ -105,7 +134,7 @@ local function metric_content(width, height, value_widget, label_widget, shift_s
             label_widget = nil
         end,
     }
-    return content, top, content_h
+    return content, top + above, content_h
 end
 
 local function configured_font_size(ctx)
@@ -125,7 +154,7 @@ local function label_font_size(module_cfg, font_size)
         math.floor(font_size * (tonumber(module_cfg.label_scale) or DEFAULT_LABEL_SCALE)))
 end
 
-local function font_size_fits(candidate, fields, stats, inner_w, inner_h, show_icons, module_cfg)
+local function font_size_fits(candidate, fields, stats, inner_w, inner_h, show_icons, module_cfg, tight)
     local value_face = Font:getFace("smallinfofont", Scale.font(candidate))
     local label_face = Font:getFace("smallinfofont", Scale.font(label_font_size(module_cfg, candidate)))
     for _i, field in ipairs(fields) do
@@ -144,8 +173,11 @@ local function font_size_fits(candidate, fields, stats, inner_w, inner_h, show_i
         end
         local content_h = value_h - math.floor(value_h * 0.18)
             + 1 + (label_size.h or 1)
-        local fits = value_w <= inner_w and (label_size.w or 0) <= inner_w
-            and content_h <= inner_h
+        if tight then
+            local above, below = blank_edges(value_probe, label_probe)
+            content_h = content_h - above - below
+        end
+        local fits = value_w <= inner_w and content_h <= inner_h
         WidgetResources.free(value_probe)
         WidgetResources.free(label_probe)
         if not fits then return false end
@@ -153,12 +185,12 @@ local function font_size_fits(candidate, fields, stats, inner_w, inner_h, show_i
     return true
 end
 
-local function fitting_font_size(fields, stats, inner_w, inner_h, max_font_size, show_icons, module_cfg)
+local function fitting_font_size(fields, stats, inner_w, inner_h, max_font_size, show_icons, module_cfg, tight)
     local low, high = 1, max_font_size
     local best = 1
     while low <= high do
         local candidate = math.floor((low + high) / 2)
-        if font_size_fits(candidate, fields, stats, inner_w, inner_h, show_icons, module_cfg) then
+        if font_size_fits(candidate, fields, stats, inner_w, inner_h, show_icons, module_cfg, tight) then
             best = candidate
             low = candidate + 1
         else
@@ -195,7 +227,8 @@ end
 ---@param ctx table
 ---@param fields table[] FIELD_MAP entries
 ---@return table widget
-local function build_stats(ctx, fields)
+-- `tight` fits the visible glyphs instead of the line boxes, for a stat alone in its box.
+local function build_stats(ctx, fields, tight)
     local outer_width = ctx.width
     local height = ctx.height
     local stats = ctx.data.stats or {}
@@ -221,15 +254,16 @@ local function build_stats(ctx, fields)
     local card_h = math.max(20, height)
     local border_size = stat_style == "outline" and 2 or 0
     local inner_w = math.max(1, cell_w - border_size * 2)
+    local fit_w = tight and math.max(1, inner_w - Device.screen:scaleBySize(12)) or inner_w
     local inner_h = math.max(1, card_h - border_size * 2)
     local Screen = Device.screen
     local shift_state = { value = 0 }
     -- A manual size is kept when it fits and stepped down when it would spill out of the row.
-    local font_size = fitting_font_size(fields, stats, inner_w, inner_h,
+    local font_size = fitting_font_size(fields, stats, fit_w, inner_h,
         module_cfg.automatic_font_size ~= false and configured_max_font_size(ctx)
-            or configured_font_size(ctx), show_icons, module_cfg)
+            or configured_font_size(ctx), show_icons, module_cfg, tight)
     local value_face = Font:getFace("smallinfofont", Scale.font(font_size))
-    local label_face = Font:getFace("smallinfofont", Scale.font(label_font_size(module_cfg, font_size)))
+    local label_size = label_font_size(module_cfg, font_size)
     local row = HorizontalGroup:new{ align = "center" }
     local visual_top
     local visual_bottom
@@ -243,6 +277,9 @@ local function build_stats(ctx, fields)
             bold = true,
             fgcolor = Blitbuffer.COLOR_BLACK,
         }
+        local label_widget, label_slot_h, slot_below = fitted_label(field.label, label_size, fit_w,
+            tight and value_widget or nil)
+        local edges = tight and { (blank_edges(value_widget, label_widget)), slot_below } or nil
         if show_icons and stat_icon_paths[field.id] then
             local value_size = value_widget:getSize()
             local icon_size = math.max(8, math.floor((value_size.h or 12) * 0.62))
@@ -259,9 +296,7 @@ local function build_stats(ctx, fields)
             }
         end
         local content, metric_top, metric_h = metric_content(
-            inner_w, inner_h, value_widget,
-            TextWidget:new{ text = field.label, face = label_face, fgcolor = Blitbuffer.COLOR_BLACK },
-            shift_state)
+            inner_w, inner_h, value_widget, label_widget, shift_state, edges, label_slot_h)
         visual_top = math.min(visual_top or metric_top, metric_top)
         visual_bottom = math.max(visual_bottom or metric_top + metric_h,
             metric_top + metric_h)

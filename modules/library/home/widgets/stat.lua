@@ -56,6 +56,6 @@ return {
     preferredHeight = function(ctx) return Triplet.preferredHeight(stat_ctx(ctx)) end,
     build = function(ctx)
         ctx = stat_ctx(ctx)
-        return Triplet.buildStats(ctx, { field_of(ctx.module_cfg) })
+        return Triplet.buildStats(ctx, { field_of(ctx.module_cfg) }, true)
     end,
 }

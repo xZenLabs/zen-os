@@ -570,6 +570,7 @@ return {
         "Stack folder covers are larger, spread wider and show up to 3 books without a frame (Library > Folders > Covers > Stack)",
         "Add Annotations button to open the annotation viewer on all annotations (Interface > Controls/launcher > +)",
         "Fix: 100% progress text overlapping the cover badge border",
+        "Fix: Date/time and Stat widgets shrinking their text to fit a long date or label",
         "Fix: night mode schedule overriding a manual toggle after sleep",
         "Fix: books deleted outside KOReader, e.g. over USB, staying on Home",
         "Fix: page turns flashing unchanged parts of the status bars",
