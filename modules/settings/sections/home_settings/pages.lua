@@ -1,5 +1,5 @@
 -- Home settings part: the Pages arrange list (add blank or from a preset, reorder; per page its widgets,
--- box, preset, rename, remove).
+-- box, spacing, preset, rename, remove).
 return function(pctx, ctx)
     local _ = require("gettext")
     local T = require("ffi/util").template
@@ -53,6 +53,7 @@ return function(pctx, ctx)
                             callback = function() pctx.arrange_widgets(item.orig_item) end,
                         },
                         pctx.build_box_item(function() return Pages.rows(pctx.dcfg, item.orig_item) end),
+                        pctx.build_spacing_item(function() return Pages.rows(pctx.dcfg, item.orig_item) end),
                         {
                             text_func = function()
                                 local name = Pages.view(pctx.home, item.orig_item).active_preset

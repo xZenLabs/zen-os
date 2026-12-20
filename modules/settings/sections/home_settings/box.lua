@@ -1,4 +1,5 @@
--- Home settings part: a widget's width, and a page's box: a border and a background colour and opacity.
+-- Home settings part: a widget's width, a page's box (border, background colour and opacity, padding), and
+-- its spacing (margin, gap).
 return function(pctx)
     local _ = require("gettext")
     local T = require("ffi/util").template
@@ -34,7 +35,53 @@ return function(pctx)
         }
     end
 
-    -- The box around every widget of a page: a border and a background colour.
+    -- A page's spacing in dp, stored once set (rows.spacing); hold resets it to Home's default.
+    local SPACING = {
+        margin = { _("Margin"), 8, 40 },
+        gap = { _("Gap"), 8, 40 },
+        padding = { _("Padding"), 8, 32 },
+    }
+    local function spacing_item(page_rows, key, enabled_func)
+        local label, default, max = unpack(SPACING[key])
+        local function value()
+            local spacing = page_rows().spacing
+            return type(spacing) == "table" and tonumber(spacing[key]) or nil
+        end
+        local function set(dp, touchmenu_instance)
+            local rows = page_rows()
+            if type(rows.spacing) ~= "table" then rows.spacing = {} end
+            rows.spacing[key] = dp
+            if next(rows.spacing) == nil then rows.spacing = nil end
+            reinit_refresh(touchmenu_instance)
+        end
+        return {
+            text_func = function()
+                local dp = value()
+                return T(_("%1: %2"), label, dp and tostring(dp) or _("Default"))
+            end,
+            enabled_func = enabled_func,
+            keep_menu_open = true,
+            callback = function(touchmenu_instance)
+                require("modules/settings/utils").show_value_picker(label, value() or default, function(dp)
+                    set(math.floor(math.max(0, math.min(max, dp)) + 0.5), touchmenu_instance)
+                end, 0, max)
+            end,
+            hold_callback = function(touchmenu_instance) set(nil, touchmenu_instance) end,
+        }
+    end
+
+    -- Margin around a page and the gap between its widgets.
+    ---@param page_rows fun(): table the page's rows, which hold its `spacing`
+    ---@return table item
+    function pctx.build_spacing_item(page_rows)
+        return {
+            text = _("Spacing"),
+            help_text = _("Space around the page and between its widgets. Hold a value to reset it."),
+            sub_item_table = { spacing_item(page_rows, "margin"), spacing_item(page_rows, "gap") },
+        }
+    end
+
+    -- The box around every widget of a page: a border, a background colour and the padding inside.
     ---@param page_rows fun(): table the page's rows, which hold its `box`
     ---@return table item
     function pctx.build_box_item(page_rows)
@@ -128,6 +175,7 @@ return function(pctx)
                             end, 0, 100)
                     end,
                 },
+                spacing_item(page_rows, "padding", function() return ZenCard.active(box()) ~= nil end),
             },
         }
     end

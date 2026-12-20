@@ -271,6 +271,27 @@ return function(ctx)
         return tile
     end
 
+    -- A page's margin, gap and box padding in px: its own once set (rows.spacing, in dp), else Home's.
+    local function page_spacing(page_rows, body_w)
+        local Screen = require("device").screen
+        local spacing = type(page_rows) == "table" and type(page_rows.spacing) == "table" and page_rows.spacing or {}
+        local function px(key, default)
+            local dp = tonumber(spacing[key])
+            return dp and Screen:scaleBySize(math.max(0, dp)) or default
+        end
+        local margin = px("margin")
+        local side = margin and math.min(margin, math.floor(body_w / 4))
+            or math.max(2, math.min(Screen:scaleBySize(8), math.floor(body_w * 0.025)))
+        if side * 2 >= body_w then side = math.max(0, math.floor(body_w * 0.04)) end
+        return {
+            margin = margin, -- also replaces the doubled gap at the top and bottom of an evenly spaced page
+            side = side,
+            edge = margin or math.max(3, Screen:scaleBySize(4)),
+            gap = px("gap", math.max(4, Screen:scaleBySize(8))),
+            padding = px("padding", math.max(2, Screen:scaleBySize(8))),
+        }
+    end
+
     local function build_home_content(menu, zen_config, dcfg, rows, data_provider)
         local Device = require("device")
         local Screen = Device.screen
@@ -335,10 +356,10 @@ return function(ctx)
         if body_h < 1 then body_h = hard_body_h end
         if body_h > hard_body_h then body_h = hard_body_h end
         local body_w = menu.inner_dimen and menu.inner_dimen.w or Screen:getWidth()
-        local side_pad = math.max(2, math.min(Screen:scaleBySize(8), math.floor(body_w * 0.025)))
-        if side_pad * 2 >= body_w then
-            side_pad = math.max(0, math.floor(body_w * 0.04))
-        end
+        -- The box goes around each widget.
+        local page_rows = require("modules/library/home/pages").rows(dcfg, ctx.home_page)
+        local spacing = page_spacing(page_rows, body_w)
+        local side_pad = spacing.side
         local content_w = math.max(1, body_w - side_pad * 2)
         local right_pad = math.max(0, body_w - content_w - side_pad)
         -- Page tabs over the widgets; beside a tab a tap opens the menu as the top strip does.
@@ -379,12 +400,12 @@ return function(ctx)
             edit_row = CenterContainer:new{ dimen = Geom:new{ w = body_w, h = buttons:getSize().h }, buttons }
             body_h = math.max(1, body_h - edit_row.dimen.h)
         end
-        local standard_gap = math.max(4, Screen:scaleBySize(8))
+        local standard_gap = spacing.gap
         local capacity = type(Registry.capacityUnits) == "function"
             and Registry.capacityUnits(Screen:getWidth(), Screen:getHeight())
             or tonumber(Registry.CAPACITY_UNITS) or 10
         local max_page_pad = math.max(0, math.floor((body_h - capacity) / 2))
-        local page_pad = math.min(math.max(3, Screen:scaleBySize(4)), max_page_pad)
+        local page_pad = math.min(spacing.edge, max_page_pad)
         local layout_h = math.max(1, body_h - page_pad * 2)
         local max_grid_gap = capacity > 1
             and math.max(0, math.floor((layout_h - capacity) / (capacity - 1))) or 0
@@ -404,7 +425,7 @@ return function(ctx)
             local tiled, tile_overflow = Layout.pack(with_tile, capacity, row_gap)
             if #tile_overflow == 0 then packed = tiled end
         end
-        local card_pad = math.max(2, Screen:scaleBySize(8))
+        local card_pad = spacing.padding
         local face_label = Font:getFace("smallinfofont", Scale.font(16))
         local overflow_notice
         if #overflow > 0 then
@@ -776,8 +797,6 @@ return function(ctx)
             return final_widget, content_bounds
         end
 
-        -- The page's box goes around each of its widgets.
-        local page_rows = require("modules/library/home/pages").rows(dcfg, ctx.home_page)
         local page_box = ZenCard.active(type(page_rows) == "table" and page_rows.box)
         for r, packed_row in ipairs(packed) do
             local h = row_heights[r] and row_heights[r].h or 120
@@ -840,7 +859,7 @@ return function(ctx)
                         and run[#run].row_index == row_count
                     local spacing_options
                     if full_page then
-                        local edge_pad = math.max(page_pad, row_gap * 2)
+                        local edge_pad = spacing.margin and page_pad or math.max(page_pad, row_gap * 2)
                         spacing_options = {
                             top = edge_pad,
                             bottom = body_h - edge_pad,

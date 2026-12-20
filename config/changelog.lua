@@ -559,6 +559,7 @@ return {
         "Add Currently reading, To be read and Up next in series widgets, as a grid or a list, with grid alignment and book titles (Home > Edit layout > Add)",
         "Add Dashboard preset: Home widgets as tiles in mixed-color boxes, with a row of stats (Home > Pages > a page > Preset)",
         "Start a new Home page blank or from a preset; a + tile in edit mode adds widgets, and Done sits in the status bar (Home > Pages > +)",
+        "Add a margin, widget gap and box padding per Home page (Home > Pages > a page > Spacing, and Box > Padding)",
         "Ask before opening Reading Wrapped, with View or Later",
         "Home charts and progress bars take the accent color, with rounded bar tops under Rounded cover corners",
         "Featured book shows a title such as Continue reading where it has room, and on a narrow Home tile a larger cover, up to 3 title lines and no description (Home > Pages > a page > Widgets > Featured book > Title)",

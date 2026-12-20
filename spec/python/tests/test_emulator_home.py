@@ -893,6 +893,39 @@ def _arrange(driver: ZenDriver, title: str) -> dict[str, object]:
     raise AssertionError(f"arrange page {title!r} not shown: {state}")
 
 
+def test_home_page_spacing_sets_margin_gap_and_box_padding() -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-ui-home-spacing-") as temporary:
+        root = Path(temporary)
+        ko_home = root / "home"
+        ko_home.mkdir()
+        library = root / "library"
+        fixture = build_library(library)
+        _seed_home_settings(ko_home)
+        settings_path = ko_home / "settings" / "ZenOS" / "home.lua"
+        settings_path.write_text(settings_path.read_text(encoding="utf-8").replace(
+            "    rows = {\n      capacity_units = 10,",
+            "    rows = {\n      spacing = { margin = 30, gap = 20, padding = 4 },\n"
+            "      box = { border = true },\n      capacity_units = 10,", 1,
+        ), encoding="utf-8")
+        _seed_bookinfo(ko_home, fixture["epub"])
+        _seed_history(ko_home, fixture["epub"])
+        socket_path = root / "driver.sock"
+        process = launch(runtime, ko_home, socket_path, library.resolve())
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+            assert driver.command("activate_navbar_tab", id="home")["ok"] is True
+            home = _wait_for_home(driver, required_texts={"Alpha Home"}, minimum_widget_count=4)
+            scale = home["row_gap"] / 20
+            assert scale > 0 and abs(home["page_padding"] - 30 * scale) <= 1, home
+            # Boxed widgets build inside the box, its padding in from the page margin.
+            left = min(rect["x"] for rect in home["widget_rects"].values())
+            assert abs(left - 34 * scale) <= 2, home["widget_rects"]
+        finally:
+            stop(process)
+
+
 def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
     runtime = Path(os.environ["KOREADER_DIR"])
     with tempfile.TemporaryDirectory(prefix="zen-ui-home-pages-settings-") as temporary:
