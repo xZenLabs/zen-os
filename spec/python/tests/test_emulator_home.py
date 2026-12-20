@@ -901,6 +901,9 @@ def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
         ko_home.mkdir()
         build_library(root / "library")
         _seed_home_settings(ko_home)
+        settings_path = ko_home / "settings" / "ZenOS" / "home.lua"
+        settings_path.write_text(settings_path.read_text(encoding="utf-8").replace(
+            "show_status_bar = false,\n    rows =", "show_status_bar = true,\n    rows =", 1), encoding="utf-8")
         socket_path = root / "driver.sock"
         process = launch(runtime, ko_home, socket_path, root / "library")
         try:
@@ -912,32 +915,34 @@ def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
             assert driver.command("open_home_pages")["ok"] is True
             assert _arrange(driver, "Pages")["labels"] == ["Home"]
             assert driver.command("arrange_page_action")["ok"] is True
+            _tap_text(driver, "Blank page")
             assert driver.command("native_settings_input", text="Reading", button="Save")["ok"] is True
-            pages = _arrange(driver, "Pages")
-            deadline = time.monotonic() + 5
-            while pages["labels"] != ["Home", "Reading"] and time.monotonic() < deadline:
-                time.sleep(0.1)
-                pages = _arrange(driver, "Pages")
-            assert pages["labels"] == ["Home", "Reading"], pages
 
-            assert driver.command("arrange_page_select", index=2)["ok"] is True
-            assert _arrange(driver, "Reading")["labels"][0] == "Widgets"
-            assert driver.command("arrange_page_select", index=1)["ok"] is True
-            widgets = _arrange(driver, "Widgets: Reading")
-            quotes = widgets["labels"].index("Quotes") + 1
-            assert widgets["checked"][quotes - 1] is False
-            assert driver.command("arrange_page_select", index=quotes, toggle=True)["ok"] is True
-            widgets = _arrange(driver, "Widgets: Reading")
-            assert widgets["checked"][quotes - 1] is True
-            for _attempt in range(3):
-                if not driver.command("arrange_page_state").get("ok"):
-                    break
-                driver.command("close_arrange_page")
+            # A blank page opens in edit mode: a + tile fills it, Done sits in the status bar.
+            home = _home_until(driver, lambda h: h.get("on_top") and h.get("home_page") == 2
+                               and h.get("edit_mode") and h["widget_ids"] == ["_zen_add"], "blank page editing")
+            tile = home["widget_rects"]["_zen_add"]
+            assert driver.command("send_gesture", ges="tap", x=tile["x"] + tile["w"] // 2,
+                                  y=tile["y"] + tile["h"] // 2)["ok"] is True
+            _tap_text(driver, "Quotes")
+            # Adding keeps edit mode, with the new widget selected and the tile after it.
+            home = _home_until(driver, lambda h: h["widget_ids"][:1] == ["quotes"], "quotes added")
+            assert home["edit_mode"] and home["editing"] == "quotes"
+            assert "_zen_add" in home["widget_ids"]
+            done = _painted_home_texts(driver, {"Done"})["Done"]
+            assert done["y"] < home["widget_rects"]["quotes"]["y"]
+            tapped = driver.command("send_gesture", ges="tap", x=done["x"] + done["w"] // 2,
+                                    y=done["y"] + done["h"] // 2)
+            assert tapped["ok"] is True and tapped["menu_open"] is False, tapped
+            home = _home_until(driver, lambda h: not h.get("edit_mode"), "done")
+            assert home["widget_ids"] == ["quotes"]
 
-            # Each page shows its own copy; Home keeps its quotes.
-            home = _wait_for_home(driver, required_texts={"Home", "Reading"}, minimum_widget_count=4)
-            assert "quotes" in home["widget_ids"]
+            # Each page shows its own copy; Home keeps its quotes. Quotes keeps its own swipe: swipe on the tabs.
             tab = _painted_home_texts(driver, {"Reading"})["Reading"]
+            assert driver.command("send_gesture", ges="swipe", direction="east",
+                                  x=tab["x"], y=tab["y"] + tab["h"] // 2)["ok"] is True
+            home = _home_until(driver, lambda h: h.get("home_page") == 1 and len(h["widget_ids"]) >= 4, "page 1")
+            assert "quotes" in home["widget_ids"]
             # Beside the tabs the top strip still opens the menu.
             beside = driver.command("send_gesture", ges="tap", x=4, y=tab["y"] + tab["h"] // 2)
             assert beside["menu_open"] is True, beside
@@ -1035,8 +1040,8 @@ def test_home_edit_layout_taps_drags_resizes_and_removes_widgets() -> None:
             def gesture(ges: str, x: int, y: int) -> None:
                 assert driver.command("send_gesture", ges=ges, x=x, y=y)["ok"]
 
-            # No toolbar under the widgets: Add widget and Done sit over them.
-            painted = _painted_home_texts(driver, {"Add widget", "Done"})
+            # Done sits in the status bar, over the widgets.
+            painted = _painted_home_texts(driver, {"Done"})
             assert painted["Done"]["y"] < stats["y"]
 
             # Tap selects and opens the widget's menu; a width there narrows it.
@@ -1086,7 +1091,7 @@ def test_home_edit_layout_taps_drags_resizes_and_removes_widgets() -> None:
 
             _tap_text(driver, "Done")
             home = _home_until(driver, lambda h: h.get("editing") is None, "done")
-            assert "Add widget" not in " ".join(home["visible_texts"])
+            assert "_zen_add" not in home["widget_ids"] and "Done" not in home["visible_texts"]
         finally:
             stop(process)
 

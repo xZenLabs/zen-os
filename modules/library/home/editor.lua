@@ -192,12 +192,16 @@ end
 -- Widgets that can be added to a page: those it doesn't show, and one more of each type with `multiple`.
 ---@param dcfg table
 ---@param page integer
+---@param fitting boolean? only those the page has room for
 ---@return { id: string, label: string }[]
-function M.addable(dcfg, page)
+function M.addable(dcfg, page, fitting)
     local out, enabled = {}, Pages.rows(dcfg, page).enabled
     for _i, comp in ipairs(Registry.list()) do
         if comp.multiple or enabled[comp.id] ~= true then
-            out[#out + 1] = { id = M.newId(dcfg, page, comp.id), label = comp.label or comp.id }
+            local id = M.newId(dcfg, page, comp.id)
+            if not fitting or M.fits(dcfg, page, id) then
+                out[#out + 1] = { id = id, label = comp.label or comp.id }
+            end
         end
     end
     return out

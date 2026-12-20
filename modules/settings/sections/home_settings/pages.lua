@@ -1,5 +1,5 @@
--- Home settings part: the Pages arrange list (add, reorder; per page its widgets, box, preset, rename,
--- remove).
+-- Home settings part: the Pages arrange list (add blank or from a preset, reorder; per page its widgets,
+-- box, preset, rename, remove).
 return function(pctx, ctx)
     local _ = require("gettext")
     local T = require("ffi/util").template
@@ -110,9 +110,37 @@ return function(pctx, ctx)
                     UIManager:show(InfoMessage:new{ text = T(_("Home has up to %1 pages."), Pages.MAX) })
                     return
                 end
-                ask_title(_("New page"), T(_("Page %1"), n + 1), function(text)
-                    if Pages.add(pctx.dcfg, text, pctx.H.DEFAULT_ORDER) then save(menu_proxy) end
-                end)
+                -- Blank opens Home on the page in edit mode (touch screens), its + tile ready.
+                local function add_page(title, preset)
+                    local page = Pages.add(pctx.dcfg, title, pctx.H.DEFAULT_ORDER)
+                    if not page then return end
+                    if preset then
+                        pctx.set_page(page)
+                        return pctx.apply_home_preset(preset, menu_proxy)
+                    end
+                    save(menu_proxy)
+                    local apply = ctx.settings_apply
+                    local home = apply and apply.get_shared and apply.get_shared(ctx.plugin, "home")
+                    if not (home and home.edit and require("device"):isTouchDevice()) then return end
+                    require("modules/settings/page").closeActive()
+                    UIManager:nextTick(function() home.edit(page) end)
+                end
+                local ButtonDialog = require("ui/widget/buttondialog")
+                local dialog
+                local function pick(preset)
+                    return function()
+                        UIManager:close(dialog)
+                        ask_title(_("New page"), preset and preset.name or T(_("Page %1"), n + 1), function(text)
+                            add_page(text, preset)
+                        end)
+                    end
+                end
+                local buttons = { { { text = _("Blank page"), callback = pick(nil) } } }
+                for _i, preset in ipairs(pctx.all_home_presets()) do
+                    buttons[#buttons + 1] = { { text = preset.name, callback = pick(preset) } }
+                end
+                dialog = ButtonDialog:new{ title = _("Start from"), title_align = "center", buttons = buttons }
+                UIManager:show(dialog)
             end,
             callback = function()
                 local order, moved = {}, false

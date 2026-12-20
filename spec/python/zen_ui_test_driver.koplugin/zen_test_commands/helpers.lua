@@ -1119,6 +1119,8 @@ local function home_state()
         active_tab_label = zen_state("active_tab_label"),
         menu_name = menu and menu.name or nil,
         editing = menu and menu._zen_home_editing and menu._zen_home_editing.id or nil,
+        edit_mode = menu and menu._zen_home_editing ~= nil or false,
+        home_page = Home and type(Home.shownPage) == "function" and Home.shownPage() or nil,
         widget_ids = widget_ids,
         widget_heights = widget_heights,
         widget_rects = widget_rects,

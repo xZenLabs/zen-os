@@ -226,4 +226,5 @@ return function(pctx, ctx)
     end
 
     pctx.build_preset_items = build_preset_items
+    pctx.all_home_presets, pctx.apply_home_preset = all_home_presets, apply_home_preset
 end

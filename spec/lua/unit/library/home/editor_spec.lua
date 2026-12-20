@@ -104,4 +104,15 @@ describe("home edit mode", function()
         Editor.remove(dcfg, 1, "stat")
         assert.equals("stat", addable("stat").id)
     end)
+
+    it("lists only the widgets a page has room for when asked", function()
+        local dcfg = home()
+        for _i, id in ipairs({ "stats_triplet", "reading_goals", "strip", "notes", "weather", "heatmap", "activity" }) do
+            if Editor.fits(dcfg, 1, id) then Editor.place(dcfg, 1, id) end
+        end
+        assert.is_true(#Editor.addable(dcfg, 1, true) < #Editor.addable(dcfg, 1))
+        for _i, entry in ipairs(Editor.addable(dcfg, 1, true)) do assert.is_true(Editor.fits(dcfg, 1, entry.id)) end
+        Pages.add(dcfg, "Blank", ORDER)
+        assert.equals(#Editor.addable(dcfg, 2), #Editor.addable(dcfg, 2, true))
+    end)
 end)

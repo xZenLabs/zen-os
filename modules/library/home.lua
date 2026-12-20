@@ -281,8 +281,9 @@ function M.getActivePage()
     return ctx.home_menu and (ctx.home_menu.page or 1)
 end
 
--- Opens Home in edit mode, switching to it first.
-function M.edit()
+-- Opens Home in edit mode, switching to it (and to `page`) first.
+---@param page integer?
+function M.edit(page)
     local menu = ctx.home_menu
     if not (menu and home_is_on_top(menu)) and type(State.navbar_open_tab) == "function" then
         State.navbar_open_tab("home")
@@ -292,6 +293,10 @@ function M.edit()
     local function start()
         local home = ctx.home_menu
         if home and home._zen_home_start_edit and home_is_on_top(home) and home._zen_home_suspended ~= true then
+            if page and ctx.home_page ~= page then
+                ctx.home_page = page
+                home:_zen_home_page_changed()
+            end
             return home:_zen_home_start_edit()
         end
         tries = tries + 1
@@ -463,6 +468,7 @@ function M.rebuildActive()
         if dcfg and not home_shell_is_compatible(ctx.home_menu, dcfg) then
             local old_menu = ctx.home_menu
             ctx.home_menu = nil
+            ctx.home_edit_carry = old_menu._zen_home_editing -- the new view stays in edit mode
             old_menu._zen_home_closing = true
             UIManager:close(old_menu)
             M.showHomeView(ctx.home_inject_navbar)

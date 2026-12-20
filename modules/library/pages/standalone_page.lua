@@ -332,7 +332,7 @@ function M.apply_status_row(menu, params)
             return createStatusRowCustomBack(back_callback, label)
         elseif createStatusRow then
             local FileManager = require("apps/filemanager/filemanager")
-            return createStatusRow(nil, FileManager.instance, label)
+            return createStatusRow(nil, FileManager.instance, label, params.right_widget and params.right_widget())
         end
     end
 

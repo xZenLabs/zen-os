@@ -90,6 +90,16 @@ describe("home layout packing", function()
         assert.is_nil(rows[2].component.preferredHeight({ width = 600, config = {} }))
     end)
 
+    it("lets a fill item take a row's free columns without sizing the row", function()
+        local function prefer(h) return function() return h end end
+        local a = item("a", 3, "s", { preferredHeight = prefer(80) })
+        local rows = Layout.pack({ a, item("+", 3, { units = 1 }, { fill = true }) }, 10, 8)
+        assert.are.same({ "a", "+" }, ids(rows[1]))
+        assert.equals(a, rows[1].component)
+        local alone = item("+", 6, { units = 1 }, { fill = true })
+        assert.equals(alone, Layout.pack({ alone }, 10)[1].component)
+    end)
+
     it("keeps a full-width single item as its own row component", function()
         local entry = item("quotes", 6, { units = 1.5 })
         local rows = Layout.pack({ entry }, 10)

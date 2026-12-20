@@ -119,6 +119,7 @@ return function(ctx)
             block_filemanager_horizontal_swipe = true,
         }
         StandalonePage.prepare_shell(menu)
+        menu._zen_home_editing, ctx.home_edit_carry = ctx.home_edit_carry, nil
         menu._zen_home_strip_runtime = copy_home_strip_state(Pages.view(dcfg, ctx.home_page).strip_memory)
 
         local createStatusRow = ctx.zen_shared and ctx.zen_shared.createStatusRow
@@ -129,6 +130,17 @@ return function(ctx)
                 createStatusRow = createStatusRow,
                 createStatusRowCustomBack = createStatusRowCustomBack,
                 repaintTitleBar = repaintTitleBar,
+                right_widget = function()
+                    if not menu._zen_home_editing then return nil end
+                    return require("ui/widget/button"):new{
+                        text = _("Done"),
+                        text_font_bold = true,
+                        text_font_size = 18,
+                        bordersize = 0,
+                        padding = 0,
+                        callback = function() menu:_zen_home_edit("done") end,
+                    }
+                end,
             })
         end
         menu._zen_home_show_status_bar = show_status_bar
@@ -163,28 +175,23 @@ return function(ctx)
         local function save_edit()
             require("modules/settings/sections/home_settings").saveEdited(ctx.zen_plugin, dcfg, edit_page())
             if home_shell_is_compatible(menu, dcfg) then return menu:_home_rebuild(false, false, "ui") end
-            -- A clock added or removed with the status bar off needs a new view; edit mode moves to it.
-            local editing = menu._zen_home_editing
-            M.rebuildActive()
-            local home = ctx.home_menu
-            if home and home ~= menu and home._zen_home_start_edit then home:_zen_home_start_edit(editing and editing.id) end
+            M.rebuildActive() -- a clock added or removed with the status bar off needs a new view
         end
         local function show_add(page)
             local ButtonDialog = require("ui/widget/buttondialog")
             local buttons, dialog = {}, nil
-            for _i, entry in ipairs(Editor.addable(dcfg, page)) do
+            for _i, entry in ipairs(Editor.addable(dcfg, page, true)) do
                 buttons[#buttons + 1] = { {
                     text = entry.label,
                     callback = function()
                         UIManager:close(dialog)
-                        if not Editor.fits(dcfg, page, entry.id) then return tell(_("No room on this page.")) end
                         Editor.place(dcfg, page, entry.id)
-                        menu._zen_home_editing.id = entry.id
+                        if menu._zen_home_editing then menu._zen_home_editing.id = entry.id end
                         save_edit()
                     end,
                 } }
             end
-            if #buttons == 0 then return tell(_("Every widget is on this page.")) end
+            if #buttons == 0 then return tell(_("No room on this page.")) end
             dialog = ButtonDialog:new{ title = _("Add widget"), buttons = buttons }
             UIManager:show(dialog)
         end
@@ -223,9 +230,19 @@ return function(ctx)
             }
             UIManager:show(dialog)
         end
+        -- Done shows in the status bar while editing, so it is rebuilt on entering and leaving.
+        local function set_editing(editing)
+            menu._zen_home_editing = editing
+            if menu._zen_status_refresh then menu:_zen_status_refresh(true) end
+            return menu:_home_rebuild(false, false, "ui")
+        end
         function menu:_zen_home_start_edit(id)
-            self._zen_home_editing = { id = id or Editor.ids(dcfg, edit_page())[1] }
-            return self:_home_rebuild(false, false, "ui")
+            return set_editing({ id = id or Editor.ids(dcfg, edit_page())[1] })
+        end
+        -- The + tile: edit mode on touch screens, then the widgets this page has room for.
+        function menu:_zen_home_add_widget()
+            if not self._zen_home_editing and require("device"):isTouchDevice() then self:_zen_home_start_edit() end
+            return show_add(edit_page())
         end
         function menu:_zen_home_edit_select(id)
             local editing = self._zen_home_editing
@@ -240,8 +257,7 @@ return function(ctx)
             if not editing then return end
             local page, id = edit_page(), editing.id
             if action == "done" then
-                self._zen_home_editing = nil
-                return self:_home_rebuild(false, false, "ui")
+                return set_editing(nil)
             elseif action == "add" then
                 return show_add(page)
             elseif not id then

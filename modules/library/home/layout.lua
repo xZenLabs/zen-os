@@ -27,11 +27,17 @@ function M.columns(content_w, gap, col, w)
 end
 
 -- One layout entry per row: the item itself, or for side-by-side items the tallest one
--- with the largest minimum and the tallest preferred height across them.
+-- with the largest minimum and the tallest preferred height across them. `fill` items (the edit
+-- mode + tile) take the room left and never size a row they share.
 local function row_component(row, gap)
-    if #row.items == 1 then return row.items[1] end
-    local lead, lead_units, min_units = row.items[1], 0, 0
+    local sized = {}
     for _i, item in ipairs(row.items) do
+        if not item.fill then sized[#sized + 1] = item end
+    end
+    if #sized == 0 then sized = row.items end
+    if #sized == 1 then return sized[1] end
+    local lead, lead_units, min_units = sized[1], 0, 0
+    for _i, item in ipairs(sized) do
         local units = math.max(Registry.baseSizeUnits(item), tonumber(item._home_units) or 0)
         if units > lead_units then lead, lead_units = item, units end
         min_units = math.max(min_units, Registry.minUnits(item))
@@ -40,7 +46,7 @@ local function row_component(row, gap)
         _home_min_units = min_units,
         preferredHeight = function(args)
             local tallest = 0
-            for _i, item in ipairs(row.items) do
+            for _i, item in ipairs(sized) do
                 if type(item.preferredHeight) ~= "function" then return nil end
                 local item_args = setmetatable({}, { __index = args })
                 item_args.width = select(2, M.columns(args.width, gap, item._home_col, item._home_w))
