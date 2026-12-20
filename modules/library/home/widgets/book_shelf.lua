@@ -17,6 +17,8 @@ local InputContainer = require("ui/widget/container/inputcontainer")
 local LeftContainer = require("ui/widget/container/leftcontainer")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
 local HorizontalSpan = require("ui/widget/horizontalspan")
+local IconWidget = require("ui/widget/iconwidget")
+local RightContainer = require("ui/widget/container/rightcontainer")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local TextWidget = require("ui/widget/textwidget")
 local VerticalGroup = require("ui/widget/verticalgroup")
@@ -38,15 +40,15 @@ local function text(value, size, width, bold)
         fgcolor = Blitbuffer.COLOR_BLACK, padding = 0 }
 end
 
--- Opens the book under a tap and shows its menu on hold; `spots` are { widget, path } painted inside.
--- Without touch, the first book opens.
+-- Opens the book under a tap and shows its menu on hold; `spots` are { widget, path } painted inside,
+-- books first, or { widget, run } for a button. Without touch, the first book opens.
 ---@param ctx table
 ---@param frame table
----@param spots { widget: table, path: string }[]
+---@param spots { widget: table, path?: string, run?: fun() }[]
 ---@param source string a getWidgetPaths kind, for the book menu
 ---@return table
 function M.touchable(ctx, frame, spots, source)
-    if spots[1] and type(ctx.setWidgetActions) == "function" then
+    if spots[1] and spots[1].path and type(ctx.setWidgetActions) == "function" then
         ctx.setWidgetActions{
             activate = function() ctx.openBook(spots[1].path) return true end,
             context = function() return ctx.showBookMenu and ctx.showBookMenu(spots[1].path, source) end,
@@ -62,17 +64,22 @@ function M.touchable(ctx, frame, spots, source)
         },
         frame,
     }
-    local function path_at(ges)
+    local function spot_at(ges)
         if not (tap.dimen and ges and ges.pos and tap.dimen:contains(ges.pos)) then return nil end
         for _i, spot in ipairs(spots) do
-            if spot.widget.dimen and spot.widget.dimen:contains(ges.pos) then return spot.path end
+            if spot.widget.dimen and spot.widget.dimen:contains(ges.pos) then return spot end
         end
         return false
     end
     function tap:onTapShelfBook(_arg, ges)
         if ctx.openTopMenu and ctx.openTopMenu(ges) then return true end
-        local path = path_at(ges)
-        if not path then return path ~= nil end
+        local spot = spot_at(ges)
+        if not spot then return spot ~= nil end
+        if spot.run then
+            spot.run()
+            return true
+        end
+        local path = spot.path
         if ges.time ~= nil and not BookOpenTap.shouldOpen(path, ges.time,
                 function() tap:onHoldShelfBook(nil, ges) end, function() tap:onTapShelfBook(nil, ges) end) then
             return true
@@ -82,7 +89,8 @@ function M.touchable(ctx, frame, spots, source)
     end
     -- Blank space is left to Home, which opens the widget's settings.
     function tap:onHoldShelfBook(_arg, ges)
-        local path = path_at(ges)
+        local spot = spot_at(ges)
+        local path = spot and spot.path
         if not (path and ctx.showBookMenu) then return false end
         BookOpenTap.reset()
         return ctx.showBookMenu(path, source)
@@ -98,18 +106,38 @@ local function framed(ctx, content)
     }
 end
 
--- The title row, unless turned off, and the space left under it.
-local function layout(ctx, title)
+-- The title row, unless turned off, and the space left under it. A spec's `action` is a button at the
+-- row's right, given back as a spot for touchable.
+local function layout(ctx, spec)
     local Screen = Device.screen
     local Shelf = require("modules/library/home/widgets/shelf_widget")
     local pad = Screen:scaleBySize(6)
     local inner_w = math.max(1, ctx.width - pad * 2)
-    local header = options(ctx).show_title ~= false and Shelf.header(title, inner_w) or nil
+    local header = options(ctx).show_title ~= false and Shelf.header(spec.title, inner_w) or nil
+    local action_spot
+    local icon = header and spec.action
+        and require("common/ui/icons/icon_utils").resolveIcon(require("common/ui/icons/icon_utils").pluginDir(),
+            spec.action.icon)
+    if icon then
+        -- A tap target wider than the icon, which is as tall as the title's capitals.
+        local line_h = header:getSize().h
+        local icon_px, box_w = math.floor(line_h * 0.8), math.min(Screen:scaleBySize(44), math.floor(inner_w / 3))
+        WidgetResources.free(header)
+        local title = Shelf.header(spec.title, inner_w - box_w)
+        local button = FrameContainer:new{
+            zen_id = spec.kind .. "_action", width = box_w, height = line_h, padding = 0, bordersize = 0,
+            RightContainer:new{ dimen = Geom:new{ w = box_w, h = line_h },
+                IconWidget:new{ file = icon, width = icon_px, height = icon_px, alpha = true } },
+        }
+        header = HorizontalGroup:new{ align = "center", title,
+            HorizontalSpan:new{ width = inner_w - box_w - title:getSize().w }, button }
+        action_spot = { widget = button, run = function() spec.action.run(ctx) end }
+    end
     local title_top, title_gap = Shelf.titleSpacing()
     local top = header and title_top or pad
     local body_h = math.max(1, ctx.height - top - pad - (header and header:getSize().h + title_gap or 0))
     return { pad = pad, top = top, gap = Screen:scaleBySize(6), title_gap = title_gap, inner_w = inner_w,
-        header = header, body_h = body_h }
+        header = header, body_h = body_h, action_spot = action_spot }
 end
 
 local function compose(ctx, l, body)
@@ -137,13 +165,14 @@ end
 ---@field kind string a getWidgetPaths kind
 ---@field title string
 ---@field empty string shown without books
+---@field action? { icon: string, run: fun(ctx: table) } a button at the title's right
 
 -- A mosaic: covers with their titles below, in the rows and columns that show them largest.
 ---@param ctx table
 ---@param spec ZenHomeShelfSpec
 ---@return table
 function M.mosaic(ctx, spec)
-    local l = layout(ctx, spec.title)
+    local l = layout(ctx, spec)
     local paths = ctx.data:getWidgetPaths(spec.kind, MAX_BOOKS)
     if #paths == 0 then return empty(ctx, l, spec.empty) end
     local Screen, gap, opts = Device.screen, l.gap, options(ctx)
@@ -178,6 +207,7 @@ function M.mosaic(ctx, spec)
     end
     local body = opts.align == "center"
         and CenterContainer:new{ dimen = Geom:new{ w = l.inner_w, h = mosaic:getSize().h }, mosaic } or mosaic
+    spots[#spots + 1] = l.action_spot
     return M.touchable(ctx, compose(ctx, l, body), spots, spec.kind)
 end
 
@@ -187,7 +217,7 @@ end
 ---@return table
 function M.list(ctx, spec)
     local Screen = Device.screen
-    local l = layout(ctx, spec.title)
+    local l = layout(ctx, spec)
     local min_row_h = Screen:scaleBySize(40)
     local rows = math.max(1, math.min(MAX_ROWS, math.floor(l.body_h / min_row_h)))
     local paths = ctx.data:getWidgetPaths(spec.kind, rows)
@@ -228,6 +258,7 @@ function M.list(ctx, spec)
             spots[#spots + 1] = { widget = list[#list], path = book.path }
         end
     end
+    spots[#spots + 1] = l.action_spot
     return M.touchable(ctx, compose(ctx, l, list), spots, spec.kind)
 end
 

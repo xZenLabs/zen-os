@@ -682,6 +682,30 @@ function M.getTotalBookCount()
     return count
 end
 
+-- Paths of every indexed book, newest file first, then the book sources' books. Unchecked: a file
+-- may be gone or outside the library, so the caller tests the few it shows.
+---@return string[]
+function M.getIndexedFiles()
+    local files, seen = {}, {}
+    if bimOk then
+        BookInfoManager:openDbConnection()
+        local ok, err = pcall(function()
+            local result = BookInfoManager.db_conn:exec(
+                "SELECT directory, filename FROM bookinfo WHERE in_progress = 0 ORDER BY filemtime DESC;")
+            local directories, filenames = result and result[1] or {}, result and result[2] or {}
+            for index = 1, #directories do
+                local file = directories[index] .. filenames[index]
+                if add_unseen_file(seen, file) then files[#files + 1] = file end
+            end
+        end)
+        if not ok then logger.warn("getIndexedFiles error:", err) end
+    end
+    for _i, book in ipairs(BookSources.books()) do
+        if add_unseen_file(seen, book.file) then files[#files + 1] = book.file end
+    end
+    return files
+end
+
 -- Sets book.path (false without a file left in the library) and book.keywords,
 -- newline-separated, on statistics books, which have no paths: one scan matching the exact
 -- title and authors KOReader stored (unknown authors are "N/A" there). Keywords also come

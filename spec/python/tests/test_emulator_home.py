@@ -115,17 +115,7 @@ def _seed_home_settings(
     )
 
 
-def _seed_bookinfo(
-    ko_home: Path,
-    book: Path,
-    description: str = "A deterministic featured-book description.",
-) -> None:
-    database = ko_home / "settings" / "bookinfo_cache.sqlite3"
-    database.parent.mkdir(parents=True, exist_ok=True)
-    canonical = book.resolve()
-    stat = canonical.stat()
-    with sqlite3.connect(database) as connection:
-        connection.executescript("""
+_BOOKINFO_SCHEMA = """
             PRAGMA user_version=20201210;
             CREATE TABLE bookinfo (
                 bcid INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -140,7 +130,36 @@ def _seed_bookinfo(
             );
             CREATE UNIQUE INDEX dir_filename ON bookinfo(directory, filename);
             CREATE TABLE config (key TEXT PRIMARY KEY, value TEXT);
-        """)
+        """
+
+
+def _seed_library_index(ko_home: Path, books: list[tuple[Path, str]]) -> None:
+    """The cover browser's index with these books and titles, the first the newest file."""
+    database = ko_home / "settings" / "bookinfo_cache.sqlite3"
+    database.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(database) as connection:
+        connection.executescript(_BOOKINFO_SCHEMA)
+        for age, (book, title) in enumerate(books):
+            canonical = book.resolve()
+            connection.execute(
+                """INSERT INTO bookinfo (
+                    directory, filename, filesize, filemtime, in_progress, cover_fetched, has_meta, title, authors
+                ) VALUES (?, ?, ?, ?, 0, 'Y', 'Y', ?, 'Zen Author')""",
+                (str(canonical.parent) + "/", canonical.name, canonical.stat().st_size, 1_700_000_000 - age, title),
+            )
+
+
+def _seed_bookinfo(
+    ko_home: Path,
+    book: Path,
+    description: str = "A deterministic featured-book description.",
+) -> None:
+    database = ko_home / "settings" / "bookinfo_cache.sqlite3"
+    database.parent.mkdir(parents=True, exist_ok=True)
+    canonical = book.resolve()
+    stat = canonical.stat()
+    with sqlite3.connect(database) as connection:
+        connection.executescript(_BOOKINFO_SCHEMA)
         connection.execute(
             """INSERT INTO bookinfo (
                 directory, filename, filesize, filemtime, in_progress,
@@ -1421,6 +1440,79 @@ def test_home_streak_tile_shows_the_week_as_dots(height: int) -> None:
             # The label takes a line only when tall; short, the count fills the height at the left.
             assert ("Streak" in painted) == (height == 2)
             assert count["x"] < tile["x"] + tile["w"] * 0.3
+        finally:
+            stop(process)
+
+
+@pytest.mark.parametrize(("kind", "titles"), [
+    ("recently_added", ["No Cover", "Finale", "Alpha"]),  # newest file first
+    ("discover", ["No Cover"]),  # the one not started
+    ("finished_year", ["Finale"]),
+    ("pick_back_up", ["Alpha"]),
+])
+def test_home_shelf_shows_its_books(kind: str, titles: list[str]) -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-ui-home-shelf-") as temporary:
+        root = Path(temporary)
+        ko_home = root / "home"
+        ko_home.mkdir()
+        fixture = build_library(root / "library")
+        _seed_home_settings(ko_home)
+        settings_path = ko_home / "settings" / "ZenOS" / "home.lua"
+        settings_path.write_text(settings_path.read_text(encoding="utf-8").replace(
+            'order = { "featured", "strip", "quotes", "reading_goals", "stats_triplet" },',
+            f'order = {{ "quotes", "{kind}" }},',
+        ).replace(
+            "featured = true, strip = true, quotes = true,\n"
+            "        reading_goals = true, stats_triplet = true,",
+            f"quotes = true, {kind} = true,",
+        ), encoding="utf-8")
+        _seed_library_index(ko_home, [
+            (fixture["no_cover"], "No Cover"), (fixture["finale"], "Finale"), (fixture["epub"], "Alpha"),
+        ])
+        # Alpha in progress and untouched for a month; Finale finished this year.
+        ko_home.joinpath("history.lua").write_text(
+            "return {\n"
+            f"  {{ time = {GOLDEN_CLOCK - 30 * 86400}, file = {json.dumps(str(fixture['epub'].resolve()))} }},\n"
+            f"  {{ time = {GOLDEN_CLOCK - 60 * 86400}, file = {json.dumps(str(fixture['finale'].resolve()))} }},\n"
+            "}\n", encoding="utf-8")
+        for book, sidecar_source in (
+            (fixture["epub"], 'return { percent_finished = 0.4, summary = { status = "reading" } }\n'),
+            (fixture["finale"], 'return { percent_finished = 1, '
+                                'summary = { status = "complete", modified = "2026-03-01" } }\n'),
+        ):
+            sidecar = book.with_suffix(".sdr")
+            sidecar.mkdir()
+            sidecar.joinpath("metadata.epub.lua").write_text(sidecar_source, encoding="utf-8")
+        socket_path = root / "driver.sock"
+        process = launch(runtime, ko_home, socket_path, root / "library",
+                         env_overrides={"ZEN_UI_TEST_CLOCK": str(GOLDEN_CLOCK), "TZ": "UTC"})
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+            assert driver.command("activate_navbar_tab", id="home")["ok"] is True
+            home = _wait_for_home(driver, minimum_widget_count=2)
+            tile = home["widget_rects"][kind]
+
+            def shown() -> list[str]:
+                painted = _painted_home_texts(driver, set(titles))
+                inside = [(rect["x"], text) for text, rect in painted.items()
+                          if text in {"No Cover", "Finale", "Alpha"}
+                          and tile["y"] <= rect["y"] and rect["y"] + rect["h"] <= tile["y"] + tile["h"]]
+                return [text for _x, text in sorted(inside)]
+
+            artifacts = Path(__file__).resolve().parents[2] / ".artifacts"
+            artifacts.mkdir(parents=True, exist_ok=True)
+            driver.screenshot(artifacts / f"home-shelf-{kind}.png")
+            if kind == "discover":
+                assert shown() == titles
+                # The shuffle button deals again without opening a book.
+                driver.tap_id("discover_action")
+                assert shown() == titles
+                assert not driver.reader_state().get("reader", {}).get("file")
+            else:
+                assert shown() == titles
+                assert f"{kind}_action" not in driver.ids()
         finally:
             stop(process)
 

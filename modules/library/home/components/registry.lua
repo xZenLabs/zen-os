@@ -15,6 +15,10 @@ local builtin_components = {
     require("modules/library/home/widgets/reading"),
     require("modules/library/home/widgets/tbr"),
     require("modules/library/home/widgets/up_next"),
+    require("modules/library/home/widgets/discover"),
+    require("modules/library/home/widgets/recently_added"),
+    require("modules/library/home/widgets/finished_year"),
+    require("modules/library/home/widgets/pick_back_up"),
     require("modules/library/home/widgets/spacer"),
 }
 

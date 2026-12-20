@@ -312,6 +312,54 @@ describe("home data and book caches", function()
         assert.are.equal(1, fx.history_reload_count)
     end)
 
+    it("fills the Discover, Recently added, Finished this year and Pick back up shelves", function()
+        local status = { ["/library/reading.epub"] = "reading", ["/library/done.epub"] = "complete",
+            ["/library/stale.epub"] = "reading", ["/library/dropped.epub"] = "complete" }
+        local indexed = { "/library/newest.epub", "/elsewhere/gone.epub", "/library/reading.epub",
+            "/library/done.epub", "/library/unread.epub" }
+        local index_reads, finished_year = 0, nil
+        ZenSpec.replace("common/data/db_bookinfo", { getIndexedFiles = function()
+            index_reads = index_reads + 1
+            return indexed
+        end })
+        ZenSpec.replace("common/data/db_library", { finishedIn = function(year)
+            finished_year = year
+            return { { file = "/library/done.epub", modified = "today" }, { file = "/library/dropped.epub" } }
+        end })
+        local now = os.time()
+        fx.history_items = {
+            { file = "/library/reading.epub", time = now - 86400 },
+            { file = "/library/stale.epub", time = now - 20 * 86400 },
+            { file = "/library/dropped.epub", time = now - 30 * 86400 },
+            { file = "/elsewhere/gone.epub", time = now - 40 * 86400 },
+        }
+        require("readhistory").hist = fx.history_items
+        require("common/books/book_status").getFileStatusData = function(path)
+            return { effective_status = status[path] or "new" }
+        end
+        local Home = fx.load_home()
+        local provider = Home.newDataProvider({ browser_cover_badges = {} }, {
+            rows = { order = { "discover" }, enabled = { discover = true } }, modules = {},
+        })
+
+        -- Newest file first, without what left the library.
+        assert.same({ "/library/newest.epub", "/library/reading.epub", "/library/done.epub" },
+            provider:getWidgetPaths("recently_added", 3))
+        assert.same({ "/library/done.epub", "/library/dropped.epub" }, provider:getWidgetPaths("finished_year", 12))
+        assert.equals(tonumber(os.date("%Y")), finished_year)
+        -- In progress, last opened over two weeks ago.
+        assert.same({ "/library/stale.epub" }, provider:getWidgetPaths("pick_back_up", 12))
+        -- Discover: books not started, the same on a rebuild, kept without another read of the index.
+        local discover = provider:getWidgetPaths("discover", 12)
+        table.sort(discover)
+        assert.same({ "/library/newest.epub", "/library/unread.epub" }, discover)
+        provider:getWidgetPaths("discover", 12)
+        assert.equals(2, index_reads)
+        provider:reshuffleDiscover()
+        assert.equals(2, #provider:getWidgetPaths("discover", 12))
+        assert.equals(3, index_reads)
+    end)
+
     it("loads a named status as a first-class strip source", function()
         local requested
         ZenSpec.replace("common/books/tbr_index", {

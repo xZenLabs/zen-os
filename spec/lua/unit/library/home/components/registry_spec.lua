@@ -16,6 +16,10 @@ describe("home component registry", function()
         "reading",
         "tbr",
         "up_next",
+        "discover",
+        "recently_added",
+        "finished_year",
+        "pick_back_up",
         "spacer",
     }
     local module_sizes = {
@@ -35,6 +39,10 @@ describe("home component registry", function()
         reading = { units = 2.5 },
         tbr = { units = 3 },
         up_next = { units = 3 },
+        discover = { units = 3 },
+        recently_added = { units = 3 },
+        finished_year = { units = 3 },
+        pick_back_up = { units = 2.5 },
         spacer = "xs",
     }
 
@@ -115,7 +123,8 @@ describe("home component registry", function()
             "quotes", "external_missing", "datetime", "featured",
             "current_book", "stats_triplet", "reading_goals",
             "strip", "weather", "notes", "heatmap", "activity", "stat", "streak",
-            "reading", "tbr", "up_next", "spacer", "dormant",
+            "reading", "tbr", "up_next", "discover", "recently_added", "finished_year", "pick_back_up",
+            "spacer", "dormant",
         }, rows.order)
         assert.is_true(rows.enabled.quotes)
         assert.is_true(rows.enabled.dormant)

@@ -240,6 +240,22 @@ describe("book info grouping cache", function()
         end
     end)
 
+    it("lists every indexed file newest first, then the sources' books it lacks, without touching the files", function()
+        local sql
+        require("bookinfomanager").db_conn.exec = function(_self, query)
+            sql = query
+            return { { "/books/", "/books/", "/gone/" }, { "new.epub", "old.epub", "lost.epub" } }
+        end
+        ZenSpec.stub(require("libs/libkoreader-lfs"), { attributes = function() error("stat") end })
+        require("common/books/book_sources").register("cloud", { books = function()
+            return { { file = "/books/old.epub", info = {} }, { file = "/books/cloud.epub", info = {} } }
+        end })
+
+        assert.are.same({ "/books/new.epub", "/books/old.epub", "/gone/lost.epub", "/books/cloud.epub" },
+            DbBookInfo.getIndexedFiles())
+        assert.is_truthy(sql:find("in_progress = 0 ORDER BY filemtime DESC", 1, true))
+    end)
+
     it("lists a book with several authors under each of them", function()
         require("bookinfomanager").db_conn.exec = function()
             return {
