@@ -585,6 +585,7 @@ return {
         "New Home widgets go into blank room, at their own width or the widest that fits, and Add widget grays out once nothing more fits (Home > Edit layout > Add widget)",
         "Brightness and warmth follow your finger as you slide along the screen edge, instead of changing after you lift it",
         "Hide the slider that shows at the top when a gesture changes the light (Reader > Appearance > Show brightness and warmth slider)",
+        "Turn off the Aleph plugin at startup, as it also replaces Home and the two together can freeze KOReader",
         "Fix: 100% progress text overlapping the cover badge border",
         "Fix: Date/time and Stat widgets shrinking their text to fit a long date or label",
         "Fix: Date/time sitting low with a tiny date in a narrow Home tile; it's centered, with a larger date that uses short names when the full one doesn't fit",

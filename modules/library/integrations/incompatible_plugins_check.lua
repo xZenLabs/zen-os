@@ -134,6 +134,12 @@ local AUTO_DISABLE = {
         folder_key = "modern_menu",
         expected_folder_key = "modern_menu",
     },
+    {
+        sentinel = "aleph_prefs",
+        label = "Aleph",
+        fallback_key = "aleph",
+        folder_key = "aleph",
+    },
 }
 
 local AUTO_DISABLE_PATCHES = {
