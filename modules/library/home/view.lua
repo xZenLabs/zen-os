@@ -215,7 +215,8 @@ return function(ctx)
             if i == Pages.clamp(dcfg, ctx.home_page) then return false end
             ctx.home_page = i
             self:_zen_home_page_changed()
-            return self:_home_rebuild(false, false, "ui")
+            -- As a navbar tab switch refreshes, so a page of covers doesn't ghost.
+            return self:_home_rebuild(false, false, G_reader_settings:isTrue("avoid_flashing_ui") and "ui" or "partial")
         end
         -- Holding Home's tab: the pages by name, the shown one ticked.
         function menu:_zen_home_list_pages()
