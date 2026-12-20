@@ -52,9 +52,36 @@ Turn on **Controls** to add up to seven tabs above the strip. Tabs can switch th
 
 **Where:** Zen Settings > Home > Widgets > Reading stats / Reading goals
 
+## Currently reading and shelves
+
+**Currently reading** is a banner for the book you opened last: cover, title, progress and a play button, white on black by default, one or two steps high. Tap it to carry on reading.
+
+Shelves show covers as a mosaic or a list:
+
+- **Continue reading**: your other books in progress.
+- **To be read** and **Up next in series**.
+- **Discover**: books you have not started, in a new shuffle each day. Tap the arrows in its title for another.
+- **Recently added**: the newest files in your library.
+- **Finished this year**.
+- **Pick back up**: books in progress you have not opened for two weeks.
+
+Discover and Recently added show the books the cover view has indexed.
+
+**Where:** Home > Edit layout > Add widget
+
+## Tiles
+
+**Stat** is one number in its own box: time or pages read over a period, books finished, or a count of your books, authors, series, collections or to-be-read list. A library count, and the **Search** tile, open their view on a tap.
+
+**Streak** shows the days you have read in a row, with a dot for each of the last seven days.
+
+**Where:** Home > Edit layout > Add widget
+
 ## Quotes
 
 Mix built-in quotes, your own quote files, and your highlights. Swipe sideways to flip through them. Tap a highlight to jump to it in the book. Every quote shows once before the deck reshuffles.
+
+**Style** picks **Centered** or **Card**: a card has a label, the quote from the left and its book and author at the bottom, and suits a tile a third or half the page wide.
 
 **Where:** Zen Settings > Home > Widgets > Quotes > Quote sources
 
