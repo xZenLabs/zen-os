@@ -451,7 +451,7 @@ def test_home_renders_all_core_widgets_with_and_without_history(with_history: bo
             driver = ZenDriver(socket_path)
             assert driver.command("activate_navbar_tab", id="home")["ok"] is True
             home = _wait_for_home(driver)
-            assert home["active_tab_label"] == "Home"
+            assert home["active_tab_id"] == "home"
             assert set(home["widget_ids"]) >= {
                 "featured", "strip", "quotes", "reading_goals", "stats_triplet",
             }
@@ -1477,17 +1477,17 @@ def test_home_edit_mode_reopens_widget_settings_after_close() -> None:
             stop(process)
 
 
-def _wait_for_navbar(driver: ZenDriver, label: str, tab_id: str | None) -> dict[str, object]:
+def _wait_for_navbar(driver: ZenDriver, tab_id: str, check_view: bool = True) -> dict[str, object]:
     deadline = time.monotonic() + 20
     latest: dict[str, object] = {}
     while time.monotonic() < deadline:
         response = driver.command("navbar_state")
         latest = response.get("navbar", {})
-        if latest.get("active_tab_label") == label:
-            if tab_id is None or latest.get("top_tab_id") == tab_id or latest.get("top_name") == tab_id:
+        if latest.get("active_tab_id") == tab_id:
+            if not check_view or latest.get("top_tab_id") == tab_id or latest.get("top_name") == tab_id:
                 return latest
         time.sleep(0.2)
-    raise AssertionError(f"navbar did not reach {label}/{tab_id}: {latest}")
+    raise AssertionError(f"navbar did not reach {tab_id}: {latest}")
 
 
 def test_navbar_tabs_navigate_to_real_library_views() -> None:
@@ -1512,22 +1512,16 @@ def test_navbar_tabs_navigate_to_real_library_views() -> None:
             wait_for_socket(socket_path)
             driver = ZenDriver(socket_path)
             home = _wait_for_home(driver)
-            assert home["active_tab_label"] == "Home"
+            assert home["active_tab_id"] == "home"
 
             assert driver.command("activate_navbar_tab", id="books")["ok"] is True
-            books = _wait_for_navbar(driver, "Library", None)
+            books = _wait_for_navbar(driver, "books", check_view=False)
             assert Path(str(books["path"])).resolve() == (root / "library").resolve()
             assert books.get("top_tab_id") is None
 
-            for tab_id, label in (
-                ("home", "Home"),
-                ("authors", "Authors"),
-                ("series", "Series"),
-                ("tags", "Tags"),
-                ("to_be_read", "To Be Read"),
-            ):
+            for tab_id in ("home", "authors", "series", "tags", "to_be_read"):
                 assert driver.command("activate_navbar_tab", id=tab_id)["ok"] is True
-                state = _wait_for_navbar(driver, label, tab_id if tab_id != "home" else None)
+                state = _wait_for_navbar(driver, tab_id)
                 if tab_id == "home":
                     assert state["top_name"] == "home"
                 else:
@@ -1642,12 +1636,12 @@ def test_navbar_press_activates_keyboard_focused_tab() -> None:
         try:
             wait_for_socket(socket_path)
             driver = ZenDriver(socket_path)
-            _wait_for_navbar(driver, "Library", None)
+            _wait_for_navbar(driver, "books", check_view=False)
 
             assert driver.command("navbar_key", key="Down", count=64)["ok"] is True
             assert driver.command("navbar_key", key="Right")["ok"] is True
             assert driver.command("navbar_key", key="Press")["ok"] is True
-            home = _wait_for_navbar(driver, "Home", "home")
+            home = _wait_for_navbar(driver, "home")
             assert home["top_name"] == "home"
 
             focused = driver.command("navbar_key", key="Down", count=64)
@@ -1657,11 +1651,11 @@ def test_navbar_press_activates_keyboard_focused_tab() -> None:
             assert menu["menu_open"] is True
             assert driver.command("navbar_key", key="Right")["ok"] is True
             assert driver.command("navbar_key", key="Press")["ok"] is True
-            library = _wait_for_navbar(driver, "Library", None)
+            library = _wait_for_navbar(driver, "books", check_view=False)
             assert Path(str(library["path"])).resolve() == (root / "library").resolve()
 
             assert driver.command("activate_navbar_tab", id="home")["ok"] is True
-            _wait_for_navbar(driver, "Home", "home")
+            _wait_for_navbar(driver, "home")
             home_focus = driver.command("navbar_key", key="Down")
             assert home_focus["ok"] is True
             assert home_focus["home_focus_key"] == "widget:featured"
@@ -1711,27 +1705,24 @@ def test_navbar_restores_library_and_group_item_focus(display_mode: str) -> None
         try:
             wait_for_socket(socket_path)
             driver = ZenDriver(socket_path)
-            _wait_for_navbar(driver, "Library", None)
+            _wait_for_navbar(driver, "books", check_view=False)
 
             assert driver.command("navbar_key", key="Down", count=64)["ok"] is True
             library_focus = driver.command("navbar_key", key="Up")
             assert library_focus["target"] == "file_chooser"
             assert library_focus["content_focused"] is True, library_focus
 
-            for tab_id, label, detail_name in (
-                ("authors", "Authors", "authors_detail"),
-                ("series", "Series", "series_detail"),
-            ):
+            for tab_id in ("authors", "series"):
                 assert driver.command("activate_navbar_tab", id=tab_id)["ok"] is True
-                root_view = _wait_for_navbar(driver, label, tab_id)
+                root_view = _wait_for_navbar(driver, tab_id)
                 assert root_view["top_name"] == tab_id
                 assert driver.command("navbar_key", key="Down", count=64)["ok"] is True
                 item_focus = driver.command("navbar_key", key="Up")
                 assert item_focus["target"] == "standalone"
                 assert item_focus["content_focused"] is True, item_focus
                 assert driver.command("navbar_key", key="Press")["ok"] is True
-                detail = _wait_for_navbar(driver, label, tab_id)
-                assert detail["top_name"] == detail_name
+                detail = _wait_for_navbar(driver, tab_id)
+                assert detail["top_name"] == tab_id + "_detail"
         finally:
             stop(process)
 
@@ -1772,21 +1763,12 @@ def test_navbar_tabs_remain_tappable_with_library_background() -> None:
             driver = ZenDriver(socket_path)
             _wait_for_home(driver)
 
-            for label, tap_id, tab_id in (
-                ("Library", "books", None),
-                ("Series", "series", "series"),
-                ("Authors", "authors", "authors"),
-                ("Stats", "stats", "stats"),
-                ("To Be Read", "to_be_read", "to_be_read"),
-                ("Collections", "collections", None),
-                ("Library", "books", None),
-                ("Series", "series", "series"),
-            ):
+            for tap_id in ("books", "series", "authors", "stats", "to_be_read", "collections", "books", "series"):
                 response = driver.command(
                     "tap_navbar_tab", id=tap_id, y_ratio=1384 / 1440,
                 )
                 assert response["ok"] is True, response
-                _wait_for_navbar(driver, label, tab_id)
+                _wait_for_navbar(driver, tap_id, check_view=tap_id not in ("books", "collections"))
         finally:
             stop(process)
 
@@ -1821,11 +1803,11 @@ def test_navbar_recovers_when_the_library_background_disappears() -> None:
             background.rename(root / "renamed.jpg")
 
             assert driver.command("activate_navbar_tab", id="books")["ok"] is True
-            _wait_for_navbar(driver, "Library", None)
+            _wait_for_navbar(driver, "books", check_view=False)
             assert driver.command("activate_navbar_tab", id="authors")["ok"] is True
-            _wait_for_navbar(driver, "Authors", "authors")
+            _wait_for_navbar(driver, "authors")
             assert driver.command("activate_navbar_tab", id="home")["ok"] is True
-            _wait_for_navbar(driver, "Home", None)
+            _wait_for_navbar(driver, "home", check_view=False)
         finally:
             stop(process)
 

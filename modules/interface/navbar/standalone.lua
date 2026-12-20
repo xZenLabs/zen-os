@@ -20,7 +20,7 @@ return function(ctx)
     local runTabCallback, setActiveTab = ctx.runTabCallback, ctx.setActiveTab
     local setSelectedWidgetFocus = ctx.setSelectedWidgetFocus
     local shouldCloseStandaloneBeforeAction = ctx.shouldCloseStandaloneBeforeAction
-    local shouldTrackActiveTab, tabs_by_id, zen_plugin = ctx.shouldTrackActiveTab, ctx.tabs_by_id, ctx.zen_plugin
+    local shouldTrackActiveTab, zen_plugin = ctx.shouldTrackActiveTab, ctx.zen_plugin
 
     -- Inject the navbar into standalone views (History, Favorites, Collections).
 
@@ -33,7 +33,7 @@ return function(ctx)
             end
         end
         if menu._zen_standalone_navbar_injected then return end
-        State.active_tab_label = tabs_by_id[view_tab_id] and tabs_by_id[view_tab_id].label or view_tab_id
+        ctx.syncActiveTabLabel(view_tab_id)
         StandalonePage.enable_filemanager_dispatch(menu)
         preventStandaloneSwipeClose(menu)
         if not is_navbar_enabled() then

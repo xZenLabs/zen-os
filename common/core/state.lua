@@ -2,6 +2,7 @@
 -- (ARCHITECTURE.md > State). A plain table: any field may be nil, including on a fresh load.
 
 ---@class ZenState
+---@field active_tab_id string?
 ---@field active_tab_label string?
 ---@field archive_listing_dirty true?
 ---@field brightness_schedule table?

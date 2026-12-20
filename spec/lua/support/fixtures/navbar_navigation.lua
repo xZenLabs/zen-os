@@ -335,7 +335,7 @@ return function()
             "navbar_open_folder", "navbar_open_tag",
             "navbar_resolve_default_tab", "navbar_is_default_tab_active",
             "navbar_default_tab_icon",
-            "active_tab_label",
+            "active_tab_id", "active_tab_label",
             "reinject_fm_navbar", "reinject_navbars",
             "library_state", "open_home_after_filemanager",
             "open_target_tab", "force_default_library_tab",

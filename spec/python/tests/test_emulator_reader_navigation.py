@@ -198,7 +198,7 @@ def _wait_for_folder_cover(driver: ZenDriver, folder: Path) -> dict[str, object]
 
 
 def _wait_for_navbar_view(
-    driver: ZenDriver, expected_name: str | None, expected_label: str
+    driver: ZenDriver, expected_name: str | None, default_tab: str
 ) -> dict[str, object]:
     deadline = time.monotonic() + 30
     last: dict[str, object] = {}
@@ -208,7 +208,7 @@ def _wait_for_navbar_view(
         if isinstance(state, dict):
             last = state
             stack_names = state.get("stack_names", [])
-            if state.get("active_tab_label") == expected_label \
+            if state.get("active_tab_id") == default_tab \
                     and (expected_name is None or expected_name in stack_names):
                 return state
         time.sleep(0.1)
@@ -216,16 +216,9 @@ def _wait_for_navbar_view(
 
 
 @pytest.mark.parametrize("home_in_controls", [False, True])
-@pytest.mark.parametrize(
-    ("default_tab", "expected_label"),
-    [
-        ("home", "Home"),
-        ("series", "Series"),
-        ("books", "Library"),
-    ],
-)
+@pytest.mark.parametrize("default_tab", ["home", "series", "books"])
 def test_book_opens_in_reader_and_home_returns_to_library(
-    default_tab: str, expected_label: str, home_in_controls: bool
+    default_tab: str, home_in_controls: bool
 ) -> None:
     runtime = Path(os.environ["KOREADER_DIR"])
     with tempfile.TemporaryDirectory(prefix="zen-ui-reader-navigation-") as temporary:
@@ -251,11 +244,8 @@ def test_book_opens_in_reader_and_home_returns_to_library(
             before = _wait_for_file_manager(driver)
             if home_in_controls:
                 assert driver.command("open_settings_page")["ok"] is True
-                for label in ("Interface", "Controls", "Buttons"):
-                    assert driver.command("settings_page_select", label=label)["ok"] is True
-                for label in ("Home", "Show Home in Controls"):
-                    labels = driver.command("arrange_page_state")["arrange"]["labels"]
-                    assert driver.command("arrange_page_select", index=labels.index(label) + 1)["ok"] is True
+                driver.select("interface", "controls", "buttons")
+                driver.arrange("library_home", "show_in_controls")
                 for _step in range(2):
                     assert driver.command("arrange_page_back")["ok"] is True
                 assert driver.command("close_settings_page")["ok"] is True
@@ -266,7 +256,7 @@ def test_book_opens_in_reader_and_home_returns_to_library(
             activated = driver.command("activate_navbar_tab", id=default_tab)
             assert activated.get("ok") is True, activated
             expected_name = None if default_tab == "books" else default_tab
-            _wait_for_navbar_view(driver, expected_name, expected_label)
+            _wait_for_navbar_view(driver, expected_name, default_tab)
             assert before.get("path") == str(library.resolve())
             assert before.get("page") == 1
             if default_tab == "books":
@@ -276,13 +266,13 @@ def test_book_opens_in_reader_and_home_returns_to_library(
             assert opened.get("ok") is True, opened
             reader = _wait_for_reader(driver, book)
             assert reader.get("page") == 1
-            assert reader.get("active_tab_label") == expected_label
+            assert reader.get("active_tab_id") == default_tab
 
             returned = driver.command("activate_custom_control", id="library_home") \
                 if home_in_controls else driver.reader_menu_home()
             assert returned.get("ok") is True, returned
             after = _wait_for_file_manager(driver)
-            _wait_for_navbar_view(driver, expected_name, expected_label)
+            _wait_for_navbar_view(driver, expected_name, default_tab)
             reader_after = driver.reader_state().get("reader", {})
             assert reader_after.get("open") is False, reader_after
             assert after.get("path") == before.get("path")
@@ -324,7 +314,7 @@ def test_reader_menu_home_respects_restore_location(
             driver = ZenDriver(socket_path)
             _wait_for_file_manager(driver)
             assert driver.command("activate_navbar_tab", id="books").get("ok") is True
-            _wait_for_navbar_view(driver, None, "Library")
+            _wait_for_navbar_view(driver, None, "books")
 
             assert driver.open_book(book).get("ok") is True
             _wait_for_reader(driver, book)
@@ -333,7 +323,7 @@ def test_reader_menu_home_respects_restore_location(
 
             view = _wait_for_navbar_view(
                 driver, "home" if expected_tab == "home" else None,
-                "Home" if expected_tab == "home" else "Library",
+                expected_tab,
             )
             assert (view.get("top_name") == "home") is (expected_tab == "home")
             assert driver.command("home_state")["home"]["on_top"] is (expected_tab == "home")
@@ -403,14 +393,14 @@ def test_reader_menu_library_restores_author_detail() -> None:
 
             activated = driver.command("activate_navbar_tab", id="authors")
             assert activated.get("ok") is True, activated
-            _wait_for_navbar_view(driver, "authors", "Authors")
+            _wait_for_navbar_view(driver, "authors", "authors")
 
             assert driver.command("navbar_key", key="Down", count=64).get("ok") is True
             focused = driver.command("navbar_key", key="Up")
             assert focused.get("target") == "standalone", focused
             assert focused.get("content_focused") is True, focused
             assert driver.command("navbar_key", key="Press").get("ok") is True
-            detail = _wait_for_navbar_view(driver, "authors_detail", "Authors")
+            detail = _wait_for_navbar_view(driver, "authors_detail", "authors")
             assert detail.get("top_name") == "authors_detail"
             assert detail.get("top_tab_id") == "authors"
 
@@ -425,7 +415,7 @@ def test_reader_menu_library_restores_author_detail() -> None:
 
             assert driver.reader_menu_home().get("ok") is True
             _wait_for_reader_closed(driver)
-            restored = _wait_for_navbar_view(driver, "authors_detail", "Authors")
+            restored = _wait_for_navbar_view(driver, "authors_detail", "authors")
             assert restored.get("top_name") == "authors_detail"
             assert restored.get("top_tab_id") == "authors"
             assert restored.get("stack_names") == ["authors", "authors_detail"]

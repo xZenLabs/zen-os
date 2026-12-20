@@ -760,6 +760,7 @@ local function file_chooser_items()
         itemnumber = file_chooser.itemnumber,
         previous_itemnumber = file_chooser.prev_itemnumber,
         focused_path = focused_item and (focused_item.path or focused_item.file),
+        active_tab_id = zen_state("active_tab_id"),
         active_tab_label = zen_state("active_tab_label"),
         saved_tab = type(library_state) == "table" and library_state.tab or nil,
         image_widget_count = count_image_widgets
@@ -885,6 +886,7 @@ local function reader_state()
         active_preset = active_preset,
         saved_tab = type(library_state) == "table" and library_state.tab or nil,
         saved_page = type(library_state) == "table" and library_state.page or nil,
+        active_tab_id = zen_state("active_tab_id"),
         active_tab_label = zen_state("active_tab_label"),
         footer_text = footer and footer.footer_text and footer.footer_text.text or nil,
         page_margins = reader.rolling and reader.document:getPageMargins(),
@@ -1156,6 +1158,7 @@ local function home_state()
         active = Home and Home.hasActive() or false,
         on_top = Home and Home.isActiveOnTop() or false,
         page = Home and Home.getActivePage() or nil,
+        active_tab_id = zen_state("active_tab_id"),
         active_tab_label = zen_state("active_tab_label"),
         menu_name = menu and menu.name or nil,
         editing = menu and menu._zen_home_editing and menu._zen_home_editing.id or nil,
@@ -1210,6 +1213,7 @@ local function navbar_state()
     local visible_texts = {}
     if widget then collect_texts(widget, visible_texts, {}, 0) end
     return {
+        active_tab_id = zen_state("active_tab_id"),
         active_tab_label = zen_state("active_tab_label"),
         path = chooser and chooser.path or nil,
         display_mode_type = chooser and (chooser.display_mode_type or chooser.display_mode) or nil,

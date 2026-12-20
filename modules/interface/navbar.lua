@@ -107,8 +107,10 @@ local function apply_navbar(zen_plugin)
     ctx.navbar_focused_idx = nil  -- keyboard-focused tab index (nil = file list has focus)
     ctx.last_menu_item = nil  -- tracks last long-held item for the menu tab
 
-    local function syncActiveTabLabel()
-        State.active_tab_label = tabs_by_id[ctx.active_tab] and tabs_by_id[ctx.active_tab].label or ctx.active_tab
+    local function syncActiveTabLabel(id)
+        id = id or ctx.active_tab
+        State.active_tab_id = id
+        State.active_tab_label = tabs_by_id[id] and tabs_by_id[id].label or id
     end
 
     local function normalizeFolderPath(path)

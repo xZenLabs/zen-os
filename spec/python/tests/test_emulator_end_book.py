@@ -56,7 +56,7 @@ def test_end_book_delete_requires_confirmation_and_returns_to_library():
             assert not book.exists()
             assert not book.with_suffix(".sdr").exists()
             state = driver.command("file_chooser_items")["file_chooser"]
-            assert state["active_tab_label"] == "Library"
+            assert state["active_tab_id"] == "books"
             assert str(book) not in {item["path"] for item in state["items"]}
         finally:
             stop(process)
