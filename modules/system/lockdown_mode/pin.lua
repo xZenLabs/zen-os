@@ -12,7 +12,7 @@ local function digest(salt, digits)
 end
 
 -- The same modal handles enrollment, verification and wake. Only wake has no cancel.
-local function prompt(cfg, setup, wake, done)
+local function prompt(cfg, length, wake, done)
     local Device = require("device")
     if not Device:isTouchDevice() then return end
     if active then
@@ -29,7 +29,10 @@ local function prompt(cfg, setup, wake, done)
     local screen = Device.screen
     local pad = Container:new{ modal = true, covers_fullscreen = true, wake = wake, zen_id = "pin_pad" }
     local digits, first = "", nil
-    local title = setup and _("Set a 4-digit PIN") or _("Enter PIN")
+    local setup = length ~= nil
+    length = length or (cfg.length == 6 and 6 or 4)
+    local initial_title = setup and (length == 6 and _("Set a 6-digit PIN") or _("Set a 4-digit PIN")) or _("Enter PIN")
+    local title = initial_title
     local header, dots, area, step, left, top
 
     local function close()
@@ -41,23 +44,23 @@ local function prompt(cfg, setup, wake, done)
     end
     local function update(message)
         header:setText(message or title)
-        dots:setText(("● "):rep(#digits) .. ("○ "):rep(4 - #digits))
+        dots:setText(("● "):rep(#digits) .. ("○ "):rep(length - #digits))
         UIManager:setDirty(pad, "ui", area)
     end
     local function enter(key)
         if key == "cancel" then return pad:cancel() end
         if key == "erase" then digits = digits:sub(1, -2) else digits = digits .. key end
-        if #digits < 4 then return update() end
+        if #digits < length then return update() end
         if setup then
             if not first then
                 first, digits, title = digits, "", _("Confirm PIN")
                 return update()
             elseif first ~= digits then
-                first, digits, title = nil, "", _("Set a 4-digit PIN")
+                first, digits, title = nil, "", initial_title
                 return update(_("PINs differ. Start again."))
             end
-            cfg.salt = require("random").uuid()
-            cfg.digest = digest(cfg.salt, digits)
+            local salt = require("random").uuid()
+            cfg.salt, cfg.digest, cfg.length = salt, digest(salt, digits), length
         elseif digest(cfg.salt, digits) ~= cfg.digest then
             digits = ""
             return update(_("Incorrect PIN"))
@@ -136,15 +139,28 @@ local function prompt(cfg, setup, wake, done)
 end
 
 function M.verify(cfg, done)
-    if M.configured(cfg) then prompt(cfg, false, false, done) else done() end
+    if M.configured(cfg) then prompt(cfg, nil, false, done) else done() end
 end
 
 function M.setup(cfg, done)
-    prompt(cfg, true, false, done)
+    local UIManager = require("ui/uimanager")
+    local dialog
+    local function choice(length, text)
+        return { id = "pin_length_" .. length, text = text, callback = function()
+            UIManager:close(dialog)
+            prompt(cfg, length, false, done)
+        end }
+    end
+    dialog = require("ui/widget/buttondialog"):new{
+        title = _("PIN length"),
+        buttons = {{ choice(4, _("4 digits")), choice(6, _("6 digits")) }},
+        onSuspend = function(self) self:onClose() end,
+    }
+    UIManager:show(dialog)
 end
 
 function M.resume(cfg)
-    if M.configured(cfg) then prompt(cfg, false, true) end
+    if M.configured(cfg) then prompt(cfg, nil, true) end
 end
 
 return M

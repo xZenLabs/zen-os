@@ -47,7 +47,8 @@ return function(ctx)
                 enabled_func = function() return Pin.configured(cfg) end,
                 callback = function(menu)
                     Pin.verify(cfg, function()
-                        cfg.salt, cfg.digest, cfg.wake, cfg.lockdown = nil, nil, false, false
+                        cfg.salt, cfg.digest, cfg.length = nil, nil, nil
+                        cfg.wake, cfg.lockdown = false, false
                         save(menu)
                     end)
                 end,
