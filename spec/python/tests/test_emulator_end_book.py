@@ -98,10 +98,9 @@ def test_end_book_rating_is_optional_saved_and_read_only_in_preview(width, heigh
                     assert state["rating"] == 4
                     continue
                 assert driver.command("open_settings_page")["ok"]
-                for label in ("Reader", "End of book", "Widgets"):
-                    assert driver.command("settings_page_select", label=label)["ok"]
+                driver.select("reader", "end_book", "widgets")
                 widgets = driver.command("arrange_page_state")["arrange"]
-                index = widgets["labels"].index("Rating") + 1
+                index = widgets["ids"].index("rating") + 1
                 assert not widgets["checked"][index - 1]
                 assert driver.command("arrange_page_select", index=index, toggle=True)["ok"]
                 assert driver.command("arrange_page_back")["ok"]
@@ -291,11 +290,10 @@ def test_end_book_renders_and_preserves_changed_default_after_restart(width, hei
                 if not first_run:
                     continue
                 assert driver.command("open_settings_page")["ok"]
-                for label in ("Reader", "End of book", "End of document action"):
-                    assert driver.command("settings_page_select", label=label)["ok"]
+                driver.select("reader", "end_book", "document_end_action")
                 choices = driver.command("settings_page_state")["settings"]
-                for label in ("Always mark as finished", "Zen end of book"):
-                    assert next(item["checked"] for item in choices["items"] if item["label"] == label)
+                assert next(item["checked"] for item in choices["items"] if item["label"] == "Always mark as finished")
+                assert next(item["checked"] for item in choices["items"] if item.get("id") == "zen_end_book")
                 assert driver.command("close_settings_page")["ok"]
                 _wait_command(driver, "open_book", lambda result: result.get("ok"), path=str(book))
                 _wait_command(driver, "reader_state", lambda result: result.get("reader", {}).get("open"))
@@ -344,18 +342,17 @@ def test_end_book_renders_and_preserves_changed_default_after_restart(width, hei
                 driver.screenshot(Path(__file__).parents[2] / ".artifacts" / f"end-book-{width}x{height}-default.png")
                 assert driver.command("end_book", hold_widget="stats_triplet")["hold_handled"]
                 stats_menu = driver.command("arrange_page_state")["arrange"]
-                label_menu_index = stats_menu["labels"].index("Label") + 1
+                label_menu_index = stats_menu["ids"].index("label") + 1
                 assert stats_menu["checked"][label_menu_index - 1] is False
                 assert driver.command("arrange_page_select", index=label_menu_index, toggle=True)["ok"]
                 assert driver.command("arrange_page_state")["arrange"]["checked"][label_menu_index - 1] is True
                 assert driver.command("arrange_page_select", index=label_menu_index)["ok"]
-                stats_settings = driver.command("arrange_page_state")["arrange"]["labels"]
-                assert {"Font size: 14", "Font: default", "Bold", "Use default style"} <= set(stats_settings)
-                assert "Show labels" not in stats_settings
-                label_index = stats_settings.index("Label: Statistics") + 1
-                assert driver.command("arrange_page_select", index=stats_settings.index("Bold") + 1, toggle=True)["ok"]
-                assert driver.command("arrange_page_select", index=label_index)["ok"]
-                assert driver.command("native_settings_input", text="My reading", button="Set")["ok"]
+                stats_settings = driver.command("arrange_page_state")["arrange"]["ids"]
+                assert {"label_text", "font_size", "font", "bold", "default_style"} <= set(stats_settings)
+                assert "show_labels" not in stats_settings
+                driver.arrange("bold", toggle=True)
+                driver.arrange("label_text")
+                assert driver.command("native_settings_input", text="My reading", submit=True)["ok"]
                 assert driver.command("arrange_page_back")["ok"]
                 assert driver.command("arrange_page_back")["ok"]
                 renamed = _wait_command(driver, "end_book", lambda result:
@@ -365,7 +362,7 @@ def test_end_book_renders_and_preserves_changed_default_after_restart(width, hei
                 assert driver.command("end_book", hold_widget="stats_triplet")["hold_handled"]
                 assert driver.command("arrange_page_select", index=label_menu_index, toggle=True)["ok"]
                 stats_menu = driver.command("arrange_page_state")["arrange"]
-                assert stats_menu["title"] == "Reading statistics"
+                assert "metric_1" in stats_menu["ids"]
                 assert stats_menu["checked"][label_menu_index - 1] is False
                 assert driver.command("arrange_page_back")["ok"]
                 _wait_command(driver, "end_book", lambda result:
@@ -373,9 +370,8 @@ def test_end_book_renders_and_preserves_changed_default_after_restart(width, hei
                 assert driver.command("end_book", hold_widget="stats_triplet")["hold_handled"]
                 assert driver.command("arrange_page_select", index=label_menu_index, toggle=True)["ok"]
                 assert driver.command("arrange_page_select", index=label_menu_index)["ok"]
-                assert driver.command("arrange_page_select", index=stats_settings.index("Use default style") + 1)["ok"]
-                assert driver.command("arrange_page_select", index=label_index)["ok"]
-                assert driver.command("native_settings_input", text="", button="Set")["ok"]
+                driver.arrange("default_style", "label_text")
+                assert driver.command("native_settings_input", text="", submit=True)["ok"]
                 assert driver.command("arrange_page_back")["ok"]
                 assert driver.command("arrange_page_back")["ok"]
                 restored = _wait_command(driver, "end_book", lambda result:
@@ -402,61 +398,48 @@ def test_end_book_renders_and_preserves_changed_default_after_restart(width, hei
                 assert state["edit_mode"] is True
                 held = driver.command("end_book", hold_strip_cover=True)
                 assert held["hold_handled"], held
-                for label in ("Details", "Add to collection", "Read status", "Widget settings"):
-                    assert any(label in button for button in held["book_menu_buttons"]), (label, held["book_menu_buttons"])
-                assert not any("Edit" in button for button in held["book_menu_buttons"]), held
-                assert not any("Refresh" in button for button in held["book_menu_buttons"]), held
+                assert {"details", "add_to_collection", "read_status", "widget_settings"} <= set(held["book_menu_buttons"])
+                assert {"edit", "refresh"}.isdisjoint(held["book_menu_buttons"])
                 assert driver.command("reader_state")["reader"]["open"]
-                driver.command("end_book", book_menu_action="Widget settings")
+                driver.command("end_book", book_menu_action="widget_settings")
                 strip_settings = _wait_command(driver, "arrange_page_state", lambda result:
-                                              result.get("arrange", {}).get("title") == "Book strip")["arrange"]
-                assert "Controls" in strip_settings["labels"]
+                                              "two_rows" in result.get("arrange", {}).get("ids", []))["arrange"]
+                assert "controls" in strip_settings["ids"]
                 assert not any(label.startswith("Default source") for label in strip_settings["labels"])
                 assert driver.command("arrange_page_back")["ok"]
                 assert driver.command("end_book")["active"]
-                for widget, title, label in (
-                    ("stats_triplet", "Reading statistics", "1"),
-                    ("featured", "Featured book", "Text styles"),
-                    ("strip", "Book strip", "Controls"),
-                ):
+                for widget, row in (("stats_triplet", "metric_1"), ("featured", "text_styles"), ("strip", "controls")):
                     assert driver.command("end_book", hold_widget=widget)["hold_handled"]
                     widget_settings = driver.command("arrange_page_state")["arrange"]
-                    assert widget_settings["title"] == title
-                    assert label in widget_settings["labels"]
+                    assert row in widget_settings["ids"]
                     if widget == "featured":
-                        assert "Top status bar" not in widget_settings["labels"]
-                        index = widget_settings["labels"].index(label) + 1
-                        assert driver.command("arrange_page_select", index=index)["ok"]
+                        assert "top_status_bar" not in widget_settings["ids"]
+                        driver.arrange("text_styles")
                         styles = driver.command("arrange_page_state")["arrange"]
-                        assert not any(label.startswith("Description:") for label in styles["labels"])
-                        assert any(label.startswith("Title:") for label in styles["labels"])
-                        assert any(label.startswith("Book status:") for label in styles["labels"])
-                        labels_index = next(index for index, label in enumerate(styles["labels"], 1)
-                                            if label.startswith("Button labels:"))
-                        assert driver.command("arrange_page_select", index=labels_index, toggle=True)["ok"]
+                        assert "description" not in styles["ids"]
+                        assert {"title", "status"} <= set(styles["ids"])
+                        driver.arrange("navigation", toggle=True)
                         assert driver.command("arrange_page_back")["ok"]
                         assert driver.command("arrange_page_back")["ok"]
                         assert not driver.command("end_book")["navigation_label_sizes"]
                         driver.command("end_book", hold_widget="featured")
-                        assert driver.command("arrange_page_select", index=widget_settings["labels"].index("Text styles") + 1)["ok"]
-                        assert driver.command("arrange_page_select", index=labels_index, toggle=True)["ok"]
+                        driver.arrange("text_styles")
+                        driver.arrange("navigation", toggle=True)
                         assert driver.command("arrange_page_back")["ok"]
                     assert driver.command("arrange_page_back")["ok"]
                     assert driver.command("end_book")["active"]
                 assert driver.command("end_book")["featured_status_bar"] is False
                 driver.command("end_book", hold_widget="featured")
                 featured_settings = driver.command("arrange_page_state")["arrange"]
-                index = featured_settings["labels"].index("Buttons") + 1
+                index = featured_settings["ids"].index("buttons") + 1
                 assert index in featured_settings["submenu_indices"]
                 assert driver.command("arrange_page_select", index=index)["ok"]
                 buttons = driver.command("arrange_page_state")["arrange"]
-                assert buttons["title"] == "Buttons"
-                assert buttons["labels"] == ["Library", "Series", "To Be Read", "Home", "Archive", "Next file", "Restart Book", "Delete"]
+                assert buttons["ids"] == ["library", "series", "to_be_read", "home", "archive", "next_file", "restart", "delete"]
                 assert not buttons["checked"][-1]
-                for label in ("Series", "Archive", "Next file"):
-                    assert driver.command("arrange_page_select", index=buttons["labels"].index(label) + 1, toggle=True)["ok"]
+                driver.arrange("series", "archive", "next_file", toggle=True)
                 assert driver.command("arrange_page_back")["ok"]
-                assert driver.command("arrange_page_state")["arrange"]["title"] == "Featured book"
+                assert "text_styles" in driver.command("arrange_page_state")["arrange"]["ids"]
                 assert driver.command("arrange_page_back")["ok"]
                 layout = _wait_command(driver, "end_book", lambda result: len(result.get("navigation_icons", [])) == 5)
                 assert layout["navigation_enabled"] == [True, True, True, True, False]
@@ -494,50 +477,48 @@ def test_end_book_renders_and_preserves_changed_default_after_restart(width, hei
                                           menu_gesture=gesture)["menu_open"] is opened
                 driver.command("end_book", menu_activation="swipe_tap")
                 assert driver.command("open_settings_page")["ok"]
-                assert driver.command("settings_page_select", label="Reader")["ok"]
-                assert driver.command("settings_page_state")["settings"]["labels"][-1] == "End of book"
-                assert driver.command("settings_page_select", label="End of book")["ok"]
-                assert driver.command("settings_page_select", label="End of document action")["ok"]
+                driver.select("reader")
+                assert driver.command("settings_page_state")["settings"]["ids"][-1] == "end_book"
+                driver.select("end_book")
+                driver.select("document_end_action")
                 choices = driver.command("settings_page_state")["settings"]
-                assert {"Always mark as finished", "Zen end of book", "Book status", "Do nothing"} <= set(choices["labels"])
-                for label in ("Always mark as finished", "Zen end of book"):
-                    assert next(item["checked"] for item in choices["items"] if item["label"] == label)
+                assert {"Always mark as finished", "Book status", "Do nothing"} <= set(choices["labels"])
+                assert next(item["checked"] for item in choices["items"] if item["label"] == "Always mark as finished")
+                assert next(item["checked"] for item in choices["items"] if item.get("id") == "zen_end_book")
                 assert driver.command("settings_page_select", label="Always mark as finished")["ok"]
                 choices = driver.command("settings_page_state")["settings"]
                 assert not choices["items"][0]["checked"]
                 assert driver.command("settings_page_select", label="Always mark as finished")["ok"]
                 assert driver.command("settings_page_select", label="Book status")["ok"]
                 assert driver.command("end_book")["action"] == "book_status"
-                assert driver.command("settings_page_select", label="Zen end of book")["ok"]
+                driver.select("zen_end_book")
                 assert driver.command("end_book")["action"] == "zen_end_book"
                 assert driver.command("settings_page_back")["ok"]
-                assert "Edit mode" in driver.command("settings_page_state")["settings"]["labels"]
-                assert driver.command("settings_page_select", label="Edit mode")["ok"]
-                assert driver.command("settings_page_select", label="Widgets")["ok"]
+                assert "edit_mode" in driver.command("settings_page_state")["settings"]["ids"]
+                driver.select("edit_mode")
+                driver.select("widgets")
                 assert driver.command("zen_settings_stack_state")["settings_open"] is True
-                widget_labels = driver.command("arrange_page_state")["arrange"]["labels"]
-                assert driver.command("arrange_page_select", index=widget_labels.index("Featured book") + 1)["ok"]
+                driver.arrange("featured")
                 featured_settings = driver.command("arrange_page_state")["arrange"]
-                assert {"Text styles", "Progress"} <= set(featured_settings["labels"])
-                assert "Top status bar" not in featured_settings["labels"]
+                assert {"text_styles", "progress", "icon_size"} <= set(featured_settings["ids"])
+                assert "top_status_bar" not in featured_settings["ids"]
                 assert "Use Home settings" not in featured_settings["labels"]
-                assert any(label.startswith("Icon size:") for label in featured_settings["labels"])
                 assert driver.command("arrange_page_back")["ok"]
-                assert driver.command("arrange_page_select", index=widget_labels.index("Book strip") + 1)["ok"]
+                assert driver.command("arrange_page_select", id="strip")["ok"]
                 strip_settings = driver.command("arrange_page_state")["arrange"]
-                assert {"Controls", "Two rows"} <= set(strip_settings["labels"])
+                assert {"controls", "two_rows"} <= set(strip_settings["ids"])
                 assert "Default source" not in strip_settings["labels"]
-                assert driver.command("arrange_page_select", index=strip_settings["labels"].index("Controls") + 1)["ok"]
+                assert driver.command("arrange_page_select", id="controls")["ok"]
                 controls = driver.command("arrange_page_state")["arrange"]
-                assert "Tabs" in controls["labels"]
-                assert any(label.startswith("Font:") for label in controls["labels"])
+                assert "tabs" in controls["ids"]
+                assert "font" in controls["ids"]
                 assert driver.command("arrange_page_back")["ok"]
                 assert driver.command("arrange_page_back")["ok"]
-                assert driver.command("arrange_page_select", index=widget_labels.index("Highlights and notes") + 1, toggle=True)["ok"]
+                assert driver.command("arrange_page_select", id="quotes", toggle=True)["ok"]
                 assert driver.command("arrange_page_back")["ok"]
-                assert driver.command("settings_page_state")["settings"]["title"] == "End of book"
+                assert "edit_mode" in driver.command("settings_page_state")["settings"]["ids"]
                 assert driver.command("settings_page_back")["ok"]
-                assert driver.command("settings_page_state")["settings"]["title"] == "Reader"
+                assert "end_book" in driver.command("settings_page_state")["settings"]["ids"]
                 assert driver.command("close_settings_page")["ok"]
                 _wait_command(driver, "end_book", lambda result:
                               result.get("active") and "No highlights in this book." not in result.get("visible_texts", []))
@@ -549,7 +530,7 @@ def test_end_book_renders_and_preserves_changed_default_after_restart(width, hei
                 assert sum(empty_quote_heights.values()) > sum(
                     state["row_heights"][row] for row in empty_quote_heights)
                 assert driver.command("end_book", hold_widget="quotes")["hold_handled"]
-                assert driver.command("arrange_page_state")["arrange"]["title"] == "Highlights and notes"
+                assert "show_title" in driver.command("arrange_page_state")["arrange"]["ids"]
                 assert driver.command("arrange_page_back")["ok"]
                 assert state["quote"]["page_label"]
                 assert state["quote"]["text"].endswith("A note from this book.")
@@ -575,9 +556,7 @@ def test_end_book_renders_and_preserves_changed_default_after_restart(width, hei
                 assert all(item["group"] for item in state["strip_items"])
                 for centered in (True, False):
                     driver.command("end_book", hold_widget="strip")
-                    strip_settings = driver.command("arrange_page_state")["arrange"]
-                    index = strip_settings["labels"].index("Center books") + 1
-                    assert driver.command("arrange_page_select", index=index, toggle=True)["ok"]
+                    driver.arrange("center_books", toggle=True)
                     assert driver.command("arrange_page_back")["ok"]
                     state = _wait_command(driver, "end_book", lambda result: result.get("strip_centered") == centered)
                     assert state["source"] == "other_series"
@@ -663,16 +642,16 @@ def test_end_book_renders_and_preserves_changed_default_after_restart(width, hei
                              for left, right in zip(home_covers, home_covers[1:])]
                 assert max(home_gaps) - min(home_gaps) <= 1
                 assert driver.command("open_settings_page")["ok"]
-                if "Reader" in driver.command("settings_page_state")["settings"]["labels"]:
-                    assert driver.command("settings_page_select", label="Reader")["ok"]
-                assert driver.command("settings_page_select", label="End of book")["ok"]
-                assert driver.command("settings_page_select", label="Preview")["ok"]
+                if "reader" in driver.command("settings_page_state")["settings"]["ids"]:
+                    driver.select("reader")
+                driver.select("end_book")
+                driver.select("preview")
                 preview = driver.command("end_book")
                 assert preview["active"] and preview["preview"]
                 assert Path(preview["file"]).resolve() == book.resolve()
                 assert not driver.command("reader_state")["reader"].get("open")
                 assert driver.command("end_book", hold_widget="featured")["hold_handled"]
-                assert driver.command("arrange_page_state")["arrange"]["title"] == "Featured book"
+                assert "text_styles" in driver.command("arrange_page_state")["arrange"]["ids"]
                 assert driver.command("arrange_page_back")["ok"]
                 assert driver.command("end_book")["preview"]
                 cover_state = driver.command("end_book", tap_cover=True)
@@ -692,8 +671,8 @@ def test_end_book_renders_and_preserves_changed_default_after_restart(width, hei
                     assert not driver.command("reader_state")["reader"].get("open")
                 driver.command("end_book", tap="back")
                 returned = _wait_command(driver, "settings_page_state", lambda result:
-                                         result.get("settings", {}).get("title") == "End of book")
-                assert "Preview" in returned["settings"]["labels"]
+                                         "widgets" in result.get("settings", {}).get("ids", []))
+                assert "preview" in returned["settings"]["ids"]
                 assert driver.command("close_settings_page")["ok"]
                 _wait_command(driver, "open_book", lambda result: result.get("ok"), path=str(book))
                 _wait_command(driver, "reader_state", lambda result: result.get("reader", {}).get("open"))

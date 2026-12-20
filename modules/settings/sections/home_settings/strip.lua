@@ -175,7 +175,7 @@ return function(pctx, ctx)
                 end,
             },
             {
-                _zen_search_text = _("Font"),
+                _zen_search_text = _("Font"), zen_id = "font",
                 text_func = function()
                     local style = ensure_strip_cfg(pctx.dcfg).controls.text_style
                     return string.format("%s %s", _("Font") .. ":", font_label(style.font_face))
@@ -230,12 +230,12 @@ return function(pctx, ctx)
         local recent = mcfg.sources.recent
         local items = {
             Items.toggle{
-                text = _("Controls"),
+                text = _("Controls"), zen_id = "controls",
                 cfg = function() return mcfg.controls end, key = "enabled", checkmark = true, on_change = reinit,
                 sub_item_table_func = function()
                     return {
                         IconItem.decorate({
-                            text = _("Tabs"),
+                            text = _("Tabs"), zen_id = "tabs",
                             _zen_settings_submenu = true,
                             keep_menu_open = true,
                             callback = function(touchmenu_instance)
@@ -243,7 +243,7 @@ return function(pctx, ctx)
                             end,
                         }, icons.navbar_tabs),
                         IconItem.decorate({
-                            _zen_search_text = _("Font"),
+                            _zen_search_text = _("Font"), zen_id = "font",
                             text_func = function()
                                 return _("Font") .. ": " .. strip_control_style_summary(mcfg)
                             end,
@@ -281,7 +281,7 @@ return function(pctx, ctx)
             Items.toggle{ text = _("Center books"), cfg = mcfg, key = "center_books", on_change = reinit },
             interactive_item(mcfg),
             {
-                text = _("Two rows"),
+                text = _("Two rows"), zen_id = "two_rows",
                 checked_func = function() return mcfg.two_rows == true end,
                 callback = function() toggle_strip_rows("strip", mcfg) end,
             },

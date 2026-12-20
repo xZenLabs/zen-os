@@ -49,7 +49,7 @@ return { apply = function(plugin)
         local action = menu_items.document_end_action
         if action then
             table.insert(action.sub_item_table, 2, {
-                text = _("Zen end of book"),
+                text = _("Zen end of book"), zen_id = "zen_end_book",
                 radio = true,
                 checked_func = function()
                     return G_reader_settings:readSetting("end_document_action") == "zen_end_book"

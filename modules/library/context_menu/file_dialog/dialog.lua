@@ -17,7 +17,7 @@ return function(ctx)
     if not item._zen_hide_edit and not is_virtual_folder and (not is_kindle_book or is_kindle_processed) then
         table.insert(buttons, {
             {
-                text = icons.edit .. "  " .. _("Edit") .. "  " .. submenu_arrow,
+                id = "edit", text = icons.edit .. "  " .. _("Edit") .. "  " .. submenu_arrow,
                 align = "left",
                 callback = showEditSubmenu,
             },
@@ -81,7 +81,7 @@ return function(ctx)
     if type(item._zen_widget_settings) == "function" then
         table.insert(buttons, {
             {
-                text = icons.settings .. "  " .. _("Widget settings"),
+                id = "widget_settings", text = icons.settings .. "  " .. _("Widget settings"),
                 align = "left",
                 callback = function()
                     close_dialog()

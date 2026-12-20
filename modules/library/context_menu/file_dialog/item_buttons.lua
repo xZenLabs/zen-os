@@ -17,7 +17,7 @@ return function(ctx)
     if is_file and is_not_parent_folder then
         table.insert(buttons, {
             {
-                text = icons.details .. "  " .. _("Details"),
+                id = "details", text = icons.details .. "  " .. _("Details"),
                 align = "left",
                 callback = function()
                     close_dialog()
@@ -85,7 +85,7 @@ return function(ctx)
         if not item._zen_collection_name then
             table.insert(buttons, {
                 {
-                    text = icons.fav_add .. "  " .. _("Add to collection") .. "  " .. submenu_arrow,
+                    id = "add_to_collection", text = icons.fav_add .. "  " .. _("Add to collection") .. "  " .. submenu_arrow,
                     align = "left",
                     callback = function()
                         close_dialog()
@@ -104,7 +104,7 @@ return function(ctx)
     if is_file and is_not_parent_folder and not is_rakuyomi_book then
         table.insert(buttons, {
             {
-                text = icons.read_status .. "  " .. _("Read status") .. "  " .. submenu_arrow,
+                id = "read_status", text = icons.read_status .. "  " .. _("Read status") .. "  " .. submenu_arrow,
                 align = "left",
                 callback = function()
                     close_dialog()

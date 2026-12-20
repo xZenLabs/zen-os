@@ -65,6 +65,7 @@ function M.buildTextStyleItems(mcfg, key, label, defaults, save)
     end
     local items = {
         Items.spin{
+            zen_id = "font_size",
             text_func = function()
                 local style = get_style()
                 return string.format("%s %s", _("Font size") .. ":", tostring(style.font_size))
@@ -86,7 +87,7 @@ function M.buildTextStyleItems(mcfg, key, label, defaults, save)
             end,
         },
         {
-            _zen_search_text = _("Font"),
+            _zen_search_text = _("Font"), zen_id = "font",
             text_func = function()
                 local style = get_style()
                 return string.format("%s %s", _("Font") .. ":", font_label(style.font_face))
@@ -133,7 +134,7 @@ function M.buildTextStyleItems(mcfg, key, label, defaults, save)
         }
     end
     items[#items + 1] = {
-        text = _("Use default style"),
+        text = _("Use default style"), zen_id = "default_style",
         callback = function(touchmenu_instance)
             mcfg.text_styles[key] = {
                 font_face = defaults.font_face,

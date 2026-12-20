@@ -78,7 +78,7 @@ local function widget_items(plugin, config, id, save)
     local items = {}
     local function toggle(target, key, label)
         return {
-            text = label,
+            text = label, zen_id = key,
             checked_func = function() return target[key] ~= false end,
             callback = function() target[key] = target[key] == false; save() end,
         }
@@ -93,7 +93,7 @@ local function widget_items(plugin, config, id, save)
                     callback = function() config.middle_stats_triplet[slot] = metric[1]; save() end,
                 }
             end
-            items[#items + 1] = { text = tostring(slot), sub_item_table = choices }
+            items[#items + 1] = { text = tostring(slot), zen_id = "metric_" .. slot, sub_item_table = choices }
         end
         items[#items + 1] = toggle(config.modules.stats_triplet, "show_icons", _("Show icons"))
         local stats_config = config.modules.stats_triplet
@@ -102,7 +102,7 @@ local function widget_items(plugin, config, id, save)
         end
         local label_items = {
             {
-                text_func = function() return _("Label") .. ": " .. label() end,
+                zen_id = "label_text", text_func = function() return _("Label") .. ": " .. label() end,
                 keep_menu_open = true,
                 callback = function(touchmenu)
                     local dialog
@@ -130,14 +130,14 @@ local function widget_items(plugin, config, id, save)
             stats_config, "label", _("Label"), require("config/defaults").end_book.modules.stats_triplet.text_styles.label, save)
         for _i, item in ipairs(font_items) do label_items[#label_items + 1] = item end
         items[#items + 1] = {
-            text = _("Label"), sub_item_table = label_items,
+            text = _("Label"), zen_id = "label", sub_item_table = label_items,
             checked_func = function() return stats_config.show_label ~= false end,
             checkmark_callback = function() stats_config.show_label = stats_config.show_label == false; save() end,
         }
     elseif id == "quotes" then
         items[#items + 1] = toggle(config.quotes, "show_title", _("Book title"))
         items[#items + 1] = {
-            text = _("Font size"),
+            text = _("Font size"), zen_id = "font_size",
             callback = function()
                 UIManager:show(require("ui/widget/spinwidget"):new{
                     title_text = _("Font size"), value = config.quotes.max_font_size,
@@ -163,6 +163,7 @@ local function widget_items(plugin, config, id, save)
                 return (featured.navigation_icon_size or 0) > 0 and featured.navigation_icon_size or default_size
             end
             items[#items + 1] = {
+                zen_id = "icon_size",
                 text_func = function() return string.format("%s %s", _("Icon size:"), icon_size()) end,
                 keep_menu_open = true,
                 callback = function(touchmenu)
@@ -178,7 +179,7 @@ local function widget_items(plugin, config, id, save)
                 end,
             }
             items[#items + 1] = {
-                text = _("Buttons"), keep_menu_open = true, _zen_settings_submenu = true,
+                text = _("Buttons"), zen_id = "buttons", keep_menu_open = true, _zen_settings_submenu = true,
                 callback = function() return show_featured_buttons(plugin, featured, save_widget) end,
             }
         end
@@ -265,9 +266,9 @@ end
 
 function M.build(ctx)
     local items = {
-        { text = _("Widgets"), keep_menu_open = true, _zen_settings_submenu = true, callback = function() M.showWidgets(ctx.plugin) end },
+        { text = _("Widgets"), zen_id = "widgets", keep_menu_open = true, _zen_settings_submenu = true, callback = function() M.showWidgets(ctx.plugin) end },
         {
-            text = _("Edit mode"),
+            text = _("Edit mode"), zen_id = "edit_mode",
             help_text = _("Hold a widget to open settings directly"),
             checked_func = function() return ctx.plugin.config.end_book.edit_mode ~= false end,
             callback = function()
@@ -276,7 +277,7 @@ function M.build(ctx)
             end,
         },
         {
-            text = _("Preview"), keep_menu_open = true,
+            text = _("Preview"), zen_id = "preview", keep_menu_open = true,
             callback = function()
                 require("modules/reader/end_book/screen").show(require("apps/reader/readerui").instance, ctx.plugin, true)
             end,
@@ -297,7 +298,10 @@ function M.build(ctx)
         },
     }
     local action = require("modules/interface/app_launcher/native_menu").settingsItems("active", "document_end_action")[1]
-    if action then table.insert(items, 1, action) end
+    if action then
+        action.zen_id = "document_end_action"
+        table.insert(items, 1, action)
+    end
     return items
 end
 

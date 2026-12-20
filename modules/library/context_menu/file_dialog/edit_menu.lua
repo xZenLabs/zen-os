@@ -292,7 +292,7 @@ return function(ctx)
         if is_file then
             table.insert(edit_buttons, {
                 {
-                    text = icons.refresh .. "  " .. _("Refresh"),
+                    id = "refresh", text = icons.refresh .. "  " .. _("Refresh"),
                     align = "left",
                     callback = function()
                         UIManager:close(edit_dialog)

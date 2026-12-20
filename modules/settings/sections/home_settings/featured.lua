@@ -70,7 +70,7 @@ return function(pctx, ctx)
 
     local function featured_text_style_item(mcfg, key, label, show_key)
         local item = {
-            sub_title = label,
+            sub_title = label, zen_id = key,
             _zen_search_text = label,
             text_func = function()
                 return label .. ": " .. featured_text_style_summary(mcfg, key)
@@ -107,7 +107,7 @@ return function(pctx, ctx)
 
     local function featured_text_styles_item(mcfg)
         return {
-            text = _("Text styles"),
+            text = _("Text styles"), zen_id = "text_styles",
             sub_item_table_func = function()
                 return build_featured_text_styles_items(mcfg)
             end,
@@ -182,7 +182,7 @@ return function(pctx, ctx)
             },
             interactive_item(mcfg),
             Items.toggle{
-                text = _("Top status bar"),
+                text = _("Top status bar"), zen_id = "top_status_bar",
                 cfg = mcfg, key = "show_status_bar", checkmark = true,
                 on_change = function()
                     -- One top bar at a time: the widget's replaces Home's.
@@ -195,7 +195,7 @@ return function(pctx, ctx)
             },
             featured_text_styles_item(mcfg),
             Items.toggle{
-                text = _("Progress"),
+                text = _("Progress"), zen_id = "progress",
                 cfg = mcfg, key = "show_progress", default_on = true, checkmark = true, on_change = reinit,
                 sub_item_table = build_progress_meta_items(mcfg),
             },

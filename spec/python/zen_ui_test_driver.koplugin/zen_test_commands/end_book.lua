@@ -57,7 +57,7 @@ return {
         if params.book_menu_action then
             for _i, row in ipairs(page.buttons or {}) do
                 for _j, button in ipairs(row) do
-                    if button.text and button.text:find(params.book_menu_action, 1, true) then
+                    if button.id == params.book_menu_action then
                         button.callback()
                     end
                 end
@@ -354,7 +354,7 @@ return {
                 state.book_menu_buttons = {}
                 for _i, row in ipairs(viewer.buttons or {}) do
                     for _j, button in ipairs(row) do
-                        state.book_menu_buttons[#state.book_menu_buttons + 1] = button.text
+                        state.book_menu_buttons[#state.book_menu_buttons + 1] = button.id
                     end
                 end
             end
