@@ -58,26 +58,26 @@ function M.build(plugin)
 
     local root_items = {
         lazy({
-            text = _("Home"),
+            text = _("Home"), zen_id = "home",
             _zen_search_items_func = function(page)
                 local search_items = home()._zen_search_items_func
                 return search_items and search_items(page)
             end,
         }, icons.settings_home, function() return home().sub_item_table end),
-        lazy({ text = _("Library"), _zen_settings_root = "library" }, icons.settings_library,
+        lazy({ text = _("Library"), zen_id = "library", _zen_settings_root = "library" }, icons.settings_library,
             memo("library", function() return require("modules/settings/sections/library_settings").build(ctx) end)),
-        lazy({ text = _("Reader") }, icons.settings_reader,
+        lazy({ text = _("Reader"), zen_id = "reader" }, icons.settings_reader,
             memo("reader", function() return require("modules/settings/sections/reader_settings").build(ctx) end)),
-        lazy({ text = _("Interface"), _zen_settings_root = "interface" }, icons.settings_global,
+        lazy({ text = _("Interface"), zen_id = "interface", _zen_settings_root = "interface" }, icons.settings_global,
             memo("interface", function()
                 return require("modules/settings/sections/interface_settings").build(ctx).sub_item_table
             end)),
-        lazy({ text = _("General") }, icons.settings,
+        lazy({ text = _("General"), zen_id = "general" }, icons.settings,
             memo("general", function() return require("modules/settings/sections/general_settings").build(ctx) end)),
-        lazy({ text = _("Extras") }, icons.fav_add,
+        lazy({ text = _("Extras"), zen_id = "extras" }, icons.fav_add,
             memo("extras", function() return require("modules/settings/sections/extras_settings").build(ctx) end)),
         {
-            text = _("KOReader"),
+            text = _("KOReader"), zen_id = "koreader",
             icon_file = plugin_root .. "/icons/koreader.png",
             _zen_settings_root = "koreader",
             _zen_search_items_func = function()
@@ -86,7 +86,7 @@ function M.build(plugin)
             sub_item_table_func = function()
                 local items = require("modules/interface/app_launcher/native_menu").settingsItems("active")
                 table.insert(items, IconItem.decorate({
-                    text = _("Quit KOReader"),
+                    text = _("Quit KOReader"), zen_id = "quit_koreader",
                     icon_name = "close",
                     keep_menu_open = true,
                     callback = function()
@@ -102,7 +102,7 @@ function M.build(plugin)
                 return items
             end,
         },
-        lazy({ text = _("About") }, icons.settings_about,
+        lazy({ text = _("About"), zen_id = "about" }, icons.settings_about,
             memo("about", function() return require("modules/settings/sections/about_settings").build(ctx) end)),
     }
 

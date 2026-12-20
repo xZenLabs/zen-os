@@ -15,7 +15,8 @@ local function select_row(params)
     if not page then return { ok = false, error = "settings page unavailable" } end
     for index, item in ipairs(page.item_table or {}) do
         local label = item._zen_display_text or item.text or ""
-        if label == params.label or index == params.index then
+        -- By id where the row has one; a label only for rows KOReader owns, which carry none.
+        if (params.id ~= nil and item.zen_id == params.id) or label == params.label or index == params.index then
             local pos
             if params.control then
                 local bounds = item._zen_settings_control_bounds
@@ -120,7 +121,7 @@ return {
         local right_zone = page._zones and page._zones.zen_pn_right_tap
         local left_range = left_zone and left_zone.gs_range and left_zone.gs_range.range
         local right_range = right_zone and right_zone.gs_range and right_zone.gs_range.range
-        local labels = {}
+        local labels, ids = {}, {} -- ids[i] is false for a row without one
         local items = {}
         for _i, item in ipairs(page.item_table or {}) do
             local label = item._zen_display_text or item.text or ""
@@ -141,7 +142,9 @@ return {
                 if ok_checked then checked = value == true end
             end
             labels[#labels + 1] = label
+            ids[#ids + 1] = item.zen_id or false
             items[#items + 1] = {
+                id = item.zen_id,
                 label = label,
                 sub_title = item.sub_title,
                 breadcrumb = item._zen_settings_breadcrumb,
@@ -213,6 +216,7 @@ return {
                 standard_style = settings_row_standard(),
                 icon_gap = require("common/ui/icon_menu_item").getSettingsIconGap(),
                 labels = labels,
+                ids = ids,
                 items = items,
             },
         }

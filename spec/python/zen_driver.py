@@ -149,6 +149,34 @@ class ZenDriver:
     def visible_ui(self) -> dict[str, object]:
         return self.command("visible_ui")
 
+    def ids(self) -> dict[str, dict[str, object]]:
+        """Every widget id on screen (`zen_id`, or a dialog button's `id`): bounds, text, enabled."""
+        return self.command("ui_ids")["ids"]
+
+    def wait_ids(self, *ids: str, gone: tuple[str, ...] = (), timeout: float = 10) -> dict[str, dict[str, object]]:
+        """The ids on screen once every one of `ids` is painted and none of `gone` is there."""
+        deadline = time.monotonic() + timeout
+        found: dict[str, dict[str, object]] = {}
+        while time.monotonic() < deadline:
+            found = self.ids()
+            if all(found.get(i, {}).get("bounds") for i in ids) and not any(i in found for i in gone):
+                return found
+            time.sleep(0.2)
+        raise AssertionError(f"ids not on screen: {[i for i in ids if not found.get(i, {}).get('bounds')]}, "
+                             f"still there: {[i for i in gone if i in found]}; have {sorted(found)}")
+
+    def tap_id(self, id: str, ges: str = "tap") -> None:
+        """Tap the widget with this id once it is painted."""
+        self.wait_ids(id)
+        result = self.command("tap_id", id=id, ges=ges)
+        assert result["ok"] is True, result
+
+    def select(self, *ids: str) -> None:
+        """Open settings rows by id, one after the other."""
+        for id in ids:
+            result = self.command("settings_page_select", id=id)
+            assert result["ok"] is True, (id, result, self.command("settings_page_state")["settings"]["ids"])
+
     def plugin_loaded(self, name: str) -> bool:
         response = self.command("plugin_loaded", name=name)
         return response.get("ok") is True and response.get("loaded") is True

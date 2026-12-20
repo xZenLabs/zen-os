@@ -324,6 +324,8 @@ def test_end_book_renders_and_preserves_changed_default_after_restart(width, hei
                 assert state["rows"] == ["stats_triplet", "featured", "strip"]
                 assert state["strip_two_rows"] is False
                 assert min(state["featured_status_size"], state["featured_progress_size"]) > 0
+                shown = driver.wait_ids("featured_title", "featured_status", "featured_progress")
+                assert shown["featured_title"]["bounds"] == state["featured_title_bounds"]
                 assert state["featured_title_size"] > state["featured_status_size"]
                 assert [label["label"] for label in state["strip_labels"]] == [
                     "Next in series", "More by Zen Author", "Continue",

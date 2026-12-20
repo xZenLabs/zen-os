@@ -125,6 +125,21 @@ def _search(driver: ZenDriver, query: str) -> dict[str, int]:
     return hits
 
 
+def test_settings_rows_open_by_id() -> None:
+    with tempfile.TemporaryDirectory(prefix="zen-settings-ids-") as temporary:
+        process, driver, _home = _launch(Path(temporary))
+        try:
+            assert driver.command("open_settings_page")["ok"]
+            state = _wait(driver, "settings_page_state", lambda result: result.get("ok") is True)["settings"]
+            assert state["ids"] == ["home", "library", "reader", "interface", "general", "extras", "koreader", "about"]
+            driver.select("interface")
+            state = _state(driver)
+            assert state["depth"] == 1 and state["ids"] != [], state
+            assert not driver.command("settings_page_select", id="no_such_row")["ok"]
+        finally:
+            stop(process)
+
+
 def test_every_section_opens_searches_and_resumes() -> None:
     with tempfile.TemporaryDirectory(prefix="zen-settings-layout-") as temporary:
         root = Path(temporary)

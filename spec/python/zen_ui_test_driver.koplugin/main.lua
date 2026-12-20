@@ -39,7 +39,7 @@ local SOCKET_PATH_MAX = ffi.os == "OSX" and 104 or 108
 
 -- One file per area, each mapping command names to handlers.
 local commands = {}
-for _i, area in ipairs({ "system", "showcase", "onboarding", "library", "home", "interface", "reader", "end_book", "settings", "arrange", "opds", "updates" }) do
+for _i, area in ipairs({ "system", "showcase", "onboarding", "library", "home", "interface", "reader", "end_book", "settings", "arrange", "opds", "updates", "ids" }) do
     for name, handler in pairs(require("zen_test_commands/" .. area)) do
         assert(commands[name] == nil, "driver command registered twice: " .. name)
         commands[name] = handler

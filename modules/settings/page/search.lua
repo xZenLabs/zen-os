@@ -120,6 +120,7 @@ return function(ctx)
                     checked_func = source.checked_func,
                     enabled = source.enabled,
                     enabled_func = source.enabled_func,
+                    zen_id = source.zen_id,
                     _zen_settings_row = true,
                     _zen_display_text = entry.label,
                     _zen_settings_breadcrumb = entry.breadcrumb,

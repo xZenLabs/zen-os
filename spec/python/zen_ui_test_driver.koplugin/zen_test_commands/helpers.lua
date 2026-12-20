@@ -5,6 +5,8 @@ local zen_state = require("zen_state")
 
 -- Where each text was last painted, so tests can check that widgets keep apart.
 local painted_text_rects = {}
+-- The same for a TextWidget with a `zen_id`, which keeps no dimen of its own.
+local painted_id_rects = setmetatable({}, { __mode = "k" })
 -- pcall: unit specs load the driver without a screen to build TextWidget on.
 local has_text_widget, TextWidget = pcall(require, "ui/widget/textwidget")
 if has_text_widget then
@@ -14,6 +16,7 @@ if has_text_widget then
         if type(self.text) == "string" and self.text ~= "" then
             local size = self:getSize()
             painted_text_rects[self.text] = { x = x, y = y, w = size.w, h = size.h }
+            if self.zen_id then painted_id_rects[self] = painted_text_rects[self.text] end
         end
     end
 end
@@ -434,9 +437,41 @@ local function find_descendant(widget, predicate, seen)
     end
 end
 
--- The widget a module names with `zen_id`: a stable handle, where its text changes with copy and locale.
+-- Widgets by id under `widget`, into `out`: a module's `zen_id`, or the `id` of a ButtonTable button
+-- (KOReader's own handle for dialog buttons). Ids are stable where text changes with copy and locale.
+local function id_bounds(widget)
+    local dimen = widget.dimen
+    if dimen and tonumber(dimen.x) and tonumber(dimen.y) and tonumber(dimen.w) and tonumber(dimen.h) then
+        return { x = dimen.x, y = dimen.y, w = dimen.w, h = dimen.h }
+    end
+    return painted_id_rects[widget]
+end
+
+local function collect_ids(widget, out, seen)
+    if type(widget) ~= "table" or seen[widget] then return out end
+    seen[widget] = true
+    local function add(id, found)
+        -- The first one painted wins over a copy built only to measure.
+        if type(id) == "string" and (not out[id] or not id_bounds(out[id]) and id_bounds(found)) then out[id] = found end
+    end
+    add(widget.zen_id, widget)
+    if type(widget.button_by_id) == "table" then
+        for id, button in pairs(widget.button_by_id) do add(id, button) end
+    end
+    for _i, child in ipairs(widget) do collect_ids(child, out, seen) end
+    return out
+end
+
 local function find_by_id(widget, id)
-    return find_descendant(widget, function(child) return child.zen_id == id end)
+    return collect_ids(widget, {}, {})[id]
+end
+
+-- Every id on screen, the topmost window's first.
+local function screen_ids()
+    local out, seen = {}, {}
+    local stack = require("ui/uimanager")._window_stack
+    for index = #stack, 1, -1 do collect_ids(stack[index].widget, out, seen) end
+    return out
 end
 
 local function settings_row_alignment(rows)
@@ -2100,6 +2135,9 @@ return {
     filemanager_status_y = filemanager_status_y,
     find_descendant = find_descendant,
     find_by_id = find_by_id,
+    collect_ids = collect_ids,
+    id_bounds = id_bounds,
+    screen_ids = screen_ids,
     find_settings_row_style = find_settings_row_style,
     find_upvalue = find_upvalue,
     focus_position = focus_position,

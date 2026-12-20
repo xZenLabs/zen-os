@@ -18,6 +18,7 @@ local M = {}
 ---@field keep_menu_open? boolean
 ---@field separator? boolean
 ---@field help_text? string
+---@field zen_id? string stable name tests select the row by
 
 ---@alias ZenSettingsCfg table|fun(create?: boolean): table?
 
@@ -51,9 +52,13 @@ local OPTIONS = {
     checkmark = true, on_change = true, options = true, spin = true, on_set = true,
 }
 
+-- `zen_id` names the row for tests: its own, else the key it sets (`key:value` for a radio).
 local function item_from(o, item)
     for k, v in pairs(o) do
         if not OPTIONS[k] then item[k] = v end
+    end
+    if item.zen_id == nil and type(o.key) == "string" then
+        item.zen_id = o.value == nil and o.key or o.key .. ":" .. tostring(o.value)
     end
     return item
 end

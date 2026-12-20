@@ -19,7 +19,8 @@ describe("settings item builders", function()
             text = "Bold", help_text = "Help", cfg = cfg, key = "bold",
             on_change = function(touchmenu) saved[#saved + 1] = touchmenu end,
         }
-        assert.are.same({ "callback", "checked_func", "help_text", "text" }, keys(item))
+        assert.are.same({ "callback", "checked_func", "help_text", "text", "zen_id" }, keys(item))
+        assert.equals("bold", item.zen_id) -- the key names the row for tests
         assert.is_false(item.checked_func())
         item.callback("menu")
         assert.is_true(cfg.bold)
@@ -43,7 +44,7 @@ describe("settings item builders", function()
     it("writes checkmark_callback for rows that open a submenu", function()
         local cfg = {}
         local item = Items.toggle{ text = "Bar", cfg = cfg, key = "on", checkmark = true, sub_item_table = {} }
-        assert.are.same({ "checked_func", "checkmark_callback", "sub_item_table", "text" }, keys(item))
+        assert.are.same({ "checked_func", "checkmark_callback", "sub_item_table", "text", "zen_id" }, keys(item))
         item.checkmark_callback()
         assert.is_true(cfg.on)
     end)
@@ -77,7 +78,8 @@ describe("settings item builders", function()
             options = { { "off", "Off" }, { "left", "Left" } },
         }
         assert.are.equal(2, #items)
-        assert.are.same({ "callback", "checked_func", "radio", "text" }, keys(items[1]))
+        assert.are.same({ "callback", "checked_func", "radio", "text", "zen_id" }, keys(items[1]))
+        assert.are.same({ "side:off", "side:left" }, { items[1].zen_id, items[2].zen_id })
         assert.are.equal("Left", items[2].text)
         assert.is_true(items[1].checked_func())
         assert.is_false(items[2].checked_func())
