@@ -1211,7 +1211,10 @@ local function apply_browser_item_table_cache()
     -- reports) when its listing is out of date: it shows a folder the
     -- changed books are in (or one above them), its listing's key changed
     -- (the sources' books in it, or a status filter), or, after a status or
-    -- history change, it lists sources' books or is sorted by last read.
+    -- history change or a source coming or going, it lists sources' books or
+    -- is sorted by last read. Otherwise, unless only books or history changed,
+    -- its items are only rebuilt: statuses and source badges may have changed
+    -- on books whose listing hasn't.
     if ok_sources and type(BookSources.onChanged) == "function" then
         local pending_refresh -- { dirs = { ... }, status = bool }, until the next tick
         BookSources.onChanged(function(changed_paths, kind)
@@ -1235,6 +1238,7 @@ local function apply_browser_item_table_cache()
                 pending_refresh.dirs[#pending_refresh.dirs + 1] = parent_dir(path)
             end
             if kind ~= "books" then pending_refresh.status = true end
+            if kind == "status" or kind == "sources" then pending_refresh.badges = true end
             if not first then return end
             local UIManager = require("ui/uimanager")
             UIManager:nextTick(function()
@@ -1274,6 +1278,10 @@ local function apply_browser_item_table_cache()
                         chooser:_zen_invalidate_item_table_path(chooser.path)
                     end
                     chooser:refreshPath()
+                elseif report.badges and type(chooser.updateItems) == "function" then
+                    -- Same listing and order; covers are rebuilt with the new
+                    -- statuses and badges.
+                    chooser:updateItems(nil, true)
                 end
             end)
         end)

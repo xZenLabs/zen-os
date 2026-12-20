@@ -570,6 +570,55 @@ describe("file browser item-table cache", function()
             assert.are.equal(1, redrawn)
         end)
 
+        it("rebuilds the items, keeping the listing, after a status change", function()
+            local rebuilt = 0
+            chooser.updateItems = function(_self, select_number, no_recalculate_dimen)
+                assert.is_nil(select_number)
+                assert.is_true(no_recalculate_dimen)
+                rebuilt = rebuilt + 1
+            end
+            report(nil, "status")
+            run_ticks()
+            assert.are.equal(0, redrawn)
+            assert.are.equal(1, rebuilt)
+
+            -- Not after a history change: no badge changed.
+            report(nil, "history")
+            run_ticks()
+            assert.are.equal(1, rebuilt)
+
+            -- A listing that is out of date is rebuilt instead.
+            listing_keys["/library"] = "cloud=v1"
+            show()
+            report(nil, "status")
+            run_ticks()
+            assert.are.equal(1, redrawn)
+            assert.are.equal(1, rebuilt)
+        end)
+
+        it("rebuilds the items when a source comes or goes", function()
+            local rebuilt = 0
+            chooser.updateItems = function() rebuilt = rebuilt + 1 end
+            show()
+            report(nil, "books")
+            run_ticks()
+            assert.are.equal(0, rebuilt)
+
+            -- With other reports in the same tick, still once.
+            report(nil, "sources")
+            report(nil, "books")
+            run_ticks()
+            assert.are.equal(0, redrawn)
+            assert.are.equal(1, rebuilt)
+
+            -- A listing that is out of date is rebuilt instead.
+            listing_keys["/library"] = "cloud=v1"
+            report(nil, "sources")
+            run_ticks()
+            assert.are.equal(1, redrawn)
+            assert.are.equal(1, rebuilt)
+        end)
+
         it("redraws after a history change when sorted by last read", function()
             report(nil, "history")
             run_ticks()

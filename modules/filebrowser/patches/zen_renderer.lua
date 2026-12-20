@@ -48,6 +48,7 @@ local function apply_zen_renderer()
     local library_font = require("modules/filebrowser/patches/library_font")
     local utils = require("common/utils")
     local BadgeIcon = require("common/badge_icon")
+    local SourceBadge = require("common/source_badge")
     local now = require("common/zen_logger").now
     local METADATA_TTL_S = 30
     local background_check_second, background_config_path, background_enabled
@@ -643,7 +644,8 @@ local function apply_zen_renderer()
         return cached.widget
     end
 
-    local function paint_page_badge(item, bb, text, config)
+    -- lift: how far above its usual place it goes (bottom_row_lift()).
+    local function paint_page_badge(item, bb, text, config, lift)
         local frame = item._zen_cover_frame
         if not frame or not frame.dimen then return end
         local size = badge_size(frame, config)
@@ -654,13 +656,15 @@ local function apply_zen_renderer()
         local width = widget_size.w + 2 * math.floor(size * 0.12)
         local inset = utils.getBadgeInset(math.floor(height / 2))
         local x = frame.dimen.x + inset
-        local y = frame.dimen.y + frame.dimen.h - height - inset
+        local y = frame.dimen.y + frame.dimen.h - height - inset - (lift or 0)
         paint_pill(bb, x - 2, y - 2, width + 4, height + 4, foreground)
         paint_pill(bb, x, y, width, height, color)
         utils.paintBadgeText(bb, widget, x + width / 2, y + height / 2)
+        -- How far it reaches from the cover's left edge, outline included.
+        return x + width + 2 - frame.dimen.x
     end
 
-    local function paint_series_badge(item, bb, text, config)
+    local function paint_series_badge(item, bb, text, config, lift)
         local frame = item._zen_cover_frame
         if not frame or not frame.dimen then return end
         local size = badge_size(frame, config)
@@ -670,12 +674,14 @@ local function apply_zen_renderer()
             utils.getBadgeFontSize(config, size, 0.26, 7), foreground, math.floor(radius * 1.3))
         local inset = utils.getBadgeInset(radius)
         local x = frame.dimen.x + frame.dimen.w - radius - inset
-        local y = frame.dimen.y + frame.dimen.h - radius - inset
+        local y = frame.dimen.y + frame.dimen.h - radius - inset - (lift or 0)
         paint_circle(bb, x, y, radius + 2, foreground)
         paint_circle(bb, x, y, radius, color)
         utils.paintBadgeText(bb, widget, x, y + 0.5)
     end
 
+    -- Returns how far down from the cover's top edge it reaches, outline
+    -- included; nil when it isn't painted.
     local function paint_progress_badge(item, bb, config)
         local badge = config.browser_cover_badges or {}
         if badge.show_mosaic_progress ~= true or not item._zen_effective_status then return end
@@ -696,6 +702,7 @@ local function apply_zen_renderer()
         local color, foreground = badge_colors(config)
         local x = frame.dimen.x + frame.dimen.w - width - math.floor(width * 0.25)
         local y = frame.dimen.y + 2
+        local reach = y + height + 2 - frame.dimen.y
         paint_pentagon(bb, x - 2, y - 2, width + 4, height + 4, foreground)
         paint_pentagon(bb, x, y, width, height, color)
         local border = math.max(1, frame.bordersize or 0)
@@ -712,12 +719,12 @@ local function apply_zen_renderer()
             or (do_pause and "on_hold_badge") or nil
         if pack_name and BadgeIcon.paintPack(bb, pack_name, x + width / 2, y + rect_h / 2,
                 square, foreground) then
-            return
+            return reach
         end
         if do_check then
             paint_check(bb, x + padding + math.floor((icon_w - square) / 2),
                 y + math.floor(rect_h * 0.15) + math.floor((icon_h - square) / 2), square, square, foreground)
-            return
+            return reach
         end
 
         local text = do_tbr and icons.tbr
@@ -726,8 +733,10 @@ local function apply_zen_renderer()
         local font_size = utils.getBadgeFontSize(config, size, (do_tbr or do_pause) and 0.40 or 0.24, 7)
         utils.paintBadgeText(bb, badge_text(item, "_zen_progress_badge", text, font_size, foreground,
             utils.getBadgeLabelWidth(width)), x + width / 2, y + rect_h / 2)
+        return reach
     end
 
+    -- Returns its reach from the cover's top edge, as paint_progress_badge().
     local function paint_favorite_badge(item, bb, config)
         local badge = config.browser_cover_badges or {}
         if badge.show_favorite_badge ~= true or not item._zen_is_fav then return end
@@ -740,28 +749,62 @@ local function apply_zen_renderer()
         local x = BD.mirroredUILayout() and (frame.dimen.x + frame.dimen.w - radius - inset)
             or (frame.dimen.x + radius + inset)
         local y = frame.dimen.y + radius + inset
+        local reach = y + radius + 2 - frame.dimen.y
         paint_circle(bb, x, y, radius + 2, foreground)
         paint_circle(bb, x, y, radius, color)
         -- An icon pack's favorite_badge icon, if it has one, or the star.
         if BadgeIcon.paintPack(bb, "favorite_badge", x, y, math.floor(radius * 1.45), foreground) then
-            return
+            return reach
         end
         utils.paintBadgeText(bb, badge_text(item, "_zen_favorite_badge", icons.favorite,
             utils.getBadgeFontSize(config, radius * 2, 0.45, 6), foreground), x, y + 0.5)
+        return reach
+    end
+
+    local function shows_native_progress(item, config)
+        local badge = config.browser_cover_badges or {}
+        local frame = item._zen_cover_frame
+        return badge.show_native_progress_bar == true and item.percent_finished ~= nil
+            and item._zen_effective_status ~= "new" and item._zen_effective_status ~= "tbr"
+            and item._zen_effective_status ~= "complete"
+            and frame ~= nil and frame.dimen ~= nil
+    end
+
+    -- The bar's height, and its inset from the cover's sides and bottom
+    -- edge (it's centred in the badge row).
+    local function native_progress_geometry(frame, config)
+        local height = Screen:scaleBySize(8)
+        return height, math.floor((badge_size(frame, config) - height) / 2)
+    end
+
+    --- How far the bottom row of badges (the page count, the series number,
+    -- a book source's badge) moves up so it sits above the progress bar, as
+    -- it would above the cover's bottom edge; 0 without the bar.
+    local function bottom_row_lift(item, config)
+        if not shows_native_progress(item, config) then return 0 end
+        local frame = item._zen_cover_frame
+        local _height, margin = native_progress_geometry(frame, config)
+        -- The bar's top, from the cover's bottom edge, and the badges'
+        -- 2px outlines.
+        return badge_size(frame, config) - margin + 2
+    end
+
+    --- Whether the bottom row of badges, moved up by lift, stays clear of the
+    -- badges along the cover's top edge, which reach top_reach down from it (0:
+    -- there are none). Measured by its tallest badge, the series number's
+    -- circle, outline included. Always true when the row isn't moved and
+    -- there are no top badges.
+    local function bottom_row_clears(frame, config, lift, top_reach)
+        if lift == 0 and top_reach == 0 then return true end
+        local radius = math.floor(badge_size(frame, config) / 2)
+        return frame.dimen.h - 2 * radius - utils.getBadgeInset(radius) - lift - 2 >= top_reach
     end
 
     local function paint_native_progress(item, bb, config)
-        local badge = config.browser_cover_badges or {}
-        if badge.show_native_progress_bar ~= true or item.percent_finished == nil
-                or item._zen_effective_status == "new" or item._zen_effective_status == "tbr"
-                or item._zen_effective_status == "complete" then
-            return
-        end
+        if not shows_native_progress(item, config) then return end
         local frame = item._zen_cover_frame
-        if not frame or not frame.dimen then return end
         local ProgressWidget = require("ui/widget/progresswidget")
-        local height = Screen:scaleBySize(8)
-        local margin = math.floor((badge_size(frame, config) - height) / 2)
+        local height, margin = native_progress_geometry(frame, config)
         local width = math.max(1, frame.dimen.w - 2 * margin)
         local progress = item._zen_native_progress
         if not progress then
@@ -817,6 +860,17 @@ local function apply_zen_renderer()
             _("New"), utils.getBadgeFontSize(config, size, 0.25, 6), color, foreground)
     end
 
+    --- How far down from the cover's top edge the New banner reaches at the
+    -- cover's right edge, outline included; 0 when it isn't painted.
+    local function new_banner_reach(item, config)
+        local badge = config.browser_cover_badges or {}
+        if badge.show_new_banner ~= true or item._zen_effective_status ~= "new" then return 0 end
+        local frame = item._zen_cover_frame
+        if not frame or not frame.dimen then return 0 end
+        local span = math.floor(banner_size(item, frame, config) * 2.5)
+        return span + math.ceil(math.floor(span * 0.35) * 0.70711) + 1
+    end
+
     local function dim_finished_cover(item, bb, config)
         local badge = config.browser_cover_badges or {}
         if badge.dim_finished_books ~= true or item._zen_effective_status ~= "complete" then return end
@@ -864,11 +918,44 @@ local function apply_zen_renderer()
         if not self._zen_is_book then
             FolderCover.paintDecorations(self, bb, config, x, y)
         else
-            paint_favorite_badge(self, bb, config)
+            local favorite_reach = paint_favorite_badge(self, bb, config) or 0
             paint_native_progress(self, bb, config)
-            paint_progress_badge(self, bb, config)
-            if self._zen_page_label then paint_page_badge(self, bb, self._zen_page_label, config) end
-            if self._zen_series_label then paint_series_badge(self, bb, self._zen_series_label, config) end
+            local progress_reach = paint_progress_badge(self, bb, config) or 0
+            -- Above the progress bar, when it's shown; left out when the cover
+            -- is too short for the row between the bar and the top badges.
+            -- Without the bar, only the source badge makes way for them.
+            local frame = self._zen_cover_frame
+            local lift = bottom_row_lift(self, config)
+            local row_clears = bottom_row_clears(frame, config, lift,
+                math.max(favorite_reach, progress_reach))
+            local row_fits = lift == 0 or row_clears
+            local pages_reach
+            if row_fits and self._zen_page_label then
+                pages_reach = paint_page_badge(self, bb, self._zen_page_label, config, lift)
+            end
+            if row_fits and self._zen_series_label then
+                paint_series_badge(self, bb, self._zen_series_label, config, lift)
+            end
+            -- The New banner crosses the cover's top-right corner: only
+            -- the source badge makes way for it.
+            local banner_reach = new_banner_reach(self, config)
+            local source_clears = row_clears and (banner_reach == 0
+                or bottom_row_clears(frame, config, lift,
+                    math.max(favorite_reach, progress_reach, banner_reach)))
+            local source_badge = source_clears and frame and frame.dimen
+                and SourceBadge.get(self.filepath)
+            if source_badge then
+                -- Left of the series number, clear of the page count; left
+                -- out when there's no room.
+                local series_radius = self._zen_series_label
+                    and math.floor(badge_size(frame, config) / 2) or nil
+                local shift = SourceBadge.shift(frame.dimen.w, frame.dimen.h, config,
+                    series_radius, pages_reach)
+                if shift then
+                    SourceBadge.paint(bb, source_badge, frame.dimen.x, frame.dimen.y,
+                        frame.dimen.w, frame.dimen.h, config, shift, lift)
+                end
+            end
         end
         if self.entry and is_file_manager_select_mode(self.entry.path) then
             local border = math.max(3, Screen:scaleBySize(3))
