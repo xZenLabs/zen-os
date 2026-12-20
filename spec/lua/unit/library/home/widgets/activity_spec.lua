@@ -134,8 +134,39 @@ describe("home activity widget", function()
         -- Two hour bars and Monday (Tuesday is empty), today's fill inside its black outline.
         assert.equals(3, #only(bb, "rect", "dark_gray") + (os.date("*t").hour == 9 and 1 or 0)
             + (os.date("*t").hour == 14 and 1 or 0))
-        assert.equals(1, #only(bb, "border", "black"))
+        assert.equals(5, #only(bb, "rect", "black") - (os.date("*t").hour == 9 and 1 or 0)
+            - (os.date("*t").hour == 14 and 1 or 0)) -- the fill and the outline's four sides
         assert.is_true(#only(bb, "rect", "light_gray") > 4 * 4) -- four dashed boxes and the baselines
+    end)
+
+    it("keeps every bar flat at the foot and gently rounded at the top, in the accent", function()
+        local fills, borders = {}, {}
+        ZenSpec.stub(require("common/ui/chart_ink"), {
+            roundedBars = function() return true end,
+            tint = function(share) return "accent " .. share end,
+            fill = function(_bb, _x, y, w, h, color, r, top_only)
+                fills[#fills + 1] = { foot = y + h, w = w, h = h, color = color, r = r, top_only = top_only }
+            end,
+            border = function(_bb, _x, y, w, h, _bw, color, r, top_only)
+                borders[#borders + 1] = { foot = y + h, w = w, h = h, color = color, r = r, top_only = top_only }
+            end,
+        })
+        for _i, height in ipairs({ 60, 130, 200, 500 }) do
+            fills, borders = {}, {}
+            local frame = Activity.paint({ width = 560, height = height }, Activity.defaults({}), sample(), STATS)
+            frame[1]:paintTo(recorder(), 0, 0)
+            assert.equals(4, #fills) -- two hours, Monday, today
+            assert.equals(1, #borders)
+            assert.equals("accent 1", borders[1].color)
+            assert.equals("accent 1", fills[4].color)
+            assert.equals("accent 0.55", fills[3].color)
+            assert.equals(borders[1].foot, fills[4].foot)
+            fills[5] = borders[1]
+            for _k, bar in ipairs(fills) do
+                assert.is_true(bar.top_only)
+                assert.is_true(bar.r <= math.min(bar.w, bar.h) / 4)
+            end
+        end
     end)
 
     it("puts the values on one line and drops the axis in a short row", function()

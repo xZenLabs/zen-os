@@ -48,4 +48,24 @@ describe("chart ink", function()
             bb:free()
         end
     end)
+
+    it("outlines a bar with round top corners and a flat foot", function()
+        for _i, case in ipairs({ { BB.TYPE_BB8, BB.COLOR_BLACK }, { BB.TYPE_BBRGB32, BB.ColorRGB32(0, 0, 0, 0xFF) } }) do
+            for _r, radius in ipairs({ 0, 1, 4 }) do
+                local bb = BB.new(20, 20, case[1])
+                bb:fill(BB.COLOR_WHITE)
+                ChartInk.border(bb, 2, 2, 10, 12, 2, case[2], radius, true)
+                local function ink(x, y) return bb:getPixel(x, y):getColor8().a end
+                assert.equals(radius > 0 and 255 or 0, ink(2, 2))
+                assert.equals(0, ink(6, 2))
+                for x = 2, 11 do assert.equals(0, ink(x, 13)) end -- the whole foot
+                for y = 6, 13 do assert.equals(0, ink(2, y)); assert.equals(0, ink(11, y)) end
+                assert.equals(255, ink(6, 8)) -- hollow
+                assert.equals(255, ink(1, 13))
+                assert.equals(255, ink(12, 13))
+                assert.equals(255, ink(6, 14))
+                bb:free()
+            end
+        end
+    end)
 end)

@@ -92,8 +92,26 @@ end
 ---@param bw integer
 ---@param color ZenBlitbuffer
 ---@param r? integer
-function M.border(bb, x, y, w, h, bw, color, r)
-    if is_rgb(color) and bb.paintBorderRGB32 then
+---@param top_only? boolean round only the top corners, as `fill` does
+function M.border(bb, x, y, w, h, bw, color, r, top_only)
+    if top_only then
+        r = math.max(0, math.min(r or 0, math.floor(w / 2), h))
+        for j = 0, r - 1 do
+            local cut, side = ZenCard.cornerCut(r, j), bw
+            if j >= bw then side = bw + ZenCard.cornerCut(r - bw, j - bw) end
+            if j < bw then
+                M.fill(bb, x + cut, y + j, w - cut * 2, 1, color)
+            else
+                M.fill(bb, x + cut, y + j, side - cut, 1, color)
+                M.fill(bb, x + w - side, y + j, side - cut, 1, color)
+            end
+        end
+        local top = math.max(r, bw)
+        M.fill(bb, x, y + r, w, top - r, color)
+        M.fill(bb, x, y + top, bw, h - top, color)
+        M.fill(bb, x + w - bw, y + top, bw, h - top, color)
+        M.fill(bb, x, y + h - bw, w, bw, color)
+    elseif is_rgb(color) and bb.paintBorderRGB32 then
         bb:paintBorderRGB32(x, y, w, h, bw, color, r)
     else
         bb:paintBorder(x, y, w, h, bw, color, r)

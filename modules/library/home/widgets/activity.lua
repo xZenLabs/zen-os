@@ -239,14 +239,15 @@ function M.paint(ctx, cfg, data, stats)
             local bw = row.week and math.max(1, math.floor(slot * 0.6)) or math.max(1, slot - math.max(1, S(1)))
             local bx = x0 + math.floor((slot - bw) / 2)
             local bh = v > 0 and max > 0 and math.max(S(2), math.floor((ch - 1) * v / max)) or 0
-            local r = rounded and math.min(math.floor(bw / 2), S(6)) or 0
+            -- Only tops round, and gently: never a dome on a narrow or short bar.
+            local function corner(h) return rounded and math.min(math.floor(math.min(bw, h) / 4), S(6)) or 0 end
             if v < 0 then
                 dashed_box(bb, bx, cy, bw, ch, EDGE)
             elseif row.week and k == row.today_index then
-                ChartInk.fill(bb, bx, cy + ch - bh, bw, bh, now_ink, r) -- rounded at the foot too, inside its outline
-                ChartInk.border(bb, bx, cy, bw, ch, math.max(1, S(1)), now_ink, r)
+                ChartInk.fill(bb, bx, cy + ch - bh, bw, bh, now_ink, corner(bh), true)
+                ChartInk.border(bb, bx, cy, bw, ch, math.max(1, S(1)), now_ink, corner(ch), true)
             elseif bh > 0 then
-                ChartInk.fill(bb, bx, cy + ch - bh, bw, bh, k == row.now_index and now_ink or bar_ink, r, true)
+                ChartInk.fill(bb, bx, cy + ch - bh, bw, bh, k == row.now_index and now_ink or bar_ink, corner(bh), true)
             end
         end
         if row.tick_labels then
