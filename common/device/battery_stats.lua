@@ -14,6 +14,8 @@ local MAX_EVENTS = 512
 -- the archiving of the samples): { time, level, flags } with flags
 -- 1 = charging, 2 = asleep, 4 = gap before this point, 8 = Bluetooth on
 local CURVE_DAYS = 31
+-- older points move to an append-only file, thinned to one per step plus charge edges and gaps
+local CURVE_ARCHIVE_STEP = 3 * 3600
 local settings
 local sleeping = false
 local timer
@@ -290,12 +292,24 @@ local function curve_add(event)
     end
     curve[#curve + 1] = curve_point(event)
     local cutoff = event.time - CURVE_DAYS * 86400
-    if curve[1] and curve[1][1] < cutoff then
-        local keep = {}
-        for _i, p in ipairs(curve) do
-            if p[1] >= cutoff then keep[#keep + 1] = p end
+    -- a day's points at once: the archive is written once a day at most
+    if curve[1] and curve[1][1] < cutoff - 86400 then
+        local keep, lines, last = {}, {}, nil
+        for i, p in ipairs(curve) do
+            if p[1] >= cutoff then
+                keep[#keep + 1] = p
+            else
+                local prev, nxt, charge = curve[i - 1], curve[i + 1], p[3] % 2
+                if not last or p[1] - last >= CURVE_ARCHIVE_STEP or math.floor(p[3] / 4) % 2 == 1
+                    or (prev and prev[3] % 2 ~= charge) or (nxt and nxt[3] % 2 ~= charge) then
+                    lines[#lines + 1] = string.format("%d,%d,%d\n", p[1], p[2], p[3])
+                    last = p[1]
+                end
+            end
         end
-        settings:saveSetting("curve", keep)
+        local file = io.open(PresetStore.rootDir() .. "/battery_curve", "a")
+        local saved = file and file:write(table.concat(lines))
+        if file and file:close() and saved then settings:saveSetting("curve", keep) end
     end
 end
 
@@ -554,11 +568,26 @@ function M.reset()
 end
 
 --- Level curve of the last CURVE_DAYS days, oldest first, plus the current
---- level: { { time, level, flags } }.
+--- level: { { time, level, flags } }. include_archive adds the thinned older points.
+---@param include_archive? boolean
 ---@return table[]
-function M.curve()
+function M.curve(include_archive)
     if not settings then return {} end
     local out = {}
+    local file = include_archive and io.open(PresetStore.rootDir() .. "/battery_curve", "r")
+    if file then
+        local recent = settings:readSetting("curve") or {}
+        local first = recent[1] and recent[1][1] or math.huge
+        for line in file:lines() do
+            local t, l, f = line:match("^(%d+),(%d+),(%d+)$")
+            t = tonumber(t)
+            -- a torn last line or a retried append is skipped
+            if t and t < first and (not out[#out] or t > out[#out][1]) then
+                out[#out + 1] = { t, tonumber(l), tonumber(f) }
+            end
+        end
+        file:close()
+    end
     for _i, p in ipairs(settings:readSetting("curve") or {}) do out[#out + 1] = p end
     local current = capture()
     if current and (not out[#out] or current.time > out[#out][1]) then

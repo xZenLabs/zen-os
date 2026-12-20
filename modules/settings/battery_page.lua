@@ -210,19 +210,29 @@ function BatteryPage:init()
     end
 end
 
-function BatteryPage:_load()
-    local BS = require("common/device/battery_stats")
-    self.stats = BS.snapshot()
-    full_mah = self.stats and self.stats.full_mah or nil
+local function load_curve(include_archive)
     local curve = {}
-    for _i, p in ipairs(BS.curve()) do
+    for _i, p in ipairs(require("common/device/battery_stats").curve(include_archive)) do
         if type(p) == "table" and tonumber(p[1]) and tonumber(p[2]) then
             curve[#curve + 1] = { tonumber(p[1]), tonumber(p[2]), tonumber(p[3]) or 0 }
         end
     end
-    self.curve = curve
+    return curve
+end
+
+function BatteryPage:_load()
+    self.stats = require("common/device/battery_stats").snapshot()
+    full_mah = self.stats and self.stats.full_mah or nil
+    self.curve = load_curve()
     self.now = os.time()
-    self._usage_range = nil
+    self._usage_range, self._all_curve = nil, nil
+end
+
+--- Points of the selected range: "all" adds the archived ones, read on first use.
+function BatteryPage:_points()
+    if self.range ~= "all" then return self.curve end
+    self._all_curve = self._all_curve or load_curve(true)
+    return self._all_curve
 end
 
 --- Usage of the selected range: lifetime totals for "all", else replayed from the curve.
@@ -298,7 +308,10 @@ function BatteryPage:_window()
     if self.range == "1" then return now - DAY, now end
     if self.range == "7" then return now - 7 * DAY, now end
     if self.range == "30" then return now - 30 * DAY, now end
-    if self.range == "all" then return math.min(self.curve[1] and self.curve[1][1] or now, now - DAY), now end
+    if self.range == "all" then
+        local first = self:_points()[1]
+        return math.min(first and first[1] or now, now - DAY), now
+    end
     local st = self.stats or {}
     if st.since_charge and st.since_charge > 0 then return now - st.since_charge, now end
     -- charging now or unknown: from the end of the last charge in the curve
@@ -357,8 +370,11 @@ local function time_ticks(span)
             k = k + step
         end
     else
-        local d = span / DAY
-        local step = d <= 5 and 1 or d <= 10 and 2 or d <= 20 and 4 or 7
+        local step = 1
+        for _i, days_step in ipairs({ 1, 2, 4, 7, 14, 30, 60, 90, 180, 365 }) do
+            step = days_step
+            if span / DAY <= 6 * step then break end
+        end
         local k = 0
         while k * DAY <= span + 1 do
             ticks[#ticks + 1] = { k * DAY, k == 0 and _("now") or T(_("−%1 d"), k) }
@@ -396,10 +412,10 @@ function BatteryPage:_paintChart(bb, x, y, w, h)
 
     -- points in the window (plus the one before, to start at the left edge)
     local t0, t1 = self:_window()
-    local pts = {}
-    for i, p in ipairs(self.curve) do
+    local pts, curve = {}, self:_points()
+    for i, p in ipairs(curve) do
         if p[1] >= t0 then
-            if #pts == 0 and i > 1 then pts[1] = self.curve[i - 1] end
+            if #pts == 0 and i > 1 then pts[1] = curve[i - 1] end
             pts[#pts + 1] = p
         end
     end

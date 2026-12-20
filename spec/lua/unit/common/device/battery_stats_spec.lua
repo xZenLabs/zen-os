@@ -885,6 +885,34 @@ describe("battery stats", function()
         assert.are.equal(94, curve[#curve][2])
     end)
 
+    it("moves curve points past 31 days to a thinned archive, keeping charge edges", function()
+        BatteryStats.start()
+        local start = now
+        for i = 1, 33 * 48 do
+            now = now + 1800
+            charging = i >= 10 and i < 14
+            level = charging and 80 + i or 100 - i % 90
+            scheduled[#scheduled].callback()
+        end
+        local file = assert(io.open(settings_path .. "/battery_curve", "r"))
+        local lines = {}
+        for line in file:lines() do lines[#lines + 1] = line end
+        file:close()
+        assert.is_true(#lines > 0 and #lines < 48 * 2 / 4) -- under a quarter of the dropped points
+        assert.is_true(stored.curve[1][1] >= now - 32 * 86400)
+        local charge_points = 0
+        for _i, line in ipairs(lines) do
+            if tonumber(line:match(",(%d+)$")) % 2 == 1 then charge_points = charge_points + 1 end
+        end
+        assert.is_true(charge_points >= 2)
+
+        local all, recent = BatteryStats.curve(true), BatteryStats.curve()
+        assert.are.equal(start, all[1][1])
+        assert.are.equal(#lines + #recent, #all)
+        for i = 2, #all do assert.is_true(all[i][1] > all[i - 1][1]) end
+        os.remove(settings_path .. "/battery_curve")
+    end)
+
     it("replays usage for a window from the curve, counting a stretch's share inside it", function()
         BatteryStats.start()
         local start = now
