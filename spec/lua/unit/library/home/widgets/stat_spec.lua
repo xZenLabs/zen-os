@@ -6,13 +6,14 @@ describe("home stat widget", function()
         ZenSpec.replace("modules/library/home/widgets/stats_triplet", {
             FIELDS = {
                 today_duration = { id = "today_duration", label = "Read today" },
-                library_authors = { id = "library_authors", label = "Authors", library = true },
+                library_authors = { id = "library_authors", label = "Authors", library = true, open = "authors" },
             },
             buildStats = function(ctx, fields)
                 built = { ctx = ctx, fields = fields }
                 return "widget"
             end,
         })
+        ZenSpec.fake("device")
         ZenSpec.unload("modules/library/home/widgets/stat")
         Stat = require("modules/library/home/widgets/stat")
     end)
@@ -37,6 +38,36 @@ describe("home stat widget", function()
         assert.equals("library_authors", built.fields[1].id)
         assert.is_true(built.ctx.module_cfg.max_font_size > 18)
         assert.equals("library_authors", built.ctx.module_cfg.field)
+    end)
+
+    it("opens a library count's view on a tap or key press, and leaves a reading stat alone", function()
+        local opened, actions = {}, nil
+        local function ctx(field, touch)
+            ZenSpec.fake("device", { isTouchDevice = function() return touch end })
+            return { width = 100, height = 40, module_cfg = { field = field },
+                executeControl = function(entry) opened[#opened + 1] = entry.id return true end,
+                setWidgetActions = function(a) actions = a end }
+        end
+        ZenSpec.replace("ui/geometry", { new = function(_self, o)
+            o.contains = function(self, pos) return pos.x < self.w and pos.y < self.h end
+            return o
+        end })
+        ZenSpec.replace("ui/gesturerange", { new = function(_self, o) return o end })
+        ZenSpec.replace("ui/widget/container/inputcontainer", { new = function(_self, o) return o end })
+
+        assert.equals("widget", Stat.build(ctx("today_duration", true)))
+        assert.is_nil(actions)
+
+        local tile = Stat.build(ctx("library_authors", true))
+        assert.equals("widget", tile[1])
+        assert.is_false(tile:onTapStat(nil, { pos = { x = 300, y = 10 } }))
+        assert.is_true(tile:onTapStat(nil, { pos = { x = 50, y = 10 } }))
+        assert.is_true(actions.activate())
+        assert.same({ "authors", "authors" }, opened)
+
+        -- Without touch the tile is the plain widget, opened by its key action.
+        assert.equals("widget", Stat.build(ctx("library_authors", false)))
+        assert.is_true(actions.activate())
     end)
 
     it("can be on Home more than once and as narrow as a sixth", function()

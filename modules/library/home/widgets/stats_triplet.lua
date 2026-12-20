@@ -32,6 +32,8 @@ local stat_icon_paths = {
     library_books = icon_utils.resolveIcon(_icons_dir, "tab_books"),
     library_authors = icon_utils.resolveIcon(_icons_dir, "tab_authors"),
     library_series = icon_utils.resolveIcon(_icons_dir, "tab_series"),
+    library_collections = icon_utils.resolveIcon(_icons_dir, "tab_collections"),
+    search = icon_utils.resolveIcon(_icons_dir, "quick_search"),
     library_tbr = tbr_icon_path,
     today_pages = page_icon_path,
     week_pages = page_icon_path,
@@ -59,7 +61,8 @@ local function count(key) return function(s) return tostring(s[key] or 0) end en
 local function duration(key) return function(s) return DateFormat.duration(s[key] or 0) end end
 
 -- `library` fields come from the data provider's library counts, the others from its stats. `label` names
--- the stat in menus; `text` replaces it on the widget, `short` when that doesn't fit.
+-- the stat in menus; `text` replaces it on the widget, `short` when that doesn't fit. `open` is the navbar
+-- view a Stat widget opens on a tap.
 local FIELD_MAP = {
     book_days = { id = "book_days", label = _("Days"), get = function(s) return s.book_days or "—" end },
     book_duration = { id = "book_duration", label = _("Total time"), get = function(s) return s.book_duration or "—" end },
@@ -88,11 +91,17 @@ local FIELD_MAP = {
     finished_total = { id = "finished_total", label = _("Books finished"), text = _("All time"),
         short = _("Total"), get = count("finished_total") },
     reading_books = { id = "reading_books", label = _("Reading now"), short = _("Reading"), get = count("reading_books") },
-    library_books = { id = "library_books", label = _("Books"), get = count("library_books") },
-    library_authors = { id = "library_authors", label = _("Authors"), get = count("library_authors"), library = true },
-    library_series = { id = "library_series", label = _("Series"), get = count("library_series"), library = true },
+    library_books = { id = "library_books", label = _("Books"), get = count("library_books"), open = "books" },
+    library_authors = { id = "library_authors", label = _("Authors"), get = count("library_authors"), library = true,
+        open = "authors" },
+    library_series = { id = "library_series", label = _("Series"), get = count("library_series"), library = true,
+        open = "series" },
+    library_collections = { id = "library_collections", label = _("Collections"), get = count("library_collections"),
+        library = true, open = "collections" },
     library_tbr = { id = "library_tbr", label = _("To be read"), short = _("TBR"), get = count("library_tbr"),
-        library = true },
+        library = true, open = "to_be_read" },
+    -- A shortcut without a number.
+    search = { id = "search", label = _("Search"), get = function() return "" end, library = true, open = "search" },
 }
 
 -- Line-box space above the digits and below the label's descenders, which a tight fit leaves out.

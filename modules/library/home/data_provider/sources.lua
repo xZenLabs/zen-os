@@ -113,11 +113,16 @@ return function(pctx, ctx)
     end
 
     -- library_authors or library_series, kept until the library changes; library_tbr, until the
-    -- to-be-read list does.
+    -- to-be-read list does; library_collections, counted each time.
     function provider:getLibraryCount(key)
         dataset.library_counts = dataset.library_counts or {}
         local counts = dataset.library_counts
-        if key == "library_tbr" then
+        if key == "library_collections" then
+            local ok, ReadCollection = pcall(require, "readcollection")
+            local n = 0
+            for _name in pairs(ok and type(ReadCollection.coll) == "table" and ReadCollection.coll or {}) do n = n + 1 end
+            return n
+        elseif key == "library_tbr" then
             local index = get_tbr_index()
             if not index then return 0 end
             if counts.tbr_revision ~= index.getRevision() then

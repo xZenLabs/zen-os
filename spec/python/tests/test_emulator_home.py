@@ -1194,6 +1194,9 @@ def test_home_stacks_short_widgets_beside_a_tall_one() -> None:
             artifacts = Path(__file__).resolve().parents[2] / ".artifacts"
             artifacts.mkdir(parents=True, exist_ok=True)
             driver.screenshot(artifacts / "home-mosaic.png")
+            # A library count opens its view.
+            _tap_rect(driver, second)
+            _wait_for_navbar(driver, "authors")
         finally:
             stop(process)
 

@@ -11,7 +11,7 @@ local CHOICES = {
     "today_duration", "today_pages", "week_duration", "week_pages", "month_duration", "month_pages",
     "year_duration", "year_pages", "lifetime_duration", "lifetime_pages", "streak",
     "reading_books", "finished_this_month", "finished_this_year", "finished_total",
-    "library_books", "library_authors", "library_series", "library_tbr",
+    "library_books", "library_authors", "library_series", "library_collections", "library_tbr", "search",
 }
 
 local function field_of(mcfg)
@@ -23,6 +23,31 @@ local function stat_ctx(ctx)
     local mcfg = type(ctx.module_cfg) == "table" and ctx.module_cfg or {}
     return setmetatable({ module_cfg = setmetatable(
         { max_font_size = mcfg.max_font_size or DEFAULT_MAX_FONT_SIZE }, { __index = mcfg }) }, { __index = ctx })
+end
+
+-- A library count or shortcut opens its view on a tap.
+---@param ctx table
+---@param widget table
+---@param view string a navbar view id
+---@return table
+local function tappable(ctx, widget, view)
+    local function open() return type(ctx.executeControl) == "function" and ctx.executeControl({ id = view }) == true end
+    if type(ctx.setWidgetActions) == "function" then ctx.setWidgetActions{ activate = open } end
+    local Device = require("device")
+    if not Device:isTouchDevice() then return widget end
+    local Geom = require("ui/geometry")
+    local tap = require("ui/widget/container/inputcontainer"):new{
+        dimen = Geom:new{ w = ctx.width, h = ctx.height },
+        ges_events = { TapStat = { require("ui/gesturerange"):new{ ges = "tap",
+            range = Geom:new{ x = 0, y = 0, w = Device.screen:getWidth(), h = Device.screen:getHeight() } } } },
+        widget,
+    }
+    function tap:onTapStat(_arg, ges)
+        if ctx.openTopMenu and ctx.openTopMenu(ges) then return true end
+        if not (self.dimen and ges and ges.pos and self.dimen:contains(ges.pos)) then return false end
+        return open()
+    end
+    return tap
 end
 
 return {
@@ -56,6 +81,8 @@ return {
     preferredHeight = function(ctx) return Triplet.preferredHeight(stat_ctx(ctx)) end,
     build = function(ctx)
         ctx = stat_ctx(ctx)
-        return Triplet.buildStats(ctx, { field_of(ctx.module_cfg) }, true)
+        local field = field_of(ctx.module_cfg)
+        local widget = Triplet.buildStats(ctx, { field }, true)
+        return field.open and tappable(ctx, widget, field.open) or widget
     end,
 }
