@@ -282,7 +282,7 @@ return function(ctx)
             local dp = tonumber(spacing[key])
             return dp and Screen:scaleBySize(math.max(0, dp)) or default
         end
-        local margin = px("margin")
+        local margin, own_gap = px("margin"), px("gap")
         local side = margin and math.min(margin, math.floor(body_w / 4))
             or math.max(2, math.min(Screen:scaleBySize(8), math.floor(body_w * 0.025)))
         if side * 2 >= body_w then side = math.max(0, math.floor(body_w * 0.04)) end
@@ -290,7 +290,8 @@ return function(ctx)
             margin = margin, -- also replaces the doubled gap at the top and bottom of an evenly spaced page
             side = side,
             edge = margin or math.max(3, Screen:scaleBySize(4)),
-            gap = px("gap", math.max(4, Screen:scaleBySize(8))),
+            own_gap = own_gap, -- then also the visible gap on an evenly spaced page
+            gap = own_gap or math.max(4, Screen:scaleBySize(8)),
             padding = px("padding", math.max(2, Screen:scaleBySize(8))),
         }
     end
@@ -809,7 +810,7 @@ return function(ctx)
             for _k, comp in ipairs(packed_row.items) do
                 local x, w = Layout.columns(content_w, row_gap, comp._home_col, comp._home_w)
                 local card = page_box and not comp.fill and ZenCard.itemStyle(page_box, #item_states + 1)
-                local inset = card and card_pad or 0
+                local inset = card and math.min(card_pad, math.floor(math.min(w, h) / 8)) or 0
                 -- Boxed items build inside the box and keep their content where it is.
                 local state = {
                     comp = comp, row = r, row_y = used_h + inset,
@@ -861,7 +862,11 @@ return function(ctx)
                         and run[1].row_index == 1
                         and run[#run].row_index == row_count
                     local spacing_options
-                    if full_page then
+                    if spacing.own_gap then -- the page's own gap is the one seen, from its top margin down
+                        -- Not under Home's gap: some widgets' bounds (quotes) are a slot, not their text.
+                        spacing_options = { gap = math.max(row_gap, Screen:scaleBySize(8)),
+                            top = run[1].row_index == 1 and page_pad or nil }
+                    elseif full_page then
                         local edge_pad = spacing.margin and page_pad or math.max(page_pad, row_gap * 2)
                         spacing_options = {
                             top = edge_pad,

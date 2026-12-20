@@ -348,6 +348,29 @@ describe("home component registry", function()
         end
     end)
 
+    it("keeps a page's own gap between widgets, or spaces them evenly when it can't", function()
+        local Registry = require("modules/library/home/components/registry")
+        local items = {
+            { row_y = 10, top = 10, bottom = 110, min_shift = -20, max_shift = 200 },
+            { row_y = 250, top = 20, bottom = 120, min_shift = -250, max_shift = 100 },
+            { row_y = 500, top = 10, bottom = 110, min_shift = -500, max_shift = 200 },
+        }
+        local function gaps(shifts)
+            local out = {}
+            for i = 1, #items - 1 do
+                out[i] = items[i + 1].row_y + items[i + 1].top + shifts[i + 1]
+                    - items[i].row_y - items[i].bottom - shifts[i]
+            end
+            return out
+        end
+        local shifts = Registry.equalSpacingShifts(items, { gap = 16, top = 12 })
+        assert.are.same({ 16, 16 }, gaps(shifts))
+        assert.are.equal(12, items[1].row_y + items[1].top + shifts[1])
+        items[3].min_shift, items[3].max_shift = 0, 0
+        items[2].min_shift, items[2].max_shift = 0, 0
+        assert.are.same(Registry.equalSpacingShifts(items, {}), Registry.equalSpacingShifts(items, { gap = 16 }))
+    end)
+
     it("spreads widgets evenly between smaller matching visual edge insets", function()
         local Registry = require("modules/library/home/components/registry")
         local items = {

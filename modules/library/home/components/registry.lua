@@ -392,9 +392,11 @@ function M.equalSpacingShifts(items, options)
     max_gap = math.floor(max_gap + math.abs(pinned_first_shift or 0)
         + math.abs(pinned_last_shift or 0))
 
+    -- options.gap: that visible gap only (a page's own gap), else the evenest the shifts allow.
+    local fixed_gap = type(options) == "table" and tonumber(options.gap)
     local best_shifts
     local best_cost
-    for target_gap = 0, max_gap do
+    for target_gap = fixed_gap and math.floor(fixed_gap) or 0, fixed_gap and math.floor(fixed_gap) or max_gap do
         local offsets = { 0 }
         local sum_offsets = 0
         for i = 1, count - 1 do
@@ -425,6 +427,12 @@ function M.equalSpacingShifts(items, options)
         end
     end
     if best_shifts then return best_shifts end
+    if fixed_gap then
+        local rest = {}
+        for key, value in pairs(options) do rest[key] = value end
+        rest.gap = nil
+        return M.equalSpacingShifts(items, rest)
+    end
 
     local shifts = {}
     for i, item in ipairs(items) do

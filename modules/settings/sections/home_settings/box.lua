@@ -37,9 +37,9 @@ return function(pctx)
 
     -- A page's spacing in dp, stored once set (rows.spacing); hold resets it to Home's default.
     local SPACING = {
-        margin = { _("Margin"), 8, 40 },
-        gap = { _("Gap"), 8, 40 },
-        padding = { _("Padding"), 8, 32 },
+        margin = { _("Margin"), 8, 32 },
+        gap = { _("Gap"), 8, 32 },
+        padding = { _("Padding"), 8, 16 },
     }
     local function spacing_item(page_rows, key, enabled_func)
         local label, default, max = unpack(SPACING[key])
