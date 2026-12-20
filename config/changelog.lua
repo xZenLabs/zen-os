@@ -590,7 +590,7 @@ return {
         "Hide the slider that shows at the top when a gesture changes the light (Reader > Appearance > Show brightness and warmth slider)",
         "Turn off the Aleph plugin at startup, as it also replaces Home and the two together can freeze KOReader",
         "Change license from GPL-3.0 to AGPL-3.0, same as KOReader",
-        "Turn off the ScreenLockPin plugin, which the Screen lock PIN replaces",
+        "Tell once when the ScreenLockPin plugin is on too, as both ask for a PIN",
         "Fix: 100% progress text overlapping the cover badge border",
         "Fix: Date/time and Stat widgets shrinking their text to fit a long date or label",
         "Fix: Date/time sitting low with a tiny date in a narrow Home tile; it's centered, with a larger date that uses short names when the full one doesn't fit",

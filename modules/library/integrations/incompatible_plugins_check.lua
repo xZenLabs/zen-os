@@ -2,7 +2,8 @@
 -- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
 
 -- Detects incompatible plugins and user patches: MANUAL_BLOCK (user informed, init halts), AUTO_DISABLE
--- (disabled, restart prompted), USER_CHOICE (Kindle HID Passthrough or ZenOS Bluetooth, asked once).
+-- (disabled, restart prompted), USER_CHOICE (Kindle HID Passthrough or ZenOS Bluetooth, asked once),
+-- NOTICE (ScreenLockPin: told once, left enabled).
 
 -- Returns the plugin directory for an already-loaded sentinel module.
 local function get_dir_from_loaded(sentinel)
@@ -143,18 +144,6 @@ local AUTO_DISABLE = {
         fallback_key = "aleph",
         folder_key = "aleph",
     },
-    {
-        sentinel = "plugin/ui/ctrl/lockscreenctrl",
-        label = "ScreenLockPin",
-        fallback_key = "screenlockpin",
-        folder_key = "screenlockpin",
-        -- It swaps in its own sleep screen delay; left behind, waking would always need a tap.
-        on_disable = function()
-            if G_reader_settings:readSetting("screensaver_delay") ~= "plugin:screenlockpin" then return end
-            G_reader_settings:saveSetting("screensaver_delay",
-                G_reader_settings:readSetting("screenlockpin_restore_screensaver_delay") or "disable")
-        end,
-    },
 }
 
 local AUTO_DISABLE_PATCHES = {
@@ -215,6 +204,26 @@ local function offer_bluetooth_choice()
             UIManager:broadcastEvent(require("ui/event"):new("Restart"))
         end,
     })
+end
+
+-- Set once the user knows ScreenLockPin and the ZenOS PIN are separate locks.
+local PIN_NOTICE = "zen_screenlockpin_notice"
+
+local function notice_screenlockpin(enabled)
+    if not enabled then
+        if G_reader_settings:isTrue(PIN_NOTICE) then G_reader_settings:delSetting(PIN_NOTICE) end
+        return
+    end
+    if G_reader_settings:isTrue(PIN_NOTICE) then return end
+    G_reader_settings:saveSetting(PIN_NOTICE, true)
+    local UIManager = require("ui/uimanager")
+    UIManager:scheduleIn(0.5, function()
+        local _ = require("gettext")
+        UIManager:show(require("ui/widget/infomessage"):new{
+            text = _("ScreenLockPin is enabled, and ZenOS now has its own PIN lock. With both on, you enter two PINs.")
+                .. "\n\n" .. _("To switch, disable ScreenLockPin and set a PIN in Zen Settings > General > Screen lock PIN."),
+        })
+    end)
 end
 
 local function apply_incompatible_plugins_check()
@@ -278,7 +287,6 @@ local function apply_incompatible_plugins_check()
                     disabled_list[folder_key] = true
                     disabled_labels[#disabled_labels + 1] = entry.label
                     needs_restart = true
-                    if entry.on_disable then entry.on_disable() end
                 end
             end
         end
@@ -345,6 +353,9 @@ local function apply_incompatible_plugins_check()
                 pcall(function() require("common/core/i18n").install() end) -- main.lua skips it on a halt
                 offer_bluetooth_choice()
             end)
+        end
+        if not choose_bluetooth then
+            notice_screenlockpin(installed_folders.screenlockpin ~= nil and disabled_list.screenlockpin == nil)
         end
         return choose_bluetooth
     end

@@ -39,6 +39,7 @@ local RESUME = {
 local DESCRIBED = {
     { file = "modules/interface/bluetooth/adapters/kindle.lua", path = { "General", "Bluetooth" } },
     { file = "modules/library/metadata_editor/providers.lua", path = { "Library", "Books", "Metadata" } },
+    { file = "modules/library/integrations/incompatible_plugins_check.lua", path = { "General", "Screen lock PIN" } },
 }
 
 local SCANNED = { "main.lua", "common", "config", "modules", "spec/python/zen_ui_test_driver.koplugin" }

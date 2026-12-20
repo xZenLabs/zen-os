@@ -358,28 +358,31 @@ describe("incompatible plugin and patch check", function()
         lfs.rmdir(plugins_dir)
     end)
 
-    it("disables ScreenLockPin and gives back the sleep screen delay it replaced", function()
+    it("tells once that ScreenLockPin is a second lock and leaves it enabled", function()
         local plugins_dir = data_dir .. "/plugins"
         local plugin_dir = plugins_dir .. "/screenlockpin.koplugin"
         assert.is_true(lfs.mkdir(plugins_dir))
         assert.is_true(lfs.mkdir(plugin_dir))
         settings.extra_plugin_paths = { plugins_dir }
         ZenSpec.replace("userpatch", { execution_status = {} })
-        local function check(delay, stashed)
-            settings.disabled = {}
-            settings.screensaver_delay = delay
-            settings.screenlockpin_restore_screensaver_delay = stashed
+        local function check()
+            UIManager.scheduled = {}
             ZenSpec.unload("modules/library/integrations/incompatible_plugins_check")
-            assert.is_true(ZenSpec.applyFeature("modules/library/integrations/incompatible_plugins_check"))
-            assert.is_true(settings.disabled.screenlockpin)
-            return settings.screensaver_delay
+            assert.is_not_true(ZenSpec.applyFeature("modules/library/integrations/incompatible_plugins_check"))
+            return #UIManager.scheduled
         end
 
-        assert.are.equal("gesture", check("plugin:screenlockpin", "gesture"))
-        assert.are.equal("disable", check("plugin:screenlockpin"))
-        assert.are.equal("tap", check("tap", "gesture"))
+        assert.are.equal(1, check())
         UIManager.scheduled[1].callback()
-        assert.are.equal("Incompatible plugins and patches have been disabled:\nScreenLockPin", UIManager.shown[1].text)
+        assert.is_truthy(UIManager.shown[1].text:find("ScreenLockPin", 1, true))
+        assert.is_nil(settings.disabled and settings.disabled.screenlockpin)
+        assert.are.equal(0, check())
+
+        -- Turned off and on again: a new notice.
+        settings.disabled = { screenlockpin = true }
+        assert.are.equal(0, check())
+        settings.disabled = {}
+        assert.are.equal(1, check())
 
         lfs.rmdir(plugin_dir)
         lfs.rmdir(plugins_dir)
