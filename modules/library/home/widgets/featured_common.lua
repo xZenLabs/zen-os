@@ -265,7 +265,8 @@ local function fit_text_faces(layout, ctx)
     if ctx.fitToBounds then description_style.font_size = desc_face.orig_size or description_style.font_size end
     local raw_description = type(book.description) == "string" and book.description or ""
     local desc_text = util.htmlToPlainTextIfHtml(raw_description)
-    desc_text = desc_text:gsub("^%s+", ""):gsub("%s+$", "")
+    -- Blank lines between paragraphs would leave a two-line box showing one.
+    desc_text = desc_text:gsub("^%s+", ""):gsub("%s+$", ""):gsub("%s*\n%s*", "\n")
     local desc_line_h_probe = TextBoxWidget:new{
         text = "A\nA",
         width = text_w,
@@ -605,6 +606,7 @@ local function plan_description_flow(layout, ctx)
             local side_available = math.max(
                 0, cover_h - actual_top_h - layout.navigation_h - v_pad)
             side_desc_h = math.floor(side_available / desc_line_h) * desc_line_h
+            if side_desc_h < desc_line_h * 2 then side_desc_h = 0 end -- a lone line reads as clutter
             if side_desc_h > 0 then
                 flow_upper_text, flow_lower_text = split_text_for_box(
                     desc_text, desc_face, description_style.bold == true,
@@ -693,6 +695,7 @@ p { margin: 0; }
         local lower_slot_h = math.max(0, col_h - cover_h - actual_bottom_h)
         local wrap_gap = math.max(4, Screen:scaleBySize(8))
         local lower_desc_h = math.max(0, lower_slot_h - wrap_gap)
+        if lower_desc_h < desc_line_h * 2 then lower_desc_h = 0 end
         local upper_text, lower_text = flow_upper_text, flow_lower_text
 
         local side_children = { align = "left" }

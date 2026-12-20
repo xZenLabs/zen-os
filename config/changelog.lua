@@ -584,6 +584,7 @@ return {
         "Fix: books deleted outside KOReader, e.g. over USB, staying on Home",
         "Fix: page turns flashing unchanged parts of the status bars",
         "Fix: a damaged settings file replaying setup and overwriting the screensaver and status bar backups",
+        "Fix: Featured book showing a lone line of description, e.g. after a short first paragraph",
         "Fix: reading statistics not using stable pages or freezing finished books on older KOReader versions",
         "Fix: Kindle restore screen not staying up after exiting on older KOReader versions",
         "Fix: a Reader controls heading left alone at the bottom of a page, apart from its settings",
