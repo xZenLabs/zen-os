@@ -1,6 +1,6 @@
 local Background = require("common/ui/background")
+local BookProgress = require("common/ui/book_progress")
 local ChartInk = require("common/ui/chart_ink")
-local Pill = require("common/ui/pill")
 local Scale = require("common/ui/scale")
 local Blitbuffer = require("ffi/blitbuffer")
 local Geom = require("ui/geometry")
@@ -44,31 +44,8 @@ local function bar_height(line_h)
 end
 
 local function progress_bar(width, current, target, bar_h)
-    local pct = 0
-    if target > 0 then
-        pct = math.min(1, math.max(0, current / target))
-    end
-    local bar_w = width
-    local fill_w = math.floor(bar_w * pct)
-    if fill_w > 0 then fill_w = math.min(bar_w, math.max(bar_h, fill_w)) end
-
-    local bar = {
-        dimen = Geom:new{ w = bar_w, h = bar_h },
-        getSize = function(self)
-            return self.dimen
-        end,
-        handleEvent = function()
-            return false
-        end,
-        paintTo = function(_self, bb, x, y)
-            Pill.paint(bb, x, y, bar_w, bar_h, Blitbuffer.COLOR_LIGHT_GRAY)
-            if fill_w > 0 then
-                ChartInk.pill(bb, x, y, fill_w, bar_h, ChartInk.tint(1) or Blitbuffer.COLOR_GRAY_5)
-            end
-        end,
-    }
-
-    return bar, math.floor(pct * 100 + 0.5)
+    local ratio = target > 0 and math.min(1, math.max(0, current / target)) or 0
+    return BookProgress.bar(ratio, width, bar_h, ChartInk.tint(1)), math.floor(ratio * 100 + 0.5)
 end
 
 local function create_goal_summary_card(width, row)

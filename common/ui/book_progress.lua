@@ -22,12 +22,13 @@ end
 ---@param width number?
 ---@param height number?
 ---@param fill? ZenBlitbuffer the filled part's colour, gray by default
----@return table
+---@return table a pill with a thin black outline
 function M.bar(ratio, width, height, fill)
     ratio = clamp_ratio(ratio) or 0
     width = math.max(1, math.floor(tonumber(width) or 1))
     height = math.max(1, math.floor(tonumber(height) or 1))
     local fill_w = math.floor(width * ratio)
+    local border = require("ui/size").border.thin
     return {
         dimen = Geom:new{ w = width, h = height },
         getSize = function(self) return self.dimen end,
@@ -38,6 +39,9 @@ function M.bar(ratio, width, height, fill)
             if fill_w > 0 then
                 ChartInk.pill(bb, x, y, math.min(width, math.max(fill_w, height)),
                     height, fill or Blitbuffer.COLOR_GRAY_5)
+            end
+            if height >= border * 3 then
+                bb:paintBorder(x, y, width, height, border, Blitbuffer.COLOR_BLACK, Pill.radius(width, height))
             end
         end,
     }
