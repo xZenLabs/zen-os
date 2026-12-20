@@ -166,7 +166,15 @@ function M.build(ctx)
                 width = text_w, height = lines * line_h, height_adjust = true, height_overflow_show_ellipsis = true,
                 fgcolor = fg, bgcolor = bg }
         else
-            title = TextWidget:new{ zen_id = "featured_banner_title", text = book.title, face = title_face, bold = true,
+            -- One line: a little smaller before it is cut.
+            local size, fits = tall and 11 or 10, false
+            while size > 8 and not fits do
+                size = size - 1
+                local probe = text(book.title, size, nil, true)
+                fits = probe:getSize().w <= text_w
+                WidgetResources.free(probe)
+            end
+            title = TextWidget:new{ zen_id = "featured_banner_title", text = book.title, face = face(size), bold = true,
                 max_width = text_w, fgcolor = fg, padding = 0 }
         end
     end

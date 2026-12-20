@@ -38,6 +38,7 @@ local COVER_WIDTH_SHARE = 0.40
 -- Tiles under this share of the screen width drop the description, size text to the details width
 -- and give the cover more room.
 local NARROW_SHARE = 0.6
+local MIN_DESC_LINES = 2 -- a lone line reads as clutter
 local NARROW_COVER_SHARE = 0.46
 local DETAILS_REF_W = 400 -- reference px of details width at full text size
 local HEADERS = { recently_read = _("Currently reading"), to_be_read = _("To be read"), custom_featured = _("Featured book") }
@@ -576,6 +577,9 @@ local function build_top_block(layout, ctx)
     layout.actual_top_h = actual_top_h
 end
 
+-- Space over and under the description below the cover.
+local function wrap_gap() return math.max(4, Device.screen:scaleBySize(8)) end
+
 -- Whether the description overflows into the row below the cover, and the spacer above the bottom rows.
 local function plan_description_flow(layout, ctx)
     local actual_top_h, build_progress_row, col_h = layout.actual_top_h, layout.build_progress_row, layout.col_h
@@ -592,7 +596,11 @@ local function plan_description_flow(layout, ctx)
     local side_desc_h = 0
     local lower_room = col_h - cover_h - layout.bottom_h
     -- Detect overflow in the compact layout, then reflow into the freed progress space.
-    if module_cfg.wrap_description_text == true
+    -- A tile much taller than its cover wraps without the setting; beside a narrow one's cover is no room.
+    local tall_tile = layout.own_tile and lower_room >= desc_line_h * MIN_DESC_LINES + wrap_gap()
+    if layout.narrow and show_description and desc_text ~= "" and tall_tile then
+        flow_description, flow_lower_text = true, desc_text
+    elseif not layout.narrow and (module_cfg.wrap_description_text == true or tall_tile)
             and show_description and desc_text ~= ""
             and lower_room >= desc_line_h then
         local compact_side_available = math.max(
@@ -610,7 +618,7 @@ local function plan_description_flow(layout, ctx)
             local side_available = math.max(
                 0, cover_h - actual_top_h - layout.navigation_h - v_pad)
             side_desc_h = math.floor(side_available / desc_line_h) * desc_line_h
-            if side_desc_h < desc_line_h * 2 then side_desc_h = 0 end -- a lone line reads as clutter
+            if side_desc_h < desc_line_h * MIN_DESC_LINES then side_desc_h = 0 end
             if side_desc_h > 0 then
                 flow_upper_text, flow_lower_text = split_text_for_box(
                     desc_text, desc_face, description_style.bold == true,
@@ -635,6 +643,7 @@ local function plan_description_flow(layout, ctx)
         spacer_h = 0
     end
 
+    layout.show_description = show_description and not layout.narrow
     layout.flow_description, layout.flow_upper_text = flow_description, flow_upper_text
     layout.flow_lower_text, layout.side_desc_h, layout.progress_row = flow_lower_text, side_desc_h, progress_row
     layout.actual_bottom_h, layout.spacer_h = actual_bottom_h, spacer_h
@@ -697,9 +706,10 @@ p { margin: 0; }
     if flow_description then
         local upper_desc_h = side_desc_h
         local lower_slot_h = math.max(0, col_h - cover_h - actual_bottom_h)
-        local wrap_gap = math.max(4, Screen:scaleBySize(8))
-        local lower_desc_h = math.max(0, lower_slot_h - wrap_gap)
-        if lower_desc_h < desc_line_h * 2 then lower_desc_h = 0 end
+        local desc_gap = wrap_gap()
+        local min_desc_h = desc_line_h * MIN_DESC_LINES
+        local lower_desc_h = math.max(0, math.min(lower_slot_h - desc_gap, math.max(min_desc_h, lower_slot_h - desc_gap * 2)))
+        if lower_desc_h < min_desc_h then lower_desc_h = 0 end
         local upper_text, lower_text = flow_upper_text, flow_lower_text
 
         local side_children = { align = "left" }
@@ -741,8 +751,8 @@ p { margin: 0; }
             local lower_desc = description_widget(
                 lower_text, width, lower_desc_h, true)
             local after = math.max(0,
-                lower_slot_h - wrap_gap - lower_desc:getSize().h)
-            table.insert(flow_children, VerticalSpan:new{ width = wrap_gap })
+                lower_slot_h - desc_gap - lower_desc:getSize().h)
+            table.insert(flow_children, VerticalSpan:new{ width = desc_gap })
             table.insert(flow_children, lower_desc)
             if after > 0 then
                 table.insert(flow_children, VerticalSpan:new{ width = after })
@@ -755,7 +765,7 @@ p { margin: 0; }
     else
         local desc_available = math.max(0, spacer_h - v_pad * 2)
         local can_show_desc = show_description and desc_text ~= ""
-            and desc_available >= desc_line_h * 2 -- a lone line reads as clutter
+            and desc_available >= desc_line_h * MIN_DESC_LINES
         local desc_h = can_show_desc
             and math.floor(desc_available / desc_line_h) * desc_line_h or 0
         local detail_children = { align = "left" }
@@ -903,9 +913,10 @@ function M.build(ctx, source_key)
     layout.cover_widget, layout.format_description_html, layout.gap = cover_widget, format_description_html, gap
     layout.justify_description_text, layout.module_cfg = justify_description_text, module_cfg
     local narrow = is_narrow(outer_width)
-    layout.show_description, layout.show_status_bar, layout.text_w = show_description and not narrow, show_status_bar, text_w
+    layout.show_description, layout.show_status_bar, layout.text_w = show_description, show_status_bar, text_w
     layout.narrow, layout.title_lines = narrow, narrow and 3 or 2
     layout.width = width
+    layout.own_tile = not ctx.showBookStatus and type(ctx.setContentBounds) ~= "function" -- not a row Home shifts
     fit_text_faces(layout, ctx)
 
     measure_progress(layout, ctx)

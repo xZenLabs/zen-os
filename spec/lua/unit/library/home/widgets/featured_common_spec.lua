@@ -470,7 +470,7 @@ describe("home featured widget", function()
         assert.are.same({ 296, 317 }, description_split.probe_heights)
         assert.are.equal(342, text_widget("Upper text fascinating science.").width)
         assert.are.equal(584, text_widget("Lower continuation fills the remaining width.").width)
-        assert.are.equal(209, text_widget("Lower continuation fills the remaining width.").height)
+        assert.are.equal(201, text_widget("Lower continuation fills the remaining width.").height)
         assert.are.equal(490, progress_bar_width("25%", "120 pages"))
         assert.are.equal(10, progress_bar_height("25%", "120 pages"))
     end)
@@ -484,9 +484,10 @@ describe("home featured widget", function()
             lower_start = 32,
         }
         local Featured = require("modules/library/home/widgets/featured_common")
-        Featured.build({
+        local ctx = {
             width = 600,
             height = 600,
+            setContentBounds = function() end, -- a row Home shifts
             module_cfg = {
                 progress_meta = { left = "percent", right = "total_pages" },
             },
@@ -502,11 +503,17 @@ describe("home featured widget", function()
                     }
                 end,
             },
-        }, "recently_read")
+        }
+        Featured.build(ctx, "recently_read")
 
         assert.is_nil(description_split.used)
         assert.are.equal(342, text_widget(description).width)
         assert.are.equal(258, progress_bar_width("25%", "120 pages"))
+
+        -- In a tile of its own height the rest goes under the cover.
+        ctx.setContentBounds = nil
+        Featured.build(ctx, "recently_read")
+        assert.is_true(description_split.used)
     end)
 
     it("keeps an enabled fitting description and progress beside the cover", function()
