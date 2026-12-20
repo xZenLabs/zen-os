@@ -81,7 +81,7 @@ function M.build(ctx)
         })
         opds_cover_pref.checkmark_callback = opds_cover_pref.callback
         local opds_item = {
-            text = _("Zen OPDS"),
+            text = _("Zen OPDS"), zen_id = "zen_opds",
             help_text = _("Enable ZenOS enhancements to the OPDS browser: cover art, list view, hold menu, and navigation improvements."),
             checked_func = function()
                 return config.features.zen_opds ~= false
@@ -179,7 +179,7 @@ function M.build(ctx)
 
     table.insert(items, {
         icon_glyph = icons.settings_stats,
-        text = _("Reading Wrapped"),
+        text = _("Reading Wrapped"), zen_id = "reading_wrapped",
         callback = function()
             require("common/books/reading_wrapped").show()
         end,

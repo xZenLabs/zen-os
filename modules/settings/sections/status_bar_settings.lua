@@ -234,7 +234,7 @@ function M.build(ctx)
     end
 
     return IconItem.decorate({
-        text = _("Status bar"),
+        text = _("Status bar"), zen_id = "status_bar",
         checked_func = has_status_items,
         checkmark_callback = function()
             if has_status_items() then

@@ -230,7 +230,7 @@ return function()
 
     return {
         icon_glyph = icons.settings_sleep,
-        text = _("Sleep"),
+        text = _("Sleep"), zen_id = "sleep",
         enabled_func = function()
             local ok, Dev = pcall(require, "device")
             return ok and Dev and type(Dev.supportsScreensaver) == "function"

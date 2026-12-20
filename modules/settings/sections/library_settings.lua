@@ -99,9 +99,9 @@ function M.build(ctx)
     end
     local context_item = require(PARTS .. "books")(pctx, ctx)
     return {
-        IconItem.decorate({ text = _("Appearance"), sub_item_table = appearance_items }, icons.navbar_styling),
+        IconItem.decorate({ text = _("Appearance"), zen_id = "appearance", sub_item_table = appearance_items }, icons.navbar_styling),
         IconItem.decorate(pctx.folders_item, icons.settings_folders),
-        IconItem.decorate({ text = _("Books"), sub_item_table = book_items }, icons.reading),
+        IconItem.decorate({ text = _("Books"), zen_id = "books", sub_item_table = book_items }, icons.reading),
         context_item,
     }
 end

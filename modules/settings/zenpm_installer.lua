@@ -270,7 +270,7 @@ end
 function M.build_item(plugin)
     if require("pluginloader"):getPluginInstance("zenpm") then
         return {
-            text = _("Open ZenPM"),
+            text = _("Open ZenPM"), zen_id = "open_zenpm",
             callback = function()
                 require("common/ui/settings_transition").close()
                 local UIManager = require("ui/uimanager")

@@ -509,7 +509,7 @@ return function(ctx)
 
     return {
         icon_glyph = icons.tbr,
-        text = _("Schedules"),
+        text = _("Schedules"), zen_id = "schedules",
         sub_item_table = { brightness_item, night_item, warmth_item },
     }
 end

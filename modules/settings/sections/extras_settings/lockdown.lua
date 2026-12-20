@@ -11,7 +11,7 @@ return function(ctx)
     end
     return {
         icon_glyph = icons.settings_lockdown,
-        text = _("Lockdown mode"),
+        text = _("Lockdown mode"), zen_id = "lockdown",
         sub_item_table = {
             toggle(_("Magnify UI"), "magnify_ui"),
             toggle(_("Disable library context menu"), "disable_context_menu"),

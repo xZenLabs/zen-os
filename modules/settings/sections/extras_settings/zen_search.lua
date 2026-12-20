@@ -8,7 +8,7 @@ return function(ctx)
 
     local search_item = {
         icon_glyph = icons.search,
-        text = _("Zen Search"),
+        text = _("Zen Search"), zen_id = "zen_search",
         help_text = _("Use Zen Search in the file browser and reader. Disable to use KOReader's default search."),
         checked_func = function()
             return type(config.features) ~= "table"

@@ -7,7 +7,7 @@ return function(ctx)
     local settings_apply = ctx.settings_apply
     return {
         icon_glyph = icons.keyboard,
-        text = _("Zen Keyboard"),
+        text = _("Zen Keyboard"), zen_id = "zen_keyboard",
         help_text = _("Enable ZenOS keyboard improvements."),
         checked_func = function()
             return type(config.features) ~= "table"

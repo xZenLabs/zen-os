@@ -56,7 +56,7 @@ function M.build(ctx)
 
     table.insert(items, {
         icon_glyph = icons.settings_device,
-        text = _("Device"),
+        text = _("Device"), zen_id = "device",
         sub_item_table = {
             IconItem.decorate({
                 text_func = function()
@@ -136,7 +136,7 @@ function M.build(ctx)
 
     table.insert(items, {
         icon_glyph = icons.widgets,
-        text = _("Credits"),
+        text = _("Credits"), zen_id = "credits",
         sub_item_table = {
             -- Translators: %1 is a project name and %2 its author; keep both unchanged.
             { text = T(_("Reading heatmap: %1 by %2 (MIT)"), "zenos-heatmap", "Pixxel123"), keep_menu_open = true },
@@ -145,7 +145,7 @@ function M.build(ctx)
 
     table.insert(items, {
         icon_glyph = icons.settings_setup,
-        text = _("Setup Guide"),
+        text = _("Setup Guide"), zen_id = "setup_guide",
         callback = function()
             local QuickstartScreen = require("modules/onboarding/screen")
             local pages_mod = require("modules/onboarding/pages")
@@ -166,7 +166,7 @@ function M.build(ctx)
 
     table.insert(items, {
         icon_glyph = icons.settings_bug,
-        text      = _("Report a Bug"),
+        text      = _("Report a Bug"), zen_id = "report_bug",
         callback  = function()
             bugreporter.show_dialog(ctx)
         end,
@@ -175,7 +175,7 @@ function M.build(ctx)
 
     table.insert(items, {
         icon_glyph = icons.settings_donate,
-        text = _("Support ZenOS"),
+        text = _("Support ZenOS"), zen_id = "support",
         help_text = _("Show a QR code to donate to ZenOS on Ko-fi."),
         callback = function()
             support.show(support.DONATE_URL, _("Donations are appreciated but never expected. Thank you!"))

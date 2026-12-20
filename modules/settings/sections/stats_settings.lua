@@ -327,7 +327,7 @@ function M.build(ctx)
     end
 
     return IconItem.decorate({
-        text = _("Stats"),
+        text = _("Stats"), zen_id = "stats",
         _zen_search_items_func = arrange_search_items,
         sub_item_table = {
             IconItem.decorate({

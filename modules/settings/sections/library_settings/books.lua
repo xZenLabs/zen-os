@@ -87,7 +87,7 @@ return function(pctx, ctx)
     table.insert(book_items, IconItem.decorate(double_tap_item, icons.double_tap))
 
     local context_item = IconItem.decorate({
-        text = _("Context menu"),
+        text = _("Context menu"), zen_id = "context_menu",
         sub_item_table = {
             IconItem.decorate({
                 text = _("Archive"),

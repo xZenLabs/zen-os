@@ -26,7 +26,7 @@ function M.build(ctx)
 
     local items, appearance_items, navigation_items = {}, {}, {}
     items[#items + 1] = IconItem.decorate({
-        text = _("Appearance"),
+        text = _("Appearance"), zen_id = "appearance",
         sub_item_table = appearance_items,
     }, icons.navbar_styling)
 
@@ -35,7 +35,7 @@ function M.build(ctx)
     table.insert(items, pctx.highlight_item())
     table.insert(items, pctx.lookup_item())
     table.insert(items, IconItem.decorate({
-        text = _("Navigation"),
+        text = _("Navigation"), zen_id = "navigation",
         sub_item_table = navigation_items,
     }, icons.koreader_navigation))
 
@@ -166,7 +166,7 @@ function M.build(ctx)
     end
 
     table.insert(items, {
-        text = _("Footnotes and pinned pages"),
+        text = _("Footnotes and pinned pages"), zen_id = "footnotes",
         icon_name = "pin",
         sub_item_table = {
             make_enable_feature_item("reader_references", _("Reference drawer")),
@@ -236,7 +236,7 @@ function M.build(ctx)
     }, icons.reader_status_bar_margins))
 
     items[#items + 1] = IconItem.decorate({
-        text = _("End of book"),
+        text = _("End of book"), zen_id = "end_book",
         sub_item_table_func = function()
             return require("modules/settings/sections/end_book_settings").build(ctx)
         end,

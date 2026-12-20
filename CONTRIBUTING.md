@@ -107,11 +107,25 @@ with the current plugin source and test-only driver plugin; it never changes the
 emulator or plugin installation you use for development. See `spec/README.md`
 for pinned KOReader versions and golden-image workflow.
 
-Emulator tests find a widget by its id, not by the text it shows: text changes
-with wording and language. Give the widget a `zen_id` where it is built
-(`TextWidget:new{ ..., zen_id = "featured_status" }`) and look it up with the
-driver's `find_by_id`. To check what it shows, compare with the value the app
-itself produces (a formatter, a label function), not with a string in the test.
+Emulator tests find things by id, not by the text they show: text changes with
+wording and language.
+
+- A widget: give it a `zen_id` where it is built
+  (`TextWidget:new{ ..., zen_id = "featured_status" }`).
+- A settings or arrange row: `zen_id` on its item table. `Items.toggle`, `radio`
+  and `radios` set it from `key` (`key:value` for a radio) when you give none.
+  Ids only need to be unique within their page.
+- A dialog button: KOReader's own `id` in the button's table
+  (`{ text = _("Remove"), id = "remove", callback = ... }`).
+
+In a test, `driver.select("reader", "end_book")` opens settings rows,
+`driver.wait_ids(...)`, `driver.ids()` and `driver.tap_id(...)` cover widgets
+and buttons, and `settings_page_state` / `arrange_page_state` list `ids` beside
+`labels`. To check what something shows, compare with the value the app itself
+produces (a formatter, a label function) or with the test's own data (a book
+title from the fixture, text it typed), not with UI wording copied into the test.
+Text is fine where the text is the thing under test, and for rows and dialogs
+KOReader owns, which carry no id.
 
 ### Linting
 

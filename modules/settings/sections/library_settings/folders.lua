@@ -8,7 +8,7 @@ return function(pctx, ctx)
     local config = ctx.config
 
     local folders_item = {
-        text = _("Folders"),
+        text = _("Folders"), zen_id = "folders",
         sub_item_table = {
             -- Cover mode subsection
             IconItem.decorate({

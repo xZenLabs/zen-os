@@ -351,7 +351,7 @@ return function(pctx, ctx)
     function pctx.highlight_item()
         return {
             icon_glyph = icons.edit,
-            text = _("Highlight"),
+            text = _("Highlight"), zen_id = "highlight",
             sub_item_table_func = function()
                 local items = make_highlight_items()
                 table.insert(items, 1, make_enable_feature_item("highlight_lookup", _("Zen highlight menu")))
@@ -364,7 +364,7 @@ return function(pctx, ctx)
         local dict_cfg = Items.field(config, "dict_quick_lookup")
         return {
             icon_glyph = icons.search,
-            text = _("Lookup"),
+            text = _("Lookup"), zen_id = "lookup",
             sub_item_table = with_plugin_items({
                 make_enable_feature_item("dict_quick_lookup", _("Zen quick lookup")),
                 Items.toggle{

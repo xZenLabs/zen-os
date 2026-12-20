@@ -484,7 +484,7 @@ function M.build(ctx)
     local function save_home_wide() save_home("reinit", { make_builtin_editable = false }) end
     local edit_layout = {
         icon_glyph = icons.move,
-        text = _("Edit layout"),
+        text = _("Edit layout"), zen_id = "edit_layout",
         help_text = _("Move, resize and remove widgets on Home. Tap a widget to select it."),
         callback = function()
             local apply = ctx.settings_apply
@@ -498,7 +498,7 @@ function M.build(ctx)
     local home_items = {
         {
             icon_glyph = icons.copy,
-            text = _("Pages") .. " \u{25B8}",
+            text = _("Pages") .. " \u{25B8}", zen_id = "pages",
             keep_menu_open = true,
             callback = function() pctx.show_pages() end,
         },

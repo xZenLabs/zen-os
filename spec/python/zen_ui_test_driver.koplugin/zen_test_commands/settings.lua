@@ -330,10 +330,16 @@ return {
             local widget = UIManager._window_stack[index].widget
             if getmetatable(widget) == InputDialog then
                 if params.text then widget:setInputText(params.text) end
-                if params.button then
+                -- submit: the button Enter presses. button_id: a button's `id`. button: its text, for
+                -- dialogs KOReader owns.
+                if params.button or params.button_id or params.submit then
                     for _i, row in ipairs(widget.buttons or {}) do
                         for _j, button in ipairs(row) do
-                            if button.text == params.button then button.callback() end
+                            if (params.button ~= nil and button.text == params.button)
+                                    or (params.button_id ~= nil and button.id == params.button_id)
+                                    or (params.submit and button.is_enter_default) then
+                                button.callback()
+                            end
                         end
                     end
                 end

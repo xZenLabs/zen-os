@@ -35,7 +35,7 @@ function M.build(ctx)
             callback = function() cfg.details[entry[1]] = cfg.details[entry[1]] == false; save() end }
     end
     return {
-        text = _("Annotation viewer"),
+        text = _("Annotation viewer"), zen_id = "annotation_viewer",
         icon_name = "bookmark",
         sub_item_table = {
             { text = _("Details"), sub_item_table = details },

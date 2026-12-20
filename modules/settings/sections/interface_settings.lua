@@ -117,7 +117,7 @@ local function build_gestures_item(config, plugin)
         }
     end
     return {
-        text = _("Gestures"),
+        text = _("Gestures"), zen_id = "gestures",
         sub_item_table = {
             {
                 text = _("Split swipe down"),
@@ -151,11 +151,14 @@ function M.build(ctx)
     local navbar_item = require("modules/settings/sections/navbar_settings").build(ctx)
 
     quick_settings_item.text = _("Controls")
+    quick_settings_item.zen_id = "controls"
     IconItem.decorate(quick_settings_item, icons.settings_quick)
     app_launcher_item.text = _("Launcher")
+    app_launcher_item.zen_id = "launcher"
     IconItem.decorate(app_launcher_item, icons.settings_launcher)
     app_launcher_item._zen_settings_root = "launcher"
     navbar_item.text = _("Navbar")
+    navbar_item.zen_id = "navbar"
     local status_bar_item = status_bar_section.build(ctx)
     local items = {
         quick_settings_item,
@@ -537,10 +540,10 @@ function M.build(ctx)
             ctx.save_and_apply("quick_settings")
         end,
     }, icons.settings_menu_blur))
-    table.insert(items, IconItem.decorate({ text = _("Appearance"), sub_item_table = appearance_items },
+    table.insert(items, IconItem.decorate({ text = _("Appearance"), zen_id = "appearance", sub_item_table = appearance_items },
         icons.navbar_styling))
     table.insert(items, {
-        text = _("Zen mode"),
+        text = _("Zen mode"), zen_id = "zen_mode",
         icon_name = "quick_zen",
         checked_func = function() return config.features.zen_mode == true end,
         enabled_func = function() return config.features.lockdown_mode ~= true end,

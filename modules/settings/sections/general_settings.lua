@@ -17,7 +17,7 @@ function M.build(ctx)
     local plugin = ctx.plugin
     local items = {
         IconItem.decorate({
-            text = _("Wi-Fi"),
+            text = _("Wi-Fi"), zen_id = "wifi",
             checked_func = function()
                 return NetworkMgr:isWifiOn()
             end,
@@ -82,7 +82,7 @@ function M.build(ctx)
     table.insert(items, require(PARTS .. "sleep")(ctx))
 
     table.insert(items, IconItem.decorate({
-        text = _("Battery"),
+        text = _("Battery"), zen_id = "battery",
         _zen_settings_submenu = true,
         callback = function()
             require("modules/settings/battery_stats_menu").open(plugin)
@@ -98,11 +98,11 @@ function M.build(ctx)
     table.insert(items, IconItem.decorate(require("ui/elements/common_settings_menu_table").time, icons.tbr))
 
     table.insert(items, IconItem.decorate({
-        text = _("Advanced"),
+        text = _("Advanced"), zen_id = "advanced",
         sub_item_table = advanced_section.build(ctx),
     }, icons.settings_advanced))
     table.insert(items, IconItem.decorate({
-        text = _("Updates"),
+        text = _("Updates"), zen_id = "updates",
         sub_item_table = updates_section.build(ctx),
     }, icons.upgrade))
 

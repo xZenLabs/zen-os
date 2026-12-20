@@ -16,10 +16,11 @@ return {
         if not title_bar then
             return { ok = false, error = "arrange page unavailable" }
         end
-        local labels = {}
+        local labels, ids = {}, {} -- ids[i] is false for a row without a zen_id
         local checked = {}
         local submenu_indices = {}
         for item_i, item in ipairs(widget.item_table or {}) do
+            ids[#ids + 1] = item.zen_id or false
             local label = item._zen_arrange_base_text or item.text or ""
             if type(item.text_func) == "function" then
                 local ok_text, value = pcall(item.text_func)
@@ -114,6 +115,7 @@ return {
                 row_alignment = settings_row_alignment(widget.main_content),
                 standard_style = settings_row_standard(),
                 labels = labels,
+                ids = ids,
                 checked = checked,
                 submenu_indices = submenu_indices,
             },
@@ -329,6 +331,13 @@ return {
         local widget = active_arrange_widget()
         local index = tonumber(params.index) or 1
         if not widget then return { ok = false, error = "arrange page unavailable" } end
+        if params.id ~= nil then -- the row with this zen_id
+            index = nil
+            for item_i, item in ipairs(widget.item_table or {}) do
+                if item.zen_id == params.id then index = item_i end
+            end
+            if not index then return { ok = false, error = "arrange row id unavailable" } end
+        end
         for _i, row in ipairs(widget.main_content or {}) do
             if row.index == index and type(row.onTap) == "function" then
                 local gesture = {}
