@@ -9,6 +9,11 @@ local is_focus_target, settings_row_alignment = H.is_focus_target, H.settings_ro
 local settings_row_standard, widget_height, widget_y = H.settings_row_standard, H.widget_height, H.widget_y
 local unknown = H.unknown
 
+local function row_id(item)
+    return item.zen_id or type(item.orig_item) == "string" and item.orig_item
+        or type(item.orig_entry) == "table" and item.orig_entry.id or false
+end
+
 return {
     arrange_page_state = function(params)
         local widget = active_arrange_widget()
@@ -16,11 +21,11 @@ return {
         if not title_bar then
             return { ok = false, error = "arrange page unavailable" }
         end
-        local labels, ids = {}, {} -- ids[i] is false for a row without a zen_id
+        local labels, ids = {}, {} -- ids[i] is false for a row without an id
         local checked = {}
         local submenu_indices = {}
         for item_i, item in ipairs(widget.item_table or {}) do
-            ids[#ids + 1] = item.zen_id or false
+            ids[#ids + 1] = row_id(item)
             local label = item._zen_arrange_base_text or item.text or ""
             if type(item.text_func) == "function" then
                 local ok_text, value = pcall(item.text_func)
@@ -334,7 +339,7 @@ return {
         if params.id ~= nil then -- the row with this zen_id
             index = nil
             for item_i, item in ipairs(widget.item_table or {}) do
-                if item.zen_id == params.id then index = item_i end
+                if row_id(item) == params.id then index = item_i end
             end
             if not index then return { ok = false, error = "arrange row id unavailable" } end
         end

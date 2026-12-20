@@ -177,6 +177,17 @@ class ZenDriver:
             result = self.command("settings_page_select", id=id)
             assert result["ok"] is True, (id, result, self.command("settings_page_state")["settings"]["ids"])
 
+    def arrange(self, *ids: str, toggle: bool = False) -> None:
+        """Select arrange rows by id, paging to each row before tapping it."""
+        for row_id in ids:
+            state = self.command("arrange_page_state")["arrange"]
+            assert row_id in state["ids"], (row_id, state["ids"])
+            page = state["ids"].index(row_id) // state["items_per_page"] + 1
+            if state["page_count"] > 1:
+                assert self.command("arrange_page_go_to", page=page)["ok"]
+            result = self.command("arrange_page_select", id=row_id, toggle=toggle)
+            assert result["ok"], (row_id, result)
+
     def plugin_loaded(self, name: str) -> bool:
         response = self.command("plugin_loaded", name=name)
         return response.get("ok") is True and response.get("loaded") is True

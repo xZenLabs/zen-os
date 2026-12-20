@@ -83,20 +83,20 @@ def test_flat_view_pulls_books_out_of_subfolders() -> None:
             assert series_dir not in paths
             assert nested_dir not in paths
 
-            assert driver.command("tap_navbar_tab", label="Library", id="books")["ok"] is True
+            assert driver.command("tap_navbar_tab", id="books")["ok"] is True
             received_book = nested / "Received.epub"
             shutil.copyfile(fixture["epub"], received_book)
-            assert driver.command("tap_navbar_tab", label="Library", id="books")["ok"] is True
+            assert driver.command("tap_navbar_tab", id="books")["ok"] is True
             items = _wait_command(driver, "file_chooser_items", lambda result:
                                   str(received_book.resolve()) in {
                                       item["path"] for item in result["file_chooser"]["items"]
                                   })["file_chooser"]["items"]
             assert str(received_book.resolve()) in {item["path"] for item in items}
 
-            assert driver.command("tap_navbar_tab", label="Home", id="home")["ok"] is True
+            assert driver.command("tap_navbar_tab", id="home")["ok"] is True
             received_book.unlink()
             deep_book.unlink()
-            assert driver.command("tap_navbar_tab", label="Library", id="books")["ok"] is True
+            assert driver.command("tap_navbar_tab", id="books")["ok"] is True
             removed = {str(received_book.resolve()), expected}
             items = _wait_command(driver, "file_chooser_items", lambda result:
                                   removed.isdisjoint(item["path"] for item in result["file_chooser"]["items"]))["file_chooser"]["items"]

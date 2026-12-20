@@ -786,7 +786,7 @@ def test_home_pages_switch_from_the_home_button_and_free_swipes() -> None:
             assert min(rect["y"] for rect in home["widget_rects"].values()) < 80, home["widget_rects"]
 
             def press_home(ges: str = "tap") -> None:
-                assert driver.command("tap_navbar_tab", label="Home", id="home", ges=ges)["ok"] is True
+                assert driver.command("tap_navbar_tab", id="home", ges=ges)["ok"] is True
 
             # Home pressed on Home: the next page, wrapping round.
             press_home()
@@ -1023,7 +1023,7 @@ def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
             driver.wait_ids(gone=("spacer_label",))
 
             # Each page shows its own copy; Home keeps its quotes. Home pressed again wraps to page 1.
-            assert driver.command("tap_navbar_tab", label="Home", id="home")["ok"] is True
+            assert driver.command("tap_navbar_tab", id="home")["ok"] is True
             home = _home_until(driver, lambda h: h.get("home_page") == 1 and len(h["widget_ids"]) >= 4, "page 1")
             assert "quotes" in home["widget_ids"]
 
@@ -1042,7 +1042,7 @@ def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
                 if not driver.command("arrange_page_state").get("ok"):
                     break
                 driver.command("close_arrange_page")
-            assert driver.command("tap_navbar_tab", label="Home", id="home", ges="hold")["ok"] is True
+            assert driver.command("tap_navbar_tab", id="home", ges="hold")["ok"] is True
             driver.tap_id("home_page_3")
             _home_until(driver, lambda h: h.get("home_page") == 3 and "stat" in h["widget_ids"], "preset page")
         finally:
@@ -1783,7 +1783,7 @@ def test_navbar_tabs_remain_tappable_with_library_background() -> None:
                 ("Series", "series", "series"),
             ):
                 response = driver.command(
-                    "tap_navbar_tab", label=label, id=tap_id, y_ratio=1384 / 1440,
+                    "tap_navbar_tab", id=tap_id, y_ratio=1384 / 1440,
                 )
                 assert response["ok"] is True, response
                 _wait_for_navbar(driver, label, tab_id)

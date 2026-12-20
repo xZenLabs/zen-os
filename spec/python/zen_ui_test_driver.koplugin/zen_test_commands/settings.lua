@@ -476,6 +476,7 @@ return {
         end
         return {
             ok = true,
+            focused_id = entry and entry.zen_id,
             focused = entry and (entry._zen_display_text or entry.text) or nil,
             control = control,
             title = title_bar and title_bar.title,

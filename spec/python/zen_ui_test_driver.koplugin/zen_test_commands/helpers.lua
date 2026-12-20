@@ -1222,7 +1222,7 @@ local function navbar_state()
 end
 
 -- `ges`: the gesture sent, a tap by default.
-local function tap_navbar_tab(label, tab_id, y_ratio, ges)
+local function tap_navbar_tab(tab_id, y_ratio, ges)
     local stack = UIManager._window_stack
     if not (stack and stack[#stack] and stack[#stack].widget) then
         return false, "top widget unavailable"
@@ -1250,7 +1250,7 @@ local function tap_navbar_tab(label, tab_id, y_ratio, ges)
             break
         end
     end
-    if not navbar then return false, "navbar tab unavailable: " .. tostring(label) end
+    if not navbar then return false, "navbar tab unavailable: " .. tostring(tab_id) end
 
     local dimen = navbar.dimen
     if not tab_id or not dimen then

@@ -242,10 +242,9 @@ return {
         return { ok = open_tab(params.id) == true }
     end,
     tap_navbar_tab = function(params)
-        if type(params.label) ~= "string" then return unknown() end
+        if type(params.id) ~= "string" then return unknown() end
         local ok, err = tap_navbar_tab(
-            params.label,
-            type(params.id) == "string" and params.id or nil,
+            params.id,
             tonumber(params.y_ratio),
             params.ges == "hold" and "hold" or nil
         )
