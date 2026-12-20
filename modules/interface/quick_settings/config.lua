@@ -43,6 +43,7 @@ local function defaults()
             stats_progress = false,
             stats_calendar = false,
             battery_stats = false,
+            annotations = false,
             kosync = false,
             chess = false,
             casualchess = false,

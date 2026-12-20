@@ -568,6 +568,17 @@ return function(ctx)
                 UIManager:broadcastEvent(Event:new("ShowCalendarView"))
             end,
         },
+        annotations = {
+            icon = icon_utils.resolveIcon(_icons_dir, "annotations"),
+            label = _("Annotations"),
+            callback = function(touch_menu)
+                touch_menu:closeMenu()
+                UIManager:nextTick(function()
+                    require("modules/reader/annotations/viewer").show(zen_plugin,
+                        require("apps/reader/readerui").instance, "annotations")
+                end)
+            end,
+        },
         battery_stats = {
             icon = icon_utils.resolveIcon(_icons_dir, "quick_battery"),
             label = _("Battery"),

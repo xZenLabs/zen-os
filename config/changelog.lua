@@ -568,6 +568,7 @@ return {
         "Featured book shows a title such as Continue reading where it has room, and on a narrow Home tile a larger cover, up to 3 title lines and no description (Home > Pages > a page > Widgets > Featured book > Title)",
         "Small covers keep the corner shape and border weight of large ones",
         "Stack folder covers are larger, spread wider and show up to 3 books without a frame (Library > Folders > Covers > Stack)",
+        "Add Annotations button to open the annotation viewer on all annotations (Interface > Controls/launcher > +)",
         "Fix: 100% progress text overlapping the cover badge border",
         "Fix: night mode schedule overriding a manual toggle after sleep",
         "Fix: books deleted outside KOReader, e.g. over USB, staying on Home",

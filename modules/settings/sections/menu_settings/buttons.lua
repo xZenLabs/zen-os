@@ -102,6 +102,7 @@ return function(pctx, ctx)
         { key = "stats_progress", text = _("Stats: Progress"), detect = function() return hasPlugin("statistics") end },
         { key = "stats_calendar", text = _("Stats: Calendar"), detect = function() return hasPlugin("statistics") end },
         { key = "battery_stats",  text = _("Battery Stats") },
+        { key = "annotations",    text = _("Annotations") },
         { key = "kosync",         text = _("Sync") },
         { key = "screenshot",     text = _("Screenshot") },
     }
