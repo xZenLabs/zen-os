@@ -13,6 +13,7 @@ local builtin_components = {
     require("modules/library/home/widgets/reading"),
     require("modules/library/home/widgets/tbr"),
     require("modules/library/home/widgets/up_next"),
+    require("modules/library/home/widgets/spacer"),
 }
 
 local builtin_by_id = {}

@@ -14,6 +14,7 @@ describe("home component registry", function()
         "reading",
         "tbr",
         "up_next",
+        "spacer",
     }
     local module_sizes = {
         datetime = "xs",
@@ -30,6 +31,7 @@ describe("home component registry", function()
         reading = { units = 2.5 },
         tbr = { units = 3 },
         up_next = { units = 3 },
+        spacer = "xs",
     }
 
     before_each(function()
@@ -109,7 +111,7 @@ describe("home component registry", function()
             "quotes", "external_missing", "datetime", "featured",
             "stats_triplet", "reading_goals",
             "strip", "weather", "notes", "heatmap", "activity", "stat",
-            "reading", "tbr", "up_next", "dormant",
+            "reading", "tbr", "up_next", "spacer", "dormant",
         }, rows.order)
         assert.is_true(rows.enabled.quotes)
         assert.is_true(rows.enabled.dormant)

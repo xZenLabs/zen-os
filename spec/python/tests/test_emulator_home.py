@@ -984,16 +984,23 @@ def test_home_pages_add_and_show_a_widget_on_two_pages() -> None:
             _tap_text(driver, "Date/time")
             home = _home_until(driver, lambda h: "datetime" in h["widget_ids"], "clock added")
             assert home["edit_mode"]
+            # A spacer is outlined and labelled only in edit mode.
+            _tap_rect(driver, _painted_home_texts(driver, {"+ Add widget"})["+ Add widget"])
+            _tap_text(driver, "Spacer")
+            home = _home_until(driver, lambda h: "spacer" in h["widget_ids"], "spacer added")
+            spacer_label = _painted_home_texts(driver, {"Spacer"})["Spacer"]
+            spacer_rect = home["widget_rects"]["spacer"]
+            assert spacer_rect["y"] <= spacer_label["y"] < spacer_rect["y"] + spacer_rect["h"]
             # A near miss beside Done still ends edit mode instead of switching tabs.
             done = _painted_home_texts(driver, {"Done"})["Done"]
             edit_rects = home["widget_rects"]
             tapped = driver.command("send_gesture", ges="tap", x=done["x"] - 6, y=done["y"] + done["h"] // 2)
             assert tapped["ok"] is True and tapped["menu_open"] is False, tapped
             home = _home_until(driver, lambda h: not h.get("edit_mode"), "done")
-            assert set(home["widget_ids"]) == {"quotes", "datetime"}
+            assert set(home["widget_ids"]) == {"quotes", "datetime", "spacer"}
             # Widgets keep their size in and out of edit mode.
             assert home["widget_rects"] == edit_rects
-            _painted_home_texts(driver, {"Library"})
+            assert "Spacer" not in _painted_home_texts(driver, {"Library"})
 
             # Each page shows its own copy; Home keeps its quotes. Quotes keeps its own swipe: swipe on the tabs.
             tab = _painted_home_texts(driver, {"Reading"})["Reading"]

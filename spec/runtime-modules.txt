@@ -306,6 +306,7 @@ modules/library/home/widgets/quotes.lua|integration
 modules/library/home/widgets/reading.lua|integration
 modules/library/home/widgets/reading_goals.lua|integration
 modules/library/home/widgets/shelf_widget.lua|unit
+modules/library/home/widgets/spacer.lua|unit
 modules/library/home/widgets/stat.lua|unit
 modules/library/home/widgets/stats_triplet.lua|integration
 modules/library/home/widgets/strip.lua|integration
