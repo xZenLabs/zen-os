@@ -631,5 +631,6 @@ return {
         "Fix: New ribbon on images in the wallpaper and sleep screen pickers",
         "Fix: Bluetooth remotes that swipe and tap instead of pressing keys, e.g. Ugreen LP998, having no buttons to map; each swipe direction and the tap is one now",
         "Fix: Wi-Fi and Bluetooth sometimes not coming back after sleep on the Kindle Basic 2024 (a Kindle firmware fault); ZenOS now avoids it and offers a restart when it happens",
+        "Fix: authors sorted by middle name or initial instead of last name",
     },
 }

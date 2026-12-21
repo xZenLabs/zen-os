@@ -6,9 +6,27 @@ local AuthorSort = require("common/books/author_sort")
 local sort_key = require("common/books/sort_key")
 
 describe("author sort", function()
+    it("skips middle names, initials, particles and suffixes in last-name order", function()
+        local expected = {
+            ["Edgar Allan Poe"] = "Poe",
+            ["Thomas C. Foster"] = "Foster",
+            ["Delphine de Vigan"] = "Vigan",
+            ["Erich Maria Remarque"] = "Remarque",
+            ["Ramón María del Valle-Inclán"] = "Valle-Inclán",
+            ["J. R. R. Tolkien"] = "Tolkien",
+            ["Martin Luther King, Jr."] = "King",
+            ["Mary Ann O'Neill"] = "O'Neill",
+        }
+        for author, surname in pairs(expected) do
+            assert.are.equal(surname, AuthorSort.key(author, "authors_last"), author)
+        end
+    end)
+
     it("keeps compound surnames and honors explicit surname-first names", function()
         assert.are.equal("García Márquez", AuthorSort.key("Gabriel García Márquez", "authors_last"))
         assert.are.equal("Vargas Llosa", AuthorSort.key("Mario Vargas Llosa", "authors_last"))
+        assert.are.equal("García Márquez", AuthorSort.key("Gabriel José García Márquez", "authors_last"))
+        assert.are.equal("Pérez Galdós", AuthorSort.key("Benito Pérez Galdós", "authors_last"))
         assert.are.equal("de la Cruz", AuthorSort.key("Juana de la Cruz", "authors_last"))
         assert.are.equal("Tolkien", AuthorSort.key("Tolkien, John Ronald Reuel", "authors_last"))
         assert.are.equal("García Márquez", AuthorSort.key("García Márquez, Gabriel", "authors_last"))

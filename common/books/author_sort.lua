@@ -20,6 +20,28 @@ local VALID = {
     count = true,
 }
 
+-- Common first family names in unmarked double surnames. A comma is authoritative.
+local FAMILY_NAMES = {
+    castro = true, cruz = true, diaz = true, flores = true, garcia = true,
+    herrera = true, moreno = true, ortega = true, rios = true,
+    rivera = true, rodrigo = true, romero = true, ruiz = true, santos = true,
+    silva = true, torres = true, vargas = true,
+}
+local SUFFIXES = { jr = true, sr = true, ii = true, iii = true, iv = true }
+
+local function last_name(text)
+    local prefix, last = text:match("^(.*%S)%s+(%S+)$")
+    if not last then return text end
+    local previous = prefix:match("%s+(%S+)$")
+    if not previous then return last end
+    local key = sort_key(previous)
+    if FAMILY_NAMES[key] or key:match("...ez$") then return previous .. " " .. last end
+    if key == "la" or key == "las" or key == "los" then
+        return text:match("%s+([Dd][Ee]%s+%S+%s+%S+)$") or last
+    end
+    return last
+end
+
 ---@param mode? string
 ---@return string
 function M.normalize(mode)
@@ -39,11 +61,14 @@ function M.key(name, mode)
     local text = tostring(name or ""):gsub("&[#%w]+;", HTML_SPACES)
     text = (text:match("^[^\r\n]+") or text):match("^%s*(.-)%s*$")
     local sort_text = text:gsub("%s+%b()$", "")
+    if mode == "authors_last" then
+        local base, suffix = sort_text:match("^(.-),?%s+(%a+)%.?$")
+        if suffix and SUFFIXES[suffix:lower()] then sort_text = base end
+    end
     local surname, given = sort_text:match("^(.-),%s*(.+)$")
     if mode == "authors_last" then
         if surname then return surname:match("^%s*(.-)%s*$") end
-        -- ponytail: Assume one given name; use "Surname, Given names" for ambiguous names.
-        return sort_text:match("^%S+%s+(.+)$") or sort_text
+        return last_name(sort_text)
     end
     if given then sort_text = given end
     return sort_text:match("^([^%s,]+)") or sort_text
