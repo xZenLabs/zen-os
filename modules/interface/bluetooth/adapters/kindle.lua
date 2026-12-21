@@ -232,9 +232,21 @@ end
 -- wait. Older btfd (libacsbtfdlib) refuses to, and outlives the crash.
 local AUDIO_STOPPED = "/tmp/zenos-audiomgrd-stopped" -- we stopped it; a reboot starts it again
 local audio_kept -- the radio did not come on without it: no more tries this session
+local hid_restart
 local function holds_audio()
     return not audio_kept and Hid.audioDiesOnHid() and not LEGACY_BTFD
 end
+
+-- Leave audio ready for first pairing and for headphones that reconnect on their own.
+local function hid_only()
+    if not Hid.isSupported() then return false end
+    local bonds = Hid.bonded()
+    for _address, bond in pairs(bonds) do
+        if not bond.hid then return false end
+    end
+    return next(bonds) ~= nil
+end
+
 local function audio_stopped() return lfs.attributes(AUDIO_STOPPED, "mode") ~= nil end
 
 local function stop_audio()
@@ -244,20 +256,31 @@ local function stop_audio()
 end
 
 -- Only the one we stopped. Also on a real exit, so the Kindle's own audio works again.
+---@return boolean
 function M.restoreAudio()
-    if not audio_stopped() then return end
-    logger.info("audiomgrd start:", tostring(run("rm " .. AUDIO_STOPPED .. " && start audiomgrd >/dev/null 2>&1")))
+    if not audio_stopped() then return true end
+    local ok = run("(start audiomgrd >/dev/null 2>&1 || status audiomgrd | grep -q 'start/running') && rm " .. AUDIO_STOPPED)
+    logger.info("audiomgrd start:", tostring(ok))
+    return ok
 end
--- An older ZenOS stopped it on firmware that needs no stop, and a restart keeps that.
-if audio_stopped() and not holds_audio() then M.restoreAudio() end
+-- A KOReader restart can inherit a stop from an older ZenOS.
+if audio_stopped() and not (holds_audio() and hid_only()) then M.restoreAudio() end
 
 -- A HID device linked while audiomgrd runs, as after a restart with the radio on: it would die
 -- some 15 s in and take the radio with it. Off and on again stops it once, on our terms.
 function M.onHidLinked()
     if power_changing() or audio_stopped() or not holds_audio() then return end
+    for _i, device in ipairs(M.new().getDeviceList(true) or {}) do
+        if device.connected and not device.hid then return end -- leave a live audio link alone
+    end
     logger.info("HID link with audiomgrd running: restarting Bluetooth without it")
     local Bluetooth = require("modules/interface/bluetooth/bluetooth")
-    Bluetooth.setEnabled(false, function(ok) if ok then Bluetooth.setEnabled(true) end end)
+    Bluetooth.setEnabled(false, function(ok)
+        if not ok then return end
+        hid_restart = true
+        Bluetooth.setEnabled(true)
+        hid_restart = nil
+    end)
 end
 
 -- A HID link ended. If the radio went off with it unasked, log why: what btfd did, whether
@@ -377,7 +400,10 @@ function M.setPower(enabled, request)
         return accepted
     end
     if enabled then
-        if not holds_audio() then return request_power() end
+        if not holds_audio() or not (hid_restart or hid_only()) then
+            M.restoreAudio()
+            return request_power()
+        end
         if audio_stopped() then return request_power(true) end
         if not stop_audio() then return request_power() end
         -- btfd answers the stop by clearing every intent: it must come before ours.
@@ -563,6 +589,10 @@ function M.new()
     local function action(property, device, field, expected, done)
         if not Common.validAddress(device.address) then
             done(false, "Invalid Bluetooth address.")
+            return
+        end
+        if expected and not device.hid and not M.restoreAudio() then
+            done(false, _("Could not start Bluetooth audio."))
             return
         end
         local ok, err = write_property(property, device.address, false)
