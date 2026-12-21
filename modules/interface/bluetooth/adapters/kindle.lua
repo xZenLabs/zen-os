@@ -199,6 +199,8 @@ function M.onSuspend()
     cached_at = nil
     return LEGACY_BTFD and (M.readState() or 0) ~= 0
 end
+-- The radio never came back after the wake: the radio chip it shares with Wi-Fi may be stuck.
+function M.onRadioMissing() require("modules/system/kindle/radio_chip").checkStuck() end
 -- Wi-Fi off writes cmd wirelessEnable 0, airplane mode, which can power the radio off too.
 M.wifiOffPowersOff = true
 

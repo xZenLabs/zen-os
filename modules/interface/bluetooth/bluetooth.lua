@@ -19,8 +19,9 @@ local looks = 0 -- reads left for it
 -- Power backend: adapters/<platform> exposes readState/setPower
 -- (+ optional isAvailable, conflict/resolveConflict, onSuspend: true when the radio goes off for
 -- the sleep and stays off, sleepOffDeferred: that only happens once the device really suspends,
--- wifiOffPowersOff: switching Wi-Fi off takes the radio down with it, and radioReturnsOnWake: the
--- firmware powers it off for a sleep and back on some seconds after the wake).
+-- wifiOffPowersOff: switching Wi-Fi off takes the radio down with it, radioReturnsOnWake: the
+-- firmware powers it off for a sleep and back on some seconds after the wake, and onRadioMissing:
+-- called when it never did).
 local function backend()
     if not platform then
         local Device = require("device")
@@ -97,7 +98,12 @@ end
 local function radio_after_wake()
     watch = nil
     if changing then return end
-    if M.getState() ~= true then return look_again(2, radio_after_wake) end
+    if M.getState() ~= true then
+        look_again(2, radio_after_wake)
+        local b = backend()
+        if not watch and b.onRadioMissing then b.onRadioMissing() end -- out of looks
+        return
+    end
     logger.info("radio back on after the wake")
     require("ui/uimanager"):broadcastEvent(require("ui/event"):new("BluetoothStateChanged"))
 end

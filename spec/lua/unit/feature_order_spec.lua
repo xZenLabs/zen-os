@@ -88,6 +88,7 @@ local FILES = {
     kindle_battery_capacity = "modules/system/kindle/battery_capacity",
     kindle_exit_message = "modules/system/kindle/exit_message",
     kindle_network_profile_guard = "modules/system/kindle/network_profile_guard",
+    kindle_radio_chip = "modules/system/kindle/radio_chip",
     kindle_wakeup_recovery = "modules/system/kindle/wakeup_recovery",
     kobo_bluetooth_fix = "modules/system/kobo_bluetooth_fix",
     lockdown_mode = "modules/system/lockdown_mode",
@@ -504,7 +505,7 @@ local SYSTEM_OPDS_DISABLED = {
 -- On a Kindle: its library row after the item table cache, its fixes after cloud storage.
 local KINDLE_FIXES = {
     "kindle_autosuspend_resume", "kindle_battery_capacity", "kindle_exit_message", "kindle_wakeup_recovery",
-    "kindle_network_profile_guard",
+    "kindle_radio_chip", "kindle_network_profile_guard",
 }
 local function with(list, after, tokens)
     local result = {}
@@ -697,7 +698,8 @@ local SAFE_KOBO_MTK = {
     "glyph_fallback", "kobo_bluetooth_fix", "night_mode_reconcile",
 }
 local SAFE_KINDLE = with(SAFE, "browser_folder_sort", {
-    "kindle_autosuspend_resume", "kindle_battery_capacity", "kindle_wakeup_recovery", "kindle_network_profile_guard",
+    "kindle_autosuspend_resume", "kindle_battery_capacity", "kindle_wakeup_recovery", "kindle_radio_chip",
+    "kindle_network_profile_guard",
 })
 local SAFE_OPENED = { "readerui", expect = { { "load readerui" } }, marked = {} }
 for _i, case in ipairs({

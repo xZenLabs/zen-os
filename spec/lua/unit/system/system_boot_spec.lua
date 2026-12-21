@@ -22,6 +22,7 @@ describe("system features at boot", function()
         "modules/system/kindle/battery_capacity",
         "modules/system/kindle/exit_message",
         "modules/system/kindle/network_profile_guard",
+        "modules/system/kindle/radio_chip",
         "modules/system/kindle/wakeup_recovery",
         "modules/system/wifi/nonblocking_wifi",
         "modules/system/lockdown_mode",

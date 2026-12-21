@@ -553,6 +553,7 @@ modules/system/kindle/autosuspend_resume.lua|unit
 modules/system/kindle/battery_capacity.lua|unit
 modules/system/kindle/exit_message.lua|unit
 modules/system/kindle/network_profile_guard.lua|integration
+modules/system/kindle/radio_chip.lua|unit
 modules/system/kindle/wakeup_recovery.lua|unit
 modules/system/kobo_bluetooth_fix.lua|unit
 modules/system/lockdown_mode.lua|integration

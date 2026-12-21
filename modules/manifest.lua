@@ -197,6 +197,7 @@ return {
     { id = "kindle_battery_capacity", file = "modules/system/kindle/battery_capacity", when = is_kindle, safe = true },
     { id = "kindle_exit_message", file = "modules/system/kindle/exit_message", when = is_kindle },
     { id = "kindle_wakeup_recovery", file = "modules/system/kindle/wakeup_recovery", when = is_kindle, safe = true },
+    { id = "kindle_radio_chip", file = "modules/system/kindle/radio_chip", when = is_kindle, safe = true },
     { id = "kindle_network_profile_guard", file = "modules/system/kindle/network_profile_guard", when = is_kindle, safe = true },
     { id = "color_style", run = function(plugin) require("common/device/color_style").init(plugin.config) end },
     -- Wraps the reader features (margin_hold_guard) only when KOReader started in a book;
