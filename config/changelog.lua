@@ -510,6 +510,7 @@ return {
         "Add a 4-12 digit PIN at startup and on wake, with ScreenLockPin's options: position, size, a message, brightness control, no PIN after a short sleep, lock now, and requiring it to turn off Lockdown (General > Screen lock PIN)",
         "Add PIN lock and PIN next lock buttons, Ctrl+Alt+L to lock, and actions to lock, unlock and switch the PIN (Controls > Buttons)",
         "Edit custom hidden flows by holding a page in the page browser (Reader > Navigation > Page Browser > Edit hidden flows)",
+        "Add custom TOC chapter editing (Reader > Navigation > Page Browser > Edit custom TOC chapters)",
         "Change the icon of any Controls button, and Tailscale uses its own logo (Controls > Buttons)",
         "Hold Rotate in Controls or the Launcher to rotate once by a different amount",
         "Hide the menu tab bar when only one tab is left",

@@ -20,6 +20,7 @@ Swipe up while reading. You get page previews, a scrubber, search, table of cont
 
 - Hold a page preview to bookmark or pin it.
 - Turn on **Edit hidden flows** (Zen Settings > Reader > Navigation > Page Browser) to also start a hidden flow or restart the regular flow from that hold menu (off by default). It needs KOReader's **Custom hidden flows** and its **Edit mode** on for the book. Hidden pages stay visible, hatched, while editing.
+- Turn on **Edit custom TOC chapters** (off by default) and enable KOReader's **Custom table of contents** and its **Edit mode** for the book. Hold a page preview, then tap the chapter button to add, edit or remove a chapter. Hold the button to start an untitled chapter.
 - Books with a page map show their real page numbers everywhere.
 - Chapters with subchapters fold like KOReader's table of contents: only top-level chapters show, except the one you are reading. Tap the arrow (or press Right/Left) to unfold or fold.
 - Turn on **Show chapter page counts** (Zen Settings > Reader > Navigation) to show each chapter's length in parentheses after its title (off by default).

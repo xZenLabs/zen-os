@@ -650,6 +650,50 @@ def test_reader_highlight_and_dictionary_menus_open(show_labels: bool) -> None:
             stop(process)
 
 
+def test_page_browser_custom_toc() -> None:
+    with tempfile.TemporaryDirectory(prefix="zen-browser-toc-", dir="/tmp") as temporary:
+        root = Path(temporary)
+        home, library = root / "home", root / "library"
+        home.mkdir()
+        library.mkdir()
+        book = library / "chapters.epub"
+        _write_reader_epub(book)
+        sidecar = book.with_suffix(".sdr")
+        sidecar.mkdir()
+        (sidecar / "metadata.epub.lua").write_text("return {handmade_toc_enabled=true, handmade_toc_edit_enabled=true}")
+        socket_path = root / "driver.sock"
+        process = launch(Path(os.environ["KOREADER_DIR"]), home, socket_path, library)
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+            assert driver.open_book(book)["ok"]
+            for control in ("page_browser", "page_browser_more", "page_browser_reader_settings"):
+                assert driver.command("activate_reader_control", name=control)["activated"]
+            driver.select("edit_custom_toc")
+            assert driver.command("close_settings_page")["ok"]
+            assert driver.command("activate_reader_control", name="page_browser")["activated"]
+            for action, count in (
+                ({"text": "First", "submit": True}, 1),
+                ({"text": "Renamed", "submit": True}, 1),
+                ({"button": "Remove"}, 0),
+            ):
+                _wait_command(driver, "page_browser_state", lambda result: result["page_browser"]["preview_ready"])
+                assert driver.command("activate_reader_control", name="page_browser_preview_hold")["activated"]
+                driver.tap_id("custom_toc")
+                result = driver.command("native_settings_input", **action)
+                assert result["ok"] and not result["open"]
+                assert driver.command("activate_reader_control", name="page_browser_toc")["activated"]
+                assert driver.command("page_browser_state")["page_browser"]["content_items"] == count
+                assert driver.command("activate_reader_control", name="page_browser_pages")["activated"]
+            _wait_command(driver, "page_browser_state", lambda result: result["page_browser"]["preview_ready"])
+            assert driver.command("activate_reader_control", name="page_browser_preview_hold")["activated"]
+            driver.tap_id("custom_toc", ges="hold")
+            assert driver.command("activate_reader_control", name="page_browser_toc")["activated"]
+            assert driver.command("page_browser_state")["page_browser"]["content_items"] == 1
+        finally:
+            stop(process)
+
+
 @pytest.mark.parametrize("interface_enabled,page_enabled", [(True, None), (True, False), (False, True)])
 def test_page_browser_status_bar_is_fixed_across_tabs_and_respects_settings(interface_enabled, page_enabled) -> None:
     runtime = Path(os.environ["KOREADER_DIR"])
@@ -724,7 +768,8 @@ def test_page_browser_status_bar_is_fixed_across_tabs_and_respects_settings(inte
             assert driver.command("activate_reader_control", name="page_browser_more")["activated"]
             assert driver.command("activate_reader_control", name="page_browser_reader_settings")["activated"]
             settings = driver.command("settings_page_state")["settings"]
-            assert settings["ids"] == ["top_status_bar", "tabs", "edit_hidden_flows"]
+            assert settings["ids"] == ["top_status_bar", "tabs", "edit_hidden_flows", "edit_custom_toc"]
+            assert settings["items"][3]["checked"] is False
             assert settings["items"][0]["checked"] is (page_enabled is not False)
             assert settings["items"][0]["enabled"] is interface_enabled
             if interface_enabled:
@@ -1032,7 +1077,7 @@ def test_page_browser_settings_subsections_and_themes(document_type: str, width:
             assert driver.command("activate_reader_control", name="page_browser_reader_settings")["activated"]
             assert driver.command("page_browser_state").get("page_browser") is None
             settings = _wait_command(driver, "settings_page_state", lambda result: result.get("ok"))["settings"]
-            assert settings["ids"] == ["top_status_bar", "tabs", "edit_hidden_flows"]
+            assert settings["ids"] == ["top_status_bar", "tabs", "edit_hidden_flows", "edit_custom_toc"]
             assert driver.command("close_settings_page")["ok"]
         finally:
             stop(process)

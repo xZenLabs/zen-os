@@ -103,6 +103,8 @@ function M.build(ctx)
         sub_item_table = swipe_items,
     }, icons.bottom_swipe))
 
+    local function save_config() plugin:saveConfig() end
+    local page_browser = Items.field(config, "page_browser")
     table.insert(navigation_items, IconItem.decorate({
         text = _("Page Browser"), zen_id = "page_browser",
         sub_item_table = {{
@@ -127,17 +129,14 @@ function M.build(ctx)
                 require("modules/reader/page_browser/tabs").show(config, plugin,
                     require("apps/reader/readerui").instance)
             end,
-        }, {
-            text = _("Edit hidden flows"), zen_id = "edit_hidden_flows",
+        }, Items.toggle{
+            text = _("Edit hidden flows"),
             help_text = _("Long-press a page to start a hidden flow or restart the regular flow. Hidden pages stay visible while editing. Needs Custom hidden flows and its Edit mode enabled for the book."),
-            checked_func = function()
-                return config.page_browser ~= nil and config.page_browser.edit_hidden_flows == true
-            end,
-            callback = function()
-                config.page_browser = config.page_browser or {}
-                config.page_browser.edit_hidden_flows = not config.page_browser.edit_hidden_flows
-                plugin:saveConfig()
-            end,
+            cfg = page_browser, key = "edit_hidden_flows", on_change = save_config,
+        }, Items.toggle{
+            text = _("Edit custom TOC chapters"),
+            help_text = _("Long-press a page to add, edit or remove a chapter. Needs Custom table of contents and its Edit mode enabled for the book."),
+            cfg = page_browser, key = "edit_custom_toc", on_change = save_config,
         }},
     }, icons.page_browser))
     navigation_items[#navigation_items + 1] = require("modules/settings/sections/reader_controls_settings").build(ctx)
@@ -208,7 +207,6 @@ function M.build(ctx)
     table.insert(items, require("modules/settings/sections/annotation_settings").build(ctx))
 
     local function features() return config.features end
-    local function save_config() plugin:saveConfig() end
 
     table.insert(navigation_items, IconItem.decorate(Items.toggle{
         text = _("Restore library location on exit"),

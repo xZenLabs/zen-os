@@ -491,6 +491,7 @@ local defaults = {
         font_full_page = true,
         contrast_full_page = true,
         edit_hidden_flows = false,
+        edit_custom_toc = false,
     },
     ---@class ZenConfig.AnnotationViewer
     annotation_viewer = {

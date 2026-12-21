@@ -1130,7 +1130,7 @@ describe("page browser entry", function()
             .. "/resources/icons/mdlight/close.svg")
     end)
 
-    it("offers bookmark and pin actions for the held page without navigating", function()
+    it("offers bookmarks, pins and optional custom layout actions for the held page without navigating", function()
         local PageBrowserWidget = { new = function(_self, spec) return spec end }
         ctx.install_widget_dependencies(PageBrowserWidget)
         ZenSpec.replace("apps/reader/modules/readermenu", {})
@@ -1258,5 +1258,26 @@ describe("page browser entry", function()
             ctx.expect(#ctx.shown.buttons[1] == 2, key)
             flows[key] = true
         end
+
+        local toc = { enabled = true, edit = true }
+        ui.handmade.isHandmadeTocEnabled = function() return toc.enabled end
+        ui.handmade.isHandmadeTocEditEnabled = function() return toc.edit end
+        ui.handmade.hasPageTocItem = function(_self, page) return page == 7 end
+        browser:onThumbnailHold(7, gesture)
+        ctx.expect(#ctx.shown.buttons[1] == 3)
+        plugin.config.page_browser.edit_custom_toc = true
+        for _i, key in ipairs({ "enabled", "edit" }) do
+            toc[key] = false
+            browser:onThumbnailHold(7, gesture)
+            ctx.expect(#ctx.shown.buttons[1] == 3, key)
+            toc[key] = true
+        end
+        browser:onThumbnailHold(7, gesture)
+        local chapter = ctx.shown.buttons[1][4]
+        ctx.expect(chapter.icon == "/custom-icons/edit.svg" and chapter.text == "Edit or remove TOC chapter")
+        plugin.config.page_browser.edit_hidden_flows = false
+        browser:onThumbnailHold(9, gesture)
+        chapter = ctx.shown.buttons[1][3]
+        ctx.expect(chapter.icon == "/custom-icons/toc.svg" and chapter.text == "Start TOC chapter here")
     end)
 end)

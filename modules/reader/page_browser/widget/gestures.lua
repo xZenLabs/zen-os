@@ -240,8 +240,8 @@ return function(ctx)
 
     PageBrowserWidget.onThumbnailHold = function(self, page)
         local Labels = require("common/ui/button_labels")
-        local settings = self._zen_plugin.config.highlight_lookup or {}
-        local labels = settings.show_labels == true
+        local config = self._zen_plugin.config
+        local labels = config.highlight_lookup and config.highlight_lookup.show_labels == true
         local function icon(name)
             return icon_utils.resolveIcon(_icons_dir, name) or icon_utils.resolveLocalIcon(_icons_dir, name)
         end
@@ -259,24 +259,27 @@ return function(ctx)
             end
         end
         local dialog
-        local function refresh()
-            UIManager:close(dialog)
+        local function refresh_browser()
             if self._zen_full_page_preview then self._zen_full_page_preview:invalidate() end
             self:updateEditableStuff(true)
             UIManager:setDirty(self, "ui")
+        end
+        local function close_and_refresh()
+            UIManager:close(dialog)
+            refresh_browser()
         end
         local buttons = {{
             { id = "bookmark", icon = icon(bookmarked and "bookmark_remove" or "bookmark"),
                 text = labels and _("Toggle page bookmark") or nil,
                 callback = function()
                     self.ui.bookmark:toggleBookmark(page)
-                    refresh()
+                    close_and_refresh()
                 end },
             { id = "pin", icon = icon(pinned and "pin_remove" or "pin"),
                 text = labels and (pinned and _("Remove pin") or _("Pin")) or nil,
                 callback = function()
                     References.setPin(self.ui, page, pinned)
-                    refresh()
+                    close_and_refresh()
                 end },
         }}
         if editing_hidden_flows(self) then
@@ -286,8 +289,23 @@ return function(ctx)
                 text = labels and (hidden and _("Restart regular flow here") or _("Start hidden flow here")) or nil,
                 callback = function()
                     self.ui.handmade:toggleHiddenFlow(page)
-                    refresh()
+                    close_and_refresh()
                 end })
+        end
+        local handmade = self.ui.handmade
+        if config.page_browser and config.page_browser.edit_custom_toc and handmade
+            and handmade:isHandmadeTocEnabled() and handmade:isHandmadeTocEditEnabled() then
+            local existing = handmade:hasPageTocItem(page)
+            local function edit_chapter(no_dialog)
+                UIManager:close(dialog)
+                handmade:addOrEditPageTocItem(page, refresh_browser, nil, no_dialog)
+            end
+            table.insert(buttons[1], { id = "custom_toc",
+                icon = icon(existing and "edit" or "toc"),
+                text = labels and (existing and _("Edit or remove TOC chapter") or _("Start TOC chapter here")) or nil,
+                callback = function() edit_chapter(false) end,
+                hold_callback = function() edit_chapter(true) end,
+            })
         end
         if labels then buttons = Labels.prepare(buttons) end
         require("modules/reader/selection/highlight_menu_items").compact(buttons)
