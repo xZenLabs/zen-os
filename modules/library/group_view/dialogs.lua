@@ -200,13 +200,15 @@ return function(ctx)
 
     local function sortDetailFiles(files, collate, reverse)
         if not files or #files == 0 then return files end
+        if collate == "series_index" or collate == "series" then
+            return require("common/books/series_sort")(files, reverse)
+        end
 
         -- Batch-load the metadata for the whole library with one cached query
         -- (db_bookinfo.getLightMetadata) instead of issuing one SQL statement per
         -- file via BookInfoManager:getBookInfo.
         local meta_map
-        if collate == "title" or collate == "title_natural"
-            or collate == "series_index" or collate == "series" then
+        if collate == "title" or collate == "title_natural" then
             meta_map = require("common/data/db_bookinfo").getLightMetadata()
         end
 
@@ -219,11 +221,6 @@ return function(ctx)
 
             if collate == "title" or collate == "title_natural" then
                 sort_key = (meta and meta.title) or fpath:match("([^/]+)$") or fpath
-            elseif collate == "series_index" then
-                -- Numeric; books without an index sort last.
-                sort_key = (meta and tonumber(meta.series_index)) or math.huge
-            elseif collate == "series" then
-                sort_key = (meta and meta.series) or ""
             elseif collate == "access" then
                 local lfs = require("libs/libkoreader-lfs")
                 sort_key = HistoryIndex.fileTime(history, fpath, normalize_path)
@@ -239,15 +236,10 @@ return function(ctx)
         if collate ~= "title_natural" then
             local title_key = key_cache(title_sort.sortKey)
             table.sort(items, function(a, b)
-                if collate == "series_index" or collate == "access" then
-                    -- Numeric comparison; for access higher = more recent so invert.
+                if collate == "access" then
                     local a_n = type(a.key) == "number" and a.key or 0
                     local b_n = type(b.key) == "number" and b.key or 0
-                    if collate == "access" then
-                        if reverse then return a_n < b_n else return a_n > b_n end
-                    else
-                        if reverse then return a_n > b_n else return a_n < b_n end
-                    end
+                    if reverse then return a_n < b_n else return a_n > b_n end
                 else
                     local a_key = collate == "title" and title_key(a.key) or tostring(a.key)
                     local b_key = collate == "title" and title_key(b.key) or tostring(b.key)

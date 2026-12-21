@@ -79,7 +79,7 @@ function M.new()
         title_natural = { paths.beta, paths.middle, paths.zeta, paths.alpha },
         authors = { paths.alpha, paths.beta, paths.zeta, paths.middle },
         series = { paths.middle, paths.beta, paths.zeta, paths.alpha },
-        series_index = { paths.beta, paths.zeta, paths.middle, paths.alpha },
+        series_index = { paths.middle, paths.beta, paths.zeta, paths.alpha },
         access = { paths.alpha, paths.middle, paths.beta, paths.zeta },
         date_added = { paths.zeta, paths.beta, paths.middle, paths.alpha },
         keywords = { paths.middle, paths.zeta, paths.beta, paths.alpha },

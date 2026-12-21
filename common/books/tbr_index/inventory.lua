@@ -180,10 +180,11 @@ return function(ctx)
 
     local function sort_paths(files, collate, reverse)
         collate = collate or "title"
+        if collate == "series_index" or collate == "series" then
+            return require("common/books/series_sort")(files, reverse)
+        end
         local metadata = {}
-        if collate == "title" or collate == "title_natural"
-                or collate == "series" or collate == "series_index"
-                or collate == MANUAL_COLLATE then
+        if collate == "title" or collate == "title_natural" or collate == MANUAL_COLLATE then
             metadata = require("common/data/db_bookinfo").getLightMetadata()
         end
         local manual_rank = {}
@@ -207,10 +208,6 @@ return function(ctx)
             local value
             if collate == "access" then
                 value = lfs.attributes(path, "access") or 0
-            elseif collate == "series_index" then
-                value = tonumber(info.series_index) or math.huge
-            elseif collate == "series" then
-                value = info.series or ""
             else
                 value = metadata_title(path, info)
             end
@@ -243,10 +240,6 @@ return function(ctx)
             if collate == "access" then
                 if reverse then return a.value < b.value end
                 return a.value > b.value
-            end
-            if collate == "series_index" then
-                if reverse then return a.value > b.value end
-                return a.value < b.value
             end
             if natural_sort then
                 if reverse then return natural_sort(b, a) end

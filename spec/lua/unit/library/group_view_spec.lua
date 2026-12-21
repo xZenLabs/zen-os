@@ -558,6 +558,36 @@ describe("file browser group views", function()
         assert.are.equal("ct_finished", injected.tab_id)
     end)
 
+    it("keeps series together with the existing Series number sort on status and TBR tabs", function()
+        local fixture = SortFixtures.new()
+        local files = SortFixtures.paths_from_entries(fixture.entries)
+        install_group_view({ status = files, tbr = files })
+        for path, props in pairs(fixture.metadata) do metadata[path] = props end
+        package.loaded.device.isTouchDevice = function() return true end
+
+        local function choose_series()
+            file_dialog_args._zen_sort_cb()
+            local buttons = dialogs[#dialogs].buttons
+            assert.are.equal(6, #buttons)
+            assert.is_truthy(buttons[1][1].text:match("  Series number$"))
+            buttons[1][1].callback()
+        end
+
+        for status, label in pairs({ new = "Unread", complete = "Finished" }) do
+            local menu = api.showStatusView(status, label)
+            menu:onZenDetailBlankHold()
+            choose_series()
+            assert.are.equal("series_index", config.group_view.detail_collate.status[label])
+            assert.same(fixture.expected.series, SortFixtures.paths_from_entries(menu.item_table))
+            api.closeAll()
+        end
+        api.showTBRView()
+        assert(find_menu("to_be_read")):onZenTBRBlankHold()
+        choose_series()
+        assert.are.equal("series_index", config.group_view.detail_collate.to_be_read.to_be_read)
+        assert.are.equal("series_index", tbr_get_options.collate)
+    end)
+
     it("refreshes an open TBR page with the current shared order", function()
         install_group_view({ tbr = { "/a.epub" } })
         config.group_view.detail_collate = {
@@ -916,7 +946,7 @@ describe("file browser group views", function()
         config.features.automatic_series_grouping = false
         for path, props in pairs(fixture.metadata) do metadata[path] = props end
 
-        local methods = { "series_index", "strcoll", "title", "title_natural", "access" }
+        local methods = { "series", "series_index", "strcoll", "title", "title_natural", "access" }
         for _i, method in ipairs(methods) do
             for _j, reverse in ipairs({ false, true }) do
                 config.group_view.detail_collate = { authors = { Writer = method } }

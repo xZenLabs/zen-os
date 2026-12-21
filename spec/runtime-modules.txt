@@ -13,6 +13,7 @@ common/books/folder_cover_files.lua|unit
 common/books/language_name.lua|unit
 common/books/reading_goals.lua|unit
 common/books/reading_wrapped.lua|unit
+common/books/series_sort.lua|unit
 common/books/sort_key.lua|unit
 common/books/tbr_index.lua|unit
 common/books/tbr_index/inventory.lua|unit

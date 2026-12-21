@@ -298,6 +298,28 @@ describe("TBR path inventory", function()
         assert.are.equal(0, opens)
     end)
 
+    it("keeps each TBR series in numeric order with standalones last", function()
+        local metadata = {
+            ["/books/a.epub"] = { series = "Beta", series_index = 1 },
+            ["/books/b.epub"] = { series = "Alpha", series_index = "10" },
+            ["/books/c.epub"] = { series = "Alpha", series_index = "2" },
+            ["/books/d.epub"] = { series = "Alpha" },
+            ["/books/e.epub"] = { series = "Beta", series_index = "1.5" },
+            ["/books/f.epub"] = { title = "Zulu" },
+            ["/books/g.epub"] = { series = "", title = "Apple" },
+        }
+        for path in pairs(metadata) do add_book(path) end
+        ZenSpec.replace("common/data/db_bookinfo", { getLightMetadata = function() return metadata end })
+        local Index = require("common/books/tbr_index")
+        local expected = {
+            "/books/c.epub", "/books/b.epub", "/books/d.epub", "/books/a.epub",
+            "/books/e.epub", "/books/g.epub", "/books/f.epub",
+        }
+        assert.same(expected, Index.getAll({ include_new = true, collate = "series_index" }))
+        assert.same(require("sort_fixtures").reversed(expected),
+            Index.getAll({ include_new = true, collate = "series_index", reverse = true }))
+    end)
+
     it("exports every book path from all configured home directories", function()
         config.additional_home_dirs = { "/extra" }
         attrs["/extra"] = { mode = "directory", modification = 1 }
