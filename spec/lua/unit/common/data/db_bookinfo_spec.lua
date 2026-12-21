@@ -259,7 +259,22 @@ describe("book info grouping cache", function()
         assert.is_truthy(sql:find("in_progress = 0 ORDER BY filemtime DESC", 1, true))
     end)
 
-    it("lists a book with several authors under each of them", function()
+    it("splits comma-separated authors and lines without duplicating a book or splitting suffixes", function()
+        require("bookinfomanager").db_conn.exec = function()
+            return { { "/books/" }, { "poems.epub" },
+                { "Edgar Allan Poe, Thomas C. Foster\nEdgar Allan Poe, Martin Luther King, Jr." } }
+        end
+        assert.are.same({
+            { author = "Edgar Allan Poe", files = { "/books/poems.epub" } },
+            { author = "Martin Luther King, Jr.", files = { "/books/poems.epub" } },
+            { author = "Thomas C. Foster", files = { "/books/poems.epub" } },
+        }, DbBookInfo.getGroupedByAuthor())
+    end)
+
+    it("lists a book under each author and preserves commas in surname-first libraries", function()
+        ZenSpec.replace("config/manager", { get = function()
+            return { metadata = { author_surname_first = true } }
+        end })
         require("bookinfomanager").db_conn.exec = function()
             return {
                 { "/books/", "/books/", "/books/", "/books/" },

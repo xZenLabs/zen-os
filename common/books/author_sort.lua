@@ -20,7 +20,7 @@ local VALID = {
     count = true,
 }
 
--- Common first family names in unmarked double surnames. A comma is authoritative.
+-- Common first family names in unmarked double surnames.
 local FAMILY_NAMES = {
     castro = true, cruz = true, diaz = true, flores = true, garcia = true,
     herrera = true, moreno = true, ortega = true, rios = true,
@@ -29,15 +29,33 @@ local FAMILY_NAMES = {
 }
 local SUFFIXES = { jr = true, sr = true, ii = true, iii = true, iv = true }
 
+-- KOReader uses newlines. In First Last libraries a comma also starts another author.
+---@param authors? string
+---@return string
+function M.lines(authors)
+    if not authors or not authors:find(",", 1, true) then return authors or "" end
+    local manager = package.loaded["config/manager"]
+    local config = manager and manager.get and manager.get()
+    if config and config.metadata and config.metadata.author_surname_first == true then return authors end
+    return (authors:gsub(",[ \t]*([^,\r\n]*)", function(name)
+        local suffix = name:match("^(%a+)%.?%s*$")
+        if suffix and SUFFIXES[suffix:lower()] then return ", " .. name end
+        return "\n" .. name
+    end))
+end
+
 local function last_name(text)
     local prefix, last = text:match("^(.*%S)%s+(%S+)$")
     if not last then return text end
     local previous = prefix:match("%s+(%S+)$")
     if not previous then return last end
     local key = sort_key(previous)
-    if FAMILY_NAMES[key] or key:match("...ez$") then return previous .. " " .. last end
     if key == "la" or key == "las" or key == "los" then
-        return text:match("%s+([Dd][Ee]%s+%S+%s+%S+)$") or last
+        local compound = text:match("%s+([Dd][Ee]%s+%S+%s+%S+)$")
+        if compound then return compound end
+    end
+    if key == "le" or key == "la" or FAMILY_NAMES[key] or key:match("...ez$") then
+        return previous .. " " .. last
     end
     return last
 end
@@ -58,13 +76,11 @@ end
 ---@param mode? string
 ---@return string
 function M.key(name, mode)
-    local text = tostring(name or ""):gsub("&[#%w]+;", HTML_SPACES)
-    text = (text:match("^[^\r\n]+") or text):match("^%s*(.-)%s*$")
+    local text = M.lines(tostring(name or "")):gsub("&[#%w]+;", HTML_SPACES)
+    text = (text:match("[^\r\n]+") or ""):match("^%s*(.-)%s*$")
     local sort_text = text:gsub("%s+%b()$", "")
-    if mode == "authors_last" then
-        local base, suffix = sort_text:match("^(.-),?%s+(%a+)%.?$")
-        if suffix and SUFFIXES[suffix:lower()] then sort_text = base end
-    end
+    local base, suffix = sort_text:match("^(.-),?%s+(%a+)%.?$")
+    if suffix and SUFFIXES[suffix:lower()] then sort_text = base end
     local surname, given = sort_text:match("^(.-),%s*(.+)$")
     if mode == "authors_last" then
         if surname then return surname:match("^%s*(.-)%s*$") end

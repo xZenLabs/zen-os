@@ -803,6 +803,15 @@ describe("end of book", function()
         assert.are.equal("/xp/1", quotes[1].page)
     end)
 
+    it("recommends books by either comma-separated author", function()
+        local Data = require("modules/reader/end_book/data")
+        local result = Data.recommendations("current", { authors = "Ada Lovelace, Grace Hopper" }, {
+            { author = "Ada Lovelace", files = { "current", "first" } },
+            { author = "Grace Hopper", files = { "current", "second" } },
+        }, {}, function() return "new" end)
+        assert.same({ "first", "second" }, result.author)
+    end)
+
     it("includes unfinished books in the current series and only recommends other series already started", function()
         local Data = require("modules/reader/end_book/data")
         local function group(name, files)

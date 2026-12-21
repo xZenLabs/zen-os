@@ -177,6 +177,7 @@ local defaults = {
         hardcover_auto_match = true,
         epub_backup = false,
         comic_info = true,
+        author_surname_first = false,
     },
     ---@class ZenConfig.Developer
     developer = {

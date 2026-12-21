@@ -87,6 +87,12 @@ CBZ comics get their title, authors, series, tags, and description from the Comi
 
 **Where:** Zen Settings > Library > Books > Metadata
 
+### Author name format
+
+The default **First Last** reads `Edgar Allan Poe, Thomas C. Foster` as two authors. The book appears under both names in Authors and sorts by the first author in the Library.
+
+If your library uses names like `García Márquez, Gabriel`, choose **Last, First** under **Author name format**. This keeps everything before the comma together as the surname. Put each author on a separate line in this format.
+
 ### Provider keys
 
 Open Library works out of the box. The other two need a key:

@@ -113,10 +113,9 @@ function M.getCacheStats()
     return { hits = cache_hits, misses = cache_misses }
 end
 
--- KOReader separates authors with newlines. Commas are part of a name ("Le Guin, Ursula K.").
 local function splitAuthors(authors_str)
     local authors, seen = {}, {}
-    for name in (authors_str or ""):gmatch("[^\r\n]+") do
+    for name in require("common/books/author_sort").lines(authors_str):gmatch("[^\r\n]+") do
         name = name:match("^%s*(.-)%s*$")
         if name ~= "" and not seen[name] then
             seen[name] = true

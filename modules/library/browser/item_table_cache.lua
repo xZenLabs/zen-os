@@ -118,6 +118,7 @@ local function apply_browser_item_table_cache(plugin)
 
     local function stable_key(self, path, override)
         local flat_config = plugin and plugin.config and plugin.config.browser_flat_view
+        local metadata = plugin and plugin.config and plugin.config.metadata
         local show_hidden = self.show_hidden
         if show_hidden == nil then show_hidden = FileChooser.show_hidden end
         local show_flat_view = self.show_flat_view
@@ -127,6 +128,7 @@ local function apply_browser_item_table_cache(plugin)
         return table.concat({
             tostring(path),
             tostring(G_reader_settings:readSetting("collate", "strcoll")),
+            tostring(metadata and metadata.author_surname_first == true),
             tostring(G_reader_settings:isTrue("collate_mixed")),
             tostring(G_reader_settings:isTrue("reverse_collate")),
             tostring(show_hidden), status_filter_key(self), folder_sort_key(override),

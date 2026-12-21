@@ -149,6 +149,20 @@ function M.build(ctx)
         return item
     end
 
+    local function author_format(label, surname_first)
+        local function selected() return (metadata.author_surname_first == true) == surname_first end
+        return {
+            text = label, zen_id = surname_first and "last_first" or "first_last",
+            radio = true, checked_func = selected,
+            callback = function(touchmenu_instance)
+                if selected() then return end
+                metadata.author_surname_first = surname_first
+                save(touchmenu_instance)
+                require("common/books/book_sources").changed()
+            end,
+        }
+    end
+
     local item = {
         text = _("Metadata"), zen_id = "metadata",
         _zen_metadata_settings = true,
@@ -206,6 +220,14 @@ function M.build(ctx)
                     require("common/books/comic_info").resetCache()
                     require("modules/settings/apply").prompt_restart()
                 end,
+            },
+            {
+                text = _("Author name format"), zen_id = "author_name_format",
+                help_text = _("First Last treats commas as separators between authors. Last, First keeps the comma inside each name. Both formats accept one author per line."),
+                sub_item_table = {
+                    author_format(_("First Last"), false),
+                    author_format(_("Last, First"), true),
+                },
             },
         },
     }

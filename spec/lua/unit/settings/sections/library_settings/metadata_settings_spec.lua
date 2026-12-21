@@ -159,7 +159,7 @@ describe("metadata settings", function()
             plugin = { saveConfig = function() save_count = save_count + 1 end },
         }
 
-        assert.are.equal(4, #menu.sub_item_table)
+        assert.are.equal(5, #menu.sub_item_table)
         assert.are.equal("Sources", menu.sub_item_table[1].text)
         local providers = menu.sub_item_table[1].sub_item_table
         assert.are.equal(3, #providers)
@@ -186,6 +186,28 @@ describe("metadata settings", function()
         assert.is_false(config.metadata.hardcover_auto_match)
         assert.is_true(config.metadata.epub_backup)
         assert.are.equal(5, save_count)
+    end)
+
+    it("defaults to First Last and refreshes the library when the name format changes", function()
+        local config, calls = {}, {}
+        ZenSpec.replace("common/books/book_sources", {
+            changed = function() calls[#calls + 1] = "refresh" end,
+        })
+        local item = Settings.build{
+            config = config,
+            plugin = { saveConfig = function() calls[#calls + 1] = tostring(config.metadata.author_surname_first) end },
+        }.sub_item_table[5]
+        assert.are.equal("Author name format", item.text)
+        local first, last = unpack(item.sub_item_table)
+        assert.are.equal("First Last", first.text)
+        assert.are.equal("Last, First", last.text)
+        assert.is_true(first.checked_func())
+        first.callback()
+        last.callback()
+        assert.is_true(last.checked_func())
+        assert.is_false(first.checked_func())
+        first.callback()
+        assert.same({ "true", "refresh", "false", "refresh" }, calls)
     end)
 
     it("saves the ComicInfo setting before re-indexing comics and asking to restart", function()

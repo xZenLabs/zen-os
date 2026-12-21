@@ -193,7 +193,7 @@ function M.recommendations(file, book, author_groups, series_groups, get_status)
         return path:match("[^/]*$") == current_name and realpath(path) == current_file
     end
     local authors, seen = {}, {}
-    for author in (book.authors or ""):gmatch("[^\n]+") do
+    for author in require("common/books/author_sort").lines(book.authors):gmatch("[^\n]+") do
         authors[author:match("^%s*(.-)%s*$")] = true
     end
     for _i, group in ipairs(author_groups) do

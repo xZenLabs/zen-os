@@ -537,6 +537,15 @@ describe("file browser item-table cache", function()
             assert.are.equal(1, redrawn)
         end)
 
+        it("redraws the visible folder when the author name format changes", function()
+            _G.ZEN_SPEC_PLUGIN.config.metadata = { author_surname_first = false }
+            show()
+            _G.ZEN_SPEC_PLUGIN.config.metadata.author_surname_first = true
+            report()
+            run_ticks()
+            assert.are.equal(1, redrawn)
+        end)
+
         it("redraws when the sources' books in its listing change", function()
             listing_keys["/library"] = "cloud=v1"
             show()
