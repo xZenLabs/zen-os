@@ -112,7 +112,7 @@ msgstr "%1 d %2 h"
 #. Context: if n == 1 then return _("yesterday") end return T(_("%1 days ago"), n) end
 #: battery_page.lua:184
 msgid "%1 days ago"
-msgstr "%1 il y a quelques jours"
+msgstr "il y a %1 jours"
 
 #. Type: message
 #. Context: local STREAK_QUIPS = { -- days; %1 days { 7, { _("%1 days in a row. Your book started expecting you.") } }, { 21, { _("%1 days straight. Your gym membership is jealous.") } },
@@ -724,7 +724,7 @@ msgstr "À propos"
 #. Context: elseif st.remaining then sub = T(_("About %1 left"), duration(st.remaining)) else
 #: battery_page.lua:291
 msgid "About %1 left"
-msgstr "À propos de %1 gauche"
+msgstr "Environ %1 restants"
 
 #. Type: title
 #. Context: Interface accent color settings.
@@ -922,13 +922,13 @@ msgstr "Toutes les étiquettes"
 #. Context: Nom d’un réglage dans les réglages des statistiques de lecture.
 #: stats_settings.lua:31
 msgid "All time"
-msgstr "Tout le temps"
+msgstr "Depuis toujours"
 
 #. Type: label
 #. Context: Libellé sur la page des statistiques de lecture.
 #: stats_page.lua:66
 msgid "All Time"
-msgstr "Tout le temps"
+msgstr "Depuis toujours"
 
 #. Type: action
 #. Context: { { text = ({ all = _("All words"), any = _("Any word"), phrase = _("Phrase") })[rule.mode], callback = function() rule.mode = ({ all = "any", any = "phrase", phrase = "all" })[rule.mode]
@@ -1588,7 +1588,7 @@ msgstr "Étiquette de l'onglet Livres"
 #. Context: local cols = { { _("Books read"), int(S.finished_total), _("books, all time") }, { T(_("Finished in %1"), S.year), int(S.fin_this_year), _("books") },
 #: view.lua:233
 msgid "books, all time"
-msgstr "livres, tout le temps"
+msgstr "livres, depuis toujours"
 
 #. Type: setting
 #. Context: Nom d’un réglage dans les réglages d’apparence et de fonctionnement de la bibliothèque.
@@ -2128,7 +2128,7 @@ msgstr "Connexion au Wi-Fi…"
 #. Context: busy_device = device.address busy_text = (action == "connect" or follow_connect) and _("Connecting…") or _("Updating…") operation_error = nil
 #: bluetooth_switcher.lua:110
 msgid "Connecting…"
-msgstr "De liaison…"
+msgstr "Connexion en cours…"
 
 #. Type: label
 #. Context: Libellé dans le menu des réseaux Wi-Fi et les boîtes de dialogue de connexion. Libellé dans les boîtes de dialogue de connexion Wi-Fi sur Kobo.
@@ -2536,7 +2536,7 @@ msgstr "Icônes personnalisées"
 #. Context: Nom d’un réglage dans les réglages de disposition et de widgets de l’accueil.
 #: home_settings.lua:2483
 msgid "Custom quotes"
-msgstr "Devis personnalisés"
+msgstr "Citations personnalisées"
 
 #. Type: title
 #. Context: Titre dans les réglages de la barre d’état de la bibliothèque.
@@ -3016,7 +3016,7 @@ msgstr "Désactivez le mode Zen à l’aide de cette icône pour modifier les pa
 #. Context: Libellé dans l’éditeur de métadonnées des livres.
 #: metadata_editor.lua:1043 metadata_editor.lua:1240
 msgid "Discard"
-msgstr "Ignorer"
+msgstr "Abandonner"
 
 #. Type: label
 #. Context: Libellé dans le menu des appareils Bluetooth et les boîtes de dialogue d’appairage. Libellé dans le menu des réseaux Wi-Fi et les boîtes de dialogue de connexion.
@@ -3046,7 +3046,7 @@ msgstr "Mode d'affichage"
 #. Context: Nom d’un réglage dans les réglages des statistiques de lecture.
 #: stats_settings.lua:229
 msgid "Divider"
-msgstr "Diviseur"
+msgstr "Séparateur"
 
 #. Type: setting
 #. Context: Nom d’un réglage dans les réglages de disposition et de widgets de l’accueil.
@@ -3082,7 +3082,7 @@ msgstr "Points"
 #. Context: local double_tap_item = { text = _("Double tap"), help_text = _("When enabled, choose what a single and a double tap on a book do. Keyboard controls are unchanged."),
 #: library_settings.lua:1291 library_settings.lua:1301
 msgid "Double tap"
-msgstr "Double-cliquez"
+msgstr "Double appui"
 
 #. Type: label
 #. Context: { "LPgFwd", _("Page forward") }, { "LPgBack", _("Page back") }, { "Up", _("Up") }, { "Down", _("Down") }, { "Left", _("Left") }, { "Right", _("Right") }, { "Press", _("Press") }, { "Back", _("Back") }, { "Menu", _("Menu") },
@@ -4072,7 +4072,7 @@ msgstr "Maintenez un widget appuyé pour ouvrir directement ses paramètres"
 #. Context: Nom d’un réglage dans les réglages d’apparence et de fonctionnement de la bibliothèque.
 #: library_settings.lua:1040
 msgid "Hold to skip"
-msgstr "Maintenir pour ignorer"
+msgstr "Maintenir pour passer"
 
 #. Type: title
 #. Context: Titre dans le menu des actions associées aux gestes et raccourcis. Libellé dans les onglets de navigation et sur les boutons de réglages rapides. Option proposée à l’utilisateur dans le guide de configuration. Également utilisé ailleurs dans ZenOS.
@@ -4120,7 +4120,7 @@ msgstr "Heure"
 #. Context: { T(_("Finished in %1"), S.year), int(S.fin_this_year), _("books") }, { _("Reading time"), int(S.total_sec / 3600), _("hours, all time") }, }
 #: view.lua:235
 msgid "hours, all time"
-msgstr "heures, tout le temps"
+msgstr "heures, depuis toujours"
 
 #. Type: setting
 #. Context: Nom d’un réglage dans les réglages de disposition et de widgets de l’accueil.
@@ -4330,7 +4330,7 @@ msgstr "Éléments par page"
 #. Context: text_func = function() return _("Items per row") .. ": " .. ((cfg.columns or 0) >= 2 and tostring(cfg.columns) or _("Auto"))
 #: app_launcher_settings.lua:1103
 msgid "Items per row"
-msgstr "Articles par ligne"
+msgstr "Éléments par ligne"
 
 #. Type: message
 #. Context: local SERIES_QUIPS = { -- books from the series this year; %1 series { 2, { _("One book in. The rest of the series is already watching you."), _("Just the one. That's what everyone says before book five."), _("One down. Your free time ha...
@@ -4516,7 +4516,7 @@ msgstr "Grand"
 #. Context: self:bars(bb, X + 30, y + SECTION_H + 40, W - 60, h2 - SECTION_H - 40 - 104, vals, labels, { small = true }) self:text(bb, T(_("Last 12 months · %1 books finished"), total_with), 32, X, y + h2 - 54, W, { align = "center", fg = MID })
 #: view.lua:486
 msgid "Last 12 months · %1 books finished"
-msgstr "12 derniers mois · Livres %1 terminés"
+msgstr "12 derniers mois · %1 livres terminés"
 
 #. Type: message
 #. Context: elseif how then out[#out + 1] = T(_("Last charge: %1."), how) end
@@ -4804,13 +4804,13 @@ msgstr "Associer un bouton"
 #. Context: text = T(_("Assign actions to the buttons on %1?"), device.name), ok_text = _("Map buttons"), cancel_text = _("Not now"),
 #: bluetooth_switcher.lua:198 bluetooth_switcher.lua:240 general_settings.lua:69 general_settings.lua:73
 msgid "Map buttons"
-msgstr "Boutons de carte"
+msgstr "Associer des boutons"
 
 #. Type: setting
 #. Context: Nom d’un réglage dans les réglages des fournisseurs de métadonnées des livres.
 #: metadata_settings.lua:170
 msgid "Match selection"
-msgstr "Sélection de la correspondance"
+msgstr "Choix de la correspondance"
 
 #. Type: setting
 #. Context: Nom d’un réglage dans les réglages des actions programmées de l’appareil et de l’écran de veille.
@@ -5194,7 +5194,7 @@ msgstr "Nouvelle note"
 #. Context: Nom d’un réglage dans les réglages de disposition et de widgets de l’accueil.
 #: home_settings.lua:2495
 msgid "New quote"
-msgstr "Nouveau devis"
+msgstr "Nouvelle citation"
 
 #. Type: setting
 #. Context: Nom d’un réglage dans les réglages de la barre de navigation. Libellé dans les onglets de navigation et sur les boutons de réglages rapides. Libellé dans la barre de navigation de la bibliothèque.
@@ -5566,7 +5566,7 @@ msgstr "Normal"
 #. Context: Message dans les réglages de disposition et de widgets de l’accueil.
 #: home_settings.lua:563
 msgid "Not enough Home space: %1/%2 units used; this widget needs %3."
-msgstr "Pas assez d'espace domestique : unités %1/%2 utilisées ; ce widget a besoin de %3."
+msgstr "Pas assez d'espace sur l'Accueil : %1/%2 unités utilisées ; ce widget en nécessite %3."
 
 #. Type: message
 #. Context: Message dans les réglages de l’écran de fin de livre. Message dans les réglages de disposition et de widgets de l’accueil.
@@ -6166,7 +6166,7 @@ msgstr "Période"
 #. Context: Nom d’un réglage dans les réglages des statistiques de lecture.
 #: stats_settings.lua:32
 msgid "Personal records"
-msgstr "Dossiers personnels"
+msgstr "Records personnels"
 
 #. Type: label
 #. Context: Libellé sur la page des statistiques de lecture.
@@ -6298,7 +6298,7 @@ msgstr "Préréglages"
 #. Context: { "Up", _("Up") }, { "Down", _("Down") }, { "Left", _("Left") }, { "Right", _("Right") }, { "Press", _("Press") }, { "Back", _("Back") }, { "Menu", _("Menu") }, },
 #: hid_keys.lua:16
 msgid "Press"
-msgstr "Presse"
+msgstr "Appui"
 
 #. Type: dialog
 #. Context: message = InfoMessage:new{ text = device.prompt or T(_("Press a button on %1…"), device.name), dismiss_callback = Keys.stopCapture,
@@ -6460,7 +6460,7 @@ msgstr "Fermer KOReader"
 #. Context: Titre dans les réglages de disposition et de widgets de l’accueil.
 #: home_settings.lua:2573
 msgid "Quote font size"
-msgstr "Taille de la police du devis"
+msgstr "Taille de la police des citations"
 
 #. Type: setting
 #. Context: Nom d’un réglage dans les réglages de disposition et de widgets de l’accueil.
@@ -6502,7 +6502,7 @@ msgstr "Utilisation RAM"
 #. Context: Nom d’un réglage dans les réglages des statistiques de lecture. Nom d’une action sur la page des statistiques de lecture.
 #: stats_page.lua:1647 stats_settings.lua:89
 msgid "Range"
-msgstr "Gamme"
+msgstr "Période"
 
 #. Type: setting
 #. Context: Nom d’un réglage dans les réglages d’apparence et de fonctionnement de la bibliothèque.
@@ -6532,7 +6532,7 @@ msgstr "Statut de lecture"
 #. Context: Nom d’un réglage dans les réglages des boutons et des pages du panneau de lancement. Libellé sur la page des statistiques de lecture. Nom d’un réglage dans les réglages d’apparence et de fonctionnement de la bibliothèque.
 #: stats_page.lua:976 book_info.lua:49 library_settings.lua:53
 msgid "Read time"
-msgstr "Lire l'heure"
+msgstr "Temps de lecture"
 
 #. Type: label
 #. Context: Libellé sur la page des statistiques de lecture. Libellé sur la page d’accueil et dans ses widgets. Libellé sur la page de détails du livre dans le panneau de lancement.
@@ -6760,7 +6760,7 @@ msgstr "Supprimer"
 #. Context: Libellé dans le navigateur de catalogues de livres en ligne.
 #: opds_browser.lua:2037
 msgid "Remove default"
-msgstr "Supprimer le défaut"
+msgstr "Retirer le statut par défaut"
 
 #. Type: label
 #. Context: Libellé dans les menus et boîtes de dialogue de l’archivage des livres.
@@ -6790,7 +6790,7 @@ msgstr "Retirer du créateur de vocabulaire"
 #. Context: items[#items + 1] = IconItem.decorate({ text = _("Remove mapping"), callback = function(touch_menu)
 #: bluetooth_keys.lua:164
 msgid "Remove mapping"
-msgstr "Supprimer la cartographie"
+msgstr "Supprimer l'association"
 
 #. Type: action
 #. Context: end actions[#actions + 1] = { text = is_pin and _("Remove pin") or _("Delete"), icon = is_pin and utils.resolveIcon(icons_dir, "pin_remove") or icon("delete"), callback = function()
@@ -7384,7 +7384,7 @@ msgstr "La position dans la série doit être un nombre."
 #. Context: Libellé sur la page des statistiques de lecture.
 #: stats_page.lua:998
 msgid "Session pages"
-msgstr "Pages de séances"
+msgstr "Pages de la séance"
 
 #. Type: label
 #. Context: { _("Reading time"), nil, nil, C.sec }, { _("Sessions"), tostring(C.sessions) }, }
@@ -7564,7 +7564,7 @@ msgstr "Afficher l'auteur"
 #. Context: Nom d’un réglage dans les réglages d’apparence et de fonctionnement de la bibliothèque.
 #: library_settings.lua:802
 msgid "Show author below cover (mosaic)"
-msgstr "Show author below cover (mosaic)"
+msgstr "Afficher l'auteur sous la couverture (mosaïque)"
 
 #. Type: setting
 #. Context: Nom d’un réglage dans les réglages de disposition et de widgets de l’accueil.
@@ -7672,7 +7672,7 @@ msgstr "Afficher KOAssistant"
 #. Context: Nom d’un réglage dans les réglages des boutons et des pages du panneau de lancement. Nom d’un réglage dans les réglages d’apparence de l’interface. Nom d’un réglage dans les réglages des boutons du panneau de réglages rapides. Également utilisé ailleurs dans ZenOS.
 #: app_launcher_settings.lua:1088 interface_settings.lua:121 menu_settings.lua:1243 reader_settings.lua:184 reader_settings.lua:1471 navbar_settings.lua:1514
 msgid "Show labels"
-msgstr "Afficher les étiquettes"
+msgstr "Afficher les libellés"
 
 #. Type: setting
 #. Context: Nom d’un réglage dans les réglages des boutons du panneau de réglages rapides.
@@ -7690,7 +7690,7 @@ msgstr "Afficher les livres modifiés comme nouveaux jusqu’à leur ouverture o
 #. Context: Nom d’un réglage dans les réglages d’apparence et de fonctionnement de la bibliothèque.
 #: library_settings.lua:661
 msgid "Show new banner"
-msgstr "Show new banner"
+msgstr "Afficher la nouvelle bannière"
 
 #. Type: setting
 #. Context: Nom d’un réglage dans les réglages d’apparence et de fonctionnement de l’écran de lecture.
@@ -7762,7 +7762,7 @@ msgstr "Afficher le titre"
 #. Context: Nom d’un réglage dans les réglages d’apparence et de fonctionnement de la bibliothèque.
 #: library_settings.lua:786
 msgid "Show title below cover (mosaic)"
-msgstr "Show title below cover (mosaic)"
+msgstr "Afficher le titre sous la couverture (mosaïque)"
 
 #. Type: setting
 #. Context: Nom d’un réglage dans les réglages d’apparence de l’interface. Nom d’un réglage dans les réglages de la barre de navigation.
@@ -7840,7 +7840,7 @@ msgstr "Page seule"
 #. Context: sub_item_table = { tap_picker(_("Single tap"), single_tap, { "open", "menu", "none" }, function(choice) return choice end),
 #: library_settings.lua:1299
 msgid "Single tap"
-msgstr "clic unique"
+msgstr "Appui simple"
 
 #. Type: setting
 #. Context: Nom d’un réglage dans le formulaire de signalement de bogue. Option proposée à l’utilisateur dans le guide de configuration.
@@ -8152,7 +8152,7 @@ msgstr "Série"
 #. Context: Nom d’une action dans le navigateur de catalogues de livres en ligne.
 #: opds_browser.lua:2263
 msgid "Stream from page"
-msgstr "Diffuser depuis la page"
+msgstr "Lire à partir de la page"
 
 #. Type: action
 #. Context: {{ text = _("Color"), icon = icon("reader_themes"), callback = select("color") }}, {{ text = _("Style"), icon = icon("settings_underline"), callback = select("style") }}, }, anchor)
@@ -8236,7 +8236,7 @@ msgstr "Synchroniser les marges haut/bas"
 #. Context: Nom d’un réglage dans les réglages de disposition et de widgets de l’accueil. Nom d’un réglage dans les réglages de la barre de navigation.
 #: home_settings.lua:1457 navbar_settings.lua:1395
 msgid "Tab"
-msgstr "Languette"
+msgstr "Onglet"
 
 #. Type: title
 #. Context: Titre dans le menu des actions associées aux gestes et raccourcis. Libellé dans la visite guidée de l’écran de lecture. Libellé sur l’écran de lecture. Également utilisé ailleurs dans ZenOS.
@@ -8284,7 +8284,7 @@ msgstr "Étiquettes"
 #. Context: Titre dans les réglages des boutons du panneau de réglages rapides. Nom d’un réglage dans le panneau de réglages rapides.
 #: quick_settings.lua:939 menu_settings.lua:114 menu_settings.lua:669 menu_settings.lua:671
 msgid "Tailscale"
-msgstr "Échelle arrière"
+msgstr "Tailscale"
 
 #. Type: description
 #. Context: Texte d’aide dans le guide de configuration.
@@ -8596,7 +8596,7 @@ msgstr "Ce fournisseur de métadonnées nécessite un identifiant d’API. Ouvri
 #. Context: Libellé sur la page des statistiques de lecture.
 #: stats_page.lua:64
 msgid "This Month"
-msgstr "Ce mois"
+msgstr "Ce mois-ci"
 
 #. Type: setting
 #. Context: Nom d’un réglage dans les réglages des statistiques de lecture.
@@ -8710,7 +8710,7 @@ msgstr "Temps depuis la dernière charge complète"
 #. Context: Nom d’un réglage dans les réglages de disposition et de widgets de l’accueil. Libellé sur la page d’accueil et dans ses widgets.
 #: stats_triplet.lua:69 home_settings.lua:2248
 msgid "Time this week"
-msgstr "Heure cette semaine"
+msgstr "Temps cette semaine"
 
 #. Type: setting
 #. Context: Nom d’un réglage dans les réglages de disposition et de widgets de l’accueil.
@@ -8722,7 +8722,7 @@ msgstr "Temps jusqu’à la fin du livre"
 #. Context: Nom d’un réglage dans les réglages des boutons et des pages du panneau de lancement. Nom d’un réglage dans les réglages de disposition et de widgets de l’accueil.
 #: book_info.lua:52 home_settings.lua:2245
 msgid "Time today"
-msgstr "Heure aujourd'hui"
+msgstr "Temps aujourd'hui"
 
 #. Type: setting
 #. Context: Nom d’un réglage dans les réglages d’apparence et de fonctionnement de l’écran de lecture.
@@ -8740,13 +8740,13 @@ msgstr "Temps/livre"
 #. Context: Libellé sur la page des statistiques de lecture.
 #: stats_page.lua:952 stats_page.lua:961 stats_page.lua:968
 msgid "Time/day"
-msgstr "Heure/jour"
+msgstr "Temps/jour"
 
 #. Type: label
 #. Context: Libellé sur la page des statistiques de lecture.
 #: stats_page.lua:997
 msgid "Time/page"
-msgstr "Heure/page"
+msgstr "Temps/page"
 
 #. Type: label
 #. Context: Libellé dans les boîtes de dialogue de connexion Wi-Fi sur Kobo.
@@ -8806,7 +8806,7 @@ msgstr "Basculer le signet"
 #. Context: for _k, presets in pairs(M.COMMON) do presets[#presets + 1] = { "toggle_frontlight", true, _("Toggle frontlight") } presets[#presets + 1] = { "night_mode", true, _("Toggle night mode") }
 #: hid_keys.lua:36
 msgid "Toggle frontlight"
-msgstr "Activer/désactiver l'éclairage avant"
+msgstr "Activer/désactiver l'éclairage frontal"
 
 #. Type: label
 #. Context: presets[#presets + 1] = { "toggle_frontlight", true, _("Toggle frontlight") } presets[#presets + 1] = { "night_mode", true, _("Toggle night mode") } presets[#presets + 1] = { "full_refresh", true, _("Full screen refresh") }
@@ -9016,7 +9016,7 @@ msgstr "Deux lignes"
 #. Context: _("Address") .. ": " .. device.address, _("Type") .. ": " .. (kind(device) or "—"), _("Status") .. ": " .. status,
 #: bluetooth_switcher.lua:151 annotation_viewer.lua:35
 msgid "Type"
-msgstr "Taper"
+msgstr "Type"
 
 #. Type: dialog
 #. Context: close_passkey() passkey_notice = InfoMessage:new{ text = T(_("Type %1 on the device, then press Enter."), code) } UIManager:show(passkey_notice)
@@ -9580,7 +9580,7 @@ msgstr "Lorsqu’il est désactivé, le widget est en lecture seule et ne réagi
 #. Context: text = _("Double tap"), help_text = _("When enabled, choose what a single and a double tap on a book do. Keyboard controls are unchanged."), checked_func = double_tap_enabled,
 #: library_settings.lua:1292
 msgid "When enabled, choose what a single and a double tap on a book do. Keyboard controls are unchanged."
-msgstr "Lorsque cette option est activée, vous pouvez choisir l'action d'un simple et d'un double clic sur un livre. Les commandes au clavier restent inchangées."
+msgstr "Lorsque cette option est activée, vous pouvez choisir l'action d'un appui simple et d'un appui double sur un livre. Les commandes au clavier restent inchangées."
 
 #. Type: message
 #. Context: Message dans les réglages des fonctions supplémentaires et des intégrations.
