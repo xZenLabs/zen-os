@@ -6820,7 +6820,7 @@ msgstr "Supprimer ce livre de l'historique ?"
 #. Context: Texte d’une boîte de dialogue dans les réglages d’apparence et de fonctionnement de la bibliothèque.
 #: library_settings.lua:1149
 msgid "Remove this folder from additional home folders?"
-msgstr "Retirer ce dossier des dossiers d'accueil supplémentaires ?"
+msgstr "Retirer ce dossier des dossiers personnels supplémentaires ?"
 
 #. Type: setting
 #. Context: Nom d’un réglage dans les réglages de disposition et de widgets de l’accueil. Libellé dans le menu des collections de livres. Libellé dans le menu contextuel des livres et dossiers.
@@ -8176,7 +8176,7 @@ msgstr "Style"
 #. Context: Texte d’une boîte de dialogue dans les réglages d’apparence et de fonctionnement de la bibliothèque.
 #: library_settings.lua:1182
 msgid "Subfolder flat view was disabled because the home folder is the device storage root."
-msgstr "La vue à plat des sous-dossiers a été désactivée car le dossier d’accueil est la racine du stockage de l’appareil."
+msgstr "La vue à plat des sous-dossiers a été désactivée car le dossier personnel est la racine du stockage de l’appareil."
 
 #. Type: setting
 #. Context: Nom d’un réglage dans le formulaire de signalement de bogue.
@@ -8614,7 +8614,7 @@ msgstr "Ce mois-ci jusqu'à présent"
 #. Context: Texte d’une boîte de dialogue dans les réglages d’apparence et de fonctionnement de la bibliothèque.
 #: library_settings.lua:1403
 msgid "This option is disabled when a home folder is the device storage root. Set home folders to narrower books folders first."
-msgstr "Cette option est désactivée lorsqu’un dossier d’accueil est la racine du stockage de l’appareil. Définissez d’abord des dossiers de livres plus précis comme dossiers d’accueil."
+msgstr "Cette option est désactivée lorsqu’un dossier personnel est la racine du stockage de l’appareil. Définissez d’abord des dossiers de livres plus précis comme dossiers personnels."
 
 #. Type: message
 #. Context: local function run(ui) local unavailable = record.kind == "pin" and _("This pinned page is no longer available.") or _("This annotation is no longer available.")
