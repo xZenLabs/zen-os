@@ -1375,6 +1375,17 @@ local function createTabs(createStatusRow, repaintTitleBar, stats_settings)
         return h
     end
     local view, data
+    local function updateGoal()
+        local ok, goal = pcall(dailyGoal)
+        view.goal = ok and goal or nil
+    end
+    menu._zen_stats_refresh_goals = function()
+        -- A pending load reads the latest settings itself. Otherwise keep
+        -- the current tab, book and reading history intact.
+        if not view.S then return end
+        updateGoal()
+        view:refresh()
+    end
     local function build()
         if view then view:free() end
         view = StatsTabsView:new{
@@ -1396,10 +1407,7 @@ local function createTabs(createStatusRow, repaintTitleBar, stats_settings)
             if view ~= loading or not isActive(menu) then return end
             local err
             data, err = Source.load({ omnibus = stats_settings.count_omnibus })
-            if data then
-                local ok, goal = pcall(dailyGoal)
-                if ok then view.goal = goal end
-            end
+            if data then updateGoal() end
             view:setData(data, err and _("Could not read the reading statistics.") or nil)
         end)
     end
@@ -1557,6 +1565,7 @@ function StatsPage.create(createStatusRow, repaintTitleBar, zen_plugin)
         UIManager:setDirty(menu, "ui")
     end
     menu._zen_stats_rebuild = rebuildStats
+    menu._zen_stats_refresh_goals = rebuildStats
 
     local function closeConfigDialog()
         if menu._zen_block_dlg then
@@ -1776,6 +1785,12 @@ end
 function StatsPage.rebuildActive()
     for _i, menu in ipairs(active_stats_menus) do
         if menu and menu._zen_stats_rebuild then menu:_zen_stats_rebuild(true) end
+    end
+end
+
+function StatsPage.refreshActiveGoals()
+    for _i, menu in ipairs(active_stats_menus) do
+        if menu._zen_stats_refresh_goals then menu:_zen_stats_refresh_goals() end
     end
 end
 
