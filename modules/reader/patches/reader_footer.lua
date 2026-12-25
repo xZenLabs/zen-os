@@ -16,6 +16,7 @@ local function apply_reader_footer()
     local UIManager = require("ui/uimanager")
     local Device = require("device")
     local Screen = Device.screen
+    local BreadcrumbPins = require("modules/reader/breadcrumb_pins")
     local ReaderStatusBar = require("common/reader_status_bar")
     local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
     local _ = require("gettext")
@@ -189,6 +190,14 @@ local function apply_reader_footer()
         ReaderFooter._zen_tap_hide_patched = true
         local orig_TapFooter = ReaderFooter.TapFooter
         ReaderFooter.TapFooter = function(self, ges)
+            if BreadcrumbPins.isEnabled(zen_plugin) and self.progress_bar and ges then
+                local pin = BreadcrumbPins.findTappedPin(
+                    self.progress_bar, ges, self.progress_bar._zen_breadcrumb_pins)
+                if pin then
+                    BreadcrumbPins.gotoPin(self.ui, pin)
+                    return true
+                end
+            end
             local target = ReaderStatusBar.getTapHide(zen_plugin, self)
             if not target or (self.view.flipping_visible and ges) then
                 return orig_TapFooter(self, ges)
@@ -467,12 +476,18 @@ local function apply_reader_footer()
                 bb:paintRect(fill_x + math.floor(tx), fill_y, bar.tick_width, fill_h, bar.bordercolor)
             end
         end
-        local icon, init = bar.initial_pos_icon, bar.initial_percentage
-        if bar.initial_pos_marker and icon and init and init >= 0 then
-            local mx = fill_x + math.ceil(fill_w * (mirrored and 1 - init or init))
-            local small = bar.height <= Screen:scaleBySize(12)
-            icon:paintTo(bb, math.floor(mx - bar.height * (small and 1/4 or 1/2) + 0.5),
-                small and math.floor(y - bar.height / 6 + 0.5) or y)
+        local show_breadcrumbs = BreadcrumbPins.isEnabled(zen_plugin)
+            and bar._zen_breadcrumb_pins and #bar._zen_breadcrumb_pins > 0
+        if show_breadcrumbs then
+            BreadcrumbPins.paintPins(bar, bb, x, y, bar._zen_breadcrumb_pins)
+        else
+            local icon, init = bar.initial_pos_icon, bar.initial_percentage
+            if bar.initial_pos_marker and icon and init and init >= 0 then
+                local mx = fill_x + math.ceil(fill_w * (mirrored and 1 - init or init))
+                local small = bar.height <= Screen:scaleBySize(12)
+                icon:paintTo(bb, math.floor(mx - bar.height * (small and 1/4 or 1/2) + 0.5),
+                    small and math.floor(y - bar.height / 6 + 0.5) or y)
+            end
         end
     end
 
@@ -589,6 +604,41 @@ local function apply_reader_footer()
                 or not margin and self._zen_horizontal_margin then
             self:updateFooterContainer()
             self:resetLayout(true)
+        end
+        if self.progress_bar and self.ui then
+            if BreadcrumbPins.isEnabled(zen_plugin) then
+                local page = self.pageno
+                local pages = self.pages
+                local page_changed = (type(page) == "number" and page >= 1 and page ~= self._zen_last_page)
+                local pages_changed = (pages ~= self._zen_last_pages)
+                if page_changed then
+                    local jumped = false
+                    if self._zen_last_page then
+                        jumped = BreadcrumbPins.recordJump(self.ui, self._zen_last_page, page, self._zen_last_xpointer)
+                    end
+                    self._zen_last_page = page
+                    if self.ui.rolling and self.ui.document
+                            and type(self.ui.document.getPageXPointer) == "function" then
+                        local ok, xp = pcall(self.ui.document.getPageXPointer, self.ui.document, page)
+                        self._zen_last_xpointer = ok and xp or nil
+                    else
+                        self._zen_last_xpointer = nil
+                    end
+                    if jumped or pages_changed or not self._zen_cached_bc_pins then
+                        self._zen_cached_bc_pins = BreadcrumbPins.getPins(self.ui, pages)
+                        self._zen_last_pages = pages
+                    end
+                elseif pages_changed or not self._zen_cached_bc_pins then
+                    self._zen_cached_bc_pins = BreadcrumbPins.getPins(self.ui, pages)
+                    self._zen_last_pages = pages
+                end
+                self.progress_bar._zen_breadcrumb_pins = self._zen_cached_bc_pins
+            else
+                self.progress_bar._zen_breadcrumb_pins = nil
+                self._zen_cached_bc_pins = nil
+                self._zen_last_page = self.pageno
+                self._zen_last_pages = self.pages
+            end
         end
         local width = self.settings.progress_margin_width
         self.settings.progress_margin_width = margin or width

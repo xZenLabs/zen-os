@@ -10145,3 +10145,8 @@ msgstr "−%1 d"
 #: battery_page.lua:359
 msgid "−%1 h"
 msgstr "−%1 h"
+
+#. Type: setting
+#: modules/settings/sections/reader_settings.lua
+msgid "Breadcrumb pins on progress bar"
+msgstr "Breadcrumb pins on progress bar"
