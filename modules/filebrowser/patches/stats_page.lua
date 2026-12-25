@@ -1332,8 +1332,7 @@ end
 
 -- Match the Home widget's page counting, goal periods and comic filter.
 -- Overview and Data otherwise show the Stats tab's standard page estimates.
-local function dailyGoal(settings)
-    if not settings.widgets.enabled.goal_progress then return end
+local function dailyGoal()
     local home = PresetStore.getSettings("home")
     if type(home) ~= "table" or not home.goals then return end
     local goals = require("common/reading_goals").normalize(home.goals)
@@ -1398,7 +1397,7 @@ local function createTabs(createStatusRow, repaintTitleBar, stats_settings)
             local err
             data, err = Source.load({ omnibus = stats_settings.count_omnibus })
             if data then
-                local ok, goal = pcall(dailyGoal, stats_settings)
+                local ok, goal = pcall(dailyGoal)
                 if ok then view.goal = goal end
             end
             view:setData(data, err and _("Could not read the reading statistics.") or nil)

@@ -347,7 +347,7 @@ function StatsTabsView:bookDetails(bb, b)
     local pages = b.dpages or raw.dpages or b.pages
     local rows = {
         { _("Reading time"), hm(duration) },
-        { _("Reading days"), int(b.read_days or raw.read_days) },
+        { _("Reading days"), raw.legacy and "–" or int(b.read_days or raw.read_days) },
         { _("min / page"), pages and pages > 0 and dec(duration / 60 / pages) or "–" },
     }
     if b.first or raw.first then

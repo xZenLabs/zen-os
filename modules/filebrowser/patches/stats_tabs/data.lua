@@ -135,6 +135,9 @@ function Data.compute(fetch, meta, now, legacy, shift)
                 local name = omniName(otitle)
                 local pos = m.percent or 0
                 local group = { title = otitle, name = name, n = n, file = m.file, metas = {} }
+                -- Each work is rounded independently. Keep the original
+                -- length for the completed volume's progress display.
+                if b then group.pages = pagesOf(m, b) end
                 local info = { parts = {}, ranges = {} }
                 for k, part in ipairs(parts) do
                     local share = part.share or 0
@@ -500,10 +503,9 @@ function Data.compute(fetch, meta, now, legacy, shift)
                 if all then
                     item.id, item.title, item.file, item.omni_all = b.part_of, g.title, g.file, g.n
                     item.read_days = S.by_id[item.id].read_days or 0
-                    item.pages, item.dur, item.dpages = 0, 0, 0
+                    item.pages, item.dur, item.dpages = g.pages, 0, 0
                     for _k, pm in ipairs(g.metas) do
                         local pb = pm.book
-                        item.pages = item.pages + (pb and pagesOf(pm, pb) or pm.est_pages or pm.pages or 0)
                         if pb then
                             item.dur = item.dur + pb.dur
                             item.dpages = item.dpages + pb.dpages

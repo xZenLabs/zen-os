@@ -19,7 +19,7 @@ Open **Stats** from the Navbar. Tap a tab or swipe between the four views. Portr
 - **Calendar** shows each day's reading time. Select a date to see its books, then tap **Day details** for the full list.
 - **Data** compares reading totals and pace across periods, charts books finished over the last twelve months and shows averages per finished book.
 
-In **Zen Settings > Extras > Stats**, choose Sunday or Monday as the first day of the week. You can also switch back to **Dashboard with widgets** and use **Edit mode** to customise the six widget slots.
+In **Zen Settings > Extras > Stats**, choose Sunday or Monday as the first day of the week. To switch back to the dashboard, choose **Layout > Dashboard with widgets**. Use **Widgets** to enable and arrange the six slots. With **Edit mode** on, hold a widget to open its settings.
 
 ## Zen Keyboard and Zen Search
 

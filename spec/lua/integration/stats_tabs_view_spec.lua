@@ -114,6 +114,17 @@ describe("reading statistics tabs", function()
             view:setData(Data.compute(function() return {} end, {}, os.time()))
             paint()
             assert.is_true(labels["No reading history yet"])
+            local legacy = Data.compute(function() return {} end,
+                { { file = "/old.epub", title = "Old", status = "complete" } },
+                os.time{ year = 2026, month = 12, day = 19, hour = 12 },
+                { books = { { path = "/old.epub", start = "2026-12-18", finish = "2026-12-19",
+                    sec = 1200, pages = 10 } } })
+            view:setData(legacy)
+            paint()
+            tap("book")
+            assert.is_true(labels["–"])
+            assert.is_nil(labels["0"])
+            tap("back")
             view:setData(snapshot())
             paint()
             assert.are.equal(w > h, view.wide)

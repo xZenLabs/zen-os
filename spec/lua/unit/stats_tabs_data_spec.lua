@@ -197,6 +197,20 @@ describe("stats tabs data", function()
         assert.are.same({ day1, day2 + 180, 1560, 2 }, { complete.first, complete.last, complete.dur, complete.read_days })
     end)
 
+    it("uses the original length when rounded omnibus parts do not add up", function()
+        local t = os.time{ year = 2026, month = 12, day = 1, hour = 12 }
+        local fetch = make_fetch({ { 1, "Trilogy", "Author", 300, "abc" } }, {
+            { 1, t, 600, 1, 300 }, { 1, t + 600, 600, 101, 300 }, { 1, t + 1200, 600, 201, 300 },
+        })
+        local parts = {}
+        for i = 1, 3 do
+            parts[i] = { title = "Part " .. i, share = 1 / 3, ranges = { { (i - 1) / 3, i / 3 } } }
+        end
+        local meta = { { title = "Trilogy", md5 = "abc", std_pages = 100, status = "complete", omni = parts } }
+        local volume = Data.compute(fetch, meta, t + 3600).recent[1]
+        assert.are.same({ 100, 100, 100 }, { volume.pages, volume.cur, volume.total })
+    end)
+
     it("includes legacy daily estimates and the matching file without adding them to recent tracked books", function()
         local now = os.time{ year = 2026, month = 10, day = 16, hour = 12 }
         local meta = { { file = "/old.epub", title = "Old", authors = "Author", status = "complete" } }
