@@ -65,6 +65,13 @@ describe("stats tabs data", function()
         assert.are.equal(120 * 60, S.total_sec)
         assert.are.equal(1, #S.reading)
         assert.are.equal("Current Book", S.reading[1].title)
+        local current, done = S.reading[1], S.recent[1]
+        assert.are.same({ 2, "/books/b.epub", "Author B", 1200, 1, 200, 20, 0.1 },
+            { current.id, current.file, current.author, current.dur, current.read_days, current.pages, current.cur, current.pct })
+        assert.are.same({ now - 3540, now - 2400 }, { current.first, current.last })
+        assert.are.same({ 1, "/books/a.epub", "Author A", 6000, 2, 100, 100, 1 },
+            { done.id, done.file, done.author, done.dur, done.read_days, done.pages, done.cur, done.pct })
+        assert.are.same({ day1 + 60, day2 + 6000 }, { done.first, done.last })
 
         local C = Data.calendar(S, 2026, 10, true)
         assert.are.equal(31, C.days)
@@ -100,8 +107,8 @@ describe("stats tabs data", function()
         for p = 1, 30 do stats[#stats + 1] = { 2, day + 3600 + p * 60, 60, p, 200 } end
         local S = Data.compute(make_fetch(books, stats), {}, now)
         assert.are.same({
-            { title = "Long Read", duration = 30 * 60, pages = 30 },
-            { title = "Short Read", duration = 10 * 60, pages = 10 },
+            { id = 2, title = "Long Read", author = "Author B", duration = 30 * 60, pages = 30 },
+            { id = 1, title = "Short Read", author = "Author A", duration = 10 * 60, pages = 10 },
         }, Data.dayBooks(S, 2026, 10, 13))
         assert.are.same({}, Data.dayBooks(S, 2026, 10, 14))
     end)
@@ -121,7 +128,86 @@ describe("stats tabs data", function()
         assert.are.same({ 660, 11 }, { S.today_sec, S.today_pages })
         assert.are.same({ ["2026-11"] = 1 }, S.finished_by_month)
         assert.is_true(Data.calendar(S, 2026, 11, true).cells[30].today)
-        assert.are.same({ { title = "Night Book", duration = 660, pages = 11 } }, Data.dayBooks(S, 2026, 11, 30))
+        assert.are.same({ { id = 1, title = "Night Book", author = "Author A", file = "/books/a.epub",
+            duration = 660, pages = 11 } }, Data.dayBooks(S, 2026, 11, 30))
+
+        local monday = Data.week(S, true)
+        assert.are.same({ 660, 11, 1 }, { monday.sec, monday.pages, monday.days_read })
+        assert.is_true(monday.days[1].today)
+        assert.are.same({ 12, 1, true }, { monday.days[2].m, monday.days[2].d, monday.days[2].future })
+        local sunday = Data.week(S, false)
+        assert.are.same({ 720, 12, 2 }, { sunday.sec, sunday.pages, sunday.days_read })
+        assert.is_true(sunday.days[2].today)
+    end)
+
+    it("sums the current calendar week across New Year without rounding pages or counting future rows", function()
+        local S = { year = 2026, month = 1, day = 1, days = {
+            ["2025-12-28"] = { sec = 900, pages = 10 },
+            ["2025-12-29"] = { sec = 59, pages = 0.5 },
+            ["2025-12-31"] = { sec = 60, pages = 0.75 },
+            ["2026-01-01"] = { sec = 120, pages = 1.5 },
+            ["2026-01-02"] = { sec = 900, pages = 10 },
+        } }
+        local week = Data.week(S, true)
+        assert.are.equal(7, #week.days)
+        assert.are.same({ 239, 2.75, 2 }, { week.sec, week.pages, week.days_read })
+        assert.are.same({ y = 2025, m = 12, d = 29, wday = 2, today = false, future = false,
+            sec = 59, pages = 0.5 }, week.days[1])
+        assert.are.same({ false, 0 }, { week.days[2].future, week.days[2].sec })
+        assert.is_true(week.days[4].today)
+        assert.are.same({ true, 0, 0 }, { week.days[5].future, week.days[5].sec, week.days[5].pages })
+        assert.are.same({ 2026, 1, 4, 1 }, { week.days[7].y, week.days[7].m, week.days[7].d, week.days[7].wday })
+    end)
+
+    it("handles an empty Sunday week start and leap day in a Monday week", function()
+        local S = { year = 2024, month = 3, day = 3, days = {} }
+        local sunday = Data.week(S, false)
+        assert.are.same({ 0, 0, 0 }, { sunday.sec, sunday.pages, sunday.days_read })
+        assert.is_true(sunday.days[1].today)
+        assert.is_true(sunday.days[7].future)
+        local monday = Data.week(S, true)
+        assert.are.same({ 2, 29, 5 }, { monday.days[4].m, monday.days[4].d, monday.days[4].wday })
+        assert.is_true(monday.days[7].today)
+    end)
+
+    it("retains the omnibus cover for individual works and counts shared reading days once for the volume", function()
+        local day1 = os.time{ year = 2026, month = 10, day = 15, hour = 12 }
+        local day2 = os.time{ year = 2026, month = 10, day = 16, hour = 12 }
+        local books = { { 1, "Duology", "Author A\nAuthor B", 200, "aaa" } }
+        local fetch = make_fetch(books, {
+            { 1, day1, 600, 10, 200 }, { 1, day1 + 600, 600, 110, 200 },
+            { 1, day2, 180, 11, 200 }, { 1, day2 + 180, 180, 111, 200 },
+        })
+        local meta = { { file = "/books/pair.epub", md5 = "aaa", title = "Duology",
+            status = "reading", percent = 0.75, std_pages = 300, omni = {
+                { title = "Part A", ranges = { { 0, 0.5 } }, share = 0.5 },
+                { title = "Part B", ranges = { { 0.5, 1 } }, share = 0.5 },
+            } } }
+        local S = Data.compute(fetch, meta, day2 + 3600)
+        local first, second = S.recent[1], S.reading[1]
+        assert.are.same({ 150, 150, 1, 780, 1 }, { first.pages, first.cur, first.pct, first.dur, first.read_days })
+        assert.are.same({ 150, 75, 0.5, 780, 1 }, { second.pages, second.cur, second.pct, second.dur, second.read_days })
+        local row = Data.dayBooks(S, 2026, 10, 16)[1]
+        assert.are.same({ first.id, "/books/pair.epub", "Author A", 1.5 }, { row.id, row.file, row.author, row.pages })
+
+        meta[1].status = "complete"
+        local complete = Data.compute(fetch, meta, day2 + 3600).recent[1]
+        assert.are.equal(6, complete.dpages)
+        assert.are.same({ 1, "Duology", 300, 300, 1 }, { complete.id, complete.title, complete.pages, complete.cur, complete.pct })
+        assert.are.same({ day1, day2 + 180, 1560, 2 }, { complete.first, complete.last, complete.dur, complete.read_days })
+    end)
+
+    it("includes legacy daily estimates and the matching file without adding them to recent tracked books", function()
+        local now = os.time{ year = 2026, month = 10, day = 16, hour = 12 }
+        local meta = { { file = "/old.epub", title = "Old", authors = "Author", status = "complete" } }
+        local legacy = { books = { { path = "/old.epub", start = "2026-10-15", finish = "2026-10-16",
+            sec = 600, pages = 15 } } }
+        local S = Data.compute(make_fetch({}, {}), meta, now, legacy)
+        local week = Data.week(S, true)
+        assert.are.same({ 600, 15, 2 }, { week.sec, week.pages, week.days_read })
+        assert.are.same({ { id = "L1", title = "Old", author = "Author", file = "/old.epub",
+            duration = 300, pages = 7.5 } }, Data.dayBooks(S, 2026, 10, 16))
+        assert.are.equal(0, #S.recent)
     end)
 
     it("steps back through months across the year", function()

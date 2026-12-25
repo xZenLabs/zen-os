@@ -1,11 +1,5 @@
--- Stats tabs: Overview, Books and Calendar.
---
--- The body of the Stats page (navbar "Stats"). A ZenTabBar switches between
--- three pages that are painted by hand from the table built by data.lua. The
--- layout is designed on a 1264 px wide grid and scaled to the body; the page
--- is painted into an offscreen buffer and centred when the body is wider than
--- the grid allows.
-
+-- The four Stats tabs share one data snapshot. Paint the body on a design
+-- grid, stacked in portrait and split into two columns in landscape.
 local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
 local Font = require("ui/font")
@@ -24,13 +18,9 @@ local _ = require("gettext")
 
 local Screen = Device.screen
 
-local DESIGN_W = 1264
-local BOTTOM = 1512         -- design height of the body
-local TAB_Y, TAB_H = 14, 70 -- tab bar
-local TOP = 106             -- first section label
-local X, W = 24, 1216       -- card left / width
-local GAP = 16              -- between cards
-local SECTION_H = 50        -- title above a box
+local TAB_Y, TAB_H = 14, 82
+local TOP, X, GAP = 128, 44, 32
+local PAGE_COUNT = 4
 
 local MONTHS = { "January", "February", "March", "April", "May", "June", "July", "August",
     "September", "October", "November", "December" }
@@ -87,18 +77,22 @@ local StatsTabsView = InputContainer:extend{
     on_day_tap = nil,       -- function(year, month, day): a calendar day with reading was tapped
 }
 
-local last_page = 1
+local last_page, last_metric, last_date = 1, false, nil
 
 function StatsTabsView:init()
     self.dimen = Geom:new{ x = 0, y = 0, w = self.width, h = self.height }
-    self.k = math.min(self.width / DESIGN_W, self.height / BOTTOM)
-    self.pw, self.ph = self:p(DESIGN_W), math.min(self.height, self:p(BOTTOM))
+    self.wide = self.width > self.height * 1.18
+    self.grid_w = self.wide and 2048 or 1264
+    local min_h = self.wide and 1060 or 1512
+    self.k = math.min(self.width / self.grid_w, self.height / min_h)
+    self.bottom = math.min(self.wide and 1380 or 1700, math.floor(self.height / self.k))
+    self.pw, self.ph = self:p(self.grid_w), self:p(self.bottom)
     self.ox = math.floor((self.width - self.pw) / 2)
-    self.page = last_page
+    self.page, self.show_pages = last_page, last_metric
     self.faces = {}
     self.hits = {}
     self.covers = {}
-    if self.S then self.cal_y, self.cal_m = self.S.year, self.S.month end
+    if self.S then self:restoreDate() end
     self.ges_events = {
         ZenStatsTabsTap = { GestureRange:new{ ges = "tap", range = function() return self.dimen end } },
         ZenStatsTabsSwipe = { GestureRange:new{ ges = "swipe", range = function() return self.dimen end } },
@@ -108,12 +102,13 @@ end
 -- design px -> device px
 function StatsTabsView:p(n) return math.floor(n * self.k + 0.5) end
 
-function StatsTabsView:face(px)
-    local f = self.faces[px]
+function StatsTabsView:face(px, serif)
+    local key = serif and -px or px
+    local f = self.faces[key]
     if not f then
         local size = math.max(8, math.floor(px * self.k / (Screen:scaleBySize(1000) / 1000) + 0.5))
-        f = Font:getFace("cfont", size)
-        self.faces[px] = f
+        f = serif and Font:getFace("NotoSerif-Bold.ttf", size) or Font:getFace("cfont", size)
+        self.faces[key] = f
     end
     return f
 end
@@ -124,7 +119,7 @@ function StatsTabsView:text(bb, str, px, x, y, w, opts)
     str = tostring(str or "")
     if str == "" then return 0 end
     local tw = TextWidget:new{
-        text = str, face = self:face(px), bold = opts.bold, padding = 0,
+        text = str, face = self:face(px, opts.serif), bold = opts.bold, padding = 0,
         fgcolor = opts.fg or Blitbuffer.COLOR_BLACK, max_width = self:p(w),
     }
     local sz = tw:getSize()
@@ -136,13 +131,6 @@ function StatsTabsView:text(bb, str, px, x, y, w, opts)
     tw:paintTo(bb, tx, ty)
     tw:free()
     return sz.w / self.k
-end
-
-function StatsTabsView:measure(str, px, bold)
-    local tw = TextWidget:new{ text = tostring(str), face = self:face(px), bold = bold, padding = 0 }
-    local w = tw:getSize().w
-    tw:free()
-    return w / self.k
 end
 
 function StatsTabsView:rrect(bb, x, y, w, h, color, radius)
@@ -185,24 +173,15 @@ function StatsTabsView:rbox(bb, x, y, w, h, thick, radius, color)
         color, self:p(radius or 20))
 end
 
---- Short vertical divider inside a box.
 function StatsTabsView:vdiv(bb, x, y, h)
     self:rect(bb, x, y, 2, h, SOFT)
 end
 
---- Section: title above a rounded box. The box starts SECTION_H below y.
-function StatsTabsView:card(bb, x, y, w, h, title)
-    if title then self:text(bb, title, 36, x + 12, y, w - 24, { bold = true, h = SECTION_H - 6 }) end
-    self:rbox(bb, x, y + SECTION_H, w, h - SECTION_H, 3, 20)
-end
-
--- ---- tabs ------------------------------------------------------------------
-
 function StatsTabsView:tabs(bb)
     local bar = ZenTabBar:new{
-        items = { { text = _("Overview") }, { text = _("Books") }, { text = _("Calendar") } },
+        items = { { text = _("Overview") }, { text = _("Books") }, { text = _("Calendar") }, { text = _("Data") } },
         selected = self.page,
-        width = self:p(DESIGN_W - 64),
+        width = self:p(self.grid_w - 64),
         cell_height = self:p(TAB_H),
         font_size = math.max(12, math.floor(36 * self.k / (Screen:scaleBySize(1000) / 1000) + 0.5)),
     }
@@ -218,110 +197,9 @@ function StatsTabsView:tabs(bb)
     bar:free()
 end
 
--- ---- page 1: overview ------------------------------------------------------
-
-function StatsTabsView:page1(bb)
-    local S = self.S
-    local y = TOP
-    local cw = (W - 40) / 3
-
-    -- at a glance
-    local h = SECTION_H + 228
-    self:card(bb, X, y, W, h, _("At a glance"))
-    local by = y + SECTION_H
-    local cols = {
-        { _("Books read"), int(S.finished_total), _("books, all time") },
-        { T(_("Finished in %1"), S.year), int(S.fin_this_year), _("books") },
-        { _("Reading time"), int(S.total_sec / 3600), _("hours, all time") },
-    }
-    for i, c in ipairs(cols) do
-        local cx = X + 20 + (i - 1) * cw
-        self:text(bb, c[1], 32, cx, by + 20, cw, { align = "center", bold = true, h = 36 })
-        self:text(bb, c[2], 100, cx, by + 52, cw, { align = "center", bold = true, h = 116 })
-        self:text(bb, c[3], 32, cx, by + 170, cw, { align = "center", fg = MID, h = 40 })
-        if i > 1 then self:vdiv(bb, cx, by + 24, 180) end
-    end
-    y = y + h + 22
-
-    -- reading speed (minutes per standard page)
-    h = SECTION_H + 170
-    self:card(bb, X, y, W, h, _("Reading speed") .. " · " .. _("min / page"))
-    by = y + SECTION_H
-    local sp = {
-        { T(_("%1 so far"), month(S.month)), S.cur_speed },
-        { month(S.prev.m), S.prev.speed },
-        { _("Overall"), S.speed_all },
-    }
-    for i, c in ipairs(sp) do
-        local cx = X + 20 + (i - 1) * cw
-        self:text(bb, c[1], 32, cx, by + 18, cw, { align = "center", bold = true, h = 36 })
-        self:text(bb, c[2] and dec(c[2]) or "–", 72, cx, by + 62, cw, { align = "center", bold = true, h = 90 })
-        if i > 1 then self:vdiv(bb, cx, by + 24, 122) end
-    end
-    y = y + h + 22
-
-    -- pages & time
-    local months_label
-    if S.full_months and S.full_months > 0 then
-        months_label = "(" .. (S.full_months == 1 and _("1 month") or T(_("%1 months"), S.full_months)) .. ")"
-    end
-    local rows = {
-        { _("Today"), nil, int(S.today_pages), S.today_sec },
-        { _("Daily average"), "(" .. month(S.month) .. ")", int(S.daily_pages), S.daily_sec },
-        { _("This month so far"), nil, int(S.cur_month.pages), S.cur_month.sec },
-        { _("Last month"), "(" .. month(S.prev.m) .. ")", int(S.prev.pages), S.prev.sec },
-        { _("Monthly average"), months_label, S.monthly_pages and int(S.monthly_pages) or "–", S.monthly_sec },
-    }
-    h = BOTTOM - 16 - y
-    self:card(bb, X, y, W, h, _("Pages & time"))
-    by = y + SECTION_H
-    local c1, c2r, c3r = X + 30, X + 30 + 820, X + W - 30
-    local v1, v2 = X + 600, X + 860
-    local head_h = 60
-    self:text(bb, _("Period"), 32, c1, by + 8, 400, { bold = true, h = head_h - 8 })
-    self:text(bb, _("Pages"), 32, c2r - 240, by + 8, 240, { align = "right", bold = true, h = head_h - 8 })
-    self:text(bb, _("Reading time"), 32, c3r - 320, by + 8, 320, { align = "right", bold = true, h = head_h - 8 })
-    local row_h = math.floor((h - SECTION_H - head_h - 8) / (#rows + 1))
-    local ry = by + head_h
-    local min_u = " " .. _("min")
-    local function time_cell(sec, ry2, bold_total)
-        -- "28 h 14" bold, "min" small and grey
-        local m = math.floor((tonumber(sec) or 0) / 60 + 0.5)
-        local num = m >= 60 and string.format("%d h %02d", math.floor(m / 60), m % 60) or tostring(m)
-        local uw = self:measure(min_u, 30)
-        self:text(bb, min_u, 30, c3r - uw, ry2 + 6, uw, { fg = MID, h = row_h })
-        self:text(bb, sec and num or "–", bold_total and 42 or 40, c3r - uw - 300, ry2, 300,
-            { align = "right", bold = true, h = row_h })
-    end
-    for i, r in ipairs(rows) do
-        if i > 1 then self:rect(bb, X + 30, ry, W - 60, 2, SOFT) end
-        local w1 = self:text(bb, r[1], 36, c1, ry, 520, { h = row_h })
-        if r[2] then self:text(bb, r[2], 30, c1 + w1 + 10, ry + 4, 300, { fg = MID, h = row_h }) end
-        self:text(bb, r[3], 40, c2r - 240, ry, 240, { align = "right", bold = true, h = row_h })
-        time_cell(r[4], ry)
-        self:vdiv(bb, v1, ry + 18, row_h - 36)
-        self:vdiv(bb, v2, ry + 18, row_h - 36)
-        ry = ry + row_h
-    end
-    self:rect(bb, X + 30, ry, W - 60, 3, Blitbuffer.COLOR_BLACK)
-    local w1 = self:text(bb, _("Total"), 40, c1, ry, 520, { bold = true, h = row_h })
-    if S.first_ym then
-        local fy, fm = S.first_ym:match("^(%d+)-(%d+)$")
-        if fy then
-            self:text(bb, "(" .. T(_("since %1"), monthShort(tonumber(fm)) .. " " .. fy) .. ")", 30,
-                c1 + w1 + 10, ry + 4, 300, { fg = MID, h = row_h })
-        end
-    end
-    self:text(bb, int(S.total_pages), 42, c2r - 240, ry, 240, { align = "right", bold = true, h = row_h })
-    time_cell(S.total_sec, ry, true)
-    self:vdiv(bb, v1, ry + 18, row_h - 36)
-    self:vdiv(bb, v2, ry + 18, row_h - 36)
-end
-
--- ---- page 2: books -----------------------------------------------------------
-
 function StatsTabsView:cover(bb, item, x, y, w, h)
-    local entry = self.covers[item.id]
+    local key = tostring(item.id) .. ":" .. w .. "x" .. h
+    local entry = self.covers[key]
     if entry == nil then
         entry = false
         local ok, Cover = pcall(require, "common/cover_utils")
@@ -331,345 +209,420 @@ function StatsTabsView:cover(bb, item, x, y, w, h)
             })
             if ok2 and cbb and cbb.getWidth then entry = cbb end
         end
-        self.covers[item.id] = entry
+        self.covers[key] = entry
     end
     if entry then
         bb:blitFrom(entry, self:p(x), self:p(y), 0, 0, math.min(entry:getWidth(), self:p(w)),
             math.min(entry:getHeight(), self:p(h)))
     else
         self:rect(bb, x, y, w, h, G(232))
-        self:text(bb, upper(item.title:match("[%z\1-\127\194-\244][\128-\191]*") or "?"), 44, x, y, w,
+        self:text(bb, upper((item.title or ""):match("[%z\1-\127\194-\244][\128-\191]*") or "?"), 44, x, y, w,
             { align = "center", h = h, bold = true })
     end
     self:outline(bb, x, y, w, h, Blitbuffer.COLOR_BLACK, 2)
 end
 
-function StatsTabsView:bars(bb, x, y, w, h, values, labels, opts)
-    opts = opts or {}
-    local n = #values
-    local mx = 0
-    for _i, v in ipairs(values) do if v > mx then mx = v end end
-    local ac = Accent.color()
-    local slot = w / n
-    local bw = math.min(48, slot * 0.5)
-    local base = y + h
+-- Portrait sections are stacked, while landscape uses the same sections
+-- side by side. Hits and drawing share these coordinates.
+function StatsTabsView:panels(bb, fraction)
+    local w, h = self.grid_w - X * 2, self.bottom - TOP - 24
+    if self.wide then
+        local col = (w - 2 * GAP) / 2
+        self:rect(bb, self.grid_w / 2, TOP, 2, h, SOFT)
+        return { x = X, y = TOP, w = col, h = h },
+            { x = X + col + 2 * GAP, y = TOP, w = col, h = h }
+    end
+    local first = math.floor(h * fraction)
+    self:rect(bb, X, TOP + first, w, 3, Blitbuffer.COLOR_BLACK)
+    return { x = X, y = TOP, w = w, h = first - 18 },
+        { x = X, y = TOP + first + 18, w = w, h = h - first - 18 }
+end
+
+function StatsTabsView:heading(bb, p, title, note, action, data)
+    local right = note and p.w * 0.47 or 0
+    self:text(bb, title, 48, p.x, p.y, p.w - right, { serif = true, h = 76 })
+    if note then
+        local x = p.x + p.w - right
+        self:text(bb, note, 34, x, p.y, right, { align = "right", bold = action ~= nil, fg = MID, h = 76 })
+        if action then self:hit(action, x, p.y, right, 76, data) end
+    end
+end
+
+function StatsTabsView:progress(bb, x, y, w, pct)
+    self:rrect(bb, x, y, w, 16, G(201), 6)
+    if pct > 0 then self:rrect(bb, x, y, math.min(w, math.max(12, w * pct)), 16, Accent.color(), 6) end
+end
+
+-- Keep a full column tappable, even on a day with no reading.
+function StatsTabsView:chart(bb, p, values, labels, days)
+    local peak, slot = 1, p.w / #values
+    for _i, value in ipairs(values) do peak = math.max(peak, value) end
+    local base = p.y + p.h - 60
     for i, v in ipairs(values) do
-        local cx = x + (i - 0.5) * slot
-        if v > 0 and mx > 0 then
-            local bh = math.max(6, (h - 46) * v / mx)
-            local color = v == mx and ac or Blitbuffer.COLOR_BLACK
-            self:rrect(bb, cx - bw / 2, base - bh, bw, bh, color, 8)
-            -- Only the top corners are round: the lower half is square down into the baseline.
-            self:rect(bb, cx - bw / 2, base - bh / 2, bw, bh / 2 + 2, color)
-            self:text(bb, tostring(v), 30, cx - slot / 2, base - bh - 42, slot, { align = "center" })
+        local x = p.x + (i - 1) * slot
+        local day = days and days[i]
+        local today = day and day.today
+        if not day or not day.future then
+            local bh = v > 0 and math.max(6, (p.h - 120) * v / peak) or 0
+            if bh > 0 then
+                local color = days and not today and G(86) or Accent.color()
+                self:rrect(bb, x + slot / 4, base - bh, slot / 2, bh, color, 7)
+                self:rect(bb, x + slot / 4, base - bh / 2, slot / 2, bh / 2, color)
+            end
+            self:text(bb, int(v), 34, x, base - bh - 55, slot, { align = "center", h = 48, bold = today })
+            if day then self:hit("details", x, p.y, slot, p.h, day) end
         end
-        self:text(bb, labels[i], opts.small and 28 or 32, cx - slot / 2, base + 8, slot,
-            { align = "center", fg = MID })
+        self:text(bb, labels[i], #values > 7 and 28 or 33, x, base + 6, slot,
+            { align = "center", h = 48, bold = today, fg = day and day.future and FUTURE or MID })
     end
-    self:rect(bb, x, base, w, 3, Blitbuffer.COLOR_BLACK)
+    self:rect(bb, p.x, base, p.w, 2, MID)
 end
 
---- Subtitle line. A work of an omnibus gets a small "Book 2 of 3" pill and
---- the omnibus name instead of the author; a finished omnibus "3 books".
-function StatsTabsView:subline(bb, b, rest, tx, y, tw)
-    local tag, who = nil, b.author
-    if b.omni_all then tag = T(_("%1 books"), b.omni_all)
-    elseif b.omni_k then tag, who = T(_("Book %1 of %2"), b.omni_k, b.omni_n), b.omni_name end
-    if tag then
-        local w = self:measure(tag, 24) + 22
-        self:rbox(bb, tx, y + 1, w, 32, 2, 16)
-        self:text(bb, tag, 24, tx, y + 1, w, { align = "center", h = 32 })
-        tx, tw = tx + w + 12, tw - w - 12
-    end
-    self:text(bb, (who ~= "" and who .. " · " or "") .. rest, 29, tx, y, tw, { fg = MID })
-end
-
-local function day_month(ts)
+local function dayMonth(ts)
     local d = os.date("*t", ts)
     return T(_("%1 %2"), d.day, monthShort(d.month))
 end
 
-function StatsTabsView:page2(bb)
-    local S = self.S
-    local y = TOP
-    local n = math.max(1, #S.reading)
-    local row = 124
-    local h = SECTION_H + 12 + n * row
-    self:card(bb, X, y, W, h, _("Currently reading"))
-    local ac = Accent.color()
-    if #S.reading == 0 then
-        self:text(bb, "–", 34, X, y + SECTION_H + 30, W, { align = "center", fg = MID })
-    end
-    for i, b in ipairs(S.reading) do
-        local by = y + SECTION_H + 6 + (i - 1) * row
-        self:cover(bb, b, X + 24, by + 6, 74, 108)
-        local tx = X + 122
-        local tw = W - 122 - 230
-        self:text(bb, b.title, 34, tx, by + 4, tw, { bold = true })
-        self:subline(bb, b, T(_("since %1"), day_month(b.first - S.shift)), tx, by + 50, tw)
-        -- progress bar like the home screen: light track, accent fill
-        self:rrect(bb, tx, by + 92, tw, 14, G(204), 7)
-        if b.pct > 0 then self:rrect(bb, tx, by + 92, math.max(14, tw * b.pct), 14, ac, 7) end
-        self:text(bb, math.floor(b.pct * 100 + 0.5) .. " %", 38, X + W - 224, by + 10, 200,
-            { align = "right", bold = true })
-        self:text(bb, b.cur .. " / " .. b.total .. " " .. _("p."), 28, X + W - 264, by + 64, 240,
-            { align = "right", fg = MID })
-        if i < #S.reading then self:rect(bb, X + 26, by + row - 2, W - 52, 2, SOFT) end
-    end
-    y = y + h + GAP
+local function bookLabel(b)
+    if b.omni_all then return T(_("%1 books"), b.omni_all) end
+    if b.omni_k then return T(_("Book %1 of %2"), b.omni_k, b.omni_n) .. " · " .. b.omni_name end
+    return b.author or ""
+end
 
-    -- recently finished
-    if #S.recent > 0 then
-        local frow = 110
-        h = SECTION_H + 12 + #S.recent * frow
-        self:card(bb, X, y, W, h, _("Recently finished"))
-        for i, b in ipairs(S.recent) do
-            local by = y + SECTION_H + 6 + (i - 1) * frow
-            self:cover(bb, b, X + 24, by + 6, 66, 96)
-            local tx = X + 114
-            local tw = W - 114 - 230
-            self:text(bb, b.title, 34, tx, by + 12, tw, { bold = true })
-            self:subline(bb, b, day_month(b.last - S.shift), tx, by + 60, tw)
-            self:text(bb, b.pages .. " " .. _("p."), 36, X + W - 264, by + 12, 240, { align = "right", bold = true })
-            self:text(bb, hm(b.dur), 28, X + W - 264, by + 62, 240, { align = "right", fg = MID })
-            if i < #S.recent then self:rect(bb, X + 26, by + frow - 2, W - 52, 2, SOFT) end
+-- All book lists use the same tap target and a fixed thumbnail size per row.
+function StatsTabsView:bookRow(bb, x, y, w, h, b, kind)
+    local reading, log = kind == "reading", kind == "log"
+    local ch = math.min(h - 24, 152)
+    local cw = math.floor(ch * 2 / 3)
+    self:cover(bb, b, x, y + (h - ch) / 2, cw, ch)
+    local tx, tw = x + cw + 24, w - cw - 336
+    local by = y + (h - (reading and 130 or 104)) / 2
+    self:text(bb, b.title, 39, tx, by, tw, { serif = true, h = 56 })
+    self:text(bb, bookLabel(b), 31, tx, by + 57, tw, { fg = MID, h = 44 })
+    local figure, info
+    if reading then
+        self:progress(bb, tx, by + 114, tw, b.pct)
+        figure = int(100 * b.pct) .. "%"
+        info = T(_("%1 / %2 pages"), b.cur, b.total)
+    elseif log then
+        figure, info = hm(b.duration), T(_("%1 pages"), int(b.pages))
+    else
+        figure, info = dayMonth(b.last - self.S.shift), hm(b.dur)
+    end
+    self:text(bb, figure, 38, x + w - 284, y + h / 2 - 54, 242, { align = "right", bold = true, h = 54 })
+    self:text(bb, info, 30, x + w - 284, y + h / 2 + 2, 242, { align = "right", fg = MID, h = 46 })
+    self:text(bb, "›", 46, x + w - 32, y, 32, { align = "right", h = h })
+    self:hit("book", x, y, w, h, b)
+end
+
+function StatsTabsView:bookDetails(bb, b)
+    -- A log entry describes this day only. Use the matching shelf entry
+    -- for progress and lifetime figures without mutating the daily log.
+    local log = b.duration and b
+    if log then
+        for _i, shelf in ipairs({ self.S.reading, self.S.recent }) do
+            for _j, entry in ipairs(shelf) do
+                if entry.id == log.id then b = entry end
+            end
         end
-        y = y + h + GAP
     end
+    local a, p = self:panels(bb, 0.46)
+    self:text(bb, "‹ " .. _("Back"), 40, a.x, a.y, a.w, { bold = true, h = 86 })
+    self:hit("back", a.x, a.y, a.w, 86)
+    local ch = math.min(396, a.h - 120)
+    local y = a.y + (a.h - ch + 86) / 2
+    local cw = math.floor(ch * 2 / 3)
+    self:cover(bb, b, a.x, y, cw, ch)
+    local x, w = a.x + cw + 32, a.w - cw - 32
+    self:text(bb, b.title, 44, x, y + 40, w, { serif = true, h = 70 })
+    self:text(bb, bookLabel(b), 35, x, y + 120, w, { fg = MID, h = 55 })
+    if b.pct then
+        self:progress(bb, x, y + 210, w, b.pct)
+        self:text(bb, T(_("%1 / %2 pages"), b.cur, b.total) .. " · " .. int(100 * b.pct) .. "%",
+            34, x, y + 244, w, { h = 60 })
+    end
+    self:heading(bb, p, _("Book details"))
+    local raw = self.S.by_id[b.id] or {}
+    local duration = b.dur or raw.dur or b.duration
+    local pages = b.dpages or raw.dpages or b.pages
+    local rows = {
+        { _("Reading time"), hm(duration) },
+        { _("Reading days"), int(b.read_days or raw.read_days) },
+        { _("min / page"), pages and pages > 0 and dec(duration / 60 / pages) or "–" },
+    }
+    if b.first or raw.first then
+        rows[#rows + 1] = { _("Started"), datetime.secondsToDate((b.first or raw.first) - self.S.shift, true) }
+    end
+    if not log and (b.read_days or 0) > 0 then
+        rows[#rows + 1] = { _("Per reading day"), hm(duration / b.read_days) }
+    end
+    if log then
+        rows[#rows + 1] = { _("Today"), hm(log.duration) .. " · " .. T(_("%1 pages"), int(log.pages)) }
+    end
+    if b.finished and b.last then
+        rows[#rows + 1] = { _("Finished"), datetime.secondsToDate(b.last - self.S.shift, true) }
+    end
+    local h = math.min(134, (p.h - 96) / #rows)
+    for i, row in ipairs(rows) do
+        local ry = p.y + 90 + (i - 1) * h
+        self:rect(bb, p.x, ry, p.w, 2, SOFT)
+        self:text(bb, row[1], 36, p.x, ry, p.w * 0.45, { h = h })
+        self:text(bb, row[2], 36, p.x + p.w * 0.45, ry, p.w * 0.55, { h = h, bold = true, align = "right" })
+    end
+end
 
-    -- weekday chart (left) + per book (right)
-    h = 330
-    local wl = math.floor((W - GAP) * 0.58)
-    local wr = W - GAP - wl
-    local x2 = X + wl + GAP
-    self:card(bb, X, y, wl, h, _("Reading time by weekday"))
+function StatsTabsView:overview(bb)
+    local S = self.S
+    local a, b = self:panels(bb, 0.635)
+    local today = { y = S.year, m = S.month, d = S.day }
+    local list = Data.dayBooks(S, S.year, S.month, S.day)
+    self:heading(bb, a, _("Today"), _("Day details") .. " ›", "details", today)
+    local figs = { { hm(S.today_sec), _("Reading time") }, { int(S.today_pages), _("Pages") }, { #list, _("Books") } }
+    local cw = a.w / 3
+    for i, pair in ipairs(figs) do
+        local x = a.x + (i - 1) * cw
+        if i > 1 then self:vdiv(bb, x, a.y + 94, 122) end
+        self:text(bb, pair[1], i == 1 and 53 or 62, x + 6, a.y + 76, cw - 12, { bold = true, align = "center", h = 92 })
+        self:text(bb, pair[2], 32, x, a.y + 166, cw, { align = "center", fg = MID, h = 60 })
+    end
+    local sy = a.y + 254
+    if self.goal then
+        local g = self.goal
+        self:progress(bb, a.x, sy + 16, a.w * 0.44, g.current / g.target)
+        local unit = g.time and _("min") or _("pages")
+        self:text(bb, T(_("Home goal: %1 / %2 %3"), g.current, g.target, unit),
+            32, a.x + a.w * 0.45, sy, a.w * 0.55, { align = "right", h = 48 })
+        sy = sy + 80
+    end
+    self:rect(bb, a.x, sy, a.w, 3, Blitbuffer.COLOR_BLACK)
+    sy = sy + 19
+    self:text(bb, _("This week"), 46, a.x, sy, a.w - 394, { serif = true, h = 80 })
+    local toggle = a.x + a.w - 380
+    for i, label in ipairs({ _("Minutes"), _("Pages") }) do
+        local selected = (i == 2) == (self.show_pages == true)
+        local x = toggle + (i - 1) * 190
+        if selected then self:rect(bb, x, sy, 190, 80, Accent.color()) end
+        self:text(bb, label, 33, x, sy, 190, { align = "center", h = 80,
+            bold = selected, fg = selected and Accent.foreground() or MID })
+        self:hit("metric", x, sy, 190, 80, i == 2)
+    end
+    self:outline(bb, toggle, sy, 380, 80, Blitbuffer.COLOR_BLACK, 3)
+    local week = Data.week(S, self.monday_first)
+    local summary = hm(week.sec) .. "   ·   " .. T(_("%1 pages"), int(week.pages))
+        .. "   ·   " .. (week.days_read == 1 and _("1 reading day") or T(_("%1 reading days"), week.days_read))
+    self:text(bb, summary, 35, a.x, sy + 94, a.w, { bold = true, h = 62 })
+    local vals, labels = {}, {}
+    for i, d in ipairs(week.days) do
+        vals[i] = self.show_pages and math.floor(d.pages + 0.5) or math.floor(d.sec / 60 + 0.5)
+        labels[i] = d.today and _("Today") or wday(d.wday)
+    end
+    local cy = sy + 179
+    self:chart(bb, { x = a.x, y = cy, w = a.w, h = a.y + a.h - cy }, vals, labels, week.days)
+
+    self:heading(bb, b, _("Read today"), _("Books") .. " ›", "tab", 2)
+    if #list == 0 then
+        self:text(bb, _("No reading logged today."), 36, b.x, b.y + 120, b.w, { fg = MID })
+    else
+        local n = math.min(#list, self.wide and 4 or 2)
+        local h = math.min(196, (b.h - 90) / n)
+        for i = 1, n do
+            local y = b.y + 86 + (i - 1) * h
+            if i > 1 then self:rect(bb, b.x, y, b.w, 2, SOFT) end
+            self:bookRow(bb, b.x, y, b.w, h, list[i], "log")
+        end
+    end
+end
+
+function StatsTabsView:books(bb)
+    local S = self.S
+    local a, b = self:panels(bb, 0.69)
+    local count = math.max(1, #S.reading) + math.max(1, #S.recent)
+    local row = math.min(212, (a.h - 196) / count)
+    local y = a.y
+    for i, group in ipairs({
+        { _("Currently reading"), S.reading, "reading" },
+        { _("Recently finished"), S.recent, "finished" },
+    }) do
+        if i == 2 then
+            y = y + 16
+            self:rect(bb, a.x, y, a.w, 3, Blitbuffer.COLOR_BLACK)
+            y = y + 16
+        end
+        self:text(bb, group[1], 46, a.x, y, a.w, { serif = true, h = 80 })
+        y = y + 80
+        if #group[2] == 0 then
+            local empty = i == 1 and _("No books in progress.") or _("No recently finished books.")
+            self:text(bb, empty, 34, a.x, y, a.w, { fg = MID, h = row })
+            y = y + row
+        end
+        for j, book in ipairs(group[2]) do
+            if j > 1 then self:rect(bb, a.x, y, a.w, 2, SOFT) end
+            self:bookRow(bb, a.x, y, a.w, row, book, group[3])
+            y = y + row
+        end
+    end
+    self:heading(bb, b, _("Time by weekday"))
+    self:text(bb, _("Avg. minutes, last 3 months"), 32, b.x, b.y + 78, b.w, { fg = MID, h = 52 })
     local vals, labels = {}, {}
     for i = 1, 7 do
-        -- S.weekday is Monday first
         local k = self.monday_first and i or ((i + 5) % 7 + 1)
-        vals[i] = math.floor(S.weekday[k] + 0.5)
-        labels[i] = wday(k % 7 + 1)
+        vals[i], labels[i] = math.floor(S.weekday[k] + 0.5), wday(k % 7 + 1)
     end
-    self:bars(bb, X + 20, y + SECTION_H + 44, wl - 40, h - SECTION_H - 44 - 104, vals, labels)
-    self:text(bb, _("Avg. minutes, last 3 months"), 30, X + 10, y + h - 54, wl - 20, { align = "center", fg = MID })
-    self:card(bb, x2, y, wr, h, _("Per book"))
-    local cy = y + SECTION_H
-    self:text(bb, S.fin_avg_days and tostring(S.fin_avg_days) or "–", 64, x2, cy + 8, wr,
-        { align = "center", bold = true, h = 76 })
-    self:text(bb, _("Reading days per book on average"), 26, x2 + 10, cy + 84, wr - 20,
-        { align = "center", fg = MID, h = 32 })
-    self:rect(bb, x2 + 30, cy + 126, wr - 60, 2, SOFT)
-    self:text(bb, S.fin_avg_sec and hm(S.fin_avg_sec) or "–", 48, x2, cy + 138, wr,
-        { align = "center", bold = true, h = 60 })
-    self:text(bb, _("Average reading time"), 26, x2 + 10, cy + 200, wr - 20, { align = "center", fg = MID, h = 32 })
-    y = y + h + GAP
-    local h2 = BOTTOM - 20 - y
-
-    -- books per month
-    self:card(bb, X, y, W, h2, _("Books read"))
-    vals, labels = {}, {}
-    local ty, tm = S.year, S.month
-    local list = {}
-    for _i = 1, 12 do
-        list[#list + 1] = { ty, tm }
-        ty, tm = Data.monthsBack(ty, tm, 1)
-    end
-    local total_with = 0
-    for i = 12, 1, -1 do
-        local key = string.format("%04d-%02d", list[i][1], list[i][2])
-        local v = S.finished_by_month[key] or 0
-        vals[#vals + 1] = v
-        labels[#labels + 1] = monthShort(list[i][2])
-        total_with = total_with + v
-    end
-    self:bars(bb, X + 30, y + SECTION_H + 40, W - 60, h2 - SECTION_H - 40 - 104, vals, labels, { small = true })
-    self:text(bb, T(_("Last 12 months · %1 books finished"), total_with), 32, X, y + h2 - 54, W,
-        { align = "center", fg = MID })
+    self:chart(bb, { x = b.x, y = b.y + 140, w = b.w, h = b.h - 140 }, vals, labels)
 end
 
--- ---- page 3: calendar --------------------------------------------------------
 
---- One dot per full hour, a half dot for a started hour.
-function StatsTabsView:hourDots(bb, x, y, w, sec)
-    local d, gap = 17, 6
-    local per_row = math.max(1, math.floor((w + gap) / (d + gap)))
-    local mins = math.floor(sec / 60 + 0.5)
-    local full, part = math.floor(mins / 60), mins % 60 > 0
-    local n = math.min(per_row, full + (part and 1 or 0))
-    local r = math.max(2, math.floor(self:p(d) / 2))
-    for i = 1, n do
-        local cx = self:p(x + (i - 1) * (d + gap)) + r
-        local cy = self:p(y) + r
-        if i <= full then
-            bb:paintCircle(cx, cy, r, Blitbuffer.COLOR_BLACK)
-        else
-            -- half dot: outline, left half filled
-            bb:paintCircle(cx, cy, r, Blitbuffer.COLOR_BLACK, math.max(1, self:p(2)))
-            for dy = -r, r do
-                local hw = math.floor(math.sqrt(math.max(0, r * r - dy * dy)) + 0.5)
-                if hw > 0 then bb:paintRect(cx - hw, cy + dy, hw, 1, Blitbuffer.COLOR_BLACK) end
-            end
-        end
-    end
-end
+local SHADES = { G(239), G(221), G(187), G(153) }
 
-function StatsTabsView:page3(bb)
+function StatsTabsView:calendar(bb)
     local S = self.S
-    local y = TOP - 4
     local C = Data.calendar(S, self.cal_y, self.cal_m, self.monday_first)
-    local rows = math.ceil((C.lead + C.days) / 7)
-    local legend = {}
-    for _i, l in ipairs(C.legend) do legend[#legend + 1] = { tostring(l.n), l.title } end
-    if C.others then legend[#legend + 1] = { "+", _("Other books") } end
-    local lrows = math.max(1, math.ceil(#legend / 2))
-    local gx, gw = X + 8, W - 16
-
-    -- month navigation
-    local ny = y + 8
-    self:rbox(bb, gx, ny, 76, 76, 3, 16)
-    self:text(bb, "‹", 46, gx, ny, 76, { align = "center", h = 76 })
-    self:hit("prev", gx - 10, ny - 10, 120, 96)
-    self:rbox(bb, gx + gw - 76, ny, 76, 76, 3, 16)
-    self:text(bb, "›", 46, gx + gw - 76, ny, 76, { align = "center", h = 76 })
-    self:hit("next", gx + gw - 110, ny - 10, 120, 96)
-    self:text(bb, month(C.m) .. " " .. C.y, 50, X, ny, W, { align = "center", bold = true, h = 76 })
-
-    -- legend: one dot = 1 hour, half dot = started hour
-    local sy = ny + 90
-    self:hourDots(bb, gx + 4, sy + 9, 40, 3600)
-    local lw1 = self:text(bb, _("= 1 hour"), 30, gx + 30, sy, 300, { fg = MID, h = 36 })
-    self:hourDots(bb, gx + 30 + lw1 + 26, sy + 9, 40, 1800)
-    self:text(bb, _("= started hour"), 30, gx + 30 + lw1 + 52, sy, 400, { fg = MID, h = 36 })
-
-    -- weekdays
-    local gap = 8
-    local cw = (gw - 6 * gap) / 7
-    local dy = sy + 44
-    for i = 1, 7 do
-        local k = self.monday_first and (i % 7 + 1) or i
-        self:text(bb, wday(k), 30, gx + (i - 1) * (cw + gap), dy, cw,
-            { align = "center", fg = MID, bold = true, h = 34 })
-    end
-    local top = dy + 42
-
-    -- bottom block: book legend, totals box; cells take the rest
-    local totals_h = 128
-    local bottom_h = 16 + lrows * 46 + 14 + totals_h
-    local avail = (BOTTOM - 16) - top - bottom_h
-    local cell_h = math.min(190, math.floor(avail / rows) - gap)
-
-    local ac = Accent.color()
-    local mk, mgap = 34, 6
-    local min_u = _("min")
-    for d = 1, C.days do
-        local c = C.cells[d]
-        local idx = C.lead + d - 1
-        local cx = gx + (idx % 7) * (cw + gap)
-        local cy = top + math.floor(idx / 7) * (cell_h + gap)
-        if c.future then
-            self:rbox(bb, cx, cy, cw, cell_h, 2, 12, G(221))
-            self:text(bb, tostring(d), 32, cx + 10, cy + 4, cw, { fg = FUTURE, bold = true })
-        else
-            if c.sec > 0 then self:hit("day", cx, cy, cw, cell_h, d) end
-            if c.today then
-                self:rbox(bb, cx, cy, cw, cell_h, 5, 12, ac)
-            else
-                self:rbox(bb, cx, cy, cw, cell_h, 2, 12, G(153))
-            end
-            local dw = self:text(bb, tostring(d), 32, cx + 10, cy + 4, 60,
-                { bold = true, fg = c.sec >= 60 and Blitbuffer.COLOR_BLACK or FUTURE })
-            if c.sec >= 60 then
-                self:text(bb, math.floor(c.sec / 60 + 0.5) .. " " .. min_u, 28, cx + 10 + dw + 4, cy + 6,
-                    cw - dw - 20, { align = "right", h = 40 })
-                self:hourDots(bb, cx + 12, cy + 56, cw - 24, c.sec)
-            end
-            -- number boxes, up to two rows
-            local per_row = math.max(1, math.floor((cw - 16 + mgap) / (mk + mgap)))
-            local n = #c.marks
-            local rows_m = math.min(2, math.ceil(n / per_row))
-            local by0 = cy + cell_h - 10 - rows_m * mk - (rows_m - 1) * mgap
-            local max_marks = per_row * 2
-            for i, v in ipairs(c.marks) do
-                local r = math.floor((i - 1) / per_row)
-                if r >= 2 then break end
-                if n > max_marks and i == max_marks then v = Data.OTHERS end
-                local mx = cx + 10 + ((i - 1) % per_row) * (mk + mgap)
-                local my = by0 + r * (mk + mgap)
-                self:rbox(bb, mx, my, mk, mk, 2, 7)
-                self:text(bb, v == Data.OTHERS and "+" or tostring(v), 22, mx, my, mk,
-                    { align = "center", bold = true, h = mk })
-            end
-        end
-    end
-    local gy = top + rows * (cell_h + gap)
-
-    -- book legend (two columns)
-    local ly = gy + 12
-    for i, l in ipairs(legend) do
-        local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
-        local lx = gx + 10 + col * (gw / 2)
-        local yy = ly + row * 46
-        self:rbox(bb, lx, yy, 36, 36, 2, 8)
-        self:text(bb, l[1], 22, lx, yy, 36, { align = "center", bold = true, h = 36 })
-        self:text(bb, l[2], 29, lx + 50, yy, gw / 2 - 70, { h = 36 })
+    local a, b = self:panels(bb, 0.78)
+    local summary = self.wide and b or a
+    local title = month(C.m) .. " " .. C.y
+    self:text(bb, title, 48, a.x + 100, a.y, a.w - 200, { serif = true, align = "center", h = 86 })
+    for i, action in ipairs({ "prev", "next" }) do
+        local x = i == 1 and a.x or a.x + a.w - 96
+        local key = string.format("%04d-%02d", C.y, C.m)
+        local disabled = (i == 1 and (not S.first_ym or key <= S.first_ym))
+            or (i == 2 and C.y == S.year and C.m == S.month)
+        local fg = disabled and SOFT or Blitbuffer.COLOR_BLACK
+        self:rbox(bb, x, a.y, 96, 86, 3, 12, fg)
+        self:text(bb, i == 1 and "‹" or "›", 56, x, a.y, 96, { align = "center", h = 86, fg = fg })
+        if not disabled then self:hit(action, x, a.y, 96, 86) end
     end
 
-    -- totals box
-    local fy = ly + lrows * 46 + 14
-    self:rbox(bb, X, fy, W, totals_h, 3, 20)
-    local fw = W / 3
-    local figs = {
-        { _("Reading days"), tostring(C.days_read), " / " .. C.days_total },
-        { _("Reading time"), nil, nil, C.sec },
-        { _("Sessions"), tostring(C.sessions) },
+    local stats = {
+        { _("Reading days"), C.days_read .. " / " .. C.days_total },
+        { _("Reading time"), hm(C.sec) },
+        { _("Sessions"), C.sessions },
     }
-    for i, f in ipairs(figs) do
-        local fx = X + (i - 1) * fw
-        self:text(bb, f[1], 32, fx, fy + 12, fw, { align = "center", bold = true, h = 36 })
-        local big, small
-        if f[4] then
-            local m = math.floor(f[4] / 60 + 0.5)
-            big = m >= 60 and string.format("%d h %02d", math.floor(m / 60), m % 60) or tostring(m)
-            small = " " .. min_u
-        else
-            big, small = f[2], f[3]
+    local sy = summary.y + (self.wide and 0 or 102)
+    local sw = summary.w / 3
+    for i, pair in ipairs(stats) do
+        local x = summary.x + (i - 1) * sw
+        if i > 1 then self:vdiv(bb, x, sy + 12, 90) end
+        self:text(bb, pair[2], 40, x, sy, sw, { align = "center", bold = true, h = 62 })
+        self:text(bb, pair[1], 30, x, sy + 62, sw, { align = "center", fg = MID, h = 46 })
+    end
+
+    local gap = 9
+    local rows = math.ceil((C.lead + C.days) / 7)
+    local gy = a.y + (self.wide and 172 or 290)
+    local cw, ch = (a.w + gap) / 7, (a.y + a.h - gy + gap) / rows
+    for i = 1, 7 do
+        self:text(bb, wday(self.monday_first and i % 7 + 1 or i), 32, a.x + (i - 1) * cw, gy - 60,
+            cw - gap, { align = "center", h = 50, bold = true })
+    end
+    for d, cell in ipairs(C.cells) do
+        local idx = C.lead + d - 1
+        local x, y = a.x + idx % 7 * cw, gy + math.floor(idx / 7) * ch
+        local w, h = cw - gap, ch - gap
+        local fg = cell.future and FUTURE or Blitbuffer.COLOR_BLACK
+        if not cell.future then
+            self:hit("pick", x, y, w, h, d)
+            if d == self.cal_d then
+                self:rrect(bb, x, y, w, h, Accent.color(), 10)
+                fg = Accent.foreground()
+            else
+                if cell.shade > 0 then self:rrect(bb, x, y, w, h, SHADES[cell.shade], 10) end
+                self:rbox(bb, x, y, w, h, cell.today and 6 or 2, 10, cell.today and Accent.color() or G(150))
+            end
+            local duration = cell.sec == 0 and "–" or T(_("%1 min"), int(cell.sec / 60))
+            self:text(bb, duration, 28, x, y + h / 2, w, { align = "center", fg = fg, h = h / 2 })
         end
-        local bw = self:measure(big, 52, true)
-        local sw = small and self:measure(small, 30) or 0
-        local sx = fx + (fw - bw - sw) / 2
-        self:text(bb, big, 52, sx, fy + 50, bw + 4, { bold = true, h = 66 })
-        if small then self:text(bb, small, 30, sx + bw, fy + 62, sw + 4, { fg = MID, h = 50 }) end
-        if i > 1 then self:vdiv(bb, fx, fy + 20, totals_h - 40) end
+        self:text(bb, d, 34, x, y, w, { bold = true, align = "center", fg = fg, h = h / 2 })
+    end
+
+    if self.wide then
+        self:rect(bb, b.x, b.y + 154, b.w, 3, MID)
+        b.y, b.h = b.y + 188, b.h - 188
+    end
+    local list = Data.dayBooks(S, C.y, C.m, self.cal_d)
+    local date = { y = C.y, m = C.m, d = self.cal_d }
+    self:heading(bb, b, T(_("%1 %2"), date.d, month(C.m)),
+        #list > 0 and _("Day details") .. " ›" or nil, "details", date)
+    if #list == 0 then
+        self:text(bb, _("No reading logged."), 34, b.x, b.y + 100, b.w, { fg = MID })
+    end
+    local limit = math.min(#list, self.wide and 6 or 2)
+    for i = 1, limit do
+        local book = list[i]
+        local y = b.y + 88 + (i - 1) * 78
+        self:text(bb, book.title, 35, b.x, y, b.w - 460, { h = 74 })
+        self:text(bb, T(_("%1 pages"), int(book.pages)), 32, b.x + b.w - 440, y, 200, { align = "right", h = 74 })
+        self:text(bb, hm(book.duration), 32, b.x + b.w - 230, y, 230, { align = "right", h = 74, bold = true })
     end
 end
 
--- ---- skeleton ---------------------------------------------------------------
+function StatsTabsView:totals(bb)
+    local S = self.S
+    local a, b = self:panels(bb, 0.47)
+    self:heading(bb, a, _("Reading totals"))
+    local function speed(n) return n and dec(n) or "–" end
+    local rows = {
+        { _("Period"), _("Pages"), _("Time"), _("min / page") },
+        { T(_("%1 so far"), month(S.month)), int(S.cur_month.pages), hm(S.cur_month.sec), speed(S.cur_speed) },
+        { _("Daily average"), int(S.daily_pages), hm(S.daily_sec), speed(S.cur_speed) },
+        { month(S.prev.m), int(S.prev.pages), hm(S.prev.sec), speed(S.prev.speed) },
+        { _("Monthly average"), S.monthly_pages and int(S.monthly_pages) or "–",
+            S.monthly_sec and hm(S.monthly_sec) or "–",
+            speed(S.monthly_pages and S.monthly_pages > 0 and S.monthly_sec / 60 / S.monthly_pages) },
+        { _("All time"), int(S.total_pages), hm(S.total_sec), speed(S.speed_all) },
+    }
+    local columns = { 0, 0.38, 0.54, 0.81, 1 }
+    local h = (a.h - 158) / #rows
+    for i, row in ipairs(rows) do
+        local y = a.y + 80 + (i - 1) * h
+        if i > 1 then self:rect(bb, a.x, y, a.w, 2, (i == 2 or i == #rows) and MID or SOFT) end
+        for j, value in ipairs(row) do
+            local x = a.x + a.w * columns[j]
+            local w = a.w * (columns[j + 1] - columns[j])
+            self:text(bb, value, i == 1 and 30 or 35, x, y, w - 8,
+                { align = j == 1 and "left" or "right", bold = i == #rows, h = h })
+        end
+    end
+    if S.full_months > 0 then
+        self:text(bb, T(_("Completed months with reading: %1"), S.full_months),
+            30, a.x, a.y + a.h - 64, a.w, { fg = MID, h = 58 })
+    end
 
---- While the statistics load: the page's sections, with bars where the numbers will be.
+    local vals, labels, finished = {}, {}, 0
+    for i = 1, 12 do
+        local y, m = Data.monthsBack(S.year, S.month, 12 - i)
+        vals[i] = S.finished_by_month[string.format("%04d-%02d", y, m)] or 0
+        finished = finished + vals[i]
+        labels[i] = monthShort(m)
+    end
+    self:heading(bb, b, _("Books finished"), T(_("%1 in %2 · %3 all time"), S.fin_this_year, S.year, S.finished_total))
+    self:text(bb, T(_("Finished in the last 12 months: %1"), finished), 31, b.x, b.y + 80, b.w, { fg = MID, h = 52 })
+    local divider = b.y + b.h - 226
+    self:chart(bb, { x = b.x, y = b.y + 152, w = b.w, h = divider - b.y - 174 }, vals, labels)
+    self:rect(bb, b.x, divider, b.w, 3, Blitbuffer.COLOR_BLACK)
+    self:text(bb, _("Average per finished book"), 43, b.x, divider + 18, b.w, { serif = true, h = 70 })
+    local cw = b.w / 2
+    self:vdiv(bb, b.x + cw, divider + 102, 106)
+    for i, pair in ipairs({
+        { _("Reading days"), S.fin_avg_days or "–" },
+        { _("Reading time"), S.fin_avg_sec and hm(S.fin_avg_sec) or "–" },
+    }) do
+        local x = b.x + (i - 1) * cw
+        self:text(bb, pair[2], 46, x, divider + 95, cw, { bold = true, align = "center", h = 70 })
+        self:text(bb, pair[1], 32, x, divider + 165, cw, { fg = MID, align = "center", h = 52 })
+    end
+end
+
 function StatsTabsView:skeleton(bb)
-    local sections = ({
-        { { _("At a glance"), SECTION_H + 228 }, { _("Reading speed") .. " · " .. _("min / page"), SECTION_H + 170 },
-            { _("Pages & time") } },
-        { { _("Currently reading"), SECTION_H + 260 }, { _("Reading time by weekday"), 330 }, { _("Books read") } },
-        { {} },
-    })[self.page]
-    local y = TOP
-    for i, section in ipairs(sections) do
-        local h = section[2] or BOTTOM - 16 - y
-        self:card(bb, X, y, W, h, section[1])
-        local top = y + SECTION_H + 40
-        if i == 1 then
-            self:text(bb, _("Calculating statistics…"), 32, X, top - 16, W, { align = "center", fg = MID, h = 40 })
-            top = top + 56
+    local a, b = self:panels(bb, 0.54)
+    self:text(bb, _("Calculating statistics…"), 36, a.x, a.y, a.w, { h = 80 })
+    for _i, p in ipairs({ a, b }) do
+        for y = p.y + 104, p.y + p.h - 70, 136 do
+            self:rrect(bb, p.x, y, p.w, 24, SOFT, 10)
+            self:rrect(bb, p.x, y + 40, p.w * 0.58, 24, SOFT, 10)
         end
-        local n = 0
-        for by = top, y + h - 64, 76 do
-            n = n + 1
-            self:rrect(bb, X + 36, by, (W - 72) * (n % 2 == 1 and 1 or 0.6), 30, SOFT, 15)
-        end
-        y = y + h + 22
     end
 end
+
 
 -- ---- painting / events -------------------------------------------------------
 
@@ -693,11 +646,19 @@ function StatsTabsView:paintTo(bb, x, y)
         self:tabs(buf)
         if self.loading then self:skeleton(buf)
         elseif not self.S then
-            self:text(buf, self.error_text or _("No reading statistics yet."), 32, X, TOP + 40, W,
+            self:text(buf, self.error_text or _("No reading statistics yet."), 32, X, TOP + 40, self.grid_w - 2 * X,
                 { align = "center", fg = MID })
-        elseif self.page == 1 then self:page1(buf)
-        elseif self.page == 2 then self:page2(buf)
-        else self:page3(buf) end
+        elseif self.S.total_sec == 0 and self.S.finished_total == 0 then
+            local y0 = self.bottom / 2 - 70
+            self:text(buf, _("No reading history yet"), 50, X, y0, self.grid_w - 2 * X,
+                { align = "center", serif = true, h = 80 })
+            self:text(buf, _("Read a few pages with KOReader statistics enabled."), 34,
+                X, y0 + 94, self.grid_w - 2 * X, { align = "center", fg = MID, h = 60 })
+        elseif self.book then self:bookDetails(buf, self.book)
+        elseif self.page == 1 then self:overview(buf)
+        elseif self.page == 2 then self:books(buf)
+        elseif self.page == 3 then self:calendar(buf)
+        else self:totals(buf) end
     end)
     if not ok then
         require("common/zen_logger").new("stats_tabs").warn("paint failed:", err)
@@ -709,7 +670,27 @@ end
 --- Replaces the skeleton with the statistics, or with why there are none.
 function StatsTabsView:setData(S, error_text)
     self.S, self.error_text, self.loading = S, error_text, false
-    if S then self.cal_y, self.cal_m = S.year, S.month end
+    self.book = nil
+    if S then self:restoreDate() end
+    self:refresh()
+end
+
+-- Rotation recreates the standalone page. Keep an explicitly selected
+-- date for this reading day, without retaining the previous snapshot.
+function StatsTabsView:restoreDate()
+    local S = self.S
+    self.cal_y, self.cal_m, self.cal_d = S.year, S.month, S.day
+    if last_date and last_date.today == S.ym and last_date.day == S.day and S.first_ym
+            and string.format("%04d-%02d", last_date.y, last_date.m) >= S.first_ym then
+        self.cal_y, self.cal_m, self.cal_d = last_date.y, last_date.m, last_date.d
+    else
+        last_date = nil
+    end
+end
+
+function StatsTabsView:selectDate(y, m, d)
+    self.cal_y, self.cal_m, self.cal_d = y, m, d
+    last_date = { y = y, m = m, d = d, today = self.S.ym, day = self.S.day }
     self:refresh()
 end
 
@@ -718,8 +699,9 @@ function StatsTabsView:refresh()
 end
 
 function StatsTabsView:setPage(n)
-    n = math.max(1, math.min(3, n))
-    if n == self.page then return true end
+    n = math.max(1, math.min(PAGE_COUNT, n))
+    if n == self.page and not self.book then return true end
+    self.book = nil
     self.page = n
     last_page = n
     self:refresh()
@@ -732,8 +714,7 @@ function StatsTabsView:shiftMonth(delta)
     local key = string.format("%04d-%02d", y, m)
     if key > string.format("%04d-%02d", S.year, S.month) then return end
     if S.first_ym and key < S.first_ym then return end
-    self.cal_y, self.cal_m = y, m
-    self:refresh()
+    self:selectDate(y, m, y == S.year and m == S.month and S.day or Data.daysInMonth(y, m))
 end
 
 function StatsTabsView:onZenStatsTabsTap(_arg, ges)
@@ -744,10 +725,18 @@ function StatsTabsView:onZenStatsTabsTap(_arg, ges)
             if h.id == "tab" then return self:setPage(h.data)
             elseif h.id == "prev" then self:shiftMonth(-1) return true
             elseif h.id == "next" then self:shiftMonth(1) return true
-            elseif h.id == "day" then
-                if self.on_day_tap then self.on_day_tap(self.cal_y, self.cal_m, h.data) end
+            elseif h.id == "details" then
+                if self.on_day_tap then self.on_day_tap(h.data.y, h.data.m, h.data.d) end
                 return true
+            elseif h.id == "pick" then
+                self:selectDate(self.cal_y, self.cal_m, h.data)
+                return true
+            elseif h.id == "metric" then self.show_pages, last_metric = h.data, h.data
+            elseif h.id == "book" then self.book = h.data
+            elseif h.id == "back" then self.book = nil
             end
+            self:refresh()
+            return true
         end
     end
     return false

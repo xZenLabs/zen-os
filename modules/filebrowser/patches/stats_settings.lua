@@ -121,7 +121,7 @@ function M.normalize(settings)
     settings.font_size_override = settings.font_size_override == true
     settings.edit_mode = settings.edit_mode ~= false
     settings.week_start_day = settings.week_start_day == 2 and 2 or 1
-    -- Stats page layout: "tabs" (Overview, Books, Calendar) or the widget "dashboard"
+    -- Stats page layout: "tabs" (Overview, Books, Calendar, Data) or the widget "dashboard"
     settings.layout = settings.layout == "dashboard" and "dashboard" or "tabs"
     -- tabs: each work of an omnibus volume counts as a book of its own
     settings.count_omnibus = settings.count_omnibus ~= false

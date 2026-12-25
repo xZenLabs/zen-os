@@ -1251,9 +1251,11 @@ local function buildContent(blocks_config, data, page_w, h_padding, top_padding,
 end
 
 --- A tap at the very top opens the KOReader / ZenOS menu, as on the other pages.
-local function installTopMenuTap(menu, tb)
+local function installTopMenuTap(menu, tb, max_height)
     menu.ges_events = menu.ges_events or {}
     local top_tap_zone_h = math.max(1, math.floor(Screen:getHeight() * 0.07))
+    -- On tall screens the default top zone can overlap the Stats tabs.
+    if max_height then top_tap_zone_h = math.min(top_tap_zone_h, max_height) end
     menu.ges_events.ZenStatsTopTap = {
         GestureRange:new{
             ges = "tap",
@@ -1328,7 +1330,28 @@ local function isActive(menu)
     return false
 end
 
---- Stats page with tabs (Overview, Books, Calendar); see stats_tabs/view.lua.
+-- Match the Home widget's page counting, goal periods and comic filter.
+-- Overview and Data otherwise show the Stats tab's standard page estimates.
+local function dailyGoal(settings)
+    if not settings.widgets.enabled.goal_progress then return end
+    local home = PresetStore.getSettings("home")
+    if type(home) ~= "table" or not home.goals then return end
+    local goals = require("common/reading_goals").normalize(home.goals)
+    for _i, period in ipairs(goals.periods) do
+        if period == "daily" then
+            local time = goals.metrics.daily == "time"
+            local field = time and "today_duration" or "today_pages"
+            local stats = StatsDB.queryHomeStats({ field }, goals.exclude_cbz_cbr)
+            return {
+                time = time,
+                current = math.floor(stats[field] / (time and 60 or 1)),
+                target = math.max(1, time and goals.daily_time_target_min or goals.daily_pages_target),
+            }
+        end
+    end
+end
+
+--- The tabbed Stats page shares the dashboard's standalone shell.
 local function createTabs(createStatusRow, repaintTitleBar, stats_settings)
     local StatsTabsView = require("modules/filebrowser/patches/stats_tabs/view")
     local Source = require("modules/filebrowser/patches/stats_tabs/source")
@@ -1374,11 +1397,18 @@ local function createTabs(createStatusRow, repaintTitleBar, stats_settings)
             if view ~= loading or not isActive(menu) then return end
             local err
             data, err = Source.load({ omnibus = stats_settings.count_omnibus })
+            if data then
+                local ok, goal = pcall(dailyGoal, stats_settings)
+                if ok then view.goal = goal end
+            end
             view:setData(data, err and _("Could not read the reading statistics.") or nil)
         end)
     end
     build()
-    menu._zen_stats_rebuild = function()
+    menu._zen_stats_rebuild = function(_self, force)
+        -- Moving navbar focus also requests a resize. Avoid rescanning the
+        -- library and discarding the open detail view when nothing changed.
+        if not force and view.height == bodyHeight() and view.width == page_w then return end
         stats_settings = StatsSettings.load()
         if stats_settings.layout == "dashboard" then
             -- layout changed: the next open builds the dashboard
@@ -1388,7 +1418,7 @@ local function createTabs(createStatusRow, repaintTitleBar, stats_settings)
         build()
         UIManager:setDirty(menu, "ui")
     end
-    installTopMenuTap(menu, tb)
+    installTopMenuTap(menu, tb, tb_h)
     if menu.page_info then
         while #menu.page_info > 0 do table.remove(menu.page_info) end
         menu.page_info:resetLayout()
@@ -1746,7 +1776,7 @@ end
 
 function StatsPage.rebuildActive()
     for _i, menu in ipairs(active_stats_menus) do
-        if menu and menu._zen_stats_rebuild then menu:_zen_stats_rebuild() end
+        if menu and menu._zen_stats_rebuild then menu:_zen_stats_rebuild(true) end
     end
 end
 

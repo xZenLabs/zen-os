@@ -12,11 +12,14 @@ Optional tools and plugin integrations.
 
 ## Stats
 
-Open the **Stats** tab from the Navbar for your reading dashboard. Widgets cover today, this week/month/year, all time, personal records, your library, the current book, reading trend, goals, and a reading calendar. Six slots total; the calendar takes two.
+Open **Stats** from the Navbar. Tap a tab or swipe between the four views. Portrait mode stacks the sections. Landscape mode places them side by side.
 
-With **Edit mode** on, tap a widget to change its settings. You can also set the default text size, separators, and whether the week starts Sunday or Monday.
+- **Overview** shows today's reading and the current week. Switch between minutes and pages, or tap a day for its details. The daily goal follows your Home settings, including any excluded comics. Its page count can differ from the standard pages in Stats.
+- **Books** shows current and recently finished books alongside your average reading time by weekday over the last three months. Tap a book for its progress and reading history.
+- **Calendar** shows each day's reading time. Select a date to see its books, then tap **Day details** for the full list.
+- **Data** compares reading totals and pace across periods, charts books finished over the last twelve months and shows averages per finished book.
 
-**Where:** Zen Settings > Extras > Stats
+In **Zen Settings > Extras > Stats**, choose Sunday or Monday as the first day of the week. You can also switch back to **Dashboard with widgets** and use **Edit mode** to customise the six widget slots.
 
 ## Zen Keyboard and Zen Search
 

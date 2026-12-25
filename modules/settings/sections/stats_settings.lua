@@ -374,7 +374,7 @@ function M.build(ctx)
                 sub_item_table_func = function()
                     local items = {}
                     for _i, entry in ipairs({
-                        { "tabs", _("Tabs: overview, books, calendar") },
+                        { "tabs", _("Tabs: overview, books, calendar, data") },
                         { "dashboard", _("Dashboard with widgets") },
                     }) do
                         local layout = entry[1]

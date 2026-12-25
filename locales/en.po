@@ -36,6 +36,12 @@ msgstr "%1 %2, %3 pages"
 msgid "%1 (%2)"
 msgstr "%1 (%2)"
 
+#. Type: format
+#. Context: Reading statistics, tabbed layout.
+#: view.lua:306 view.lua:341
+msgid "%1 / %2 pages"
+msgstr "%1 / %2 pages"
+
 #. Type: message
 #. Context: { 13, { _("%1 books this year. Textbook consistency."), _("%1 books a year keeps the algorithm away.") } }, { 26, { _("Your to-be-read pile has started negotiating."), _("%1 and counting. Your ereader is well used.") } }, { 51, { _("%1 b...
 #: reading_wrapped.lua:97
@@ -168,6 +174,12 @@ msgstr "%1 highlights and notes"
 msgid "%1 hours lost in other worlds. Worth every one."
 msgstr "%1 hours lost in other worlds. Worth every one."
 
+#. Type: format
+#. Context: Reading statistics, tabbed layout.
+#: view.lua:597
+msgid "%1 in %2 · %3 all time"
+msgstr "%1 in %2 · %3 all time"
+
 #. Type: message
 #. Context: { 25, { _("A bit of everything, but %1 edged ahead."), _("You shop around. %1 still won.") } }, { 50, { _("You have a type. It's %1."), _("%1 kept calling. You kept answering.") } }, { 75, { _("%2% of your reading year was %1. The other...
 #: reading_wrapped.lua:132
@@ -245,6 +257,12 @@ msgstr "%1 pages. Some people run marathons. You read them."
 #: reading_wrapped.lua:90
 msgid "%1 pages. The paper industry sends its regards."
 msgstr "%1 pages. The paper industry sends its regards."
+
+#. Type: format
+#. Context: Reading statistics, tabbed layout.
+#: view.lua:412
+msgid "%1 reading days"
+msgstr "%1 reading days"
 
 #. Type: message
 #. Context: Message in the book metadata editor.
@@ -515,6 +533,12 @@ msgstr "1 month"
 #: reading_wrapped.lua:361
 msgid "1 page turned"
 msgstr "1 page turned"
+
+#. Type: label
+#. Context: Reading statistics, tabbed layout.
+#: view.lua:412
+msgid "1 reading day"
+msgstr "1 reading day"
 
 #. Type: subtitle
 #. Context: Subtitle in the library groups for authors, series, and tags.
@@ -827,6 +851,114 @@ msgstr "Add to collection"
 #: dict_quick_lookup.lua:212
 msgid "Add to vocabulary builder"
 msgstr "Add to vocabulary builder"
+
+#. Type: label
+#. Context: Reading statistics, tabbed layout.
+#: view.lua:602
+msgid "Average per finished book"
+msgstr "Average per finished book"
+
+#. Type: label
+#. Context: Reading statistics, tabbed layout.
+#: view.lua:597
+msgid "Books finished"
+msgstr "Books finished"
+
+#. Type: format
+#. Context: Reading statistics, tabbed layout.
+#: view.lua:586
+msgid "Completed months with reading: %1"
+msgstr "Completed months with reading: %1"
+
+#. Type: label
+#. Context: Reading statistics, tabbed layout.
+#: view.lua:182
+msgid "Data"
+msgstr "Data"
+
+#. Type: label
+#. Context: Reading statistics, tabbed layout.
+#: view.lua:379 view.lua:544
+msgid "Day details"
+msgstr "Day details"
+
+#. Type: format
+#. Context: Reading statistics, tabbed layout.
+#: view.lua:598
+msgid "Finished in the last 12 months: %1"
+msgstr "Finished in the last 12 months: %1"
+
+#. Type: format
+#. Context: Reading statistics, tabbed layout.
+#: view.lua:393
+msgid "Home goal: %1 / %2 %3"
+msgstr "Home goal: %1 / %2 %3"
+
+#. Type: message
+#. Context: Reading statistics, tabbed layout.
+#: view.lua:454
+msgid "No books in progress."
+msgstr "No books in progress."
+
+#. Type: message
+#. Context: Reading statistics, tabbed layout.
+#: view.lua:653
+msgid "No reading history yet"
+msgstr "No reading history yet"
+
+#. Type: message
+#. Context: Reading statistics, tabbed layout.
+#: view.lua:424
+msgid "No reading logged today."
+msgstr "No reading logged today."
+
+#. Type: message
+#. Context: Reading statistics, tabbed layout.
+#: view.lua:546
+msgid "No reading logged."
+msgstr "No reading logged."
+
+#. Type: message
+#. Context: Reading statistics, tabbed layout.
+#: view.lua:454
+msgid "No recently finished books."
+msgstr "No recently finished books."
+
+#. Type: label
+#. Context: Reading statistics, tabbed layout.
+#: view.lua:357
+msgid "Per reading day"
+msgstr "Per reading day"
+
+#. Type: message
+#. Context: Reading statistics, tabbed layout.
+#: view.lua:655
+msgid "Read a few pages with KOReader statistics enabled."
+msgstr "Read a few pages with KOReader statistics enabled."
+
+#. Type: label
+#. Context: Reading statistics, tabbed layout.
+#: view.lua:561
+msgid "Reading totals"
+msgstr "Reading totals"
+
+#. Type: label
+#. Context: Reading statistics, tabbed layout.
+#: view.lua:354
+msgid "Started"
+msgstr "Started"
+
+#. Type: setting
+#. Context: Reading statistics, tabbed layout.
+#: stats_settings.lua:377
+msgid "Tabs: overview, books, calendar, data"
+msgstr "Tabs: overview, books, calendar, data"
+
+#. Type: label
+#. Context: Reading statistics, tabbed layout.
+#: view.lua:464
+msgid "Time by weekday"
+msgstr "Time by weekday"
 
 #. Type: label
 #. Context: Label in the book and folder context menu.
