@@ -93,26 +93,6 @@ local BreadcrumbPins  = require("modules/reader/breadcrumb_pins")
         return pbw._zen_header_divider
     end
 
-    local function resolve_slider_pins(pbw, zen_plugin)
-        if not BreadcrumbPins.isEnabled(zen_plugin) then return nil end
-        local doc = pbw.ui and pbw.ui.document
-        local raw_total = doc and type(doc.getPageCount) == "function" and doc:getPageCount()
-            or (pbw.nb_pages or 1)
-        local pins = BreadcrumbPins.getPins(pbw.ui, math.max(raw_total, 1))
-        if not pbw._zen_visible_pages then return pins end
-        local mapped = {}
-        for _i, pin in ipairs(pins) do
-            mapped[#mapped + 1] = {
-                page = pin.page,
-                slider_value = visible_page_index(pbw, pin.page),
-                xpointer = pin.xpointer,
-                is_origin = pin.is_origin,
-                pct = pin.pct,
-            }
-        end
-        return mapped
-    end
-
     function PageBrowserWidget:_zenOpenFocusedPage()
         local page = self:_zenFocusedDocumentPage()
         self:onClose(true)
@@ -362,6 +342,26 @@ local BreadcrumbPins  = require("modules/reader/breadcrumb_pins")
             if visible_page >= page then return i end
         end
         return #pages
+    end
+
+    local function resolve_slider_pins(pbw, zen_plugin)
+        if not BreadcrumbPins.isEnabled(zen_plugin) then return nil end
+        local doc = pbw.ui and pbw.ui.document
+        local raw_total = doc and type(doc.getPageCount) == "function" and doc:getPageCount()
+            or (pbw.nb_pages or 1)
+        local pins = BreadcrumbPins.getPins(pbw.ui, math.max(raw_total, 1))
+        if not pbw._zen_visible_pages then return pins end
+        local mapped = {}
+        for _i, pin in ipairs(pins) do
+            mapped[#mapped + 1] = {
+                page = pin.page,
+                slider_value = visible_page_index(pbw, pin.page),
+                xpointer = pin.xpointer,
+                is_origin = pin.is_origin,
+                pct = pin.pct,
+            }
+        end
+        return mapped
     end
 
     -- Inverse of get_page_display_text: typed label or number to document page.
