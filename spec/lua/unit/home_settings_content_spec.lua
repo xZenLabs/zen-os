@@ -457,6 +457,54 @@ describe("Home widget content settings", function()
         end
     end)
 
+    it("refreshes Stats once on close for shared goal edits and Home presets", function()
+        ZenSpec.unload("common/reading_goals")
+        ZenSpec.unload("modules/settings/sections/library_settings/home_settings")
+        local settings = require("modules/settings/sections/library_settings/home_settings")
+        local pending, refreshed = {}, {}
+        local stats = {
+            refreshActiveGoals = function()
+                refreshed[#refreshed + 1] = home_page.goals.metrics.daily
+            end,
+        }
+        local section = settings.build{
+            config = {},
+            settings_apply = {
+                defer_until_settings_close = function(key, callback) pending[key] = callback end,
+                get_shared = function(_plugin, key) if key == "stats" then return stats end end,
+            },
+        }
+        local function close()
+            for _key, callback in pairs(pending) do callback() end
+            pending = {}
+        end
+        local edit = find_item(section.sub_item_table, "Edit mode")
+        edit.callback()
+        close()
+        assert.are.same({}, refreshed)
+
+        assert.is_true(settings.openWidgetSettings("reading_goals"))
+        local items = arrange_options.item_table
+        local daily = find_item(items, "Daily").sub_item_table_func()
+        find_item(daily, "Time").callback()
+        find_item(items, "Exclude CBZ/CBR files").callback()
+        edit.callback() -- A later unrelated Home edit must not cancel the goal refresh.
+        assert.are.same({}, refreshed)
+        close()
+        assert.are.same({ "time" }, refreshed)
+        assert.is_true(home_page.goals.exclude_cbz_cbr)
+
+        require("config/preset_store").setActivePreset = function() end
+        require("modules/filebrowser/patches/home/home_presets").applyHomePagePreset = function(cfg)
+            cfg.goals = { periods = { "weekly" }, metrics = { daily = "pages" } }
+        end
+        local presets = find_item(section.sub_item_table, "Presets").sub_item_table_func()
+        find_item(presets, "My preset").callback()
+        assert.are.same({ "time" }, refreshed)
+        close()
+        assert.are.same({ "time", "pages" }, refreshed)
+    end)
+
     it("allows a 16-point reading goals font", function()
         ZenSpec.replace("ui/widget/spinwidget", {
             new = function(_self, values) return values end,

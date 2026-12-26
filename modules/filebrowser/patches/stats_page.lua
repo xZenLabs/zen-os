@@ -1251,9 +1251,11 @@ local function buildContent(blocks_config, data, page_w, h_padding, top_padding,
 end
 
 --- A tap at the very top opens the KOReader / ZenOS menu, as on the other pages.
-local function installTopMenuTap(menu, tb)
+local function installTopMenuTap(menu, tb, max_height)
     menu.ges_events = menu.ges_events or {}
     local top_tap_zone_h = math.max(1, math.floor(Screen:getHeight() * 0.07))
+    -- On tall screens the default top zone can overlap the Stats tabs.
+    if max_height then top_tap_zone_h = math.min(top_tap_zone_h, max_height) end
     menu.ges_events.ZenStatsTopTap = {
         GestureRange:new{
             ges = "tap",
@@ -1328,7 +1330,27 @@ local function isActive(menu)
     return false
 end
 
---- Stats page with tabs (Overview, Books, Calendar); see stats_tabs/view.lua.
+-- Match the Home widget's page counting, goal periods and comic filter.
+-- Overview and Data otherwise show the Stats tab's standard page estimates.
+local function dailyGoal()
+    local home = PresetStore.getSettings("home")
+    if type(home) ~= "table" or not home.goals then return end
+    local goals = require("common/reading_goals").normalize(home.goals)
+    for _i, period in ipairs(goals.periods) do
+        if period == "daily" then
+            local time = goals.metrics.daily == "time"
+            local field = time and "today_duration" or "today_pages"
+            local stats = StatsDB.queryHomeStats({ field }, goals.exclude_cbz_cbr)
+            return {
+                time = time,
+                current = math.floor(stats[field] / (time and 60 or 1)),
+                target = math.max(1, time and goals.daily_time_target_min or goals.daily_pages_target),
+            }
+        end
+    end
+end
+
+--- The tabbed Stats page shares the dashboard's standalone shell.
 local function createTabs(createStatusRow, repaintTitleBar, stats_settings)
     local StatsTabsView = require("modules/filebrowser/patches/stats_tabs/view")
     local Source = require("modules/filebrowser/patches/stats_tabs/source")
@@ -1352,7 +1374,38 @@ local function createTabs(createStatusRow, repaintTitleBar, stats_settings)
         if h < 1 then h = Screen:getHeight() - tb_h end
         return h
     end
-    local view, data
+    local view
+    local function currentDay(S)
+        return TabsData.isCurrentDay(S, os.time(), StatsDB.dayShift())
+    end
+    local function readGoal()
+        local ok, goal = pcall(dailyGoal)
+        return ok and goal or nil
+    end
+    local function loadSnapshot()
+        local data, err = Source.load({ omnibus = stats_settings.count_omnibus })
+        local goal = data and readGoal()
+        -- A long scan can itself cross the cutoff. Never pair different days.
+        view.goal = goal and currentDay(data) and goal or nil
+        view:setData(data, err and _("Could not read the reading statistics.") or nil)
+    end
+    menu._zen_stats_refresh_goals = function()
+        -- A pending load reads the latest settings itself. Only rescan the
+        -- library if the reading day changed while Settings was open.
+        if not view.S then return end
+        local goal = readGoal()
+        if not currentDay(view.S) then return loadSnapshot() end
+        view.goal = goal
+        view:refresh()
+    end
+    -- Reuse the visible page's status clock when Stats stays open overnight.
+    local refreshStatus = menu._zen_status_refresh
+    if refreshStatus then
+        function menu:_zen_status_refresh(...)
+            if view and view.S and not currentDay(view.S) then loadSnapshot() end
+            return refreshStatus(self, ...)
+        end
+    end
     local function build()
         if view then view:free() end
         view = StatsTabsView:new{
@@ -1363,7 +1416,7 @@ local function createTabs(createStatusRow, repaintTitleBar, stats_settings)
             show_parent = menu,
             on_day_tap = function(y, m, d)
                 showDaySummary(os.time{ year = y, month = m, day = d, hour = 0 },
-                    TabsData.dayBooks(data, y, m, d), stats_settings.stat_style)
+                    TabsData.dayBooks(view.S, y, m, d), stats_settings.stat_style)
             end,
         }
         StandalonePage.mount_body(menu, view)
@@ -1372,13 +1425,14 @@ local function createTabs(createStatusRow, repaintTitleBar, stats_settings)
         local loading = view
         UIManager:tickAfterNext(function()
             if view ~= loading or not isActive(menu) then return end
-            local err
-            data, err = Source.load({ omnibus = stats_settings.count_omnibus })
-            view:setData(data, err and _("Could not read the reading statistics.") or nil)
+            loadSnapshot()
         end)
     end
     build()
-    menu._zen_stats_rebuild = function()
+    menu._zen_stats_rebuild = function(_self, force)
+        -- Moving navbar focus also requests a resize. Avoid rescanning the
+        -- library and discarding the open detail view when nothing changed.
+        if not force and view.height == bodyHeight() and view.width == page_w then return end
         stats_settings = StatsSettings.load()
         if stats_settings.layout == "dashboard" then
             -- layout changed: the next open builds the dashboard
@@ -1388,7 +1442,7 @@ local function createTabs(createStatusRow, repaintTitleBar, stats_settings)
         build()
         UIManager:setDirty(menu, "ui")
     end
-    installTopMenuTap(menu, tb)
+    installTopMenuTap(menu, tb, tb_h)
     if menu.page_info then
         while #menu.page_info > 0 do table.remove(menu.page_info) end
         menu.page_info:resetLayout()
@@ -1528,6 +1582,7 @@ function StatsPage.create(createStatusRow, repaintTitleBar, zen_plugin)
         UIManager:setDirty(menu, "ui")
     end
     menu._zen_stats_rebuild = rebuildStats
+    menu._zen_stats_refresh_goals = rebuildStats
 
     local function closeConfigDialog()
         if menu._zen_block_dlg then
@@ -1746,7 +1801,13 @@ end
 
 function StatsPage.rebuildActive()
     for _i, menu in ipairs(active_stats_menus) do
-        if menu and menu._zen_stats_rebuild then menu:_zen_stats_rebuild() end
+        if menu and menu._zen_stats_rebuild then menu:_zen_stats_rebuild(true) end
+    end
+end
+
+function StatsPage.refreshActiveGoals()
+    for _i, menu in ipairs(active_stats_menus) do
+        if menu._zen_stats_refresh_goals then menu:_zen_stats_refresh_goals() end
     end
 end
 
