@@ -93,6 +93,26 @@ local BreadcrumbPins  = require("modules/reader/breadcrumb_pins")
         return pbw._zen_header_divider
     end
 
+    local function resolve_slider_pins(pbw, zen_plugin)
+        if not BreadcrumbPins.isEnabled(zen_plugin) then return nil end
+        local doc = pbw.ui and pbw.ui.document
+        local raw_total = doc and type(doc.getPageCount) == "function" and doc:getPageCount()
+            or (pbw.nb_pages or 1)
+        local pins = BreadcrumbPins.getPins(pbw.ui, math.max(raw_total, 1))
+        if not pbw._zen_visible_pages then return pins end
+        local mapped = {}
+        for _i, pin in ipairs(pins) do
+            mapped[#mapped + 1] = {
+                page = pin.page,
+                slider_value = visible_page_index(pbw, pin.page),
+                xpointer = pin.xpointer,
+                is_origin = pin.is_origin,
+                pct = pin.pct,
+            }
+        end
+        return mapped
+    end
+
     function PageBrowserWidget:_zenOpenFocusedPage()
         local page = self:_zenFocusedDocumentPage()
         self:onClose(true)
@@ -1520,8 +1540,7 @@ local BreadcrumbPins  = require("modules/reader/breadcrumb_pins")
         local zen_slider
         if nb_pages > 1 then
             local zen_plugin = self._zen_plugin or _plugin_ref
-            local bc_pins = BreadcrumbPins.isEnabled(zen_plugin)
-                and BreadcrumbPins.getPins(self.ui, math.max(nb_pages, 1)) or nil
+            local bc_pins = resolve_slider_pins(self, zen_plugin)
             zen_slider = ZenSlider:new{
                 width           = slider_w,
                 value           = cp,
@@ -1846,13 +1865,15 @@ local BreadcrumbPins  = require("modules/reader/breadcrumb_pins")
 
         if self._zen_slider then
             self._zen_slider.is_rtl = content_rtl(self)
-            -- Only resolve breadcrumb pins when total page count changes (reflow),
+            -- Only resolve breadcrumb pins when total page count or rendering hash changes,
             -- never on every slider drag tick (getPageFromXPointer is slow on EPUB).
-            if self._zen_slider._zen_bc_pages ~= self._zen_slider.value_max then
+            local rhash = self.ui and self.ui.rolling and self.ui.rolling.rendering_hash or 0
+            if self._zen_slider._zen_bc_pages ~= self._zen_slider.value_max
+                    or self._zen_slider._zen_bc_hash ~= rhash then
                 local zen_plugin = self._zen_plugin or _plugin_ref
                 self._zen_slider._zen_bc_pages = self._zen_slider.value_max
-                self._zen_slider.breadcrumb_pins = BreadcrumbPins.isEnabled(zen_plugin)
-                    and BreadcrumbPins.getPins(self.ui, self._zen_slider.value_max) or nil
+                self._zen_slider._zen_bc_hash = rhash
+                self._zen_slider.breadcrumb_pins = resolve_slider_pins(self, zen_plugin)
             end
             self._zen_slider:setValue(cp)
         end
@@ -2125,13 +2146,15 @@ local BreadcrumbPins  = require("modules/reader/breadcrumb_pins")
             if d and ges.pos.y >= d.y - hit_r and ges.pos.y <= d.y + d.h + hit_r then
                 local best, best_dist = nil, hit_r + 1
                 for _i, pin in ipairs(self._zen_slider.breadcrumb_pins) do
-                    local px = math.floor(d.x + self._zen_slider:_valueToX(pin.page))
+                    local val = type(pin.slider_value) == "number" and pin.slider_value or pin.page
+                    local px = math.floor(d.x + self._zen_slider:_valueToX(val))
                     local dist = math.abs(ges.pos.x - px)
                     if dist <= hit_r and (dist < best_dist or (dist == best_dist and pin.is_origin)) then
                         best, best_dist = pin, dist
                     end
                 end
                 if best then
+                    self:onClose(true)
                     BreadcrumbPins.gotoPin(self.ui, best)
                     return true
                 end

@@ -606,38 +606,58 @@ local function apply_reader_footer()
             self:resetLayout(true)
         end
         if self.progress_bar and self.ui then
+            local function capture_xpointer(ui, p)
+                if ui.rolling and ui.document
+                        and type(ui.document.getPageXPointer) == "function" then
+                    local ok, xp = pcall(ui.document.getPageXPointer, ui.document, p)
+                    return ok and xp or nil
+                end
+                return nil
+            end
             if BreadcrumbPins.isEnabled(zen_plugin) then
                 local page = self.pageno
                 local pages = self.pages
+                local rhash = self.ui.rolling and self.ui.rolling.rendering_hash or 0
+                local doc = self.ui.document
+                local has_hidden_flows = doc and type(doc.hasHiddenFlows) == "function"
+                    and doc:hasHiddenFlows()
+                local cur_flow = (has_hidden_flows and type(page) == "number"
+                    and type(doc.getPageFlow) == "function")
+                    and doc:getPageFlow(page) or nil
+                local just_enabled = not self._zen_bc_was_enabled
+                self._zen_bc_was_enabled = true
                 local page_changed = (type(page) == "number" and page >= 1 and page ~= self._zen_last_page)
-                local pages_changed = (pages ~= self._zen_last_pages)
+                local layout_changed = (pages ~= self._zen_last_pages)
+                    or (rhash ~= self._zen_last_render_hash)
+                    or (cur_flow ~= self._zen_last_flow)
+                local jumped = false
                 if page_changed then
-                    local jumped = false
                     if self._zen_last_page then
                         jumped = BreadcrumbPins.recordJump(self.ui, self._zen_last_page, page, self._zen_last_xpointer)
                     end
                     self._zen_last_page = page
-                    if self.ui.rolling and self.ui.document
-                            and type(self.ui.document.getPageXPointer) == "function" then
-                        local ok, xp = pcall(self.ui.document.getPageXPointer, self.ui.document, page)
-                        self._zen_last_xpointer = ok and xp or nil
-                    else
-                        self._zen_last_xpointer = nil
-                    end
-                    if jumped or pages_changed or not self._zen_cached_bc_pins then
-                        self._zen_cached_bc_pins = BreadcrumbPins.getPins(self.ui, pages)
-                        self._zen_last_pages = pages
-                    end
-                elseif pages_changed or not self._zen_cached_bc_pins then
-                    self._zen_cached_bc_pins = BreadcrumbPins.getPins(self.ui, pages)
+                    self._zen_last_xpointer = capture_xpointer(self.ui, page)
+                elseif just_enabled and type(page) == "number" and page >= 1 then
+                    self._zen_last_page = page
+                    self._zen_last_xpointer = capture_xpointer(self.ui, page)
+                end
+                if jumped or layout_changed or not self._zen_cached_bc_pins then
+                    local flow_opts = has_hidden_flows and { use_flow = true, current_flow = cur_flow } or nil
+                    self._zen_cached_bc_pins = BreadcrumbPins.getPins(self.ui, pages, flow_opts)
                     self._zen_last_pages = pages
+                    self._zen_last_render_hash = rhash
+                    self._zen_last_flow = cur_flow
                 end
                 self.progress_bar._zen_breadcrumb_pins = self._zen_cached_bc_pins
             else
                 self.progress_bar._zen_breadcrumb_pins = nil
                 self._zen_cached_bc_pins = nil
                 self._zen_last_page = self.pageno
+                self._zen_last_xpointer = nil
                 self._zen_last_pages = self.pages
+                self._zen_last_render_hash = nil
+                self._zen_last_flow = nil
+                self._zen_bc_was_enabled = false
             end
         end
         local width = self.settings.progress_margin_width

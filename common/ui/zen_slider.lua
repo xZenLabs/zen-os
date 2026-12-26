@@ -238,8 +238,9 @@ function ZenSlider:paintTo(bb, x, y)
         for pass = 1, 2 do
             local draw_prev = (pass == 2)
             for _i, pin in ipairs(self.breadcrumb_pins) do
-                if (pin.is_origin == true) == draw_prev and type(pin.page) == "number" then
-                    local px = math.floor(x + self:_valueToX(pin.page))
+                local val = type(pin.slider_value) == "number" and pin.slider_value or pin.page
+                if (pin.is_origin == true) == draw_prev and type(val) == "number" then
+                    local px = math.floor(x + self:_valueToX(val))
                     local pr = draw_prev and (base_r + Screen:scaleBySize(1)) or base_r
                     local color = draw_prev and Blitbuffer.COLOR_BLACK or Blitbuffer.COLOR_DARK_GRAY
                     paintCircle(bb, px, track_cy, pr + halo, self.knob_bg_color)

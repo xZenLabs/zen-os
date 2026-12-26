@@ -124,4 +124,31 @@ describe("breadcrumb pins on progress bar", function()
         assert.is_true(BreadcrumbPins.isEnabled({ config = { reader_footer = { breadcrumb_pins = true } } }))
         assert.is_false(BreadcrumbPins.isEnabled(nil))
     end)
+
+    it("saves departure location to link stack before jumping to a pin", function()
+        local ui = make_ui(false)
+        local stack_calls = 0
+        ui.link = {
+            addCurrentLocationToStack = function()
+                stack_calls = stack_calls + 1
+            end,
+        }
+        assert.is_true(BreadcrumbPins.gotoPin(ui, { page = 42 }))
+        assert.are.equal(1, stack_calls)
+        assert.are.equal("GotoPage", ui.events[1].name)
+        assert.are.equal(42, ui.events[1].args[1])
+    end)
+
+    it("filters pins and maps pct onto current flow when hidden flows are active", function()
+        local ui = make_ui(false)
+        ui.document.getPageFlow = function(_self, p) return p <= 10 and 0 or 1 end
+        ui.document.getPageNumberInFlow = function(_self, p) return p <= 10 and p or (p - 10) end
+        ui.document.getTotalPagesInFlow = function(_self, f) return f == 0 and 10 or 20 end
+        BreadcrumbPins.recordJump(ui, 5, 25)
+        BreadcrumbPins.recordJump(ui, 25, 8)
+        local pins = BreadcrumbPins.getPins(ui, 30, { use_flow = true, current_flow = 0 })
+        assert.are.equal(1, #pins)
+        assert.are.equal(5, pins[1].page)
+        assert.is_true(math.abs(pins[1].pct - (4 / 9)) < 1e-6)
+    end)
 end)

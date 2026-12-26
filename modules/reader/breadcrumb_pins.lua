@@ -86,10 +86,17 @@ function M.recordJump(ui, from_page, to_page, from_xpointer)
     return save_raw(ui, { history = next_history })
 end
 
-function M.getPins(ui, total_pages)
+function M.getPins(ui, total_pages, flow_opts)
     local data = load_raw(ui)
     if not data then return {} end
     local history = type(data.history) == "table" and data.history or {}
+    local doc = ui and ui.document
+    local use_flow = type(flow_opts) == "table" and flow_opts.use_flow == true
+        and doc and type(doc.getPageFlow) == "function"
+        and type(doc.getPageNumberInFlow) == "function"
+        and type(doc.getTotalPagesInFlow) == "function"
+    local cur_flow = use_flow and flow_opts.current_flow or nil
+    local flow_total = use_flow and cur_flow and doc:getTotalPagesInFlow(cur_flow) or nil
     local denom = (type(total_pages) == "number" and total_pages > 1) and (total_pages - 1) or 1
     local out = {}
 
@@ -97,14 +104,25 @@ function M.getPins(ui, total_pages)
         local pin = history[i]
         local page = resolve_page(ui, pin, total_pages)
         if page then
-            local pct = math.max(0, math.min(1, (page - 1) / denom))
-            -- is_origin marks the immediately previous page so it renders darker/clearer.
-            out[#out + 1] = {
-                page = page,
-                xpointer = pin.xpointer,
-                is_origin = (i == 1),
-                pct = pct,
-            }
+            local pct
+            if use_flow and cur_flow and flow_total and flow_total >= 1 then
+                if doc:getPageFlow(page) == cur_flow then
+                    local flow_page = doc:getPageNumberInFlow(page)
+                    local flow_denom = flow_total > 1 and (flow_total - 1) or 1
+                    pct = math.max(0, math.min(1, (flow_page - 1) / flow_denom))
+                end
+            else
+                pct = math.max(0, math.min(1, (page - 1) / denom))
+            end
+            if pct then
+                -- is_origin marks the immediately previous page so it renders darker/clearer.
+                out[#out + 1] = {
+                    page = page,
+                    xpointer = pin.xpointer,
+                    is_origin = (i == 1),
+                    pct = pct,
+                }
+            end
         end
     end
     return out
@@ -171,15 +189,17 @@ end
 
 function M.gotoPin(ui, pin)
     if not ui or not pin then return false end
-    if ui.rolling and pin.xpointer then
+    local has_xpointer = ui.rolling and pin.xpointer
+    if not has_xpointer and type(pin.page) ~= "number" then return false end
+    if ui.link and type(ui.link.addCurrentLocationToStack) == "function" then
+        ui.link:addCurrentLocationToStack()
+    end
+    if has_xpointer then
         ui:handleEvent(Event:new("GotoXPointer", pin.xpointer))
         return true
     end
-    if type(pin.page) == "number" then
-        ui:handleEvent(Event:new("GotoPage", pin.page))
-        return true
-    end
-    return false
+    ui:handleEvent(Event:new("GotoPage", pin.page))
+    return true
 end
 
 return M

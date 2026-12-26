@@ -298,6 +298,7 @@ modules/reader/book_info_widget.lua|integration
 modules/reader/book_details.lua|unit
 modules/reader/lookup_plugin_items.lua|unit
 modules/reader/reader.lua|integration
+modules/reader/breadcrumb_pins.lua|unit
 modules/reader/references.lua|unit
 modules/reader/pin_settings.lua|integration
 modules/reader/pin_footer.lua|integration
