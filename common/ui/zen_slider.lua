@@ -231,6 +231,25 @@ function ZenSlider:paintTo(bb, x, y)
             track_cy - math.floor(tick_h / 2), tick_w, tick_h, Blitbuffer.COLOR_BLACK)
     end
 
+    -- Breadcrumb pins: older jump (dark gray) first, most recent previous jump (black) on top.
+    if type(self.breadcrumb_pins) == "table" and #self.breadcrumb_pins > 0 then
+        local base_r = Screen:scaleBySize(6)
+        local halo = Screen:scaleBySize(2)
+        for pass = 1, 2 do
+            local draw_prev = (pass == 2)
+            for _i, pin in ipairs(self.breadcrumb_pins) do
+                local val = type(pin.slider_value) == "number" and pin.slider_value or pin.page
+                if (pin.is_origin == true) == draw_prev and type(val) == "number" then
+                    local px = math.floor(x + self:_valueToX(val))
+                    local pr = draw_prev and (base_r + Screen:scaleBySize(1)) or base_r
+                    local color = draw_prev and Blitbuffer.COLOR_BLACK or Blitbuffer.COLOR_DARK_GRAY
+                    paintCircle(bb, px, track_cy, pr + halo, self.knob_bg_color)
+                    paintCircle(bb, px, track_cy, pr, color)
+                end
+            end
+        end
+    end
+
     -- Knob: white outer circle, then black inner circle (hidden while dragging)
     if not self.hide_knob then
         paintCircle(bb, knob_x, track_cy, r,                         self.knob_bg_color)

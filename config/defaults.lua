@@ -414,6 +414,7 @@ local defaults = {
         book_time_format = "koreader",
         hide_in_cbz = true,
         tap_hide = "both",
+        breadcrumb_pins = false,
     },
     page_browser = {
         tab_order = { "browser", "aa", "bookmarks", "highlights", "toc", "annotations", "pins", "book_details",
