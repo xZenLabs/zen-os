@@ -42,6 +42,16 @@ describe("stats tabs data", function()
         end
     end
 
+    it("invalidates the snapshot at the reading-day boundary or when the cutoff changes", function()
+        local shift = 4 * 3600 + 30 * 60
+        local cutoff = os.time{ year = 2027, month = 1, day = 1, hour = 4, min = 30 }
+        local S = Data.compute(make_fetch({}, {}), {}, cutoff - 1, nil, shift)
+        assert.are.same({ 2026, 12, 31 }, { S.year, S.month, S.day })
+        assert.is_true(Data.isCurrentDay(S, cutoff - 1, shift))
+        assert.is_false(Data.isCurrentDay(S, cutoff, shift))
+        assert.is_false(Data.isCurrentDay(S, cutoff - 1, shift + 60))
+    end)
+
     it("counts finished books, reading time and reading days", function()
         local now = os.time{ year = 2026, month = 10, day = 20, hour = 20 }
         local day1 = os.time{ year = 2026, month = 10, day = 13, hour = 20 }

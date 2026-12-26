@@ -7,7 +7,7 @@ describe("reading statistics tabs", function()
 
     -- A full Books page, readings on Friday and Saturday, and a six-row
     -- previous month. Use the real statistics computation and calendar.
-    local function snapshot()
+    local function snapshot(today)
         local function at(month, day)
             return os.time{ year = 2026, month = month, day = day, hour = 12 }
         end
@@ -22,7 +22,7 @@ describe("reading statistics tabs", function()
             emit({ 5, at(11, 30), 600, 100, 100 })
             emit({ 4, at(12, 18), 900, 100, 100 })
             for id = 1, 3 do emit({ id, at(12, 19) + id * 1200, 600, 50, 100 }) end
-        end, meta, at(12, 19) + 7200)
+        end, meta, at(12, today or 19) + 7200)
     end
 
     before_each(function()
@@ -100,6 +100,38 @@ describe("reading statistics tabs", function()
 
     for _, size in ipairs({ { 600, 710 }, { 800, 465 } }) do
         local w, h = unpack(size)
+        it("keeps the open detail and chart selection across a day change at " .. w .. "x" .. h, function()
+            local View = require("modules/filebrowser/patches/stats_tabs/view")
+            buffer = BB.new(w + 14, h + 22, BB.TYPE_BB8)
+            view = View:new{ width = w, height = h, loading = true }
+            view:setData(snapshot())
+            paint()
+            tap("metric", true)
+            local log = tap("book")
+            assert.are.equal(600, log.duration)
+            view:setData(snapshot(20))
+            paint()
+            assert.are.same({ log.id, 0, 0 }, { view.book.id, view.book.duration, view.book.pages })
+            assert.is_true(labels["Book details"])
+            assert.is_true(labels["Today"])
+            assert.is_true(view.show_pages)
+            assert.are.equal(20, view.cal_d)
+            tap("back")
+            tap("tab", 3)
+            tap("pick", 18)
+            tap("tab", 2)
+            local book = tap("book")
+            local next_day = snapshot(21)
+            view:setData(next_day)
+            paint()
+            assert.are.equal(book.id, view.book.id)
+            assert.are_not.equal(book, view.book)
+            assert.are.same({ 2, 12, 18 }, { view.page, view.cal_m, view.cal_d })
+            assert.is_true(labels["Book details"])
+            view:setData(Data.compute(function() return {} end, {}, next_day.now))
+            assert.is_nil(view.book)
+        end)
+
         it("paints all four tabs and handles their touch targets at " .. w .. "x" .. h, function()
             local View = require("modules/filebrowser/patches/stats_tabs/view")
             buffer = BB.new(w + 14, h + 22, BB.TYPE_BB8)

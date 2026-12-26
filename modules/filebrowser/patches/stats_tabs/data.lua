@@ -586,6 +586,12 @@ function Data.compute(fetch, meta, now, legacy, shift)
     return S
 end
 
+--- A changed cutoff also invalidates totals when the date still matches.
+function Data.isCurrentDay(S, now, shift)
+    local t = os.date("*t", now - shift)
+    return S.shift == shift and S.year == t.year and S.month == t.month and S.day == t.day
+end
+
 --- Current reading week, using the already shifted date. Normalize each day
 --- at local noon so a DST change cannot move a bar to the wrong date.
 function Data.week(S, monday_first)
@@ -608,16 +614,25 @@ function Data.week(S, monday_first)
     return week
 end
 
+local function dayBook(S, day, id)
+    local b = S.by_id[id]
+    return { id = id, title = b and b.title or "?", author = firstAuthor(b),
+        file = b and b.meta and b.meta.file, duration = day and day.books[id] or 0,
+        pages = day and day.book_pages and day.book_pages[id] or 0 }
+end
+
+--- An open log entry can outlive its reading day.
+function Data.todayBook(S, id)
+    return dayBook(S, S.days[dayKey(S.now - S.shift)], id)
+end
+
 --- Books read on one day, longest first. Duration is in seconds and pages
 --- are the day's standard pages, independent of the book's full length.
 function Data.dayBooks(S, y, m, d)
     local day = S.days[string.format("%04d-%02d-%02d", y, m, d)]
     local list = {}
-    for id, sec in pairs(day and day.books or {}) do
-        local b = S.by_id[id]
-        list[#list + 1] = { id = id, title = b and b.title or "?", author = firstAuthor(b),
-            file = b and b.meta and b.meta.file, duration = sec,
-            pages = day.book_pages and day.book_pages[id] or 0 }
+    for id in pairs(day and day.books or {}) do
+        list[#list + 1] = dayBook(S, day, id)
     end
     table.sort(list, function(a, b)
         if a.duration ~= b.duration then return a.duration > b.duration end

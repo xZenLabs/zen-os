@@ -1999,6 +1999,21 @@ function Driver:handleCommand(command)
         local ok, err = configure_showcase_navbar(params.mode)
         return { ok = ok == true, error = err, navbar = showcase_navbar_state(params.mode) }
     end
+    if kind == "stats_overview_state" then
+        -- Stats draws directly to the framebuffer, without label widgets.
+        local Stats = require("modules/filebrowser/patches/stats_page")
+        local menus = find_upvalue(Stats.rebuildActive, "active_stats_menus")
+        local menu = menus and menus[#menus]
+        local view = menu and find_upvalue(menu._zen_stats_rebuild, "view")
+        local S = view and view.S
+        if not S then return { ok = false, error = "Stats not ready" } end
+        return {
+            ok = true, year = S.year, month = S.month, day = S.day, shift = S.shift,
+            today_pages = S.today_pages, today_sec = S.today_sec, goal = view.goal,
+            page = view.page, show_pages = view.show_pages, book_id = view.book and view.book.id,
+            view_id = tostring(view), snapshot_id = tostring(S),
+        }
+    end
     if kind == "showcase_home" then
         local ok, err = showcase_home(params.preset, params.simple)
         return { ok = ok == true, error = err }

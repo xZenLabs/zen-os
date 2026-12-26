@@ -315,17 +315,19 @@ function StatsTabsView:bookRow(bb, x, y, w, h, b, kind)
     self:hit("book", x, y, w, h, b)
 end
 
+local function shelfBook(S, id)
+    for _i, shelf in ipairs({ S.reading, S.recent }) do
+        for _j, entry in ipairs(shelf) do
+            if entry.id == id then return entry end
+        end
+    end
+end
+
 function StatsTabsView:bookDetails(bb, b)
     -- A log entry describes this day only. Use the matching shelf entry
     -- for progress and lifetime figures without mutating the daily log.
     local log = b.duration and b
-    if log then
-        for _i, shelf in ipairs({ self.S.reading, self.S.recent }) do
-            for _j, entry in ipairs(shelf) do
-                if entry.id == log.id then b = entry end
-            end
-        end
-    end
+    if log then b = shelfBook(self.S, log.id) or log end
     local a, p = self:panels(bb, 0.46)
     self:text(bb, "‹ " .. _("Back"), 40, a.x, a.y, a.w, { bold = true, h = 86 })
     self:hit("back", a.x, a.y, a.w, 86)
@@ -667,10 +669,29 @@ function StatsTabsView:paintTo(bb, x, y)
     buf:free()
 end
 
---- Replaces the skeleton with the statistics, or with why there are none.
+--- Replace the snapshot in place so rollover keeps the current tab and detail.
 function StatsTabsView:setData(S, error_text)
+    local previous, book = self.S, self.book
     self.S, self.error_text, self.loading = S, error_text, false
     self.book = nil
+    if S and book and S.by_id[book.id] then
+        if book.duration then
+            self.book = Data.todayBook(S, book.id)
+        else
+            -- A book can age out of the short shelf while its detail is open.
+            self.book = shelfBook(S, book.id) or {
+                id = book.id, title = book.title, author = book.author, file = book.file,
+            }
+        end
+    end
+    -- Follow Today across the cutoff, but keep an explicit historical selection.
+    if S and previous and last_date and (self.cal_y ~= previous.year
+            or self.cal_m ~= previous.month or self.cal_d ~= previous.day) then
+        local ym = string.format("%04d-%02d", self.cal_y, self.cal_m)
+        if ym < S.ym or (ym == S.ym and self.cal_d <= S.day) then
+            last_date.today, last_date.day = S.ym, S.day
+        end
+    end
     if S then self:restoreDate() end
     self:refresh()
 end
