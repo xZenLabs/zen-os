@@ -311,29 +311,11 @@ The tests run on a KOReader emulator build: set `KOREADER_DIR`, or keep a built 
 | `tools/` | Lint, type check, and translation scripts |
 | `docs/` | The guides on the website |
 
-### Home widget API
+### Plugin API
 
-Plugins can add Home widgets:
+Other plugins can add buttons, panels, Home widgets, and status bar items through the global `__ZENOS_API`. See the [plugin API guide](docs/plugin-api.md) and its [example plugin](docs/examples/focustimer.koplugin).
 
-```lua
-local register = rawget(_G, "__ZENOS_REGISTER_HOME_ITEM")
-if register then
-    register("my_plugin.summary", function(ctx)
-        -- Return a KOReader widget sized to ctx.width and ctx.height.
-    end, {
-        label = "My summary",
-        size = "s",
-    })
-end
-```
-
-- The builder gets `width`, `height`, `is_first_row`, and `module_cfg`.
-- Sizes use a height grid: `xs=1`, `s=2`, `m=3`, `l=4`, `xl=10`. A 4:3 screen has 10 units; taller screens get up to 20.
-- New widgets start disabled. Users turn them on under **Zen Settings > Home > Widgets**.
-- If your plugin loads before ZenOS, register on `ZenOSReady`. Unregister with `_G.__ZENOS_UNREGISTER_HOME_ITEM(id)`.
-- Returns `false` for bad arguments or a built-in ID clash. Re-registering an ID replaces it.
-- Legacy `__ZEN_UI_*` aliases and `ZenUIReady` still work.
-- The builder context and options are typed as `ZenHomeItemContext` and `ZenHomeItemOptions` in `modules/library/home/components/registry.lua`, and status items (`__ZENOS_REGISTER_STATUS_ITEM`) as `ZenStatusItemOptions` in `common/ui/status_bar_registry.lua`.
+The older globals still work: `__ZENOS_REGISTER_HOME_ITEM(id, build, options)` and `__ZENOS_REGISTER_STATUS_ITEM(id, fetch, options)`, each with an `UNREGISTER` twin and a `__ZEN_UI_*` alias. Their options are typed as `ZenHomeItemOptions` in `modules/library/home/components/registry.lua` and `ZenStatusItemOptions` in `common/ui/status_bar_registry.lua`.
 
 ### Pull requests
 

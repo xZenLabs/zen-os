@@ -1,0 +1,179 @@
+---
+title: Plugin API
+category: Contributing
+summary: Add your KOReader plugin's buttons, panels, Home widgets, and status bar items to ZenOS.
+settingsPath: ''
+order: 92
+---
+
+<!-- Documentation current through ZenOS v5.0.0. -->
+
+For plugin developers. From ZenOS 5.0.0, your KOReader plugin can offer its own buttons, panels, Home widgets, and status bar items. You register them; users decide where they go.
+
+For running ZenOS actions from gestures or other plugins, use KOReader's Dispatcher instead. This API is only for adding to the ZenOS interface.
+
+## Quick start
+
+```lua
+function MyPlugin:init()
+    self:registerWithZenOS()
+end
+
+function MyPlugin:onZenOSReady()
+    self:registerWithZenOS()
+end
+
+function MyPlugin:registerWithZenOS()
+    local api = rawget(_G, "__ZENOS_API")
+    if not api then return end -- no ZenOS, or one before 5.0.0
+    local zen = api.forPlugin(self)
+
+    zen.registerAction{
+        id = "sync",
+        label = _("Sync now"),
+        icon = "cloud",
+        surfaces = { "controls", "launcher" },
+        callback = function(ctx)
+            self:sync()
+            ctx.close()
+        end,
+    }
+end
+```
+
+Register in both places: ZenOS may load before or after your plugin, and registering an ID again only replaces it.
+
+The [Focus timer](https://github.com/xZenLabs/zen-os/tree/dev/docs/examples/focustimer.koplugin) example plugin has one of every kind of item on this page. Copy its folder into KOReader's `plugins` folder to try it.
+
+## Where things can go
+
+| | Name in `surfaces` | Button | Hold | Panel | Users add it under |
+| --- | --- | --- | --- | --- | --- |
+| Controls | `controls` | Yes | Yes | | Controls > Buttons |
+| Launcher | `launcher` | Yes | Yes | | Launcher > Buttons |
+| Navbar | `navbar` | Yes | | | Navbar > Tabs |
+| Reader controls | `reader_controls` | Yes | | Yes | Reader > Navigation > Reader controls |
+| Page browser | `page_browser` | Yes | | Yes | Reader > Navigation > Page Browser > Tabs |
+| Home book strip | `home_strip` | Yes | | | the book strip's Controls |
+
+Home widgets and status bar items have their own functions, below. Nothing you register appears until a user turns it on. They can rename it and change its icon, and their choices stay saved while your plugin is disabled or removed.
+
+## Buttons
+
+`zen.registerAction{ ... }`
+
+| Field | | |
+| --- | --- | --- |
+| `id` | required | Letters, digits, `_` or `-`. Users' choices are saved under it, so keep it. |
+| `label` | required | The name, already translated. |
+| `surfaces` | required | A list of names from the table above. |
+| `callback(ctx)` | required | Runs on tap. |
+| `icon` | | The name of a ZenOS or KOReader icon, or the absolute path of an image. An unknown name shows a lightning bolt. |
+| `hold_callback(ctx)` | | Runs on hold, in Controls and the Launcher only. |
+| `visible_func(ctx)` | | `false` hides the button for now. |
+| `enabled_func(ctx)` | | `false` dims it and ignores taps. |
+| `active_func(ctx)` | | `true` draws it as switched on. |
+
+The last three run whenever a surface is drawn, so return something you already know: no network, disk, or database access. Settings always list the button, even while it is hidden or dimmed.
+
+A button never changes the open tab or panel.
+
+## Panels
+
+A panel opens inside Reader controls or the page browser, like ZenOS's own. `zen.registerPanel{ ... }` takes `id`, `label`, `icon`, and `surfaces` as above, and either `rows` or `build`. It is only built when someone opens it.
+
+### Rows
+
+ZenOS draws the settings, splits them into pages, and handles keys:
+
+```lua
+zen.registerPanel{
+    id = "settings",
+    label = _("Focus timer settings"),
+    surfaces = { "reader_controls", "page_browser" },
+    rows = function(ctx)
+        return {
+            { type = "toggle", label = _("Timer"), value = self.running,
+                callback = function(on) self:setRunning(on) end },
+            { type = "choice", label = _("Minutes"), items = { 15, 25, 45 }, value = self.minutes,
+                callback = function(minutes) self.minutes = minutes end },
+            { type = "button", label = _("Start again"),
+                callback = function() self:setRunning(true) end },
+        }
+    end,
+}
+```
+
+`items` can also be `{ label = _("Long"), value = 45 }`. After a callback, ZenOS asks for the rows again, so always return the current values.
+
+### Your own widget
+
+```lua
+build = function(ctx)
+    return widget
+end
+```
+
+Return a KOReader widget no larger than `ctx.width` x `ctx.height`; a larger one is refused. In Reader controls it can be shorter, and the panel shrinks to fit.
+
+- **Keys:** set `widget.layout` to rows of focusable widgets, as in KOReader's `FocusManager`. Without it, only touch works.
+- **Cleanup:** ZenOS calls `widget:free()` when it rebuilds or closes the panel. Stop your timers there.
+
+## Home widgets
+
+```lua
+zen.registerHomeItem{
+    id = "card",
+    label = _("Focus timer"),
+    size = "m",
+    build = function(ctx) return widget end,
+}
+```
+
+`size` is `xs`, `s`, `m` (the default), `l`, or `xl`: 1, 2, 3, 4, or 10 units of height. A 4:3 screen has 10 units, taller screens up to 20. Size the widget to `ctx.width` and `ctx.height`; `ctx.is_first_row` and `ctx.module_cfg` are there too. Users turn it on in **Home > Widgets**.
+
+## Status bar items
+
+```lua
+zen.registerStatusItem{
+    id = "left",
+    label = _("Focus timer"),
+    side = "right",
+    fetch = function() return icon, text, color end,
+}
+```
+
+`side` is `left`, `center`, or `right` (the default). `icon` is a character from KOReader's symbol font, or `nil` for text only. `fetch` runs on every status bar refresh, so keep it as cheap as the state functions above. Users add the item in **Status bar > Left, Center or Right items**.
+
+## The context
+
+Buttons, panels, and Home widgets get `ctx`:
+
+| Field | |
+| --- | --- |
+| `surface` | Where it was tapped or drawn: a name from the table, or `home`. |
+| `ui` | The `FileManager` or `ReaderUI` your plugin belongs to. |
+| `document` | The open book, or `nil`. |
+| `width`, `height` | The space available, where there is one. |
+| `close()` | Closes the menu or page browser. Does nothing where there is nothing to close. |
+| `refresh()` | Redraws that surface. |
+
+Don't keep `ctx` for later. When something changes outside a callback, such as after a download, call `zen.refresh("sync")` with your item's ID. ZenOS redraws only what is on screen, once, however often you call it. Don't call it on a timer: every redraw costs battery.
+
+## Lifecycle
+
+- KOReader makes one instance of your plugin for the library and one for each book. Register from both. ZenOS uses the one that is open and drops its items when it closes.
+- Keep state that both need in a local at the top of your file, or in your settings.
+- `unregisterAction`, `unregisterPanel`, `unregisterHomeItem`, and `unregisterStatusItem` take the `id`. You only need them to withdraw something while your plugin runs.
+
+## When something goes wrong
+
+- A `register` function returns `true`, or `false` and the reason. Refusals are also logged.
+- Errors in your functions are caught and logged with the item's full ID, such as `action:focustimer.toggle`. Search KOReader's `crash.log` for `Plugin item failed`.
+- A failing state function or `fetch` isn't called again until you call `zen.refresh(id)` or register the item again. A failing panel closes, and a ZenOS panel opens in its place; tapping it tries again.
+
+## Versions
+
+`api.version` is `1`. New optional fields can appear without a new version; it only goes up if a plugin written for this page would stop working.
+
+The older `__ZENOS_REGISTER_HOME_ITEM` and `__ZENOS_REGISTER_STATUS_ITEM` globals still work.
