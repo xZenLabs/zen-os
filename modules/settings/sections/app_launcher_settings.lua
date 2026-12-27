@@ -16,6 +16,7 @@ local NativeMenu = require("modules/interface/app_launcher/native_menu")
 local PagePlan = require("modules/interface/app_launcher/page_plan")
 local BookSwitcherPage = require("modules/interface/app_launcher/book_switcher_page")
 local ReaderButtons = require("modules/interface/reader_controls/buttons")
+local PluginActions = require("common/core/plugin_actions")
 local PluginScan = require("modules/interface/app_launcher/plugin_scan")
 local DispatcherMenu = require("common/core/dispatcher_menu")
 local Destination = require("common/ui/library_destination")
@@ -187,7 +188,7 @@ function M.build(ctx)
         local dialog
         dialog = InputDialog:new{
             title = title,
-            input = entry.label or "",
+            input = PluginActions.display(entry) or "",
             input_hint = entry.type == "action" and _("Leave empty to use action title") or nil,
             buttons = {{
                 {
@@ -488,7 +489,7 @@ function M.build(ctx)
     local function show_quick_setting_picker(on_select, touch_menu)
         local controls = State.quick_settings
         if not controls or type(controls.getItems) ~= "function" then return end
-        local picker_items = controls.getItems()
+        local picker_items = controls.getItems(ctx.button_surface or not ctx.button_config and "launcher" or nil)
         if #picker_items == 0 then return end
         require("common/ui/zen_menu_picker"){
             title = _("Choose control"),
@@ -500,9 +501,7 @@ function M.build(ctx)
 
     local function choose_quick_setting_entry(entry, touch_menu)
         show_quick_setting_picker(function(item)
-            entry.quick_setting_id = item.id
-            entry.label = item.label
-            entry.icon = icon_utils.suggestIcon(item.label, nil, item.icon)
+            PluginActions.apply(entry, item)
             save_app_launcher()
             if touch_menu and touch_menu.updateItems then
                 touch_menu:updateItems(1)
@@ -512,13 +511,8 @@ function M.build(ctx)
 
     local function add_quick_setting(folder, touch_menu)
         show_quick_setting_picker(function(item)
-                local entry = {
-                    id = Model.next_id(cfg),
-                    type = "quick_setting",
-                    label = item.label,
-                    icon = icon_utils.suggestIcon(item.label, nil, item.icon),
-                    quick_setting_id = item.id,
-                }
+                local entry = { id = Model.next_id(cfg), type = "quick_setting" }
+                PluginActions.apply(entry, item)
                 insert_entry(entry, folder)
                 UIManager:nextTick(function()
                     open_entry_settings(touch_menu, entry, folder)

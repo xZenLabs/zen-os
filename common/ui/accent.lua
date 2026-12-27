@@ -90,6 +90,18 @@ function M.foreground(config)
     return luminance > 0.179 and Blitbuffer.COLOR_BLACK or Blitbuffer.COLOR_WHITE
 end
 
+-- A rounded box in the accent color, black without one.
+---@param bb ZenBlitbuffer
+---@param x number
+---@param y number
+---@param w number
+---@param h number
+---@param radius? number
+function M.fill(bb, x, y, w, h, radius)
+    local paint = M.isEnabled() and bb.paintRoundedRectRGB32 or bb.paintRoundedRect
+    paint(bb, x, y, w, h, M.color(), radius or 0)
+end
+
 ---@param config ZenConfig
 ---@param key string
 ---@param default number[]

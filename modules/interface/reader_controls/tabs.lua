@@ -5,6 +5,8 @@
 return function(ctx)
     local Settings = require("common/reader/config_options")
     local Buttons = require("modules/interface/reader_controls/buttons")
+    local Accent = require("common/ui/accent")
+    local PluginActions = require("common/core/plugin_actions")
     local _ = require("gettext")
     local Device = require("device")
     local Screen = Device.screen
@@ -16,6 +18,18 @@ return function(ctx)
     local ZenTabBar = require("common/ui/zen_tab_bar")
     local icon_utils = require("common/ui/icons/icon_utils")
     local plugin, stock_icons, direct_action, launch = ctx.plugin, ctx.stock_icons, ctx.direct_action, ctx.launch
+
+    -- An active plugin button: filled behind its icon, apart from the bar's gap for the open section.
+    local function style_active(cell)
+        local image = cell.image
+        Accent.styleIcon(image, true)
+        local paint = image.paintTo
+        image.paintTo = function(self, bb, x, y)
+            local size, pad = self:getSize(), Screen:scaleBySize(4)
+            Accent.fill(bb, x - pad, y - pad, size.w + pad * 2, size.h + pad * 2, pad)
+            return paint(self, bb, x, y)
+        end
+    end
 
     -- Bottom tab bar of Controls and Launcher entries, paged when they do not fit.
     local function build_bottom_tabs(p, entries, direct)
@@ -89,8 +103,16 @@ return function(ctx)
         for i, entry in ipairs(visible_entries) do
             local cell = tab_bar.icon_widgets[i + (arrows and 1 or 0)]
             local select = cell.callback
+            local plugin_def = PluginActions.def(entry.quick_setting_id, "reader_controls")
+            local disabled = plugin_def and plugin_def.disabled_func()
+            if disabled then
+                cell.image.dim = true
+            elseif plugin_def and plugin_def.active_func() then
+                style_active(cell)
+            end
             local function activate()
-                select()
+                if disabled then return end
+                if not plugin_def then select() end -- a plugin's button leaves the open section selected
                 if entry.type ~= "reader_control" then
                     require("modules/interface/app_launcher/entry_action")(entry, tm, plugin, "reader")
                 elseif direct[entry.control] then direct_action(tm, entry.control)

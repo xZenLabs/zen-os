@@ -3,6 +3,7 @@
 
 local _ = require("gettext")
 local lfs = require("libs/libkoreader-lfs")
+local PluginActions = require("common/core/plugin_actions")
 local Store = require("modules/interface/app_launcher/store")
 
 local M = {}
@@ -325,7 +326,7 @@ function M.display_label(entry)
     if entry.type == "reader_control" and entry.control == "contrast" then
         return (entry.label or _("Contrast")) .. " (PDF/CBZ)"
     end
-    return entry.label or _("App")
+    return PluginActions.display(entry) or _("App")
 end
 
 function M.enabled_entries(entries)

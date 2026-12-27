@@ -248,6 +248,10 @@ function M.build_strip(ctx, source_key)
             active_id = runtime.active_id,
             active_group = active_group,
             prepare_focus = ctx.prepareHomeFocusTarget,
+            -- Only Home runs controls itself; End of book, which shares this strip, takes no plugin buttons.
+            redraw = ctx.executeControl and function()
+                require("modules/library/home/components/registry").refresh()
+            end,
             on_source = function(entry)
                 if runtime.active_id == entry.id then
                     if source.drill then

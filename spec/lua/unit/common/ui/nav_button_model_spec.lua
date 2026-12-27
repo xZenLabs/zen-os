@@ -56,6 +56,25 @@ describe("navigation button model", function()
         assert.are.equal("Science", Model.label(nil, science))
     end)
 
+    it("shows a plugin's button only while its plugin offers it, and runs it as the strip's", function()
+        local visible, activated = true, nil
+        ZenSpec.stub(require("common/core/plugin_actions"), {
+            def = function(id, surface)
+                return id == "action:lamp.toggle" and surface == "home_strip"
+                    and { visible_func = function() return visible end } or nil
+            end,
+        })
+        ZenSpec.stub(State, { quick_settings = { activate = function(...) activated = { ... } end } })
+        local Model = require("common/ui/nav_button_model")
+        local entry = { type = "quick_setting", quick_setting_id = "action:lamp.toggle", label = "Lamp" }
+        assert.is_true(Model.isAvailable(entry))
+        assert.is_false(Model.isAvailable({ type = "quick_setting", quick_setting_id = "action:gone.x" }))
+        visible = false
+        assert.is_false(Model.isAvailable(entry))
+        Model.execute(entry, {})
+        assert.same({ "action:lamp.toggle", "home_strip" }, { activated[1], activated[3] })
+    end)
+
     it("exposes non-duplicate filter statuses with their status names", function()
         local Model = require("common/ui/nav_button_model")
         assert.same({

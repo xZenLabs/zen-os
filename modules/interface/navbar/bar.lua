@@ -18,6 +18,7 @@ return function(ctx)
     local paths = require("common/core/paths")
     local ButtonModel = require("common/ui/nav_button_model")
     local NativeMenu = require("modules/interface/app_launcher/native_menu")
+    local PluginActions = require("common/core/plugin_actions")
     local PluginScan = require("modules/interface/app_launcher/plugin_scan")
     local _ = require("gettext")
     local State = require("common/core/state")
@@ -37,7 +38,7 @@ return function(ctx)
     local function getVisibleTabs()
         local visible = {}
         for _i, id in ipairs(ctx.config.tab_order) do
-            if is_tab_enabled(id) and tabs_by_id[id] then
+            if is_tab_enabled(id) and tabs_by_id[id] and not tabs_by_id[id].hidden then
                 table.insert(visible, tabs_by_id[id])
                 if #visible >= 7 then break end -- max tabs
             end
@@ -47,6 +48,22 @@ return function(ctx)
 
     -- Bounded memo of shared label sizes + last measured navbar height.
     local navbar_layout_cache = { font_sizes = {}, font_count = 0 }
+
+    -- A plugin button changed: the bars on screen are rebuilt, nothing else.
+    local function redrawPluginTabs()
+        for _i, window in ipairs(UIManager._window_stack or {}) do
+            local widget = window.widget
+            if widget and widget._zen_rebuild_navbar_in_place then
+                widget:_zen_rebuild_navbar_in_place()
+                UIManager:setDirty(widget, "ui")
+            end
+        end
+        local fm = FileManager.instance
+        if fm and fm._navbar_injected then
+            ctx.injectNavbar(fm)
+            UIManager:setDirty(fm, "ui")
+        end
+    end
 
     -- Syncs config/tabs and computes the shared layout inputs (no widgets).
     local function prepareNavBar()
@@ -75,7 +92,7 @@ return function(ctx)
         tabs_by_id["folder"].icon = getFolderIcon()
 
         -- Sync custom tabs from config so add/remove/edit takes effect on every reinject
-        local known_custom = {}
+        local known_custom, plugin_ids = {}, {}
         if type(ctx.config.custom_tabs) == "table" then
             for _i, ct in ipairs(ctx.config.custom_tabs) do
                 if type(ct.id) == "string" then
@@ -94,7 +111,7 @@ return function(ctx)
                         or (ct.koreader_menu and ct.koreader_menu.title)
                         or _("Custom")
                     entry.icon  = ct.icon or "zen_ui"
-                    entry.dim = false
+                    entry.dim, entry.hidden, entry.active = false, nil, nil
                     if ct.type == "koreader_menu" and type(ct.koreader_menu) == "table" then
                         local target = ct.koreader_menu
                         entry.dim = not NativeMenu.exists(target.id, "filemanager")
@@ -112,10 +129,23 @@ return function(ctx)
                         end
                     elseif ct.type == "quick_setting" then
                         local quick_setting_id = ct.quick_setting_id
+                        if PluginActions.isAction(quick_setting_id) then
+                            local def = PluginActions.def(quick_setting_id, "navbar")
+                            local label, icon = PluginActions.display(ct)
+                            entry.label = label or entry.label
+                            entry.icon = icon or PluginActions.DEFAULT_ICON
+                            if def and def.visible_func() then
+                                entry.dim = def.disabled_func()
+                                entry.active = not entry.dim and def.active_func()
+                            else
+                                entry.hidden = true
+                            end
+                            if is_tab_enabled(ct.id) then plugin_ids[#plugin_ids + 1] = quick_setting_id end
+                        end
                         tab_callbacks[ct.id] = function()
                             local controls = State.quick_settings
                             if controls and controls.activate then
-                                controls.activate(quick_setting_id)
+                                controls.activate(quick_setting_id, nil, "navbar")
                             end
                         end
                     elseif ct.type == "tag" and type(ct.tag) == "string" and ct.tag ~= "" then
@@ -170,6 +200,7 @@ return function(ctx)
             end
         end
 
+        PluginActions.drawn("navbar", plugin_ids, redrawPluginTabs)
         local visible_tabs = getVisibleTabs()
         if #visible_tabs == 0 then return nil end
 
@@ -220,7 +251,7 @@ return function(ctx)
         local tab_widgets = {}
         local total_content_w = 0
         for i, tab in ipairs(visible_tabs) do
-            local widget = createTabWidget(tab, label_max_w, tab.id == ctx.active_tab, shared_font_size, i == ctx.navbar_focused_idx)
+            local widget = createTabWidget(tab, label_max_w, tab.id == ctx.active_tab or tab.active == true, shared_font_size, i == ctx.navbar_focused_idx)
             tab_widgets[i] = widget
             total_content_w = total_content_w + widget:getSize().w
         end

@@ -11,6 +11,7 @@ return function(pctx, ctx)
     local icons = require("common/ui/icons/inline_icon_map")
     local IconItem = require("common/ui/icon_menu_item")
     local NativeMenu = require("modules/interface/app_launcher/native_menu")
+    local PluginActions = require("common/core/plugin_actions")
     local PluginScan = require("modules/interface/app_launcher/plugin_scan")
     local DispatcherMenu = require("common/core/dispatcher_menu")
     local ButtonModel = require("common/ui/nav_button_model")
@@ -397,19 +398,15 @@ return function(pctx, ctx)
     local function addQuickSettingTab(touch_menu)
         local controls = State.quick_settings
         if not controls or type(controls.getItems) ~= "function" then return end
-        local picker_items = controls.getItems()
+        local picker_items = controls.getItems("navbar")
         if #picker_items == 0 then return end
         require("common/ui/zen_menu_picker"){
             title = _("Choose control"),
             items = picker_items,
             back_hold_callback = touch_menu and touch_menu.backToSettingsRoot,
             on_select = function(item)
-                local ct = {
-                    type = "quick_setting",
-                    label = item.label,
-                    icon = icon_utils.suggestIcon(item.label, nil, item.icon),
-                    quick_setting_id = item.id,
-                }
+                local ct = { type = "quick_setting" }
+                PluginActions.apply(ct, item)
                 commitCustomTab(ct)
                 openCustomTabSettings(touch_menu, ct)
             end,
@@ -419,16 +416,14 @@ return function(pctx, ctx)
     local function chooseQuickSettingTab(ct, touch_menu)
         local controls = State.quick_settings
         if not controls or type(controls.getItems) ~= "function" then return end
-        local picker_items = controls.getItems()
+        local picker_items = controls.getItems("navbar")
         if #picker_items == 0 then return end
         require("common/ui/zen_menu_picker"){
             title = _("Choose control"),
             items = picker_items,
             back_hold_callback = touch_menu and touch_menu.backToSettingsRoot,
             on_select = function(item)
-                ct.quick_setting_id = item.id
-                ct.label = item.label
-                ct.icon = icon_utils.suggestIcon(item.label, nil, item.icon)
+                PluginActions.apply(ct, item)
                 save_and_defer_navbar_refresh()
                 if touch_menu and touch_menu.updateItems then
                     touch_menu:updateItems(1)
@@ -544,7 +539,7 @@ return function(pctx, ctx)
         table.insert(items, IconItem.decorate({
             text_func = function()
                 return T(_("Icon: %1"),
-                    icon_utils.getIconDisplayName(ct.icon or "zen_ui"))
+                    icon_utils.getIconDisplayName(select(2, PluginActions.display(ct)) or "zen_ui"))
             end,
             keep_menu_open = true,
             callback = function(tm)

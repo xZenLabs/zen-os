@@ -23,6 +23,7 @@ local function apply_app_launcher(plugin_ref)
     local NativeMenu = require("modules/interface/app_launcher/native_menu")
     local PluginScan = require("modules/interface/app_launcher/plugin_scan")
     local PagePlan = require("modules/interface/app_launcher/page_plan")
+    local PluginActions = require("common/core/plugin_actions")
     local ButtonLabelWidth = require("modules/interface/touch_menu/button_label_width")
     local ZenActionButton = require("common/ui/zen_action_button")
     local SettingsTransition = require("common/ui/settings_transition")
@@ -145,7 +146,7 @@ local function apply_app_launcher(plugin_ref)
         end
         if entry.type == "quick_setting" then
             local controls = State.quick_settings
-            return controls and controls.has and controls.has(entry.quick_setting_id)
+            return controls and controls.has and controls.has(entry.quick_setting_id, "launcher")
         end
         if entry.type == "koreader_menu" then
             local menu = entry.koreader_menu
@@ -159,7 +160,7 @@ local function apply_app_launcher(plugin_ref)
     local function entry_active(entry)
         if entry.type == "quick_setting" then
             local controls = State.quick_settings
-            return controls and controls.isActive and controls.isActive(entry.quick_setting_id)
+            return controls and controls.isActive and controls.isActive(entry.quick_setting_id, "launcher")
         end
         if entry.type == "action" then
             return require("common/core/dispatch").isActionActive(entry.action, zen_plugin)
@@ -170,7 +171,7 @@ local function apply_app_launcher(plugin_ref)
     local function entry_disabled(entry)
         if entry.type ~= "quick_setting" then return false end
         local controls = State.quick_settings
-        return controls and controls.isDisabled and controls.isDisabled(entry.quick_setting_id)
+        return controls and controls.isDisabled and controls.isDisabled(entry.quick_setting_id, "launcher")
     end
 
     -- Launcher columns for the inset width: the 96dp target, or the user's count where a cell still fits.
@@ -275,11 +276,16 @@ local function apply_app_launcher(plugin_ref)
                 _app_back = true,
             }
         end
+        local plugin_ids = {}
         for _i, entry in ipairs(Model.enabled_entries(entries)) do
             if not entry_hidden_in_context(entry, touch_menu) then
-                visible[#visible + 1] = entry
+                -- A plugin's button hides itself; the rest dim while they can't run.
+                local id = PluginActions.isAction(entry.quick_setting_id) and entry.quick_setting_id
+                if id then plugin_ids[#plugin_ids + 1] = id end
+                if not id or entry_available(entry, touch_menu) then visible[#visible + 1] = entry end
             end
         end
+        PluginActions.menuDrawn("launcher", touch_menu, plugin_ids)
 
         local all_rows = group_rows(visible, cols)
 
@@ -425,6 +431,7 @@ local function apply_app_launcher(plugin_ref)
                 local dim = not entry._app_back
                     and (not entry_available(entry, touch_menu) or entry_disabled(entry))
                 local quick_setting_id = entry.quick_setting_id
+                local plugin_def = PluginActions.def(quick_setting_id, "launcher")
                 local controls = entry.type == "quick_setting"
                     and State.quick_settings or nil
                 local cell = make_cell{
@@ -438,9 +445,9 @@ local function apply_app_launcher(plugin_ref)
                     label_side_padding = label_side_padding,
                     label = Model.display_label(entry),
                     show_label = show_labels,
-                    icon = entry.icon or (entry.type == "folder" and DEFAULT_FOLDER_ICON or DEFAULT_ENTRY_ICON),
+                    icon = select(2, PluginActions.display(entry)) or (entry.type == "folder" and DEFAULT_FOLDER_ICON or DEFAULT_ENTRY_ICON),
                     dim = dim,
-                    dimmed = controls and controls.isDimmed and controls.isDimmed(quick_setting_id),
+                    dimmed = controls and controls.isDimmed and controls.isDimmed(quick_setting_id, "launcher"),
                     active = not dim and entry_active(entry),
                     callback = not dim and function()
                         activate_entry(touch_menu, entry)
@@ -453,10 +460,10 @@ local function apply_app_launcher(plugin_ref)
                     callback = cell.callback and function()
                         cell.callback()
                     end or nil,
-                    hold_callback = not dim and (TILE_HOLDS[quick_setting_id]
+                    hold_callback = not dim and ((TILE_HOLDS[quick_setting_id] or plugin_def and plugin_def.hold_callback)
                         and controls and type(controls.hold) == "function"
                         and function()
-                            return controls.hold(quick_setting_id, touch_menu)
+                            return controls.hold(quick_setting_id, touch_menu, "launcher")
                         end
                         or entry.type == "plugin" and function()
                             return PluginScan.hold(entry.plugin, touch_menu)

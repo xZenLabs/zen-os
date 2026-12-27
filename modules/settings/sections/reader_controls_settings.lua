@@ -13,6 +13,7 @@ function M.build(ctx)
     for key, value in pairs(ctx) do editor_ctx[key] = value end
     editor_ctx.button_config = cfg
     editor_ctx.button_scope = "reader"
+    editor_ctx.button_surface = "reader_controls"
     editor_ctx.save_buttons = function() ctx.save_and_apply("reader_controls") end
     editor_ctx.button_can_enable = function(entry)
         if Buttons.canEnable(config, entry) then return true end

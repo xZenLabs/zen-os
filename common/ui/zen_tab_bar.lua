@@ -38,7 +38,7 @@ function ZenTabBar:init()
         local active = i == self.selected
         local label
         if item.icon then
-            label = IconWidget:new{ file = item.icon, width = icon_size, height = icon_size, alpha = true }
+            label = IconWidget:new{ file = item.icon, width = icon_size, height = icon_size, alpha = true, dim = item.dim }
             Accent.styleIcon(label, active)
         else
             label = TextWidget:new{ text = item.text, face = Font:getFace("cfont", self.font_size or 18),
@@ -100,6 +100,13 @@ function ZenTabBar:paintTo(bb, x, y)
         end
     end
     FrameContainer.paintTo(self, bb, x, y)
+    for i, item in ipairs(self.items) do
+        local dimen = item.active and self.cells[i].dimen
+        if dimen then -- switched on, apart from the filled selected cell
+            local inset, line = Screen:scaleBySize(4), Screen:scaleBySize(3)
+            Accent.fill(bb, dimen.x + inset, dimen.y + dimen.h - inset - line, dimen.w - inset * 2, line)
+        end
+    end
     local size = self:getSize()
     bb:paintBorder(x, y, size.w, size.h, self.border, Blitbuffer.COLOR_BLACK, self.radius, false)
 end

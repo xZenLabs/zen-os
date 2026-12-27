@@ -83,7 +83,7 @@ return function(pctx, ctx)
                     callback = function()
                         local label = dialog:getInputText()
                         if entry.id:sub(1, 3) == "hs_" then
-                            entry.label = label
+                            entry.label, entry.label_auto = label, nil
                         else
                             controls.labels[entry.id] = label
                         end
@@ -287,7 +287,8 @@ return function(pctx, ctx)
 
     local function add_strip_control(controls)
         local quick = State.quick_settings
-        local items = quick and type(quick.getItems) == "function" and quick.getItems() or {}
+        local items = quick and type(quick.getItems) == "function" and quick.getItems(
+            not ctx.strip_controls_defaults and "home_strip" or nil) or {}
         require("common/ui/zen_menu_picker"){
             title = _("Choose control"),
             items = items,
@@ -295,7 +296,7 @@ return function(pctx, ctx)
                 if item then
                     commit_strip_button(controls, {
                         type = "quick_setting", label = item.label,
-                        quick_setting_id = item.id,
+                        label_auto = item.plugin_action, quick_setting_id = item.id,
                     })
                 end
             end,

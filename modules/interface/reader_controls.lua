@@ -4,6 +4,7 @@
 local Settings = require("common/reader/config_options")
 local Buttons = require("modules/interface/reader_controls/buttons")
 local Menus = require("modules/interface/reader_controls/menus")
+local PluginActions = require("common/core/plugin_actions")
 local _ = require("gettext")
 
 ---@param plugin ZenPlugin
@@ -85,6 +86,23 @@ return { apply = function(plugin)
         fill_panel, paginate = ctx.fill_panel, ctx.paginate
     end
 
+    -- Without the plugin buttons that are hidden for now or whose plugin is away.
+    local function visible_entries(tm, entries)
+        local visible, plugin_ids = {}, {}
+        for _i, entry in ipairs(entries) do
+            local id = entry.quick_setting_id
+            if PluginActions.isAction(id) then
+                plugin_ids[#plugin_ids + 1] = id
+                local def = PluginActions.def(id, "reader_controls")
+                if def and def.visible_func() then visible[#visible + 1] = entry end
+            else
+                visible[#visible + 1] = entry
+            end
+        end
+        PluginActions.menuDrawn("reader_controls", tm, plugin_ids)
+        return visible
+    end
+
     local function build_panel(tm)
         load_parts()
         local ui = tm.ui or reader()
@@ -103,6 +121,7 @@ return { apply = function(plugin)
         local p = { tm = tm, ui = ui, state = state, embedded = embedded, w = w, pad = pad, refs = refs, panel = panel }
         panel_controls(p)
         local entries = tm._reader_controls_embedded and {} or Buttons.visible(plugin.config, Settings.group(ui))
+        entries = visible_entries(tm, entries)
         local direct = { toc = true, bookmarks = true, search = true, vocabulary = true,
             page_browser = true, koreader_menu = true }
         local sections, first_section = {}

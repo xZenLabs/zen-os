@@ -124,10 +124,11 @@ end
 
 --- Resolve an icon from the active pack or loose icons, then Zen and KOReader icons.
 ---@param plugin_icons_dir? string ending with "/"
----@param name string without extension
+---@param name string without extension, or an absolute path (a plugin's own icon)
 ---@return string?
 function M.resolveIcon(plugin_icons_dir, name)
     if not plugin_icons_dir or not name then return nil end
+    if name:sub(1, 1) == "/" then return name end
     return require("common/ui/icons/icon_packs").resolve(name, plugin_icons_dir)
 end
 
@@ -266,7 +267,7 @@ M.PICKER_EXCLUDED = { zen_ui_light = true, zen_ui_update = true }
 ---@param name string
 ---@return string
 function M.getIconDisplayName(name)
-    return name == "zen_ui" and "ZenOS" or name
+    return name == "zen_ui" and "ZenOS" or name:match("^/.*/([^/]+)%.%w+$") or name
 end
 
 --- Build the combined {name, file} icon list for the icon picker.

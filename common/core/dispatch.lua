@@ -29,30 +29,7 @@ local function refresh_reader()
 end
 
 local function refresh_incognito_indicators()
-    local ok_fm, FileManager = pcall(require, "apps/filemanager/filemanager")
-    local file_manager = ok_fm and FileManager and FileManager.instance
-    local UIManager = require("ui/uimanager")
-    local refreshed = false
-    local stack = UIManager._window_stack
-    for i = type(stack) == "table" and #stack or 0, 1, -1 do
-        local widget = stack[i] and stack[i].widget
-        if widget and type(widget._zen_status_refresh) == "function" then
-            pcall(widget._zen_status_refresh, widget)
-            refreshed = true
-            break
-        elseif widget and type(widget._zen_home_refresh_clock_widgets) == "function" then
-            pcall(widget._zen_home_refresh_clock_widgets, widget)
-            refreshed = true
-            break
-        elseif widget == file_manager and type(file_manager._updateStatusBar) == "function" then
-            pcall(file_manager._updateStatusBar, file_manager)
-            refreshed = true
-            break
-        end
-    end
-    if not refreshed and file_manager and type(file_manager._updateStatusBar) == "function" then
-        pcall(file_manager._updateStatusBar, file_manager)
-    end
+    require("common/ui/status_bar_registry").refresh()
     refresh_reader()
 end
 

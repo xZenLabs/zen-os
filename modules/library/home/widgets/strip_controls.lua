@@ -6,6 +6,7 @@ local Scale = require("common/ui/scale")
 local Accent = require("common/ui/accent")
 local Blitbuffer = require("ffi/blitbuffer")
 local ButtonModel = require("common/ui/nav_button_model")
+local PluginActions = require("common/core/plugin_actions")
 local CenterContainer = require("ui/widget/container/centercontainer")
 local Device = require("device")
 local Font = require("ui/font")
@@ -36,18 +37,21 @@ local function is_icon_entry(entry)
 end
 
 local function visible_entries(controls)
-    local entries = {}
+    local entries, plugin_ids = {}, {}
     local seen = {}
     for _i, id in ipairs(controls.order or {}) do
         if #entries >= 7 then break end
         local entry = not seen[id] and controls.show_buttons[id] == true
             and ButtonModel.find(controls, id) or nil
+        if entry and PluginActions.isAction(entry.quick_setting_id) then
+            plugin_ids[#plugin_ids + 1] = entry.quick_setting_id
+        end
         if entry and ButtonModel.isAvailable(entry) then
             entries[#entries + 1] = entry
             seen[id] = true
         end
     end
-    return entries
+    return entries, plugin_ids
 end
 
 local function control_text_style(controls)
@@ -138,7 +142,8 @@ end
 
 function M.build(opts)
     local controls = opts.controls
-    local entries = visible_entries(controls)
+    local entries, plugin_ids = visible_entries(controls)
+    if opts.redraw then PluginActions.drawn("home_strip", plugin_ids, opts.redraw) end
     local height = opts.height
     local border_size = math.max(2, Device.screen:scaleBySize(1))
     local inner_width = math.max(1, opts.width - border_size * 2)
@@ -186,6 +191,8 @@ function M.build(opts)
         if not COMPACT_IDS[entry.id] then flexible_index = flexible_index + 1 end
         local cell_width = COMPACT_IDS[entry.id] and compact_width or flexible_cell_width
             + (flexible_index <= flexible_remainder and 1 or 0)
+        local plugin_def = PluginActions.def(entry.quick_setting_id, "home_strip")
+        local disabled = plugin_def and plugin_def.disabled_func()
         local active = entry.id == opts.active_id and source_count > 1
         local content
         if icon_entry then
@@ -242,7 +249,8 @@ function M.build(opts)
                         padding = 0,
                         max_width = math.max(1, cell_width - side_padding * 2),
                         truncate_with_ellipsis = true,
-                        fgcolor = active and Accent.foreground() or Blitbuffer.COLOR_BLACK,
+                        fgcolor = active and Accent.foreground()
+                            or disabled and Blitbuffer.COLOR_DARK_GRAY or Blitbuffer.COLOR_BLACK,
                     },
                 },
             }
@@ -278,6 +286,14 @@ function M.build(opts)
             }
             widget = opts.prepare_focus(target, widget)
             targets[#targets + 1] = target
+        end
+        if plugin_def and plugin_def.active_func() and not disabled then
+            -- Underlined, as a filled cell is the source the strip shows.
+            local paint, line = content.paintTo, Device.screen:scaleBySize(3)
+            content.paintTo = function(self, bb, x, y)
+                paint(self, bb, x, y)
+                Accent.fill(bb, x + side_padding, y + inner_height - line, cell_width - side_padding * 2, line)
+            end
         end
         if active then
             local paint = content.paintTo

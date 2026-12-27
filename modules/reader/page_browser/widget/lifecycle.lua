@@ -10,6 +10,7 @@ return function(ctx)
     local GestureRange = require("ui/gesturerange")
     local GlyphIcons = require("common/ui/glyph_icons")
     local PageBrowserTabs = require("modules/reader/page_browser/tabs")
+    local PluginActions = require("common/core/plugin_actions")
     local ZenIconButton = require("common/ui/zen_icon_button")
     local icon_utils = require("common/ui/icons/icon_utils")
     local Screen = require("device").screen
@@ -232,9 +233,18 @@ return function(ctx)
             local items, selected = {}, 1
             local entries = PageBrowserTabs.list(pbw._zen_plugin.config, pbw.ui, false, pbw._zen_initial_tab)
             for i, entry in ipairs(entries) do
-                local tab = entry.id
+                local tab, action = entry.id, entry.action
                 items[i] = { icon = icon_utils.resolveIcon(_icons_dir, entry.icon) or resolve_stock_icon(entry.icon), text = entry.text,
                     callback = function() pbw:_zenSelectTab(tab) end }
+                if action then
+                    -- Runs over the open tab instead of replacing it.
+                    items[i].dim = action.disabled_func()
+                    items[i].active = not items[i].dim and action.active_func()
+                    items[i].callback = function()
+                        if action.disabled_func() then return end
+                        action.callback{ item_width = pbw.dimen.w, closeMenu = function() pbw:onClose() end }
+                    end
+                end
                 if pbw._zen_active_tab == tab then selected = i end
             end
             local tabs = require("common/ui/zen_tab_bar"):new{
@@ -246,6 +256,14 @@ return function(ctx)
             tabs.overlap_offset = { math.floor((pbw.dimen.w - size.w) / 2),
                 math.floor((pbw.title_bar_h - pbw._zen_header_offset - size.h) / 2) }
             pbw._zen_tab_bar = tabs
+            local open = setmetatable({ pbw = pbw }, { __mode = "v" })
+            PluginActions.drawn("page_browser", PageBrowserTabs.pluginIds(pbw._zen_plugin.config), function()
+                local browser = open.pbw
+                if not browser or browser._zen_closed then return end
+                browser:_zenBuildHeaderTabs()
+                if browser._zenRebuildFocusLayout then browser:_zenRebuildFocusLayout() end
+                UIManager:setDirty(browser, "ui")
+            end)
             table.insert(pbw.title_bar, tabs)
             pbw._zen_header_buttons = { more_button }
             for i, cell in ipairs(tabs.cells) do
@@ -261,11 +279,12 @@ return function(ctx)
         -- Rebuild only the panel: the initial layout already used the
         -- selected fixed grid dimensions.
         local tabs = PageBrowserTabs.list(self._zen_plugin.config, self.ui)
-        local initial_tab = self._zen_initial_tab or tabs[1].id
-        resume_tab = resume_tab or self._zen_plugin.config.page_browser.last_tab
+        local initial_tab
+        resume_tab = self._zen_initial_tab or resume_tab or self._zen_plugin.config.page_browser.last_tab
         for _i, tab in ipairs(tabs) do
-            if not self._zen_initial_tab and tab.id == resume_tab then initial_tab = tab.id; break end
+            if not tab.action and (not initial_tab or tab.id == resume_tab) then initial_tab = tab.id end
         end
+        initial_tab = self._zen_initial_tab or initial_tab
         if initial_tab ~= "browser" then
             self:_zenSelectTab(initial_tab)
         else

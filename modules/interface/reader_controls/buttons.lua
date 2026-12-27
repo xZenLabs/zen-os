@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: AGPL-3.0-only
 -- Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
 
+local PluginActions = require("common/core/plugin_actions")
 local _ = require("gettext")
 local M = {}
 local MAX_CONTROLS = 8
@@ -61,7 +62,7 @@ end
 
 function M.icon(entry)
     if entry.type == "reader_control" then return entry.icon_override or ICONS[entry.control] end
-    return entry.icon
+    return select(2, PluginActions.display(entry))
 end
 
 function M.setIcon(entry, name)

@@ -93,7 +93,7 @@ return {
         for _i, button in ipairs(refs and refs.buttons or {}) do
             if button.id then
                 button_ids[#button_ids + 1] = button.id
-                button_active[button.id] = quick_settings and quick_settings.isActive(button.id) == true
+                button_active[button.id] = quick_settings and quick_settings.isActive(button.id, "controls") == true
                 local icon = find_descendant(button.widget, function(widget)
                     return type(widget.file) == "string"
                 end)

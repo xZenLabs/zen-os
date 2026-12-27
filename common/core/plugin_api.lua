@@ -4,8 +4,8 @@
 -- The public plugin API, `__ZENOS_API` (docs/plugin-api.md). Keeps what other plugins register, each entry
 -- tied to the FileManager or ReaderUI of the plugin instance that made it; the surfaces draw it.
 
+local lfs = require("libs/libkoreader-lfs")
 local OptionalProvider = require("common/core/optional_provider")
-local UIManager = require("ui/uimanager")
 local logger = require("common/core/zen_logger").new("plugin_api")
 
 ---@class ZenPluginApiModule
@@ -17,6 +17,20 @@ local M = {}
 ---@field ui table? the FileManager or ReaderUI it lives and dies with
 ---@field spec table a copy of what the plugin passed
 ---@field failed table<string, boolean> functions left alone after an error, until refresh or a new registration
+---@field defs table? what common/core/plugin_actions built from it
+
+---@alias ZenPluginSurface "controls"|"launcher"|"navbar"|"reader_controls"|"page_browser"|"home_strip"
+
+---@class ZenPluginAction
+---@field id string
+---@field label string
+---@field icon? string an icon name ZenOS or KOReader knows, or the absolute path of an image
+---@field surfaces ZenPluginSurface[] where users can place it
+---@field callback fun(ctx: ZenPluginContext)
+---@field hold_callback? fun(ctx: ZenPluginContext) Controls and Launcher only
+---@field visible_func? fun(ctx: ZenPluginContext): boolean false hides it for now
+---@field active_func? fun(ctx: ZenPluginContext): boolean true draws it switched on
+---@field enabled_func? fun(ctx: ZenPluginContext): boolean false dims it
 
 ---@class ZenPluginHomeItem
 ---@field id string
@@ -46,7 +60,7 @@ local M = {}
 ---@type table<string, ZenPluginItem[]> one entry per live plugin instance, newest last
 local items = {}
 local closed_uis = setmetatable({}, { __mode = "k" })
-local pending = {} -- refresh functions due on the next tick
+local pending = {} -- refresh functions due on the next tick, and whether forced
 local flush_scheduled = false
 
 local function active_ui()
@@ -58,19 +72,20 @@ end
 local function flush()
     local due = pending
     pending, flush_scheduled = {}, false
-    for refresh in pairs(due) do
-        local ok, err = pcall(refresh)
+    for refresh, force in pairs(due) do
+        local ok, err = pcall(refresh, force)
         if not ok then logger.warn("Refresh failed:", err) end
     end
 end
 
 -- Runs each refresh function once on the next tick, however often it is asked for.
----@param refresh fun()
-function M.queueRefresh(refresh)
-    pending[refresh] = true
+---@param refresh fun(force?: boolean)
+---@param force? boolean
+function M.queueRefresh(refresh, force)
+    pending[refresh] = force or pending[refresh] or false
     if flush_scheduled then return end
     flush_scheduled = true
-    UIManager:nextTick(flush)
+    require("ui/uimanager"):nextTick(flush)
 end
 
 -- The registration for the open library or book; none while only another UI's instance has one.
@@ -84,6 +99,23 @@ function M.get(id)
         local item = list[i]
         if not ui or not item.ui or item.ui == ui then return item end
     end
+end
+
+-- What the open library's or book's plugins offer for a surface, by label.
+---@param kind string
+---@param surface string
+---@return ZenPluginItem[]
+function M.list(kind, surface)
+    local list = {}
+    for id in pairs(items) do
+        local item = M.get(id)
+        if item and item.kind == kind and item.spec.surfaces[surface] then list[#list + 1] = item end
+    end
+    table.sort(list, function(a, b)
+        if a.spec.label ~= b.spec.label then return a.spec.label < b.spec.label end
+        return a.id < b.id
+    end)
+    return list
 end
 
 -- Calls one of the item's own functions; an error is logged with its id and goes no further.
@@ -116,7 +148,7 @@ local function noop() end
 
 ---@param item ZenPluginItem
 ---@param surface string
----@param host? { width?: integer, height?: integer, close?: fun(), refresh?: fun() }
+---@param host? { width?: integer, height?: integer, close?: fun(), refresh?: fun(force?: boolean), force?: boolean }
 ---@return ZenPluginContext
 function M.context(item, surface, host)
     host = host or {}
@@ -128,7 +160,7 @@ function M.context(item, surface, host)
         width = host.width,
         height = host.height,
         close = host.close or noop,
-        refresh = refresh and function() M.queueRefresh(refresh) end or noop,
+        refresh = refresh and function() M.queueRefresh(refresh, host.force) end or noop,
     }
 end
 
@@ -137,12 +169,48 @@ local function status_items() return require("common/ui/status_bar_registry") en
 local function refresh_home() home_items().refresh() end
 local function refresh_status() status_items().refresh() end
 
+local function refresh_surfaces(spec)
+    local Actions = require("common/core/plugin_actions")
+    for surface in pairs(spec.surfaces) do M.queueRefresh(Actions.refresher(surface)) end
+end
+
+local ACTION_SURFACES = { controls = true, launcher = true, navbar = true, reader_controls = true,
+    page_browser = true, home_strip = true }
+local ACTION_FUNCTIONS = { "hold_callback", "visible_func", "active_func", "enabled_func" }
+
+-- Why the icon or surfaces of an action are refused; the surface list becomes a set.
+local function check_placement(spec, known)
+    if type(spec.surfaces) ~= "table" or #spec.surfaces == 0 then return "surfaces must be a list" end
+    local surfaces = {}
+    for _i, surface in ipairs(spec.surfaces) do
+        if not known[surface] then return "unknown surface: " .. tostring(surface) end
+        surfaces[surface] = true
+    end
+    spec.surfaces = surfaces
+    if spec.icon == nil then return end
+    if type(spec.icon) ~= "string" or spec.icon == "" then return "icon must be an icon name or a file path" end
+    if spec.icon:sub(1, 1) == "/" and lfs.attributes(spec.icon, "mode") ~= "file" then return "icon file not found" end
+end
+
 local SIDES = { left = true, center = true, right = true }
 local SIZE_TYPES = { ["nil"] = true, string = true, number = true, table = true }
 
--- check: why a spec is refused. publish: offers the item to its surface, by id, so what is shown follows the
+-- check: why a spec is refused. publish: offers the item to its surfaces, by id, so what is shown follows the
 -- open UI. withdraw: takes it back. refresh: redraws it.
 local KINDS = {
+    action = {
+        method = "Action",
+        check = function(spec)
+            if type(spec.callback) ~= "function" then return "callback must be a function" end
+            for _i, field in ipairs(ACTION_FUNCTIONS) do
+                if spec[field] ~= nil and type(spec[field]) ~= "function" then return field .. " must be a function" end
+            end
+            return check_placement(spec, ACTION_SURFACES)
+        end,
+        publish = function(_id, spec) refresh_surfaces(spec) end,
+        withdraw = function(_id, spec) refresh_surfaces(spec) end,
+        refresh = function(_id, spec) refresh_surfaces(spec) end,
+    },
     home = {
         method = "HomeItem",
         check = function(spec)
@@ -160,8 +228,8 @@ local KINDS = {
                 return widget
             end, { label = spec.label, size = spec.size or "m" })
         end,
-        withdraw = function(id) home_items().unregister(id) end,
-        refresh = function(_id) M.queueRefresh(refresh_home) end,
+        withdraw = function(id, _spec) home_items().unregister(id) end,
+        refresh = function(_id, _spec) M.queueRefresh(refresh_home) end,
     },
     status = {
         method = "StatusItem",
@@ -177,8 +245,8 @@ local KINDS = {
                 return icon, label, color
             end, { label = spec.label, side = spec.side })
         end,
-        withdraw = function(id) status_items().unregister(id) end,
-        refresh = function(_id) M.queueRefresh(refresh_status) end,
+        withdraw = function(id, _spec) status_items().unregister(id) end,
+        refresh = function(_id, _spec) M.queueRefresh(refresh_status) end,
     },
 }
 
@@ -198,26 +266,25 @@ end
 
 local function drop(id, ui)
     local list = items[id]
-    if not list then return false end
+    if not list then return nil end
     for i = #list, 1, -1 do
         if list[i].ui == ui then
-            table.remove(list, i)
+            local item = table.remove(list, i)
             if #list == 0 then items[id] = nil end
-            return true
+            return item
         end
     end
-    return false
 end
 
 local function register(kind, plugin, spec)
-    local reason = check(kind, spec)
+    local copy = {}
+    for key, value in pairs(type(spec) == "table" and spec or {}) do copy[key] = value end
+    local reason = check(kind, type(spec) == "table" and copy or spec)
     if not reason and plugin.ui and closed_uis[plugin.ui] then reason = "the plugin's library or book has closed" end
     if reason then
         logger.warn("Registration refused:", plugin.name, KINDS[kind].method, reason)
         return false, reason
     end
-    local copy = {}
-    for key, value in pairs(spec) do copy[key] = value end
     local id = full_id(kind, plugin.name, spec.id)
     drop(id, plugin.ui)
     items[id] = items[id] or {}
@@ -229,15 +296,18 @@ end
 local function unregister(kind, plugin, id)
     if type(id) ~= "string" then return false end
     id = full_id(kind, plugin.name, id)
-    if not drop(id, plugin.ui) then return false end
-    if not items[id] then KINDS[kind].withdraw(id) end
+    local item = drop(id, plugin.ui)
+    if not item then return false end
+    if not items[id] then KINDS[kind].withdraw(id, item.spec) end
     return true
 end
 
 ---@class ZenPluginApi
----@field registerHomeItem fun(item: ZenPluginHomeItem): boolean, string? false and the reason when refused
+---@field registerAction fun(item: ZenPluginAction): boolean, string? false and the reason when refused
+---@field unregisterAction fun(id: string): boolean whether it was registered
+---@field registerHomeItem fun(item: ZenPluginHomeItem): boolean, string?
 ---@field registerStatusItem fun(item: ZenPluginStatusItem): boolean, string?
----@field unregisterHomeItem fun(id: string): boolean whether it was registered
+---@field unregisterHomeItem fun(id: string): boolean
 ---@field unregisterStatusItem fun(id: string): boolean
 ---@field refresh fun(id: string) redraws where the item shows, after its data changed
 
@@ -258,8 +328,12 @@ function M.forPlugin(plugin)
         if type(id) ~= "string" then return end
         for kind, def in pairs(KINDS) do
             local item_id = full_id(kind, plugin.name, id)
-            for _i, item in ipairs(items[item_id] or {}) do item.failed = {} end
-            if items[item_id] then def.refresh(item_id) end
+            local item
+            for _i, entry in ipairs(items[item_id] or {}) do
+                item = entry
+                item.failed = {}
+            end
+            if item then def.refresh(item_id, item.spec) end
         end
     end
     ---@cast api ZenPluginApi

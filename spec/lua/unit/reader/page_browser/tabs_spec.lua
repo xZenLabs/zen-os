@@ -106,4 +106,36 @@ describe("page browser tabs", function()
         assert.are.equal("Book switcher", entries[1].text)
         assert.are.equal("history", entries[1].icon)
     end)
+
+    it("places plugin buttons, keeps absent ones and always leaves a built-in tab", function()
+        local visible = true
+        ZenSpec.stub(require("common/core/plugin_actions"), {
+            def = function(id) return id == "action:lamp.toggle" and { label = "Lamp", icon = "plus",
+                visible_func = function() return visible end } or nil end,
+            list = function() return { { id = "action:lamp.toggle", label = "Lamp" }, { id = "action:lamp.new", label = "New" } } end,
+        })
+        local arrange
+        ZenSpec.replace("common/ui/zen_arrange_list", { show = function(options) arrange = options end })
+        local config = { page_browser = { tab_order = { "action:lamp.toggle", "action:gone.x", "toc" },
+            tabs = { ["action:lamp.toggle"] = true, ["action:gone.x"] = true, browser = false, aa = false,
+                bookmarks = false, highlights = false } } }
+        assert.same({ "action:lamp.toggle", "toc" }, ids(Tabs.list(config)))
+        assert.same({ "action:lamp.toggle", "action:gone.x" }, Tabs.pluginIds(config))
+        visible = false
+        assert.same({ "toc" }, ids(Tabs.list(config)))
+
+        Tabs.show(config, { saveConfig = function() end }, {})
+        local rows = {}
+        for _i, row in ipairs(arrange.item_table) do rows[row.orig_item] = row end
+        assert.is_table(rows["action:lamp.toggle"])
+        assert.is_false(rows["action:lamp.new"].checked_func() == true)
+        assert.is_nil(rows["action:gone.x"])
+        rows.toc.callback()
+        assert.is_true(rows.toc.checked_func())
+        rows["action:lamp.toggle"].callback()
+        assert.is_false(rows["action:lamp.toggle"].checked_func())
+        arrange.callback()
+        assert.is_true(config.page_browser.tabs["action:gone.x"])
+        assert.equals("action:gone.x", config.page_browser.tab_order[#config.page_browser.tab_order])
+    end)
 end)

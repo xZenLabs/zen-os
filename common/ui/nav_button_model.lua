@@ -3,6 +3,7 @@
 
 local _ = require("gettext")
 local OptionalProvider = require("common/core/optional_provider")
+local PluginActions = require("common/core/plugin_actions")
 local State = require("common/core/state")
 
 ---@class ZenNavButtonModel
@@ -71,6 +72,10 @@ end
 ---@return boolean
 function M.isAvailable(entry)
     if type(entry) == "string" then entry = by_id[entry] end
+    if type(entry) == "table" and PluginActions.isAction(entry.quick_setting_id) then
+        local def = PluginActions.def(entry.quick_setting_id, "home_strip")
+        return def ~= nil and def.visible_func()
+    end
     return type(entry) == "table" and (entry.id ~= "kindle"
         or OptionalProvider.call("kindle_library", "isAvailable") == true)
 end
@@ -166,7 +171,8 @@ function M.label(controls, entry)
         and controls.labels[entry.id]
     if override == "Genres" or override == "Tags" then return _("Tags") end
     if type(override) == "string" and override ~= "" then return override end
-    if type(entry.label) == "string" and entry.label ~= "" then return entry.label end
+    local label = PluginActions.display(entry)
+    if type(label) == "string" and label ~= "" then return label end
     if entry.type == "tag" then return entry.tag or _("Tag") end
     if entry.type == "status" then
         return M.statusLabel(entry.status) or _("Custom")
@@ -201,7 +207,7 @@ function M.execute(entry, plugin)
     if entry.type == "quick_setting" then
         local controls = State.quick_settings
         if controls and type(controls.activate) == "function" then
-            controls.activate(entry.quick_setting_id)
+            controls.activate(entry.quick_setting_id, nil, "home_strip")
             return true
         end
         return false

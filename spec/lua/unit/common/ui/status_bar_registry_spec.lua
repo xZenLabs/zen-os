@@ -37,4 +37,19 @@ describe("status bar registry", function()
         assert.is_nil(Registry.get("sync"))
         assert.are.equal(2, refreshes)
     end)
+
+    it("also refreshes the topmost view with its own status bar", function()
+        local refreshed = {}
+        local function view(name, field)
+            return { [field] = function() refreshed[#refreshed + 1] = name end }
+        end
+        ZenSpec.replace("apps/filemanager/filemanager", {})
+        ZenSpec.replace("ui/uimanager", { _window_stack = {
+            { widget = view("covered", "_zen_status_refresh") },
+            { widget = view("home", "_zen_home_refresh_clock_widgets") },
+            { widget = {} },
+        } })
+        Registry.refresh()
+        assert.same({ "home" }, refreshed)
+    end)
 end)

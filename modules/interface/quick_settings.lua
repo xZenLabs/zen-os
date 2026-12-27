@@ -13,6 +13,7 @@ local function apply_quick_settings(zen_plugin)
     local UIManager = require("ui/uimanager")
     local icon_utils = require("common/ui/icons/icon_utils")
     local Bluetooth = require("modules/interface/bluetooth/bluetooth")
+    local PluginActions = require("common/core/plugin_actions")
     local _ = require("gettext")
 
     if not zen_plugin or type(zen_plugin.config) ~= "table" then
@@ -67,7 +68,13 @@ local function apply_quick_settings(zen_plugin)
     local getScreenshotTimerSeconds, showScreenshotTimerDialog = ctx.getScreenshotTimerSeconds, ctx.showScreenshotTimerDialog
     local getCandidatePlugin, zenfm_plugin = ctx.getCandidatePlugin, ctx.zenfm_plugin
 
-    local function quick_setting_items()
+    -- `surface` also finds the buttons other plugins offer there.
+    local function find_def(id, surface)
+        install_custom_button_defs()
+        return button_defs[id] or PluginActions.def(id, surface)
+    end
+
+    local function quick_setting_items(surface)
         install_custom_button_defs()
         local items = {}
         for id, def in pairs(button_defs) do
@@ -76,6 +83,7 @@ local function apply_quick_settings(zen_plugin)
                 items[#items + 1] = { id = id, text = label, label = label, icon = def.icon }
             end
         end
+        for _i, item in ipairs(surface and PluginActions.list(surface) or {}) do items[#items + 1] = item end
         table.sort(items, function(a, b)
             return ffiUtil.strcoll(a.label or "", b.label or "")
         end)
@@ -197,44 +205,39 @@ local function apply_quick_settings(zen_plugin)
         getSettingsItems = quick_setting_config_items,
         defaultIcon = function(id)
             install_custom_button_defs()
-            return default_icons[id]
+            local plugin_def = PluginActions.def(id, "controls")
+            return default_icons[id] or plugin_def and plugin_def.icon
         end,
-        hold = function(id, touch_menu)
-            install_custom_button_defs()
-            local def = button_defs[id]
+        hold = function(id, touch_menu, surface)
+            local def = find_def(id, surface)
             if not (def and type(def.hold_callback) == "function") then return false end
             return def.hold_callback(touch_menu) ~= false
         end,
-        has = function(id)
-            install_custom_button_defs()
-            local def = button_defs[id]
+        has = function(id, surface)
+            local def = find_def(id, surface)
             return def ~= nil and (not def.visible_func or def.visible_func())
         end,
-        isActive = function(id)
-            install_custom_button_defs()
-            local def = button_defs[id]
+        isActive = function(id, surface)
+            local def = find_def(id, surface)
             return def and (not def.disabled_func or not def.disabled_func())
                 and def.active_func and def.active_func() or false
         end,
-        isDisabled = function(id)
-            install_custom_button_defs()
-            local def = button_defs[id]
+        isDisabled = function(id, surface)
+            local def = find_def(id, surface)
             return def and def.disabled_func and def.disabled_func() or false
         end,
-        isDimmed = function(id)
-            install_custom_button_defs()
-            local def = button_defs[id]
+        isDimmed = function(id, surface)
+            local def = find_def(id, surface)
             return def and def.dim_func and def.dim_func() or false
         end,
-        activate = function(id, touch_menu)
-            install_custom_button_defs()
-            local def = button_defs[id]
+        activate = function(id, touch_menu, surface)
+            local def = find_def(id, surface)
             if not def or (def.visible_func and not def.visible_func()) then return false end
-            local host = touch_menu or {
+            local host = touch_menu or not PluginActions.isAction(id) and {
                 closeMenu = function() end,
                 updateItems = function() end,
                 item_table = { panel = true },
-            }
+            } or nil
             if def.disabled_func and def.disabled_func() then return false end
             def.callback(host)
             return true

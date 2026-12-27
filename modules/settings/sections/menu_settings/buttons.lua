@@ -9,6 +9,7 @@ return function(pctx, ctx)
     local UIManager = require("ui/uimanager")
     local icons = require("common/ui/icons/inline_icon_map")
     local IconItem = require("common/ui/icon_menu_item")
+    local PluginActions = require("common/core/plugin_actions")
     local PluginScan = require("modules/interface/app_launcher/plugin_scan")
     local zen_utils = require("common/core/utils")
     local Destination = require("common/ui/library_destination")
@@ -121,6 +122,10 @@ return function(pctx, ctx)
             end
         end
         quick_button_items = filtered
+    end
+
+    for _i, item in ipairs(PluginActions.list("controls")) do
+        quick_button_items[#quick_button_items + 1] = { key = item.id, text = item.label }
     end
 
     table.sort(quick_button_items, function(a, b) return a.text < b.text end)

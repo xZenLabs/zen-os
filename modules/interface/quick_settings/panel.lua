@@ -23,6 +23,7 @@ return function(ctx)
     local ButtonFeedback = require("common/ui/button_feedback")
     local Accent = require("common/ui/accent")
     local Bluetooth = require("modules/interface/bluetooth/bluetooth")
+    local PluginActions = require("common/core/plugin_actions")
     local Screen = Device.screen
     local zen_plugin, config, _icons_dir, button_defs = ctx.plugin, ctx.config, ctx.icons_dir, ctx.button_defs
     local install_custom_button_defs = ctx.install_custom_button_defs
@@ -61,12 +62,13 @@ return function(ctx)
             if config.show_buttons.bluetooth and not Bluetooth.isChanging() then Bluetooth.getState() end
         end
 
-        local visible_buttons = {}
+        local visible_buttons, plugin_ids = {}, {}
         local hide_reader_actions = touch_menu.item_table
             and touch_menu.item_table._zen_quick_settings_library == true
         for _i, id in ipairs(config.button_order) do
-            if config.show_buttons[id] and button_defs[id] then
-                local def = button_defs[id]
+            local def = config.show_buttons[id] and (button_defs[id] or PluginActions.def(id, "controls"))
+            if config.show_buttons[id] and PluginActions.isAction(id) then plugin_ids[#plugin_ids + 1] = id end
+            if def then
                 local reader_action = (config.reader_actions or {})[id]
                 if reader_action == nil then reader_action = def.reader_action end
                 if (not hide_reader_actions or not reader_action)
@@ -163,7 +165,7 @@ return function(ctx)
                 local dimmed   = def.dim_func      and def.dim_func()      or false
                 -- Disabled takes priority: don't show active styling on a greyed-out button.
                 local btn_widget, btn_circle = makeActionButton(
-                    def.icon, label_text, active and not disabled and not dimmed, disabled, dimmed
+                    PluginActions.isAction(entry.id) and config[entry.id .. "_icon"] or def.icon, label_text, active and not disabled and not dimmed, disabled, dimmed
                 )
 
                 table.insert(refs.buttons, {
@@ -271,6 +273,7 @@ return function(ctx)
         table.insert(panel, VerticalSpan:new{ width = Screen:scaleBySize(8) })
 
         touch_menu._zen_panel_refs = refs
+        PluginActions.menuDrawn("controls", touch_menu, plugin_ids)
 
         return panel
     end

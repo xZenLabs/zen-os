@@ -10,7 +10,10 @@ return function(entry, touch_menu, plugin, scope)
     if entry.enabled == false then return false end
     if entry.type == "quick_setting" then
         local controls = State.quick_settings
-        if controls and controls.activate and controls.activate(entry.quick_setting_id, touch_menu) then return true end
+        -- Without a menu it's a gesture or a key, which plugin buttons aren't offered for.
+        local surface = touch_menu and (scope == "reader" and "reader_controls" or "launcher") or nil
+        if controls and controls.activate
+                and controls.activate(entry.quick_setting_id, touch_menu, surface) then return true end
     else
         local launch
         if entry.type == "action" and type(entry.action) == "table" and next(entry.action) then

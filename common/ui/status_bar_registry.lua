@@ -22,11 +22,23 @@ local function get_registry()
     return registry
 end
 
+-- Rebuilds the library's status bar and the one on the topmost view that has its own.
 function M.refresh()
     local FileManager = package.loaded["apps/filemanager/filemanager"]
     local file_manager = FileManager and FileManager.instance
     if file_manager and type(file_manager._updateStatusBar) == "function" then
         pcall(file_manager._updateStatusBar, file_manager)
+    end
+    local UIManager = package.loaded["ui/uimanager"]
+    local stack = UIManager and UIManager._window_stack or {}
+    for i = #stack, 1, -1 do
+        local widget = stack[i].widget
+        if widget == file_manager then return end
+        local refresh = widget and (widget._zen_status_refresh or widget._zen_home_refresh_clock_widgets)
+        if type(refresh) == "function" then
+            pcall(refresh, widget)
+            return
+        end
     end
 end
 
