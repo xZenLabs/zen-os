@@ -105,6 +105,7 @@ def _launch(
     pending_reader_defaults: bool = False,
     restore_library_view: bool = True,
     quick_settings: str = "",
+    navbar: bool = True,
 ) -> subprocess.Popen[str]:
     settings_dir = ko_home / "settings" / "ZenOS"
     settings_dir.mkdir(parents=True, exist_ok=True)
@@ -121,7 +122,7 @@ def _launch(
         + pending_meta
         + quick_settings
         + "features = { restore_library_view = "
-        + str(restore_library_view).lower() + " }, "
+        + str(restore_library_view).lower() + ", navbar = " + str(navbar).lower() + " }, "
         "navbar = { default_tab = " + repr(default_tab) + ", "
         "show_tabs = { home = true, authors = true, series = true }, "
         "tab_order = { 'home', 'authors', 'series', 'books' } } }\n",
@@ -331,6 +332,54 @@ def test_reader_menu_home_respects_restore_location(
             assert (view.get("top_name") == "home") is (expected_tab == "home")
             assert driver.command("home_state")["home"]["on_top"] is (expected_tab == "home")
             assert _wait_for_file_manager(driver).get("path") == str(library.resolve())
+        finally:
+            stop(process)
+
+
+@pytest.mark.parametrize("navbar", [True, False])
+@pytest.mark.parametrize("restore_library_view", [True, False])
+def test_library_and_home_actions_open_their_own_page(
+    restore_library_view: bool, navbar: bool
+) -> None:
+    runtime = Path(os.environ["KOREADER_DIR"])
+    with tempfile.TemporaryDirectory(prefix="zen-ui-library-action-") as temporary:
+        root = Path(temporary)
+        ko_home = root / "home"
+        ko_home.mkdir()
+        library = root / "library"
+        library.mkdir()
+        book = library / "Reader Navigation.epub"
+        _write_readable_epub(book)
+        _seed_mosaic_mode(ko_home)
+        socket_path = root / "driver.sock"
+        process = _launch(runtime, ko_home, socket_path, library, "home",
+                          restore_library_view=restore_library_view, navbar=navbar)
+        try:
+            wait_for_socket(socket_path)
+            driver = ZenDriver(socket_path)
+            _wait_for_file_manager(driver)
+
+            def dispatch(tab: str) -> None:
+                assert driver.command("annotation_viewer_action", action="dispatch",
+                                      name="zen_ui_show_" + tab)["ok"] is True
+                deadline = time.monotonic() + 15
+                while time.monotonic() < deadline:
+                    if driver.reader_state()["reader"]["open"] is False \
+                            and driver.command("home_state")["home"]["on_top"] is (tab == "home"):
+                        break
+                    time.sleep(0.1)
+                else:
+                    raise AssertionError(f"{tab} did not open: {driver.command('navbar_state')}")
+                if tab == "library":
+                    assert _wait_for_file_manager(driver).get("path") == str(library.resolve())
+
+            dispatch("home")
+            dispatch("library")
+            for target in ("library", "home"):
+                dispatch("home")
+                assert driver.open_book(book).get("ok") is True
+                _wait_for_reader(driver, book)
+                dispatch(target)
         finally:
             stop(process)
 

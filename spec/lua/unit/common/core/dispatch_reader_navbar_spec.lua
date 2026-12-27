@@ -11,6 +11,8 @@ describe("reader navbar dispatch", function()
         reader = { document = { file = "/library/Book.epub" } }
         ZenSpec.replace("apps/reader/readerui", { instance = reader })
         ZenSpec.replace("common/reader/library_navigation", {
+            libraryOptions = function() return { target_tab = "books" } end,
+            openTab = function(_plugin, tab) calls[#calls + 1] = tab; return true end,
             showFromReader = function(received_reader, plugin, opts)
                 calls[#calls + 1] = {
                     reader = received_reader,
@@ -51,6 +53,15 @@ describe("reader navbar dispatch", function()
         assert.are.equal(plugin, calls[1].plugin)
         assert.is_true(calls[1].opts.open_home)
         assert.is_nil(calls[1].opts.target_tab)
+    end)
+
+    it("opens the Library tab, not the default tab, from the reader and the library", function()
+        assert.is_true(Dispatch.onShowZenUILibrary({}))
+        assert.are.equal("books", calls[1].opts.target_tab)
+        ZenSpec.replace("apps/filemanager/filemanager", {})
+        reader.document = nil
+        assert.is_true(Dispatch.onShowZenUILibrary({}))
+        assert.are.equal("books", calls[2])
     end)
 
     it("routes a specific tag from the reader", function()

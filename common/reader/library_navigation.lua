@@ -51,6 +51,47 @@ function M.defaultTabIcon()
     return (type(icon) == "string" and icon ~= "") and icon or "library"
 end
 
+-- Library buttons in the reader: the saved spot when restoring, unless that is Home.
+---@param plugin? ZenPlugin
+---@return table
+function M.libraryOptions(plugin)
+    local state = State.library_state
+    if M.restoreEnabled(plugin) and not (state and state.tab == "home") then return {} end
+    return { target_tab = "books" }
+end
+
+local function openHomeDir()
+    local fm = require("apps/filemanager/filemanager").instance
+    local home_dir = paths.getHomeDir()
+    if not (fm and fm.file_chooser and home_dir) then return false end
+    fm.file_chooser.path_items[home_dir] = nil
+    fm.file_chooser:changeToPath(home_dir)
+    return true
+end
+
+local tab_views = {
+    home = { "home", "showHomeView" },
+    authors = { "group_view", "showAuthorsView" },
+    series = { "group_view", "showSeriesView" },
+    tags = { "group_view", "showTagsView" },
+    to_be_read = { "group_view", "showTBRView" },
+}
+
+-- Opens a tab through the navbar, or its view directly when the navbar is off.
+---@param plugin? ZenPlugin
+---@param tab_id string
+---@return boolean
+function M.openTab(plugin, tab_id)
+    local open = State.navbar_open_tab
+    if type(open) == "function" and open(tab_id) ~= false then return true end
+    if tab_id == "books" then return openHomeDir() end
+    local view = tab_views[tab_id]
+    local owner = view and require("common/core/shared_state").get(plugin, view[1])
+    if not (owner and type(owner[view[2]]) == "function") then return false end
+    owner[view[2]]()
+    return true
+end
+
 ---@param ui? table
 ---@param plugin? ZenPlugin
 ---@param close_menu fun()
@@ -78,11 +119,7 @@ function M.openDefault(ui, plugin, close_menu)
             if type(open_default) == "function" then
                 open_default()
             else
-                local home_dir = paths.getHomeDir()
-                if fm and fm.file_chooser and home_dir then
-                    fm.file_chooser.path_items[home_dir] = nil
-                    fm.file_chooser:changeToPath(home_dir)
-                end
+                openHomeDir()
             end
         end
     end)
@@ -173,6 +210,14 @@ function M.showFromReader(ui, plugin, opts)
                 State.force_default_library_tab = nil
                 State.library_state = nil
                 open_default()
+            end
+        end
+        local pending_tab = State.open_home_after_filemanager and "home" or State.open_target_tab
+        if pending_tab then
+            State.library_state = nil
+            if M.openTab(plugin, pending_tab) then
+                State.open_home_after_filemanager = nil
+                State.open_target_tab = nil
             end
         end
         if target_folder and State.open_target_folder ~= nil then

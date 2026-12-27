@@ -33,36 +33,6 @@ local function refresh_incognito_indicators()
     refresh_reader()
 end
 
-local function open_navbar_tab(tab_id)
-    local open = State.navbar_open_tab
-    if type(open) ~= "function" then return false end
-    return open(tab_id) ~= false
-end
-
-local group_view_show = {
-    authors = "showAuthorsView",
-    series = "showSeriesView",
-    tags = "showTagsView",
-}
-
-local function tab_fallback(plugin, tab_id)
-    local SharedState = require("common/core/shared_state")
-    if tab_id == "home" then
-        local home = SharedState.get(plugin, "home")
-        if home and type(home.showHomeView) == "function" then
-            home.showHomeView()
-            return true
-        end
-        return false
-    end
-    local fn_name = group_view_show[tab_id]
-    if not fn_name then return false end
-    local gv = SharedState.get(plugin, "group_view")
-    if not (gv and type(gv[fn_name]) == "function") then return false end
-    gv[fn_name](nil)
-    return true
-end
-
 local function show_tab_from_filemanager(plugin, tab_id)
     -- Already on Home: its next page.
     if tab_id == "home" and State.home_advance and State.home_advance() then return true end
@@ -71,8 +41,7 @@ local function show_tab_from_filemanager(plugin, tab_id)
     if fm then
         require("common/core/utils").closeWidgetsAbove(fm)
     end
-    if open_navbar_tab(tab_id) then return true end
-    return tab_fallback(plugin, tab_id)
+    return require("common/reader/library_navigation").openTab(plugin, tab_id)
 end
 
 local function show_zen_tab(plugin, tab_id, opts)
@@ -83,34 +52,6 @@ local function show_zen_tab(plugin, tab_id, opts)
         return require("common/reader/library_navigation").showFromReader(reader, plugin, opts)
     end
     return show_tab_from_filemanager(plugin, tab_id)
-end
-
-local function show_library_from_filemanager()
-    local ok_fm, FileManager = pcall(require, "apps/filemanager/filemanager")
-    local fm = ok_fm and FileManager and FileManager.instance
-    if fm then require("common/core/utils").closeWidgetsAbove(fm) end
-
-    local open_default = State.navbar_open_default_tab
-    if type(open_default) == "function" then
-        open_default()
-        return true
-    end
-
-    local home_dir = require("common/core/paths").getHomeDir()
-    if fm and fm.file_chooser and home_dir then
-        fm.file_chooser.path_items[home_dir] = nil
-        fm.file_chooser:changeToPath(home_dir)
-        return true
-    end
-    return false
-end
-
-local function show_library(plugin)
-    local reader = get_reader()
-    if reader and reader.document then
-        return require("common/reader/library_navigation").showFromReader(reader, plugin)
-    end
-    return show_library_from_filemanager()
 end
 
 local function show_folder_from_filemanager(folder)
@@ -726,7 +667,12 @@ end
 ---@param plugin ZenPlugin
 ---@return boolean
 function M.onShowZenUILibrary(plugin)
-    return show_library(plugin)
+    local reader = get_reader()
+    if reader and reader.document then
+        local Navigation = require("common/reader/library_navigation")
+        return Navigation.showFromReader(reader, plugin, Navigation.libraryOptions(plugin))
+    end
+    return show_tab_from_filemanager(plugin, "books")
 end
 
 ---@param plugin ZenPlugin

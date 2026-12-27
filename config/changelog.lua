@@ -638,5 +638,7 @@ return {
         "Fix: Wi-Fi and Bluetooth sometimes not coming back after sleep on the Kindle Basic 2024 (a Kindle firmware fault); ZenOS now avoids it and offers a restart when it happens",
         "Fix: authors sorted by middle name or initial instead of last name",
         "Fix: Bluetooth headphones connecting without sound on Kindle firmware 5.19.5 and 5.19.6",
+        "Fix: Library action and end-of-book Library button opening Home instead of the Library",
+        "Fix: Home, Authors, Series and Tags actions not opening their page from a book when the navbar is off",
     },
 }

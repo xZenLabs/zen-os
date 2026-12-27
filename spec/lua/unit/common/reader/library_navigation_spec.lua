@@ -12,7 +12,7 @@ describe("library navigation", function()
             "open_target_tag",
             "keep_book_location", "last_read_file",
             "library_state", "navbar_open_default_tab",
-            "navbar_open_folder",
+            "navbar_open_folder", "navbar_open_tab",
             "navbar_is_default_tab_active", "navbar_default_tab_icon",
             "navbar_resolve_default_tab",
         }) do
@@ -161,6 +161,46 @@ describe("library navigation", function()
         assert.is_true(ui.closed)
         assert.are.equal("/library/Book.epub", ui.shown)
         assert.are.equal("history", State.open_target_tab)
+    end)
+
+    it("sends Library buttons to the Library unless restoring a spot other than Home", function()
+        local plugin = { config = { features = { restore_library_view = false } } }
+        assert.same({ target_tab = "books" }, Navigation.libraryOptions(plugin))
+        plugin.config.features.restore_library_view = true
+        assert.same({}, Navigation.libraryOptions(plugin))
+        State.library_state = { tab = "series" }
+        assert.same({}, Navigation.libraryOptions(plugin))
+        State.library_state = { tab = "home" }
+        assert.same({ target_tab = "books" }, Navigation.libraryOptions(plugin))
+    end)
+
+    it("opens a requested tab itself when showFiles did not", function()
+        local opened = {}
+        State.navbar_open_tab = function(tab) opened[#opened + 1] = tab; return true end
+        Navigation.showFromReader(reader(), nil, { target_tab = "books" })
+        Navigation.showFromReader(reader(), nil, { open_home = true })
+        assert.same({ "books", "home" }, opened)
+        assert.is_nil(State.open_target_tab)
+        assert.is_nil(State.open_home_after_filemanager)
+    end)
+
+    it("opens tabs without the navbar", function()
+        local chooser = {
+            path_items = { ["/library"] = 4 },
+            changeToPath = function(self, path) self.path = path end,
+        }
+        ZenSpec.replace("apps/filemanager/filemanager", { instance = { file_chooser = chooser } })
+        local shown = {}
+        ZenSpec.replace("common/core/shared_state", { get = function(_plugin, key)
+            return key == "home" and { showHomeView = function() shown[#shown + 1] = "home" end }
+                or { showSeriesView = function() shown[#shown + 1] = "series" end }
+        end })
+        assert.is_true(Navigation.openTab(nil, "books"))
+        assert.are.equal("/library", chooser.path)
+        assert.is_true(Navigation.openTab(nil, "home"))
+        assert.is_true(Navigation.openTab(nil, "series"))
+        assert.same({ "home", "series" }, shown)
+        assert.is_false(Navigation.openTab(nil, "history"))
     end)
 
     it("runs a post-close action after releasing the document and before opening its folder", function()

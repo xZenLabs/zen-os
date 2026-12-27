@@ -296,6 +296,13 @@ return function(ctx)
         if open_target_tab then
             State.force_default_library_tab = nil
             State.library_state = nil
+            if open_target_tab == "books" and not p.effective_focused
+                    and p.path == require("common/core/paths").getHomeDir() then
+                -- Already listed at the library root.
+                setActiveTab("books")
+                refreshSuppressedCoversNow(filemanager)
+                return true
+            end
             open_tab(open_target_tab)
             return true
         end

@@ -71,18 +71,16 @@ end
 
 function EndBook:leave(options)
     local ui, plugin = self.ui, self.plugin
-    if ui and options.target_tab == "books"
-            and require("common/reader/library_navigation").restoreEnabled(plugin) then
-        options = {}
-    end
+    local Navigation = require("common/reader/library_navigation")
+    if ui and options.target_tab == "books" then options = Navigation.libraryOptions(plugin) end
     UIManager:nextTick(function()
         self:onClose()
         if ui then
-            require("common/reader/library_navigation").showFromReader(ui, plugin, options)
+            Navigation.showFromReader(ui, plugin, options)
         elseif options.force_default then
             State.navbar_open_default_tab()
         else
-            State.navbar_open_tab(options.open_home and "home" or options.target_tab)
+            Navigation.openTab(plugin, options.open_home and "home" or options.target_tab)
         end
     end)
 end
